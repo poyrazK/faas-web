@@ -111,6 +111,7 @@ const S2Z_PRICING_SLUG = 'scale-to-zero-pricing-compared';
 const FREE_TIERS_SLUG = 'free-backend-hosting-tiers-compared';
 const PG_PRICING_SLUG = 'managed-postgres-pricing-compared';
 const WS_PLATFORMS_SLUG = 'websockets-scale-to-zero-platforms-compared';
+const STREAMLIT_SLUG = 'host-streamlit-app-without-sleeping';
 
 export const ARTICLES: readonly Article[] = [
   {
@@ -674,6 +675,37 @@ export const ARTICLES: readonly Article[] = [
         question: 'What does an idle WebSocket cost on Cloudflare Durable Objects?',
         answer:
           'With the WebSocket Hibernation API, almost nothing. An object that can hibernate is not billed for duration, protocol pings are answered without waking it, connecting is one request, and incoming messages are billed as requests at a 20:1 ratio. Accepting the socket with accept() instead bills duration for the whole time it is connected.',
+      },
+    ],
+  },
+  {
+    slug: STREAMLIT_SLUG,
+    title:
+      'Where to host a Streamlit app in 2026 so it does not sleep: Community Cloud vs Hugging Face Spaces vs Render vs Modal',
+    summary:
+      'When Streamlit Community Cloud, Hugging Face Spaces, Render, Modal and Gregale put an idle app to sleep, how each wakes it, and why an open tab keeps it awake.',
+    publishedOn: '2026-11-28',
+    updatedOn: '2026-11-28',
+    faq: [
+      {
+        question: 'Why does my Streamlit app keep going to sleep?',
+        answer:
+          'Streamlit Community Cloud puts apps to sleep after 12 hours without traffic, and a visitor has to click "Yes, get this app back up!" to restart it. Hugging Face Spaces on free CPU Basic hardware sleep after 48 hours without use, and Render Free web services spin down after 15 minutes without inbound traffic. Each saves resources on idle apps; the difference is how long the next visitor waits.',
+      },
+      {
+        question: 'Where can I host a Streamlit app so it wakes up quickly?',
+        answer:
+          'Use a host that restores an idle app on the first request instead of rebuilding it. On Gregale, our test app was running again 139 ms into the wake, restored from a memory snapshot, and its first page byte left at 232 ms; Render Free takes about one minute to spin up, and Community Cloud waits for a visitor to click the wake button. Gregale needs the Hobby plan ($10 a month) for Streamlit, because its Free plan does not allow WebSockets.',
+      },
+      {
+        question: 'Does an open browser tab keep a Streamlit app running?',
+        answer:
+          'Yes, on every host. Each Streamlit tab holds a WebSocket to the server, and Render, Modal and Gregale all treat that connection as activity. In our test on Gregale, the app kept running three minutes past its 60-second idle timeout while a tab was open, and was frozen, no longer billed, 11 seconds after the tab closed.',
+      },
+      {
+        question: 'Is Hugging Face Spaces still free for Streamlit apps?',
+        answer:
+          'The CPU Basic hardware (2 vCPU, 16 GB) has no hourly cost, but creating a Docker Space, which is how Streamlit runs on Spaces now that its built-in SDK is deprecated, requires a paid plan: PRO at $9 a month for a personal account. Free hardware sleeps after 48 hours without use.',
       },
     ],
   },
@@ -3041,12 +3073,16 @@ const PG_PRICING_LINK = `[Managed Postgres pricing in 2026](/articles/${PG_PRICI
 
 const WS_PLATFORMS_LINK = `[WebSockets on scale-to-zero platforms in 2026](/articles/${WS_PLATFORMS_SLUG}) compares what an open WebSocket or SSE connection costs on Cloudflare Durable Objects, API Gateway, Cloud Run, Fly.io, Vercel and Railway.`;
 
+const STREAMLIT_LINK = `[Where to host a Streamlit app in 2026](/articles/${STREAMLIT_SLUG}) compares when Streamlit Community Cloud, Hugging Face Spaces, Render, Modal and Gregale put an idle Streamlit app to sleep, and how fast each wakes it.`;
+
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
   postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
+  networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK}`,
+  'runtime-python': STREAMLIT_LINK,
   'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK}`,
   cache: EDGE_CACHE_LINK,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
@@ -3259,13 +3295,14 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'comparisons',
     title: 'Platform comparisons & alternatives',
     description:
-      'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit.',
+      'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit, and Streamlit hosting on Community Cloud, Hugging Face Spaces and Modal.',
     slugs: [
       'render-vs-railway-vs-flyio',
       S2Z_PRICING_SLUG,
       FREE_TIERS_SLUG,
       PG_PRICING_SLUG,
       WS_PLATFORMS_SLUG,
+      STREAMLIT_SLUG,
       'heroku-alternatives',
       'render-alternatives',
       'railway-alternatives',

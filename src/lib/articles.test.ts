@@ -271,6 +271,24 @@ describe('articles', () => {
     expect(flat).toContain('Beta features are on for every paid plan');
   });
 
+  it('states Gregale Hobby in the Streamlit hosting comparison as the plan catalog does', () => {
+    // If Hobby's price, memory, allowance, overage or idle timeout change, this page goes stale.
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const text = body('host-streamlit-app-without-sleeping').replace(/\s+/g, ' ');
+    const hours = Math.round((hobby.includedGbHours * 1024) / (hobby.ramMb + 8) / 10) * 10;
+    expect(text).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and includes ${hobby.includedGbHours} GB-RAM-hours, about ${hours} hours of a ${hobby.ramMb} MB instance with a tab open.`
+    );
+    expect(text).toContain(
+      `| ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps, ${hobby.includedGbHours} GB-RAM-hours included |`
+    );
+    expect(text).toContain(
+      `a paid plan bills $${PLAN_CATALOG.overagePerGbHour.toFixed(2)} per GB-RAM-hour`
+    );
+    expect(text).toContain(`fits Hobby's ${hobby.ramMb} MB, not Free's ${free.ramMb} MB`);
+    expect(hobby.idleTimeout).toBe('1m');
+  });
+
   it('quotes plan limits in the answer pages exactly as the plan catalog states them', () => {
     const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
     const previews = body('preview-environments').replace(/\s+/g, ' ');
