@@ -117,6 +117,10 @@ and billed, while any connection is open. See
 for the setup. A runnable chat and notifications example is
 [gregale-dev/scale-to-zero-websockets](https://github.com/gregale-dev/scale-to-zero-websockets).
 
+Streamlit apps hold one WebSocket per open browser tab, so the same rules
+decide when they can sleep; see
+[Where to host a Streamlit app in 2026](/articles/host-streamlit-app-without-sleeping).
+
 ## Sources
 
 Checked against each vendor's own pages on November 28, 2026:
