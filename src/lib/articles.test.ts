@@ -979,7 +979,7 @@ describe('articles', () => {
     for (const snippet of [
       'triggers:',
       'x-gregale-event-id',
-      'gregale dlq my-api',
+      'gregale dlq list my-api',
       'gregale bucket notifications set my-api BUCKET_ID notifications.json',
       'Triggers do not fire on deletes',
       'Free answers `402`',
@@ -990,7 +990,7 @@ describe('articles', () => {
     for (const snippet of [
       'triggers:',
       'x-gregale-event-id',
-      'gregale dlq my-api',
+      'gregale dlq list my-api',
       'gregale bucket notifications set my-api BUCKET_ID notifications.json',
       "Triggers don't fire on deletes",
       'Free answers `402`',

@@ -77,7 +77,7 @@ async def on_upload(request: Request):
 - **At least once:** the `x-gregale-event-id` header stays the same across
   retries, so record it before applying side effects. Failed deliveries follow
   the async retry policy and end in the app's dead-letter queue
-  (`gregale dlq my-api`).
+  (`gregale dlq list my-api`).
 - **Finish within the request timeout:** each delivery must be answered within
   the app's request timeout, 30 seconds unless you raise it with
   `gregale app my-api --request-timeout 60`, up to 1 minute on Hobby,
