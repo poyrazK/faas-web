@@ -5124,6 +5124,27 @@ route('GET', '/v1/apps/{slug}/buckets/{bucket}/lifecycle', ({ params }) =>
 route('PUT', '/v1/apps/{slug}/buckets/{bucket}/lifecycle', ({ params, body }) =>
   storageCall(() => storageMock.writeLifecycle(storageBucket(params).bucket, body))
 );
+route('POST', '/v1/apps/{slug}/buckets/{bucket}/lifecycle/preview', ({ params, body }) => {
+  const { where, bucket } = storageBucket(params);
+  return storageCall(() => storageMock.previewLifecycle(bucket, where, body));
+});
+route('GET', '/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans', ({ params, query }) =>
+  storageCall(() =>
+    storageMock.readLifecycleHistory(ownedBucket(app(params.slug).slug, params.bucket), query)
+  )
+);
+route(
+  'GET',
+  '/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans/{scan}/deletions',
+  ({ params, query }) =>
+    storageCall(() =>
+      storageMock.readLifecycleDeletions(
+        ownedBucket(app(params.slug).slug, params.bucket),
+        params.scan,
+        query
+      )
+    )
+);
 route('DELETE', '/v1/apps/{slug}/buckets/{bucket}/lifecycle', ({ params }) =>
   storageMock.clearLifecycle(storageBucket(params).bucket)
 );
@@ -5305,6 +5326,62 @@ const listReceipts = (c: StorageCtx) =>
   storageCall(() => storageMock.listReceipts(storageBucket(c.params).bucket, c.query));
 const readReceipt = (c: StorageCtx) =>
   storageCall(() => storageMock.readReceipt(storageBucket(c.params).bucket, c.params.receipt));
+const uploadCapacity = ({ params }: StorageCtx): S_['ObjectBucketUploadCapacity'] => {
+  if (params.organization) requireOrgBillingRole(params.organization, ['owner', 'admin']);
+  const slug = app(params.slug).slug;
+  const bucket = ownedBucket(slug, params.bucket);
+  const where = `${slug}/${bucket.id}`;
+  const { policy } = objectStorageUsage();
+  const usageAt = (name: string, candidate: typeof bucket) => {
+    const uploads = storageMock
+      .listSessions(name)
+      .items.filter((u) => u.state !== 'completed' && u.state !== 'aborted');
+    const current = storageObjects.get(name) ?? [];
+    let versions: S_['ObjectVersionInventoryBreakdown'] | undefined;
+    if (storageMock.versioningStatus(candidate)) {
+      storageMock.ensureVersions(name, candidate, current);
+      versions = storageMock.versionInventory(name);
+    }
+    const inventory = versions
+      ? versions.current_bytes + versions.retained_version_bytes + versions.delete_marker_bytes
+      : current.reduce((total, entry) => total + entry.size_bytes, 0);
+    const fixedSize = uploads.reduce((total, entry) => total + entry.size_bytes, 0);
+    return {
+      inventory,
+      versions,
+      fixedSize,
+      total: inventory + fixedSize,
+      unfinished: uploads.length,
+    };
+  };
+  const selected = usageAt(where, bucket);
+  let sharedBytes = 0;
+  for (const [appSlug, buckets] of storageBuckets) {
+    for (const item of buckets) {
+      const name = `${appSlug}/${item.id}`;
+      sharedBytes += (name === where ? selected : usageAt(name, item)).total;
+    }
+  }
+  return {
+    fresh: true,
+    billing_scope: params.organization ? 'organization' : 'account',
+    bucket_available_bytes: Math.max(0, policy.max_bucket_bytes - selected.total),
+    shared_available_bytes: Math.max(0, policy.max_account_bytes - sharedBytes),
+    unfinished_uploads: selected.unfinished,
+    inventory_bytes: selected.inventory,
+    inventory_observed_at: new Date().toISOString(),
+    bucket_capacity_bytes: selected.total,
+    multipart_reserved_bytes: 0,
+    fixed_multipart_upload_bytes: selected.fixedSize,
+    version_inventory: selected.versions,
+  };
+};
+route('GET', '/v1/apps/{slug}/buckets/{bucket}/upload-capacity', uploadCapacity);
+route(
+  'GET',
+  '/v1/orgs/{organization}/apps/{slug}/buckets/{bucket}/upload-capacity',
+  uploadCapacity
+);
 route('GET', '/v1/apps/{slug}/buckets/{bucket}/multipart-uploads', listUploads);
 route('POST', '/v1/apps/{slug}/buckets/{bucket}/multipart-uploads', startUpload);
 route('GET', '/v1/apps/{slug}/buckets/{bucket}/multipart-uploads/{upload}', readUpload);
