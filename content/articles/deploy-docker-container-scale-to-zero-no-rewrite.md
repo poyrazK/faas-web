@@ -1,4 +1,4 @@
-**Deploy any stateless Linux/amd64 Docker container listening on `0.0.0.0:$PORT` at scale-to-zero—without rewriting handlers for AWS Lambda, stripping Dockerfiles, or breaking PRNG state across VM snapshots.** Gregale preserves standard OCI entrypoints, healthchecks, private registries, and Compose workflows inside per-app Firecracker microVMs.
+**Gregale deploys any stateless Linux/amd64 Docker container that listens on `0.0.0.0:$PORT` and scales it to zero, without rewriting handlers for AWS Lambda, stripping Dockerfiles, or breaking PRNG state across VM snapshots.** It keeps standard OCI entrypoints, healthchecks, private registries and Compose workflows, and runs each app in its own Firecracker microVM.
 
 ## Why traditional serverless forces rewrites
 

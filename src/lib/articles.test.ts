@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ANSWER_ARTICLES,
@@ -47,6 +48,22 @@ const sources = import.meta.glob<string>(
     '../../content/docs/stored-workflows-recovery.md',
     '../../content/docs/container-compatibility.md',
     '../../content/docs/registry-credentials.md',
+    '../../content/docs/rollouts.md',
+    '../../content/docs/jobs.md',
+    '../../content/docs/security.md',
+    '../../content/docs/storage.md',
+    '../../content/docs/scale-to-zero.md',
+    '../../content/docs/releases.md',
+    '../../content/docs/auth.md',
+    '../../content/docs/deploy-from-github.md',
+    '../../content/docs/migrate-from-railway.md',
+    '../../content/docs/frameworks.md',
+    '../../content/docs/deploy-rust.md',
+    '../../content/docs/mcp-hosting.md',
+    '../../content/docs/build.md',
+    '../../content/docs/plans.md',
+    '../../content/docs/multi-service.md',
+    '../../content/docs/cli-command-tree.md',
     '../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json',
   ],
   { query: '?raw', import: 'default', eager: true }
@@ -117,6 +134,159 @@ describe('articles', () => {
       for (const entry of freeAnswers)
         expect(entry.answer).toContain(`Gregale Free covers ${freePlan}`);
     }
+  });
+
+  it('keeps each alternatives roundup mostly its own text', () => {
+    // Near-duplicate pages end up "crawled, not indexed". A shared comparison table and
+    // sources list are fine; the same vendor write-ups on every roundup are not.
+    const shingles = (slug: string) => {
+      const words =
+        body(slug)
+          .toLowerCase()
+          .match(/[a-z0-9$.%]+/g) ?? [];
+      return new Set(words.slice(4).map((_, i) => words.slice(i, i + 5).join(' ')));
+    };
+    const sets = ROUNDUPS.map((article) => [article.slug, shingles(article.slug)] as const);
+    for (const [i, [a, first]] of sets.entries()) {
+      for (const [b, second] of sets.slice(i + 1)) {
+        let shared = 0;
+        for (const shingle of first) if (second.has(shingle)) shared += 1;
+        const jaccard = shared / (first.size + second.size - shared);
+        expect(jaccard, `${a} vs ${b}`).toBeLessThan(0.3);
+      }
+    }
+  });
+
+  it('works out the Gregale bills in the scale-to-zero pricing comparison from the plan catalog', () => {
+    // If a plan's memory or allowance changes, these worked examples go stale.
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const text = body('scale-to-zero-pricing-compared').replace(/\s+/g, ' ');
+    const gbHours = (hours: number, ramMb: number) => (hours * (ramMb + 8)) / 1024;
+    // Workload A: one request a minute for 30 days, 1.75 billed seconds each.
+    const trickle = (30 * 1440 * 1.75) / 3600;
+    expect(text).toContain(`${trickle} hours in the month`);
+    expect(text).toContain(
+      `${gbHours(trickle, free.ramMb).toFixed(2)} of Gregale Free's ${free.includedGbHours} GB-RAM-hours`
+    );
+    // Workload B: busy for 3 hours a day, so 90 billed hours.
+    const busyFree = gbHours(90, free.ramMb);
+    expect(busyFree).toBeGreaterThan(free.includedGbHours);
+    expect(text).toContain(`${busyFree.toFixed(1)} GB-RAM-hours on Free`);
+    expect(text).toContain(`about day ${Math.round((30 * free.includedGbHours) / busyFree)}`);
+    expect(text).toContain(
+      `using ${gbHours(90, hobby.ramMb).toFixed(1)} of its ${hobby.includedGbHours}`
+    );
+    // Workload C: five apps like A.
+    expect(text).toContain(
+      `${(5 * gbHours(trickle, hobby.ramMb)).toFixed(1)} of its ${hobby.includedGbHours}`
+    );
+    expect(text).toContain(
+      `Gregale Hobby: ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps`
+    );
+    expect(text).toContain(
+      `Gregale Free is ${formatPlanPrice(free.monthly)} for 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
+    );
+  });
+
+  it('states Gregale Free in the free backend hosting comparison as the plan catalog does', () => {
+    // If Free's memory, allowance or limits change, this page goes stale.
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const text = body('free-backend-hosting-tiers-compared').replace(/\s+/g, ' ');
+    const billedHours = (free.includedGbHours * 1024) / (free.ramMb + 8);
+    // 1.75 billed seconds for each isolated request, rounded to the nearest 10,000.
+    const requests = Math.round((billedHours * 3600) / 1.75 / 10_000) * 10_000;
+    expect(text).toContain(
+      `At ${free.ramMb + 8} MB, Gregale Free's ${free.includedGbHours} GB-RAM-hours are about ${billedHours.toFixed(1)} billed hours, or about ${requests.toLocaleString('en-US')} well-spaced requests`
+    );
+    expect(text).toContain(
+      `| 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours, ${free.appEgressGib} GiB of egress |`
+    );
+    expect(free.deployedApps).toBe(1);
+    expect(free.previewEnvironments).toBe(1);
+    expect(free.maxRequestTimeout).toBe('30s');
+    expect(text).toContain(
+      `Gregale Free is ${formatPlanPrice(free.monthly)} for 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, plus ${free.appEgressGib} GiB of egress, 1 GiB of object storage, one preview environment and a request timeout of up to 30 seconds.`
+    );
+    expect(text).toContain(
+      `Gregale Hobby: ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps, with one managed database`
+    );
+  });
+
+  it('states Gregale managed Postgres in the Postgres pricing comparison as the plans doc does', () => {
+    // If the Hobby database allowance or Postgres overage rates change, this page goes stale.
+    const [, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const text = body('managed-postgres-pricing-compared').replace(/\s+/g, ' ');
+    const plans = readFileSync('content/docs/plans.md', 'utf8');
+    const postgres = readFileSync('content/docs/postgres.md', 'utf8');
+    const row = (name: string) =>
+      new RegExp(
+        `\\| \\*\\*${name}\\*\\* \\| (\\d+) \\| ([\\d.]+) GiB \\| (\\d+) CU-hours \\| ([\\d.]+) GiB \\|`
+      ).exec(plans)!;
+    const [, hDbs, hPool, hCu, hHistory] = row(hobby.name);
+    const [, pDbs, pPool, pCu] = row(pro.name);
+    const [, sDbs, sPool, sCu] = row(scale.name);
+    expect(hDbs).toBe('1');
+    expect(text).toContain(
+      `Gregale Hobby: ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps, with one managed database, ${hPool} GiB of pooled storage, ${hCu} CU-hours of compute a month, ${hHistory} GiB of restore history and a 7-day restore window.`
+    );
+    expect(text).toContain(
+      `Pro has ${pDbs} databases, ${pPool} GiB and ${pCu} CU-hours; Scale has ${sDbs}, ${sPool} GiB and ${sCu}.`
+    );
+    // Workload A: 90 awake hours at the development class's smallest size.
+    expect(text).toContain(`is ${90 * 0.25} of Hobby's ${hCu} CU-hours`);
+    expect(text).toContain(`about ${Number(hCu) / 0.25} hours a month at its smallest size`);
+    expect(plans).toContain(
+      'compute past the allowance costs $0.2331 per CU-hour, storage past the pool $0.50 per GiB-month'
+    );
+    expect(text).toContain(
+      'compute past the allowance costs $0.2331 per CU-hour and storage past the pool $0.50 per GiB-month'
+    );
+    expect(postgres).toContain('by default after 2 minutes');
+    expect(postgres).toContain('from 1 minute to 1 hour');
+    expect(postgres).toContain('Always-on compute is not part of these plans.');
+    expect(readFileSync('content/docs/agents.md', 'utf8').replace(/\s+/g, ' ')).toContain(
+      '0.25 compute units for development'
+    );
+  });
+
+  it('quotes Gregale realtime limits in the WebSockets comparison exactly as the realtime doc does', () => {
+    // If realtime limits or the Hobby plan change, this page goes stale.
+    const [, hobby] = PLAN_CATALOG.plans;
+    const page = body('websockets-scale-to-zero-platforms-compared');
+    const text = page.replace(/\s+/g, ' ');
+    const doc = readFileSync('content/docs/realtime.md', 'utf8');
+    const rows = (source: string) =>
+      [
+        ...source.matchAll(/^\| (Hobby|Pro|Scale) +\| +([\d,]+ \/ [\d,]+) +\| +([\d,]+) +\|$/gm),
+      ].map((m) => `${m[1]} ${m[2]} ${m[3]}`);
+    expect(rows(page)).toEqual(rows(doc));
+    expect(rows(page)).toHaveLength(3);
+    const hobbyConnections = rows(doc)[0].split(' ').pop();
+    expect(text).toContain(
+      `uses 1 of the ${hobbyConnections} that Gregale Hobby (${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps) allows per account`
+    );
+    expect(text).toContain(`Hobby: ${hobbyConnections} concurrent connections per account`);
+    const flat = doc.replace(/\s+/g, ' ');
+    expect(flat).toContain('A message is at most 1 MiB.');
+    expect(flat).toContain('Beta features are on for every paid plan');
+  });
+
+  it('states Gregale Hobby in the Streamlit hosting comparison as the plan catalog does', () => {
+    // If Hobby's price, memory, allowance, overage or idle timeout change, this page goes stale.
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const text = body('host-streamlit-app-without-sleeping').replace(/\s+/g, ' ');
+    const hours = Math.round((hobby.includedGbHours * 1024) / (hobby.ramMb + 8) / 10) * 10;
+    expect(text).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and includes ${hobby.includedGbHours} GB-RAM-hours, about ${hours} hours of a ${hobby.ramMb} MB instance with a tab open.`
+    );
+    expect(text).toContain(
+      `| ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps, ${hobby.includedGbHours} GB-RAM-hours included |`
+    );
+    expect(text).toContain(
+      `a paid plan bills $${PLAN_CATALOG.overagePerGbHour.toFixed(2)} per GB-RAM-hour`
+    );
+    expect(text).toContain(`fits Hobby's ${hobby.ramMb} MB, not Free's ${free.ramMb} MB`);
+    expect(hobby.idleTimeout).toBe('1m');
   });
 
   it('quotes plan limits in the answer pages exactly as the plan catalog states them', () => {
@@ -259,6 +429,15 @@ describe('articles', () => {
     expect(secretsText).toContain('Free 8`, `Hobby 25`, `Pro 50`, `Scale 100');
     expect(secretsDoc).toContain('com.gregale.secret-reload-signal');
     expect(secretsText).toContain('com.gregale.secret-reload-signal');
+    const postgresDoc = sources['../../content/docs/postgres.md'].replace(/\s+/g, ' ');
+    for (const phrase of [
+      '`rotation_pending`',
+      'five minutes (`--wait-timeout`)',
+      'rest-api-postgres-python',
+    ]) {
+      expect(postgresDoc).toContain(phrase);
+      expect(secretsText).toContain(phrase);
+    }
 
     const companionsDoc = sources['../../content/docs/companions.md'].replace(/\s+/g, ' ');
     const companionsText = body('sidecar-companions-without-kubernetes').replace(/\s+/g, ' ');
@@ -455,5 +634,415 @@ describe('articles', () => {
       expect(compatDoc).toContain(snippet);
       expect(compatText).toContain(snippet);
     }
+  });
+
+  it('quotes commands, limits and maturity labels in the feature articles as the docs state them', () => {
+    const doc = (name: string) => sources[`../../content/docs/${name}.md`].replace(/\s+/g, ' ');
+    const text = (slug: string) => body(slug).replace(/\s+/g, ' ');
+    const cases: { slug: string; docs: string[]; snippets: string[]; label?: string }[] = [
+      {
+        slug: 'shadow-test-release-traffic-mirroring',
+        docs: ['rollouts'],
+        snippets: [
+          'gregale deploy --no-traffic',
+          'gregale release mirror create --app my-api --source v43 --mirror v44 --percent 10',
+          'gregale release mirror summary --app my-api --id RULE_ID --window 24h',
+          'gregale release mirror replay --app my-api --id RULE_ID --file corpus.json',
+          'gregale release traffic promote --app my-api --release v44 --if-serving v43',
+          '--allow-unsafe-methods',
+          '422 mirror_rule_quota_exceeded',
+          '403 plan_mirror_not_allowed',
+          'Proxy-Authorization',
+          '64 KiB',
+          'raw response bodies are never stored',
+        ],
+        label: 'in preview, on the Pro and Scale plans',
+      },
+      {
+        slug: 'test-migration-postgres-branch-ttl',
+        docs: ['postgres'],
+        snippets: [
+          'gregale postgres branch orders pr-42 --ttl 2h',
+          'gregale postgres attach pr-42 my-api-pr-42 --env DATABASE_URL',
+          '--access migration --env MIGRATION_DATABASE_URL',
+          'cannot `CREATE`, `ALTER` or `DROP`',
+          'gregale postgres branch delete orders pr-42 --yes',
+          'gregale postgres branch list orders',
+          'managed_postgres_branch_limit',
+          'ttl_seconds',
+          'restore_range',
+        ],
+        label: 'the Free plan has no managed PostgreSQL',
+      },
+      {
+        slug: 'batch-jobs-fan-out-retry-failed-inputs',
+        docs: ['jobs'],
+        snippets: [
+          'gregale job create nightly --image registry.example/nightly@sha256:DIGEST --timeout 900 --retries 2',
+          'gregale job run nightly --parallelism 2 --input=shard-a=s3://my-bucket/a --input=shard-b=s3://my-bucket/b',
+          'gregale job run nightly --parallelism 2 --input-manifest-uri=obj://APP_ID/BUCKET_ID/inputs.json --input-manifest-sha256=sha256:DIGEST',
+          'gregale job replay nightly RUN_ID',
+          'gregale job artifact get nightly RUN_ID 0 result',
+          'GREGALE_INPUT_REF',
+          'GREGALE_OUTPUT_MANIFEST_PATH',
+          'retry_budget_exhausted',
+          'source_task_index',
+          '16 MiB',
+        ],
+        label: 'Jobs are in beta, on the Hobby, Pro and Scale plans',
+      },
+      {
+        slug: 'block-insecure-deploys-security-policy',
+        docs: ['security'],
+        snippets: [
+          'gregale app <slug> security --security-policy=enforce',
+          'gregale app <slug> security --posture',
+          'GET /v1/apps/{slug}/security',
+          'POST /v1/apps/{slug}/security/recover',
+          'security_posture_blocked',
+          'image_abuse_detected',
+          'credentialed wildcard CORS',
+        ],
+        label: 'Deploy scans are in beta, on every plan',
+      },
+      {
+        slug: 'what-breaks-when-app-scales-to-zero',
+        docs: ['storage', 'scale-to-zero'],
+        snippets: [
+          'stateless_only_violation',
+          'gregale audit list --kind-prefix stateless.advisory',
+          'gregale invocation watch --include-stateless',
+          'X-Faas-After-Restore: 1',
+          'path: /internal/after-restore',
+          'path: /internal/warmup',
+          '--no-warm-snapshot',
+          'Apps created before 2026-11-10 on Pro or Scale were opted in by default',
+          'up to 20 `GET` requests',
+          '256 MiB and 20,000 operations',
+        ],
+        label: 'generally available on every plan',
+      },
+      ...[
+        'telegram-bot-webhook-scale-to-zero',
+        'discord-bot-interactions-endpoint-serverless',
+        'slack-bolt-http-mode-scale-to-zero',
+      ].map((slug) => ({ slug, docs: ['auth'], snippets: ['access: public'] })),
+      {
+        slug: 'telegram-bot-webhook-scale-to-zero',
+        docs: ['scale-to-zero'],
+        snippets: ['gregale app wake-timeline'],
+      },
+      {
+        slug: 'deploy-rails-postgres',
+        docs: ['postgres', 'deploy-from-github', 'auth'],
+        snippets: [
+          'gregale add postgres --app',
+          '--access migration --env MIGRATION_DATABASE_URL',
+          'cannot `CREATE`, `ALTER` or `DROP`',
+          'connection pooler in transaction mode',
+          '`.gregaleignore`',
+          '`vendor`',
+          'access: public',
+        ],
+      },
+      {
+        slug: 'railway-json-config-as-code-deprecated',
+        docs: ['migrate-from-railway', 'frameworks', 'auth', 'postgres', 'deploy-from-github'],
+        snippets: [
+          "railway variables --kv | grep -v '^RAILWAY_' > railway.env",
+          'gregale deploy --name my-api --secrets-file railway.env',
+          'gregale deploy --dry-run',
+          '`hosting.start`',
+          '`hosting.health`',
+          '`release.command`',
+          'access: public',
+          'Hobby and above',
+          'the deploy never changes or deletes one',
+        ],
+      },
+      {
+        slug: 'host-rust-axum-postgres-scale-to-zero',
+        docs: ['deploy-rust', 'postgres', 'auth', 'scale-to-zero', 'build'],
+        snippets: [
+          'FROM gcr.io/distroless/cc-debian12',
+          'RUN cargo build --release --locked',
+          'sqlx::migrate!().run(&pool).await?;',
+          'gregale add postgres --app',
+          '--access migration --env MIGRATION_DATABASE_URL',
+          'cannot `CREATE`, `ALTER` or `DROP`',
+          'connection pooler in transaction mode',
+          'access: public',
+          'gregale app wake-timeline',
+          '2048 MB',
+          '15 minutes',
+        ],
+      },
+      {
+        slug: 'host-typescript-mcp-server-oauth-scale-to-zero',
+        docs: ['mcp-hosting', 'auth'],
+        snippets: [
+          'MCP hosting is available on the Hobby, Pro and Scale plans',
+          '--auth external-oauth',
+          'gregale mcp server deploy',
+          'access: public',
+          'Hobby and above',
+        ],
+      },
+    ];
+    for (const { slug, docs, snippets, label } of cases) {
+      const article = text(slug);
+      const sourceText = docs.map(doc).join(' ');
+      for (const snippet of snippets) {
+        // The security doc writes the app as <slug>; the article uses my-api.
+        expect(sourceText, `${slug}: ${snippet}`).toContain(snippet);
+        expect(article, `${slug}: ${snippet}`).toContain(snippet.replace('<slug>', 'my-api'));
+      }
+      if (label) expect(article, slug).toContain(label);
+    }
+
+    const [free, hobby] = PLAN_CATALOG.plans;
+    for (const slug of [
+      'telegram-bot-webhook-scale-to-zero',
+      'discord-bot-interactions-endpoint-serverless',
+      'slack-bolt-http-mode-scale-to-zero',
+    ]) {
+      expect(text(slug), slug).toContain(`Free plan's ${free.ramMb} MB`);
+      expect(text(slug), slug).toMatch(
+        new RegExp(`${free.includedGbHours} (included )?GB-RAM-hours`)
+      );
+    }
+    const railwayConfig = text('railway-json-config-as-code-deprecated');
+    expect(railwayConfig).toContain(
+      `Gregale Free covers ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
+    );
+    expect(railwayConfig).toContain(
+      `Hobby costs ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
+    );
+    expect(railwayConfig).toContain('includes one managed PostgreSQL database');
+    expect(doc('deploy-from-github')).toContain('build: dockerfile: docker/Dockerfile.prod');
+    expect(railwayConfig).toContain('`build.dockerfile` in `gregale.yaml`');
+    const rails = text('deploy-rails-postgres');
+    expect(rails).toContain(`Hobby plan's ${hobby.ramMb} MB`);
+    expect(rails).toContain(`the Free plan's ${free.ramMb} MB is just too small`);
+    expect(rails).toContain(`Hobby costs ${formatPlanPrice(hobby.monthly)} a month`);
+    expect(rails).toContain(`${hobby.ramMb} MB per app and ${hobby.includedGbHours} GB-RAM-hours`);
+    expect(text('discord-bot-interactions-endpoint-serverless')).toContain(
+      `inside the ${hobby.includedGbHours} that the Hobby plan includes`
+    );
+    expect(sources['../../content/docs/postgres.md']).toMatch(/^\| Hobby \| 1 \|.*\| 7 days \|/m);
+    expect(rails).toContain('includes one managed PostgreSQL database');
+
+    const rust = text('host-rust-axum-postgres-scale-to-zero');
+    expect(rust).toContain(`the Free plan's ${free.ramMb} MB`);
+    expect(rust).toContain(
+      `Gregale Free: ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
+    );
+    expect(rust).toContain(
+      `Hobby costs ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
+    );
+    expect(rust).toContain('includes one managed PostgreSQL database');
+    const tsMcp = text('host-typescript-mcp-server-oauth-scale-to-zero');
+    expect(tsMcp).toContain(
+      `Hobby costs ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
+    );
+    expect(doc('mcp-hosting')).toContain('300 seconds (60 on Hobby, where that is the maximum)');
+    expect(doc('mcp-hosting')).toContain('up to 900 on Scale');
+    expect(doc('mcp-hosting')).toContain('from the usual 30 seconds');
+    expect(tsMcp).toContain('Hobby allows up to 60 and Scale up to 900');
+    expect(tsMcp).toContain('It is 30 seconds for an app deployed with `gregale deploy`');
+    expect(rails).toContain('includes a 7-day restore window');
+
+    const postgres = sources['../../content/docs/postgres.md'];
+    const branches = text('test-migration-postgres-branch-ttl');
+    expect(doc('postgres')).toContain('Hobby 2, Pro 5, Scale 20');
+    expect(doc('postgres')).toContain('`--ttl` (5m to 30d');
+    for (const [plan, databases, branchesAtOnce] of [
+      ['Hobby', '1', '2'],
+      ['Pro', '3', '5'],
+      ['Scale', '10', '20'],
+    ]) {
+      expect(postgres).toMatch(
+        new RegExp(`^\\| ${plan} \\| ${databases} \\|.*\\| 7 days \\|`, 'm')
+      );
+      expect(branches).toMatch(
+        new RegExp(
+          `\\|\\s*${plan}\\s*\\|\\s*${databases}\\s*\\|\\s*${branchesAtOnce}\\s*\\|\\s*7 days\\s*\\|`
+        )
+      );
+    }
+
+    const jobs = doc('jobs');
+    expect(jobs).toContain('(Hobby 512 MB, Pro 2048 MB, Scale 4096 MB)');
+    expect(text('batch-jobs-fan-out-retry-failed-inputs')).toContain(
+      'Hobby 512 MB, Pro 2048 MB, Scale 4096 MB'
+    );
+    expect(jobs).toContain('1 day on Free, 7 days on Hobby, 30 on Pro, 90 on Scale');
+    expect(text('batch-jobs-fan-out-retry-failed-inputs')).toContain(
+      '1 day on Free, 7 days on Hobby, 30 on Pro, 90 on Scale'
+    );
+
+    const storage = doc('storage');
+    const stateless = text('what-breaks-when-app-scales-to-zero');
+    expect(storage).toContain(
+      '50 MB/s and 2,000 operations/s on Free, 100 MB/s and 4,000/s on Hobby, 200 MB/s and 8,000/s on Pro and Scale'
+    );
+    for (const [plan, rate, ops] of [
+      ['Free', '50 MB/s', '2,000'],
+      ['Hobby', '100 MB/s', '4,000'],
+      ['Pro and Scale', '200 MB/s', '8,000'],
+    ]) {
+      expect(stateless).toMatch(
+        new RegExp(`\\|\\s*${plan}\\s*\\|\\s*${rate}\\s*\\|\\s*${ops}\\s*\\|`)
+      );
+    }
+    expect(storage).toContain('An instance reports at most 256 files.');
+    expect(stateless).toContain('an instance reports at most 256 files');
+
+    const rollouts = doc('rollouts');
+    expect(rollouts).toContain('It is in preview, on the Pro and Scale plans.');
+    expect(rollouts).toContain('a 5% sample unless `--percent` (0 to 100)');
+    expect(text('shadow-test-release-traffic-mirroring')).toContain(
+      'Without `--percent`, the sample is 5%.'
+    );
+    expect(rollouts).toContain('one mirror rule per app on Pro, three on Scale');
+    expect(text('shadow-test-release-traffic-mirroring')).toContain(
+      'One mirror rule per app on Pro and three on Scale'
+    );
+  });
+
+  it('quotes API specs and docs limits in the 4 untapped capability articles accurately', () => {
+    const text = (slug: string) => body(slug).replace(/\s+/g, ' ');
+    const openapi = readFileSync('api/openapi.yaml', 'utf8');
+    const storageDoc = sources['../../content/docs/object-storage.md'].replace(/\s+/g, ' ');
+    const releasesDoc = sources['../../content/docs/releases.md'].replace(/\s+/g, ' ');
+
+    const uploads = text('direct-browser-uploads-resumable-multipart-storage');
+    for (const snippet of [
+      'POST /v1/apps/{app}/upload-routes',
+      'forcePathStyle: true',
+      'requestChecksumCalculation:',
+      'https://s3.gregale.dev',
+    ]) {
+      expect(storageDoc).toContain(snippet);
+      expect(uploads).toContain(snippet);
+    }
+    expect(openapi).toContain('cors_wildcard_with_credentials');
+    expect(uploads).toContain('cors_wildcard_with_credentials');
+
+    const delayed = text('delayed-tasks-without-redis-scale-to-zero');
+    expect(openapi).toContain('MaxDelayedTasksPerApp (Hobby 5, Pro 50, Scale 1_000_000)');
+    expect(delayed).toContain('`MaxDelayedTasksPerApp`');
+    expect(delayed).toContain('| Hobby | 5 |');
+    expect(delayed).toContain('| Pro | 50 |');
+    expect(delayed).toContain('| Scale | 1,000,000 |');
+
+    const deployDiff = text('preview-deploy-diff-and-environment-drift');
+    expect(openapi).toContain('/v1/apps/{slug}/diff:');
+    expect(openapi).toContain('would_create_app');
+    expect(releasesDoc).toContain('gregale release diff v42 --against v38');
+    expect(deployDiff).toContain('would_create_app');
+    expect(deployDiff).toContain('gregale release diff v42 --against v38');
+
+    const crash = text('debug-production-5xx-crash-snapshots-and-profile-diffs');
+    expect(openapi).toContain('409 `crash_capture_not_ready`');
+    expect(openapi).toContain('none within 10 minutes of the last');
+    expect(crash).toContain('409 crash_capture_not_ready');
+    expect(crash).toContain('none within `10` minutes of the last');
+    expect(crash).toContain('`cpu`, `heap`, `stacks`, `block`, or `mutex`');
+  });
+  it('quotes commands, limits and plans in the capability gap articles as the docs state them', () => {
+    const text = (slug: string) => body(slug).replace(/\s+/g, ' ');
+    const doc = (name: string) => sources[`../../content/docs/${name}.md`].replace(/\s+/g, ' ');
+
+    const access = text('password-protect-app-basic-auth-ip-allowlist');
+    const auth = doc('auth');
+    for (const snippet of [
+      'gregale app update my-api --public-auth basic --basic-user team --basic-pass "$PASS"',
+      'gregale app update my-api --public-auth bearer',
+      'gregale app update my-api --public-auth open',
+      'After 10 wrong passwords in a minute from one network (an IPv4 /24 or IPv6 /64)',
+      'A `/0` range is refused.',
+      'plan_public_auth_basic_not_allowed',
+    ]) {
+      expect(auth).toContain(snippet);
+      expect(access).toContain(snippet);
+    }
+    expect(auth).toContain('Pro apps can list 16 ranges and Scale apps 64');
+    expect(access).toContain('Pro apps can list 16 ranges and Scale apps 64');
+    expect(auth).toContain(
+      '| `basic` | Requests with HTTP basic auth matching the username and password you set. | Pro, Scale |'
+    );
+    expect(auth).toContain('| `bearer` | Requests with `Authorization: Bearer KEY`');
+
+    const upload = text('run-code-on-file-upload-bucket-trigger');
+    const storage = doc('object-storage');
+    for (const snippet of [
+      'triggers:',
+      'x-gregale-event-id',
+      'gregale dlq list my-api',
+      'gregale bucket notifications set my-api BUCKET_ID notifications.json',
+      'Triggers do not fire on deletes',
+      'Free answers `402`',
+      'A deploy never changes or deletes an existing bucket.',
+    ]) {
+      expect(storage).toContain(snippet);
+    }
+    for (const snippet of [
+      'triggers:',
+      'x-gregale-event-id',
+      'gregale dlq list my-api',
+      'gregale bucket notifications set my-api BUCKET_ID notifications.json',
+      "Triggers don't fire on deletes",
+      'Free answers `402`',
+      'A deploy never changes or deletes an existing bucket.',
+      '| Hobby | $10 | 10 GiB | 20 GiB |',
+      '| Pro | $30 | 50 GiB | 250 GiB |',
+      '| Scale | $99 | 200 GiB | 1,000 GiB |',
+    ]) {
+      expect(upload.replace(/ +\|/g, ' |').replace(/\| +/g, '| ')).toContain(snippet);
+    }
+    expect(storage).toContain('| Hobby | 10 GiB | 20 GiB |');
+    expect(storage).toContain('| Pro | 50 GiB | 250 GiB |');
+    expect(storage).toContain('| Scale | 200 GiB | 1,000 GiB |');
+
+    const wake = text('chained-cold-starts-wake-services-together');
+    expect(doc('cli-command-tree')).toContain(
+      '| `gregale wake-ahead` | `gregale app wake-ahead` |'
+    );
+    expect(doc('multi-service')).toContain(
+      'It is on by default for services under the `project` policy'
+    );
+    for (const snippet of [
+      'gregale wake-ahead public-api on',
+      'gregale wake-ahead public-api off',
+      'PUT /v1/apps/{slug}/service-wake-ahead',
+      'Until the app has woken 20 times',
+      'At most three services per wake',
+      '60% or more of its RAM ceiling in use',
+      'service.wake_ahead',
+    ]) {
+      expect(wake).toContain(snippet);
+    }
+  });
+
+  it('quotes the upload handler time limit as the plan catalog states it', () => {
+    const [, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const minutes = (limit: string) => {
+      const match = /^(\d+)m$/.exec(limit);
+      if (!match) throw new Error(`unexpected request timeout ${limit}`);
+      return Number(match[1]);
+    };
+    const unit = (n: number) => (n === 1 ? '1 minute' : `${n} minutes`);
+    const limits =
+      `up to ${unit(minutes(hobby.maxRequestTimeout))} on Hobby, ` +
+      `${unit(minutes(pro.maxRequestTimeout))} on Pro and ${unit(minutes(scale.maxRequestTimeout))} on Scale`;
+    const page = body('run-code-on-file-upload-bucket-trigger').replace(/\s+/g, ' ');
+    expect(page).toContain(limits);
+    expect(page).toContain('30 seconds unless you raise it');
+    const faq = ARTICLES.find((a) => a.slug === 'run-code-on-file-upload-bucket-trigger')!.faq;
+    expect(faq.some((entry) => entry.answer.includes(limits))).toBe(true);
+    const plans = sources['../../content/docs/plans.md'];
+    expect(plans).toContain('`gregale app APP --request-timeout SECONDS`');
+    expect(plans).toContain('an app request within 30s');
   });
 });

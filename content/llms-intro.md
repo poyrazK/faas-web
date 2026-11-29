@@ -44,9 +44,19 @@ Machine-readable entry points:
   [fastapi-postgres-jobs](https://github.com/gregale-dev/fastapi-postgres-jobs)
   (FastAPI with a Postgres job queue),
   [node-api-worker](https://github.com/gregale-dev/node-api-worker) (Express
-  API and private worker, as a Compose project) and
+  API and private worker, as a Compose project),
   [mcp-server-node](https://github.com/gregale-dev/mcp-server-node) (remote
-  MCP server, live at `https://mcp-server-node.gregale.app/mcp`).
+  MCP server, live at `https://mcp-server-node.gregale.app/mcp`),
+  [mcp-server-typescript-oauth](https://github.com/gregale-dev/mcp-server-typescript-oauth)
+  (TypeScript MCP server that checks OAuth 2.1 tokens),
+  [rust-axum-postgres](https://github.com/gregale-dev/rust-axum-postgres)
+  (Rust API with Axum and sqlx on PostgreSQL), plus three bots that scale to
+  zero: [discord-bot-interactions](https://github.com/gregale-dev/discord-bot-interactions)
+  (Discord slash commands on an Interactions Endpoint URL),
+  [telegram-bot-webhook](https://github.com/gregale-dev/telegram-bot-webhook)
+  (Telegram bot on webhooks, FastAPI) and
+  [slack-bolt-http](https://github.com/gregale-dev/slack-bolt-http) (Slack
+  Bolt app in HTTP mode).
 
 Key facts:
 
