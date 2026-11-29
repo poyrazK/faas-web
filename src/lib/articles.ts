@@ -2449,7 +2449,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Can an upload be delivered twice?',
         answer:
-          'Yes, delivery is at least once. The `x-gregale-event-id` header stays the same across retries, so record it before applying side effects. Failed deliveries end in the dead-letter queue (`gregale dlq my-api`).',
+          'Yes, delivery is at least once. The `x-gregale-event-id` header stays the same across retries, so record it before applying side effects. Failed deliveries end in the dead-letter queue (`gregale dlq list my-api`).',
       },
       {
         question: 'How long can my upload handler run?',
