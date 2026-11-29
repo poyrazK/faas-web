@@ -12,6 +12,13 @@ interface Route {
   has?: { type: string; key: string; value?: string }[];
   headers?: Record<string, string>;
   continue?: boolean;
+  transforms?: {
+    type: string;
+    op: string;
+    target: { key: string };
+    args?: string | string[];
+    env?: string[];
+  }[];
 }
 
 const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
@@ -36,6 +43,52 @@ describe('public hosting contract', () => {
       }
     }
   );
+
+  // apid believes the visitor address Vercel sends in X-Real-IP only when this
+  // header carries the shared secret, so a browser sign-up records the visitor
+  // instead of Vercel's egress (faas ADR-20261129074240). `set` replaces any
+  // value the visitor sends; the value comes from the project's environment.
+  const webProxySecret = {
+    type: 'request.headers',
+    op: 'set',
+    target: { key: 'x-gregale-web-proxy-secret' },
+    args: '$GREGALE_WEB_PROXY_SECRET',
+    env: ['GREGALE_WEB_PROXY_SECRET'],
+  };
+
+  it('marks every request it proxies to apid with the web proxy secret', () => {
+    const proxied = config.routes.filter((route) =>
+      route.dest?.startsWith('https://api.gregale.dev/')
+    );
+    expect(proxied.length).toBeGreaterThan(0);
+    for (const route of proxied) {
+      expect(route.transforms, route.src).toEqual([webProxySecret]);
+    }
+    for (const route of config.routes) {
+      if (!route.dest?.startsWith('https://api.gregale.dev/')) {
+        expect(route.transforms, route.src).toBeUndefined();
+      }
+    }
+  });
+
+  it.each([
+    ['POST', '/signup'],
+    ['POST', '/v1/auth/signup'],
+    ['POST', '/v1/auth/signup/magic-link'],
+    ['GET', '/v1/auth/github/callback'],
+    ['GET', '/v1/auth/google/callback'],
+  ])('sends the %s %s sign-up step to apid with the web proxy secret', (method, path) => {
+    const route = config.routes.find(
+      (candidate) =>
+        candidate.src &&
+        !candidate.continue &&
+        (!candidate.methods || candidate.methods.includes(method)) &&
+        new RegExp(candidate.src).test(path)
+    );
+
+    expect(route?.dest).toMatch(/^https:\/\/api\.gregale\.dev\//);
+    expect(route?.transforms).toEqual([webProxySecret]);
+  });
 
   it.each(['GET', 'POST'])('sends the MFA %s to apid before any app or 404 fallback', (method) => {
     const request = new URL(
