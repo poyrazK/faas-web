@@ -1,10 +1,11 @@
 **A Rails 8 app generated with `rails new --database=postgresql` deploys on
-Gregale from its own Dockerfile with four small changes: upload the
-`vendor/` folder, start Puma directly, run `db:migrate` as a release command
-with a separate migration credential, and give production one database
-URL.** Rails used 257 MB of memory in our test, so it needs the Hobby plan's
+Gregale from its own Dockerfile with a few changes: upload the `vendor/`
+folder, start Puma directly, run `db:migrate` from a release script that
+switches to the migration credential, and drop Active Storage so the image
+fits.** Rails used 257 MB of memory in our test, so it needs the Hobby plan's
 512 MB; the Free plan's 256 MB is just too small, and Free has no managed
-PostgreSQL anyway.
+PostgreSQL anyway. The working result is public at
+[gregale-dev/rails-postgres](https://github.com/gregale-dev/rails-postgres).
 
 ## Generate the app
 
@@ -20,7 +21,7 @@ rails new blog --database=postgresql --skip-solid --skip-kamal
 
 Rails still writes its production `Dockerfile`, and Gregale builds from it.
 
-## Change four things
+## Change six things
 
 **1. Upload `vendor/`.** Gregale leaves `vendor` folders out of every upload
 by default, but the Rails Dockerfile runs `COPY vendor/* ./vendor/`, and the
@@ -42,40 +43,82 @@ access: public
 hosting:
   start: ./bin/rails server
   health: /up
+release:
+  command: ./bin/release
 ```
 
 Puma listens on the port in `PORT`, which Gregale sets. `access: public`
-lets visitors in without a Gregale API key.
+lets visitors in without a Gregale API key. The release command runs before
+a new version takes traffic. If it fails, the previous version keeps
+serving.
 
-**3. Migrate in a release command.** `Procfile`:
+**3. Migrate with the migration credential.** Gregale gives a database two
+kinds of credentials. `DATABASE_URL` reads and writes rows but cannot
+`CREATE`, `ALTER` or `DROP` anything, and serving instances get only that
+one. `MIGRATION_DATABASE_URL` can change the schema, and only the release
+command receives it, alongside `DATABASE_URL`.
 
-```text
-release: ./bin/rails db:migrate
+Rails gives the `DATABASE_URL` environment variable precedence over the
+`url` in `config/database.yml`, so `release: ./bin/rails db:migrate` migrates
+with the serving credential, even with `MIGRATION_DATABASE_URL` named in
+`database.yml`. The release then fails with
+`PG::InsufficientPrivilege: permission denied for schema public`. Point
+`DATABASE_URL` at the migration credential before Rails starts, in
+`bin/release`:
+
+```bash
+#!/bin/bash -e
+# Gregale's release command. Rails prefers DATABASE_URL over database.yml,
+# so point it at the migration credential.
+if [ -n "$MIGRATION_DATABASE_URL" ]; then
+  export DATABASE_URL="$MIGRATION_DATABASE_URL"
+fi
+
+exec ./bin/rails db:migrate
 ```
 
-The release command runs before a new version takes traffic. If it fails,
-the previous version keeps serving.
+Make it executable with `chmod +x bin/release`. So `db:migrate` runs with
+schema rights, and the running app never has them.
 
-**4. One database URL in production.** Replace the `production:` block in
-`config/database.yml`:
+**4. Keep migrations out of the entrypoint.** Rails' default
+`bin/docker-entrypoint` runs `./bin/rails db:prepare` before the server
+starts, which would migrate with the serving credential. Replace it with one
+that only starts the command:
+
+```bash
+#!/bin/bash -e
+exec "${@}"
+```
+
+**5. Read one database URL in production.** Replace the `production:` block
+in `config/database.yml`:
 
 ```yaml
 production:
   <<: *default
-  # The release command receives MIGRATION_DATABASE_URL; serving instances do not.
-  url: <%= ENV["MIGRATION_DATABASE_URL"] || ENV["DATABASE_URL"] %>
+  url: <%= ENV["DATABASE_URL"] %>
+  prepared_statements: false
+  # True only in bin/release, where DATABASE_URL is the migration credential.
+  advisory_locks: <%= ENV["MIGRATION_DATABASE_URL"].present? && ENV["DATABASE_URL"] == ENV["MIGRATION_DATABASE_URL"] %>
 ```
 
-Gregale gives a database two kinds of credentials. `DATABASE_URL` reads and
-writes rows but cannot `CREATE`, `ALTER` or `DROP` anything, and serving
-instances get only that one. `MIGRATION_DATABASE_URL` can change the schema,
-and only the release command receives it. So `db:migrate` runs with schema
-rights, and the running app never has them.
+The serving `DATABASE_URL` goes through a connection pooler in transaction
+mode, which cannot keep prepared statements or session-level advisory locks
+between transactions. The migration credential connects to PostgreSQL
+directly, so the release keeps the advisory lock Rails holds while it
+migrates.
 
-The migration credential also connects to PostgreSQL directly, while
-`DATABASE_URL` goes through a connection pooler in transaction mode. Rails
-holds a session-level advisory lock while it migrates, which only a direct
-connection can keep.
+**6. Drop Active Storage and libvips.** Gregale caps the layer an image adds
+on top of its runtime base at 512 MB on Hobby. Rails' default image installs
+`libvips` for Active Storage image variants, and in our test it came to
+517 MB. Remove `libvips` from the `apt-get install` line in the `Dockerfile`,
+the `image_processing` gem from the `Gemfile`, and Active Storage itself:
+comment out `require "active_storage/engine"` in `config/application.rb`
+(or replace `require "rails/all"` with the frameworks you use), and delete
+`config/storage.yml` and the `config.active_storage` lines in
+`config/environments/`. That brought the image to 419 MB. Store uploads in
+[object storage](/docs/object-storage) instead; Active Storage's disk
+service would lose them anyway (see below).
 
 ## Create the database and deploy
 
@@ -93,26 +136,35 @@ credentials with `RAILS_MASTER_KEY`, which the Dockerfile build leaves out on
 purpose, so pass it to the deploy as a secret. Keep the secrets
 file out of the repository.
 
+The [example repo](https://github.com/gregale-dev/rails-postgres) declares
+both credentials in its `gregale.yaml` instead, so its first deploy creates
+the database, and reads `SECRET_KEY_BASE` from the environment, so a fresh
+clone needs no `master.key`.
+
 ## What we measured
 
-We deployed a scaffolded `blog` app with a `Post` model on Gregale on
-2026-11-27, with Rails 8.1.4.1 on Ruby 4.0.10:
+We deployed the example repo, a Rails 8.1.4.1 notes app on Ruby 4.0.10, on
+Gregale on 2026-11-29:
 
-- **It worked end to end.** The release command created the `posts` table,
-  owned by the migration role. The app listed, created and showed posts
-  through the read/write credential, which got
-  `permission denied for schema public` when we tried to create a table
-  with it.
-- **Memory:** 257 MB while serving, with Puma's default 3 threads.
-- **Waking up:** Gregale's wake timeline showed the instance running 130 ms
-  into the wake. The first request then spent most of its time connecting to
-  PostgreSQL: its first byte came at 511 ms with the database awake, and at
-  1,213 ms when the database had also stopped its compute while idle.
+- **Migrations:** with `release: ./bin/rails db:migrate` and the
+  `database.yml` from an earlier version of this article, the release failed
+  with `permission denied for schema public`. With `bin/release` it ran, and
+  the app read and wrote notes through the serving credential.
+- **Size:** 517 MB with Rails' default image, 419 MB without `libvips` and
+  Active Storage.
+- **Build:** about two minutes the first time, one minute with the
+  dependency cache.
+- **Waking up:** the snapshot restore took 82 to 92 ms and Puma was running
+  about 135 ms after the request arrived. The first byte of
+  `GET /notes.json` came at about 1 s, most of it opening the first database
+  connection and Rails' first request.
+- **Memory:** 257 MB while serving, with Puma's default 3 threads, measured
+  on a scaffolded `blog` app on 2026-11-27.
 
 ## Things that work differently
 
-- **Uploaded files.** Active Storage's default disk service writes to
-  `storage/` on the instance. Gregale's filesystem is ephemeral, so those
+- **Uploaded files.** Active Storage's default disk service, if you keep it,
+  writes to `storage/` on the instance. Gregale's filesystem is ephemeral, so those
   files do not survive a redeploy or reach other instances. Use an
   S3-compatible service; see
   [What breaks when your app scales to zero](/articles/what-breaks-when-app-scales-to-zero).
