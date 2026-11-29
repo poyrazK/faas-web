@@ -1,6 +1,6 @@
 import type { AnalyticsPoint } from './analytics-grid';
 import { metricNumber } from './analytics-data';
-import type { DetailMetric } from './metric-detail-search';
+import type { DetailMethod, DetailMetric } from './metric-detail-search';
 import type { DebugSearch } from './debug-search';
 
 /**
@@ -104,7 +104,12 @@ export const DEBUG_WINDOW = (since: string): NonNullable<DebugSearch['debugWindo
 };
 
 /** The Debugger's requests view, narrowed to what the popup was showing. */
-export function debuggerSearch(metric: DetailMetric, since: string, route?: string) {
+export function debuggerSearch(
+  metric: DetailMetric,
+  since: string,
+  route?: string,
+  exact?: { from: string; until: string; method?: DetailMethod; budgetMs?: number }
+) {
   const filter: DebugSearch['debugFilter'] =
     metric === 'errors' || metric === 'error_rate'
       ? 'failed'
@@ -117,8 +122,19 @@ export function debuggerSearch(metric: DetailMetric, since: string, route?: stri
     tab: 'Debugger' as const,
     debugView: 'requests' as const,
     debugWindow: DEBUG_WINDOW(since),
-    ...(filter ? { debugFilter: filter } : {}),
-    ...(route ? { debugQuery: route } : {}),
+    // A latency spike can be material well below the debugger's 1s quick filter.
+    ...(filter && !(exact && filter === 'slow') ? { debugFilter: filter } : {}),
+    ...(exact
+      ? {
+          debugFrom: exact.from,
+          debugUntil: exact.until,
+          debugRequestRoute: route,
+          debugMethod: exact.method,
+          ...(exact.budgetMs !== undefined ? { debugBudgetMs: exact.budgetMs } : {}),
+        }
+      : route
+        ? { debugQuery: route }
+        : {}),
   };
 }
 

@@ -18,6 +18,7 @@ import { ErrorState, LoadingState, UnreachableState, queryPhase } from '../primi
 import { FailurePanel } from '../failure-panel';
 import { failureSummary } from '../failure-summary';
 import { ReleaseProcess } from '../release-process';
+import { RouteMonitorRegressions } from '../route-monitor-regressions';
 import { ReleaseDetailsPopup, ReleaseFacts, relativeTime } from './facts';
 import { ReleaseHeader, releaseName } from './release-header';
 import { ReleasePanelHost, useReleasePanel, type ReleasePanelSpec } from './panel-host';
@@ -25,6 +26,8 @@ import type { ReleasePanel } from './panels';
 import { ReleaseTileGrid } from './tile';
 import { RELEASE_TILES } from './tiles';
 import { ReleaseMainAction } from './main-action-button';
+import { ReleaseDecisionHistory } from './release-decision-history';
+import { ReleaseEfficiency } from './release-efficiency';
 import type { RolloutGroup } from './rollout-popup';
 
 export type Build = components['schemas']['BuildResponse'];
@@ -146,6 +149,31 @@ export function ReleasePage({ appSlug, deploymentId }: { appSlug: string; deploy
           <tile.Tile key={tile.panel} ctx={ctx} onOpen={() => open(tile.panel)} />
         ))}
       </ReleaseTileGrid>
+      {deploymentPhase(ctx.deployment.status) === 'live' &&
+        ctx.deployment.traffic_percent === 100 &&
+        ['default', 'production'].includes(ctx.deployment.scope || 'default') && (
+          <RouteMonitorRegressions
+            key={ctx.deployment.id}
+            slug={ctx.slug}
+            deployment={ctx.deployment.id}
+          />
+        )}
+      {['default', 'production'].includes(ctx.deployment.scope || 'default') && (
+        <ReleaseDecisionHistory
+          slug={ctx.slug}
+          deployment={ctx.deployment.id}
+          hasCanary={Boolean(ctx.deployment.canary_total_steps)}
+        />
+      )}
+      {deploymentPhase(ctx.deployment.status) === 'live' &&
+        ctx.deployment.traffic_percent === 100 &&
+        ['default', 'production'].includes(ctx.deployment.scope || 'default') && (
+          <ReleaseEfficiency
+            key={`release-efficiency-${ctx.deployment.id}`}
+            slug={ctx.slug}
+            deployment={ctx.deployment.id}
+          />
+        )}
       <ReleaseFacts
         deployment={ctx.deployment}
         build={build}

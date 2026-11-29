@@ -27,6 +27,7 @@ import { useNotificationChannels } from '@/lib/api/notification-channels';
 import { useDeleteAlert, useRotateAlertSecret, useUpdateAlert } from '@/lib/api/queries';
 import { cn } from '@/lib/utils';
 import { AlertDeliveries } from './alert-deliveries';
+import { RecentRouteMonitorIncidents } from './route-monitor-incidents';
 import {
   COMPARISON_SYMBOL,
   baselineRange,
@@ -332,6 +333,9 @@ function RuleDetail({
           <h3 className="label-mono text-muted-foreground">Deliveries</h3>
           <AlertDeliveries slug={slug} ruleId={rule.id} />
         </section>
+        {!accountWide && rule.metric === 'route_monitor_incidents' && (
+          <RecentRouteMonitorIncidents slug={slug} />
+        )}
       </div>
 
       {rotating && (

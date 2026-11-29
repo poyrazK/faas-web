@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
 import {
@@ -11,6 +11,7 @@ import {
   type MetricsRange,
 } from '@/lib/api/queries';
 import { useWorkspaceUsageSummary } from '@/lib/api/org-billing';
+import { useAppReleaseActivity } from '@/lib/api/release-analytics';
 import { Select } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -18,13 +19,27 @@ import { InlinePhase, queryPhase } from './primitives';
 import { PlanGated } from './plan-gated';
 import { SegmentedControl } from './tabs';
 import { TimeChart } from './kit/chart';
+import {
+  ReleaseEvidence,
+  releaseChanges,
+  releaseMarkerGroups,
+  releaseTimelineRange,
+  releaseTimelineUnavailable,
+} from './release-activity';
+import { useShowsProduction } from './production-only-banner';
 import { AnalyticsBreakdown, type BreakdownRow } from './analytics-breakdown';
+import { ExecutionPaths } from './execution-paths';
+import { ExecutionPathHistory } from './execution-path-history';
+import { RouteLatencyMonitor } from './route-latency-monitor';
+import { RouteMonitorIncidentDetail } from './route-monitor-incidents';
+import { SavedRouteRegression } from './saved-route-regression';
 import { inScope, useProjectScope } from '@/lib/project-scope';
 import {
   analyticsGroupWords,
   compareRequestHalves,
   appMetricNumber,
   incompleteTelemetry,
+  DEFAULT_LATENCY_BUDGET_MS,
   metricNumber,
   metricValue,
   METRIC_SERIES,
@@ -33,6 +48,7 @@ import {
 } from './analytics-data';
 import {
   METRIC_LABELS,
+  isAnalyticsTimestamp,
   type DetailGroup,
   type MetricDetailRequest,
   type DetailMetric,
@@ -61,24 +77,30 @@ export function AnalyticsWindowNote({
   until,
   clamped,
   incomplete,
+  delayed,
+  asOf,
 }: {
   from?: string;
   until?: string;
   clamped?: boolean;
   incomplete?: boolean;
+  delayed?: boolean;
+  asOf?: string;
 }) {
   return (
     <div className="space-y-1 text-xs leading-relaxed text-muted-foreground">
       {from && until && (
         <p>
-          From {utcLabel(from, true)} to {utcLabel(until, true)} UTC. The last hour may still be
-          filling in.
+          From {utcLabel(from, true)} to {utcLabel(until, true)} UTC.
         </p>
       )}
       {clamped && <p role="status">Your plan keeps a limited history, so this starts later.</p>}
-      {incomplete && (
+      {asOf && <p>Queried {utcLabel(asOf)} UTC.</p>}
+      {(incomplete || delayed) && (
         <p role="status" className="text-status-warning">
-          Some recent requests are still being counted, so these numbers may rise.
+          {delayed
+            ? 'Recent telemetry is still arriving. Some counts may increase.'
+            : 'Telemetry is incomplete for this range. Some requests may be missing.'}
         </p>
       )}
     </div>
@@ -92,6 +114,21 @@ export default function MetricDetail({
   request: MetricDetailRequest;
   onChange: (next: MetricDetailRequest) => void;
 }) {
+  if (request.app && request.regression) {
+    return <SavedRouteRegression slug={request.app} incident={request.regression} />;
+  }
+  if (request.app && request.incident) {
+    return (
+      <RouteMonitorIncidentDetail
+        slug={request.app}
+        incident={request.incident}
+        request={request}
+        onChange={onChange}
+      >
+        {(selection) => <AppDetail request={selection} onChange={onChange} />}
+      </RouteMonitorIncidentDetail>
+    );
+  }
   if (['memory', 'allowance', 'cpu'].includes(request.metric))
     return <ResourceDetail metric={request.metric} />;
   return request.app ? (
@@ -112,16 +149,21 @@ const TONE: Record<NonNullable<Verdict>['tone'], string> = {
 function WindowBar({
   scope,
   since,
+  until,
   onSince,
 }: {
   scope: string;
   since: string;
+  until?: string;
   onSince?: (since: string) => void;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-xs text-muted-foreground">
-        {scope} · {windowLabel(since)}
+        {scope} ·{' '}
+        {until && isAnalyticsTimestamp(since)
+          ? `${utcLabel(since)} – ${utcLabel(until)} UTC`
+          : windowLabel(since)}
       </p>
       {onSince && (
         <SegmentedControl
@@ -169,6 +211,7 @@ const share = (part: number, whole: number) =>
   whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—';
 const COUNT_METRICS: DetailMetric[] = ['requests', 'errors', 'cold_boots'];
 const LATENCY_METRICS: DetailMetric[] = ['p50', 'p95', 'p99'];
+const TELEMETRY_SETTLE_MS = 120_000;
 
 /** What the busiest hour is called on the chart and in the sentence. */
 const PEAK: Partial<Record<DetailMetric, string>> = {
@@ -178,8 +221,8 @@ const PEAK: Partial<Record<DetailMetric, string>> = {
   p50: 'Slowest',
   p95: 'Slowest',
   p99: 'Slowest',
-  cold_boots: 'Most cold boots',
-  cold_rate: 'Most cold boots',
+  cold_boots: 'Most requests on cold starts',
+  cold_rate: 'Highest cold start rate',
 };
 
 const SOURCES_TITLE: Partial<Record<DetailMetric, string>> = {
@@ -218,16 +261,25 @@ function AppDetail({
   onChange: (next: MetricDetailRequest) => void;
 }) {
   const { metric, app = '', since, until, route, method } = request;
+  const latency = LATENCY_METRICS.includes(metric);
+  const budget = request.budgetMs ?? DEFAULT_LATENCY_BUDGET_MS;
   const group = route ? 'route' : (request.group ?? 'route');
-  const series = useAppAnalyticsTimeseries(app, since, { until, route, method, groupBy: group });
-  const summary = useAppAnalytics(app, since, group, until);
+  const series = useAppAnalyticsTimeseries(app, since, { until, route, method, bucket: '5m' });
+  const summary = useAppAnalytics(route ? '' : app, since, group, until);
   const [picked, setPicked] = useState<{ window: string; start: string } | null>(null);
+  const [releaseKey, setReleaseKey] = useState('');
+  const releaseSection = useRef<HTMLElement>(null);
+  const viewingNamedEnvironment = useShowsProduction();
   const seriesPhase = queryPhase({ error: series.error, loading: series.isPending });
-  const summaryPhase = queryPhase({ error: summary.error, loading: summary.isPending });
-  const data = summaryPhase === 'ready' ? summary.data : undefined;
+  const summaryPhase = route
+    ? seriesPhase
+    : queryPhase({ error: summary.error, loading: summary.isPending });
+  const data = !route && summaryPhase === 'ready' ? summary.data : undefined;
   const points = (seriesPhase === 'ready' ? (series.data?.points ?? []) : []) as AnalyticsPoint[];
   const aggregate = route
-    ? data?.groups.find((row) => row.value === route && row.method === method)
+    ? seriesPhase === 'ready'
+      ? series.data?.window_totals
+      : undefined
     : data;
   const key = METRIC_SERIES[metric];
   const requests = aggregate?.requests ?? 0;
@@ -242,9 +294,15 @@ function AppDetail({
           : null
       : null;
   const incomplete = incompleteTelemetry(series.data) || incompleteTelemetry(data);
-  const comparison = incomplete
-    ? null
-    : compareRequestHalves(points, metric, series.data?.from, series.data?.until);
+  const fine = series.data?.bucket === '5m';
+  const delayed = [
+    ...(series.data?.telemetry_gaps ?? []),
+    ...(data?.telemetry_gaps ?? []),
+  ].includes('telemetry_ingestion_pending');
+  const comparison =
+    incomplete || fine
+      ? null
+      : compareRequestHalves(points, metric, series.data?.from, series.data?.until);
   const verdict =
     metric === 'error_rate'
       ? rateVerdict(requests ? value : null)
@@ -255,20 +313,77 @@ function AppDetail({
   const hasSample = points.some((point) => point.requests > 0);
   // A pick belongs to the window it was made in.
   // Stored by hour, not index: a live window shifts its points as hours roll over.
-  const windowKey = `${since}|${until ?? ''}|${method ?? ''} ${route ?? ''}`;
+  const windowKey = `${app}|${since}|${until ?? ''}|${method ?? ''} ${route ?? ''}`;
   const pickedIndex =
     picked?.window === windowKey ? points.findIndex((point) => point.start === picked.start) : -1;
   const pickedPoint = pickedIndex < 0 ? undefined : points[pickedIndex];
+  const selectedRange = (first: number, last: number) => {
+    const a = points[first];
+    const b = points[last];
+    const bounds = series.data;
+    if (!a || !b || !bounds) return undefined;
+    const from = Math.max(Date.parse(a.start), Date.parse(bounds.from));
+    const end = Math.min(
+      Date.parse(b.start) + (fine ? 300_000 : 3_600_000),
+      Date.parse(bounds.until)
+    );
+    return from < end
+      ? { from: new Date(from).toISOString(), until: new Date(end).toISOString() }
+      : undefined;
+  };
+  const pickedRange = selectedRange(pickedIndex, pickedIndex);
+  const previousPoint = pickedIndex > 0 ? points[pickedIndex - 1] : undefined;
+  const bucketMs = fine ? 300_000 : 3_600_000;
+  const previousRange = selectedRange(pickedIndex - 1, pickedIndex - 1);
+  const comparePickedP95 =
+    latency &&
+    series.data?.telemetry_complete === true &&
+    pickedRange &&
+    Date.parse(pickedRange.until) <= Date.parse(series.data.as_of) - TELEMETRY_SETTLE_MS &&
+    previousRange &&
+    pickedPoint &&
+    previousPoint &&
+    pickedPoint.requests >= 20 &&
+    previousPoint.requests >= 20 &&
+    Date.parse(previousRange.until) === Date.parse(pickedRange.from) &&
+    Date.parse(pickedRange.until) - Date.parse(previousRange.from) === 2 * bucketMs;
+  const chartRange = series.data && { from: series.data.from, until: series.data.until };
+  const investigationRange = pickedRange ?? chartRange;
+  const timelineRange =
+    viewingNamedEnvironment || seriesPhase !== 'ready'
+      ? undefined
+      : releaseTimelineRange(chartRange);
+  const timeline = useAppReleaseActivity(app, timelineRange);
+  const changes = releaseChanges(timeline.data?.events ?? [], timelineRange);
+  const release = changes.find((event) => event.key === releaseKey);
+  const markers = releaseMarkerGroups(changes, points[0]?.start, points.at(-1)?.start);
+  const nearbyRelease =
+    route &&
+    pickedRange &&
+    changes.find(({ at }) => {
+      const timestamp = Date.parse(at);
+      return (
+        timestamp >= Date.parse(pickedRange.from) - bucketMs &&
+        timestamp < Date.parse(pickedRange.until)
+      );
+    });
+  const zoom = (range: { from: string; until: string }) => {
+    setPicked(null);
+    onChange({ ...request, since: range.from, until: range.until });
+  };
 
   const sentence: ReactNode[] = [];
-  // A focused route outside the top groups has no window total: unknown, not zero.
-  if (summaryPhase === 'ready' && aggregate && !requests)
+  if (summaryPhase === 'ready' && aggregate && !requests && !incomplete)
     sentence.push('No requests in this window.');
   else if (metric === 'error_rate' && aggregate)
-    sentence.push(`${count(aggregate.error_requests)} of ${count(requests)} requests failed.`);
+    sentence.push(
+      `${count(aggregate.error_requests)} of ${count(requests)} requests returned 4xx or 5xx.`
+    );
   else if (metric === 'cold_rate' && aggregate)
-    sentence.push(`${count(aggregate.cold_boots)} of ${count(requests)} requests woke the app.`);
-  else if (LATENCY_METRICS.includes(metric)) sentence.push(LATENCY_SENTENCE[metric]);
+    sentence.push(
+      `${count(aggregate.cold_boots)} of ${count(requests)} requests were served by a cold start.`
+    );
+  else if (latency && requests) sentence.push(LATENCY_SENTENCE[metric]);
   else if (comparison)
     sentence.push(
       comparison.delta === null
@@ -284,7 +399,7 @@ function AppDetail({
   if (peak)
     sentence.push(
       ` ${PEAK[metric]}: ${utcLabel(peak.start)} UTC, ${metricValue(metric, peak.value)}${
-        COUNT_METRICS.includes(metric) ? ' that hour' : ''
+        COUNT_METRICS.includes(metric) ? (fine ? ' in five minutes' : ' that hour') : ''
       }.`
     );
 
@@ -316,9 +431,12 @@ function AppDetail({
     <PlanGated error={summary.error ?? series.error} feature="Request analytics">
       <div className="flex flex-col gap-5">
         <WindowBar
-          scope={routeLabel ?? 'All routes'}
+          scope={`Production · ${routeLabel ?? 'All routes'}`}
           since={since}
-          onSince={(next) => onChange({ ...request, since: next, until: undefined })}
+          until={until}
+          onSince={(next) =>
+            onChange({ ...request, since: next, until: undefined, comparisonUntil: undefined })
+          }
         />
         <Answer
           value={metricValue(metric, value)}
@@ -327,10 +445,58 @@ function AppDetail({
         >
           {sentence}
         </Answer>
-        {(series.data?.window_clamped || data?.window_clamped || incomplete) && (
+        {route && summaryPhase === 'ready' && !aggregate && (
+          <p className="text-xs text-muted-foreground">
+            Only chart buckets are available for this route and window.
+          </p>
+        )}
+        {(series.data?.window_clamped ||
+          data?.window_clamped ||
+          incomplete ||
+          delayed ||
+          series.data?.as_of) && (
           <AnalyticsWindowNote
+            from={incomplete ? series.data?.from : undefined}
+            until={incomplete ? series.data?.until : undefined}
             clamped={series.data?.window_clamped || data?.window_clamped}
             incomplete={incomplete}
+            delayed={delayed}
+            asOf={series.data?.as_of}
+          />
+        )}
+
+        {latency && seriesPhase === 'ready' && investigationRange && (
+          <ExecutionPaths
+            slug={app}
+            range={investigationRange}
+            route={route}
+            method={method}
+            budget={budget}
+            p95Comparison={
+              comparePickedP95
+                ? { previous: previousPoint.p95_ms, selected: pickedPoint.p95_ms }
+                : undefined
+            }
+            onBudgetChange={(budgetMs) => onChange({ ...request, budgetMs })}
+            onCompareRelease={
+              nearbyRelease
+                ? () => {
+                    setReleaseKey(nearbyRelease.key);
+                    releaseSection.current?.focus({ preventScroll: true });
+                    releaseSection.current?.scrollIntoView?.({ block: 'nearest' });
+                  }
+                : undefined
+            }
+          />
+        )}
+        {latency && route && method && (
+          <ExecutionPathHistory
+            key={`${app}:${method}:${route}:${request.comparisonUntil ?? ''}`}
+            slug={app}
+            route={route}
+            method={method}
+            budget={budget}
+            comparisonUntil={request.comparisonUntil}
           />
         )}
         {routeLabel && (
@@ -338,13 +504,15 @@ function AppDetail({
             <span className="rounded-full bg-muted px-2.5 py-1 font-mono break-all">
               Only {routeLabel}
             </span>
-            <button
-              type="button"
-              className="text-brand underline"
-              onClick={() => onChange({ ...request, route: undefined, method: undefined })}
-            >
-              Show all routes
-            </button>
+            {!request.incident && (
+              <button
+                type="button"
+                className="text-brand underline"
+                onClick={() => onChange({ ...request, route: undefined, method: undefined })}
+              >
+                Show all routes
+              </button>
+            )}
           </p>
         )}
 
@@ -357,7 +525,9 @@ function AppDetail({
             />
           ) : !hasSample ? (
             <div className="well flex min-h-40 items-center justify-center rounded-xl bg-muted/40 px-4 text-center text-sm text-muted-foreground">
-              No requests in the {windowLabel(since).toLowerCase()}. Try a longer window above.
+              {incomplete
+                ? 'No request counts are available in this window.'
+                : `No requests in the ${windowLabel(since).toLowerCase()}. Try a longer window above.`}
             </div>
           ) : (
             <>
@@ -376,88 +546,206 @@ function AppDetail({
                 onPick={(index) =>
                   points[index] && setPicked({ window: windowKey, start: points[index].start })
                 }
+                onRangePick={(first, last) => {
+                  const range = selectedRange(first, last);
+                  if (range) zoom(range);
+                }}
+                annotations={markers.map(({ position, events }) => {
+                  const event = events[0];
+                  return {
+                    id: event.key,
+                    position,
+                    label:
+                      events.length === 1
+                        ? `${event.label} · ${utcLabel(event.at)} UTC`
+                        : `${events.length} release events near ${utcLabel(event.at)} UTC`,
+                    selected: events.some((item) => item.key === releaseKey),
+                    onSelect: () => setReleaseKey(event.key),
+                  };
+                })}
                 className="h-56 sm:h-64"
               />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>Hours in UTC. Pick an hour to see it.</span>
+                <span>
+                  {fine ? '5-minute buckets' : 'Hourly buckets'} in UTC. Select a point or drag to
+                  zoom.
+                </span>
               </div>
-              {pickedPoint && (
+              {pickedPoint && pickedRange && (
                 <div className="well mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 px-3 py-2 text-xs">
                   <p role="status">
-                    {utcLabel(pickedPoint.start)} UTC · {count(pickedPoint.requests)} requests ·{' '}
-                    {count(pickedPoint.error_requests)} failed
+                    {utcLabel(pickedRange.from)} – {utcLabel(pickedRange.until)} UTC ·{' '}
+                    {count(pickedPoint.requests)} requests · {count(pickedPoint.error_requests)}{' '}
+                    failed
                     {pickedPoint.requests
                       ? ` · 95% answered within ${metricValue('p95', pickedPoint.p95_ms)}`
                       : ''}
                   </p>
-                  <button
-                    type="button"
-                    className="text-muted-foreground underline hover:text-foreground"
-                    onClick={() => setPicked(null)}
-                  >
-                    Clear
-                  </button>
+                  <span className="flex items-center gap-3">
+                    <Button asChild size="xs">
+                      <Link
+                        to="/dashboard/apps/$appSlug"
+                        params={{ appSlug: app }}
+                        search={debuggerSearch(metric, since, route, { ...pickedRange, method })}
+                      >
+                        Inspect requests
+                        <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                      </Link>
+                    </Button>
+                    <button
+                      type="button"
+                      className="text-brand underline"
+                      onClick={() => zoom(pickedRange)}
+                    >
+                      Use selected window
+                    </button>
+                    <button
+                      type="button"
+                      className="text-muted-foreground underline hover:text-foreground"
+                      onClick={() => setPicked(null)}
+                    >
+                      Clear
+                    </button>
+                  </span>
                 </div>
               )}
             </>
           )}
         </section>
 
-        <section aria-label="Metric breakdown">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-sm font-medium">{SOURCES_TITLE[metric] ?? 'Breakdown'}</h3>
-            {!route && (
-              <div className="flex flex-wrap items-center gap-2">
-                <SegmentedControl
-                  label="Split by"
-                  value={MAIN_GROUPS.some((g) => g.key === group) ? group : ('' as DetailGroup)}
-                  options={MAIN_GROUPS}
-                  onChange={(next) => onChange({ ...request, group: next })}
-                />
-                <Select
-                  aria-label="More ways to split"
-                  value={MORE_GROUPS.some((g) => g.key === group) ? group : ''}
-                  onChange={(event) =>
-                    event.target.value &&
-                    onChange({ ...request, group: event.target.value as DetailGroup })
-                  }
-                  className="h-8 w-32 text-xs"
-                >
-                  <option value="">More</option>
-                  {MORE_GROUPS.map((item) => (
-                    <option key={item.key} value={item.key}>
-                      {item.label}
-                    </option>
-                  ))}
-                </Select>
+        {timelineRange &&
+          timeline.isError &&
+          (releaseTimelineUnavailable(timeline.error) ? (
+            <p className="text-xs text-muted-foreground">
+              Release markers require the change timeline preview.
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              Release history is unavailable.
+              <button
+                type="button"
+                className="text-brand underline"
+                onClick={() => void timeline.refetch()}
+              >
+                Retry release history
+              </button>
+            </div>
+          ))}
+        {(changes.length > 0 ||
+          timeline.data?.truncated ||
+          timeline.data?.unavailable_sources.includes('deployment')) &&
+          timelineRange && (
+            <section
+              ref={releaseSection}
+              tabIndex={-1}
+              aria-label="Release activity"
+              className="space-y-3 border-b border-border pb-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">App-wide release activity</h3>
+                {!!changes.length && (
+                  <Select
+                    aria-label="Release event"
+                    className="h-8 w-full sm:w-auto"
+                    value={release?.key ?? ''}
+                    onChange={(event) => setReleaseKey(event.target.value)}
+                  >
+                    <option value="">Select a release event</option>
+                    {changes.map((event) => (
+                      <option key={event.key} value={event.key}>
+                        {event.label} · {utcLabel(event.at)} UTC · {event.deployment_id.slice(0, 8)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
               </div>
+              {timeline.data?.truncated && (
+                <p className="text-xs text-muted-foreground">
+                  Some older events in the chart range were omitted.
+                </p>
+              )}
+              {timeline.data?.unavailable_sources.includes('deployment') && (
+                <p className="text-xs text-status-warning">
+                  Deployment history could not be read for this range.
+                </p>
+              )}
+              {timelineRange.from !== chartRange?.from && (
+                <p className="text-xs text-muted-foreground">
+                  Release markers cover the last seven days of this chart.
+                </p>
+              )}
+              {release && (
+                <ReleaseEvidence
+                  key={release.key}
+                  slug={app}
+                  release={release}
+                  range={timelineRange}
+                  comparisonRange={investigationRange ?? timelineRange}
+                  filter={route && method ? { route, method } : undefined}
+                />
+              )}
+            </section>
+          )}
+
+        {latency && !viewingNamedEnvironment && route && method && (
+          <RouteLatencyMonitor
+            key={JSON.stringify([app, route, method])}
+            slug={app}
+            route={route}
+            method={method}
+            budget={budget}
+          />
+        )}
+
+        {!route && (
+          <section aria-label="Metric breakdown">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-sm font-medium">{SOURCES_TITLE[metric] ?? 'Breakdown'}</h3>
+              {!route && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <SegmentedControl
+                    label="Split by"
+                    value={MAIN_GROUPS.some((g) => g.key === group) ? group : ('' as DetailGroup)}
+                    options={MAIN_GROUPS}
+                    onChange={(next) => onChange({ ...request, group: next })}
+                  />
+                  <Select
+                    aria-label="More ways to split"
+                    value={MORE_GROUPS.some((g) => g.key === group) ? group : ''}
+                    onChange={(event) =>
+                      event.target.value &&
+                      onChange({ ...request, group: event.target.value as DetailGroup })
+                    }
+                    className="h-8 w-32 text-xs"
+                  >
+                    <option value="">More</option>
+                    {MORE_GROUPS.map((item) => (
+                      <option key={item.key} value={item.key}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+            </div>
+            {summaryPhase !== 'ready' ? (
+              <InlinePhase
+                phase={summaryPhase}
+                error={summary.error}
+                onRetry={() => void summary.refetch()}
+              />
+            ) : (
+              <AnalyticsBreakdown
+                rows={groups}
+                label={SOURCES_TITLE[metric] ?? 'Breakdown'}
+                color={failures ? 'red' : 'blue'}
+              />
             )}
-          </div>
-          {summaryPhase !== 'ready' ? (
-            <InlinePhase
-              phase={summaryPhase}
-              error={summary.error}
-              onRetry={() => void summary.refetch()}
-            />
-          ) : route && !aggregate ? null : (
-            <AnalyticsBreakdown
-              rows={groups}
-              label={SOURCES_TITLE[metric] ?? 'Breakdown'}
-              color={failures ? 'red' : 'blue'}
-            />
-          )}
-          {group === 'route' && !route && groups.some((row) => row.onSelect) && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Pick a route to see only its hours.
-            </p>
-          )}
-          {route && !aggregate && summaryPhase === 'ready' && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              This route isn’t among the busiest, so its window total isn’t available. Its hours are
-              shown above.
-            </p>
-          )}
-        </section>
+            {group === 'route' && !route && groups.some((row) => row.onSelect) && (
+              <p className="mt-2 text-xs text-muted-foreground">Pick a route to see its history.</p>
+            )}
+          </section>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           {points.length > 0 ? (
@@ -468,20 +756,28 @@ function AppDetail({
               until={series.data?.until ?? data?.until}
               comparison={comparison}
               truncated={data?.groups_truncated ? data.groups_limit : undefined}
+              fine={fine}
             />
           ) : (
             <span />
           )}
-          <Button asChild size="sm">
-            <Link
-              to="/dashboard/apps/$appSlug"
-              params={{ appSlug: app }}
-              search={debuggerSearch(metric, since, route)}
-            >
-              {debuggerLabel(metric)}
-              <ArrowRight aria-hidden className="h-3.5 w-3.5" />
-            </Link>
-          </Button>
+          {!pickedRange && (
+            <Button asChild size="sm">
+              <Link
+                to="/dashboard/apps/$appSlug"
+                params={{ appSlug: app }}
+                search={debuggerSearch(
+                  metric,
+                  since,
+                  route,
+                  investigationRange && { ...investigationRange, method }
+                )}
+              >
+                {investigationRange ? 'Inspect requests' : debuggerLabel(metric, since)}
+                <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
     </PlanGated>
@@ -496,6 +792,7 @@ function Details({
   until,
   comparison,
   truncated,
+  fine,
 }: {
   points: AnalyticsPoint[];
   metric: DetailMetric;
@@ -503,6 +800,7 @@ function Details({
   until?: string;
   comparison: ReturnType<typeof compareRequestHalves>;
   truncated?: number;
+  fine?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -511,7 +809,7 @@ function Details({
       className="min-w-0 flex-1 text-xs"
     >
       <summary className="cursor-pointer text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand">
-        Exact window and hourly numbers
+        Exact window and {fine ? '5-minute' : 'hourly'} numbers
       </summary>
       {open && (
         <div className="well mt-3 space-y-3 rounded-xl bg-muted/40 p-4">
@@ -532,13 +830,17 @@ function Details({
             className="max-h-72 overflow-auto"
             tabIndex={0}
             role="region"
-            aria-label="Hourly metric data"
+            aria-label={fine ? '5-minute metric data' : 'Hourly metric data'}
           >
             <table className="w-full text-left">
-              <caption className="sr-only">{METRIC_LABELS[metric]} by UTC hour</caption>
+              <caption className="sr-only">
+                {METRIC_LABELS[metric]} by UTC {fine ? '5-minute bucket' : 'hour'}
+              </caption>
               <thead>
                 <tr>
-                  <th className="py-2 font-medium">Hour starting (UTC)</th>
+                  <th className="py-2 font-medium">
+                    {fine ? 'Bucket starting (UTC)' : 'Hour starting (UTC)'}
+                  </th>
                   <th className="py-2 text-right font-medium">{METRIC_LABELS[metric]}</th>
                 </tr>
               </thead>

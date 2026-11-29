@@ -152,6 +152,54 @@ describe('Release page', () => {
     expect(screen.getByText('Live · 100% of traffic')).toBeInTheDocument();
   });
 
+  it('opens regression evidence lazily for the serving release', async () => {
+    routes.set('/v1/apps/{slug}/route-monitor/report', {
+      regression_shadow: {
+        deployment_id: 'dep-1',
+        window_until: '2026-11-29T08:45:00Z',
+        status: 'available',
+        scored_routes: 1,
+        incidents: [
+          {
+            id: 'post-promotion',
+            method: 'POST',
+            path: '/checkout',
+            status: 'open',
+            budget_ms: 500,
+            baseline_deployment_id: 'dep-0',
+            current: {
+              until: '2026-11-29T08:45:00Z',
+              requests: 200,
+              breach_min: 30,
+              breach_max: 30,
+            },
+            expected_min: 10,
+            expected_max: 10,
+            excess_min: 20,
+            excess_max: 20,
+          },
+        ],
+      },
+    });
+
+    await mount();
+    const summary = await screen.findByText('Post-promotion regressions');
+    expect(
+      spyApi('GET').mock.calls.some(([path]) => path === '/v1/apps/{slug}/route-monitor/report')
+    ).toBe(false);
+    await userEvent.click(summary);
+    expect(
+      await screen.findByRole('button', { name: 'Inspect timing for POST /checkout' })
+    ).toBeVisible();
+  });
+
+  it('keeps post-promotion evidence off preview releases', async () => {
+    fixtures.deployment = deployment({ scope: 'preview/feature' });
+    await mount();
+    expect(await screen.findByRole('heading', { level: 1, name: 'v14' })).toBeVisible();
+    expect(screen.queryByText('Post-promotion regressions')).toBeNull();
+  });
+
   it('polls while deploying and keeps an open popup open', async () => {
     fixtures.deployment = deployment({ status: 'building', traffic_percent: 0 });
     await mount('/dashboard/apps/alpha/releases/dep-1?panel=details');

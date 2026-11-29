@@ -3,6 +3,7 @@ import {
   DEBUG_REQUEST_SAMPLE_LIMIT,
   useDebugRequests,
   useDebugRegressions,
+  type DebugRequestFilters,
 } from '@/lib/api/queries';
 import { formatRelative } from '@/lib/mock-data';
 import { DebugGate } from './debug-gate';
@@ -19,6 +20,7 @@ import {
 import { Select } from '@/components/ui/field';
 import { HelpTip } from './kit/help-tip';
 import { windowWords } from './debug-words';
+import { metricValue, utcLabel } from './analytics-data';
 
 /**
  * One row per gateway-served request (ADR-127 PR-A).
@@ -63,14 +65,37 @@ function statusColor(status: number): string {
 export function DebugRequests({ slug, search, onSelect }: { slug: string } & DebugSelection) {
   const since = search.debugWindow ?? '1h';
   const filter = search.debugFilter ?? 'all';
-  const { data, isPending, error, refetch } = useDebugRequests(slug, since);
+  const fixedWindow =
+    search.debugFrom && search.debugUntil
+      ? { from: search.debugFrom, until: search.debugUntil }
+      : undefined;
+  const route = search.debugRequestRoute;
+  const budget = search.debugBudgetMs;
+  const scoped = Boolean(
+    fixedWindow || route || search.debugMethod || search.debugDeployment || budget
+  );
+  const minLatency = Math.max(
+    budget === undefined ? 0 : budget + 1,
+    filter === 'slow' ? SLOW_MS : 0
+  );
+  const filters: DebugRequestFilters | undefined = scoped
+    ? {
+        ...fixedWindow,
+        method: search.debugMethod,
+        deployment_id: search.debugDeployment,
+        ...(filter === 'failed' ? { min_status: 400 } : {}),
+        ...(minLatency ? { min_latency_ms: minLatency } : {}),
+        ...(filter === 'cold' ? { cold_boot: true } : {}),
+      }
+    : undefined;
+  const { data, isPending, error, refetch } = useDebugRequests(slug, since, route, filters);
   const regressions = useDebugRegressions(filter === 'regressions' ? slug : '', since);
   const regressionError = filter === 'regressions' ? regressions.error : null;
 
   const rows: Row[] = (data?.requests ?? [])
     .filter((r) => {
+      if (minLatency && (r.latency_ms === undefined || r.latency_ms < minLatency)) return false;
       if (filter === 'failed') return r.status !== undefined && r.status >= 400 && r.status < 600;
-      if (filter === 'slow') return r.latency_ms !== undefined && r.latency_ms >= SLOW_MS;
       if (filter === 'cold') return r.cold_boot === true;
       if (filter === 'regressions')
         return regressions.data?.regressions.some((item) => matchesRegression(r, item));
@@ -170,10 +195,19 @@ export function DebugRequests({ slug, search, onSelect }: { slug: string } & Deb
             </Select>
             <Select
               aria-label="Window"
-              value={since}
-              onChange={(e) => onSelect({ debugWindow: e.target.value as typeof since })}
+              value={fixedWindow ? 'fixed' : since}
+              onChange={(e) => {
+                if (e.target.value !== 'fixed') {
+                  onSelect({
+                    debugWindow: e.target.value as typeof since,
+                    debugFrom: undefined,
+                    debugUntil: undefined,
+                  });
+                }
+              }}
               className="h-8 w-auto min-w-0 rounded-md border border-border bg-background px-2 text-sm outline-none focus:border-brand/50"
             >
+              {fixedWindow && <option value="fixed">Selected range</option>}
               {WINDOWS.map((w) => (
                 <option key={w} value={w}>
                   {WINDOW_LABELS[w]}
@@ -186,18 +220,82 @@ export function DebugRequests({ slug, search, onSelect }: { slug: string } & Deb
               ones with an open regression.
             </HelpTip>
           </div>
-          {data?.since && data.since !== since && (
-            // The server clamps to the plan's retention. Say so rather than
-            // labelling the table with a window it did not use.
-            <span className="text-xs text-[color:var(--status-warning)]">
-              Your plan keeps {windowWords(data.since)}, so that is all this shows
-            </span>
-          )}
+          {data &&
+            (data.retention_clamped || (!fixedWindow && data.since && data.since !== since)) && (
+              // The server clamps to the plan's retention. Say so rather than
+              // labelling the table with a window it did not use.
+              <span className="text-xs text-[color:var(--status-warning)]">
+                {fixedWindow
+                  ? 'The start of this range was shortened to your plan’s retention limit.'
+                  : `Your plan keeps ${windowWords(data.since)}, so that is all this shows`}
+              </span>
+            )}
           <div className="ml-auto flex flex-wrap items-center gap-1">
             <DebugRequestLookup onOpen={(request) => onSelect({ request })} />
-            <DebugExport slug={slug} since={since} />
+            {(!fixedWindow || data) && (
+              <DebugExport slug={slug} since={since} route={route} filters={filters} />
+            )}
           </div>
         </div>
+
+        {scoped && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            {fixedWindow && (
+              <span>
+                {utcLabel(data?.window_start ?? fixedWindow.from, true)} –{' '}
+                {utcLabel(data?.window_end ?? fixedWindow.until, true)} UTC
+              </span>
+            )}
+            {(route || search.debugMethod) && (
+              <>
+                <span className="font-mono break-all">
+                  {search.debugMethod &&
+                    !route?.startsWith(`${search.debugMethod} `) &&
+                    `${search.debugMethod} `}
+                  {route}
+                </span>
+                <button
+                  type="button"
+                  className="text-brand underline"
+                  onClick={() => onSelect({ debugRequestRoute: undefined, debugMethod: undefined })}
+                >
+                  Clear route filter
+                </button>
+              </>
+            )}
+            {search.debugDeployment && (
+              <>
+                <span className="font-mono" title={search.debugDeployment}>
+                  Deployment {search.debugDeployment.slice(0, 8)}
+                </span>
+                <button
+                  type="button"
+                  className="text-brand underline"
+                  onClick={() => onSelect({ debugDeployment: undefined })}
+                >
+                  Clear deployment filter
+                </button>
+              </>
+            )}
+            {budget !== undefined && (
+              <>
+                <span>Over {metricValue('p95', budget)}</span>
+                <button
+                  type="button"
+                  className="text-brand underline"
+                  onClick={() => onSelect({ debugBudgetMs: undefined })}
+                >
+                  Clear latency budget
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {scoped && data?.next_cursor && (
+          <p className="text-xs text-muted-foreground">
+            Showing the {DEBUG_REQUEST_SAMPLE_LIMIT} most recent matching retained rows.
+          </p>
+        )}
 
         <ResourceTable
           rows={rows}
@@ -210,7 +308,9 @@ export function DebugRequests({ slug, search, onSelect }: { slug: string } & Deb
           emptyMessage={
             data?.requests.length
               ? 'No requests match these filters in the loaded sample.'
-              : 'No requests in this window.'
+              : scoped
+                ? 'No retained requests match this range and filters.'
+                : 'No requests in this window.'
           }
           filteredEmptyMessage="No requests match these filters in the loaded sample."
           minWidth="min-w-[760px]"

@@ -41,6 +41,7 @@ vi.mock('@/lib/api/notification-channels', () => ({
 }));
 vi.mock('@/lib/api/capabilities', () => ({
   useCapability: () => ({ capability: { maturity: 'beta' } }),
+  useCapabilityAccess: () => ({ access: 'on' }),
 }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/components/ui/confirm', () => ({ useConfirm: () => vi.fn() }));
@@ -59,8 +60,20 @@ vi.mock('@/components/dashboard/resource-table', () => ({
   ),
 }));
 vi.mock('@/components/dashboard/alert-rule-form', () => ({
-  AlertRuleForm: ({ onCreated }: { onCreated: (rule: { id: string }) => void }) => (
-    <button onClick={() => onCreated({ id: 'new-rule' })}>Create rule</button>
+  AlertRuleForm: ({
+    onCreated,
+    initial,
+  }: {
+    onCreated: (rule: { id: string }) => void;
+    initial?: { metric: string; threshold: string };
+  }) => (
+    <button
+      data-metric={initial?.metric}
+      data-threshold={initial?.threshold}
+      onClick={() => onCreated({ id: 'new-rule' })}
+    >
+      Create rule
+    </button>
   ),
 }));
 vi.mock('@/components/dashboard/alert-presets', () => ({ AlertPresets: () => null }));
@@ -106,4 +119,12 @@ it('opens the shared alert form in a sheet and selects the created rule', async 
   await userEvent.click(within(sheet).getByRole('button', { name: 'Create rule' }));
   expect(screen.getByText('detail of new-rule')).toBeInTheDocument();
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
+
+it('opens the app alert draft on route monitor incidents with a threshold of zero', async () => {
+  render(<AlertsBody slug="api" routeMonitorAlert />);
+  const sheet = await screen.findByRole('dialog', { name: 'Add rule' });
+  const button = within(sheet).getByRole('button', { name: 'Create rule' });
+  expect(button).toHaveAttribute('data-metric', 'route_monitor_incidents');
+  expect(button).toHaveAttribute('data-threshold', '0');
 });

@@ -133,7 +133,7 @@ describe('AppAnalyticsPanel', () => {
     expect(series()).toEqual(['requests', 'error_requests']);
     await userEvent.click(screen.getByRole('button', { name: 'Latency' }));
     expect(series()).toEqual(['p50_ms', 'p95_ms', 'p99_ms']);
-    await userEvent.click(screen.getByRole('button', { name: 'Cold starts' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Requests on cold starts' }));
     expect(series()).toEqual(['cold_boots']);
   });
 
@@ -250,7 +250,6 @@ describe('AppAnalyticsBody', () => {
     expect(useAppAnalyticsTimeseries).toHaveBeenLastCalledWith('api', '24h', {
       route: 'GET /orders',
       method: 'GET',
-      groupBy: 'route',
     });
     expect(screen.getByLabelText('Active route filter')).toHaveTextContent('GET /orders');
     expect(screen.getByLabelText('Active route filter')).not.toHaveTextContent('GET GET /orders');

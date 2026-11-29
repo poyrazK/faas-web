@@ -3538,15 +3538,15 @@ function analyticsWindow(query: URLSearchParams) {
   return { since, from, until, clamped: from !== requestedFrom };
 }
 
-/** Deterministic hourly records, shared by summaries and exact-range drilldowns. */
-function analyticsPoints(from: number, until: number) {
-  const first = Math.floor(from / 3_600_000) * 3_600_000;
-  const count = Math.ceil((until - first) / 3_600_000);
+/** Deterministic analytics records, shared by summaries and exact-range drilldowns. */
+function analyticsPoints(from: number, until: number, bucketMs = 3_600_000) {
+  const first = Math.floor(from / bucketMs) * bucketMs;
+  const count = Math.ceil((until - first) / bucketMs);
   return Array.from({ length: count }, (_, i) => {
-    const start = first + i * 3_600_000;
+    const start = first + i * bucketMs;
     const at = new Date(start);
     const share =
-      Math.max(0, Math.min(until, start + 3_600_000) - Math.max(from, start)) / 3_600_000;
+      Math.max(0, Math.min(until, start + bucketMs) - Math.max(from, start)) / 3_600_000;
     const wave = Math.sin((at.getUTCHours() / 24) * Math.PI * 2) * 0.4 + 1;
     const requests = Math.round(280 * wave * share);
     const errors = Math.round(requests * (at.getUTCHours() === 3 ? 0.11 : 0.004));
@@ -3662,7 +3662,17 @@ function analyticsTimeseries({ params, query }: Parameters<Handler>[0]): Analyti
       'the free plan does not include per-app metrics; upgrade to Hobby or above.'
     );
   const { since, from, until, clamped } = analyticsWindow(query);
-  const unfilteredPoints = analyticsPoints(from, until).map(appTrafficProfile(a.slug));
+  const requestedBucket = query.get('bucket');
+  if (requestedBucket && requestedBucket !== '1h' && requestedBucket !== '5m')
+    throw new Problem(400, 'validation_failed', 'bucket must be 1h or 5m');
+  const fine =
+    requestedBucket === '5m' &&
+    !query.has('group_by') &&
+    until - from <= 6 * 3_600_000 &&
+    from >= ANALYTICS_NOW - 47 * 3_600_000;
+  const unfilteredPoints = analyticsPoints(from, until, fine ? 300_000 : 3_600_000).map(
+    appTrafficProfile(a.slug)
+  );
   const requestedRoute = query.get('route');
   const requestedMethod = query.get('method');
   let routeMethodFilter: { route: string; method: AnalyticsMethod } | undefined;
@@ -3703,6 +3713,23 @@ function analyticsTimeseries({ params, query }: Parameters<Handler>[0]): Analyti
     ...(groupBy === 'route' ? { method: (['GET', 'POST', 'GET', 'PUT'] as const)[i % 4] } : {}),
     points: points.map((point) => scale(point, [0.44, 0.3, 0.18, 0.08][i] ?? 0.05)),
   }));
+  const requests = points.reduce((total, point) => total + point.requests, 0);
+  const errors = points.reduce((total, point) => total + point.error_requests, 0);
+  // Model each mock bucket as a small weighted distribution for window ranks.
+  const latencies = points
+    .flatMap((point) => [
+      { ms: point.p50_ms, requests: Math.ceil(point.requests * 0.5) },
+      {
+        ms: point.p95_ms,
+        requests: Math.ceil(point.requests * 0.95) - Math.ceil(point.requests * 0.5),
+      },
+      { ms: point.p99_ms, requests: point.requests - Math.ceil(point.requests * 0.95) },
+    ])
+    .sort((a, b) => a.ms - b.ms);
+  const percentile = (quantile: number) => {
+    let rank = Math.ceil(requests * quantile);
+    return latencies.find((sample) => (rank -= sample.requests) <= 0)?.ms ?? 0;
+  };
   return {
     slug: a.slug,
     ...routeMethodFilter,
@@ -3710,14 +3737,366 @@ function analyticsTimeseries({ params, query }: Parameters<Handler>[0]): Analyti
     from: new Date(from).toISOString(),
     until: new Date(until).toISOString(),
     window_clamped: clamped,
-    bucket: '1h',
-    points,
+    bucket: fine ? '5m' : '1h',
+    points: groupBy ? [] : points,
+    ...(!groupBy && routeMethodFilter
+      ? {
+          window_totals: {
+            requests,
+            error_requests: errors,
+            error_rate_pct: requests ? Math.round((errors / requests) * 10000) / 100 : 0,
+            cold_boots: points.reduce((total, point) => total + point.cold_boots, 0),
+            p50_ms: percentile(0.5),
+            p95_ms: percentile(0.95),
+            p99_ms: percentile(0.99),
+          },
+        }
+      : {}),
     ...(groupBy !== undefined ? { group_by: groupBy, series } : {}),
     as_of: analyticsIso(0),
   };
 }
 
 route('GET', '/v1/apps/{slug}/analytics/timeseries', analyticsTimeseries);
+
+const ANALYTICS_HOUR = 3_600_000;
+const pathHistoryEnd = Math.floor((ANALYTICS_NOW - 120_000) / ANALYTICS_HOUR) * ANALYTICS_HOUR;
+
+function mockExecutionPathWindow(
+  route: string,
+  budget: number,
+  from: number,
+  hours: number,
+  latest: boolean
+): S_['ExecutionPathHistoryWindow'] {
+  const primary = route === '/orders';
+  const warm = (primary ? 1100 : 62) * hours;
+  const restore = (primary ? (latest ? 90 : 48) : latest ? 10 : 5) * hours;
+  const overBudget = (requests: number, latency: number) => ({
+    requests,
+    p95_ms: latency,
+    over_budget_min: latency > budget ? requests : 0,
+    over_budget_max: latency > budget ? requests : 0,
+  });
+  const paths = [
+    { path: 'warm' as const, ...overBudget(warm, 120) },
+    { path: 'snapshot_restore' as const, ...overBudget(restore, 900) },
+  ];
+  const requests = warm + restore;
+  const breaches = paths.reduce((total, row) => total + row.over_budget_min, 0);
+  return {
+    from: new Date(from).toISOString(),
+    until: new Date(from + hours * ANALYTICS_HOUR).toISOString(),
+    total: {
+      requests,
+      p95_ms: restore > 0.05 * requests ? 900 : 120,
+      over_budget_min: breaches,
+      over_budget_max: breaches,
+    },
+    paths,
+    path_requests: requests,
+    path_coverage_complete: true,
+    telemetry_complete: true,
+  };
+}
+
+function mockRegressionImpact(apps: db.App[], budget: number): S_['SlowRoutesResponse'] {
+  const previousFrom = pathHistoryEnd - 48 * ANALYTICS_HOUR;
+  const currentFrom = pathHistoryEnd - 24 * ANALYTICS_HOUR;
+  const compared = apps.flatMap((app) =>
+    ANALYTICS_GROUPS.route.slice(0, 2).map((route, index) => {
+      const { total: previous } = mockExecutionPathWindow(route, budget, previousFrom, 24, false);
+      const { total: current } = mockExecutionPathWindow(route, budget, currentFrom, 24, true);
+      const row: S_['RegressionImpactRoute'] = {
+        app: app.slug,
+        route,
+        method: index === 0 ? 'POST' : 'GET',
+        status: 'regression',
+        previous,
+        current,
+      };
+      const change =
+        current.over_budget_min - (previous.over_budget_max * current.requests) / previous.requests;
+      return { row, change };
+    })
+  );
+  const ranked = compared.filter(({ change }) => change > 0).sort((a, b) => b.change - a.change);
+  const until = new Date(pathHistoryEnd).toISOString();
+  const from = new Date(previousFrom).toISOString();
+  return {
+    from,
+    until,
+    budget_ms: budget,
+    window_clamped: false,
+    ingestion_pending: false,
+    sample_truncated: false,
+    more_routes: false,
+    represented_requests: 0,
+    routes: [],
+    regression_impact: {
+      previous_from: from,
+      current_from: new Date(currentFrom).toISOString(),
+      until,
+      compared_routes: compared.length,
+      insufficient_baselines: 0,
+      incomplete_telemetry: 0,
+      more_routes: ranked.length > 25,
+      routes: ranked.slice(0, 25).map(({ row }) => row),
+    },
+  };
+}
+
+route('GET', '/v1/apps/{slug}/analytics/execution-path-history', ({ params, query }) => {
+  app(params.slug);
+  const route = query.get('route') ?? '';
+  const until = query.has('until') ? Date.parse(query.get('until')!) : pathHistoryEnd;
+  if (
+    !route ||
+    !ANALYTICS_METHODS.has(query.get('method') as AnalyticsMethod) ||
+    until % ANALYTICS_HOUR !== 0 ||
+    until > pathHistoryEnd ||
+    until < pathHistoryEnd - 5 * 24 * ANALYTICS_HOUR
+  ) {
+    throw new Problem(400, 'validation_failed', 'Use a named route, method and settled end hour.');
+  }
+  const budget = Number(query.get('budget_ms') ?? 500);
+  const from = until - 48 * ANALYTICS_HOUR;
+  const currentFrom = until - 24 * ANALYTICS_HOUR;
+  return {
+    from: new Date(from).toISOString(),
+    until: new Date(until).toISOString(),
+    first_observed_hour: new Date(from).toISOString(),
+    budget_ms: budget,
+    hours: Array.from({ length: 48 }, (_, hour) =>
+      mockExecutionPathWindow(route, budget, from + hour * ANALYTICS_HOUR, 1, hour >= 24)
+    ),
+    previous: mockExecutionPathWindow(route, budget, from, 24, false),
+    current: mockExecutionPathWindow(route, budget, currentFrom, 24, true),
+  } satisfies S_['ExecutionPathHistoryResponse'];
+});
+
+route('GET', '/v1/analytics/slow-routes', ({ query, req }) => {
+  const workspace =
+    String(req.headers['x-active-org'] ?? '').trim() ||
+    query.get('org') ||
+    db.orgs.find((org) => org.personal)?.slug ||
+    '';
+  const project = query.get('project');
+  const apps = inventoryForOrg(workspace).filter((app) => {
+    if (project === '_standalone') return !app.project_id;
+    if (!project) return true;
+    return projects.some((p) => p.id === app.project_id && p.slug === project);
+  });
+  if (query.get('view') === 'regression_impact') {
+    const budget = Number(query.get('budget_ms') ?? 500);
+    if (
+      query.has('since') ||
+      query.has('until') ||
+      !Number.isInteger(budget) ||
+      budget < 1 ||
+      budget > 86_400_000
+    )
+      throw new Problem(
+        400,
+        'validation_failed',
+        'Use a valid budget and the latest settled 24-hour windows.'
+      );
+    return mockRegressionImpact(apps, budget);
+  }
+  if (!query.has('since')) query.set('since', '6h');
+  const window = analyticsWindow(query);
+  const from = Math.max(window.from, window.until - 6 * 3_600_000);
+  const budget = Number(query.get('budget_ms') ?? 500);
+  if (!Number.isInteger(budget) || budget < 1 || budget > 60000)
+    throw new Problem(400, 'validation_failed', 'budget_ms must be between 1 and 60000');
+  const hours = Math.max(1, Math.ceil((window.until - from) / 3_600_000));
+  const rows: components['schemas']['SlowRoute'][] = apps.flatMap((a, i) =>
+    ANALYTICS_GROUPS.route.slice(0, 2).flatMap((path, index) => {
+      const requests = (50 + 3 * i + 10 * index) * hours;
+      const wakes = (index + 1) * hours;
+      const afterWake = budget < 850 ? wakes * 3 : 0;
+      const warm = budget < 420 ? 4 * hours : 0;
+      const unknown = budget < 700 ? hours : 0;
+      const overBudget = afterWake + warm + unknown;
+      return [
+        {
+          app: a.slug,
+          route: path,
+          method: index === 0 ? 'POST' : 'GET',
+          requests,
+          over_budget: overBudget,
+          breach_rate_pct: (overBudget * 100) / requests,
+          over_budget_after_wake: afterWake,
+          over_budget_unknown: unknown,
+          observed_wakes: afterWake ? wakes : 0,
+        },
+      ];
+    })
+  );
+  const ranked = rows
+    .filter((row) => row.over_budget > 0)
+    .sort((a, b) => b.over_budget - a.over_budget);
+  const response: components['schemas']['SlowRoutesResponse'] = {
+    from: new Date(from).toISOString(),
+    until: new Date(window.until).toISOString(),
+    budget_ms: budget,
+    window_clamped: window.clamped || from !== window.from,
+    ingestion_pending: window.until > ANALYTICS_NOW - 120_000,
+    sample_truncated: false,
+    represented_requests: rows.reduce((total, row) => total + row.requests, 0),
+    more_routes: ranked.length > 25,
+    routes: ranked.slice(0, 25),
+  };
+  return response;
+});
+
+const routeMonitorConfigs = new Map<string, components['schemas']['RouteMonitorConfig']>();
+function routeMonitorConfig(slug: string): components['schemas']['RouteMonitorConfig'] {
+  const a = app(slug);
+  return routeMonitorConfigs.get(slug) ?? { app_id: a.id, enabled: false, revision: 0, routes: [] };
+}
+route('GET', '/v1/analytics/route-regressions', () => ({ findings: [], more: false }));
+route('GET', '/v1/apps/{slug}/route-monitor', ({ params }) => routeMonitorConfig(params.slug));
+route('GET', '/v1/apps/{slug}/route-monitor/report', ({ params }) => {
+  const config = routeMonitorConfig(params.slug);
+  const report: components['schemas']['RouteMonitorReport'] = {
+    version: 1,
+    app_id: config.app_id,
+    enabled: config.enabled,
+    revision: config.revision,
+    checked_at: new Date(ANALYTICS_NOW).toISOString(),
+    coverage: 'observed_only',
+    status: config.enabled ? 'unknown' : 'disabled',
+    reason: config.enabled ? 'insufficient_requests' : 'monitor_disabled',
+    minimum_requests: 20,
+    minimum_latency_requests: 20,
+    routes: [],
+  };
+  return report;
+});
+route('PUT', '/v1/apps/{slug}/route-monitor', ({ params, body }) => {
+  const current = routeMonitorConfig(params.slug);
+  const value = body as unknown as components['schemas']['SetRouteMonitorRequest'];
+  if (value.expected_revision !== current.revision)
+    throw new Problem(409, 'conflict', 'Route monitor revision changed');
+  const next: components['schemas']['RouteMonitorConfig'] = {
+    app_id: current.app_id,
+    enabled: value.enabled,
+    routes: value.routes,
+    revision: current.revision + 1,
+    on_violation: value.on_violation === 'rollback' ? 'rollback' : undefined,
+    customer_group_by: value.customer_group_by,
+  };
+  routeMonitorConfigs.set(params.slug, next);
+  return next;
+});
+
+function mockCanaryCounts(canary: boolean, budget: number): S_['ExecutionPathHistoryStats'] {
+  const requests = canary ? 2000 : 10_000;
+  const over = budget < 120 ? requests : budget < 650 ? (canary ? 60 : 100) : 0;
+  return { requests, over_budget_min: over, over_budget_max: over };
+}
+
+route('GET', '/v1/apps/{slug}/analytics/execution-paths', ({ params, query }) => {
+  const target = app(params.slug);
+  const window = analyticsWindow(query);
+  const from = Math.max(window.from, window.until - 6 * 3_600_000);
+  const budget = Number(query.get('budget_ms') ?? 500);
+  const deployment = query.get('deployment_id') ?? undefined;
+  const matchedMinutes = query.getAll('matched_minute');
+  if (matchedMinutes.length) {
+    const selected = db.deployments.find((d) => d.app_id === target.id && d.id === deployment);
+    const count = mockCanaryCounts(selected?.rollout_state === 'rolling_out', budget);
+    return {
+      from: new Date(from).toISOString(),
+      until: new Date(window.until).toISOString(),
+      deployment_id: deployment,
+      matched_minutes: matchedMinutes,
+      window_clamped: window.clamped || from !== window.from,
+      budget_ms: budget,
+      truncated: false,
+      telemetry_complete: true,
+      cohorts: [
+        {
+          path: 'warm',
+          requests: count.requests,
+          over_budget: count.over_budget_max,
+          p95_ms: 120,
+          observed_wakes: 0,
+        },
+      ],
+    } satisfies S_['RequestExecutionPathsResponse'];
+  }
+  const response: components['schemas']['RequestExecutionPathsResponse'] = {
+    from: new Date(from).toISOString(),
+    until: new Date(window.until).toISOString(),
+    window_clamped: window.clamped || from !== window.from,
+    budget_ms: budget,
+    deployment_id: deployment,
+    truncated: false,
+    telemetry_complete: true,
+    cohorts: [
+      {
+        path: 'warm',
+        requests: 480,
+        over_budget: budget < 165 ? 38 : 0,
+        p95_ms: 165,
+        observed_wakes: 0,
+      },
+      {
+        path: 'snapshot_restore',
+        requests: 22,
+        over_budget: budget < 590 ? 9 : 0,
+        p95_ms: 590,
+        p95_wake_wait_ms: 420,
+        observed_wakes: 3,
+      },
+      {
+        path: 'fresh_boot',
+        requests: 5,
+        over_budget: budget < 860 ? 5 : 0,
+        p95_ms: 860,
+        p95_wake_wait_ms: 700,
+        observed_wakes: 1,
+      },
+    ],
+  };
+  return response;
+});
+
+route('GET', '/v1/apps/{slug}/changes', ({ params, query }) => {
+  const a = app(params.slug);
+  const { from, until } = analyticsWindow(query);
+  const candidate = db.deployments.find(
+    (release) => release.app_id === a.id && release.rollout_state === 'rolling_out'
+  );
+  const events = candidate
+    ? [
+        {
+          offset: 20,
+          kind: 'deploy.canary_step_advanced',
+          summary: 'Canary advanced to 10% of traffic',
+        },
+        { offset: 45, kind: 'deploy.rollout_started', summary: 'Rollout started' },
+      ]
+        .map(({ offset, ...event }) => ({
+          ...event,
+          at: analyticsIso(offset * 60_000),
+          source: 'deployment' as const,
+          deployment_id: candidate.id,
+        }))
+        .filter(({ at }) => Date.parse(at) >= from && Date.parse(at) < until)
+    : [];
+  return {
+    app_id: a.id,
+    app_slug: a.slug,
+    since: new Date(from).toISOString(),
+    until: new Date(until).toISOString(),
+    events,
+    truncated: false,
+    unavailable_sources: [],
+  } satisfies S_['AppChangeTimelineResponse'];
+});
 
 // Request audit (ADR-242) and route customer usage. MOCK_PLAN=free shows the
 // route-customers plan gate; billing-recon answers capacity_unavailable.
@@ -3733,6 +4112,50 @@ route('GET', '/v1/apps/{slug}/analytics/route-customers', ({ params, query }) =>
     readRouteCustomers(app(params.slug), query, process.env.MOCK_PLAN ?? db.account.plan)
   )
 );
+
+function fixedDebugWindow(query: URLSearchParams) {
+  if (!query.has('from') && !query.has('until')) return undefined;
+  const from = Date.parse(query.get('from') ?? '');
+  const until = Date.parse(query.get('until') ?? '');
+  const min = ANALYTICS_NOW - 7 * 86_400_000;
+  if (!(from < until && until > min && until <= ANALYTICS_NOW) || query.has('since'))
+    throw new Problem(400, 'validation_failed', 'Use an exact from and until within retention.');
+  return { from: Math.max(from, min), until, clamped: from < min };
+}
+
+function fixedDebugRows(
+  a: db.App,
+  query: URLSearchParams,
+  window: NonNullable<ReturnType<typeof fixedDebugWindow>>
+) {
+  const route = query.get('route');
+  const method = query.get('method');
+  const minStatus = Number(query.get('min_status') ?? 0);
+  const cold = query.get('cold_boot');
+  const latency = Number(query.get('min_latency_ms') ?? 0);
+  const deployment = query.get('deployment_id');
+  if (
+    deployment &&
+    !db.deployments.some(
+      (item) =>
+        item.app_id === a.id && item.id.replaceAll('-', '') === deployment.replaceAll('-', '')
+    )
+  )
+    return [];
+  return debugMock
+    .requestRowsFor(a, window)
+    .filter(
+      (row) =>
+        Date.parse(row.received_at) >= window.from &&
+        Date.parse(row.received_at) < window.until &&
+        (!route || row.route === route || `${row.method} ${row.route}` === route) &&
+        (!method || row.method === method) &&
+        row.status >= minStatus &&
+        (cold === null || String(row.cold_boot) === cold) &&
+        row.latency_ms >= latency
+    )
+    .map((row) => (deployment ? { ...row, deployment_id: deployment } : row));
+}
 
 // Before /debug/requests/{req_id}, which would otherwise take "export" as an id.
 route('GET', '/v1/apps/{slug}/debug/requests/export', ({ params, query, res }) => {
@@ -3752,7 +4175,8 @@ route('GET', '/v1/apps/{slug}/debug/requests/export', ({ params, query, res }) =
   res.setHeader('Content-Disposition', `attachment; filename="${a.slug}-requests.${format}"`);
   res.setHeader('X-Faas-Request-Log-Window', asked.endsWith('h') ? `${asked}0m0s` : asked);
   res.setHeader('X-Faas-Request-Log-Retention-Clamped', 'false');
-  res.end(debugMock.exportFor(a, format));
+  const fixed = fixedDebugWindow(query);
+  res.end(debugMock.exportFor(a, format, fixed ? fixedDebugRows(a, query, fixed) : undefined));
 });
 
 route('GET', '/v1/apps/{slug}/debug/requests/{req_id}', ({ params }) => {
@@ -4233,10 +4657,15 @@ route('GET', '/v1/apps/{slug}/custom-metrics/{name}/series', ({ params, query })
   return customMetricMock.seriesFor(a.slug, name, range);
 });
 // --- Canary route health: candidate vs stable per critical route ---
-function routeHealthFor(a: db.App, deploymentId: string): S_['RouteHealthReport'] {
-  const deployment = db.deployments.find((d) => d.id === deploymentId);
+function routeHealthFor(a: db.App, deploymentId: string, saved = false): S_['RouteHealthReport'] {
+  const compactId = deploymentId.replaceAll('-', '');
+  const deployment = db.deployments.find((d) => d.id.replaceAll('-', '') === compactId);
   const stable = db.deployments.find(
-    (d) => d.app_id === a.id && d.id !== deploymentId && d.status === 'superseded'
+    (d) =>
+      d.app_id === a.id &&
+      d.id.replaceAll('-', '') !== compactId &&
+      !d.scope &&
+      (d.status === 'superseded' || (d.status === 'live' && d.traffic_percent === 90))
   );
   const counts = (requests: number, errors: number, p95: number) => ({
     requests,
@@ -4260,8 +4689,8 @@ function routeHealthFor(a: db.App, deploymentId: string): S_['RouteHealthReport'
     check_latency: true,
     windows: [
       {
-        start: db.iso(120_000),
-        end: db.iso(60_000),
+        start: saved ? analyticsIso(22 * 60_000) : db.iso(120_000),
+        end: saved ? analyticsIso(21 * 60_000) : db.iso(60_000),
         candidate: counts(180, canaryErrors, 120 + delta),
         stable: counts(1620, 2, 120),
         status: canaryErrors > 3 ? 'regressed' : 'healthy',
@@ -4281,20 +4710,81 @@ function routeHealthFor(a: db.App, deploymentId: string): S_['RouteHealthReport'
     mode: 'enforce',
     on_regression: 'hold',
     revision: 3,
-    checked_at: db.iso(20_000),
+    checked_at: saved ? analyticsIso(20 * 60_000) : db.iso(20_000),
     coverage: 'observed_only',
     status: 'healthy',
     reason: 'Every critical route met its budget in both windows.',
     minimum_requests: 50,
-    routes: [route('POST', '/v1/orders', 1, 8), route('GET', '/v1/orders/{id}', 0, -3)],
+    routes: saved
+      ? [route('GET', '/orders', 1, 8), route('POST', '/orders/{id}', 0, -3)]
+      : [route('POST', '/v1/orders', 1, 8), route('GET', '/v1/orders/{id}', 0, -3)],
   };
 }
 route('GET', '/v1/apps/{slug}/route-health/deployments/{deployment}', ({ params }) =>
   routeHealthFor(app(params.slug), params.deployment)
 );
+route(
+  'GET',
+  '/v1/apps/{slug}/route-health/deployments/{deployment}/impact',
+  ({ params, query }) => {
+    const target = app(params.slug);
+    const deployments = db.deployments.filter((d) => d.app_id === target.id);
+    const candidate = deployments.find((d) => d.id === params.deployment);
+    if (!candidate) throw new Problem(404, 'not_found', 'No such deployment.');
+    const budget = Number(query.get('budget_ms') ?? 500);
+    if (!Number.isInteger(budget) || budget < 1 || budget > 86_400_000)
+      throw new Problem(400, 'validation_failed', 'Use a valid latency budget.');
+    const out: S_['CanaryImpactResponse'] = {
+      status: 'inactive',
+      canary_deployment_id: candidate.id,
+      budget_ms: budget,
+      minimum_requests: 20,
+      more_routes: false,
+      routes: [],
+    };
+    if (candidate.scope && candidate.scope !== 'default')
+      return { ...out, status: 'production_only' };
+    if (candidate.rollout_state !== 'rolling_out') return out;
+    const stable = deployments.filter(
+      (d) =>
+        d.id !== candidate.id &&
+        d.status === 'live' &&
+        (d.traffic_percent ?? 0) > 0 &&
+        (!d.scope || d.scope === 'default')
+    );
+    if (stable.length !== 1) return { ...out, status: 'stable_unavailable' };
+    const from = new Date(pathHistoryEnd - 4 * 60_000).toISOString();
+    const until = new Date(pathHistoryEnd).toISOString();
+    const minutes = [from, new Date(pathHistoryEnd - 2 * 60_000).toISOString()];
+    const canary = mockCanaryCounts(true, budget);
+    const reference = mockCanaryCounts(false, budget);
+    const expected = (reference.over_budget_min * canary.requests) / reference.requests;
+    const difference = canary.over_budget_min - expected;
+    return {
+      ...out,
+      status: 'available',
+      stable_deployment_id: stable[0].id,
+      from,
+      until,
+      routes: [
+        {
+          route: 'POST /v1/orders',
+          method: 'POST',
+          status: difference > 0 ? 'increase' : 'no_increase',
+          observed_canary_requests: canary.requests,
+          canary,
+          stable: reference,
+          matched_minutes: minutes,
+          expected: { min: expected, max: expected },
+          impact: { min: difference, max: difference },
+        },
+      ],
+    } satisfies S_['CanaryImpactResponse'];
+  }
+);
 route('GET', '/v1/apps/{slug}/route-health/deployments/{deployment}/history', ({ params }) => {
   const a = app(params.slug);
-  const report = routeHealthFor(a, params.deployment);
+  const report = routeHealthFor(a, params.deployment, true);
   const decision = (
     status: S_['RouteHealthDecision']['status'],
     reason: string
@@ -4306,7 +4796,7 @@ route('GET', '/v1/apps/{slug}/route-health/deployments/{deployment}/history', ({
     stable_deployment_id: report.stable_deployment_id,
     status,
     reason,
-    checked_at: db.iso(25 * 60_000),
+    checked_at: report.checked_at,
   });
   return {
     app_id: a.id,
@@ -4315,7 +4805,7 @@ route('GET', '/v1/apps/{slug}/route-health/deployments/{deployment}/history', ({
       {
         version: 1,
         id: 'rh-2',
-        checked_at: db.iso(20 * 60_000),
+        checked_at: report.checked_at,
         source: 'worker',
         traffic_percent: 1,
         requested_traffic_percent: 10,
@@ -7950,12 +8440,30 @@ function gateDebug(capability = 'production-debugger') {
 
 const DEBUG_ROUTES = ['/orders/{id}', '/health', '/webhooks/stripe', '/search'];
 
-route('GET', '/v1/apps/{slug}/debug/requests', ({ query }) => {
+route('GET', '/v1/apps/{slug}/debug/requests', ({ params, query }) => {
   gateDebug();
   const asked = query.get('since') || '1h';
   // The server clamps to the plan's retention; 72h comes back as 24h so the
   // console's "capped" notice is reachable.
   const since = asked === '72h' ? '24h' : asked;
+  const fixed = fixedDebugWindow(query);
+  if (fixed) {
+    const matching = fixedDebugRows(app(params.slug), query, fixed);
+    const requests = matching.slice(0, Number(query.get('limit') ?? 20));
+    return {
+      since,
+      window_start: new Date(fixed.from).toISOString(),
+      window_end: new Date(fixed.until).toISOString(),
+      retention_clamped: fixed.clamped,
+      complete: requests.length === matching.length,
+      filters: {
+        method: query.get('method') ?? undefined,
+        min_status: Number(query.get('min_status') ?? 0) || undefined,
+        deployment_id: query.get('deployment_id') ?? undefined,
+      },
+      requests,
+    };
+  }
   const requests = Array.from({ length: 18 }, (_, i) => ({
     id: db.id(),
     deployment_id: db.deployments[i % db.deployments.length].id,
@@ -8039,6 +8547,34 @@ route('POST', '/v1/apps/{slug}/debug/requests/{req_id}/replay', ({ params, body 
 route('POST', '/v1/apps/{slug}/debug/compare', ({ body }) => {
   gateDebug();
   if (!body.source || !body.mirror) throw new Problem(400, 'validation_failed');
+  if (
+    typeof body.until === 'string' &&
+    typeof body.since === 'string' &&
+    /^\d+ms$/.test(body.since)
+  ) {
+    return {
+      source: String(body.source),
+      mirror: String(body.mirror),
+      window_start: new Date(
+        Date.parse(body.until) - Number(body.since.slice(0, -2))
+      ).toISOString(),
+      window_end: body.until,
+      retention_clamped: false,
+      routes: [
+        {
+          route: String(body.route || 'GET /orders'),
+          source_p50_ms: 80,
+          source_p95_ms: 120,
+          source_p99_ms: 241,
+          source_count: 1620,
+          mirror_p50_ms: 88,
+          mirror_p95_ms: 128,
+          mirror_p99_ms: 252,
+          mirror_count: 180,
+        },
+      ],
+    };
+  }
   return {
     source: String(body.source),
     mirror: String(body.mirror),

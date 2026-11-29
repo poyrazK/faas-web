@@ -224,6 +224,7 @@ export const Route = createFileRoute('/dashboard/apps/$appSlug')({
       deployment?: string;
       releaseSection?: ReleaseSection;
       webhookDirection?: 'inbound' | 'outbound';
+      routeMonitorAlert?: true;
       workflowRun?: string;
     } => ({
     ...validateDebugSearch(search),
@@ -233,6 +234,8 @@ export const Route = createFileRoute('/dashboard/apps/$appSlug')({
     ...validateIssueSearch(search),
     ...validateAppAnalyticsSearch(search),
     tab: resolveAppTab(search.tab),
+    routeMonitorAlert:
+      search.routeMonitorAlert === true && search.tab === 'Alerts' ? true : undefined,
     invoke:
       search.invoke === true ||
       search.invoke === 1 ||
@@ -778,7 +781,13 @@ function FunctionDetailPage() {
                 </div>
               )}
               {tab === 'MCP' && <McpGuidance key={appSlug} slug={appSlug} />}
-              {tab === 'Alerts' && <AlertsBody slug={fn.id} />}
+              {tab === 'Alerts' && (
+                <AlertsBody
+                  key={search.routeMonitorAlert ? 'route-monitor' : 'alerts'}
+                  slug={fn.id}
+                  routeMonitorAlert={search.routeMonitorAlert}
+                />
+              )}
               {tab === 'SLOs' && <SlosBody slug={fn.id} />}
               {tab === 'Webhooks' && (
                 <WebhooksHub

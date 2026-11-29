@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, unwrap } from './client';
+import { useActiveOrg } from '@/lib/workspace';
 import { retryPolicy } from './queries';
 import type { components } from './schema';
 
@@ -36,5 +37,27 @@ export function useRouteHealthHistory(slug: string, deployment: string, enabled 
       ),
     enabled: enabled && Boolean(slug && deployment),
     retry: retryPolicy,
+  });
+}
+
+export type CanaryImpactResponse = components['schemas']['CanaryImpactResponse'];
+
+export function useCanaryImpact(slug: string, deployment: string, budget: number) {
+  const org = useActiveOrg();
+  return useQuery({
+    queryKey: ['apps', slug, 'route-health', deployment, 'impact', org, budget],
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/v1/apps/{slug}/route-health/deployments/{deployment}/impact', {
+          headers: { 'X-Active-Org': org ?? '' },
+          params: { path: { slug, deployment }, query: { budget_ms: budget } },
+          signal,
+        })
+      ),
+    retry: false,
+    refetchInterval: ({ state }) =>
+      state.data?.status === 'inactive' || state.data?.status === 'production_only'
+        ? false
+        : 30_000,
   });
 }

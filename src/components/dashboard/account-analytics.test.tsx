@@ -37,6 +37,8 @@ vi.mock('@/lib/project-scope', async (importOriginal) => ({
 const navigate = vi.hoisted(() => vi.fn());
 const inspect = vi.hoisted(() => vi.fn());
 vi.mock('./metric-inspector', () => ({ useMetricInspector: () => inspect }));
+const slowRoutes = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/execution-analytics', () => ({ useSlowRoutes: slowRoutes }));
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useNavigate: () => navigate,
@@ -66,6 +68,18 @@ vi.mock('@/lib/auth', () => ({
 }));
 
 const stamp = '2026-09-08T10:00:00Z';
+const slowRoutesData: components['schemas']['SlowRoutesResponse'] = {
+  from: '2026-09-08T09:00:00Z',
+  until: stamp,
+  budget_ms: 500,
+  window_clamped: false,
+  ingestion_pending: false,
+  sample_truncated: false,
+  represented_requests: 1000,
+  more_routes: false,
+  routes: [],
+};
+
 const account: components['schemas']['AccountSLOResponse'] = {
   window: '24h',
   source: 'prometheus',
@@ -154,6 +168,12 @@ const accountRegion = () => screen.getByRole('region', { name: 'Account overview
 const appsRegion = () => screen.getByRole('region', { name: 'Apps' });
 
 beforeEach(() => {
+  slowRoutes.mockReset().mockReturnValue({
+    isPending: false,
+    error: null,
+    data: slowRoutesData,
+    refetch: vi.fn(),
+  });
   vi.clearAllMocks();
   scope.current = NO_PROJECT;
   hooks.useAccountSlo.mockReturnValue(ready(account));
@@ -243,7 +263,7 @@ describe('AccountAnalytics', () => {
     expect(rows[0]).toHaveTextContent('beta');
     expect(rows[1]).toHaveTextContent('alpha');
     expect(hooks.useAppsMetrics).toHaveBeenCalledTimes(1);
-    await userEvent.click(table.getByRole('button', { name: 'Error rate' }));
+    await userEvent.click(table.getByRole('button', { name: '5xx rate' }));
     expect(table.getAllByRole('button').filter((el) => el.tagName === 'TR')[0]).toHaveTextContent(
       'alpha'
     );
@@ -252,18 +272,23 @@ describe('AccountAnalytics', () => {
     expect(table.getByText('beta')).toBeInTheDocument();
   });
 
-  it.each(['Requests', 'Error rate', 'Cold boots', 'p50', 'p95', 'p99', 'Wake p95 (fleet)'])(
-    'allows sorting the %s numeric column',
-    async (label) => {
-      render(<Harness />);
-      const button = within(appsRegion()).getByRole('button', { name: label });
-      await userEvent.click(button);
-      expect(button.closest('th')).toHaveAttribute(
-        'aria-sort',
-        label === 'Requests' ? 'ascending' : 'descending'
-      );
-    }
-  );
+  it.each([
+    'Requests',
+    '5xx rate',
+    'Cold start request rate',
+    'p50',
+    'p95',
+    'p99',
+    'Wake p95 (fleet)',
+  ])('allows sorting the %s numeric column', async (label) => {
+    render(<Harness />);
+    const button = within(appsRegion()).getByRole('button', { name: label });
+    await userEvent.click(button);
+    expect(button.closest('th')).toHaveAttribute(
+      'aria-sort',
+      label === 'Requests' ? 'ascending' : 'descending'
+    );
+  });
 
   it('opens an app metric in place from its row', async () => {
     render(<Harness />);
@@ -470,4 +495,166 @@ describe('AccountAnalytics in a project', () => {
     expect(within(appsRegion()).queryByText('beta')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Top apps by requests' })).not.toBeInTheDocument();
   });
+});
+
+it('keeps the project and opens both slow-route views with the effective window', async () => {
+  const user = userEvent.setup();
+  scope.current = {
+    ...NO_PROJECT,
+    project: 'store',
+    label: 'Store',
+    appSlugs: new Set(['checkout']),
+  };
+  const data = {
+    ...slowRoutesData,
+    budget_ms: 250,
+    sample_truncated: true,
+    routes: [
+      {
+        app: 'checkout',
+        route: 'POST /orders',
+        method: 'POST' as const,
+        requests: 300,
+        over_budget: 180,
+        over_budget_after_wake: 132,
+        over_budget_unknown: 8,
+        observed_wakes: 4,
+        breach_rate_pct: 60,
+      },
+    ],
+  };
+  slowRoutes.mockReturnValue({ isPending: false, error: null, data, refetch: vi.fn() });
+  render(withRouter(<AccountAnalytics search={{}} />));
+  const panel = within(await screen.findByRole('region', { name: 'Slow routes' }));
+  await user.selectOptions(panel.getByLabelText('Slow routes window'), '1h');
+  await user.selectOptions(panel.getByLabelText('Latency budget'), '250');
+  expect(slowRoutes).toHaveBeenLastCalledWith('1h', 250, 'store');
+  expect(panel.getByText(/high traffic limited coverage/i)).toBeInTheDocument();
+  expect(panel.getByText('60.00%')).toBeInTheDocument();
+  expect(panel.getByText('8 unknown')).toBeInTheDocument();
+  await user.click(panel.getByRole('button', { name: 'Inspect POST /orders in checkout' }));
+  expect(inspect).toHaveBeenCalledWith({
+    metric: 'p95',
+    app: 'checkout',
+    route: 'POST /orders',
+    method: 'POST',
+    group: 'route',
+    since: data.from,
+    until: data.until,
+    budgetMs: 250,
+  });
+  const debuggerLink = panel.getByRole('link', {
+    name: 'Open Debugger for POST /orders in checkout',
+  });
+  const search = new URL(debuggerLink.getAttribute('href')!, 'https://example.com').searchParams;
+  expect(Object.fromEntries(search)).toMatchObject({
+    tab: 'Debugger',
+    debugView: 'requests',
+    debugFrom: data.from,
+    debugUntil: data.until,
+    debugRequestRoute: 'POST /orders',
+    debugMethod: 'POST',
+  });
+});
+
+it('opens the workspace regression ranking and pins the route comparison', async () => {
+  const user = userEvent.setup();
+  const previous = '2026-09-06T10:00:00Z';
+  const current = '2026-09-07T10:00:00Z';
+  const stats = (requests: number, min: number, max = min) => ({
+    requests,
+    over_budget_min: min,
+    over_budget_max: max,
+  });
+  const data: components['schemas']['SlowRoutesResponse'] = {
+    ...slowRoutesData,
+    budget_ms: 750,
+    regression_impact: {
+      previous_from: previous,
+      current_from: current,
+      until: stamp,
+      compared_routes: 3,
+      insufficient_baselines: 1,
+      incomplete_telemetry: 1,
+      more_routes: false,
+      routes: [
+        {
+          app: 'checkout',
+          route: '/checkout',
+          method: 'POST',
+          status: 'regression',
+          previous: stats(50_000, 250),
+          current: stats(100_000, 800, 820),
+        },
+        {
+          app: 'reports',
+          route: '/reports',
+          method: 'GET',
+          status: 'regression',
+          previous: stats(100, 10),
+          current: stats(100, 20),
+        },
+        {
+          app: 'checkout',
+          route: '/ambiguous',
+          method: 'GET',
+          status: 'uncertain',
+          previous: stats(100, 10),
+          current: stats(100, 8, 23),
+        },
+        {
+          app: 'checkout',
+          route: '/new',
+          method: 'GET',
+          status: 'insufficient_baseline',
+          previous: stats(0, 0),
+          current: stats(200, 20),
+        },
+        {
+          app: 'checkout',
+          route: '/partial',
+          method: 'GET',
+          status: 'incomplete_telemetry',
+          previous: stats(100, 10),
+          current: stats(100, 20),
+        },
+      ],
+    },
+  };
+  slowRoutes.mockImplementation((view) => ({
+    isPending: false,
+    error: null,
+    data: view === 'regression_impact' ? data : slowRoutesData,
+    refetch: vi.fn(),
+  }));
+  render(withRouter(<AccountAnalytics search={{}} />));
+  const panel = within(await screen.findByRole('region', { name: 'Slow routes' }));
+  await user.click(panel.getByRole('button', { name: 'Regression impact' }));
+  const table = within(panel.getByRole('table', { name: 'Regression impact ranking' }));
+  expect(slowRoutes).toHaveBeenLastCalledWith('regression_impact', 500, null);
+
+  const [checkout, reports, ambiguous, noBaseline, incomplete] = table.getAllByRole('row').slice(1);
+  expect(within(checkout).getByText('800 to 820')).toBeVisible();
+  expect(within(checkout).getByText('500')).toBeVisible();
+  expect(within(checkout).getByText('+300 to +320')).toBeVisible();
+  expect(within(reports).getByText('+10')).toBeVisible();
+  expect(within(ambiguous).getByText('-2 to +13')).toBeVisible();
+  expect(within(ambiguous).getByText('Uncertain increase')).toBeVisible();
+  expect(within(noBaseline).getByText('Baseline unavailable')).toBeVisible();
+  expect(within(incomplete).getByText('Incomplete telemetry')).toBeVisible();
+
+  await user.click(table.getByRole('button', { name: 'Inspect POST /checkout in checkout' }));
+  expect(inspect).toHaveBeenLastCalledWith({
+    metric: 'p95',
+    app: 'checkout',
+    route: '/checkout',
+    method: 'POST',
+    group: 'route',
+    since: current,
+    until: stamp,
+    comparisonUntil: stamp,
+    budgetMs: 750,
+  });
+  await user.click(panel.getByRole('button', { name: 'Recent breaches' }));
+  expect(slowRoutes).toHaveBeenLastCalledWith('6h', 500, null);
 });

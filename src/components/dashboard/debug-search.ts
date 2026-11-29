@@ -1,4 +1,9 @@
 import type { components } from '@/lib/api/schema';
+import {
+  isAnalyticsTimestamp,
+  MAX_ROUTE_LATENCY_BUDGET_MS,
+  type DetailMethod,
+} from './metric-detail-search';
 
 export const WINDOWS = ['1h', '6h', '24h', '72h'] as const;
 export const DEBUG_VIEWS = [
@@ -39,6 +44,16 @@ export const WINDOW_LABELS: Record<(typeof WINDOWS)[number], string> = {
   '72h': 'Last 3 days',
 };
 export const SLOW_MS = 1000;
+export function canonicalDeploymentID(value: unknown) {
+  if (typeof value !== 'string') return undefined;
+  const lower = value.toLowerCase();
+  if (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(lower)) return lower;
+  if (/^[0-9a-f]{32}$/.test(lower)) {
+    return lower.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+  }
+  return undefined;
+}
+
 export interface DebugSearch extends Record<string, unknown> {
   app?: string;
   debugView?: DebugView;
@@ -51,6 +66,12 @@ export interface DebugSearch extends Record<string, unknown> {
   debugMirror?: string;
   debugRoute?: string;
   debugQuery?: string;
+  debugFrom?: string;
+  debugUntil?: string;
+  debugRequestRoute?: string;
+  debugMethod?: DetailMethod;
+  debugDeployment?: string;
+  debugBudgetMs?: number;
 }
 export function validateDebugSearch(raw: Record<string, unknown>): DebugSearch {
   const search = { ...raw } as DebugSearch;
@@ -68,6 +89,38 @@ export function validateDebugSearch(raw: Record<string, unknown>): DebugSearch {
   if (!DEBUG_VIEWS.includes(raw.debugView as never)) search.debugView = undefined;
   if (!QUICK_FILTERS.some(([value]) => value === raw.debugFilter)) search.debugFilter = undefined;
   if (!WINDOWS.includes(raw.debugWindow as never)) search.debugWindow = undefined;
+  const exact =
+    isAnalyticsTimestamp(raw.debugFrom) &&
+    isAnalyticsTimestamp(raw.debugUntil) &&
+    Date.parse(raw.debugFrom) < Date.parse(raw.debugUntil);
+  search.debugFrom = exact ? (raw.debugFrom as string) : undefined;
+  search.debugUntil = exact ? (raw.debugUntil as string) : undefined;
+  search.debugRequestRoute =
+    typeof raw.debugRequestRoute === 'string' &&
+    raw.debugRequestRoute.trim() &&
+    raw.debugRequestRoute.length <= 256
+      ? raw.debugRequestRoute
+      : undefined;
+  const methods: DetailMethod[] = [
+    'GET',
+    'POST',
+    'PUT',
+    'PATCH',
+    'DELETE',
+    'HEAD',
+    'OPTIONS',
+    'OTHER',
+  ];
+  search.debugMethod = methods.find((method) => method === raw.debugMethod);
+  search.debugDeployment = canonicalDeploymentID(raw.debugDeployment);
+  const budget = raw.debugBudgetMs;
+  search.debugBudgetMs =
+    typeof budget === 'number' &&
+    Number.isInteger(budget) &&
+    budget >= 1 &&
+    budget <= MAX_ROUTE_LATENCY_BUDGET_MS
+      ? budget
+      : undefined;
   try {
     const tuple: unknown =
       typeof raw.regression === 'string' ? JSON.parse(raw.regression) : raw.regression;

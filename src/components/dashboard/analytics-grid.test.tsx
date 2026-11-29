@@ -84,7 +84,7 @@ it('continues editing the current layout when browser storage is unavailable', a
   });
   try {
     render(<Board />);
-    for (const label of ['Requests', 'Errors']) {
+    for (const label of ['Requests', 'HTTP 4xx and 5xx']) {
       await userEvent.click(screen.getByRole('button', { name: `${label} options` }));
       await userEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
     }

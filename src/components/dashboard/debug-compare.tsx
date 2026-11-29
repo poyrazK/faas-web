@@ -11,8 +11,9 @@ import { ResourceTable, type Column } from '@/components/dashboard/resource-tabl
 import { useAppDeployments, useCompareDeployments } from '@/lib/api/queries';
 import { errorMessage } from '@/lib/api/errors';
 import { DebugGate, isPlanGated } from './debug-gate';
-import { WINDOWS, type DebugSelection } from './debug-search';
+import { canonicalDeploymentID, WINDOWS, type DebugSelection } from './debug-search';
 import { Select } from '@/components/ui/field';
+import { utcLabel } from './analytics-data';
 
 /**
  * Per-route latency for two deployments over one window.
@@ -71,7 +72,12 @@ export function DebugCompare({
       since={since}
       onSinceChange={
         onSelect
-          ? (value) => onSelect({ debugWindow: value as DebugSelection['search']['debugWindow'] })
+          ? (value) =>
+              onSelect({
+                debugWindow: value as DebugSelection['search']['debugWindow'],
+                debugFrom: undefined,
+                debugUntil: undefined,
+              })
           : setSince
       }
       search={search}
@@ -100,11 +106,14 @@ function AppDeploymentCompare({
   const source = search ? (search.debugSource ?? '') : localSource;
   const mirror = search ? (search.debugMirror ?? '') : localMirror;
   const route = search ? (search.debugRoute ?? '') : localRoute;
+  const from = search?.debugFrom;
+  const until = from ? search?.debugUntil : undefined;
+  const compareSince = from && until ? `${Date.parse(until) - Date.parse(from)}ms` : since;
   const resetCompare = compare.reset;
 
   useEffect(() => {
     resetCompare();
-  }, [resetCompare, source, mirror, since, route]);
+  }, [resetCompare, source, mirror, compareSince, until, route]);
 
   const deploymentItems = deployments.data?.pages.flatMap((page) => page.items) ?? [];
   const deploymentPhase = queryPhase({
@@ -120,8 +129,10 @@ function AppDeploymentCompare({
 
   // A selected id can outlive an app switch. Keep it in the native select only
   // while it belongs to the current app, so a stale id cannot reach compare.
-  const sourceId = options.some((option) => option.id === source) ? source : '';
-  const mirrorId = options.some((option) => option.id === mirror) ? mirror : '';
+  const optionId = (selected: string) =>
+    options.find(({ id }) => id === selected || canonicalDeploymentID(id) === selected)?.id ?? '';
+  const sourceId = optionId(source);
+  const mirrorId = optionId(mirror);
 
   // Mutation variables belong to its data/error, so a response can only be
   // shown beside the controls that requested it. Parameter changes clear the
@@ -129,9 +140,20 @@ function AppDeploymentCompare({
   const currentComparison =
     compare.variables?.source === sourceId &&
     compare.variables?.mirror === mirrorId &&
-    compare.variables?.since === since &&
+    compare.variables?.since === compareSince &&
+    compare.variables?.until === until &&
     (compare.variables?.route ?? '') === route;
-  const result = currentComparison ? compare.data : undefined;
+  const response = currentComparison ? compare.data : undefined;
+  const responseStart = Date.parse(response?.window_start ?? '');
+  const confirmed =
+    !from ||
+    !until ||
+    !response ||
+    (Date.parse(response.window_end ?? '') === Date.parse(until) &&
+      Number.isFinite(responseStart) &&
+      responseStart >= Date.parse(from) &&
+      (response.retention_clamped || responseStart === Date.parse(from)));
+  const result = confirmed ? response : undefined;
   const compareError = currentComparison ? compare.error : null;
 
   const rows: Row[] = (result?.routes ?? []).map((r) => ({
@@ -247,10 +269,11 @@ function AppDeploymentCompare({
               <span className="label-mono text-muted-foreground">Window</span>
               <Select
                 aria-label="Compare window"
-                value={since}
+                value={until ? 'fixed' : since}
                 onChange={(e) => onSinceChange(e.target.value)}
                 className="h-9 rounded-md border border-border bg-background px-2 text-sm outline-none focus:border-brand/50"
               >
+                {until && <option value="fixed">Selected chart range</option>}
                 {WINDOWS.map((w) => (
                   <option key={w} value={w}>
                     {w}
@@ -284,7 +307,8 @@ function AppDeploymentCompare({
                   .mutateAsync({
                     source: sourceId,
                     mirror: mirrorId,
-                    since,
+                    since: compareSince,
+                    ...(until ? { until } : {}),
                     ...(route ? { route } : {}),
                   })
                   .catch(() => undefined)
@@ -293,6 +317,17 @@ function AppDeploymentCompare({
               Compare
             </Button>
           </div>
+          {from && until && (
+            <p className="text-xs text-muted-foreground">
+              {utcLabel(result?.window_start ?? from, true)} – {utcLabel(until, true)} UTC
+              {result?.retention_clamped && ' · shortened to plan retention'}
+            </p>
+          )}
+          {!confirmed && (
+            <p role="alert" className="text-xs text-status-warning">
+              The debugger could not confirm the selected comparison range.
+            </p>
+          )}
           {route && (
             <div className="flex items-center gap-3 text-xs">
               <span>

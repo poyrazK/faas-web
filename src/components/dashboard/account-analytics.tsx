@@ -11,6 +11,8 @@ import { useState, type Dispatch, type SetStateAction } from 'react';
 import { PlanGated } from './plan-gated';
 import { InlinePhase, Panel, queryPhase, RangeSelector } from './primitives';
 import { ResourceTable, type Column } from './resource-table';
+import { SlowRoutes } from './slow-routes';
+import { WorkspaceRouteRegressions } from './workspace-route-regressions';
 
 /**
  * Account snapshots and ranked apps share a window. A row opens that app's
@@ -94,7 +96,7 @@ export function AccountAnalytics({
     },
     {
       key: 'error_rate_pct',
-      label: 'Error rate',
+      label: '5xx rate',
       numeric: true,
       render: (row) =>
         row.source === 'prometheus' && row.request_count > 0
@@ -103,7 +105,7 @@ export function AccountAnalytics({
     },
     {
       key: 'cold_start_pct',
-      label: 'Cold boots',
+      label: 'Cold start request rate',
       numeric: true,
       render: (row) =>
         row.source === 'prometheus' && row.request_count > 0
@@ -174,7 +176,7 @@ export function AccountAnalytics({
         {
           id: 'cold_rate',
           value: totals.coldRatePct ?? undefined,
-          note: 'Requests that started an instance',
+          note: 'Share of requests served by a cold start',
         },
       ]
     : [
@@ -192,7 +194,7 @@ export function AccountAnalytics({
         {
           id: 'cold_rate',
           value: data?.requests_total ? data.cold_boot_rate_pct : undefined,
-          note: 'Requests that started an instance',
+          note: 'Share of requests served by a cold start',
         },
       ];
   const latency: typeof traffic = [
@@ -433,6 +435,8 @@ export function AccountAnalytics({
           )}
         </>
       )}
+      <SlowRoutes />
+      <WorkspaceRouteRegressions project={scope.project} />
       <section aria-label="Apps">
         <PlanGated error={metrics.error} feature="Per-app metrics">
           <Panel

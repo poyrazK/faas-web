@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from './client';
 import type { components } from './schema';
-import { retryPolicy } from './queries';
+import { retryPolicy, type DebugRequestFilters } from './queries';
 
 /*
  * The debugger's reads and writes beyond the request list (faas ADR-127).
@@ -176,10 +176,10 @@ function attachmentName(header: string | null, fallback: string): string {
  */
 export async function exportDebugRequests(
   slug: string,
-  options: { since: string; format: DebugExportFormat }
+  options: Omit<DebugRequestFilters, 'cursor' | 'limit'> & { format: DebugExportFormat }
 ): Promise<DebugExport> {
   const result = await api.GET('/v1/apps/{slug}/debug/requests/export', {
-    params: { path: { slug }, query: { since: options.since, format: options.format } },
+    params: { path: { slug }, query: options },
     parseAs: 'blob',
   });
   const blob = (await unwrap(Promise.resolve(result))) as Blob;
