@@ -104,7 +104,7 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
   return (
     <Panel
       title="Cache activity"
-      help="Counts from gateway telemetry over the last 24 hours. Edge responses include stale copies. Origin requests include retries and refreshes."
+      help="Activity over the last 24 hours. Edge responses include stale copies. Origin requests include retries and refreshes."
       actions={
         <Button variant="outline" onClick={() => setShowDeployPlan(true)}>
           Refresh after deploy
@@ -133,7 +133,7 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
             <p className="text-sm text-muted-foreground">Reading gateway observations…</p>
           ) : !activity.data?.available ? (
             <p className="text-sm text-muted-foreground">
-              Cache telemetry is temporarily unavailable.{' '}
+              Cache activity is temporarily unavailable.{' '}
               <button type="button" className="underline" onClick={() => void activity.refetch()}>
                 Retry
               </button>
@@ -483,10 +483,10 @@ function AwakeComparison({
         </p>
       )}
       {result?.state === 'collecting' && (
-        <p>Gregale needs a full 24-hour window of settled telemetry after the change.</p>
+        <p>Gregale is collecting the first full day of activity after the change.</p>
       )}
       {result?.state === 'unavailable' && (
-        <p>Both 24-hour windows need complete request telemetry and billed awake time.</p>
+        <p>Both 24-hour windows need complete request counts and billed awake time.</p>
       )}
       {result?.state === 'different-traffic' && (
         <p>
