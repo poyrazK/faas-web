@@ -99,8 +99,8 @@ export function AnalyticsWindowNote({
       {(incomplete || delayed) && (
         <p role="status" className="text-status-warning">
           {delayed
-            ? 'Recent telemetry is still arriving. Some counts may increase.'
-            : 'Telemetry is incomplete for this range. Some requests may be missing.'}
+            ? 'Recent request data is still arriving. Some counts may increase.'
+            : 'Request data is incomplete for this range. Some requests may be missing.'}
         </p>
       )}
     </div>

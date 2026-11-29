@@ -260,7 +260,7 @@ function SavedComparison({
       )}
       {!finding ? (
         <p className="text-xs text-muted-foreground">
-          This decision has no saved evidence for the selected route.
+          This decision has no saved details for the selected route.
         </p>
       ) : !comparable || !observation || !route ? (
         <p className="text-xs text-muted-foreground">
@@ -296,7 +296,7 @@ function SavedComparison({
                 aria-expanded={showSamples}
                 onClick={() => setShowSamples(!showSamples)}
               >
-                {showSamples ? 'Hide rollout request evidence' : 'View rollout request evidence'}
+                {showSamples ? 'Hide rollout request details' : 'View rollout request details'}
               </Button>
               {showSamples && (
                 <>
@@ -369,7 +369,7 @@ function RolloutLatencySamples({
 }) {
   const { data, isPending, isError } = useRouteLatencyInvestigation(slug, candidate, method, path);
   if (isPending)
-    return <InlinePhase phase="loading" loadingMessage="Reading rollout request evidence…" />;
+    return <InlinePhase phase="loading" loadingMessage="Reading rollout request details…" />;
   const samePair =
     canonicalDeploymentID(data?.report.deployment_id) === candidate &&
     canonicalDeploymentID(data?.report.stable_deployment_id) === stable;
@@ -381,7 +381,7 @@ function RolloutLatencySamples({
   if (isError || data?.evidence_status !== 'observed' || !samePair || !window) {
     return (
       <p className="text-xs text-muted-foreground">
-        Retained request evidence is unavailable for this saved rollout window.
+        Retained request details are unavailable for this saved rollout window.
       </p>
     );
   }

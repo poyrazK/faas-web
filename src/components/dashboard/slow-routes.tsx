@@ -93,7 +93,7 @@ export function SlowRoutes() {
             )}
             {data.ingestion_pending && (
               <p className="text-xs text-muted-foreground">
-                Recent telemetry may still be arriving.
+                Recent request data may still be arriving.
               </p>
             )}
             {data.routes.length === 0 ? (
@@ -126,7 +126,7 @@ export function SlowRoutes() {
                         Observed wakes
                       </th>
                       <th scope="col" className="text-right font-medium">
-                        Evidence
+                        Details
                       </th>
                     </tr>
                   </thead>

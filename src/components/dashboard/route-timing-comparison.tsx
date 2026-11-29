@@ -185,7 +185,7 @@ export function RouteTimingComparison({
                   : data.truncated
                     ? ' · Limited to the newest 50,000 stored rows'
                     : data.telemetry_complete !== true &&
-                      ' · Telemetry coverage is incomplete or unknown'}
+                      ' · Request data coverage is incomplete or unknown'}
           </p>
         ))}
         {rows.length ? (

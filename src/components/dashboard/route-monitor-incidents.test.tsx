@@ -110,7 +110,7 @@ it('opens the same incident investigation from the alert rule', async () => {
 
 it('uses the saved route, budget and exact opening window and can select recorded recovery', async () => {
   render(<Investigation />);
-  const evidence = within(screen.getByRole('region', { name: 'Saved incident evidence' }));
+  const evidence = within(screen.getByRole('region', { name: 'Saved incident details' }));
   const chart = () => JSON.parse(screen.getByTestId('chart-query').textContent ?? '');
   expect(evidence.getByText('Recovered')).toBeInTheDocument();
   expect(evidence.getByText(/84 observed requests · p95 640 ms/)).toBeInTheDocument();

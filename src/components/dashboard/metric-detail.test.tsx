@@ -261,7 +261,7 @@ it('opens a nearby rollout from a warm-request spike and preserves the route in 
     }
   );
   await userEvent.click(
-    within(comparison).getByRole('button', { name: 'View rollout request evidence' })
+    within(comparison).getByRole('button', { name: 'View rollout request details' })
   );
   expect(mocks.routeInvestigation).toHaveBeenCalledWith('api', canary, 'POST', '/orders');
   expect(
@@ -608,9 +608,7 @@ it('describes warm-request breaches and withholds that conclusion when telemetry
   mocks.executionPaths.mockReturnValue(ready({ ...coverage, telemetry_complete: false }));
   await show(detail);
   expect(screen.queryByText(/ran on warm instances/)).not.toBeInTheDocument();
-  expect(
-    screen.getByText(/Some request telemetry is missing or still arriving/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/Some request data is missing or still arriving/)).toBeInTheDocument();
   expect(screen.getByText(/About 56 of 70 retained requests exceeded 500 ms/)).toBeInTheDocument();
 });
 
@@ -664,7 +662,7 @@ it('says when history is limited or still counting, without inventing a route to
     />
   );
   expect(screen.getByText(/plan keeps a limited history/)).toBeInTheDocument();
-  expect(screen.getByText(/Telemetry is incomplete/)).toBeInTheDocument();
+  expect(screen.getByText(/Request data is incomplete/)).toBeInTheDocument();
   expect(screen.getByText(/Only chart buckets are available/)).toBeInTheDocument();
   // Its hours have traffic, so the answer must not claim there were none.
   expect(screen.queryByText(/No requests in this window/)).not.toBeInTheDocument();

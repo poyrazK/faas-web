@@ -49,6 +49,7 @@ it('uses the exact route filter before the explicit 20-row bound and separates r
   expect(result.current.users.data?.requests[0].id).toBe('/users');
   expect(get).toHaveBeenCalledWith('/v1/apps/{slug}/debug/requests', {
     params: { path: { slug: 'api' }, query: { since: '1h', route: '/orders/{id}', limit: 20 } },
+    signal: expect.any(AbortSignal),
   });
 });
 
@@ -57,5 +58,6 @@ it('keeps the all-route request sample explicitly bounded without inventing a ro
   await waitFor(() => expect(result.current.data?.requests[0].id).toBe('all-routes'));
   expect(get).toHaveBeenCalledWith('/v1/apps/{slug}/debug/requests', {
     params: { path: { slug: 'api' }, query: { since: '1h', limit: 20 } },
+    signal: expect.any(AbortSignal),
   });
 });

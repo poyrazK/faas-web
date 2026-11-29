@@ -104,8 +104,8 @@ export function ExecutionPaths({
           {data.telemetry_complete !== true && (
             <p role="status" className="text-xs text-status-warning">
               {data.telemetry_complete === false
-                ? 'Some request telemetry is missing or still arriving.'
-                : 'Telemetry coverage for this window is unknown.'}
+                ? 'Some request data is missing or still arriving.'
+                : 'Request data coverage for this window is unknown.'}
             </p>
           )}
           {requests > 0 && requests < MIN_REQUESTS_FOR_BREAKDOWN && (
@@ -202,8 +202,8 @@ export function ExecutionPaths({
                 </tbody>
               </table>
               <p className="mt-2 text-xs text-muted-foreground">
-                Requests can share one wake. Unknown includes older requests and requests without
-                reliable wake evidence.
+                Requests can share one wake. Unknown includes older requests and requests without a
+                reliably recorded wake.
               </p>
             </details>
           )}

@@ -32,7 +32,7 @@ export function ReleaseDecisionHistory({
       className="space-y-3 border-t border-border pt-3"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="cursor-pointer text-sm font-medium">Saved release evidence</summary>
+      <summary className="cursor-pointer text-sm font-medium">Saved release details</summary>
       {open && (
         <div key={deployment} className="space-y-4 pt-2">
           {hasCanary && <SavedDecisions slug={slug} deployment={deployment} />}

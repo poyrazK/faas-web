@@ -196,8 +196,8 @@ function HistoryBody({ slug, route, method, budget, comparisonUntil }: Scope) {
           </>
         ) : (
           <p role="status" className="text-xs text-status-warning">
-            The comparison needs requests and verified telemetry in both windows. Path coverage was{' '}
-            {count(previous.path_requests)} of {count(previous.total.requests)} requests in the
+            The comparison needs requests and complete request data in both windows. Path coverage
+            was {count(previous.path_requests)} of {count(previous.total.requests)} requests in the
             previous window and {count(current.path_requests)} of {count(current.total.requests)} in
             the latest.
             {(!previous.path_coverage_complete || !current.path_coverage_complete) &&

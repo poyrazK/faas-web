@@ -30,7 +30,7 @@ export function RegressionImpactRoutes({
         {data.insufficient_baselines > 0 &&
           ` · ${number.format(data.insufficient_baselines)} without a baseline`}
         {data.incomplete_telemetry > 0 &&
-          ` · ${number.format(data.incomplete_telemetry)} with incomplete telemetry`}
+          ` · ${number.format(data.incomplete_telemetry)} with incomplete request data`}
       </p>
       {data.routes.length === 0 ? (
         <p className="text-sm text-muted-foreground">

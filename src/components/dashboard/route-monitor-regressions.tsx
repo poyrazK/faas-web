@@ -55,7 +55,7 @@ function RouteMonitorRegressionBody({ slug, deployment }: { slug: string; deploy
         <InlinePhase
           phase={phase}
           error={query.error}
-          loadingMessage="Loading regression evidence…"
+          loadingMessage="Loading regression details…"
           onRetry={() => void query.refetch()}
         />
       ) : query.data && (!deployment || query.data.deployment_id === deployment) ? (

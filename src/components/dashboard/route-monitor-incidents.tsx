@@ -220,7 +220,7 @@ export function RouteMonitorIncidentDetail({
       {saved && (
         <div className="space-y-5">
           <section
-            aria-label="Saved incident evidence"
+            aria-label="Saved incident details"
             className="space-y-3 border-b border-border pb-4"
           >
             <p className="text-sm">
