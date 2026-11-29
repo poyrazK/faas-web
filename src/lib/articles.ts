@@ -2262,9 +2262,9 @@ export const ARTICLES: readonly Article[] = [
     slug: RAILS_SLUG,
     title: 'Deploy Rails 8 with PostgreSQL and migrations that run before traffic',
     summary:
-      'Deploy a Rails 8 app from its own Dockerfile with four small changes, run db:migrate with a separate credential, and fit it in 512 MB. Measured on Gregale.',
+      'Deploy Rails 8 from its own Dockerfile, migrate with a separate credential despite Rails’ DATABASE_URL precedence, and fit 512 MB. Measured on Gregale.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-11-29',
     faq: [
       {
         question: 'How much memory does a Rails 8 app need on Gregale?',
@@ -2279,7 +2279,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do Rails migrations run on Gregale?',
         answer:
-          'Put release: ./bin/rails db:migrate in a Procfile and attach the database a second time with --access migration --env MIGRATION_DATABASE_URL. Only the release command receives that credential, and if it fails, the previous version keeps serving.',
+          'Attach the database a second time with --access migration --env MIGRATION_DATABASE_URL and set release.command: ./bin/release in gregale.yaml. Rails prefers the DATABASE_URL environment variable over database.yml, so bin/release sets DATABASE_URL to MIGRATION_DATABASE_URL before running bin/rails db:migrate. Only the release command receives that credential, and if it fails, the previous version keeps serving.',
       },
       {
         question: 'Should I keep Thruster in front of Puma?',
@@ -3041,7 +3041,7 @@ const PG_BRANCH_LINK = `[Test a migration on a copy of production Postgres that 
 const BATCH_JOBS_LINK = `[Fan out a batch job, one task per input, and re-run only the failures](/articles/${BATCH_JOBS_SLUG}) explains input manifests, failure rules and replays, and compares Cloud Run jobs and AWS Batch.`;
 const DEPLOY_GUARD_LINK = `[Block deploys of vulnerable or unsigned images with a per-app policy](/articles/${DEPLOY_GUARD_SLUG}) explains the off, warn and enforce policies, quarantine and recovery.`;
 const BOTS_LINK = `[Telegram bots by webhook](/articles/${TELEGRAM_SLUG}), [Discord interactions endpoints](/articles/${DISCORD_SLUG}) and [Slack Bolt apps in HTTP mode](/articles/${SLACK_SLUG}) show chat bots that answer within each platform's deadline and cost nothing between messages.`;
-const RAILS_LINK = `[Deploy Rails 8 with PostgreSQL and migrations that run before traffic](/articles/${RAILS_SLUG}) shows the four changes a generated Rails app needs, the migration credential and measured memory.`;
+const RAILS_LINK = `[Deploy Rails 8 with PostgreSQL and migrations that run before traffic](/articles/${RAILS_SLUG}) shows the changes a generated Rails app needs, the release script that migrates with the migration credential, and measured memory and image size.`;
 const RAILWAY_CONFIG_LINK = `[railway.json is deprecated: what to do before Railway's 2027 cutoff](/articles/${RAILWAY_CONFIG_SLUG}) shows the migration to .railway/railway.ts, the steps that can go wrong, and the same settings in gregale.yaml.`;
 const RUST_AXUM_LINK = `[Host a Rust Axum API with PostgreSQL on scale-to-zero microVMs](/articles/${RUST_AXUM_SLUG}) shows the two-stage Dockerfile, sqlx migrations with their own credential and measured wake times.`;
 const TS_MCP_OAUTH_LINK = `[Host a TypeScript MCP server with OAuth 2.1](/articles/${TS_MCP_OAUTH_SLUG}) shows the protected resource metadata, audience checks and 401 and 403 answers the MCP spec asks for, tested on Gregale.`;
