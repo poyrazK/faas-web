@@ -680,7 +680,7 @@ export const KINDS = {
       vary_on: [],
     }),
     summary: (a) =>
-      `fresh ${a.max_age_seconds} s · revalidate ${a.stale_while_revalidate_seconds ?? 0} s · error ${a.stale_if_error_seconds} s`,
+      `fresh ${a.max_age_seconds} s · revalidate ${a.stale_while_revalidate_seconds ?? 0} s · error ${a.stale_if_error_seconds} s${a.refresh_only_when_awake ? ' · refresh while running' : ''}`,
     validate: validateCacheAction,
     Form: ({ value, onChange, errors }) => (
       <div className="flex flex-col gap-4">
@@ -719,6 +719,18 @@ export const KINDS = {
             }
           />
         </div>
+        <ToggleRow
+          label="Refresh only while the app is running"
+          hint="Serve the cached copy while parked until the fresh and revalidation windows end. A later request can wake the app. This setting uses a stale-on-error window of 0."
+          checked={value.refresh_only_when_awake ?? false}
+          onChange={(enabled) =>
+            onChange({
+              ...value,
+              refresh_only_when_awake: enabled,
+              ...(enabled ? { stale_if_error_seconds: 0 } : {}),
+            })
+          }
+        />
         <ChipSet
           label="Cache methods"
           hint="Only GET and HEAD responses may be cached."

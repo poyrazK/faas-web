@@ -1309,11 +1309,11 @@ export function useDeploymentPreviewUrl(id: string) {
 export function useAdvanceCanary() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, expected_step }: { id: string; expected_step: number }) =>
+    mutationFn: ({ id, ...body }: components['schemas']['AdvanceCanaryRequest'] & { id: string }) =>
       unwrap(
         api.POST('/v1/deployments/{id}/canary/advance', {
           params: { path: { id } },
-          body: { expected_step },
+          body,
         })
       ),
     onSettled: (_data, _err, { id }) => {
@@ -3632,13 +3632,24 @@ export function useCreateEdgeRule() {
   return useMutation({
     mutationFn: ({
       slug,
+      idempotencyKey,
       ...body
-    }: { slug: string } & components['schemas']['CreateEdgeRuleRequest']) =>
-      unwrap(api.POST('/v1/apps/{slug}/edge-rules', { params: { path: { slug } }, body })),
+    }: {
+      slug: string;
+      idempotencyKey?: string;
+    } & components['schemas']['CreateEdgeRuleRequest']) =>
+      unwrap(
+        api.POST('/v1/apps/{slug}/edge-rules', {
+          params: { path: { slug } },
+          ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
+          body,
+        })
+      ),
     onSuccess: (_rule, { slug }) => {
       void qc.invalidateQueries({ queryKey: ['edge-rules'] });
       void qc.invalidateQueries({ queryKey: ['apps', slug, 'edge-rules'] });
       void qc.invalidateQueries({ queryKey: appOpenAPIKey(slug) });
+      void qc.invalidateQueries({ queryKey: ['apps', slug, 'routes', 'advice'] });
     },
   });
 }
@@ -3849,9 +3860,9 @@ export function useAppHealthHistory(slug: string) {
 }
 
 /** Which routes keep a scale-to-zero app awake, and what each costs in GB-hours. */
-export function useRouteAwake(slug: string, since: string) {
+export function useRouteAwake(slug: string, since: string, accountId?: string) {
   return useQuery({
-    queryKey: ['apps', slug, 'routes', 'awake', since],
+    queryKey: ['apps', slug, 'routes', 'awake', accountId, since],
     queryFn: ({ signal }) =>
       unwrap(
         api.GET('/v1/apps/{slug}/routes/awake', {
@@ -3860,6 +3871,21 @@ export function useRouteAwake(slug: string, since: string) {
         })
       ),
     enabled: Boolean(slug),
+    retry: retryPolicy,
+  });
+}
+
+export function useRouteAdvice(slug: string, since: string, accountId?: string) {
+  return useQuery({
+    queryKey: ['apps', slug, 'routes', 'advice', accountId, since],
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/v1/apps/{slug}/routes/advice', {
+          params: { path: { slug }, query: { since } },
+          signal,
+        })
+      ),
+    enabled: Boolean(slug && accountId),
     retry: retryPolicy,
   });
 }

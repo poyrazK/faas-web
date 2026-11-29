@@ -93,14 +93,22 @@ export function RestartAppButton({ slug }: { slug: string }) {
   );
 }
 
-export function PurgeCacheControl({ slug, appId = '' }: { slug: string; appId?: string }) {
+export function PurgeCacheControl({
+  slug,
+  appId = '',
+  fixedPath,
+}: {
+  slug: string;
+  appId?: string;
+  fixedPath?: string;
+}) {
   const { account } = useAuth();
   const capability = useCapability('declarative-response-caching');
   const { toast } = useToast();
   const confirm = useConfirm();
   const purge = usePurgeAppCache(slug);
-  const [mode, setMode] = useState<'all' | 'path' | 'tag'>('all');
-  const [input, setInput] = useState('');
+  const [mode, setMode] = useState<'all' | 'path' | 'tag'>(fixedPath ? 'path' : 'all');
+  const [input, setInput] = useState(fixedPath ?? '');
   const [problem, setProblem] = useState('');
   const flight = useRef(false);
   const [confirming, setConfirming] = useState(false);
@@ -171,7 +179,7 @@ export function PurgeCacheControl({ slug, appId = '' }: { slug: string; appId?: 
           ? `The ${scope} purge for ${target} is saved. Runtime application is verified separately.`
           : 'The purge is saved. Runtime application is verified separately.',
       });
-      setInput('');
+      if (!fixedPath) setInput('');
     } catch (err) {
       if (!current()) return;
       if (err instanceof ApiError && err.code === 'validation_failed') {
@@ -198,7 +206,7 @@ export function PurgeCacheControl({ slug, appId = '' }: { slug: string; appId?: 
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="label-mono text-muted-foreground">Response cache</span>
+      {!fixedPath && <span className="label-mono text-muted-foreground">Response cache</span>}
       <form
         className="flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
@@ -206,21 +214,23 @@ export function PurgeCacheControl({ slug, appId = '' }: { slug: string; appId?: 
           if (!purge.isPending && !operation.busy && !confirming) void onPurge();
         }}
       >
-        <Select
-          aria-label="Purge scope"
-          value={mode}
-          onChange={(e) => {
-            setMode(e.target.value as 'all' | 'path' | 'tag');
-            setInput('');
-            setProblem('');
-          }}
-          className={cn(FIELD, 'w-40')}
-        >
-          <option value="all">All responses</option>
-          <option value="path">Path glob</option>
-          <option value="tag">Cache tag</option>
-        </Select>
-        {mode !== 'all' && (
+        {!fixedPath && (
+          <Select
+            aria-label="Purge scope"
+            value={mode}
+            onChange={(e) => {
+              setMode(e.target.value as 'all' | 'path' | 'tag');
+              setInput('');
+              setProblem('');
+            }}
+            className={cn(FIELD, 'w-40')}
+          >
+            <option value="all">All responses</option>
+            <option value="path">Path glob</option>
+            <option value="tag">Cache tag</option>
+          </Select>
+        )}
+        {!fixedPath && mode !== 'all' && (
           <input
             value={input}
             onChange={(e) => {

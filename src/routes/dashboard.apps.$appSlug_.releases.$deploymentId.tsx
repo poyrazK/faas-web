@@ -20,5 +20,24 @@ function ReleasePageRoute() {
     appSlug: string;
     deploymentId: string;
   };
-  return <ReleasePage key={deploymentId} appSlug={appSlug} deploymentId={deploymentId} />;
+  const { cacheReceipt } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return (
+    <ReleasePage
+      key={deploymentId}
+      appSlug={appSlug}
+      deploymentId={deploymentId}
+      cacheReceipt={cacheReceipt}
+      onViewLatestCacheRefresh={
+        cacheReceipt
+          ? () =>
+              void navigate({
+                search: (search) => ({ ...search, cacheReceipt: undefined }),
+                hash: 'production-cache-refresh',
+                resetScroll: false,
+              })
+          : undefined
+      }
+    />
+  );
 }

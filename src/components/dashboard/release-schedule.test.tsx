@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   confirm: vi.fn(),
   schedule: null as ScheduledRelease | null,
   list: [] as ScheduledRelease[],
+  savedVersion: undefined as string | undefined,
 }));
 
 vi.mock('@/lib/api/scheduled-releases', async (importOriginal) => ({
@@ -38,7 +39,15 @@ vi.mock('@/lib/api/notification-channels', () => ({
     refetch: vi.fn(),
   }),
 }));
-vi.mock('@/lib/api/capabilities', () => ({ useCapabilityStage: () => 'Preview' }));
+vi.mock('@/lib/api/capabilities', () => ({
+  useCapabilityStage: () => 'Preview',
+  useCapability: () => ({ state: 'available', accountId: 'account' }),
+}));
+vi.mock('@/lib/api/cache-refresh', () => ({
+  useCacheDeployPlan: () => ({
+    plan: { data: m.savedVersion ? { enabled: true, version: m.savedVersion } : undefined },
+  }),
+}));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: m.toast }) }));
 vi.mock('@/components/ui/confirm', () => ({ useConfirm: () => m.confirm }));
 
@@ -82,6 +91,7 @@ beforeEach(() => {
   m.confirm.mockReset().mockResolvedValue(true);
   m.schedule = null;
   m.list = [];
+  m.savedVersion = undefined;
 });
 
 describe('ReleaseSchedule', () => {
@@ -171,6 +181,151 @@ describe('ReleaseSchedule', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Cancel schedule' }));
     await waitFor(() => expect(m.cancel).toHaveBeenCalledWith('d'.repeat(32)));
+  });
+
+  it.each(['hold', 'regular_refresh'])(
+    'pins the saved plan with the %s failure policy',
+    async (policy) => {
+      m.savedVersion = '2026-11-03T10:00:00Z';
+      render(<ReleaseSchedule slug="shop" deployment={parked()} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Schedule rollout' }));
+      await userEvent.click(screen.getByLabelText('Now, on the next pass'));
+      expect(screen.queryByLabelText('Prepare cache at cutover')).toBeNull();
+      await userEvent.selectOptions(screen.getByLabelText('Rollout'), 'none');
+      await userEvent.click(screen.getByLabelText('Prepare cache at cutover'));
+      expect(screen.getByLabelText('If cache preparation fails')).toHaveValue('hold');
+      await userEvent.selectOptions(screen.getByLabelText('If cache preparation fails'), policy);
+      await userEvent.click(screen.getByRole('button', { name: 'Schedule' }));
+      await waitFor(() =>
+        expect(m.save).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            body: expect.objectContaining({
+              canary: { preset: 'none' },
+              cache_preparation: { plan_version: m.savedVersion, failure_policy: policy },
+            }),
+          })
+        )
+      );
+    }
+  );
+
+  it('requires an explicit candidate-start choice and discloses compute usage', async () => {
+    m.savedVersion = '2026-11-03T10:00:00Z';
+    render(<ReleaseSchedule slug="shop" deployment={parked()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Schedule rollout' }));
+    await userEvent.click(screen.getByLabelText('Now, on the next pass'));
+    await userEvent.selectOptions(screen.getByLabelText('Rollout'), 'none');
+    await userEvent.click(screen.getByLabelText('Prepare cache at cutover'));
+    const start = screen.getByRole('checkbox', { name: 'Start the candidate before cutover' });
+    expect(start).not.toBeChecked();
+    expect(start).toHaveAccessibleDescription(/incur compute usage/);
+    await userEvent.click(start);
+    await userEvent.click(screen.getByRole('button', { name: 'Schedule' }));
+    expect(m.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining('can incur compute usage') })
+    );
+    await waitFor(() =>
+      expect(m.save).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          body: expect.objectContaining({
+            cache_preparation: {
+              plan_version: m.savedVersion,
+              failure_policy: 'hold',
+              start_candidate: true,
+            },
+          }),
+        })
+      )
+    );
+  });
+
+  it('shows progress across the serving gateways before cutover', () => {
+    m.schedule = pending({
+      cache_staging: {
+        state: 'staging',
+        ready_gateways: 2,
+        serving_gateways: 3,
+        fresh_until: new Date(Date.now() + 60_000).toISOString(),
+      },
+    });
+    render(<ReleaseSchedule slug="shop" deployment={parked()} />);
+    expect(screen.getByRole('status')).toHaveTextContent('2 of 3 serving gateways ready.');
+    expect(screen.getByRole('status')).toHaveTextContent('Fresh until');
+  });
+
+  it('shows planned and actual cutover times and the reason it waited', () => {
+    m.schedule = pending({
+      state: 'started',
+      release_at: '2026-11-03T09:00:00Z',
+      started_at: '2026-11-03T09:00:25Z',
+      cache_preparation: { plan_version: '2026-11-03T08:00:00Z' },
+      cache_outcome: 'prepared',
+      cache_used_prestage: true,
+      cache_cutover_delay_reason: 'candidate',
+    });
+    render(<ReleaseSchedule slug="shop" deployment={parked({ traffic_percent: 100 })} />);
+    expect(screen.getByText('Scheduled for')).toBeInTheDocument();
+    expect(screen.getByText('Waited for the candidate to become ready.')).toBeInTheDocument();
+    expect(screen.getByText('Used cache preparation from before launch.')).toBeInTheDocument();
+  });
+
+  it('shows the recorded candidate start result', () => {
+    m.schedule = pending({
+      state: 'started',
+      cache_candidate_start: 'started',
+      cache_outcome: 'prepared',
+    });
+    render(<ReleaseSchedule slug="shop" deployment={parked({ traffic_percent: 100 })} />);
+    expect(
+      screen.getByText('Gregale started the candidate for cache preparation.')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Prepared cache published at cutover.')).toBeInTheDocument();
+  });
+
+  it('keeps the pinned plan when moving until the customer chooses the latest version', async () => {
+    const pinnedVersion = '2026-11-03T09:00:00Z';
+    m.savedVersion = '2026-11-03T10:00:00Z';
+    m.schedule = pending({
+      canary: { preset: 'none' },
+      cache_preparation: {
+        plan_version: pinnedVersion,
+        failure_policy: 'regular_refresh',
+        start_candidate: true,
+      },
+    });
+    render(<ReleaseSchedule slug="shop" deployment={parked()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+    expect(screen.getByLabelText('Prepare cache at cutover')).toBeChecked();
+    expect(screen.getByLabelText('If cache preparation fails')).toHaveValue('regular_refresh');
+    expect(screen.getByLabelText('Start the candidate before cutover')).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Use current saved cache plan' }));
+    await userEvent.click(screen.getByLabelText('Now, on the next pass'));
+    await userEvent.click(screen.getByRole('button', { name: 'Move schedule' }));
+    await waitFor(() =>
+      expect(m.save).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          body: expect.objectContaining({
+            cache_preparation: {
+              plan_version: m.savedVersion,
+              failure_policy: 'regular_refresh',
+              start_candidate: true,
+            },
+          }),
+        })
+      )
+    );
+  });
+
+  it('shows the fallback decision and the reason on a started schedule', () => {
+    m.schedule = pending({
+      state: 'started',
+      cache_outcome: 'regular_refresh',
+      cache_detail: 'The gateway was unavailable.',
+    });
+    render(<ReleaseSchedule slug="shop" deployment={parked({ traffic_percent: 100 })} />);
+    expect(
+      screen.getByText('Started with regular cache refresh. The gateway was unavailable.')
+    ).toBeInTheDocument();
   });
 
   it('says why a serving release cannot be scheduled', () => {

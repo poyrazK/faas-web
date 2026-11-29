@@ -1,5 +1,6 @@
 import { CapabilityNotice } from '@/components/dashboard/capability-notice';
 import { CorsPresetsPanel } from '@/components/dashboard/cors-presets';
+import { CacheCheckDialog } from '@/components/dashboard/edge-rules/cache-check-dialog';
 import { EdgeRuleDialog } from '@/components/dashboard/edge-rules/dialog';
 import { EdgeRulesExtras } from '@/components/dashboard/edge-rules/edge-rules-extras';
 import { RuleSummary } from '@/components/dashboard/edge-rules/rule-summary';
@@ -118,6 +119,7 @@ export function EdgeRulesBody({ slug: scoped }: { slug?: string }) {
   const updateRule = useUpdateEdgeRule();
 
   const [editing, setEditing] = useState<EdgeRule | null>(null);
+  const [checking, setChecking] = useState<{ id: string; accountId: string; slug: string }>();
   const [creating, setCreating] = useState(false);
   const [targetApp, setTargetApp] = useState<string | undefined>(undefined);
   // Rules, the CORS presets they reference, and the lists they share: three
@@ -138,6 +140,8 @@ export function EdgeRulesBody({ slug: scoped }: { slug?: string }) {
     return inScope(ownRules, scope, (rule) => bySlug.get(rule.app_id) ?? '');
   }, [ownRules, scoped, appsQuery.data, scope]);
   const byId = useMemo(() => new Map(rules.map((r) => [r.id, r])), [rules]);
+  const checkedRule =
+    checking?.accountId === accountId && cacheAllowed ? byId.get(checking.id) : undefined;
   const nextPriority = ownRules.length ? Math.max(...ownRules.map((r) => r.priority)) + 10 : 10;
   // A pick from another project no longer counts once the project changes.
   const slug =
@@ -291,6 +295,17 @@ export function EdgeRulesBody({ slug: scoped }: { slug?: string }) {
     const next = rows[index + 1];
     return (
       <>
+        {r.kind === 'cache' && r.enabled && !r.logOnly && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            disabled={!canWriteRule(r)}
+            onClick={() => setChecking({ id: r.id, accountId, slug: r.app })}
+            className="whitespace-nowrap text-xs text-muted-foreground hover:text-foreground disabled:opacity-30"
+          >
+            Test this URL
+          </button>
+        )}
         <button
           type="button"
           aria-label={`Move rule ${r.priority} earlier`}
@@ -458,6 +473,15 @@ export function EdgeRulesBody({ slug: scoped }: { slug?: string }) {
         )}
       </div>
 
+      {checking && checkedRule?.enabled && checkedRule.mode !== 'log' && (
+        <CacheCheckDialog
+          key={`${checking.accountId}:${checking.id}`}
+          slug={checking.slug}
+          rule={checkedRule}
+          appURL={appsQuery.data?.find((app) => app.id === checkedRule.app_id)?.url}
+          onClose={() => setChecking(undefined)}
+        />
+      )}
       {(creating || editing) && (
         <EdgeRuleDialog
           // Remounts per rule so the draft reseeds without an effect.

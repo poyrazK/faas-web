@@ -21343,6 +21343,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/deployments/{id}/promote-with-prepared-cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare saved GET routes and move all production traffic to the candidate.
+         * @description Requires deployment and cache permissions. After release and binding checks pass, captures the saved routes from the running zero-traffic candidate. Every serving gateway stages the responses before the traffic change and prepared cache publication commit together.
+         */
+        post: operations["promoteDeploymentWithPreparedCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/deployments/{id}/promote-with-application-ack": {
         parameters: {
             query?: never;
@@ -21561,6 +21583,9 @@ export interface paths {
          *     other rollout gates still apply. Worker-only opt-in profiling rollback
          *     atomically aborts the candidate and restores the exact stable predecessor
          *     after lease, stage, policy, evidence and binding checks.
+         *     A cache recovery choice applies to the exact hold_id from this release.
+         *     It returns 202 without moving traffic. Regular refresh is applied only
+         *     when Safe Deploy can advance the same release through its usual checks.
          */
         post: operations["advanceDeploymentCanary"];
         delete?: never;
@@ -27245,6 +27270,213 @@ export interface paths {
          *     https://gregale.dev/docs/edge-rules
          */
         post: operations["createEdgeRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test the live response cache for an enabled rule.
+         * @description Sends one anonymous GET or HEAD through Gregale's gateway. A miss
+         *     can reach or wake the app. The response includes only the upstream
+         *     HTTP status and the cache decision for the selected rule when
+         *     confirmed. Redirects are returned without following them.
+         */
+        post: operations["checkEdgeRuleCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/cache-refresh-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        /** Read the app's automatic cache refresh plan. */
+        get: operations["getCacheDeployPlan"];
+        /**
+         * Save or disable automatic cache refresh after a production cutover.
+         * @description Saves one group for future full production cutovers. A refresh uses the promoted deployment and only wakes it if allow_wake is enabled.
+         */
+        put: operations["setCacheDeployPlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Pause or resume after-wake refill for one route in the production cache plan. */
+        patch: operations["setCacheWakeRefillPause"];
+        trace?: never;
+    };
+    "/v1/apps/{slug}/deployments/{deployment}/cache-preflight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check whether the saved cache routes are eligible on a production candidate.
+         * @description Runs anonymous GET checks against an already-running replica of the selected zero-traffic candidate or active production canary with final-step cache preparation enabled. Canary checks update the release’s advisory route results without waking the app or publishing responses.
+         */
+        post: operations["checkDeploymentCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/deployments/{deployment}/cache-preflight/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a production cache candidate and wait for a ready instance.
+         * @description Explicitly starts the selected zero-traffic candidate when necessary. Starting a candidate may use billable compute. Follow a successful start with the cache check using the same plan version.
+         */
+        post: operations["startDeploymentCacheCandidate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/deployments/{deployment}/cache-preflight/edge-readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        /** See how many serving gateways have staged a prepared promotion. */
+        get: operations["getDeploymentCacheStaging"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/deployments/{deployment}/cache-preflight/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare the saved edge cache routes for a production candidate.
+         * @description Captures anonymous GET responses from an already-running zero-traffic candidate. Responses become eligible for the shared edge cache only when that deployment takes all production traffic and the saved plan is current.
+         */
+        post: operations["prepareDeploymentCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/deployments/{deployment}/cache-refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        /** Read an automatic cache refresh receipt for this deployment. */
+        get: operations["getDeploymentCacheRefresh"];
+        put?: never;
+        /**
+         * Retry a failed automatic cache refresh on the same production deployment.
+         * @description Queues the same route group and wake policy while this deployment still serves all production traffic and the saved plan is current. Repeating a request for the same receipt returns its existing retry.
+         */
+        post: operations["retryDeploymentCacheRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        /** Read a refresh-on-publish receipt. */
+        get: operations["getCacheRefresh"];
+        put?: never;
+        /**
+         * Refresh up to five public GET routes or undo a confirmed cache publish.
+         * @description Queues a bounded anonymous GET for each selected cache rule. The URL
+         *     rule is always included. Add up to four rules for distinct exact paths
+         *     on the same hostname. Existing copies retain their normal expiry while
+         *     Gregale validates all replacements. Each serving gateway applies the
+         *     group together. The group can wake the app at most once when allow_wake
+         *     is true.
+         *     When an expected release ID is supplied, each origin response must
+         *     include one matching X-Content-Version header before the group applies.
+         *     Set retain_previous to keep an eligible verified snapshot. To restore
+         *     it without contacting the origin, send only undo_receipt_id. The
+         *     restore gets its own receipt and requires gateway confirmation.
+         */
+        post: operations["createCacheRefresh"];
         delete?: never;
         options?: never;
         head?: never;
@@ -52837,6 +53069,8 @@ export interface components {
         };
         /** @description Policy for a server-enforced bindings promotion; the gate is always required on this route. Stored scope policy may require a shorter age or application ACKs and disallow unsupported waivers. The response reports the effective policy. */
         BindingPromotionRequest: {
+            /** @description Discard an unused cache preparation for this deployment during promotion and let the saved refresh plan run. */
+            use_regular_cache_refresh?: boolean;
             /** Format: uuid */
             expected_serving_deployment_id?: string;
             /**
@@ -52853,6 +53087,23 @@ export interface components {
              * @description Require current managed-secret application receipts; use the dedicated promote-with-application-ack route for compatibility with older servers. The dedicated route always forces true.
              * @default false
              */
+            require_application_ack?: boolean;
+        };
+        PreparedCachePromotionRequest: {
+            /**
+             * Format: uuid
+             * @description Caller-generated attempt ID for reading gateway readiness while promotion is in progress.
+             */
+            cache_attempt_id?: string;
+            /**
+             * Format: date-time
+             * @description Version of the saved cache plan chosen for promotion.
+             */
+            cache_plan_version: string;
+            /** Format: uuid */
+            expected_serving_deployment_id?: string;
+            max_verification_age?: string;
+            allow_unsupported?: boolean;
             require_application_ack?: boolean;
         };
         /** @description Atomic traffic transition and the bindings check enforced at its write boundary. */
@@ -66246,6 +66497,8 @@ export interface components {
         };
         /** @description One deployment: id, app, source ref, build status, commit SHA, and lifecycle timestamps. The optional `has_overrides` and `override_*` fields are the persisted echo of the create-time overrides object; they round-trip via `GET /v1/apps/{slug}/deployments/{id}` so a customer can audit what their last deploy pinned. Env values are NEVER echoed — only the keys (`override_env_keys`); env_secrets refs ARE echoed because the ref shape is non-secret by design. */
         DeploymentResponse: {
+            canary_cache_preflight?: components["schemas"]["DeploymentCachePreflight"];
+            canary_cache_preparation?: components["schemas"]["CanaryCachePreparation"];
             /** @description Read-only diagnostics included by GET /v1/deployments/{id}; absent on older servers and other response surfaces. */
             configuration?: components["schemas"]["DeploymentConfigurationStatus"];
             /** @description Intent snapshot committed with a zero-traffic reviewed candidate. */
@@ -66637,6 +66890,8 @@ export interface components {
             expected_step: number;
             /** @description Reserved for Gregale's Safe Deploy worker. Public requests that set it are rejected with 422. */
             decision?: components["schemas"]["RolloutDecision"];
+            /** @description Optional operator choice for the current final-step cache hold. */
+            cache_recovery?: components["schemas"]["CanaryCacheRecovery"];
         };
         /** @description Evidence behind one decision about a rollout: why a canary stage advanced, is held, or was aborted. Aggregates only; no request payloads, routes, URLs or customer text. */
         RolloutDecision: {
@@ -66812,6 +67067,21 @@ export interface components {
             recovery_ms?: number;
             /** @description Why a failed plain rollback did not restore the previous release; code carries the stable error code. */
             error?: string;
+            cache?: components["schemas"]["RollbackCacheStatus"];
+        };
+        /** @description Background cache work tied to the exact production rollback. The traffic switch completes independently. */
+        RollbackCacheStatus: {
+            /** @enum {string} */
+            status: "restoring" | "restored" | "refreshing" | "refreshed" | "failed";
+            /** Format: uuid */
+            receipt_id?: string;
+            /**
+             * @description Whether the gateway observed a fresh cache hit within the first minute of this rollback.
+             * @enum {string}
+             */
+            first_hit_state?: "collecting" | "observed" | "unavailable";
+            /** @description Milliseconds from cutover to the first observed fresh hit, sampled during the first minute. */
+            first_fresh_hit_ms?: number;
         };
         /** @description Body for POST /v1/apps/{slug}/rollback. All fields optional. Without a body the handler falls back to rolling back to the most-recent superseded deployment (pre-#976 behaviour). With `target_deployment_id` set, the handler validates that the named deployment belongs to this app and is superseded or live with zero traffic. */
         RollbackRequest: {
@@ -80033,6 +80303,46 @@ export interface components {
             /** Format: date-time */
             since: string;
             rules: components["schemas"]["EdgeRuleHitStatsResponse"][];
+            cache_activity?: components["schemas"]["EdgeRuleCacheActivity"];
+        };
+        EdgeRuleCacheActivity: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            available: boolean;
+            rules: components["schemas"]["EdgeRuleCacheActivityRow"][];
+        };
+        EdgeRuleCacheActivityRow: {
+            /** @description Public GET requests eligible for this cache rule. */
+            eligible_gets?: number;
+            /** @description App wakes admitted by eligible GET requests. */
+            route_wakes?: number;
+            /** @description Responses stored after a normal app wake. */
+            wake_refilled?: number;
+            /** @description Refill opportunities that left the existing cache entry as it was. */
+            wake_refill_skipped?: number;
+            /** @description Origin GETs attempted by refill after a wake. */
+            wake_refill_origin_requests?: number;
+            /** @description Distinct refilled responses observed serving a visitor while fresh. */
+            wake_refill_used?: number;
+            rule_id: string;
+            /** Format: int64 */
+            edge_responses: number;
+            /**
+             * Format: int64
+             * @description Requests dispatched to the app, including retries and background refreshes.
+             */
+            origin_requests: number;
+            /**
+             * Format: int64
+             * @description Background refresh admissions with a scheduler wake ID.
+             */
+            refresh_wakes: number;
+            /** Format: int64 */
+            bypass_credentials: number;
+            /** Format: int64 */
+            bypass_request: number;
         };
         /** @description One rule's match counts over the window. */
         EdgeRuleHitStatsResponse: {
@@ -80624,6 +80934,287 @@ export interface components {
              */
             max_open_seconds?: number;
         };
+        CacheRefreshRequest: {
+            /**
+             * Format: uuid
+             * @description Undo this confirmed publish. Omit all other fields.
+             */
+            undo_receipt_id?: string;
+            /**
+             * @description Keep one eligible previous verified snapshot for undo. Requires expected_release_id.
+             * @default false
+             */
+            retain_previous?: boolean;
+            /** @description Exact verified hostname attached to this app. Defaults to its Gregale hostname. */
+            host?: string;
+            /**
+             * @description Allow this publish to wake a parked app.
+             * @default false
+             */
+            allow_wake?: boolean;
+            /** @description Optional case-sensitive release ID. Every response must return this ID in one X-Content-Version header. Use visible ASCII without commas or spaces. */
+            expected_release_id?: string;
+            /** @description Additional rules for distinct exact GET paths on the same app and hostname. */
+            additional_rule_ids?: string[];
+        };
+        StartDeploymentCacheCandidateRequest: {
+            /** @description Saved plan version returned by a cache check waiting for a ready candidate. */
+            plan_version: string;
+        };
+        CacheStagingProgress: {
+            /** @description Whether this attempt has a valid snapshot awaiting promotion. */
+            prepared: boolean;
+            ready_gateways: number;
+            serving_gateways: number;
+        };
+        DeploymentCachePreflight: {
+            /** Format: uuid */
+            deployment_id: string;
+            plan_version: string;
+            host: string;
+            /** Format: date-time */
+            checked_at: string;
+            /**
+             * Format: date-time
+             * @description When the privately prepared responses expire.
+             */
+            prepared_until?: string;
+            routes: components["schemas"]["DeploymentCachePreflightRoute"][];
+        };
+        DeploymentCachePreflightRoute: {
+            path: string;
+            /** @enum {string} */
+            result: "eligible" | "needs_attention" | "waiting";
+            /** @enum {string} */
+            reason?: "candidate_not_running" | "rule_changed" | "response_unavailable" | "unexpected_status" | "response_too_large" | "incomplete_response" | "sets_cookie" | "cache_control" | "unsupported_vary" | "invalid_cache_tags";
+            /** @description Status returned by the candidate, when available. */
+            http_status?: number;
+        };
+        CacheDeployPlan: {
+            /** @description Refill missing or near-expiry routes during an existing production wake window. */
+            refill_after_wake?: boolean;
+            /** @description Saved plan version used to identify stale candidate checks. */
+            readonly version?: string;
+            /** @description Enable the group for future full production cutovers. False removes the saved selection. */
+            enabled: boolean;
+            /** @description Exact verified production hostname. Defaults to the app's Gregale hostname. */
+            host?: string;
+            /** @description Required when enabled. Distinct rules for exact public GET paths on the same hostname. */
+            rule_ids?: string[];
+            /** @default false */
+            allow_wake?: boolean;
+            /**
+             * @description Keep an eligible previously verified snapshot for undo.
+             * @default false
+             */
+            retain_previous?: boolean;
+            /** @description Optional Slack or email channels in this account for terminal production refresh failures and actionable canary cache holds. */
+            notification_channel_ids?: string[];
+            /**
+             * @description Prepare the saved group at the final production canary step. Omit to refresh after cutover. On preparation failure hold the split or continue with regular refresh.
+             * @enum {string}
+             */
+            canary_preparation_policy?: "hold" | "regular_refresh";
+            /** @description Per-rule after-wake settings keyed by cache rule ID. */
+            readonly wake_refill_controls?: {
+                [key: string]: components["schemas"]["CacheWakeRefillControl"];
+            };
+            /** @description Completed freshness windows and observed use over the last seven days of the current plan. */
+            readonly wake_refill_evidence?: {
+                [key: string]: components["schemas"]["CacheWakeRefillEvidence"];
+            };
+            readonly wake_refill_impact?: components["schemas"]["CacheWakeRefillImpact"];
+        };
+        CacheWakeRefillPause: {
+            rule_id: string;
+            paused: boolean;
+        };
+        CacheWakeRefillControl: {
+            paused: boolean;
+            /** Format: date-time */
+            changed_at: string;
+            /** Format: date-time */
+            enabled_since?: string;
+        };
+        CacheWakeRefillEvidence: {
+            completed: number;
+            used: number;
+            suggest_pause: boolean;
+        };
+        CacheWakeRefillWindow: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            eligible_gets: number;
+            wakes: number;
+            extra_origin_gets: number;
+        };
+        CacheWakeRefillImpact: {
+            /** @enum {string} */
+            state: "ready" | "collecting" | "baseline_unavailable" | "unavailable" | "low_traffic";
+            before?: components["schemas"]["CacheWakeRefillWindow"];
+            after?: components["schemas"]["CacheWakeRefillWindow"];
+        };
+        /** @description One recovery choice for a failed preparation on this release. */
+        CanaryCacheRecovery: {
+            /** Format: uuid */
+            hold_id: string;
+            /** @enum {string} */
+            action: "retry" | "regular_refresh";
+        };
+        /** @description Preparation and outcome for the final canary promotion. */
+        CanaryCachePreparation: {
+            /** @enum {string} */
+            state: "queued" | "preparing" | "ready" | "failed" | "prepared" | "regular_refresh" | "cancelled";
+            /** @enum {string} */
+            policy: "hold" | "regular_refresh";
+            detail?: string;
+            /** Format: date-time */
+            requested_at: string;
+            /**
+             * Format: date-time
+             * @description When the final rollout checks first passed for this cache plan.
+             */
+            checks_passed_at?: string;
+            /** @description Preparation started during the final canary stage. */
+            prestaged?: boolean;
+            /** Format: date-time */
+            ready_at?: string;
+            /** Format: date-time */
+            cutover_at?: string;
+            /** Format: date-time */
+            fresh_until?: string;
+            /**
+             * Format: uuid
+             * @description The exact failed preparation that can accept a recovery choice.
+             */
+            hold_id?: string;
+            /** Format: date-time */
+            held_at?: string;
+            /** @enum {string} */
+            recovery_action?: "retry" | "regular_refresh";
+            /** Format: date-time */
+            recovery_at?: string;
+            recovery_actor?: string;
+        };
+        RetryDeploymentCacheRefreshRequest: {
+            /**
+             * Format: uuid
+             * @description The failed automatic refresh receipt to retry.
+             */
+            receipt_id: string;
+        };
+        /** @description Sampled gateway estimates for eligible GET responses in the first minute after a production cache cutover. */
+        CacheCutoverActivity: {
+            /** @enum {string} */
+            state: "collecting" | "estimated" | "unavailable";
+            /** Format: int64 */
+            eligible_gets?: number;
+            /** Format: int64 */
+            fresh_hits?: number;
+            /** Format: int64 */
+            app_wakes?: number;
+        };
+        CacheRefreshReceipt: {
+            /** Format: uuid */
+            id: string;
+            /** @description Primary cache rule used to read the receipt or request undo. */
+            rule_id?: string;
+            /**
+             * Format: uuid
+             * @description Deployment verified by an automatic refresh.
+             */
+            deployment_id?: string;
+            host: string;
+            path: string;
+            /** @description All selected paths, including the primary path, for a grouped refresh. */
+            paths?: string[];
+            /** @description The release ID the caller asked Gregale to verify. */
+            expected_release_id?: string;
+            /** @description The valid release ID returned by the failed route when it differs from the expected ID. */
+            observed_release_id?: string;
+            /** @description Path that prevented the group from publishing, when known. */
+            failed_path?: string;
+            /** @enum {string} */
+            state: "queued" | "waiting_for_app" | "refreshing" | "publishing" | "active" | "failed";
+            /** @description Reason for a failed or no-longer-current replacement. */
+            reason?: string;
+            allow_wake: boolean;
+            woke_app: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When the replacement entered the gateway publication ledger.
+             */
+            published_at?: string;
+            /**
+             * Format: date-time
+             * @description When the responses used by this receipt were prepared.
+             */
+            prepared_at?: string;
+            /**
+             * Format: date-time
+             * @description When the deployment took all production traffic.
+             */
+            cutover_at?: string;
+            first_minute?: components["schemas"]["CacheCutoverActivity"];
+            /**
+             * Format: date-time
+             * @description When the serving gateways had all acknowledged the replacement.
+             */
+            confirmed_at?: string;
+            /** Format: date-time */
+            fresh_until?: string;
+            /** Format: int64 */
+            revision?: number;
+            gateway_progress?: components["schemas"]["RuntimePolicyComponentStatus"];
+            undo?: components["schemas"]["CacheRefreshUndo"];
+            /**
+             * Format: uuid
+             * @description Receipt whose cached responses were restored.
+             */
+            restored_from_receipt_id?: string;
+            /**
+             * Format: uuid
+             * @description The failed production refresh attempt that this receipt retries.
+             */
+            retry_of_receipt_id?: string;
+            /** @description Whether the failed attempt is eligible to be retried on its production deployment. */
+            retry_available?: boolean;
+        };
+        CacheRefreshUndo: {
+            release_id: string;
+            /** Format: date-time */
+            published_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        CacheCheckRequest: {
+            /** @description The app's Gregale hostname or a verified custom domain attached to the app. Defaults to the Gregale hostname. */
+            host?: string;
+            /** @description The concrete path and optional query string on the selected hostname. */
+            path: string;
+            /**
+             * @default GET
+             * @enum {string}
+             */
+            method?: "GET" | "HEAD";
+        };
+        CacheCheckResult: {
+            /** @description The HTTP status returned by the live request. */
+            status: number;
+            /** @enum {string} */
+            outcome: "hit" | "miss" | "stale" | "bypassed" | "unconfirmed";
+            /** @enum {string} */
+            reason?: "credentials" | "request_ineligible" | "response_cache_control" | "different_rule" | "no_cache_decision";
+            /**
+             * Format: int64
+             * @description The age of a confirmed cached response when available.
+             */
+            age_seconds?: number;
+        };
         /**
          * @description Edge-cache control primitive (kind=cache). Wraps the
          *     response body in a per-route freshness window so a wake-elision
@@ -80639,6 +81230,11 @@ export interface components {
          *         window, return the cached response immediately while one
          *         gateway request refreshes the key in the background. Default
          *         0 (disabled); absolute cap 300.
+         *       * `refresh_only_when_awake` — optional. A background refresh
+         *         uses an already-running instance of the selected deployment.
+         *         Requires a positive stale-while-revalidate window and
+         *         stale-if-error set to 0. The sum of the fresh and revalidate
+         *         windows is the maximum response age.
          *       * `stale_if_error_seconds` — required. Stale-on-error window
          *         in seconds; 0 disables it (the API does not replace 0 with a
          *         default, so send 300 explicitly for the recommended
@@ -80673,6 +81269,15 @@ export interface components {
              * @default 0
              */
             stale_while_revalidate_seconds?: number;
+            /**
+             * @description Refresh in the background only when the selected deployment
+             *     is already running. On a miss or after the freshness and
+             *     revalidation windows expire, the request can wake the app.
+             *     Requires stale_while_revalidate_seconds above 0 and
+             *     stale_if_error_seconds set to 0.
+             * @default false
+             */
+            refresh_only_when_awake?: boolean;
             /**
              * @description Stale-on-error window in seconds. 0 = no stale-on-error
              *     (errors return 502/504 directly). Values above the
@@ -82953,6 +83558,31 @@ export interface components {
         DatabaseSwitchList: {
             items: components["schemas"]["DatabaseSwitch"][];
         };
+        /** @description Prepare a saved GET route group for a scheduled cutover to all traffic. */
+        ScheduledCachePreparation: {
+            /**
+             * Format: date-time
+             * @description Exact version of the saved enabled cache plan. Omit when turning preparation off.
+             */
+            plan_version?: string;
+            /**
+             * @description Hold the release and notify its selected channels, continue with regular refresh, or remove preparation from this schedule.
+             * @default hold
+             * @enum {string}
+             */
+            failure_policy?: "hold" | "regular_refresh" | "off";
+            /** @description Allow a bounded start of the exact candidate shortly before this schedule is due. Starting it can incur compute usage. */
+            start_candidate?: boolean;
+        };
+        /** @description Private cache preparation and serving gateway readiness for a pending release. */
+        ScheduledCacheStaging: {
+            /** @enum {string} */
+            state: "waiting" | "preparing" | "staging" | "ready" | "refresh_needed";
+            ready_gateways: number;
+            serving_gateways: number;
+            /** Format: date-time */
+            fresh_until?: string;
+        };
         /** @description A release built ahead of time that starts its rollout at release_at. */
         ScheduledRelease: {
             /** Format: uuid */
@@ -82980,6 +83610,29 @@ export interface components {
             updated_at: string;
             /** Format: date-time */
             started_at?: string;
+            cache_preparation?: components["schemas"]["ScheduledCachePreparation"];
+            /**
+             * @description Cache result once the schedule has been decided.
+             * @enum {string}
+             */
+            cache_outcome?: "prepared" | "regular_refresh" | "hold";
+            /** @description Why preparation held the release or why it started with regular refresh. */
+            cache_detail?: string;
+            /**
+             * @description Progress or result of the optional scheduled candidate start.
+             * @enum {string}
+             */
+            cache_candidate_start?: "starting" | "already_running" | "started" | "failed";
+            /** @description Why the candidate start could not be confirmed. */
+            cache_candidate_start_detail?: string;
+            cache_staging?: components["schemas"]["ScheduledCacheStaging"];
+            /** @description The cutover used responses prepared before the scheduled time. */
+            cache_used_prestage?: boolean;
+            /**
+             * @description The first observed reason the cutover waited. Omitted if no cause was recorded.
+             * @enum {string}
+             */
+            cache_cutover_delay_reason?: "candidate" | "cache_preparation" | "release_gate";
         };
         /** @description Scheduled releases, pending ones first. */
         ScheduledReleaseListResponse: {
@@ -82996,6 +83649,8 @@ export interface components {
             notify_channels?: string[];
             /** @description Release into the deploy freezes active at release_at; audited when the release starts. */
             override_freeze?: string;
+            /** @description Optional for an all-traffic-at-once release. Omission keeps the cache settings of a pending schedule for the same deployment. */
+            cache_preparation?: components["schemas"]["ScheduledCachePreparation"];
         };
         /** @description A release's approval state. */
         ReleaseApprovalStatus: {
@@ -83027,6 +83682,7 @@ export interface components {
         };
         /** @description One release's phase and what happened to it. */
         ReleaseTimeline: {
+            canary_cache_preparation?: components["schemas"]["CanaryCachePreparation"];
             /** Format: uuid */
             deployment_id: string;
             app: string;
@@ -143271,6 +143927,57 @@ export interface operations {
             };
         };
     };
+    promoteDeploymentWithPreparedCache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreparedCachePromotionRequest"];
+            };
+        };
+        responses: {
+            /** @description Promotion committed with the prepared cache publication. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BindingPromotionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Preparation or a release check blocked promotion. Cache-specific failures have code cache_prepared_promotion_blocked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description The release checks or traffic transaction could not complete. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     promoteDeploymentWithApplicationAck: {
         parameters: {
             query?: never;
@@ -143658,6 +144365,17 @@ export interface operations {
                     "application/json": components["schemas"]["CanaryAdvanceResponse"];
                 };
             };
+            /** @description Cache recovery recorded for this release at its current traffic split. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deployment: components["schemas"]["DeploymentResponse"];
+                    };
+                };
+            };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             /** @description Plan tier gate tripped (Hobby / Free). */
@@ -143670,7 +144388,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
-            /** @description Stale canary step, invalid rollout state, traffic sum conflict or enforced route gate blocked. */
+            /** @description Stale canary step, invalid rollout state, changed or pending cache hold, traffic sum conflict or enforced route gate blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -153120,6 +153838,498 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    checkEdgeRuleCache: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Idempotency key for the POST. Stored for 24h. On replay the server
+                 *     returns the original response with `Idempotent-Replayed: true`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Cache check result, including results with no confirmed cache decision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheCheckResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description The gateway request failed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Live checks are unavailable on this installation. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCacheDeployPlan: {
+        parameters: {
+            query?: {
+                /** @description Compare two 24-hour windows around the current after-wake pause for this rule. */
+                refill_impact_rule_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved production refresh plan or a disabled plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheDeployPlan"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setCacheDeployPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheDeployPlan"];
+            };
+        };
+        responses: {
+            /** @description Saved production refresh plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheDeployPlan"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setCacheWakeRefillPause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheWakeRefillPause"];
+            };
+        };
+        responses: {
+            /** @description The updated after-wake control and production cache plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheDeployPlan"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    checkDeploymentCache: {
+        parameters: {
+            query?: {
+                /** @description Require this saved production cache plan version for the check. */
+                plan_version?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Advisory results for the candidate and saved cache refresh plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeploymentCachePreflight"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startDeploymentCacheCandidate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Idempotency key for the POST. Stored for 24h. On replay the server
+                 *     returns the original response with `Idempotent-Replayed: true`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartDeploymentCacheCandidateRequest"];
+            };
+        };
+        responses: {
+            /** @description A ready instance of the selected candidate was confirmed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+            /** @description The wait for a ready candidate expired. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getDeploymentCacheStaging: {
+        parameters: {
+            query: {
+                /** @description The cache_attempt_id of the in-flight promotion. */
+                attempt_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Readiness counts for the prepared attempt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheStagingProgress"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    prepareDeploymentCache: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Idempotency key for the POST. Stored for 24h. On replay the server
+                 *     returns the original response with `Idempotent-Replayed: true`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartDeploymentCacheCandidateRequest"];
+            };
+        };
+        responses: {
+            /** @description Route verdicts and, when preparation succeeded, when the captured responses expire. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeploymentCachePreflight"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getDeploymentCacheRefresh: {
+        parameters: {
+            query?: {
+                /** @description A specific attempt. When omitted, returns the latest attempt or its undo. */
+                receipt_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Receipt for the automatic refresh or its undo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshReceipt"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    retryDeploymentCacheRefresh: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Idempotency key for the POST. Stored for 24h. On replay the server
+                 *     returns the original response with `Idempotent-Replayed: true`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryDeploymentCacheRefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Receipt for the retry. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshReceipt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCacheRefresh: {
+        parameters: {
+            query?: {
+                /** @description The receipt ID from the POST. When omitted, returns the latest receipt for the rule. */
+                receipt_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Receipt with publication and gateway convergence evidence. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshReceipt"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description Cache publication status is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createCacheRefresh: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Idempotency key for the POST. Stored for 24h. On replay the server
+                 *     returns the original response with `Idempotent-Replayed: true`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheRefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Refresh or undo accepted. Read its receipt to confirm activation. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshReceipt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description A refresh overlaps another publication, or the undo snapshot is unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description Cache publication is unavailable on the serving gateways. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getEdgeRule: {
         parameters: {
             query?: never;
@@ -153383,6 +154593,8 @@ export interface operations {
                 window?: "1h" | "24h" | "7d";
                 /** @description Also return each rule's hourly totals. */
                 series?: boolean;
+                /** @description Include observed gateway cache activity by owned cache rule. */
+                cache_activity?: boolean;
             };
             header?: never;
             path: {

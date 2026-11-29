@@ -313,6 +313,21 @@ describe('polling', () => {
   it('stops polling a rollback once it settles or the API refuses for good', () => {
     expect(rollbackPollInterval({ status: 'preparing' } as RollbackOperation, null)).toBe(5_000);
     expect(rollbackPollInterval({ status: 'complete' } as RollbackOperation, null)).toBe(false);
+    for (const cache of [
+      { status: 'restoring' },
+      { status: 'refreshing' },
+      { status: 'restored', first_hit_state: 'collecting' },
+    ] as const) {
+      expect(rollbackPollInterval({ status: 'complete', cache } as RollbackOperation, null)).toBe(
+        5_000
+      );
+    }
+    expect(
+      rollbackPollInterval(
+        { status: 'complete', cache: { status: 'refreshed' } } as RollbackOperation,
+        null
+      )
+    ).toBe(false);
     expect(rollbackPollInterval(undefined, problem(404, 'not_found'))).toBe(false);
     expect(rollbackPollInterval(undefined, problem(403, 'forbidden'))).toBe(false);
     // A transient failure keeps the watch going.
