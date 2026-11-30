@@ -194,6 +194,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'lovable-python-backend-fastapi',
+    title: 'How to add a Python backend to a Lovable app without leaving Supabase',
+    summary:
+      'Connect a Lovable frontend to FastAPI on Gregale, keep Supabase Auth and Postgres, and verify private PDF downloads with two test users.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Can a Lovable app use FastAPI as its Python backend?',
+        answer:
+          'Yes. The Lovable frontend can call a separate HTTPS FastAPI service while keeping its existing Supabase Auth and Postgres.',
+      },
+      {
+        question: 'Do I need to move users or data out of Supabase?',
+        answer:
+          'No. If your Lovable app uses a Supabase project you control, the browser can send the current Supabase access token to FastAPI, which reads through the Data API under that user’s permissions.',
+      },
+    ],
+  },
+  {
     slug: 'host-python-fastapi-with-supabase',
     title: 'Host a Python FastAPI API with Supabase Auth and Postgres',
     summary:
@@ -3382,6 +3402,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'migrate-val-town-http-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
       'host-python-fastapi-with-supabase',
+      'lovable-python-backend-fastapi',
       COMPOSE_SLUG,
       CORS_SLUG,
       SECURITY_HEADERS_SLUG,
