@@ -2,7 +2,7 @@ Yes. A Cloudflare Worker can call FastAPI over HTTPS for one route while continu
 
 In this example, `GET /api/demo.pdf` uses a Python library to generate a one-page PDF. `GET /` still runs in the Worker. No DNS change, database migration, or browser CORS setup is needed: the browser calls the Worker, and the Worker calls FastAPI.
 
-[Download the runnable example](/examples/cloudflare-worker-fastapi.zip).
+[View the runnable example on GitHub](https://github.com/gregale-dev/cloudflare-worker-fastapi) or [download the ZIP](/examples/cloudflare-worker-fastapi.zip).
 
 | Keep at Cloudflare                                                    | Deploy on Gregale                               |
 | --------------------------------------------------------------------- | ----------------------------------------------- |

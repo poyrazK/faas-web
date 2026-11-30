@@ -109,8 +109,8 @@ describe('will-it-run', () => {
     expect(
       screen.getByRole('region', { name: 'Deployment guides and runnable examples' })
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /^Read guide:/ })).toHaveLength(6);
-    expect(screen.getAllByRole('link', { name: /^View source on GitHub:/ })).toHaveLength(6);
+    expect(screen.getAllByRole('link', { name: /^Read guide:/ })).toHaveLength(7);
+    expect(screen.getAllByRole('link', { name: /^View source on GitHub:/ })).toHaveLength(7);
     expect(
       screen.getByRole('link', { name: 'Read guide: Use Python packages in n8n Cloud' })
     ).toHaveAttribute('href', '/articles/n8n-cloud-python-libraries-fastapi');
