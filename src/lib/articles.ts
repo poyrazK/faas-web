@@ -238,6 +238,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'fastapi-pr-preview-supabase-branch',
+    title: 'Connect a FastAPI pull-request preview to its own Supabase branch',
+    summary:
+      'Test database changes on an isolated Supabase branch, explicitly bind the FastAPI preview, and verify that misrouted writes are rejected.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Can a FastAPI pull-request preview use its own Supabase branch?',
+        answer:
+          'Yes. Bind the PR number to the Supabase branch project ref and publishable key, and verify that the database matches that PR before writing.',
+      },
+      {
+        question: 'Does Gregale automatically pair previews with Supabase branches?',
+        answer:
+          'This example uses an explicit PR-to-branch mapping. It does not provision or pair hosted Supabase branches automatically.',
+      },
+    ],
+  },
+  {
     slug: 'host-python-fastapi-with-supabase',
     title: 'Host a Python FastAPI API with Supabase Auth and Postgres',
     summary:
@@ -3561,6 +3581,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'connect-vercel-preview-to-backend-pr',
       'migrate-val-town-http-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
+      'fastapi-pr-preview-supabase-branch',
       'host-python-fastapi-with-supabase',
       'cloudflare-worker-proxy-fastapi',
       'lovable-python-backend-fastapi',
