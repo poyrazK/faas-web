@@ -115,6 +115,7 @@ const STREAMLIT_SLUG = 'host-streamlit-app-without-sleeping';
 const CRON_SCRIPT_SLUG = 'run-python-script-on-schedule-without-server';
 const GRADIO_SLUG = 'host-gradio-demo-scale-to-zero';
 const NESTJS_SLUG = 'deploy-nestjs-postgres';
+const SCHEDULED_SCRIPTS_SLUG = 'run-script-on-schedule-cron-hosting-compared';
 
 export const ARTICLES: readonly Article[] = [
   {
@@ -920,6 +921,37 @@ export const ARTICLES: readonly Article[] = [
         question: 'Is Hugging Face Spaces still free for Streamlit apps?',
         answer:
           'The CPU Basic hardware (2 vCPU, 16 GB) has no hourly cost, but creating a Docker Space, which is how Streamlit runs on Spaces now that its built-in SDK is deprecated, requires a paid plan: PRO at $9 a month for a personal account. Free hardware sleeps after 48 hours without use.',
+      },
+    ],
+  },
+  {
+    slug: SCHEDULED_SCRIPTS_SLUG,
+    title:
+      'Cron job hosting in 2026: GitHub Actions vs Cloudflare Workers vs Vercel vs Render vs Railway',
+    summary:
+      'How often GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Gregale run a cron job, how late it starts, overlaps, and what a small job costs.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'How can I run a script on a schedule for free?',
+        answer:
+          'GitHub Actions runs scheduled workflows free in public repositories, every 5 minutes at most, though runs can be delayed or dropped when GitHub is busy. Cloudflare Workers Cron Triggers run every minute on the free plan with 10 ms of CPU per run and 5 triggers per account. Vercel Hobby runs Cron Jobs once a day, within the scheduled hour.',
+      },
+      {
+        question: 'Why is my GitHub Actions scheduled workflow late or not running?',
+        answer:
+          'GitHub says the schedule event can be delayed when GitHub Actions is busy, especially at the start of every hour, and that queued jobs can be dropped under high load; it suggests picking another minute of the hour. Schedules also run only on the default branch, and in a public repository they are turned off after 60 days without repository activity.',
+      },
+      {
+        question: 'Can Vercel cron jobs run more than once a day on the Hobby plan?',
+        answer:
+          'Not with Cron Jobs: on Hobby they run at most once a day, anywhere within the scheduled hour. Vercel Schedules, the beta that replaces Cron Jobs, can run every 15 minutes on Hobby with a 15-minute jitter window and 5,000 runs per billing period. Pro runs both every minute.',
+      },
+      {
+        question: 'Does a scheduled job keep my app running between runs?',
+        answer:
+          "Not on hosts that start the job per run. Render and Railway bill a cron job only while its command runs. A Gregale cron wakes the app for the run, and an app that sets `pause: between_requests` in gregale.yaml pauses about a second later: in our test a 2-second job was billed about 6 seconds per run at the app's plan RAM. Without that setting, the same app was billed about 35 seconds per run.",
       },
     ],
   },
@@ -3287,6 +3319,8 @@ const PG_PRICING_LINK = `[Managed Postgres pricing in 2026](/articles/${PG_PRICI
 
 const WS_PLATFORMS_LINK = `[WebSockets on scale-to-zero platforms in 2026](/articles/${WS_PLATFORMS_SLUG}) compares what an open WebSocket or SSE connection costs on Cloudflare Durable Objects, API Gateway, Cloud Run, Fly.io, Vercel and Railway.`;
 
+const SCHEDULED_SCRIPTS_LINK = `[Cron job hosting compared](/articles/${SCHEDULED_SCRIPTS_SLUG}) shows how often and how punctually GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Gregale run scheduled jobs, and what they cost.`;
+
 const STREAMLIT_LINK = `[Where to host a Streamlit app in 2026](/articles/${STREAMLIT_SLUG}) compares when Streamlit Community Cloud, Hugging Face Spaces, Render, Modal and Gregale put an idle Streamlit app to sleep, and how fast each wakes it.`;
 
 const GRADIO_LINK = `[Where to host a Gradio demo in 2026](/articles/${GRADIO_SLUG}) compares when Hugging Face Spaces, Render, Modal and Gregale put an idle Gradio demo to sleep, and how fast each wakes it.`;
@@ -3327,7 +3361,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
   'edge-rules': `${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  crons: `${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${OBJECT_STORAGE_LINK}`,
@@ -3521,7 +3555,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'comparisons',
     title: 'Platform comparisons & alternatives',
     description:
-      'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit, Streamlit and Gradio hosting on Community Cloud, Hugging Face Spaces and Modal, and scheduled jobs on GitHub Actions, Render, Railway and Heroku Scheduler.',
+      'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit, Streamlit and Gradio hosting on Community Cloud, Hugging Face Spaces and Modal, and scheduled jobs on GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Heroku Scheduler.',
     slugs: [
       'render-vs-railway-vs-flyio',
       S2Z_PRICING_SLUG,
@@ -3531,6 +3565,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       STREAMLIT_SLUG,
       GRADIO_SLUG,
       CRON_SCRIPT_SLUG,
+      SCHEDULED_SCRIPTS_SLUG,
       'heroku-alternatives',
       'render-alternatives',
       'railway-alternatives',
