@@ -1,5 +1,7 @@
 A Vercel frontend preview doesn't know which backend belongs to its pull request. If you set its API URL to production, a reviewer can open a preview and still write to real data. Keep the frontend on Vercel, connect the backend on Gregale to the same GitHub repository, and let a server-side route match both the **PR number** and **full commit SHA** before the backend performs a write.
 
+[Get the runnable example on GitHub](https://github.com/gregale-dev/vercel-backend-pr-preview).
+
 This walkthrough is for a single GitHub repository with a Next.js frontend and FastAPI backend. [Download the runnable example](/examples/vercel-backend-pr-preview.zip). Its only write is one fixed row in a temporary, in-memory SQLite database. No real orders, credentials, or saved data are involved.
 
 ## 1. Set up two previews from the same repo

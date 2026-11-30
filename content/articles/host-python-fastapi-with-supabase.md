@@ -1,5 +1,7 @@
 Keep Supabase for login and data. Run Python on Gregale when you need a Python library or want to expose a FastAPI route. In this guide, FastAPI checks the existing Supabase session and reads Postgres through the Supabase Data API over HTTPS. The database still decides which rows the signed-in user may see. There’s no database password in the app and nothing to migrate from Supabase.
 
+[Get the runnable example on GitHub](https://github.com/gregale-dev/fastapi-supabase-auth).
+
 This is for a Python HTTP service alongside your existing Supabase app. [Supabase Edge Functions](https://supabase.com/docs/guides/functions) remain a good home for Deno-compatible TypeScript; this is not a drop-in migration for those functions, triggers, or raw SQL connections.
 
 ## 1. Create two test users and an isolated table

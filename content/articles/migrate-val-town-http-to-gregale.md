@@ -1,6 +1,25 @@
 A public HTTP val can move to a Bun web service on Gregale without changing its routes. Keep the Hono handlers, replace Deno-specific imports with package dependencies, and have Bun listen on the app port. Compare the old and new responses before you update any callers or redirects.
 
+[Get the runnable example on GitHub](https://github.com/gregale-dev/val-town-hono-migration).
+
 Val Town [makes code and redirect settings read-only on December 10, 2026](https://docs.val.town/migration/redirects) and [ends hosting on January 10, 2027](https://blog.val.town/winding-down). This guide covers **stateless HTTP only**. SQLite, blobs, email handlers, cron, Val Town access control, and platform-specific imports need their own migration. Do not make a formerly private val public to follow this example.
+
+## Quick start
+
+1. Save your val and capture a successful request and a missing route from the old URL **before** changing any redirect.
+2. Run the Bun/Hono example locally, then [deploy it as a separate HTTP app](#3-deploy-to-gregale). The sample needs no database or secrets. We tested it on a Scale account; the exact Dockerfile path has not been verified on a fresh Free account.
+3. [Compare the old and new responses](#4-verify-the-public-application-route-then-switch-callers) and update a test caller to the new URL. Keep private endpoints private.
+
+### What we verified
+
+For the synthetic sample, a local Deno version of the Val Town handler and the local Bun version gave the same results:
+
+| Request            | Local Deno and Bun result            |
+| ------------------ | ------------------------------------ |
+| `GET /greet/world` | `200`, `{"message":"Hello, world!"}` |
+| `GET /not-found`   | `404`, `404 Not Found`               |
+
+We also observed both results on the deployed Gregale sample. We did not run the comparison against a hosted Val Town URL or change a live redirect. Use your own old URL for the migration check.
 
 ## 1. Save the code and capture the current behavior
 
