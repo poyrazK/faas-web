@@ -103,6 +103,23 @@ describe('will-it-run', () => {
     expect(screen.getByPlaceholderText('github.com/owner/repo')).toBeInTheDocument();
   });
 
+  it('shows all six public guide and source pairs without starting a check', async () => {
+    const get = spyApi('GET');
+    await renderPage('');
+    expect(
+      screen.getByRole('region', { name: 'Deployment guides and runnable examples' })
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Read guide:/ })).toHaveLength(6);
+    expect(screen.getAllByRole('link', { name: /^View source on GitHub:/ })).toHaveLength(6);
+    expect(
+      screen.getByRole('link', { name: 'Read guide: Use Python packages in n8n Cloud' })
+    ).toHaveAttribute('href', '/articles/n8n-cloud-python-libraries-fastapi');
+    expect(
+      screen.getByRole('link', { name: 'View source on GitHub: Use Python packages in n8n Cloud' })
+    ).toHaveAttribute('href', 'https://github.com/gregale-dev/n8n-python-pdf-fastapi');
+    expect(get).not.toHaveBeenCalled();
+  });
+
   // The honest "no" is the feature: a blocker must name what stops the app and
   // what to do about it, not just refuse.
   it('names the blocker and its remedy when the app cannot run', async () => {
@@ -124,6 +141,9 @@ describe('will-it-run', () => {
     );
 
     await renderPage('?source=gregale/api');
+    expect(
+      screen.queryByRole('region', { name: 'Deployment guides and runnable examples' })
+    ).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("This won't run here.")).toBeInTheDocument();

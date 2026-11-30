@@ -11,6 +11,7 @@ import { START_FREE_CTA } from '@/lib/platform-claims';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
 import { pageHead } from '@/lib/seo';
+import { DEPLOYMENT_GUIDES_ANCHOR } from '@/lib/deployment-guide-hub';
 
 export const Route = createFileRoute('/templates/')({
   head: () => pageHead({ title: TEMPLATES_TITLE, description: TEMPLATES_DESCRIPTION }),
@@ -50,6 +51,15 @@ function TemplatesIndex() {
             Community Q&amp;A (Discussions)
             <ArrowUpRight aria-hidden="true" className="size-4" />
           </a>
+          <Link
+            to="/will-it-run"
+            search={{ source: undefined, ref: undefined }}
+            hash={DEPLOYMENT_GUIDES_ANCHOR}
+            className="inline-flex items-center gap-1.5 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Browse deployment guides
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
           <Link
             to="/features"
             className="inline-flex items-center gap-1.5 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"

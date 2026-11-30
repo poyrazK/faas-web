@@ -1,0 +1,86 @@
+export const DEPLOYMENT_GUIDES_ANCHOR = 'deployment-guides';
+
+type DeploymentGuide = {
+  title: string;
+  article: string;
+  repository: string;
+  deploy: string;
+  keep: string;
+  verified: string;
+};
+
+export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[] }[] = [
+  {
+    title: 'Migrate one endpoint',
+    guides: [
+      {
+        title: 'Move a stateless Val Town HTTP endpoint',
+        article: 'migrate-val-town-http-to-gregale',
+        repository: 'val-town-hono-migration',
+        deploy: 'The Bun and Hono API, with the same HTTP paths.',
+        keep: 'Your calling app. Update its URL after checking both endpoints.',
+        verified:
+          'Matching local Deno and Bun responses; 200 and 404 on Gregale. Hosted Val Town was not tested.',
+      },
+    ],
+  },
+  {
+    title: 'Keep your frontend or database',
+    guides: [
+      {
+        title: 'Deploy FastAPI without moving your Vercel frontend',
+        article: 'deploy-fastapi-backend-nextjs-vercel',
+        repository: 'nextjs-vercel-fastapi-gregale',
+        deploy: 'A FastAPI service with CORS set to your frontend’s exact origin.',
+        keep: 'Your Next.js project and domain on Vercel.',
+        verified:
+          'Local browser CORS checks and a live Gregale API response. A hosted Vercel-to-Gregale run was not tested.',
+      },
+      {
+        title: 'Run FastAPI alongside Supabase',
+        article: 'host-python-fastapi-with-supabase',
+        repository: 'fastapi-supabase-auth',
+        deploy: 'A FastAPI route that verifies the Supabase user session.',
+        keep: 'Your Supabase Auth and Postgres data.',
+        verified:
+          'Local tests with a mocked Supabase API and a live unauthenticated rejection on Gregale. Hosted Supabase was not tested.',
+      },
+      {
+        title: 'Add a Python PDF backend to a Lovable app',
+        article: 'lovable-python-backend-fastapi',
+        repository: 'lovable-fastapi-pdf',
+        deploy: 'A FastAPI service that produces a signed-in user’s PDF.',
+        keep: 'Lovable for the frontend and Supabase for login and data.',
+        verified:
+          'Local PDF and CORS checks plus local Postgres row-policy tests. Hosted providers were not tested together.',
+      },
+    ],
+  },
+  {
+    title: 'Connect an automation or preview',
+    guides: [
+      {
+        title: 'Use Python packages in n8n Cloud',
+        article: 'n8n-cloud-python-libraries-fastapi',
+        repository: 'n8n-python-pdf-fastapi',
+        deploy: 'An authenticated FastAPI service that processes a binary PDF.',
+        keep: 'Your workflow in n8n Cloud. Call the API with an HTTP Request node.',
+        verified:
+          'Exact reversed page order locally and on Gregale. Import and execution in hosted n8n Cloud were not tested.',
+      },
+      {
+        title: 'Pair a Vercel preview with its backend PR',
+        article: 'connect-vercel-preview-to-backend-pr',
+        repository: 'vercel-backend-pr-preview',
+        deploy: 'A FastAPI preview that must match the pull request and commit before a write.',
+        keep: 'Your frontend preview on Vercel.',
+        verified:
+          'Local browser tests checked matching requests and rejection of missing or stale backends. Hosted pairing was not tested.',
+      },
+    ],
+  },
+];
+
+export function deploymentGuideSource(repository: string) {
+  return `https://github.com/gregale-dev/${repository}`;
+}
