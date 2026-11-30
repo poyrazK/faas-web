@@ -3293,6 +3293,11 @@ const GRADIO_LINK = `[Where to host a Gradio demo in 2026](/articles/${GRADIO_SL
 const CRON_SCRIPT_LINK = `[Run a Python script on a schedule without a server](/articles/${CRON_SCRIPT_SLUG}) compares intervals, timezones, missed runs and time limits on GitHub Actions, Render, Railway, Heroku Scheduler and Gregale crons.`;
 const NESTJS_LINK = `[Deploy NestJS 12 with PostgreSQL](/articles/${NESTJS_SLUG}) covers ESM-only NestJS 12, start:prod, node-postgres behind a pooler and migrations before traffic.`;
 
+const VAL_TOWN_MIGRATION_LINK =
+  '[Migrate a stateless Val Town HTTP endpoint](/articles/migrate-val-town-http-to-gregale) shows how to port a Hono handler to Bun and compare both origins before changing callers.';
+const N8N_PYTHON_LINK =
+  '[Use Python packages from n8n Cloud](/articles/n8n-cloud-python-libraries-fastapi) shows how to call FastAPI from an n8n workflow and verify the returned PDF.';
+
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
   postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK}`,
@@ -3341,11 +3346,11 @@ const RELATED_ARTICLES: Record<string, string> = {
   codex: CODEX_LINK,
   cursor: CURSOR_LINK,
   'gemini-cli': GEMINI_CLI_LINK,
-  'deploy-fastapi': FASTAPI_JOBS_LINK,
+  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK}`,
   jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK}`,
   'deploy-express': NODE_WORKER_LINK,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
-  'deploy-bun': BUN_HONO_LINK,
+  'deploy-bun': `${BUN_HONO_LINK} ${VAL_TOWN_MIGRATION_LINK}`,
   'deploy-django': DJANGO_POSTGRES_LINK,
   'deploy-go': GO_API_LINK,
   'deploy-rust': RUST_AXUM_LINK,

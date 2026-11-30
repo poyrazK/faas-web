@@ -1,5 +1,7 @@
 Keep the Next.js project and domain you already have on Vercel. Deploy only FastAPI to Gregale, allow the frontend's exact origin, then verify that a browser on the Vercel site can read a real API response. You need the [Gregale CLI](https://gregale.dev/docs/quickstart), access to the Vercel project, and two separate project roots. This minimal API is deliberately public, returns a fixed non-sensitive message, and has no database or managed-services requirement. Check [plan limits](https://gregale.dev/pricing) against your actual app.
 
+[Get the runnable example on GitHub](https://github.com/gregale-dev/nextjs-vercel-fastapi-gregale).
+
 ## 1. Give FastAPI a real route to verify
 
 Use your existing API if it already answers a safe, read-only route. For a new example, make a `backend/` directory containing these files. Do not upload the frontend, a virtual environment, or local secrets with the backend.

@@ -1,5 +1,7 @@
 You can connect a Lovable frontend to a Python backend without moving your database or changing how users sign in. Keep Lovable for the UI and your existing Supabase project for Auth and Postgres. Run FastAPI on Gregale for the part that needs Python.
 
+[Get the runnable example on GitHub](https://github.com/gregale-dev/lovable-fastapi-pdf).
+
 This example adds a **Download PDF** button. A signed-in user can export their report; another signed-in user calling the same URL gets a `404`. FastAPI verifies the session with Supabase and reads the row using that user's token. Postgres row-level security (RLS) decides whether the row is visible.
 
 ## 1. Check which backend your Lovable project uses
