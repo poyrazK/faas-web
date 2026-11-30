@@ -17,7 +17,7 @@ export PDF_API_KEY
   printf 'PDF_API_KEY=%s\n' "$PDF_API_KEY" > "$secret_file"
   gregale deploy --name "$APP" --size small --secrets-file "$secret_file"
 )
-gregale app "$APP" --visibility public --public-auth open
+gregale app update "$APP" --visibility public --public-auth open --no-require-authn
 ```
 
 Use the HTTPS URL returned by the deploy. The small preset allocates 256 MB. The 128 MB preset failed the container startup in our test. The service is network-reachable so n8n Cloud can call it, but `POST /pdf/reverse` requires the app-level `X-API-Key`. This is the key you just generated, **not** the Gregale account token. Store it in your password manager and in an n8n credential, not in exported workflows, logs, or source.

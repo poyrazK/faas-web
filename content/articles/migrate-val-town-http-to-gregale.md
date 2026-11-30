@@ -82,8 +82,10 @@ Follow [Gregale’s CLI quickstart](https://gregale.dev/docs/quickstart) to inst
 
 ```sh
 gregale deploy --name my-val-town-api
-gregale app my-val-town-api --visibility public --public-auth open
+gregale app update my-val-town-api --visibility public --public-auth open --no-require-authn
 ```
+
+This example is intentionally public. Keep previously private routes private, and configure the access policy they need instead.
 
 Use the HTTPS URL printed by the CLI for the next step. If the CLI reports an accepted deployment still in progress, check that deployment rather than resubmitting. For build errors, check the [Dockerfile build documentation](https://gregale.dev/docs/deploy-from-github#dockerfile-builds). For account and resource limits, check [Gregale pricing](https://gregale.dev/pricing) before moving traffic.
 

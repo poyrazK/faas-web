@@ -66,7 +66,7 @@ printf 'FRONTEND_ORIGINS=%s\n' "$FRONTEND_ORIGIN" > "$CONFIG"
 gregale --non-interactive --json deploy --path . --source=worktree \
   --name "$APP" --secrets-file "$CONFIG" --yes
 rm -f -- "$CONFIG"
-gregale app "$APP" --visibility public --public-auth open
+gregale app update "$APP" --visibility public --public-auth open --no-require-authn
 ```
 
 Use open ingress only on the disposable public demo or an API that enforces its own authentication. The deployment can be healthy while the edge still requires a Gregale token.

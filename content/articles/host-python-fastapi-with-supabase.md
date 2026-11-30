@@ -137,7 +137,7 @@ gregale env set --app "$APP" \
   SUPABASE_URL="https://YOUR_PROJECT.supabase.co" \
   SUPABASE_PUBLISHABLE_KEY="sb_publishable_REPLACE_ME"
 gregale deploy --name "$APP"
-gregale app "$APP" --visibility public --public-auth open
+gregale app update "$APP" --visibility public --public-auth open --no-require-authn
 ```
 
 Copy the actual HTTPS URL printed by the deployment. This recipe uses a public Gregale ingress because FastAPI validates the Supabase bearer token at the application route. It doesn’t provision Gregale-managed Postgres or connect to a raw database port.
