@@ -13,12 +13,14 @@ export function ReleaseChannelPicker({
   idPrefix,
   max = 5,
   legend = 'Notify',
+  valueBy = 'name',
 }: {
   value: string[];
   onChange: (names: string[]) => void;
   idPrefix: string;
   max?: number;
   legend?: string;
+  valueBy?: 'name' | 'id';
 }) {
   const channels = useNotificationChannels();
   const usable = (channels.data ?? []).filter((c) => c.kind !== 'pagerduty');
@@ -28,6 +30,10 @@ export function ReleaseChannelPicker({
     isEmpty: usable.length === 0,
   });
   const full = value.length >= max;
+  const missing =
+    valueBy === 'id' && channels.data
+      ? value.filter((selected) => !usable.some((channel) => channel.id === selected))
+      : [];
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5">
       <legend className="label-mono text-muted-foreground">{legend}</legend>
@@ -49,7 +55,8 @@ export function ReleaseChannelPicker({
       ) : (
         <div className="flex flex-wrap gap-1.5 pt-1.5">
           {usable.map((channel) => {
-            const on = value.includes(channel.name);
+            const channelValue = channel[valueBy];
+            const on = value.includes(channelValue);
             return (
               <label
                 key={channel.id}
@@ -62,7 +69,7 @@ export function ReleaseChannelPicker({
                   disabled={!on && full}
                   onChange={() =>
                     onChange(
-                      on ? value.filter((n) => n !== channel.name) : [...value, channel.name]
+                      on ? value.filter((n) => n !== channelValue) : [...value, channelValue]
                     )
                   }
                 />
@@ -73,9 +80,16 @@ export function ReleaseChannelPicker({
           })}
         </div>
       )}
-      <span className="text-xs text-muted-foreground">
-        Slack or email, up to {max}. PagerDuty is not offered: a release is not an incident.
-      </span>
+      {missing.length > 0 && (
+        <button
+          type="button"
+          className="self-start text-xs text-brand underline"
+          onClick={() => onChange(value.filter((id) => !missing.includes(id)))}
+        >
+          Remove unavailable channels
+        </button>
+      )}
+      <span className="text-xs text-muted-foreground">Slack or email, up to {max}.</span>
     </fieldset>
   );
 }

@@ -11,6 +11,9 @@ const confirm = vi.fn();
 const capability = vi.fn();
 const serving = vi.fn();
 const refetchServing = vi.fn();
+const cachePlan = vi.fn();
+const cacheStaging = vi.fn();
+const refetchCachePlan = vi.fn();
 
 vi.mock('@/lib/api/deployment-detail', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/deployment-detail')>()),
@@ -19,6 +22,10 @@ vi.mock('@/lib/api/deployment-detail', async (importOriginal) => ({
 }));
 vi.mock('@/lib/api/capabilities', () => ({
   useCapability: (key: string) => capability(key) as unknown,
+}));
+vi.mock('@/lib/api/cache-refresh', () => ({
+  useCacheDeployPlan: () => ({ plan: cachePlan() }),
+  useCacheStagingProgress: (...args: unknown[]) => cacheStaging(...args) as unknown,
 }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@tanstack/react-router', () => ({
@@ -65,6 +72,9 @@ beforeEach(() => {
   capability.mockReset().mockReturnValue(available);
   refetchServing.mockReset().mockResolvedValue({});
   serving.mockReset().mockReturnValue(servingRead([servingRow()]));
+  cachePlan.mockReset().mockReturnValue({ refetch: refetchCachePlan });
+  refetchCachePlan.mockReset().mockResolvedValue({});
+  cacheStaging.mockReset().mockReturnValue({});
 });
 
 describe('PromoteDeployment', () => {
@@ -374,4 +384,68 @@ describe('PromoteDeployment', () => {
       await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     });
   });
+});
+
+it('pauses when preparation fails and requires an explicit regular promotion', async () => {
+  cachePlan.mockReturnValue({
+    data: { enabled: true, version: 'saved-v1' },
+    refetch: refetchCachePlan,
+  });
+  promote.mockRejectedValueOnce(
+    new ApiError({
+      status: 409,
+      code: 'cache_prepared_promotion_blocked',
+      title: 'Cache preparation paused promotion',
+      detail: '/api/pricing sets a cookie.',
+    })
+  );
+  render(<PromoteDeployment slug="alpha" deployment={deployment()} />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('checkbox', { name: /require application acknowledgements/i }));
+  await user.click(screen.getByRole('button', { name: 'Prepare cache and promote' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('/api/pricing sets a cookie.');
+  expect(promote).toHaveBeenCalledTimes(1);
+  expect(promote).toHaveBeenNthCalledWith(1, {
+    id: deployment().id,
+    cachePlanVersion: 'saved-v1',
+    cacheAttemptId: expect.any(String),
+    requireApplicationAck: true,
+    expectedServingDeploymentId: SERVING_ID,
+  });
+  expect(screen.getByRole('button', { name: 'Retry preparation' })).toBeEnabled();
+  await user.click(screen.getByRole('button', { name: 'Promote with regular refresh' }));
+  expect(promote).toHaveBeenNthCalledWith(2, {
+    id: deployment().id,
+    requireApplicationAck: true,
+    useRegularCacheRefresh: true,
+    expectedServingDeploymentId: SERVING_ID,
+  });
+});
+
+it('shows readiness for the exact promotion attempt while traffic is still waiting', async () => {
+  cachePlan.mockReturnValue({
+    data: { enabled: true, version: 'saved-v1' },
+    refetch: refetchCachePlan,
+  });
+  cacheStaging.mockImplementation((_slug, _id, attemptId) =>
+    attemptId ? { data: { prepared: true, ready_gateways: 8, serving_gateways: 10 } } : {}
+  );
+  let finish!: () => void;
+  promote.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ from_percent: 0, to_percent: 100, already_promoted: false });
+      })
+  );
+  render(<PromoteDeployment slug="alpha" deployment={deployment()} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Prepare cache and promote' }));
+  expect(await screen.findByText('8 of 10 serving gateways ready')).toBeInTheDocument();
+  expect(cacheStaging).toHaveBeenCalledWith(
+    'alpha',
+    deployment().id,
+    promote.mock.calls[0][0].cacheAttemptId
+  );
+  expect(screen.getByRole('button', { name: /promote v44/i })).toBeDisabled();
+  finish();
+  await waitFor(() => expect(screen.queryByText('8 of 10 serving gateways ready')).toBeNull());
 });

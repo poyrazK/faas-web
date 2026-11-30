@@ -174,9 +174,9 @@ gregale edge rule trace my-api --project shop --environment staging --url https:
           'Verify how a request matches your rules before pushing changes using gregale edge rule trace scenarios, and inspect rule revision history or roll back anytime.',
       },
       {
-        title: 'Declarative edge response cache',
+        title: 'Serve public API reads without waking your app (beta)',
         detail:
-          'Cache selected GET and HEAD responses at the edge with bounded freshness, stale-while-revalidate, and explicit purges so repeated reads never wake an instance.',
+          'Serve public reads like /api/pricing from the edge while your app is parked. Set a freshness window, limit background refreshes to running instances, and purge the cache when prices change.',
       },
     ],
     comparison: [

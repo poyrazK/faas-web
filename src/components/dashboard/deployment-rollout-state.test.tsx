@@ -1,8 +1,16 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import type { Deployment } from '@/lib/api/queries';
 import { DeploymentRolloutState, ROLLOUT_RULES } from './deployment-rollout-state';
 import type { RolloutDecision } from '@/lib/api/deployment-detail';
+
+const { advance, confirm } = vi.hoisted(() => ({ advance: vi.fn(), confirm: vi.fn() }));
+vi.mock('@/lib/api/queries', () => ({
+  useAdvanceCanary: () => ({ mutateAsync: advance, isPending: false }),
+}));
+vi.mock('@/components/ui/confirm', () => ({ useConfirm: () => confirm }));
+vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 const base: Deployment = {
   id: 'dep-1',
@@ -26,6 +34,106 @@ describe('DeploymentRolloutState', () => {
   it('renders nothing when the API returned none of the fields', () => {
     const { container } = render(<DeploymentRolloutState deployment={base} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows the final canary cache outcome and why it used regular refresh', () => {
+    render(
+      <DeploymentRolloutState
+        deployment={{
+          ...base,
+          canary_cache_preparation: {
+            state: 'regular_refresh',
+            policy: 'regular_refresh',
+            detail: 'The prepared responses expired.',
+            requested_at: '2026-11-29T09:00:00Z',
+            ready_at: '2026-11-29T09:00:05Z',
+            cutover_at: '2026-11-29T09:00:20Z',
+          },
+        }}
+      />
+    );
+    expect(
+      screen.getByText(/continued to 100% traffic with regular cache refresh/i)
+    ).toHaveTextContent('The prepared responses expired.');
+    expect(screen.getByText(/Ready 2026-11-29 09:00:05 UTC/)).toBeInTheDocument();
+    expect(screen.getByText(/Reached 100% 2026-11-29 09:00:20 UTC/)).toBeInTheDocument();
+    expect(screen.getByText(/20 seconds from cache request to cutover/)).toBeInTheDocument();
+  });
+
+  it('shows the prestaged batch expiry and plans a fresh capture when it expires', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-11-29T09:00:00Z'));
+      render(
+        <DeploymentRolloutState
+          deployment={{
+            ...base,
+            canary_cache_preparation: {
+              state: 'ready',
+              policy: 'hold',
+              requested_at: '2026-11-29T08:59:00Z',
+              prestaged: true,
+              fresh_until: '2026-11-29T09:00:20Z',
+            },
+          }}
+        />
+      );
+      expect(screen.getByText(/cache ready until/i)).toHaveTextContent('09:00:20 UTC');
+      act(() => vi.advanceTimersByTime(20_000));
+      expect(screen.getByRole('status')).toHaveTextContent(/capture fresh responses/i);
+      expect(screen.queryByRole('button', { name: 'Continue with regular refresh' })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends recovery for the exact hold and shows the split while the checks run', async () => {
+    const user = userEvent.setup();
+    advance.mockReset().mockResolvedValue({});
+    confirm.mockReset().mockResolvedValue(true);
+    const held = {
+      ...base,
+      traffic_percent: 50,
+      canary_cache_preparation: {
+        state: 'failed',
+        policy: 'hold',
+        hold_id: 'hold-1',
+        requested_at: '2026-11-29T09:00:00Z',
+        detail: 'GET /api/pricing returned an ineligible response.',
+      },
+    } satisfies Deployment;
+    const { rerender } = render(<DeploymentRolloutState deployment={held} />);
+    expect(screen.getByText(/GET \/api\/pricing/)).toBeInTheDocument();
+    expect(screen.getByText(/stays at 50% of traffic/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Retry cache preparation' }));
+    expect(advance).toHaveBeenLastCalledWith({
+      id: base.id,
+      expected_step: 0,
+      cache_recovery: { action: 'retry', hold_id: 'hold-1' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Continue with regular refresh' }));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(advance).toHaveBeenLastCalledWith({
+      id: base.id,
+      expected_step: 0,
+      cache_recovery: { action: 'regular_refresh', hold_id: 'hold-1' },
+    });
+
+    rerender(
+      <DeploymentRolloutState
+        deployment={{
+          ...held,
+          canary_cache_preparation: {
+            ...held.canary_cache_preparation,
+            hold_id: undefined,
+            recovery_action: 'regular_refresh',
+          },
+        }}
+      />
+    );
+    expect(screen.getByText(/waiting for the rollout checks/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continue with regular refresh' })).toBeNull();
   });
 
   it('explains a release that waits for its scheduled start', () => {

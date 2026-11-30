@@ -1201,21 +1201,21 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: EDGE_CACHE_SLUG,
-    title: 'Cache public API responses at the edge without waking your app',
+    title: 'Serve public API reads without waking your app',
     summary:
-      'Declare gateway caching with `gregale edge cache` using `stale-while-revalidate`, `stale-if-error`, query-order isolation and `Cache-Tag` purging, serving cache hits without waking your microVM while bypassing any request carrying cookies or `Authorization`.',
+      'Serve repeat public API reads while your app is parked. Choose the freshness window, limit refreshes to running instances, and purge cached responses when data changes.',
     publishedOn: '2026-11-26',
     updatedOn: '2026-11-26',
     faq: [
       {
         question: 'Do edge cache hits wake my app or count toward compute billing?',
         answer:
-          'No. Responses served fresh or stale from Gregale gateway cache do not wake your app or consume compute. Delivered bytes still count toward monthly egress.',
+          'Fresh cache hits skip app execution. A stale hit can start a background refresh that wakes the app. Enable refresh only while the app is running to keep a parked app asleep during the configured stale window. Delivered bytes count toward monthly egress.',
       },
       {
         question: 'How does Gregale prevent leaking authenticated responses from the cache?',
         answer:
-          'Any request with an `Authorization` header or any cookie bypasses the cache completely. Responses carrying `Set-Cookie`, `Cache-Control: no-store`, or `Cache-Control: private` are never cached, and cache keys isolate deployment cohorts and query parameter order.',
+          'Requests with credentials such as `Authorization`, an API key, or an application cookie bypass the cache. Responses carrying `Set-Cookie`, `Cache-Control: no-store`, or `Cache-Control: private` are never cached, and cache keys isolate deployment cohorts and query parameter order.',
       },
       {
         question: 'Can I invalidate cached API responses by tag across routes?',
@@ -2999,7 +2999,7 @@ const DATABASE_ROLLBACK_LINK = `[Roll back a bad migration: code and database to
 const COLD_START_LINK = `[Scale to zero without slow cold starts](/articles/${COLD_START_SLUG}) explains what an idle app costs and how fast it wakes, and compares other platforms.`;
 const REALTIME_SCALE_ZERO_LINK = `[Hold WebSocket and SSE connections while your backend scales to zero](/articles/${REALTIME_SCALE_ZERO_SLUG}) explains how managed realtime holds client sockets at the edge while your microVM parks at zero compute.`;
 const INBOUND_WEBHOOKS_LINK = `[Receive Stripe and signed webhooks while scaled to zero](/articles/${INBOUND_WEBHOOKS_SLUG}) explains edge signature verification, durable queuing, deduplication and dead-letter replay.`;
-const EDGE_CACHE_LINK = `[Cache public API responses at the edge without waking your app](/articles/${EDGE_CACHE_SLUG}) explains declarative \`stale-while-revalidate\`, privacy bypass guarantees and \`Cache-Tag\` purging.`;
+const EDGE_CACHE_LINK = `[Serve public API reads without waking your app](/articles/${EDGE_CACHE_SLUG}) explains declarative \`stale-while-revalidate\`, privacy bypass guarantees and \`Cache-Tag\` purging.`;
 const OUTBOUND_RELAY_LINK = `[Call Stripe, OpenAI and third-party APIs without API keys in your app](/articles/${OUTBOUND_RELAY_SLUG}) explains zero-secret credential injection, route allowlists and daily budgets.`;
 const OPENAPI_GATE_LINK = `[Block breaking OpenAPI changes and probe routes before traffic shifts](/articles/${OPENAPI_GATE_SLUG}) explains exit code \`2\`/\`3\` schema gates and \`x-gregale-hosting-check\` candidate probes.`;
 const CODE_WORKFLOWS_LINK = `[Write durable workflows that sleep for months without a running VM](/articles/${CODE_WORKFLOWS_SLUG}) explains code-first retries, multi-day sleeps, deterministic replay and limits.`;

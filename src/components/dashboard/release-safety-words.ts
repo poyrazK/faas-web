@@ -498,8 +498,82 @@ export function scheduleCardWords({
   };
 }
 
+export function scheduleCacheStaging(
+  staging: NonNullable<ScheduledRelease['cache_staging']>
+): string | undefined {
+  switch (staging.state) {
+    case 'preparing':
+      return 'Preparing the saved GET routes…';
+    case 'staging':
+    case 'ready': {
+      const { ready_gateways: ready, serving_gateways: serving } = staging;
+      return serving > 0
+        ? `${ready} of ${serving} serving gateways ready.`
+        : 'Waiting for serving gateways to report readiness.';
+    }
+    case 'refresh_needed':
+      return 'Gregale will check the cache again at cutover.';
+    default:
+      return undefined;
+  }
+}
+
+export function scheduleCacheCutoverDelay(schedule: ScheduledRelease): string | undefined {
+  const actual = Date.parse(schedule.started_at ?? '');
+  if (
+    schedule.state === 'started'
+      ? !(actual > Date.parse(schedule.release_at))
+      : schedule.state !== 'scheduled'
+  ) {
+    return undefined;
+  }
+  const verb = schedule.state === 'started' ? 'Waited for' : 'Waiting for';
+  switch (schedule.cache_cutover_delay_reason) {
+    case 'candidate':
+      return `${verb} the candidate to become ready.`;
+    case 'cache_preparation':
+      return `${verb} cache preparation.`;
+    case 'release_gate':
+      return `${verb} the release checks to pass.`;
+    default:
+      return undefined;
+  }
+}
+
+export function scheduleCandidateStart(s: ScheduledRelease): string | undefined {
+  switch (s.cache_candidate_start) {
+    case 'starting':
+      return s.state === 'scheduled' ? 'Starting the candidate…' : 'Candidate start was requested.';
+    case 'already_running':
+      return 'The candidate was already running.';
+    case 'started':
+      return 'Gregale started the candidate for cache preparation.';
+    case 'failed':
+      return s.cache_candidate_start_detail && s.cache_candidate_start_detail !== s.cache_detail
+        ? `Candidate start could not be confirmed. ${s.cache_candidate_start_detail}`
+        : 'Candidate start could not be confirmed.';
+    default:
+      return undefined;
+  }
+}
+
+export function scheduleCacheOutcome(s: ScheduledRelease): string | undefined {
+  switch (s.cache_outcome) {
+    case 'prepared':
+      return 'Prepared cache published at cutover.';
+    case 'regular_refresh':
+      return `Started with regular cache refresh.${s.cache_detail ? ` ${s.cache_detail}` : ''}`;
+    case 'hold':
+      return `Release held because cache preparation was unavailable.${s.cache_detail ? ` ${s.cache_detail}` : ''}`;
+    default:
+      return undefined;
+  }
+}
+
 /** A schedule that ended without starting, in words; the code stays for a `title`. */
 export function scheduleOutcome(s: ScheduledRelease): string | undefined {
+  const cache = scheduleCacheOutcome(s);
+  if (cache) return cache;
   if (!s.outcome_code && !s.outcome_detail) return undefined;
   if (s.outcome_detail) return s.outcome_detail;
   switch (s.outcome_code) {

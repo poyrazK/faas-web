@@ -14,6 +14,7 @@ import { RolloutObservation } from '../rollout-observation';
 import { RolloutRecovery } from '../rollout-recovery';
 import { WhenCapable } from '../capability-gate';
 import { releaseName } from './release-header';
+import { CanaryCachePreflight } from './canary-cache-preflight';
 import type { ReleaseContext } from './release-page';
 
 export type RolloutGroup = 'now' | 'move' | 'approval' | 'recover' | 'stages';
@@ -40,6 +41,7 @@ export function RolloutPopup({ ctx }: { ctx: ReleaseContext }) {
     <div className="flex flex-col gap-6">
       <Group id="now" title="Now" lead="Where this release's rollout stands.">
         <DeploymentRolloutState deployment={deployment} />
+        <CanaryCachePreflight slug={slug} deployment={deployment} />
         <RolloutObservation slug={slug} deployment={deployment} />
       </Group>
       <Group id="move" title="Move traffic" lead="Send more or less traffic to this release.">

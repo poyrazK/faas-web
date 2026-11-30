@@ -64,7 +64,7 @@ export const SOLUTIONS: readonly Solution[] = [
         before:
           'WebSocket pings, Stripe webhooks and health probes keep serverless instances pinned awake.',
         withGregale:
-          'Managed realtime holds edge sockets, inbound webhooks queue at the edge with 202 Accepted, and gateway cache hits never wake VMs.',
+          'Managed realtime holds edge sockets, inbound webhooks queue at the edge with 202 Accepted, and fresh gateway cache hits skip app execution.',
       },
     ],
     articleSlugs: [

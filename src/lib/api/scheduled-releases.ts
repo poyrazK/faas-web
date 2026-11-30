@@ -112,6 +112,11 @@ export function useDeploymentSchedule(id: string, enabled = true) {
     },
     enabled: enabled && Boolean(id),
     retry: retryPolicy,
+    refetchInterval: ({ state: { data } }) => {
+      if (data?.state !== 'scheduled' || !data.cache_preparation) return false;
+      const untilRelease = Date.parse(data.release_at) - Date.now();
+      return Math.max(5_000, Math.min(60_000, untilRelease - 60_000));
+    },
   });
 }
 

@@ -20,6 +20,14 @@ const TRIGGER: Record<NonNullable<RollbackOperation['trigger']>, string> = {
   alert: 'Started by an alert rule',
 };
 
+const CACHE_STATUS: Record<NonNullable<RollbackOperation['cache']>['status'], string> = {
+  restoring: 'Restoring cache',
+  restored: 'Cache restored',
+  refreshing: 'Cache refreshing',
+  refreshed: 'Cache refreshed',
+  failed: 'Cache refresh failed',
+};
+
 function statusSentence(op: RollbackOperation, target: string): string {
   switch (op.status) {
     case 'preparing':
@@ -42,8 +50,7 @@ function statusSentence(op: RollbackOperation, target: string): string {
 /**
  * Progress of one accepted rollback (GET /v1/apps/{slug}/rollbacks/{operation},
  * handlers_checked_rollback.go:106). The POST only accepts the intent; this
- * polls until the operation completes or fails, which a plain rollback does
- * within 10 minutes (pkg/api/limits.go:1361).
+ * polls for the traffic switch and any background cache work on its receipt.
  */
 export function RollbackStatus({
   slug,
@@ -77,6 +84,13 @@ export function RollbackStatus({
           <ShimmerText>{statusSentence(op, target)}</ShimmerText>
         )}
       </p>
+      {op.cache && (
+        <p className="text-muted-foreground">
+          {CACHE_STATUS[op.cache.status]}
+          {op.cache.first_fresh_hit_ms != null &&
+            ` · First fresh hit observed after ${(op.cache.first_fresh_hit_ms / 1000).toFixed(1)} s`}
+        </p>
+      )}
       {op.blockers && op.blockers.length > 0 && (
         <ul className="list-disc pl-4">
           {op.blockers.map((blocker, index) => (

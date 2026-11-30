@@ -30,6 +30,7 @@ import {
 import { AutomationsBody } from '@/components/dashboard/automations-body';
 import { BindingReleasePolicy } from '@/components/dashboard/binding-release-policy';
 import { BindingVerificationRuns } from '@/components/dashboard/binding-verification-runs';
+import { CacheActivityPanel } from '@/components/dashboard/cache-activity';
 import { CapabilityGate } from '@/components/dashboard/capability-gate';
 import { ConfigHistory } from '@/components/dashboard/config-history';
 import { CustomMetricsPanel } from '@/components/dashboard/custom-metrics';
@@ -120,7 +121,7 @@ import { useCapabilityRegistry } from '@/lib/api/capabilities';
 import { useProjectMembership } from '@/lib/api/projects';
 import { useAppDeployments, useAppMetrics, useBuildRecords } from '@/lib/api/queries';
 import { useAuth } from '@/lib/auth';
-import { capabilityAccess } from '@/lib/capability-state';
+import { capabilityAccess, capabilityViewState } from '@/lib/capability-state';
 import { ReleaseSafety } from '@/components/dashboard/release-safety';
 import { pageHead, useDocumentTitle } from '@/lib/seo';
 import {
@@ -258,6 +259,15 @@ function FunctionDetailPage() {
   const { tab = 'Overview' } = search;
   // Tabs whose capability apid hides for this account (faas capgate, #5319).
   const registry = useCapabilityRegistry();
+  const cacheAvailable =
+    capabilityViewState(
+      registry.query.data?.capabilities.find(
+        (entry) => entry.key === 'declarative-response-caching'
+      ),
+      registry.phase,
+      registry.plan
+    ) === 'available';
+
   const visibleTabs = visibleAppTabs((id) =>
     capabilityAccess(registry.query.data, id, registry.phase)
   );
@@ -600,7 +610,20 @@ function FunctionDetailPage() {
                   />
                 ) : (
                   <div className="flex flex-col gap-5">
-                    <AwakeRoutesPanel slug={fn.id} since="7d" />
+                    <AwakeRoutesPanel
+                      key={`${account.id}:${fn.id}`}
+                      slug={fn.id}
+                      since="7d"
+                      accountId={account.id}
+                      cacheAdviceEnabled={cacheAvailable && registry.accountId === account.id}
+                    />
+                    {cacheAvailable && registry.accountId === account.id && (
+                      <CacheActivityPanel
+                        key={`${account.id}:${fn.id}`}
+                        slug={fn.id}
+                        accountId={account.id}
+                      />
+                    )}
                     <WakeTimelinePanel
                       slug={fn.id}
                       onOpenWake={(wake) =>

@@ -22,6 +22,7 @@ export type ReleasePanel = (typeof RELEASE_PANELS)[number];
 
 export interface ReleasePageSearch extends Record<string, unknown> {
   panel?: ReleasePanel;
+  cacheReceipt?: string;
 }
 
 export function isReleasePanel(value: unknown): value is ReleasePanel {
@@ -29,7 +30,13 @@ export function isReleasePanel(value: unknown): value is ReleasePanel {
 }
 
 export function validateReleasePageSearch(raw: Record<string, unknown>): ReleasePageSearch {
-  const { panel, ...rest } = raw;
+  const { panel, cacheReceipt, ...rest } = raw;
+  if (
+    typeof cacheReceipt === 'string' &&
+    /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(cacheReceipt)
+  ) {
+    rest.cacheReceipt = cacheReceipt;
+  }
   return isReleasePanel(panel) ? { ...rest, panel } : rest;
 }
 

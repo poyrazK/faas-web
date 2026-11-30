@@ -4,6 +4,7 @@ import { Pin, WarningTriangle } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { useToast } from '@/components/ui/toast';
+import { useCacheDeployPlan, useCacheStagingProgress } from '@/lib/api/cache-refresh';
 import { useCapability } from '@/lib/api/capabilities';
 import {
   deploymentScope,
@@ -167,6 +168,10 @@ export function PromoteDeployment({ slug, deployment }: { slug: string; deployme
   const confirm = useConfirm();
   const { toast } = useToast();
   const [strict, setStrict] = useState(false);
+  const [cacheRefusal, setCacheRefusal] = useState<string>();
+  const [cacheAttemptId, setCacheAttemptId] = useState<string>();
+  const preparing = Boolean(cacheAttemptId);
+  const readiness = useCacheStagingProgress(slug, deployment.id, cacheAttemptId);
   const [refusal, setRefusal] = useState<BindingsGateRefusal | null>(null);
   // The release a refused promotion was pinned to.
   const [takenOver, setTakenOver] = useState<string | null>(null);
@@ -175,14 +180,27 @@ export function PromoteDeployment({ slug, deployment }: { slug: string; deployme
     deployment,
     canPromote(deployment) && capability.state === 'available'
   );
+  const cacheCandidate =
+    canPromote(deployment) &&
+    capability.state === 'available' &&
+    (deployment.traffic_percent ?? 0) === 0 &&
+    ['default', 'production'].includes(deploymentScope(deployment));
+  const { plan: cachePlan } = useCacheDeployPlan(
+    cacheCandidate ? slug : '',
+    capability.accountId ?? ''
+  );
   if (!canPromote(deployment)) return null;
 
   const label = deploymentLabel(deployment);
   const from = deployment.traffic_percent ?? 0;
   const scope = deployment.scope && deployment.scope !== 'default' ? ` ${deployment.scope}` : '';
 
-  const onPromote = async () => {
-    if (!serving.pin) return;
+  const cachePlanVersion = cachePlan.data?.enabled ? cachePlan.data.version : undefined;
+  const busy = promote.isPending || preparing;
+
+  const onPromote = async (prepareCache = false) => {
+    if (!serving.pin || busy || (prepareCache && !cachePlanVersion)) return;
+    const useRegularCacheRefresh = !prepareCache && Boolean(cacheRefusal);
     // Pinned to what is on screen now, so the dialog names the release the request pins.
     const pinned = pinnedRelease(serving);
     const ok = await confirm({
@@ -190,22 +208,35 @@ export function PromoteDeployment({ slug, deployment }: { slug: string; deployme
       description:
         `${label} goes from ${from}% to 100% of this app's${scope} traffic, and every other live release in that scope drops to 0%. ` +
         'Gregale checks its bindings first and changes nothing if the check fails.' +
+        (prepareCache ? ' Gregale also prepares the saved GET routes before moving traffic.' : '') +
+        (useRegularCacheRefresh && cachePlan.data?.allow_wake
+          ? ' The saved refresh plan can wake the app.'
+          : '') +
         (strict
           ? ' Every workload holding a database or object-storage binding secret must also have acknowledged the current secret version.'
           : '') +
         (pinned
           ? ` It is pinned to ${deploymentLabel(pinned)}: if another release takes over before it commits, nothing moves.`
           : ''),
-      confirmLabel: 'Promote',
+      confirmLabel: prepareCache
+        ? 'Prepare cache and promote'
+        : useRegularCacheRefresh && cachePlanVersion
+          ? 'Promote with regular refresh'
+          : 'Promote',
     });
     if (!ok) return;
     setRefusal(null);
+    setCacheRefusal(undefined);
     setTakenOver(null);
+    const attemptId = prepareCache ? crypto.randomUUID() : undefined;
+    setCacheAttemptId(attemptId);
     try {
       const result = await promote.mutateAsync({
         id: deployment.id,
         requireApplicationAck: strict,
         ...(pinned ? { expectedServingDeploymentId: pinned.id } : {}),
+        ...(prepareCache ? { cachePlanVersion, cacheAttemptId: attemptId } : {}),
+        ...(useRegularCacheRefresh ? { useRegularCacheRefresh: true } : {}),
       });
       toast({
         kind: 'success',
@@ -214,11 +245,18 @@ export function PromoteDeployment({ slug, deployment }: { slug: string; deployme
           : `${label} now serves all traffic`,
         description: result.already_promoted
           ? 'Nothing moved; the bindings check still passed.'
-          : `Moved from ${formatPercent(result.from_percent)} to ${formatPercent(result.to_percent)}.`,
+          : `Moved from ${formatPercent(result.from_percent)} to ${formatPercent(result.to_percent)}.${prepareCache ? ' The prepared cache was ready before traffic moved.' : ''}`,
       });
     } catch (err) {
       const code = err instanceof ApiError ? err.code : '';
       // Only a pinned request can be refused this way (pgstore.go:8713-8727).
+      if (prepareCache && (code === 'cache_prepared_promotion_blocked' || code === 'http_404')) {
+        setCacheRefusal(
+          code === 'http_404' ? 'The server could not start prepared promotion.' : errorMessage(err)
+        );
+        void cachePlan.refetch();
+        return;
+      }
       if (code === 'traffic_serving_changed') {
         setTakenOver(pinned ? deploymentLabel(pinned) : 'The release that was serving');
         return;
@@ -264,6 +302,8 @@ export function PromoteDeployment({ slug, deployment }: { slug: string; deployme
         return;
       }
       toast({ kind: 'error', title: 'Could not promote', description: errorMessage(err) });
+    } finally {
+      setCacheAttemptId(undefined);
     }
   };
 
@@ -298,17 +338,43 @@ export function PromoteDeployment({ slug, deployment }: { slug: string; deployme
               </span>
             </span>
           </label>
-          <div>
+          {cacheRefusal && (
+            <div className="text-xs" role="alert">
+              <p className="font-medium">Cache preparation paused promotion</p>
+              <p>{cacheRefusal}</p>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
             <Button
               size="xs"
               variant="outline"
-              busy={promote.isPending}
-              disabled={!serving.pin}
+              busy={promote.isPending && !preparing}
+              disabled={!serving.pin || busy}
               onClick={() => void onPromote()}
             >
-              Promote {label} to 100%
+              {cacheRefusal && cachePlanVersion
+                ? 'Promote with regular refresh'
+                : `Promote ${label} to 100%`}
             </Button>
+            {cacheCandidate && cachePlanVersion && (
+              <Button
+                size="xs"
+                variant="outline"
+                busy={preparing}
+                disabled={!serving.pin || busy || cachePlan.isFetching}
+                onClick={() => void onPromote(true)}
+              >
+                {cacheRefusal ? 'Retry preparation' : 'Prepare cache and promote'}
+              </Button>
+            )}
           </div>
+          {preparing && (
+            <p role="status" className="text-xs">
+              {readiness.data?.prepared
+                ? `${readiness.data.ready_gateways} of ${readiness.data.serving_gateways} serving gateways ready`
+                : 'Checking the release and preparing the saved routes…'}
+            </p>
+          )}
           {takenOver && (
             <ServingChanged
               pinned={takenOver}

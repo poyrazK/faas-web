@@ -11,13 +11,16 @@ import {
   type DeploymentSummary,
 } from '@/lib/api/queries';
 import { deploymentPhase, isDeploymentTerminal } from '@/lib/deployment-status';
+import { isRolloutInFlight } from '@/lib/deployment-history-view';
 import { releaseProcess } from '@/lib/release-process';
 import { useDocumentTitle } from '@/lib/seo';
+import { useAuth } from '@/lib/auth';
 import { useLogStream } from '@/lib/api/logs';
 import { ErrorState, LoadingState, UnreachableState, queryPhase } from '../primitives';
 import { FailurePanel } from '../failure-panel';
 import { failureSummary } from '../failure-summary';
 import { ReleaseProcess } from '../release-process';
+import { DeploymentCacheRefresh } from '../deployment-cache-refresh';
 import { ReleaseDetailsPopup, ReleaseFacts, relativeTime } from './facts';
 import { ReleaseHeader, releaseName } from './release-header';
 import { ReleasePanelHost, useReleasePanel, type ReleasePanelSpec } from './panel-host';
@@ -40,10 +43,24 @@ export interface ReleaseContext {
 }
 
 /** A release's own page: header, failure, process, tiles and facts. */
-export function ReleasePage({ appSlug, deploymentId }: { appSlug: string; deploymentId: string }) {
+export function ReleasePage({
+  appSlug,
+  deploymentId,
+  cacheReceipt,
+  onViewLatestCacheRefresh,
+}: {
+  appSlug: string;
+  deploymentId: string;
+  cacheReceipt?: string;
+  onViewLatestCacheRefresh?: () => void;
+}) {
+  const { account } = useAuth();
   const app = useApp(appSlug);
   const detail = useDeployment(deploymentId, {
-    refetchInterval: (query) => (isDeploymentTerminal(query.state.data?.status) ? false : 2_500),
+    refetchInterval: ({ state: { data } }) => {
+      const activeCanary = data && (data.canary_total_steps ?? 0) >= 2 && isRolloutInFlight(data);
+      return isDeploymentTerminal(data?.status) && !activeCanary ? false : 2_500;
+    },
   });
   const deployment = detail.data;
   const wrongApp = Boolean(app.data && deployment && deployment.app_id !== app.data.id);
@@ -125,7 +142,9 @@ export function ReleasePage({ appSlug, deploymentId }: { appSlug: string; deploy
     <div className="flex flex-col gap-6">
       <ReleaseHeader
         deployment={ctx.deployment}
-        actions={<ReleaseMainAction ctx={ctx} onOpenRollout={openRollout} />}
+        actions={
+          <ReleaseMainAction ctx={ctx} accountId={account?.id ?? ''} onOpenRollout={openRollout} />
+        }
       />
       {(failed || failedBuild) && (
         <FailurePanel
@@ -141,6 +160,22 @@ export function ReleasePage({ appSlug, deploymentId }: { appSlug: string; deploy
         <p className="text-sm">{shippedLine(ctx.deployment, build)}</p>
         <ReleaseProcess phases={releaseProcess(ctx.deployment)} />
       </section>
+      {['', 'default', 'production'].includes(ctx.deployment.scope ?? '') &&
+        ['live', 'superseded', 'parked'].includes(ctx.deployment.status) && (
+          <DeploymentCacheRefresh
+            key={ctx.deployment.id}
+            slug={ctx.slug}
+            accountId={account?.id ?? ''}
+            deploymentId={ctx.deployment.id}
+            receiptId={cacheReceipt}
+            onViewLatest={onViewLatestCacheRefresh}
+            pollFrom={
+              ctx.deployment.status === 'live'
+                ? (ctx.deployment.rollout_completed_at ?? ctx.deployment.created_at)
+                : undefined
+            }
+          />
+        )}
       <ReleaseTileGrid>
         {tiles.map((tile) => (
           <tile.Tile key={tile.panel} ctx={ctx} onOpen={() => open(tile.panel)} />

@@ -1,6 +1,11 @@
 import { formatPercent } from '@/lib/usage-format';
-import type { ReactNode } from 'react';
-import type { Deployment } from '@/lib/api/queries';
+import { formatDuration } from '@/lib/invocation-options';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useAdvanceCanary, type Deployment } from '@/lib/api/queries';
+import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/confirm';
+import { useToast } from '@/components/ui/toast';
+import type { components } from '@/lib/api/schema';
 import type { RolloutDecision, ScheduledRelease } from '@/lib/api/deployment-detail';
 import { isRolloutInFlight } from './rollout-recovery';
 
@@ -74,9 +79,10 @@ export function DeploymentRolloutState({ deployment }: { deployment: Deployment 
   const schedule = deployment.scheduled_release;
   const hold = isRolloutInFlight(deployment) ? deployment.rollout_hold : undefined;
   const decision = deployment.rollout_decision;
+  const cache = deployment.canary_cache_preparation;
   const crons = deployment.configuration?.crons;
   const showCrons = crons && crons.status !== 'not_managed' && crons.status !== 'activated';
-  if (!schedule && !hold && !decision && !showCrons) return null;
+  if (!schedule && !hold && !decision && !showCrons && !cache) return null;
 
   return (
     <section
@@ -95,6 +101,11 @@ export function DeploymentRolloutState({ deployment }: { deployment: Deployment 
           <DecisionBody decision={decision} />
         </Row>
       )}
+      {cache && (
+        <Row label="Cache at 100% traffic">
+          <CanaryCacheStatus cache={cache} deployment={deployment} />
+        </Row>
+      )}
       {showCrons && (
         <Row label="Cron schedules">
           {crons.message}
@@ -102,6 +113,145 @@ export function DeploymentRolloutState({ deployment }: { deployment: Deployment 
         </Row>
       )}
     </section>
+  );
+}
+
+const CACHE_STATUS: Record<NonNullable<Deployment['canary_cache_preparation']>['state'], string> = {
+  queued: 'Cache preparation is queued.',
+  preparing: 'Preparing GET responses while the current canary split holds.',
+  ready: 'Serving gateways confirmed the prepared responses.',
+  failed: 'Cache preparation could not finish.',
+  prepared: 'Published prepared responses with the move to 100% traffic.',
+  regular_refresh: 'Continued to 100% traffic with regular cache refresh.',
+  cancelled: 'Cache preparation ended when the rollout moved on.',
+};
+
+function CanaryCacheStatus({
+  cache,
+  deployment,
+}: {
+  cache: NonNullable<Deployment['canary_cache_preparation']>;
+  deployment: Deployment;
+}) {
+  const readyUntil = cache.state === 'ready' ? cache.fresh_until : undefined;
+  const [expiredBatch, setExpiredBatch] = useState<string>();
+  useEffect(() => {
+    if (!readyUntil) return;
+    const remaining = Math.max(0, Date.parse(readyUntil) - Date.now());
+    const timer = window.setTimeout(() => setExpiredBatch(readyUntil), remaining);
+    return () => window.clearTimeout(timer);
+  }, [readyUntil]);
+
+  const expired = readyUntil != null && expiredBatch === readyUntil;
+  const waitingForRefresh = cache.state === 'failed' && cache.recovery_action === 'regular_refresh';
+  let status = CACHE_STATUS[cache.state];
+  if (waitingForRefresh) {
+    status = 'Regular refresh selected for this release. Waiting for the rollout checks.';
+  } else if (cache.prestaged && (expired || cache.state === 'failed')) {
+    status = expired ? 'The prepared cache expired.' : 'Early cache preparation could not finish.';
+    status += ' Gregale will capture fresh responses when the final rollout checks pass.';
+  }
+  const waitStart = cache.held_at ?? cache.checks_passed_at ?? cache.requested_at;
+  const waitSeconds = cache.cutover_at
+    ? (Date.parse(cache.cutover_at) - Date.parse(waitStart)) / 1_000
+    : 0;
+  let waitLabel = 'from cache request to cutover';
+  if (cache.held_at) waitLabel = 'from cache hold to cutover';
+  else if (cache.checks_passed_at) waitLabel = 'from final checks to cutover';
+  return (
+    <div className="flex flex-col gap-1">
+      <p role="status">
+        {status} {cache.detail}
+      </p>
+      {readyUntil && (
+        <p className="text-xs text-muted-foreground">
+          {expired ? 'Cache expired at ' : 'Cache ready until '}
+          <time dateTime={readyUntil}>{when(readyUntil)}</time>
+        </p>
+      )}
+      {cache.ready_at && !readyUntil && (
+        <p className="text-xs text-muted-foreground">Ready {when(cache.ready_at)}</p>
+      )}
+      {cache.cutover_at && (
+        <p className="text-xs text-muted-foreground">Reached 100% {when(cache.cutover_at)}</p>
+      )}
+      {waitSeconds > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {formatDuration(Math.ceil(waitSeconds))} {waitLabel}
+        </p>
+      )}
+      {(cache.hold_id || waitingForRefresh) && deployment.traffic_percent != null && (
+        <p className="text-xs text-muted-foreground">
+          This release stays at {formatPercent(deployment.traffic_percent)} of traffic.
+        </p>
+      )}
+      {cache.hold_id && (
+        <CanaryCacheRecoveryButtons
+          deploymentId={deployment.id}
+          step={deployment.canary_step ?? 0}
+          holdId={cache.hold_id}
+        />
+      )}
+    </div>
+  );
+}
+
+function CanaryCacheRecoveryButtons({
+  deploymentId,
+  step,
+  holdId,
+}: {
+  deploymentId: string;
+  step: number;
+  holdId: string;
+}) {
+  const advance = useAdvanceCanary();
+  const confirm = useConfirm();
+  const { toast } = useToast();
+  const choose = async (action: components['schemas']['CanaryCacheRecovery']['action']) => {
+    if (
+      action === 'regular_refresh' &&
+      !(await confirm({
+        title: 'Continue this release with regular refresh?',
+        description:
+          'The current traffic split holds until the rollout checks pass. Gregale will refresh the saved GET routes after this release reaches 100% traffic.',
+        confirmLabel: 'Continue with regular refresh',
+      }))
+    )
+      return;
+    try {
+      await advance.mutateAsync({
+        id: deploymentId,
+        expected_step: step,
+        cache_recovery: { action, hold_id: holdId },
+      });
+      toast({
+        kind: 'success',
+        title: action === 'retry' ? 'Cache preparation queued' : 'Regular refresh selected',
+      });
+    } catch (error) {
+      toast({ kind: 'error', title: 'Could not update cache recovery', error });
+    }
+  };
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      <Button
+        size="xs"
+        variant="outline"
+        disabled={advance.isPending}
+        onClick={() => void choose('retry')}
+      >
+        Retry cache preparation
+      </Button>
+      <Button
+        size="xs"
+        variant="outline"
+        disabled={advance.isPending}
+        onClick={() => void choose('regular_refresh')}
+      >
+        Continue with regular refresh
+      </Button>
+    </div>
   );
 }
 

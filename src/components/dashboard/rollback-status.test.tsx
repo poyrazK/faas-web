@@ -78,6 +78,33 @@ describe('RollbackStatus', () => {
     );
   });
 
+  it('shows cache refresh progress independently of the completed traffic switch', () => {
+    useRollbackOperation.mockReturnValue(
+      ready(
+        operation({
+          status: 'complete',
+          cache: { status: 'refreshing' },
+        })
+      )
+    );
+    const { rerender } = render(<RollbackStatus slug="alpha" operation={operation()} />);
+    const status = screen.getByRole('status', { name: 'Rollback progress' });
+    expect(status).toHaveTextContent('is serving again');
+    expect(status).toHaveTextContent('Cache refreshing');
+
+    useRollbackOperation.mockReturnValue(
+      ready(
+        operation({
+          status: 'complete',
+          cache: { status: 'restored', first_hit_state: 'observed', first_fresh_hit_ms: 2400 },
+        })
+      )
+    );
+    rerender(<RollbackStatus slug="alpha" operation={operation()} />);
+    expect(status).toHaveTextContent('Cache restored');
+    expect(status).toHaveTextContent('First fresh hit observed after 2.4 s');
+  });
+
   it('shows why a rollback failed with its code', () => {
     useRollbackOperation.mockReturnValue(
       ready(

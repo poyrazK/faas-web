@@ -34,6 +34,13 @@ export function validateCacheAction(
       action.vary_on.some((header) => header !== 'Accept-Language' && header !== 'Accept-Encoding'))
   )
     errors.vary_on = 'Only Accept-Language and Accept-Encoding can vary the cache.';
+  if (action.refresh_only_when_awake) {
+    if (swr === 0)
+      errors.stale_while_revalidate_seconds =
+        'Enter a positive stale window to defer refresh while parked.';
+    if (action.stale_if_error_seconds !== 0)
+      errors.stale_if_error_seconds = 'Set this to 0 to enforce the maximum response age.';
+  }
   return errors;
 }
 
