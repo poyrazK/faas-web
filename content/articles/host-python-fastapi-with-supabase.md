@@ -176,6 +176,8 @@ When finished, remove the disposable app and test project from their dashboards 
 
 ## Related guides
 
+- [Add a Python backend to a Lovable app](/articles/lovable-python-backend-fastapi)
+
 - [Gregale first deploy](/docs/quickstart)
 - [Supabase Auth: get the current user](https://supabase.com/docs/reference/python/auth-getuser)
 - [Supabase Data API](https://supabase.com/docs/guides/api)
