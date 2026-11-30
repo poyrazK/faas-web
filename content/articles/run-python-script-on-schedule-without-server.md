@@ -160,6 +160,10 @@ We deployed that repository on Gregale on 2026-11-30, at 512 MB:
 - **A short job that belongs to a web app and its database,** on a schedule
   down to the minute in your own timezone: a Gregale cron calling the app.
 
+For Cloudflare Workers and Vercel schedules, what happens when runs
+overlap, and what a small job costs on each host, see
+[Cron job hosting compared](/articles/run-script-on-schedule-cron-hosting-compared).
+
 ## Sources
 
 Checked on November 30, 2026:

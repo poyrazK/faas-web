@@ -289,6 +289,27 @@ describe('articles', () => {
     expect(hobby.idleTimeout).toBe('1m');
   });
 
+  it('states Gregale plan limits in the scheduled-scripts comparison as the plan catalog does', () => {
+    // If Hobby's price or allowance, or a plan's request timeout, change, this page goes stale.
+    const [, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const text = body('run-script-on-schedule-cron-hosting-compared').replace(/\s+/g, ' ');
+    expect(text).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month with ${hobby.includedGbHours} GB-RAM-hours included`
+    );
+    expect(text).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month and allows 5 crons per app and 10 per account`
+    );
+    expect(text).toContain(
+      `out of the plan's included GB-RAM-hours (${hobby.includedGbHours} on Hobby)`
+    );
+    expect(text).toContain('up to 1 minute on Hobby, 5 on Pro and 15 on Scale');
+    expect([hobby.maxRequestTimeout, pro.maxRequestTimeout, scale.maxRequestTimeout]).toEqual([
+      '1m',
+      '5m',
+      '15m',
+    ]);
+  });
+
   it('quotes plan limits in the answer pages exactly as the plan catalog states them', () => {
     const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
     const previews = body('preview-environments').replace(/\s+/g, ' ');
