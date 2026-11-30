@@ -150,3 +150,5 @@ Checked against each vendor's own pages on November 26, 2026:
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
 [Northflank pricing](https://northflank.com/pricing),
 [Gregale pricing](/pricing).
+
+If you already run a stateless service, follow the [App Runner migration walkthrough](/articles/migrate-aws-app-runner-service) to compare its responses on two origins before moving traffic.

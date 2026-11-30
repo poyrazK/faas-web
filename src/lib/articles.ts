@@ -1074,6 +1074,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'migrate-aws-app-runner-service',
+    title: 'How to migrate one AWS App Runner service without moving your database',
+    summary:
+      'Run a stateless App Runner API and Gregale side by side, check exact responses, then move a test client with a clear route back.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Is AWS App Runner being shut down?',
+        answer:
+          'AWS closed App Runner to new customers on April 30, 2026. Existing customers can still use it and create services; AWS did not announce a shutdown deadline in that notice.',
+      },
+      {
+        question: 'Do I have to move my database when migrating from App Runner?',
+        answer:
+          'No. Move a stateless service independently if its new deployment can securely reach the existing database. Private VPC and IAM dependencies need a separate plan; ECS Express Mode is the AWS-native route to evaluate.',
+      },
+    ],
+  },
+  {
     slug: 'aws-app-runner-alternatives',
     alternativesTo: 'aws',
     title: 'AWS App Runner alternatives in 2026',
@@ -3359,6 +3379,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     slugs: [
       'deploy-fastapi-backend-nextjs-vercel',
       'migrate-val-town-http-to-gregale',
+      'migrate-aws-app-runner-service',
       'n8n-cloud-python-libraries-fastapi',
       'host-python-fastapi-with-supabase',
       COMPOSE_SLUG,
