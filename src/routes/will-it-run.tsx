@@ -9,6 +9,7 @@ import { DatamoshBand } from '@/components/datamosh/datamosh-band';
 import { Button } from '@/components/ui/button';
 import { isValidGitHubRepo, newAppPath } from '@/components/dashboard/new-app-source';
 import { formatCents } from '@/lib/money';
+import { DeploymentGuideHub } from '@/components/deployment-guide-hub';
 
 type Report = components['schemas']['PreflightReport'];
 type Finding = components['schemas']['PreflightFinding'];
@@ -35,7 +36,7 @@ export const Route = createFileRoute('/will-it-run')({
     pageHead({
       title: 'Will it run here?',
       description:
-        'Paste a public GitHub repository and find out whether it would run on Gregale — before signing up for anything. Nothing is built or deployed.',
+        'Check whether a public GitHub repo can run on Gregale before signing up. Find step-by-step deployment guides and runnable examples for your stack.',
     }),
 });
 
@@ -170,6 +171,7 @@ function WillItRun() {
           mode. When it cannot tell, it says so rather than guessing.
         </p>
       )}
+      {!source && <DeploymentGuideHub />}
       {!source && <AboutTheCheck />}
     </main>
   );
