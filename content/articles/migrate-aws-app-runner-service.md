@@ -1,5 +1,7 @@
 You can move one stateless HTTP service from AWS App Runner to Gregale without moving its database. Run both services at the same time, check that the new endpoint behaves the same way, and switch a test client before moving any real traffic.
 
+[Get the runnable example on GitHub](https://github.com/gregale-dev/apprunner-migration).
+
 [AWS stopped accepting new App Runner customers on April 30, 2026](https://aws.amazon.com/apprunner/). Existing customers can still run and create services. There is no shutdown deadline in that announcement. If your service depends on a private VPC connector, a private endpoint, an AWS instance role, or IAM-based access to a database, start with [AWS's ECS Express Mode migration guide](https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html). Copying a container to another platform does not reproduce those AWS permissions or network paths.
 
 ## 1. Pick a service you can run alongside the original
