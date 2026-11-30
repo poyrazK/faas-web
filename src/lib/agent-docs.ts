@@ -79,8 +79,8 @@ export const AGENT_CORE_SLUGS = [
   'plans',
 ] as const;
 
-/** About 32k tokens at four bytes a token. */
-export const LLMS_SMALL_MAX_BYTES = 128_000;
+/** About 34k tokens at four bytes a token. */
+export const LLMS_SMALL_MAX_BYTES = 136_000;
 
 export const markdownUrl = (siteUrl: string, slug: string): string => `${siteUrl}/docs/${slug}.md`;
 

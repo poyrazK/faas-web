@@ -147,8 +147,16 @@ export const DOC_SECTIONS: DocSection[] = [
   },
   {
     title: 'Frameworks and migration',
-    blurb: 'Deploy Express, FastAPI, Django, Flask or Go, or move an app from Heroku or Render.',
+    blurb:
+      'Find the guide for your language or framework, from Next.js to Spring Boot, or move an app from Heroku or Render.',
     entries: [
+      {
+        slug: 'stacks',
+        source: 'docs/stacks.md',
+        title: 'Guides by stack',
+        summary:
+          'Every language, framework and kind of app with its guide and an example repository to start from.',
+      },
       {
         slug: 'frameworks',
         source: 'docs/frameworks.md',
@@ -169,6 +177,20 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Deploy a Next.js app',
         summary:
           'next build and next start, standalone output to fit small plans, env vars, PostgreSQL and caching.',
+      },
+      {
+        slug: 'deploy-nuxt',
+        source: 'docs/deploy-nuxt.md',
+        title: 'Deploy a Nuxt app',
+        summary:
+          'nuxt build and the self-contained .output server, fitting the Free plan, and PostgreSQL.',
+      },
+      {
+        slug: 'deploy-sveltekit',
+        source: 'docs/deploy-sveltekit.md',
+        title: 'Deploy a SvelteKit app',
+        summary:
+          'adapter-node from source with no Dockerfile, runtime env vars, secrets and PostgreSQL.',
       },
       {
         slug: 'deploy-bun',
@@ -198,6 +220,13 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Gunicorn on $PORT, app factories, PostgreSQL with SQLAlchemy and migrations.',
       },
       {
+        slug: 'deploy-ai-agent',
+        source: 'docs/deploy-ai-agent.md',
+        title: 'Deploy an AI agent API',
+        summary:
+          'An agent loop behind HTTP: model API keys as secrets, long requests, streaming, cost and background jobs.',
+      },
+      {
         slug: 'deploy-go',
         source: 'docs/deploy-go.md',
         title: 'Deploy a Go app',
@@ -209,6 +238,20 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Deploy a Rust app',
         summary:
           'Axum and Actix Web from a Dockerfile on $PORT, PostgreSQL with sqlx and migrations.',
+      },
+      {
+        slug: 'deploy-laravel',
+        source: 'docs/deploy-laravel.md',
+        title: 'Deploy a Laravel app',
+        summary:
+          'FrankenPHP from a Dockerfile on $PORT, APP_KEY, PostgreSQL, migrations, queues and scheduled tasks.',
+      },
+      {
+        slug: 'deploy-spring-boot',
+        source: 'docs/deploy-spring-boot.md',
+        title: 'Deploy a Spring Boot app',
+        summary:
+          'A Maven or Gradle jar from a Dockerfile on $PORT, JVM memory, PostgreSQL and Flyway migrations.',
       },
       {
         slug: 'migrate-from-heroku',
@@ -414,6 +457,13 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Managed PostgreSQL',
         summary:
           'A database per app with its URL delivered as a secret, point-in-time restore, compute that stops when idle, and the plan limits.',
+      },
+      {
+        slug: 'postgres-custom-roles',
+        source: 'docs/postgres-custom-roles.md',
+        title: 'Custom Postgres roles',
+        summary:
+          'Declare the group roles a self-hosted tool expects, grant them to your logins, and switch with SET ROLE.',
       },
       {
         slug: 'object-storage',
