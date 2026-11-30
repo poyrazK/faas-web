@@ -14,6 +14,15 @@ export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[]
     title: 'Migrate one endpoint',
     guides: [
       {
+        title: 'Proxy one Cloudflare Worker route to FastAPI',
+        article: 'cloudflare-worker-proxy-fastapi',
+        repository: 'cloudflare-worker-fastapi',
+        deploy: 'A FastAPI PDF endpoint protected by a Worker-to-origin token.',
+        keep: 'Your Cloudflare Worker, public URL and other routes.',
+        verified:
+          'Local Workers runtime and FastAPI tests verified the exact PDF and unauthorized rejection. Hosted pairing was not tested.',
+      },
+      {
         title: 'Move a stateless Val Town HTTP endpoint',
         article: 'migrate-val-town-http-to-gregale',
         repository: 'val-town-hono-migration',

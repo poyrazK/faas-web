@@ -70,6 +70,7 @@ const DEPLOYMENT_GUIDES = [
   'n8n-cloud-python-libraries-fastapi',
   'host-python-fastapi-with-supabase',
   'lovable-python-backend-fastapi',
+  'cloudflare-worker-proxy-fastapi',
 ];
 
 describe('how-to guides', () => {

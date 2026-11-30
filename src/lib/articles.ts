@@ -218,6 +218,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'cloudflare-worker-proxy-fastapi',
+    title: 'Proxy one Cloudflare Worker route to a FastAPI backend',
+    summary:
+      'Keep your Cloudflare Worker and public URL. Send one path to FastAPI on Gregale and verify the PDF response and origin authentication.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Can a Cloudflare Worker call a FastAPI backend?',
+        answer:
+          'Yes. A Worker can fetch an HTTPS FastAPI origin for one route and keep handling all other paths itself.',
+      },
+      {
+        question: 'Does the browser need CORS for this setup?',
+        answer:
+          'Not if it calls the Worker on the same origin. The Worker-to-FastAPI request runs server-side.',
+      },
+    ],
+  },
+  {
     slug: 'host-python-fastapi-with-supabase',
     title: 'Host a Python FastAPI API with Supabase Auth and Postgres',
     summary:
@@ -3542,6 +3562,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'migrate-val-town-http-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
       'host-python-fastapi-with-supabase',
+      'cloudflare-worker-proxy-fastapi',
       'lovable-python-backend-fastapi',
       COMPOSE_SLUG,
       CORS_SLUG,

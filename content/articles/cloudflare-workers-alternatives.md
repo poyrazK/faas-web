@@ -1,5 +1,7 @@
 **The main Cloudflare Workers alternatives in 2026 are Gregale, Google Cloud Run, Fly.io, Vercel, Railway, Render and Deno Deploy.** Cloudflare Workers is unbeatable for ultra-low-latency global edge logic across 300+ PoPs, zero egress charges, and lightweight TypeScript isolates starting at $5/month. Teams look for a Cloudflare Workers alternative when they hit V8 isolate constraints — such as needing full CPython/FastAPI/FastMCP native wheels, unmodified Docker containers, standard TCP Postgres connections without Hyperdrive/external providers, long-running background workflows, or automatic 1%→100% canary rollbacks. Gregale runs standard Linux/amd64 containers and full Node 24, Python 3.13, and Go 1.24 apps inside isolated Firecracker microVMs that pause billing ~1 second after each request.
 
+Already using a Worker? You can [keep it and proxy one route to FastAPI](/articles/cloudflare-worker-proxy-fastapi) instead of moving the whole app.
+
 _Gregale publishes this page. Each entry says where that platform is the better choice, and every price names its vendor and comes from that vendor's own pricing page or docs, checked on November 26, 2026._
 
 ## Why teams look for a Cloudflare Workers alternative
