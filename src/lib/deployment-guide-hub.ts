@@ -78,6 +78,15 @@ export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[]
           'Exact reversed page order locally and on Gregale. Import and execution in hosted n8n Cloud were not tested.',
       },
       {
+        title: 'Give a FastAPI PR preview its own Supabase branch',
+        article: 'fastapi-pr-preview-supabase-branch',
+        repository: 'supabase-pr-preview-fastapi',
+        deploy: 'A FastAPI preview that checks the database branch before it writes.',
+        keep: 'Supabase Auth and Postgres, with a separate branch for each PR.',
+        verified:
+          'Local FastAPI and SQL tests confirmed branch isolation and rejected wrong-target writes; hosted pairing was not tested.',
+      },
+      {
         title: 'Pair a Vercel preview with its backend PR',
         article: 'connect-vercel-preview-to-backend-pr',
         repository: 'vercel-backend-pr-preview',

@@ -69,6 +69,7 @@ const DEPLOYMENT_GUIDES = [
   'migrate-val-town-http-to-gregale',
   'n8n-cloud-python-libraries-fastapi',
   'host-python-fastapi-with-supabase',
+  'fastapi-pr-preview-supabase-branch',
   'lovable-python-backend-fastapi',
   'cloudflare-worker-proxy-fastapi',
 ];

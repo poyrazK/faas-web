@@ -183,3 +183,5 @@ When finished, remove the disposable app and test project from their dashboards 
 - [Gregale first deploy](/docs/quickstart)
 - [Supabase Auth: get the current user](https://supabase.com/docs/reference/python/auth-getuser)
 - [Supabase Data API](https://supabase.com/docs/guides/api)
+
+Testing a schema change in a PR? See [how to bind a FastAPI preview to an isolated Supabase branch](/articles/fastapi-pr-preview-supabase-branch).
