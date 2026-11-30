@@ -63,18 +63,19 @@ const HOW_TO = [
   CI_DEPLOY,
 ];
 
-// Stack guides filed under how-to in #541. The checks below cover only HOW_TO.
-const STACK_GUIDES = [
+const DEPLOYMENT_GUIDES = [
   'deploy-fastapi-backend-nextjs-vercel',
+  'connect-vercel-preview-to-backend-pr',
   'migrate-val-town-http-to-gregale',
   'n8n-cloud-python-libraries-fastapi',
   'host-python-fastapi-with-supabase',
+  'lovable-python-backend-fastapi',
 ];
 
 describe('how-to guides', () => {
   it('groups the how-to guides under their own topic', () => {
     const topic = ARTICLE_TOPICS.find((entry) => entry.id === 'how-to');
-    expect([...topic!.slugs].sort()).toEqual([...HOW_TO, ...STACK_GUIDES].sort());
+    expect([...topic!.slugs].sort()).toEqual([...HOW_TO, ...DEPLOYMENT_GUIDES].sort());
   });
 
   it('quotes Gregale prices as the plan catalog states them', () => {
