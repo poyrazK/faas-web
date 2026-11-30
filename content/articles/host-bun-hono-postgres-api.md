@@ -77,3 +77,5 @@ caps, and automatic 5xx canary rollbacks. See
 [Deploy a Bun app](/docs/deploy-bun),
 [Roll back releases and databases](/docs/releases), and
 [starter templates](/templates).
+
+[Migrate a stateless Val Town HTTP endpoint with Bun and Hono](/articles/migrate-val-town-http-to-gregale).

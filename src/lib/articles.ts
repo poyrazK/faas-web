@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 51025)
+Total output lines: 3450
+
 import type { FaqEntry } from './faq.ts';
 
 /**
@@ -114,6 +117,85 @@ const WS_PLATFORMS_SLUG = 'websockets-scale-to-zero-platforms-compared';
 const STREAMLIT_SLUG = 'host-streamlit-app-without-sleeping';
 
 export const ARTICLES: readonly Article[] = [
+  {
+    slug: 'deploy-fastapi-backend-nextjs-vercel',
+    title: 'Deploy a FastAPI backend for a Next.js frontend on Vercel',
+    summary:
+      'Keep Next.js on Vercel, deploy the FastAPI API separately, configure exact CORS origins, and verify the live browser request.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Do I need to move my Next.js frontend?',
+        answer: 'No. Keep the Vercel project and point it at the deployed FastAPI HTTPS URL.',
+      },
+      {
+        question: 'Does CORS protect private data?',
+        answer:
+          'No. Use authentication and authorization separately. The demo only returns a public, fixed message.',
+      },
+    ],
+  },
+  {
+    slug: 'migrate-val-town-http-to-gregale',
+    title: 'Migrate a Val Town HTTP endpoint to Gregale with Bun and Hono',
+    summary:
+      'Move a stateless HTTP val to Bun and Hono, compare real HTTP responses, and point callers directly at the new URL.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Can I migrate Val Town SQLite with this guide?',
+        answer:
+          'No. This guide is limited to a public, stateless HTTP endpoint. SQLite, blobs, email and cron have separate migration requirements.',
+      },
+      {
+        question: 'Can callers just follow the old URL?',
+        answer:
+          'Update webhook callers directly when possible. Not all webhook senders follow redirects.',
+      },
+    ],
+  },
+  {
+    slug: 'n8n-cloud-python-libraries-fastapi',
+    title: 'Use Python libraries in n8n Cloud with a FastAPI endpoint',
+    summary:
+      'Run pypdf behind an authenticated FastAPI endpoint, pass a binary PDF from an n8n Cloud workflow, and verify the page order.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Can I import pypdf inside the n8n Cloud Python Code node?',
+        answer:
+          'No. Deploy the Python operation as an HTTPS service and call it with an HTTP Request node.',
+      },
+      {
+        question: 'Which API key goes in n8n?',
+        answer:
+          'Use the dedicated demo app key in an n8n Header Auth credential, not a Gregale account token.',
+      },
+    ],
+  },
+  {
+    slug: 'host-python-fastapi-with-supabase',
+    title: 'Host a Python FastAPI API with Supabase Auth and Postgres',
+    summary:
+      'Keep Supabase Auth and data. Deploy Python separately, use the existing user access token, and verify row-level isolation with two test users.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Do I need to move my Supabase database?',
+        answer:
+          'No. This example queries the Supabase Data API over HTTPS using the signed-in user’s access token.',
+      },
+      {
+        question: 'Should the FastAPI service use a Supabase service role key?',
+        answer:
+          'No. Use the project publishable key and the user access token so row-level security can enforce the user’s permissions.',
+      },
+    ],
+  },
   {
     slug: CANARY_SLUG,
     title: 'Canary deploys with automatic rollback',
@@ -1284,782 +1366,7 @@ export const ARTICLES: readonly Article[] = [
     updatedOn: '2026-11-26',
     faq: [
       {
-        question: 'Do durable code workflows keep a VM running while sleeping for days?',
-        answer:
-          'No. In this Hobby+ preview, `wf.sleep` and `wf.waitForEvent` park the workflow run with zero compute running and replay the function from stored step results once a timer fires or an event arrives.',
-      },
-      {
-        question: 'Which languages support code-first workflows on Gregale?',
-        answer:
-          'Node (`@gregale/sdk-node/workflows`), Python (`faas_sdk.workflows`), and Go (`github.com/gregale-dev/gregale-go`), with local in-process test runners (`runWorkflowLocally`) included.',
-      },
-      {
-        question: 'What limits apply to a code-first workflow run?',
-        answer:
-          'A run can execute up to 1,000 operations and record 1.5 MiB total, with 960 KiB of JSON per step call result and workflow output. Store larger artifacts in object storage and return their keys.',
-      },
-    ],
-  },
-  {
-    slug: SECRET_ROTATION_SLUG,
-    title: 'Rotate and revoke secrets without restarting containers or leaking snapshots',
-    summary:
-      'Every secret mutation on Gregale invalidates memory snapshots so restored VMs never serve stale keys, `--restart` performs a draining rolling replacement, and images with `com.gregale.secret-reload-signal` hot-reload in-process with verifiable acknowledgements.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-27',
-    faq: [
-      {
-        question: 'Can a restored scale-to-zero snapshot serve an old secret after rotation?',
-        answer:
-          'No. Rotating or deleting a secret immediately invalidates existing memory snapshots, forcing the next wake to cold-boot with the current secret versions before taking a fresh snapshot.',
-      },
-      {
-        question: 'How does zero-restart secret reload verify my app updated its pools?',
-        answer:
-          'Images with `com.gregale.secret-reload-signal` receive an atomic mode-`0400` snapshot file and process signal, and POST a generation-scoped self-attestation to `FAAS_SECRETS_RELOAD_ACK_ENDPOINT` checked by `--wait-for-ack`.',
-      },
-      {
-        question: 'What happens if my image does not handle reload signals?',
-        answer:
-          'Use `gregale env rotate --restart` for a draining rolling replacement. Commands with `--wait-for-ack` intentionally fail non-zero rather than pretending a non-reloading container rotated.',
-      },
-      {
-        question:
-          'Does the old database password stop working as soon as I rotate a managed Postgres credential?',
-        answer:
-          'No. `gregale postgres bindings rotate BINDING_ID --wait` keeps the previous login valid until Gregale confirms the rolling runtime refresh, then revokes it. The binding reports `rotation_pending` while both logins work, and the `rest-api-postgres` starters adopt the new credential by swapping their connection pool in-process.',
-      },
-    ],
-  },
-  {
-    slug: INTERNAL_SERVICES_SLUG,
-    title: 'Private service-to-service networking with caller allowlists and no VPC',
-    summary:
-      'Apps in the same account reach one another privately by name (`GREGALE_SERVICE_*_URL` and `.internal`) with zero VPC setup, while target caller allowlists, path scopes, deadlines and default-deny PR preview rules run at the proxy before waking targets.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Do I need a VPC or private DNS setup for internal service calls on Gregale?',
-        answer:
-          'No. Same-account apps reach one another privately on every plan via auto-injected `GREGALE_SERVICE_*_URL` environment variables, `*.svc.gregale:10081`, and `.internal` aliases with no VPC or subnets to configure.',
-      },
-      {
-        question: 'How do I stop other apps or PR previews from calling internal services?',
-        answer:
-          'Set `x-gregale-allow-callers` and `x-gregale-allow-call-scopes` on target services to enforce allowed callers, HTTP methods and path prefixes before waking the target VM. PR previews also default to `preview_service_policy: deny`.',
-      },
-      {
-        question: 'Can internal calls use HTTPS and signed caller identities?',
-        answer:
-          'Yes: `x-gregale-service-transport: https` enables `https://<service>.internal` with automatic CA bundles (rolling out per account), and signed 30-second EdDSA `X-Faas-Caller-Assertion` headers are available in preview.',
-      },
-    ],
-  },
-  {
-    slug: COMPANIONS_SLUG,
-    title: 'Run OpenTelemetry, Datadog and proxy sidecars on a PaaS without Kubernetes',
-    summary:
-      'Declare built-in `opentelemetry`, `sentry` or `datadog-dogstatsd` presets or custom `@sha256` sidecars in `gregale.yaml` with loopback discovery, startup probes, Unix socket directories and per-companion `env_secrets` allowlists.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'How many sidecars can run alongside my app in one microVM?',
-        answer:
-          'Each deployment can declare up to four long-running companions plus one one-shot setup helper under `companions:` in `gregale.yaml` or `gregale.toml`.',
-      },
-      {
-        question: 'Do companions inherit my main app secrets automatically?',
-        answer:
-          'No. Each companion receives only secrets explicitly granted in its own `env_secrets` block and never inherits the main app secret set automatically.',
-      },
-      {
-        question: 'Are companion ports exposed publicly or only on loopback?',
-        answer:
-          'Declaring `port` binds loopback discovery (`FAAS_WORKLOAD_<NAME>_ADDR`) and opens `<app>--<companion>.<apps domain>` publicly. Omit `port` to use shared Unix sockets without opening a hostname, or protect `@app` hosts with edge rules.',
-      },
-    ],
-  },
-  {
-    slug: PULL_QUEUE_WORKERS_SLUG,
-    title: 'Run SQS-style pull queue workers with zero-secret workload identity',
-    summary:
-      'Long-running workers consume Gregale queues without an HTTP listener using `leases`, `ack`, `nack` and `extend`, preview SDK auto-heartbeating (`consumeQueue`), `queue_depth` autoscaling and `gregale:queues` workload tokens that block staging/preview code.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'How do pull queue workers authenticate without storing API keys in the image?',
-        answer:
-          'Workers inside a Gregale microVM fetch a short-lived workload-identity token for `gregale:queues` from the guest loopback endpoint (where workload identity is enabled), keeping long-lived keys out of images.',
-      },
-      {
-        question: 'Can a staging deploy or PR preview accidentally drain production queue jobs?',
-        answer:
-          'No. Workload-identity queue leases only succeed for production deployments; staging or preview apps receive `401` if they try to lease production messages.',
-      },
-      {
-        question: 'What happens if a worker scales in or crashes mid-message?',
-        answer:
-          'The platform tracks lease ownership to avoid stopping busy instances first during scale-in, and if an instance stops or fails, its leases end so messages redeliver cleanly.',
-      },
-    ],
-  },
-  {
-    slug: SPEND_CAPS_SLUG,
-    title: 'Hard cloud spend caps that actually stop runaway bills',
-    summary:
-      'Every paid Gregale plan enforces a hard monthly overage cap from day one (Hobby $10 default, Pro $50, Scale $150), stopping compute at the ceiling with HTTP 402 instead of alerting after a runaway loop or DDoS spike racks up charges.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-28',
-    faq: [
-      {
-        question: 'Do Gregale spend caps actually stop billing or only send email alerts?',
-        answer:
-          'They stop billing hard at your cap. Running instances and minimum-instance floors stop within one scheduler tick, new requests return `HTTP 402 admission_refused`, managed PostgreSQL pauses without losing data, and queued webhooks and crons wait until you raise the cap or the month resets.',
-      },
-      {
-        question: 'Can a compromised CI token or AI coding agent raise my spend cap?',
-        answer:
-          'No. Raising or lowering the spend cap (`gregale billing spend-cap`) requires an `admin`-scoped credential and multi-factor authentication (plus recent step-up in the dashboard); deploy keys and MCP agents cannot raise it.',
-      },
-      {
-        question: 'Can I stop preview environments at a limit while keeping production live?',
-        answer:
-          'Yes. A budget policy with `"action": "stop_previews"` pauses pull-request preview environments at your chosen dollar threshold while production continues serving.',
-      },
-    ],
-  },
-  {
-    slug: OTEL_TRACING_SLUG,
-    title: 'One-line OpenTelemetry tracing with deploy-to-deploy SQL regression detection',
-    summary:
-      'Add `tracing: { enabled: true }` in `gregale.yaml` for zero-code Node and Python OpenTelemetry spans, in-instance OTLP receivers for Go/containers, normalized SQL queries, PII log redaction and automatic deploy-to-deploy `failure_regression` alerts.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Do I need to install an OpenTelemetry exporter or API key to trace requests?',
-        answer:
-          'No. Set `tracing: { enabled: true }` in `gregale.yaml` (`tracing.enabled = true` in `gregale.toml`) and Gregale auto-instruments managed Node.js (22, 24) and Python (3.12, 3.13) runtimes and provides loopback OTLP receivers (`127.0.0.1:4318` / `4317`) for Go and Docker images.',
-      },
-      {
-        question: 'Does Gregale strip customer PII and SQL values from trace spans?',
-        answer:
-          'Yes. Gregale folds SQL literals into parameterized patterns (`WHERE customer_id = ?`), drops query values, request headers, user IDs and exception stack traces at ingestion, and redacts emails, card numbers and tokens from linked logs.',
-      },
-      {
-        question: 'Can I still send traces to Grafana, Honeycomb or Datadog?',
-        answer:
-          'Yes. Set `tracing.forward` with your OTLP/HTTP endpoint and `OTLP_HEADERS` secret to forward complete raw spans, logs and metrics asynchronously via a 4 MiB in-instance buffer alongside the Gregale debugger.',
-      },
-    ],
-  },
-  {
-    slug: AUTOSCALE_LAG_SLUG,
-    title: 'Autoscale containers from zero on Kafka lag, custom metrics and schedules',
-    summary:
-      'Scale Gregale apps up from zero on upstream Kafka/NATS/SQS `queue_lag`, API-pushed `custom` backlog metrics, or timezone-aware cron warm windows (`scaling.schedules`) with bounded saturation queues—without Kubernetes or KEDA.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question:
-          'What is the difference between queue_depth and queue_lag in Gregale autoscaling?',
-        answer:
-          '`queue_depth` measures messages already inside Gregale’s own queue, whereas `queue_lag` measures backlog still waiting upstream on Kafka, NATS, Redis Streams or SQS brokers (such as summed partition offset lag). Scale broker-backed consumers on `queue_lag`.',
-      },
-      {
-        question: 'Can a parked app at zero instances wake and scale out from a custom metric?',
-        answer:
-          'Yes, on paid plans. An external cron or database trigger can `PUT /v1/apps/$APP/custom-metrics/<name>` while your app is parked at zero, scaling replicas to match `ceil(value / target)`.',
-      },
-      {
-        question: 'How do scheduled warm windows work with reactive scaling targets?',
-        answer:
-          '`scaling.schedules` sets a cron + duration floor in any IANA timezone (raising `min_instances` during busy weekday hours while parking overnight), and reactive signals scale above that floor whenever demand spikes further.',
-      },
-    ],
-  },
-  {
-    slug: ENV_PROMOTION_SLUG,
-    title: 'Promote tested staging artifacts to production without rebuilding',
-    summary:
-      'Promote exact staging build artifacts and pinned non-secret config to production with `gregale environment promote --sync-config` while keeping production secrets separate, with dark health rounds, service-graph rewiring and migrations rolling out per account.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Does promoting from staging to production rebuild the container image?',
-        answer:
-          'No. `gregale environment promote --from staging --to production --sync-config` reuses the tested staging build artifact and binds pinned non-secret variables without running a fresh build.',
-      },
-      {
-        question: 'Do staging secrets overwrite production secrets during promotion?',
-        answer:
-          'Never. Production retains its own secrets, secret version pins, authentication credentials and service bindings while receiving only the promoted artifact and approved non-secret configuration.',
-      },
-      {
-        question: 'Which verified promotion features require account enablement today?',
-        answer:
-          'Health-verified (`--verify`) two-round dark cutovers, complete HTTP service-graph promotion, database migration expansion (`--migrate`) and push-worker promotion (`--workers`) are rolling out per account (contact support); `--release-secrets-file` and combined `--migrate --workers` are not available yet.',
-      },
-    ],
-  },
-  {
-    slug: SYNTHETIC_CHECKS_SLUG,
-    title: 'Synthetic uptime checks on scale-to-zero apps without accidental bills',
-    summary:
-      'Run external 5-, 15-, or 60-minute `GET`/`HEAD` uptime and p95-latency probes (`Gregale-Synthetics/1`) on Hobby+ apps with consecutive-failure alerts and exact per-plan GB-RAM-hour wake-cost tables.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Do built-in synthetic checks wake a parked scale-to-zero app?',
-        answer:
-          'Yes. Probes travel through real DNS, TLS and the public edge (`User-Agent: Gregale-Synthetics/1`), so they wake a parked app and keep it up for the plan’s idle timeout (60 s Hobby, 300 s Pro, 600 s Scale).',
-      },
-      {
-        question: 'Why does a 5-minute check keep Pro and Scale apps continuously warm?',
-        answer:
-          'Pro (300 s) and Scale (600 s) have idle timeouts at or above 5 minutes, so probing every 5 minutes resets the idle timer before the app parks (~726 GB-h/mo on Pro, ~1,446 GB-h/mo on Scale). Choose 15- or 60-minute intervals when you want the app to park between probes.',
-      },
-      {
-        question: 'How many synthetic checks can an app run and on which plans?',
-        answer:
-          'Up to 5 checks per public app on Hobby, Pro and Scale; Free plans and internal-only apps (`409`) pause or disallow scheduled synthetic checks.',
-      },
-    ],
-  },
-  {
-    slug: STATIC_EGRESS_IP_SLUG,
-    title: 'Static egress IP on scale-to-zero without a NAT Gateway',
-    summary:
-      'Bind a dedicated outbound static IP per app and region with `gregale app static-egress-ip set` so banks, payment processors and allowlisted databases see one stable IP even while compute scales to zero.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'How do I assign a static outbound IP for IP allowlisting on Gregale?',
-        answer:
-          'Run `gregale app APP_ID static-egress-ip set 203.0.113.42` (`show` and `clear` inspect or remove it). The address applies to outbound connections from that app in its region without changing inbound routing.',
-      },
-      {
-        question: 'Do I need to configure a VPC or NAT Gateway to get a static egress IP?',
-        answer:
-          'No. Gregale allocates and routes the outbound static address at the platform level per app and region without VPC subnets or NAT gateway instances.',
-      },
-      {
-        question: 'Is static egress available on every plan and region?',
-        answer:
-          'No. Static egress is plan- and region-dependent, and the API reports availability and any charge before allocation. Do not hard-code the address in application configuration.',
-      },
-    ],
-  },
-  {
-    slug: ATOMIC_RELEASES_SLUG,
-    title: 'Stop microservice version drift with atomic project releases and release graphs',
-    summary:
-      'Preflight multi-service projects with `gregale deploy check --project`, pin compatible frontend, API, worker and queue versions with `X-Gregale-Release` and `__Host-gregale_release`, and opt into progressive whole-graph canaries.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'How does Gregale stop API and client versions from drifting during deploys?',
-        answer:
-          'A project release graph pins which deployment of each service a caller reaches using `X-Gregale-Release` headers and host-only `__Host-gregale_release` cookies across HTTP, WebSockets, internal calls and durable queues.',
-      },
-      {
-        question: 'What does gregale deploy check --project check in CI?',
-        answer:
-          'It runs a read-only readiness check before uploading source or starting builds—reporting missing keys, invalid dependencies and policy blockers, and exiting `0` for ready, `1` for blocked or `2` for unknown.',
-      },
-      {
-        question:
-          'Are progressive multi-service canaries and worker cutovers available to every account?',
-        answer:
-          'Progressive whole-graph canaries (`--progressive`, 5%/25%/100% stages), atomic worker cutovers (`--workers --worker-health`), schema cleanup contracts and release secret snapshots are opt-in capabilities not yet enabled on every account.',
-      },
-    ],
-  },
-  {
-    slug: BINDING_VERIFICATION_SLUG,
-    title: 'Pre-traffic service binding verification for Postgres, S3 and queues',
-    summary:
-      'Probe `.internal` service routes, managed PostgreSQL (`SELECT 1`), object storage (`ListObjectsV2`) and push-queue consumers on your exact candidate release with `gregale app binding verify` and enforce gates inside promotion transactions.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'What does gregale app binding verify test before production traffic shifts?',
-        answer:
-          'It tests private `.internal` service DNS and endpoint health (without waking idle targets), runs `SELECT 1` inside a bounded candidate task for managed Postgres, executes read-only `ListObjectsV2` (`MaxKeys=1`) for S3 buckets and checks push-queue consumer readiness.',
-      },
-      {
-        question: 'How do I block deployment promotion unless candidate bindings pass?',
-        answer:
-          'Pass `--require-bindings` to `gregale release traffic promote`, or store server-side enforcement via `gregale app binding release-policy set --require-verification --max-age 10m` so requests cannot waive the gate.',
-      },
-      {
-        question: 'What happens if a CI runner disconnects during multi-binding verification?',
-        answer:
-          'Run `gregale app binding verify --release-policy --durable` to persist a resumable verification receipt (up to 128 steps, 10-minute lifetime, 1-8 concurrency) that you can inspect, resume or diagnose later.',
-      },
-    ],
-  },
-  {
-    slug: RELEASE_CONTROLS_SLUG,
-    title: 'Stop Friday-night outages with deploy freezes, approvals and scheduled rollouts',
-    summary:
-      'Require signed-in human MFA approvals (`--approvals 2`), enforce recurring weekend or post-rollback deploy freezes (`--after-rollback 1h`), and build releases early to roll out automatically during quiet windows.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Can a CI key or AI agent approve its own production release on Gregale?',
-        answer:
-          'No. Release approvals require a signed-in human session (and MFA when enabled) on the dashboard approval page; CLI tokens, API keys and CI jobs receive `403 release_approval_session_required`.',
-      },
-      {
-        question: 'Do deploy freezes block emergency rollbacks?',
-        answer:
-          'Never. Freezes block new production deploys, GitHub pushes and promotions (`release_frozen`), while rollbacks, in-progress rollouts, previews and secret rotations always remain open.',
-      },
-      {
-        question: 'When does a database migration run under release approvals?',
-        answer:
-          'Releases with a release command wait after building and before executing the migration, so rejecting or timing out the approval leaves production data untouched.',
-      },
-    ],
-  },
-  {
-    slug: EDGE_RULES_TRACE_SLUG,
-    title: 'Programmable edge rules and replayable trace testing without Nginx or Cloudflare',
-    summary:
-      'Block scrapers, rate-limit routes, verify JWTs and validate JSON Schema requests at the gateway without waking idle VMs, then test rule sets deterministically with versioned `gregale edge rule trace` JSON scenarios.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Do requests refused by edge rules wake a parked Gregale app?',
-        answer:
-          'No. `ip`, `geo`, `jwt`, `limit`, `throttle`, `validate`, `waf` and `challenge` rules run at the gateway in cheapest-first order, refusing blocked traffic before waking your microVM.',
-      },
-      {
-        question: 'How can I test edge rule changes before applying them to production?',
-        answer:
-          'Deploy rules first in `mode: log`, inspect matched samples with `gregale edge rule review`, and run deterministic dry-runs against live rules using `gregale edge rule trace --config trace.json`.',
-      },
-      {
-        question: 'Can I undo a broken edge rule change immediately?',
-        answer:
-          'Yes. Every change creates a versioned snapshot (`gregale edge rule history`) that you can restore in one command with `gregale edge rule rollback`.',
-      },
-    ],
-  },
-  {
-    slug: CRONS_EVENTS_SLUG,
-    title: 'Scale-to-zero cron jobs, delayed tasks and event queues without an always-on server',
-    summary:
-      'Run DST-safe HTTP crons (Hobby 5, Pro 20, Scale 100 per app), 365-day delayed tasks and CloudEvents app inboxes with zero idle compute and at least 30 days of dead-letter queue retention on every plan.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'How does Gregale bill scheduled cron jobs on a scale-to-zero app?',
-        answer:
-          'Cron runs bill only for the seconds your app runs (including wake), then the app scales back to zero. Choosing 15-minute or hourly intervals instead of every-minute runs avoids keeping apps continuously warm.',
-      },
-      {
-        question: 'How do I run one-off future tasks or service-to-service events without SQS?',
-        answer:
-          'Use `gregale delayed-task add` for scheduled one-shot calls up to 365 days out, or `gregale event send` to place CloudEvents messages directly on another app’s durable invocation queue.',
-      },
-      {
-        question: 'What happens when a scheduled cron or inbox message fails?',
-        answer:
-          'Failed and dead-lettered invocations stay inspectable and replayable in `gregale dlq list` for at least 30 days on every plan.',
-      },
-    ],
-  },
-  {
-    slug: OBJECT_STORAGE_SLUG,
-    title: 'Private app object storage and direct browser uploads without S3 IAM boilerplate',
-    summary:
-      'Create private S3-compatible buckets (`https://s3.gregale.dev`) with `gregale add bucket`, sealed env vars outside secret quotas, `$0.03/GiB-month` overage, direct upload routes and upload triggers without waking your app.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Can I use boto3 or AWS SDK v3 with Gregale object storage?',
-        answer:
-          'Yes. Point any standard S3 client at `https://s3.gregale.dev` (`region: us-east-1`, path-style addressing, SigV4). `gregale add bucket` injects the six sealed credentials automatically.',
-      },
-      {
-        question: 'Are downloads and API requests billed per operation on Gregale buckets?',
-        answer:
-          'No. Downloads and requests inside your monthly plan allowance (Free 10 GiB/50k, Hobby 100 GiB/500k, Pro 500 GiB/2.5M, Scale 2,000 GiB/10M) carry no separate charge; paid average storage past included GiB costs $0.03 per GiB-month.',
-      },
-      {
-        question: 'Does Gregale object storage support versioning or Object Lock yet?',
-        answer:
-          'Buckets live in a single OVHcloud storage region that does not yet support versioning or Object Lock, while versioning, lifecycle rules and bucket CORS are gated preview capabilities. Keep external backups of critical files.',
-      },
-    ],
-  },
-  {
-    slug: EGRESS_DENYLIST_SLUG,
-    title: 'Default SSRF protection with platform egress denylists across every plan',
-    summary:
-      'Block `169.254.169.254` cloud metadata, RFC1918 private networks, IPv6 NAT64 bypasses, SMTP spam ports, SSH/RDP and mining pools automatically on every Gregale app without extra configuration.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Can an app allowlist bypass Gregale’s SSRF and metadata IP denylist?',
-        answer:
-          'No. The blocked IPv4, IPv6 and port rules apply to every app on every plan, and egress allowlist entries or `gregale app egress-ports add` cannot open them.',
-      },
-      {
-        question: 'Why does Gregale block ports 25 and 2525 outbound?',
-        answer:
-          'Closing raw SMTP ports 25 and 2525 stops abuse and spam relays by default. Apps send mail over HTTPS provider APIs or via allowlisted mail submission ports 465 and 587.',
-      },
-      {
-        question: 'Does Gregale also protect against SSRF during container image pulls?',
-        answer:
-          'Yes. Container image pulls refuse any registry resolving to loopback (`127.0.0.0/8`), `0.0.0.0/8`, `192.0.0.0/24`, benchmarking (`198.18.0.0/15`), or reserved (`240.0.0.0/4`) IP ranges.',
-      },
-    ],
-  },
-  {
-    slug: STORED_WORKFLOW_RECOVERY_SLUG,
-    title: 'Diagnose and recover failed stored workflows and missed schedules safely',
-    summary:
-      'Inspect failed DAG blockers with `gregale workflow diagnose`, resume mid-run preserving completed steps (`expected_resume_count`, up to 16 resumptions), opt into `catch_up: latest` schedules and run rate-limited recovery batches.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Does resuming a failed stored workflow re-run already completed steps?',
-        answer:
-          'No. `gregale workflow resume` preserves completed steps and batch progress, reopening only the failed step and downstream descendants while pinning the original handler deployment.',
-      },
-      {
-        question: 'How does Gregale prevent two operators from double-resuming a failed run?',
-        answer:
-          'Every resume requires `--expected-resume-count N` and an `--idempotency-key`, rejecting concurrent or stale attempts via generation fencing, and blocking unsafe un-idempotent mutations (`unsafe_mutation`).',
-      },
-      {
-        question:
-          'How do scheduled workflows recover after an outage without running 50 backlogged copies?',
-        answer:
-          'Set `catch_up: latest` with a `catch_up_window` (`1m` to `24h`, default `1h`) so only the most recent missed schedule inside the window fires instead of flooding your app with old runs.',
-      },
-    ],
-  },
-  {
-    slug: CONTAINER_COMPAT_SLUG,
-    title: 'Deploy any Docker container at scale-to-zero without rewriting for serverless',
-    summary:
-      'Any stateless Linux/amd64 OCI image listening on `0.0.0.0:$PORT` runs inside a Gregale microVM with automatic kernel/Node/Python/Java snapshot reseeding, ECR/Artifact Registry/ACR pulls, Compose support and `HEALTHCHECK` conversion.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question:
-          'Do I have to rewrite my Express, Go, Spring or Rust HTTP server as a handler function?',
-        answer:
-          'No. Any stateless `Linux/amd64` OCI image listening on `0.0.0.0:$PORT` (default 8080) deploys directly with `gregale deploy --image`, preserving ENTRYPOINT, CMD, USER and WORKDIR.',
-      },
-      {
-        question:
-          'Why does random number generation sometimes break on snapshot-restored VMs, and how does Gregale fix it?',
-        answer:
-          'Restoring a memory snapshot without reseeding makes two woken VMs repeat identical PRNG sequences. Gregale automatically reseeds the kernel plus Node, Python and Java 16+ randomness and prevents Gunicorn clock-jump worker restarts on wake.',
-      },
-      {
-        question: 'Can Gregale persist files written to a Docker VOLUME inside a microVM?',
-        answer:
-          'No. Container filesystems and `/tmp` are ephemeral across scale-to-zero cold fallbacks and deploys; store durable state in managed PostgreSQL or object storage.',
-      },
-    ],
-  },
-  {
-    slug: 'antigravity-ide-mcp-server-deploy',
-    title: 'Connect Antigravity IDE to an MCP server and deploy backends safely',
-    summary:
-      'Wire Google Antigravity IDE or agy to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own Streamable HTTP MCP server at $0 idle.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'How do I connect Gregale’s MCP server inside Antigravity IDE?',
-        answer:
-          'Run `gregale mcp connect --client antigravity` (or `--project` for `.agents/mcp_config.json`), then open Customizations → Installed and select Authenticate next to `gregale`, or run `/mcp` in `agy`.',
-      },
-      {
-        question:
-          'Can Antigravity IDE deploy and inspect apps without my personal browser login in CI?',
-        answer:
-          'Antigravity MCP uses browser OAuth, while headless automation uses `GREGALE_TOKEN` created via `gregale key create <name> --agent` with `--non-interactive --json`.',
-      },
-      {
-        question: 'Can I host my own custom MCP server on Gregale for Antigravity IDE?',
-        answer:
-          'Yes. Run `gregale mcp server init` (Node, Python, or Go), define explicit `auth.tool_scopes` in `gregale-mcp.json`, and deploy to Gregale with scale-to-zero between sessions.',
-      },
-    ],
-  },
-  {
-    slug: 'stop-bot-traffic-cloud-bill-shock',
-    title: 'How to stop bot traffic cloud bill shock without taking your site down',
-    summary:
-      'Hard spend caps alone convert DDoS and scraper bursts into outages; block hostile requests at the edge with OWASP WAF and proof-of-work challenges before waking compute.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Why does a spend cap alone fail during a bot or scraper spike?',
-        answer:
-          'On platforms that only pause workloads at a billing ceiling, bots keep hitting your containers until they exhaust your spend limit, knocking real users offline.',
-      },
-      {
-        question: 'Do requests blocked by Gregale WAF or browser challenges cost money?',
-        answer:
-          'No. Requests refused at the edge with WAF `block`, proof-of-work challenges, rate limits, or access controls never wake parked microVMs and add $0 to compute bills.',
-      },
-      {
-        question: 'Will browser challenges break legitimate API clients or mobile apps?',
-        answer:
-          'No. Requests carrying a verified API key, consumer key, or JWT bypass the browser challenge automatically.',
-      },
-    ],
-  },
-  {
-    slug: 'deploy-vibe-coded-app-to-production',
-    title: 'How to deploy a vibe-coded app (Claude Code, Cursor, Antigravity) to production safely',
-    summary:
-      'Ship AI-generated backends from localhost to production with hard default spend caps, scoped agent tokens, deploy secret/CVE scans, 1% canary rollbacks and DB-synced recovery.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'How do I stop an AI coding agent from causing a runaway cloud bill?',
-        answer:
-          'Use a Free plan (stops at its monthly allowance) or a paid plan with default hard monthly spend caps (`$10`/`$50`/`$150`), and give the agent a scoped `--agent` key with per-agent budgets and `gregale scale --plan` cost previews.',
-      },
-      {
-        question: 'What protects production if an agent pushes a bad migration or bug?',
-        answer:
-          'Production releases roll out 1% → 10% → 50% → 100% with automatic 5xx rollback (beta), and `gregale rollback --restore-databases` reverts code and managed PostgreSQL together.',
-      },
-      {
-        question:
-          'Why aren’t prompt instructions in AGENTS.md or .cursorrules enough on their own?',
-        answer:
-          'Agents can misread or ignore prompt text; Gregale enforces budgets, approval links, dry-run checks, CVE scans and canary rollbacks server-side in its API.',
-      },
-    ],
-  },
-  {
-    slug: 'host-python-fastmcp-server',
-    title: 'Where to host a Python FastMCP remote MCP server with auth and scale-to-zero',
-    summary:
-      'Run Streamable HTTP Python MCP servers in full CPython 3.13 Firecracker microVMs without 128 MB Pyodide isolate limits, paying $0 while idle and enforcing per-tool allowlists.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Why run Python MCP servers on Firecracker microVMs instead of edge isolates?',
-        answer:
-          'Full Linux/amd64 Firecracker microVMs run native CPython 3.13 packages and Dockerfiles cleanly without WebAssembly/Pyodide compatibility workarounds or 128 MB isolate limits.',
-      },
-      {
-        question: 'Does a hosted Python MCP server cost money while nobody is chatting with it?',
-        answer:
-          'No. Idle instances pause ~1 second after a request completes and park to snapshot at $0 compute cost until the next `/mcp` request arrives.',
-      },
-      {
-        question: 'How are individual MCP tools secured once hosted remotely?',
-        answer:
-          'List permitted tools in `auth.tool_scopes` inside `gregale-mcp.json`; unlisted tools stay hidden and are rejected with `403 tool_access_denied`.',
-      },
-    ],
-  },
-  {
-    slug: 'remote-dev-environment-without-docker-desktop',
-    title: 'Remote cloud dev environments without Docker Desktop or local KVM',
-    summary:
-      'Run `gregale dev` for an isolated, auto-expiring Firecracker dev environment with hot reload, managed PostgreSQL and production-identical routing — no local KVM or Docker needed.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Do I need Linux, KVM, or Docker Desktop installed to use gregale dev?',
-        answer:
-          'No. Builds and Firecracker microVMs run remotely on Gregale’s infrastructure while local source edits sync automatically.',
-      },
-      {
-        question: 'Do developer apps count against my production deployed apps quota?',
-        answer:
-          'No. `gregale dev` has a separate developer-app allowance (1 on Free, 2 Hobby, 5 Pro, 10 Scale) and auto-expires after an idle lease (24h default, configurable per plan).',
-      },
-      {
-        question: 'Can I attach managed PostgreSQL inside a remote dev session?',
-        answer:
-          'Yes, on Hobby, Pro, and Scale plans pass `gregale dev --postgres` to provision a managed PostgreSQL database wired directly into the dev session.',
-      },
-    ],
-  },
-  {
-    slug: NEXTJS_POSTGRES_SLUG,
-    title: 'Host Next.js 16 and PostgreSQL outside Vercel without DevOps',
-    summary:
-      'Deploy Next.js 16 Server Components, Route Handlers and Server Actions with automatic standalone sizing (~40 MB), bundled managed PostgreSQL on Hobby ($10/mo), PR previews and 5xx canary rollbacks.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Does Next.js 16 fit inside Gregale Free with standalone builds?',
-        answer:
-          'Yes. When package.json uses a plain next start script, Gregale enables standalone output and ships only the standalone bundle (~40 MB instead of ~530 MB), fitting Free’s 256 MB app-layer limit.',
-      },
-      {
-        question: 'Do Server Components and Server Actions work without serverless adapters?',
-        answer:
-          'Yes. Gregale runs Next.js as a full Node process inside an isolated Firecracker microVM, so Server Components, Route Handlers, Middleware and Postgres connection pools work out of the box.',
-      },
-      {
-        question: 'Can I bundle managed PostgreSQL with Next.js on Gregale?',
-        answer:
-          'Yes. Managed PostgreSQL is included on Hobby ($10 a month) and higher plans, wired automatically as DATABASE_URL with optional point-in-time rollback alongside app releases.',
-      },
-    ],
-  },
-  {
-    slug: BUN_HONO_SLUG,
-    title: 'Host a Bun and Hono API with PostgreSQL and ~1s idle pause',
-    summary:
-      'Deploy Bun TypeScript APIs with automatic bun.lock detection, ~95 MB Free-plan footprint, bundled managed PostgreSQL and automatic 5xx canary rollbacks.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'How does Gregale detect and build a Bun + Hono app?',
-        answer:
-          'A committed bun.lock file switches the builder to install dependencies with bun install --frozen-lockfile and start the TypeScript entrypoint directly with bun run start.',
-      },
-      {
-        question: 'Does a Bun + Hono API fit on Gregale Free?',
-        answer:
-          'Yes. As long as your start scripts call bun or bunx rather than npm toolchain wrappers, Gregale keeps only Bun (~90 MB) beside your app (~95 MB total), leaving ~160 MB under Free’s 256 MB cap.',
-      },
-      {
-        question: 'What happens to billing between Bun API requests?',
-        answer:
-          'About a second after its last HTTP request completes, the microVM pauses and stops accruing compute charges until the next request arrives.',
-      },
-    ],
-  },
-  {
-    slug: DJANGO_POSTGRES_SLUG,
-    title: 'Host Django and Postgres with safe pre-traffic migrations and rollback',
-    summary:
-      'Run Gunicorn, separate read/write DATABASE_URL from pre-traffic MIGRATION_DATABASE_URL, and recover code plus PostgreSQL state together on Gregale.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'How does Gregale separate Django runtime and migration database credentials?',
-        answer:
-          'Runtime instances receive pooled DATABASE_URL with data-only privileges and DISABLE_SERVER_SIDE_CURSORS enabled, while pre-traffic release commands receive MIGRATION_DATABASE_URL scoped to schema migrations.',
-      },
-      {
-        question: 'What if a Django migration breaks production after deploy?',
-        answer:
-          'Production releases step through 1%, 10%, 50% and 100% traffic and stop automatically on 5xx errors without crossing a migration boundary, while paid plans let you restore code and Postgres together via PITR.',
-      },
-      {
-        question: 'Do I need to configure ALLOWED_HOSTS for Gregale deploys?',
-        answer:
-          'Yes. Include your default gregale.app domain and any custom domains in DJANGO_ALLOWED_HOSTS before deploying so health and post-deploy verification requests succeed.',
-      },
-    ],
-  },
-  {
-    slug: GO_API_SLUG,
-    title: 'Host Go APIs and MCP servers on scale-to-zero microVMs',
-    summary:
-      'Compile Go services automatically from go.mod to a small binary under Free’s 256 MB limit, pause billing ~1s after idle, and deploy with canary rollbacks and bundled Postgres.',
-    publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
-    faq: [
-      {
-        question: 'Do I need a Dockerfile to deploy a Go HTTP API on Gregale?',
-        answer:
-          'Not for standard module-root services. Gregale detects go.mod, picks the Go toolchain version from your go directive, compiles ./out and runs it automatically.',
-      },
-      {
-        question: 'How fast do scale-to-zero Go microVMs wake and stop billing?',
-        answer:
-          'Idle instances pause about one second after the last HTTP request to stop billing, park after 10 minutes, and resume quickly on the next request without an always-on VM charge.',
-      },
-      {
-        question: 'Why avoid a Heroku-style Procfile for Go apps on Gregale?',
-        answer:
-          'Heroku Go Procfiles often reference a custom binary name installed only by Heroku’s buildpack; on Gregale, remove that Procfile or point hosting start in gregale.yaml at ./out.',
-      },
-    ],
-  },
-  {
-    slug: MIRRORING_SLUG,
-    title: 'Test a new release on real production traffic without users seeing it',
-    summary:
-      'Mirror a sample of live requests to a dark-deployed release, compare status codes, JSON shape, values, latency and crashes, and discard the copies’ responses.',
-    publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
-    faq: [
-      {
-        question: 'What is traffic mirroring?',
-        answer:
-          'Mirroring copies a share of live production requests to a second version of an app and compares its responses with the serving version’s. Callers always get the serving version’s response; the copy’s response is discarded after the comparison.',
-      },
-      {
-        question: 'How do I mirror traffic to a new release on Gregale?',
-        answer:
-          'Stage the release with `gregale deploy --no-traffic`, then run `gregale release mirror create --app my-api --source v43 --mirror v44 --percent 10` and read the result with `gregale release mirror summary`. Without `--percent`, 5% of requests are copied.',
-      },
-      {
-        question: 'Does mirroring send POST requests or credentials to the new version?',
-        answer:
-          'Not by default. POST, PUT, PATCH and DELETE requests are copied only with `--allow-unsafe-methods`, and the Authorization, Cookie, Set-Cookie, X-API-Key, Proxy-Authorization and WWW-Authenticate headers are always removed from the copy.',
-      },
-      {
-        question: 'Which Gregale plans include traffic mirroring?',
-        answer:
-          'Traffic mirroring is in preview on the Pro and Scale plans: one mirror rule per app on Pro and three on Scale. The candidate’s running time while it answers copies is billed like any instance.',
-      },
-    ],
-  },
-  {
-    slug: PG_BRANCH_SLUG,
-    title: 'Test a migration on a copy of production Postgres that deletes itself',
-    summary:
-      'Branch a managed PostgreSQL database from its latest point or any time in the 7-day restore window, run migrations on real rows, and let a 5-minute to 30-day TTL purge it.',
-    publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
-    faq: [
-      {
-        question: 'What is a Postgres branch on Gregale?',
-        answer:
-          'A branch is a new database restored from another database’s latest point, a couple of seconds before the request, that shares its source’s storage until it is written to. The source database and the apps that use it are never changed.',
-      },
-      {
-        question: 'How do I test a migration on a copy of production data?',
-        answer:
-          'Run `gregale postgres branch orders pr-42 --ttl 2h`, attach the branch to a test app twice, once with `--env DATABASE_URL` and once with `--access migration --env MIGRATION_DATABASE_URL` for the schema changes, run the migration and tests, then delete it with `gregale postgres branch delete orders pr-42 --yes` or let the TTL purge it.',
+        question: 'Do durable code workflows…11025 tokens truncated…r-42 --yes` or let the TTL purge it.',
       },
       {
         question: 'How long can a branch live, and do branches count toward my database limit?',
@@ -3278,6 +2585,10 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands and deploy from CI without a stored key.',
     slugs: [
+      'deploy-fastapi-backend-nextjs-vercel',
+      'migrate-val-town-http-to-gregale',
+      'n8n-cloud-python-libraries-fastapi',
+      'host-python-fastapi-with-supabase',
       COMPOSE_SLUG,
       CORS_SLUG,
       SECURITY_HEADERS_SLUG,
