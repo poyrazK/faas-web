@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type PointerEvent } from 'react';
+import { useId, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { scaleLinear } from 'd3-scale';
 import { area, curveMonotoneX, curveStepAfter, line } from 'd3-shape';
 import { cn } from '@/lib/utils';
@@ -25,6 +25,13 @@ const COLOR: Record<ChartColor, string> = {
 };
 
 export type ChartSeries = Record<string, { label: string; color: ChartColor }>;
+export type ChartAnnotation = {
+  id: string;
+  position: number;
+  label: string;
+  selected: boolean;
+  onSelect: () => void;
+};
 
 const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 const formatTick = (v: number) => compact.format(v);
@@ -88,6 +95,8 @@ export function TimeChart({
   marked,
   picked,
   onPick,
+  onRangePick,
+  annotations,
 }: {
   data: Record<string, unknown>[];
   x: string;
@@ -103,29 +112,34 @@ export function TimeChart({
   picked?: number | null;
   /** Click or Enter picks the point under the pointer (or the arrow-key point). */
   onPick?: (index: number) => void;
+  /** Select inclusive bucket indices by dragging or using Shift + arrow keys. */
+  onRangePick?: (first: number, last: number) => void;
+  annotations?: ChartAnnotation[];
 }) {
   const keys = useMemo(() => Object.keys(series), [series]);
   const { max, paths } = useGeometry(data, keys, kind === 'area');
   const [hover, setHover] = useState<number | null>(null);
+  const [anchor, setAnchor] = useState<number | null>(null);
+  const pointerAnchor = useRef<{ index: number; x: number } | null>(null);
   const clipId = useId();
-
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (!rect.width || data.length < 2) return;
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    // Steps run from their point to the next, so the step under the pointer is floor().
-    setHover(Math.min(data.length - 1, Math.floor(ratio * (data.length - 1))));
-  };
-
   const last = data.length - 1;
+
+  const pointerIndex = (e: PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || last < 0) return null;
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    return onRangePick ? Math.round(ratio * last) : Math.floor(ratio * last);
+  };
+  const clearRange = () => {
+    pointerAnchor.current = null;
+    setAnchor(null);
+  };
   const hoverLeft = hover === null ? 0 : (hover / Math.max(1, last)) * 100;
   const leftOf = (index: number) => (data.length === 1 ? 50 : (index / Math.max(1, last)) * 100);
   const markedValue = marked ? Number(data[marked.index]?.[keys[0]]) : NaN;
   const pickAt = (e: PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (!rect.width || !data.length) return;
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    onPick?.(Math.min(last, Math.floor(ratio * last)));
+    const index = pointerIndex(e);
+    if (index !== null) onPick?.(index);
   };
 
   return (
@@ -159,17 +173,62 @@ export function TimeChart({
         <div
           tabIndex={compact ? undefined : 0}
           role={onInspect ? 'button' : compact ? undefined : 'group'}
-          aria-label={`${onInspect ? 'Open details for ' : 'Explore '}${keys.map((k) => series[k].label).join(', ')}. Arrow keys read values${onPick ? ', Enter picks an hour' : ''}.`}
-          onClick={onInspect ?? (onPick ? pickAt : undefined)}
+          aria-label={`${onInspect ? 'Open details for ' : 'Explore '}${keys.map((k) => series[k].label).join(', ')}. Arrow keys read values${onPick ? ', Enter picks a bucket' : ''}${onRangePick ? ', Shift and arrow keys select a range' : ''}.`}
+          onClick={onInspect ?? (onPick && !onRangePick ? pickAt : undefined)}
+          onPointerDown={
+            onRangePick
+              ? (event) => {
+                  if (!event.isPrimary || event.button !== 0) return;
+                  const index = pointerIndex(event);
+                  if (index === null) return;
+                  pointerAnchor.current = { index, x: event.clientX };
+                  setAnchor(index);
+                  setHover(index);
+                  event.currentTarget.setPointerCapture?.(event.pointerId);
+                }
+              : undefined
+          }
+          onPointerUp={
+            onRangePick
+              ? (event) => {
+                  const start = pointerAnchor.current;
+                  const index = pointerIndex(event);
+                  clearRange();
+                  if (!start || index === null) return;
+                  if (start.index !== index && Math.abs(event.clientX - start.x) >= 5) {
+                    onRangePick(Math.min(start.index, index), Math.max(start.index, index));
+                  } else {
+                    onPick?.(index);
+                  }
+                }
+              : undefined
+          }
+          onPointerCancel={onRangePick ? clearRange : undefined}
+          onLostPointerCapture={onRangePick ? clearRange : undefined}
           onKeyDown={(event) => {
             if ((event.key === 'Enter' || event.key === ' ') && onInspect) {
               event.preventDefault();
               onInspect();
             } else if ((event.key === 'Enter' || event.key === ' ') && onPick && hover !== null) {
               event.preventDefault();
-              onPick(hover);
-            } else if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+              if (onRangePick && anchor !== null && anchor !== hover) {
+                onRangePick(Math.min(anchor, hover), Math.max(anchor, hover));
+              } else {
+                onPick(hover);
+              }
+              clearRange();
+            } else if (event.key === 'Escape' && anchor !== null) {
               event.preventDefault();
+              event.stopPropagation();
+              clearRange();
+            } else if (
+              last >= 0 &&
+              ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
+            ) {
+              event.preventDefault();
+              if (onRangePick) {
+                setAnchor(event.shiftKey ? (anchor ?? hover ?? 0) : null);
+              }
               setHover((previous) =>
                 event.key === 'Home'
                   ? 0
@@ -185,13 +244,19 @@ export function TimeChart({
               );
             }
           }}
-          onBlur={() => setHover(null)}
+          onBlur={() => {
+            setHover(null);
+            if (!pointerAnchor.current) clearRange();
+          }}
           className={cn(
             'relative min-w-0 flex-1 rounded focus-visible:outline-2 focus-visible:outline-brand',
-            onPick && 'cursor-pointer'
+            onPick && 'cursor-pointer',
+            onRangePick && 'touch-pan-y cursor-crosshair select-none'
           )}
-          onPointerMove={compact ? undefined : onMove}
-          onPointerLeave={() => setHover(null)}
+          onPointerMove={compact ? undefined : (event) => setHover(pointerIndex(event))}
+          onPointerLeave={() => {
+            if (!pointerAnchor.current) setHover(null);
+          }}
         >
           <svg
             viewBox="0 0 100 100"
@@ -236,6 +301,37 @@ export function TimeChart({
               ))}
             </g>
           </svg>
+          {annotations?.map((annotation) => (
+            <div
+              key={annotation.id}
+              className="pointer-events-none absolute inset-y-0 z-[1]"
+              style={{ left: `${annotation.position * 100}%` }}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  'absolute inset-y-0 border-l border-dashed border-brand/45',
+                  annotation.selected && 'border-solid border-brand'
+                )}
+              />
+              <button
+                type="button"
+                aria-label={annotation.label}
+                aria-pressed={annotation.selected}
+                title={annotation.label}
+                onPointerDown={(event) => event.stopPropagation()}
+                onPointerUp={(event) => event.stopPropagation()}
+                onKeyDown={(event) => event.stopPropagation()}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  annotation.onSelect();
+                }}
+                className="pointer-events-auto absolute top-0 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                <span className="size-2.5 rounded-full border border-background bg-brand ring-1 ring-brand" />
+              </button>
+            </div>
+          ))}
           {paths.flatMap((path) =>
             path.isolated.map(([left, top], index) => (
               <span
@@ -249,6 +345,16 @@ export function TimeChart({
                 }}
               />
             ))
+          )}
+          {anchor !== null && hover !== null && anchor !== hover && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 border-x border-brand/50 bg-brand/15"
+              style={{
+                left: `${leftOf(Math.min(anchor, hover))}%`,
+                width: `${leftOf(Math.max(anchor, hover)) - leftOf(Math.min(anchor, hover))}%`,
+              }}
+            />
           )}
           {picked != null && data[picked] && (
             <span

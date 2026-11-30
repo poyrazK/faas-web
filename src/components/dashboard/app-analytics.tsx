@@ -22,6 +22,7 @@ import {
   type AppAnalyticsSearch,
 } from './app-analytics-search';
 import { HelpTip } from './kit/help-tip';
+import { RouteMonitorRegressions } from './route-monitor-regressions';
 
 export { ANALYTICS_GROUPS, validateAppAnalyticsSearch } from './app-analytics-search';
 export type { AppAnalyticsSearch } from './app-analytics-search';
@@ -36,7 +37,7 @@ const CHART_METRICS = {
     label: 'Traffic',
     config: {
       requests: { label: 'Requests', color: 'green' as const },
-      error_requests: { label: 'Errors', color: 'red' as const },
+      error_requests: { label: 'HTTP 4xx and 5xx', color: 'red' as const },
     },
   },
   latency: {
@@ -48,8 +49,8 @@ const CHART_METRICS = {
     },
   },
   cold: {
-    label: 'Cold starts',
-    config: { cold_boots: { label: 'Cold starts', color: 'blue' as const } },
+    label: 'Requests on cold starts',
+    config: { cold_boots: { label: 'Requests on cold starts', color: 'blue' as const } },
   },
 } as const;
 type ChartMetric = keyof typeof CHART_METRICS;
@@ -87,7 +88,6 @@ export function AppAnalyticsBody({
   const series = useAppAnalyticsTimeseries(slug, since, {
     route: hasRouteFilter ? route : undefined,
     method: hasRouteFilter ? method : undefined,
-    groupBy,
   });
   const data = analytics.data;
   const enabled = Boolean(slug);
@@ -259,7 +259,8 @@ export function AppAnalyticsBody({
                     return {
                       ...card,
                       value: String(data.cold_boots),
-                      caption: card.delta === null ? 'Cold boots in this window' : card.caption,
+                      caption:
+                        card.delta === null ? 'Requests served by a cold start' : card.caption,
                     };
                   const total = totals.find((item) => item.id === card.id);
                   return total
@@ -370,7 +371,7 @@ export function AppAnalyticsBody({
                     <tr className="text-left text-muted-foreground">
                       <th className="label-mono py-1 pr-4 font-normal">Value</th>
                       <th className="label-mono py-1 pr-4 text-right font-normal">Requests</th>
-                      <th className="label-mono py-1 pr-4 text-right font-normal">Errors</th>
+                      <th className="label-mono py-1 pr-4 text-right font-normal">4xx + 5xx</th>
                       <th className="label-mono py-1 pr-4 text-right font-normal">p95</th>
                       <th className="label-mono py-1 text-right font-normal">Cold</th>
                     </tr>
@@ -453,28 +454,31 @@ export function AppAnalyticsPanel({
   onSearchChange: (patch: AppAnalyticsSearch) => void;
 }) {
   return (
-    <AppAnalyticsBody
-      slug={slug}
-      since={search.analyticsSince ?? '24h'}
-      groupBy={search.analyticsGroup ?? 'route'}
-      route={search.analyticsRoute}
-      method={search.analyticsMethod}
-      onSinceChange={(since) =>
-        onSearchChange({ analyticsSince: WINDOWS.find((w) => w === since) })
-      }
-      onGroupByChange={(group) =>
-        onSearchChange({
-          analyticsGroup: group,
-          analyticsRoute: undefined,
-          analyticsMethod: undefined,
-        })
-      }
-      onRouteChange={(route, method) =>
-        onSearchChange({
-          analyticsRoute: route && method ? route : undefined,
-          analyticsMethod: route && method ? method : undefined,
-        })
-      }
-    />
+    <>
+      <AppAnalyticsBody
+        slug={slug}
+        since={search.analyticsSince ?? '24h'}
+        groupBy={search.analyticsGroup ?? 'route'}
+        route={search.analyticsRoute}
+        method={search.analyticsMethod}
+        onSinceChange={(since) =>
+          onSearchChange({ analyticsSince: WINDOWS.find((w) => w === since) })
+        }
+        onGroupByChange={(group) =>
+          onSearchChange({
+            analyticsGroup: group,
+            analyticsRoute: undefined,
+            analyticsMethod: undefined,
+          })
+        }
+        onRouteChange={(route, method) =>
+          onSearchChange({
+            analyticsRoute: route && method ? route : undefined,
+            analyticsMethod: route && method ? method : undefined,
+          })
+        }
+      />
+      <RouteMonitorRegressions slug={slug} />
+    </>
   );
 }

@@ -62,15 +62,20 @@ export function DebugBody({ slug, search, onSelect }: { slug: string } & DebugSe
       actions={<MaturityLabel capability={debug} />}
     >
       <div className="flex flex-col gap-4">
-        {previewOn && (
-          <DebugStatusPanel
-            key={slug}
-            slug={slug}
-            since={search.debugWindow ?? '1h'}
-            onOpenRequest={(request) => onSelect({ request })}
-            onLook={onSelect}
-          />
-        )}
+        {previewOn &&
+          !(
+            (view === 'requests' || view === 'compare') &&
+            search.debugFrom &&
+            search.debugUntil
+          ) && (
+            <DebugStatusPanel
+              key={slug}
+              slug={slug}
+              since={search.debugWindow ?? '1h'}
+              onOpenRequest={(request) => onSelect({ request })}
+              onLook={onSelect}
+            />
+          )}
         <SegmentedControl
           label="Debugger views"
           value={view ?? 'regressions'}

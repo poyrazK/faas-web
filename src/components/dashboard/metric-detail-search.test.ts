@@ -30,6 +30,7 @@ it.each(['GET', 'OTHER'] as const)(
       until: '2026-11-02T00:00:00Z',
       route: '/orders',
       method,
+      budgetMs: 250,
       group: 'route',
       source: 'rollup',
     } as const;
@@ -74,4 +75,63 @@ it('closing removes only detail keys and preserves the underlying page filters',
     q: 'checkout',
     inspectionNote: 'keep',
   });
+});
+
+it('reads an incident notification URL and keeps the maximum monitor budget', () => {
+  const incident = '00000000-0000-0000-0000-000000000001';
+  expect(
+    detailRequest(
+      validateMetricDetailSearch({
+        inspect: 'p95',
+        inspectApp: 'checkout-api',
+        inspectIncident: incident,
+        inspectBudgetMs: 86_400_000,
+      })
+    )
+  ).toMatchObject({ incident, app: 'checkout-api', budgetMs: 86_400_000 });
+  expect(
+    validateMetricDetailSearch({
+      inspect: 'p95',
+      inspectApp: 'api',
+      inspectIncident: '../incidents',
+    }).inspectIncident
+  ).toBeUndefined();
+});
+
+it('preserves a settled execution-path end hour for a named route', () => {
+  const request = {
+    metric: 'p95' as const,
+    app: 'checkout',
+    route: '/checkout',
+    method: 'POST' as const,
+    group: 'route' as const,
+    since: '2026-11-26T11:00:00Z',
+    until: '2026-11-27T11:00:00Z',
+    comparisonUntil: '2026-11-27T11:00:00Z',
+    budgetMs: 750,
+    source: 'rollup' as const,
+  };
+  const search = detailSearch(request);
+  expect(detailRequest(validateMetricDetailSearch(search))).toEqual(request);
+  expect(
+    validateMetricDetailSearch({ ...search, inspectComparisonUntil: '2026-11-27T11:01:00Z' })
+      .inspectComparisonUntil
+  ).toBeUndefined();
+});
+
+it('opens and clears a saved regression URL scoped to its app', () => {
+  const regression = '00000000-0000-0000-0000-000000000001';
+  const search = validateMetricDetailSearch({
+    inspect: 'p95',
+    inspectApp: 'checkout',
+    inspectRegression: regression,
+  });
+  expect(detailRequest(search)).toMatchObject({ app: 'checkout', regression });
+  expect(clearDetailSearch({ tab: 'Metrics', ...search })).toEqual({ tab: 'Metrics' });
+  expect(
+    validateMetricDetailSearch({ ...search, inspectApp: '' }).inspectRegression
+  ).toBeUndefined();
+  expect(
+    validateMetricDetailSearch({ ...search, inspectRegression: '../regressions' }).inspectRegression
+  ).toBeUndefined();
 });

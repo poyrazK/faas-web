@@ -10,6 +10,7 @@ import { AlertRuleForm } from '@/components/dashboard/alert-rule-form';
 import { Sheet } from '@/components/dashboard/kit/sheet';
 import { Panel } from '@/components/dashboard/primitives';
 import { ResourceTable, type Column } from '@/components/dashboard/resource-table';
+import { CapabilityGate } from '@/components/dashboard/capability-gate';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { Switch } from '@/components/ui/switch';
@@ -42,7 +43,13 @@ interface AlertRow {
  * an app sees (its own and the account-wide ones), a form for new ones, the
  * selected rule in full, and the preset catalog.
  */
-export function AlertsBody({ slug }: { slug: string }) {
+export function AlertsBody({
+  slug,
+  routeMonitorAlert,
+}: {
+  slug: string;
+  routeMonitorAlert?: boolean;
+}) {
   const { toast } = useToast();
   const confirm = useConfirm();
   const { data, isPending, error, refetch } = useAlerts(slug);
@@ -53,7 +60,8 @@ export function AlertsBody({ slug }: { slug: string }) {
   // list stays readable next to what one rule actually did.
   const [selected, setSelected] = useState<string | null>(null);
 
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(Boolean(routeMonitorAlert));
+  const [monitorDraft, setMonitorDraft] = useState(Boolean(routeMonitorAlert));
   const rows = useMemo<AlertRow[]>(() => {
     const names = new Map((channels.data ?? []).map((c) => [c.id, c.name]));
     return (data ?? []).map((a) => {
@@ -196,6 +204,17 @@ export function AlertsBody({ slug }: { slug: string }) {
       .catch((err: unknown) => toast({ kind: 'error', title: 'Could not delete', error: err }));
   };
 
+  const form = (
+    <AlertRuleForm
+      slug={slug}
+      initial={monitorDraft ? { metric: 'route_monitor_incidents', threshold: '0' } : undefined}
+      onCreated={(rule) => {
+        setSelected(rule.id);
+        setCreating(false);
+      }}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -206,19 +225,25 @@ export function AlertsBody({ slug }: { slug: string }) {
             and delivery history.
           </p>
         </div>
-        <Button size="sm" onClick={() => setCreating(true)}>
+        <Button
+          size="sm"
+          onClick={() => {
+            setMonitorDraft(false);
+            setCreating(true);
+          }}
+        >
           <Plus className="h-3.5 w-3.5" />
           Add rule
         </Button>
       </div>
       <Sheet open={creating} onClose={() => setCreating(false)} title="Add rule">
-        <AlertRuleForm
-          slug={slug}
-          onCreated={(rule) => {
-            setSelected(rule.id);
-            setCreating(false);
-          }}
-        />
+        {monitorDraft ? (
+          <CapabilityGate capability="production-route-monitoring" title="Route monitor alerts">
+            {form}
+          </CapabilityGate>
+        ) : (
+          form
+        )}
       </Sheet>
 
       <ResourceTable

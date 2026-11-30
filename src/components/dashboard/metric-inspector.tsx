@@ -51,7 +51,7 @@ export function MetricInspectorProvider({ children }: { children: ReactNode }) {
         onClose={close}
         title={
           selected
-            ? `${METRIC_LABELS[selected.metric]}${selected.app ? ` · ${selected.app}` : ''}`
+            ? `${selected.incident ? 'Route monitor incident' : METRIC_LABELS[selected.metric]}${selected.app ? ` · ${selected.app}` : ''}`
             : 'Metric details'
         }
         width="max-w-3xl"

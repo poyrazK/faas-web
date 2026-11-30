@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { api, issueCSRF, unwrap } from './client';
 import { ApiError } from './errors';
 import { isDeploymentTerminal } from '../deployment-status';
+import { useActiveOrg } from '../workspace';
 import type { components, paths } from './schema';
 import { checkoutReferralKey } from './referrals';
 import type { InvocationEnvelope } from './async-invocations';
@@ -1884,26 +1885,49 @@ export type JobTask = components['schemas']['JobTaskResponse'];
  */
 export const DEBUG_REQUEST_SAMPLE_LIMIT = 20;
 
-export function useDebugRequests(slug: string, since: string, route?: string) {
+export type DebugRequestFilters = NonNullable<
+  paths['/v1/apps/{slug}/debug/requests']['get']['parameters']['query']
+>;
+
+export function useDebugRequests(
+  slug: string,
+  since: string,
+  route?: string,
+  filters?: DebugRequestFilters
+) {
+  const query: DebugRequestFilters = {
+    limit: DEBUG_REQUEST_SAMPLE_LIMIT,
+    ...(filters?.from && filters.until ? {} : { since }),
+    ...(route ? { route } : {}),
+    ...filters,
+  };
   return useQuery({
-    queryKey: [
-      'apps',
-      slug,
-      'debug',
-      'requests',
-      since,
-      { route: route || null, limit: DEBUG_REQUEST_SAMPLE_LIMIT },
-    ],
+    queryKey: ['apps', slug, 'debug', 'requests', 'list', query],
     enabled: Boolean(slug),
-    queryFn: () =>
-      unwrap(
+    queryFn: async ({ signal }) => {
+      const data = await unwrap(
         api.GET('/v1/apps/{slug}/debug/requests', {
-          params: {
-            path: { slug },
-            query: { since, limit: DEBUG_REQUEST_SAMPLE_LIMIT, ...(route ? { route } : {}) },
-          },
+          params: { path: { slug }, query },
+          signal,
         })
-      ),
+      );
+      if (
+        (query.deployment_id && data.filters?.deployment_id !== query.deployment_id) ||
+        (query.from &&
+          query.until &&
+          (Date.parse(data.window_end) !== Date.parse(query.until) ||
+            !Number.isFinite(Date.parse(data.window_start)) ||
+            Date.parse(data.window_start) < Date.parse(query.from) ||
+            (!data.retention_clamped && Date.parse(data.window_start) !== Date.parse(query.from)) ||
+            (query.method && data.filters?.method !== query.method) ||
+            (query.min_status && data.filters?.min_status !== query.min_status)))
+      ) {
+        throw new Error(
+          'The request debugger could not confirm the selected time range and filters.'
+        );
+      }
+      return data;
+    },
   });
 }
 
@@ -3770,6 +3794,7 @@ export type RequestAnalyticsTimeseries =
   components['schemas']['RequestAnalyticsTimeseriesResponse'];
 export type AnalyticsGroupBy = RequestAnalytics['group_by'];
 export type AppAnalyticsTimeseriesOptions = {
+  bucket?: '1h' | '5m';
   /**
    * Exclusive upper bound, for an explicit range.
    *
@@ -3904,15 +3929,31 @@ export function useAppAnalyticsTimeseries(
   since: string,
   options?: AppAnalyticsTimeseriesOptions
 ) {
+  const org = useActiveOrg();
   const route = options?.route && options.method ? options.route : null;
   const method = options?.route && options.method ? options.method : null;
   const groupBy = options?.groupBy ?? null;
   const until = options?.until ?? null;
+  const bucket = options?.bucket;
+  const baseKey = [
+    'apps',
+    slug,
+    'analytics',
+    'timeseries',
+    since,
+    until,
+    route,
+    method,
+    groupBy,
+    ...(route && org ? [org] : []),
+  ];
   return useQuery({
-    queryKey: ['apps', slug, 'analytics', 'timeseries', since, until, route, method, groupBy],
-    queryFn: () =>
+    queryKey: bucket ? [...baseKey, bucket] : baseKey,
+    queryFn: ({ signal }) =>
       unwrap(
         api.GET('/v1/apps/{slug}/analytics/timeseries', {
+          ...(route ? { headers: { 'X-Active-Org': org ?? '' } } : {}),
+          signal,
           params: {
             path: { slug },
             query: {
@@ -3920,6 +3961,7 @@ export function useAppAnalyticsTimeseries(
               ...(until ? { until } : {}),
               ...(route && method ? { route, method } : {}),
               ...(groupBy ? { group_by: groupBy } : {}),
+              ...(bucket ? { bucket } : {}),
             },
           },
         })

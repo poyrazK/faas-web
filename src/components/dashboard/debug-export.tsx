@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { InlinePhase } from './primitives';
 import { windowWords } from './debug-words';
+import type { DebugRequestFilters } from '@/lib/api/queries';
 
 const FORMATS: [DebugExportFormat, string][] = [
   ['ndjson', 'As NDJSON (one JSON object per line)'],
@@ -25,7 +26,17 @@ const FORMATS: [DebugExportFormat, string][] = [
  * filename; the console only hands it to the browser. A tool, so it sits
  * behind one quiet "Export…" menu with the format as its choice.
  */
-export function DebugExport({ slug, since }: { slug: string; since: string }) {
+export function DebugExport({
+  slug,
+  since,
+  route,
+  filters,
+}: {
+  slug: string;
+  since: string;
+  route?: string;
+  filters?: Omit<DebugRequestFilters, 'limit' | 'cursor'>;
+}) {
   const [last, setLast] = useState<DebugExportFormat>('ndjson');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -39,7 +50,12 @@ export function DebugExport({ slug, since }: { slug: string; since: string }) {
     setError(null);
     setDone(null);
     try {
-      const file = await exportDebugRequests(slug, { since, format });
+      const file = await exportDebugRequests(slug, {
+        ...(filters?.from && filters.until ? {} : { since }),
+        ...(route ? { route } : {}),
+        ...filters,
+        format,
+      });
       const url = URL.createObjectURL(file.blob);
       try {
         const link = document.createElement('a');
@@ -68,7 +84,9 @@ export function DebugExport({ slug, since }: { slug: string; since: string }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72">
           <DropdownMenuLabel className="text-xs text-muted-foreground">
-            Download {windowWords(since)} of requests
+            {filters?.from
+              ? 'Download requests in the selected range'
+              : `Download ${windowWords(since)} of requests`}
           </DropdownMenuLabel>
           {FORMATS.map(([format, label]) => (
             <DropdownMenuItem key={format} onSelect={() => void run(format)}>
@@ -90,7 +108,7 @@ export function DebugExport({ slug, since }: { slug: string; since: string }) {
         done && (
           <p role="status" className="w-full text-xs text-muted-foreground">
             Downloaded {done.filename}
-            {done.window && `, covering the last ${done.window}`}
+            {done.window && !filters?.from && `, covering the last ${done.window}`}
             {done.clamped && ', shortened by plan retention'}.
           </p>
         )

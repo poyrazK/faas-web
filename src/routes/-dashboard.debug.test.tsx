@@ -18,6 +18,7 @@ const fixtures = vi.hoisted(() => ({
   requestSample: 'normal',
   regressionState: 'ready',
   calls: [] as string[],
+  requestFilters: vi.fn(),
   off: [] as string[],
   review: vi.fn(),
   compare: vi.fn(),
@@ -155,8 +156,9 @@ vi.mock('@/lib/api/queries', async (original) => {
     useDeployment: () => ok(deployments[0]),
     useBuilds: () => ok({ items: [] }),
     useAppMetrics: () => ok(undefined),
-    useDebugRequests: (slug: string, _since: string, route?: string) => {
+    useDebugRequests: (slug: string, since: string, route?: string, filters?: object) => {
       fixtures.calls.push(slug);
+      fixtures.requestFilters(slug, since, route, filters);
       const requests =
         fixtures.requestSample === 'route-beyond-page'
           ? route === '/failed'
@@ -417,6 +419,75 @@ describe('Debugger investigation navigation', () => {
       expect(router.state.location.search).toMatchObject({ debugWindow: '1h', keep: 'yes' })
     );
     expect(router.state.location.hash).toBe('context');
+  });
+
+  it('keeps the exact window and exclusive latency budget from analytics', async () => {
+    const from = '2026-09-11T08:00:00Z';
+    const until = '2026-09-11T10:00:00Z';
+    const params = new URLSearchParams({
+      app: 'alpha',
+      debugView: 'requests',
+      debugFrom: from,
+      debugUntil: until,
+      debugRequestRoute: '/failed',
+      debugMethod: 'GET',
+      debugBudgetMs: '999',
+    });
+    const router = await mount(`/dashboard/debug?${params}`);
+    expect(fixtures.requestFilters).toHaveBeenLastCalledWith(
+      'alpha',
+      '1h',
+      '/failed',
+      expect.objectContaining({ from, until, method: 'GET', min_latency_ms: 1000 })
+    );
+    expect(screen.getByText('Over 999 ms')).toBeInTheDocument();
+    expect(screen.queryByText('999 ms')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear latency budget' }));
+    await waitFor(() => expect(router.state.location.search.debugBudgetMs).toBeUndefined());
+    expect(fixtures.requestFilters).toHaveBeenLastCalledWith(
+      'alpha',
+      '1h',
+      '/failed',
+      expect.not.objectContaining({ min_latency_ms: expect.anything() })
+    );
+  });
+
+  it('runs a deployment comparison for the exact chart window and route', async () => {
+    const from = '2026-09-11T08:10:00Z';
+    const until = '2026-09-11T08:25:00Z';
+    fixtures.compare.mockResolvedValueOnce({
+      routes: [],
+      window_start: from,
+      window_end: until,
+      retention_clamped: false,
+    });
+    const search = new URLSearchParams({
+      app: 'alpha',
+      debugView: 'compare',
+      debugSource: 'dep-old',
+      debugMirror: 'dep-new',
+      debugRoute: 'POST /orders',
+      debugFrom: from,
+      debugUntil: until,
+    });
+    await mount('/dashboard/debug?' + search);
+    expect(screen.getByLabelText('Compare window')).toHaveValue('fixed');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Compare' }).at(-1)!);
+    await waitFor(() =>
+      expect(fixtures.compare.mock.calls[0]?.[0]).toEqual({
+        source: 'dep-old',
+        mirror: 'dep-new',
+        route: 'POST /orders',
+        since: '900000ms',
+        until,
+      })
+    );
+    expect(
+      await screen.findByText(/No comparison traffic was returned for the selected route/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/could not confirm the selected comparison range/i)
+    ).not.toBeInTheDocument();
   });
 
   it('explains a missing regression selection without dropping the deep link', async () => {

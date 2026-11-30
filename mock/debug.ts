@@ -370,19 +370,29 @@ export function runningFor(a: db.App, since: string): S['DebugRunningResponse'] 
   };
 }
 
-/** GET .../debug/requests/export: metadata-only rows in apid's two encodings. */
-export function exportFor(a: db.App, format: string): string {
-  const rows = Array.from({ length: 12 }, (_, i) => ({
+export function requestRowsFor(a: db.App, window?: { from: number; until: number }) {
+  const routes = window ? ['/orders', '/orders/{id}', '/health', '/search'] : ROUTES;
+  const methods = ['GET', 'POST', 'GET', 'PUT'];
+  return Array.from({ length: 12 }, (_, i) => ({
     id: randomUUID(),
-    received_at: db.iso(i * 300_000),
-    method: i % 3 ? 'GET' : 'POST',
-    route: ROUTES[i % ROUTES.length],
+    received_at: window
+      ? new Date(
+          window.until - Math.ceil(((i + 1) / 13) * (window.until - window.from))
+        ).toISOString()
+      : db.iso(i * 300_000),
+    method: window ? methods[i % methods.length] : i % 3 ? 'GET' : 'POST',
+    route: routes[i % routes.length],
     status: i % 5 === 0 ? 500 : 200,
     latency_ms: 40 + i * 13,
     cold_boot: i % 6 === 0,
     count: 1,
     deployment_id: db.deployments.find((d) => d.app_id === a.id)?.id ?? '',
   }));
+}
+
+/** GET .../debug/requests/export: metadata-only rows in apid's two encodings. */
+export function exportFor(a: db.App, format: string, rows = requestRowsFor(a)): string {
+  if (!rows.length) return '';
   if (format === 'csv') {
     const cols = Object.keys(rows[0]) as (keyof (typeof rows)[number])[];
     return (

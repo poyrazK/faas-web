@@ -14348,6 +14348,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analytics/route-regressions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List open route regressions or retained incident history.
+         * @description The default view returns recent open findings from enabled production monitors.
+         *     Use history to read saved investigations from the same workspace scope, including
+         *     rollback verification. The history ranks unresolved outcomes by the lower estimate
+         *     of excess breaches and then shows past outcomes in reverse update order.
+         */
+        get: operations["listWorkspaceRouteRegressions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/slow-routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rank routes by requests over the latency budget.
+         * @description Surveys named production routes in the personal or active workspace
+         *     for up to six hours. The ranking counts represented requests, including
+         *     weighted telemetry aggregates. Aggregate latencies use bucket upper
+         *     bounds. Each app contributes up to 5,000 of its newest retained
+         *     aggregates and the workspace contributes up to 50,000. Returns up to 25
+         *     routes by approximate breach count. Shared wakes are counted once per
+         *     route among requests that exceeded the budget and waited on that wake.
+         *     Regression impact compares the last two settled 24-hour windows from
+         *     hourly rollups. Routes are ranked by the minimum estimated increase
+         *     in over-budget requests after adjusting for traffic volume.
+         */
+        get: operations["getSlowRoutes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/analytics/execution-path-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Hourly latency and traffic by execution path for a route.
+         * @description Returns up to seven days of settled UTC hours within plan retention
+         *     and compares the latest 24 hours with the previous 24 hours. Histogram
+         *     percentiles interpolate within buckets. Budget counts are bounded when
+         *     the selected budget falls inside a bucket. Path coverage is reconciled
+         *     with ordinary route rollups, and the 24-hour windows also report
+         *     the platform's telemetry coverage when it can be verified.
+         */
+        get: operations["getAppExecutionPathHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/analytics/execution-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Latency by request execution path.
+         * @description Summarizes retained, ordinary requests over the selected half-open window,
+         *     limited to six hours and the newest 50,000 stored aggregates. Counts and
+         *     percentiles weight each aggregate by its number of requests. Aggregated
+         *     latency values use bucket upper bounds, including for budget comparisons.
+         *     Older requests lacking execution evidence are counted as unknown. Observed
+         *     wakes are distinct wake IDs shared by requests that waited for them.
+         */
+        get: operations["getAppRequestExecutionPaths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps/{slug}/analytics/timeseries": {
         parameters: {
             query?: never;
@@ -14359,8 +14467,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Request analytics time series by hour.
-         * @description Returns zero-filled UTC hourly buckets for customer request analytics.
+         * Request analytics time series.
+         * @description Returns zero-filled UTC buckets for customer request analytics.
          *     Each bucket contains request and error counts, error rate, cold boots,
          *     and weighted p50/p95/p99 latency. The window is half-open [since, until)
          *     and is clamped to the plan's DebugTelemetryRetentionDays.
@@ -16732,6 +16840,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/deployments/{id}/efficiency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Compare measured compute and request outcomes around a production rollout.
+         * @description Compares a settled 15-minute window before the rollout started with
+         *     a 15-minute window after the release took full production traffic.
+         *     Requires observed traffic from one release per window, similar HTTP
+         *     traffic and complete request and metering coverage. The comparison
+         *     is advisory and returns an explicit status when evidence is unavailable.
+         */
+        get: operations["getReleaseEfficiency"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps/{slug}/deployments/{id}/summary": {
         parameters: {
             query?: never;
@@ -17823,6 +17959,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/route-monitor/regressions/{incident}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                incident: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read saved route regression evidence.
+         * @description Returns the first saved comparison and bounded material updates for an app's route regression. Saved path counts remain available after request retention expires.
+         */
+        get: operations["getRouteRegressionEvidence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps/{slug}/route-monitor/incidents/{incident}": {
         parameters: {
             query?: never;
@@ -17892,6 +18052,36 @@ export interface paths {
          * @description Requires apps:read or admin and completed MFA. Compares exact normalized telemetry labels and weighted counts in two consecutive closed UTC minute windows, behind a 30 second ingestion allowance. Error checks need 20 represented requests on each deployment per window. Selected latency checks need 100, with p95 estimates weighted by collapsed telemetry counts. A positive max_p95_ms is an absolute candidate budget; check_latency independently checks for at least 1.5 times stable p95 and at least 100 ms additional latency. Each signal is confirmed independently across both windows. Both windows must begin after the current stage and latest configuration update. Missing, sparse, ambiguous or unavailable evidence is unknown. Coverage is observed_only; full capture and requests dropped before storage cannot be established. Enforce mode holds subsequent advances unless every selected route is healthy. This read does not change traffic; the configured recovery action is evaluated separately by the canary worker. Stable deployment is the sole other live serving deployment in the same scope.
          */
         get: operations["getRouteHealthReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/route-health/deployments/{deployment}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Compare the active canary and stable latency budget impact.
+         * @description Compares up to 30 settled whole minutes in the active production
+         *     canary step. Uses retained production requests that participated in
+         *     rollout routing. For each exact route and method, matches minutes
+         *     with traffic on both deployments and applies each stable minute's
+         *     breach rate to its canary traffic. May return bounded estimates when
+         *     a retained bucket spans the requested budget. Routes are ordered by
+         *     the lower bound of estimated excess breaches. This read is advisory.
+         */
+        get: operations["getCanaryImpact"];
         put?: never;
         post?: never;
         delete?: never;
@@ -51269,7 +51459,7 @@ export interface components {
         SetRoutePrioritiesRequest: {
             routes: components["schemas"]["RoutePriorityRule"][];
         };
-        /** @description Read-only absolute-budget evidence for the sole fully serving default-scope deployment. Coverage is limited to stored telemetry. */
+        /** @description Read-only budget evidence for the fully serving default-scope deployment. Coverage is limited to stored telemetry. */
         RouteMonitorReport: {
             version: number;
             /** Format: uuid */
@@ -51297,6 +51487,218 @@ export interface components {
             minimum_latency_requests: number;
             routes: components["schemas"]["RouteMonitorFinding"][];
             customers?: components["schemas"]["RouteMonitorCustomerReport"];
+            regression_shadow?: components["schemas"]["RouteMonitorRegressionShadow"];
+        };
+        WorkspaceRouteRegressionsResponse: {
+            findings: components["schemas"]["WorkspaceRouteRegression"][];
+            more: boolean;
+        };
+        WorkspaceRouteRegression: {
+            /** @description App slug. */
+            app: string;
+            /** Format: uuid */
+            deployment_id: string;
+            incident: components["schemas"]["RouteMonitorRegressionIncident"];
+            /**
+             * @description Latest saved outcome in the history view.
+             * @enum {string}
+             */
+            outcome?: "open" | "waiting" | "still_regressed" | "recovered" | "inconclusive" | "superseded";
+            /**
+             * Format: date-time
+             * @description Latest saved update in the history view.
+             */
+            updated_at?: string;
+            rollback?: components["schemas"]["RouteRegressionRollback"];
+            customer_impact?: components["schemas"]["RouteRegressionCustomerSummary"];
+        };
+        /** @description Latest silent regression evaluation for the serving deployment and saved route budgets. */
+        RouteMonitorRegressionShadow: {
+            /** Format: uuid */
+            deployment_id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            evaluated_at: string;
+            /** Format: date-time */
+            window_until: string;
+            /** @enum {string} */
+            status: "available" | "incomplete_telemetry" | "sample_limited";
+            scored_routes: number;
+            incidents: components["schemas"]["RouteMonitorRegressionIncident"][];
+        };
+        RouteRegressionEvidence: {
+            /** Format: uuid */
+            deployment_id: string;
+            first: components["schemas"]["RouteRegressionSnapshot"];
+            updates: components["schemas"]["RouteRegressionSnapshot"][];
+            /** Format: date-time */
+            superseded_at?: string;
+            /** Format: uuid */
+            superseded_by_deployment_id?: string;
+            rollback?: components["schemas"]["RouteRegressionRollback"];
+            customer_impact?: components["schemas"]["RouteRegressionCustomerImpact"];
+        };
+        /** @description Saved customer counts and identity coverage for the opening comparison. */
+        RouteRegressionCustomerSummary: {
+            /** @enum {string} */
+            group_by: "tenant" | "consumer";
+            /** @enum {string} */
+            status: "available" | "unavailable";
+            baseline?: components["schemas"]["RouteRegressionIdentityCoverage"];
+            affected?: components["schemas"]["RouteRegressionIdentityCoverage"];
+            comparable_customers: number;
+            affected_customers: number;
+            details_truncated?: boolean;
+            recovery?: components["schemas"]["RouteRegressionCustomerRecovery"];
+        };
+        RouteRegressionCustomerImpact: components["schemas"]["RouteRegressionCustomerSummary"] & {
+            customers?: components["schemas"]["RouteRegressionCustomer"][];
+        };
+        RouteRegressionIdentityCoverage: {
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            attributed_requests: number;
+        };
+        RouteRegressionCustomerRecovery: {
+            recovered: number;
+            still_affected: number;
+            unverified: number;
+            coverage?: components["schemas"]["RouteRegressionIdentityCoverage"];
+            /** @enum {string} */
+            reason?: "grouping_changed" | "window_unavailable";
+        };
+        RouteRegressionCustomer: {
+            /** Format: uuid */
+            customer_id: string;
+            baseline: components["schemas"]["RouteRegressionCustomerSample"];
+            affected: components["schemas"]["RouteRegressionCustomerSample"];
+            rollback?: components["schemas"]["RouteRegressionCustomerSample"];
+            /** @enum {string} */
+            rollback_status?: "recovered" | "still_affected" | "unverified";
+            /**
+             * Format: date-time
+             * @description End of the settled window used for this customer sample.
+             */
+            rollback_until?: string;
+        };
+        RouteRegressionCustomerSample: {
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            breach_min: number;
+            /** Format: int64 */
+            breach_max: number;
+        };
+        /** @description Verification across up to four settled production windows after a completed rollback. */
+        RouteRegressionRollback: {
+            /** Format: uuid */
+            operation_id: string;
+            /** Format: uuid */
+            deployment_id: string;
+            /** Format: date-time */
+            cutover_at: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            /** @enum {string} */
+            status: "waiting" | "recovered" | "still_regressed" | "inconclusive";
+            /** @enum {string} */
+            reason?: "incomplete_telemetry" | "sample_limited" | "insufficient_requests" | "uncertain_breach_count" | "serving_release_changed" | "route_budget_changed" | "cutover_unavailable";
+            /** Format: date-time */
+            checked_at?: string;
+            comparison?: components["schemas"]["RouteRegressionRollbackComparison"];
+            /** @description A route or retained customer verdict still needs further observation. */
+            follow_up_pending?: boolean;
+            checks?: components["schemas"]["RouteRegressionRollbackCheck"][];
+        };
+        /** @description An attempted post-rollback verification. Each measured window starts at the rollback's fixed from time. */
+        RouteRegressionRollbackCheck: {
+            /** Format: date-time */
+            until?: string;
+            /** Format: date-time */
+            checked_at: string;
+            /** @enum {string} */
+            status: "waiting" | "recovered" | "still_regressed" | "inconclusive";
+            /** @enum {string} */
+            reason?: "incomplete_telemetry" | "sample_limited" | "insufficient_requests" | "uncertain_breach_count" | "serving_release_changed" | "route_budget_changed" | "cutover_unavailable";
+            /** Format: int64 */
+            requests?: number;
+            customer_recovery?: components["schemas"]["RouteRegressionCustomerRecovery"];
+        };
+        RouteRegressionRollbackComparison: {
+            window: components["schemas"]["RouteMonitorRegressionWindow"];
+            impact?: components["schemas"]["RouteRegressionImpact"];
+            paths?: components["schemas"]["RouteRegressionPathSample"][];
+        };
+        RouteRegressionImpact: {
+            /** Format: double */
+            expected_min: number;
+            /** Format: double */
+            expected_max: number;
+            /** Format: double */
+            excess_min: number;
+            /** Format: double */
+            excess_max: number;
+        };
+        RouteRegressionSnapshot: {
+            /** Format: date-time */
+            saved_at: string;
+            incident: components["schemas"]["RouteMonitorRegressionIncident"];
+            baseline_paths?: components["schemas"]["RouteRegressionPathSample"][];
+            current_paths?: components["schemas"]["RouteRegressionPathSample"][];
+        };
+        RouteRegressionPathSample: {
+            /** @enum {string} */
+            path: "warm" | "snapshot_restore" | "fresh_boot" | "unknown";
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            over_budget: number;
+        };
+        /** @description A route's latest regression, ordered by conservative estimated impact among open incidents. */
+        RouteMonitorRegressionIncident: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
+            path: string;
+            /** Format: int64 */
+            budget_ms: number;
+            /** @enum {string} */
+            status: "open" | "recovered";
+            /** Format: date-time */
+            opened_at: string;
+            /**
+             * Format: uuid
+             * @description Serving release that produced the saved baseline when it differs from the observed release.
+             */
+            baseline_deployment_id?: string;
+            baseline: components["schemas"]["RouteMonitorRegressionWindow"];
+            current: components["schemas"]["RouteMonitorRegressionWindow"];
+            /** Format: double */
+            expected_min: number;
+            /** Format: double */
+            expected_max: number;
+            /** Format: double */
+            excess_min: number;
+            /** Format: double */
+            excess_max: number;
+        };
+        /** @description A whole settled 15-minute window with conservative bounds for the number of latency budget breaches. */
+        RouteMonitorRegressionWindow: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            breach_min: number;
+            /** Format: int64 */
+            breach_max: number;
         };
         /** @description Read-only proposed-budget evaluation. config_change_resets_observation_anchor is true when saving the proposal would change monitor intent and start a fresh observation anchor; unchanged intent preserves its current anchor. */
         RouteMonitorPreview: {
@@ -51550,6 +51952,8 @@ export interface components {
             /** Format: date-time */
             checked_at: string;
             incident_path: string;
+            /** @description Dashboard path opening this saved incident in Analytics. Shared by opening and recovery notifications. */
+            dashboard_path?: string;
             customer_impact?: components["schemas"]["RouteMonitorCustomerImpact"];
             escalation?: components["schemas"]["RouteMonitorWebhookEscalation"];
         };
@@ -52193,6 +52597,40 @@ export interface components {
             policy: components["schemas"]["RouteHealthEvaluationPolicy"];
             decision: components["schemas"]["RouteHealthDecision"];
             report: components["schemas"]["RouteHealthReport"];
+            canary_impact?: components["schemas"]["RouteHealthCanaryImpactEvidence"];
+        };
+        /** @description Advisory route budget evidence sampled when a rollout decision was saved. */
+        RouteHealthCanaryImpactEvidence: {
+            /** @enum {string} */
+            status: "available" | "settling" | "stable_unavailable" | "incomplete_telemetry" | "sample_limited" | "capture_unavailable";
+            /** Format: uuid */
+            canary_deployment_id: string;
+            /** Format: uuid */
+            stable_deployment_id?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            until?: string;
+            /** Format: int64 */
+            minimum_requests: number;
+            routes: components["schemas"]["RouteHealthCanaryImpactRoute"][];
+        };
+        RouteHealthCanaryImpactRoute: {
+            method: string;
+            path: string;
+            /** Format: int64 */
+            budget_ms: number;
+            /** @enum {string} */
+            status: "increase" | "no_increase" | "uncertain" | "insufficient_samples";
+            /** Format: int64 */
+            observed_canary_requests: number;
+            /** Format: int64 */
+            matched_canary_requests: number;
+            /** Format: int64 */
+            matched_stable_requests: number;
+            matched_minute_offsets: number[];
+            expected?: components["schemas"]["CanaryImpactRange"];
+            impact?: components["schemas"]["CanaryImpactRange"];
         };
         /** @description Newest-first page of immutable rollout health decisions and an optional cursor for older entries. */
         RouteHealthHistoryPage: {
@@ -85368,8 +85806,270 @@ export interface components {
             method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "OTHER";
             points: components["schemas"]["RequestAnalyticsTimeseriesPoint"][];
         };
+        ExecutionPathHistoryStats: {
+            /** Format: int64 */
+            requests: number;
+            /** @description Estimated 95th-percentile latency. Omitted when the histogram is empty. */
+            p95_ms?: number;
+            /** Format: int64 */
+            over_budget_min: number;
+            /** Format: int64 */
+            over_budget_max: number;
+        };
+        ExecutionPathHistoryCohort: {
+            /** @enum {string} */
+            path: "warm" | "snapshot_restore" | "fresh_boot" | "unknown";
+            /** Format: int64 */
+            requests: number;
+            /** @description Estimated 95th-percentile latency. Omitted when the histogram is empty. */
+            p95_ms?: number;
+            /** Format: int64 */
+            over_budget_min: number;
+            /** Format: int64 */
+            over_budget_max: number;
+        };
+        ExecutionPathHistoryWindow: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            total: components["schemas"]["ExecutionPathHistoryStats"];
+            paths: components["schemas"]["ExecutionPathHistoryCohort"][];
+            /**
+             * Format: int64
+             * @description Requests with execution-path evidence, including explicit unknown classifications.
+             */
+            path_requests: number;
+            /** @description Path request counts reconcile with the route total in every hour of the window. */
+            path_coverage_complete: boolean;
+            /** @description Platform telemetry completeness for a comparison window, when known. */
+            telemetry_complete?: boolean;
+        };
+        ExecutionPathHistoryResponse: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            /**
+             * Format: date-time
+             * @description First hour in this response with recorded execution-path data.
+             */
+            first_observed_hour?: string;
+            budget_ms: number;
+            hours: components["schemas"]["ExecutionPathHistoryWindow"][];
+            previous: components["schemas"]["ExecutionPathHistoryWindow"];
+            current: components["schemas"]["ExecutionPathHistoryWindow"];
+        };
+        CanaryImpactRange: {
+            /** Format: double */
+            min: number;
+            /** Format: double */
+            max: number;
+        };
+        CanaryImpactRoute: {
+            route: string;
+            /** @enum {string} */
+            method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
+            /** @enum {string} */
+            status: "increase" | "uncertain" | "no_increase" | "insufficient_samples";
+            /**
+             * Format: int64
+             * @description Requests before restricting to minutes with traffic on both sides.
+             */
+            observed_canary_requests: number;
+            canary: components["schemas"]["ExecutionPathHistoryStats"];
+            stable: components["schemas"]["ExecutionPathHistoryStats"];
+            matched_minutes: string[];
+            expected?: components["schemas"]["CanaryImpactRange"];
+            impact?: components["schemas"]["CanaryImpactRange"];
+        };
+        ReleaseEfficiencyResponse: {
+            /** @enum {string} */
+            status: "available" | "sole_production_required" | "rollout_window_unavailable" | "no_previous_release" | "outside_retention" | "settling" | "incomplete_telemetry" | "sample_limited" | "mixed_traffic" | "insufficient_traffic" | "traffic_changed" | "mixed_workload" | "metering_incomplete";
+            /** Format: uuid */
+            deployment_id: string;
+            /** Format: int64 */
+            minimum_successes: number;
+            baseline?: components["schemas"]["ReleaseEfficiencyWindow"];
+            current?: components["schemas"]["ReleaseEfficiencyWindow"];
+            /**
+             * Format: double
+             * @description Relative change in metered compute per 1,000 successful HTTP origin requests.
+             */
+            compute_change_percent?: number;
+        };
+        ReleaseEfficiencyWindow: {
+            /** Format: uuid */
+            deployment_id?: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            /** Format: int64 */
+            requests: number;
+            /**
+             * Format: int64
+             * @description Responses with HTTP status 2xx.
+             */
+            successful_requests: number;
+            measurements?: components["schemas"]["ReleaseEfficiencyMeasurements"];
+        };
+        ReleaseEfficiencyMeasurements: {
+            /**
+             * Format: double
+             * @description Metered MB-seconds divided by 1024 and normalized to 1,000 successes.
+             */
+            compute_gb_seconds_per_1000_successes: number;
+            /**
+             * Format: double
+             * @description Distinct request-triggered cold boots and snapshot restores per 1,000 requests. Omitted if request execution labels are incomplete.
+             */
+            wakes_per_1000_requests?: number;
+            p95_ms: number;
+            /** Format: double */
+            server_error_rate_percent: number;
+        };
+        CanaryImpactResponse: {
+            /** @enum {string} */
+            status: "available" | "inactive" | "production_only" | "stable_unavailable" | "settling" | "incomplete_telemetry" | "sample_limited";
+            /** Format: uuid */
+            canary_deployment_id: string;
+            /** Format: uuid */
+            stable_deployment_id?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            until?: string;
+            budget_ms: number;
+            /** Format: int64 */
+            minimum_requests: number;
+            more_routes: boolean;
+            routes: components["schemas"]["CanaryImpactRoute"][];
+        };
+        RequestExecutionPathsResponse: {
+            /** @description Echoes the explicit minute subset when supplied. */
+            matched_minutes?: string[];
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            /**
+             * Format: uuid
+             * @description Echoes the deployment filter when supplied.
+             */
+            deployment_id?: string;
+            window_clamped: boolean;
+            budget_ms: number;
+            truncated: boolean;
+            cohorts: components["schemas"]["RequestExecutionCohort"][];
+            telemetry_complete?: boolean;
+            telemetry_gaps?: string[];
+        };
+        SlowRoutesResponse: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            window_clamped: boolean;
+            budget_ms: number;
+            ingestion_pending: boolean;
+            sample_truncated: boolean;
+            more_routes: boolean;
+            /** Format: int64 */
+            represented_requests: number;
+            routes: components["schemas"]["SlowRoute"][];
+            regression_impact?: components["schemas"]["RegressionImpactResponse"];
+        };
+        RegressionImpactRoute: {
+            app: string;
+            route: string;
+            /** @enum {string} */
+            method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "OTHER";
+            /** @enum {string} */
+            status: "regression" | "uncertain" | "insufficient_baseline" | "incomplete_telemetry";
+            previous: components["schemas"]["ExecutionPathHistoryStats"];
+            current: components["schemas"]["ExecutionPathHistoryStats"];
+        };
+        RegressionImpactResponse: {
+            /** Format: date-time */
+            previous_from: string;
+            /** Format: date-time */
+            current_from: string;
+            /** Format: date-time */
+            until: string;
+            /** Format: int64 */
+            compared_routes: number;
+            /** Format: int64 */
+            insufficient_baselines: number;
+            /** Format: int64 */
+            incomplete_telemetry: number;
+            more_routes: boolean;
+            routes: components["schemas"]["RegressionImpactRoute"][];
+        };
+        SlowRoute: {
+            app: string;
+            route: string;
+            /** @enum {string} */
+            method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "OTHER";
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            over_budget: number;
+            breach_rate_pct: number;
+            /** Format: int64 */
+            over_budget_after_wake: number;
+            /**
+             * Format: int64
+             * @description Over-budget requests without reliable execution-path evidence.
+             */
+            over_budget_unknown: number;
+            /** Format: int64 */
+            observed_wakes: number;
+        };
+        RequestExecutionCohort: {
+            /** @enum {string} */
+            path: "warm" | "snapshot_restore" | "fresh_boot" | "unknown";
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            over_budget: number;
+            p95_ms: number;
+            /** @description Per-request admission wait p95. Present for observed wake cohorts. */
+            p95_wake_wait_ms?: number;
+            /** Format: int64 */
+            observed_wakes: number;
+            /** Format: uuid */
+            example_wake_id?: string;
+            wake_wait?: components["schemas"]["RequestExecutionTiming"];
+            guest_execution?: components["schemas"]["RequestExecutionTiming"];
+        };
+        /** @description Weighted p95 and coverage for requests with this measured stage. */
+        RequestExecutionTiming: {
+            p95_ms: number;
+            /** Format: int64 */
+            measured_requests: number;
+            /**
+             * Format: uuid
+             * @description Retained request row with a measured duration nearest this stage p95.
+             */
+            example_request_id: string;
+        };
+        /** @description Whole-window totals for the selected route and method. Percentiles are computed over the combined request population. */
+        RequestAnalyticsWindowTotals: {
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            error_requests: number;
+            /** Format: double */
+            error_rate_pct: number;
+            /** Format: int64 */
+            cold_boots: number;
+            p50_ms: number;
+            p95_ms: number;
+            p99_ms: number;
+        };
         /**
-         * @description Zero-filled UTC hourly request analytics for
+         * @description Zero-filled UTC request analytics for
          *     `GET /v1/apps/{slug}/analytics/timeseries`. The effective window is
          *     half-open [from, until) and bounded by plan retention.
          */
@@ -85386,12 +86086,12 @@ export interface components {
             since: string;
             /**
              * Format: date-time
-             * @description First instant represented by the hourly series.
+             * @description First instant represented by the series.
              */
             from: string;
             /**
              * Format: date-time
-             * @description Exclusive end instant represented by the hourly series.
+             * @description Exclusive end instant represented by the series.
              */
             until: string;
             /** @description Indicates the series start was limited by plan retention. */
@@ -85400,8 +86100,10 @@ export interface components {
              * @description UTC bucket size.
              * @enum {string}
              */
-            bucket: "1h";
+            bucket: "1h" | "5m";
             points: components["schemas"]["RequestAnalyticsTimeseriesPoint"][];
+            /** @description Included for an ungrouped series filtered to an exact route and method. */
+            window_totals?: components["schemas"]["RequestAnalyticsWindowTotals"];
             /** @enum {string} */
             group_by?: "route" | "country" | "referrer_host" | "ua_family" | "status" | "consumer_id";
             series?: components["schemas"]["RequestAnalyticsTimeseriesSeries"][];
@@ -93089,6 +93791,9 @@ export interface components {
             /** Format: uuid */
             deployment_id?: string;
             status?: number;
+            /** @enum {string} */
+            method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "OTHER";
+            min_status?: number;
             cold_boot?: boolean;
             /** @description Consumer UUID, or __anonymous__ for anonymous traffic. */
             consumer_id?: string;
@@ -131110,9 +131815,177 @@ export interface operations {
             503: components["responses"]["CapacityUnavailable"];
         };
     };
+    listWorkspaceRouteRegressions: {
+        parameters: {
+            query?: {
+                /** @description Workspace slug. X-Active-Org takes precedence when present. */
+                org?: string;
+                /** @description Limit to the project slug or _standalone for apps outside projects. */
+                project?: string;
+                view?: "open" | "history";
+                /** @description Case-insensitive app slug substring in history. */
+                app?: string;
+                /** @description Case-insensitive substring of the method and route in history. */
+                route?: string;
+                /** @description Release UUID or prefix in history, including baseline and rollback releases. */
+                release?: string;
+                /** @description Exact UUID of the affected release in history. */
+                affected_release?: string;
+                /** @description Limit history to one saved outcome. */
+                outcome?: "open" | "waiting" | "still_regressed" | "recovered" | "inconclusive" | "superseded";
+                /** @description Number of matching history findings to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of up to 25 monitor findings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceRouteRegressionsResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["CapacityUnavailable"];
+        };
+    };
+    getSlowRoutes: {
+        parameters: {
+            query?: {
+                /** @description Select recent sampled breaches or regression impact from settled rollups. */
+                view?: "recent" | "regression_impact";
+                /** @description Lookback duration or RFC3339 start timestamp for the recent view. Defaults to 6h. */
+                since?: string;
+                /** @description Exclusive end time for the recent view. Defaults to the current server time. */
+                until?: string;
+                /** @description End-to-end latency budget in milliseconds. */
+                budget_ms?: number;
+                /** @description Workspace slug. X-Active-Org takes precedence when present. */
+                org?: string;
+                /** @description Limit to the project slug or _standalone for apps outside projects. */
+                project?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Slow routes with sample coverage or a settled regression impact ranking. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlowRoutesResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["CapacityUnavailable"];
+        };
+    };
+    getAppExecutionPathHistory: {
+        parameters: {
+            query: {
+                /** @description Exact analytics route label. */
+                route: string;
+                /** @description Exact HTTP method. */
+                method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "OTHER";
+                /** @description Settled UTC hour ending the comparison. Defaults to the latest settled hour. */
+                until?: string;
+                /** @description End-to-end latency budget in milliseconds. */
+                budget_ms?: number;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hourly execution-path trends and two equal comparison windows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecutionPathHistoryResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["CapacityUnavailable"];
+        };
+    };
+    getAppRequestExecutionPaths: {
+        parameters: {
+            query?: {
+                /** @description Lookback duration or RFC3339 start timestamp. */
+                since?: string;
+                /** @description Exclusive end timestamp. Defaults to the current server time. */
+                until?: string;
+                /** @description Exact analytics route label. Requires method. */
+                route?: string;
+                /** @description Exact HTTP method. Requires route. */
+                method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "OTHER";
+                /** @description Limit retained requests to this deployment UUID within the app. */
+                deployment_id?: string;
+                /** @description Limit the exact route, method, and deployment to these whole UTC minutes within the window. */
+                matched_minute?: string[];
+                /** @description End-to-end latency budget in milliseconds. */
+                budget_ms?: number;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Execution paths in the retained request window. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestExecutionPathsResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     getAppRequestAnalyticsTimeseries: {
         parameters: {
             query?: {
+                /** @description Request 5m for an ungrouped window of at most six hours within minute retention. Otherwise the server returns 1h. */
+                bucket?: "1h" | "5m";
                 /** @description Lookback duration or RFC3339 start timestamp. Defaults to `24h`. */
                 since?: string;
                 /** @description Exclusive end timestamp; omitted means current server time. It must be within the plan's telemetry retention, counted back from now. */
@@ -133368,6 +134241,14 @@ export interface operations {
     listAppDebugRequests: {
         parameters: {
             query?: {
+                /** @description Inclusive start of a fixed window. Supply with until and without since. */
+                from?: string;
+                /** @description Exclusive end of a fixed window, at or before now. */
+                until?: string;
+                /** @description Normalized HTTP method. With a method, route is matched as an exact telemetry label. */
+                method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "OTHER";
+                /** @description Inclusive minimum HTTP response status. */
+                min_status?: number;
                 /** @description Duration or 'Nd' alias. Defaults to `24h`. Clamped to plan's `DebugTelemetryRetentionDays`. */
                 since?: string | null;
                 /** @description Page size, default 20, max 200. */
@@ -133415,6 +134296,14 @@ export interface operations {
     exportAppDebugRequests: {
         parameters: {
             query?: {
+                /** @description Include exported rows at or after this instant. Supply both export bounds instead of since. */
+                from?: string;
+                /** @description Only export rows received before this instant, which must be at or before now. */
+                until?: string;
+                /** @description Export this normalized HTTP method. A supplied route must match its full telemetry label. */
+                method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "OTHER";
+                /** @description Only export rows whose HTTP status meets or exceeds this value. */
+                min_status?: number;
                 /** @description Lookback duration (for example `24h` or `3d`). Defaults to `24h` and is clamped to plan retention. */
                 since?: string | null;
                 /** @description Filter the exported rows by exact route template. */
@@ -135249,6 +136138,37 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["DeployFailed"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getReleaseEfficiency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Window boundaries and the status of the comparison. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseEfficiencyResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["CapacityUnavailable"];
         };
     };
     getAppDeploymentSummary: {
@@ -137168,6 +138088,40 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    getRouteRegressionEvidence: {
+        parameters: {
+            query?: {
+                /** @description Include retained customer identities and their samples for this app-scoped request. */
+                customer_details?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                incident: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved route regression evidence. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteRegressionEvidence"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["CapacityUnavailable"];
+        };
+    };
     getRouteMonitorIncident: {
         parameters: {
             query?: {
@@ -137313,6 +138267,40 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCanaryImpact: {
+        parameters: {
+            query?: {
+                /** @description End-to-end latency budget in milliseconds. */
+                budget_ms?: number;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canary impact and the status of the matched sample. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CanaryImpactResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["CapacityUnavailable"];
         };
     };
     getRouteHealthInvestigation: {

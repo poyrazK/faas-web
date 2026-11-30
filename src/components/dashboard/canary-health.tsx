@@ -4,6 +4,7 @@ import { useRouteHealthHistory, useRouteHealthReport } from '@/lib/api/route-hea
 import { InlinePhase, queryPhase } from './primitives';
 import { PlanGated } from './plan-gated';
 import { Timestamp } from '@/components/ui/timestamp';
+import { CanaryImpact } from './canary-impact';
 
 function verdict(status: string | undefined) {
   const s = (status ?? '').toLowerCase();
@@ -152,6 +153,7 @@ export function CanaryHealth({ slug, deploymentId }: { slug: string; deploymentI
           </div>
         ) : null}
       </PlanGated>
+      <CanaryImpact slug={slug} deploymentId={deploymentId} />
     </section>
   );
 }

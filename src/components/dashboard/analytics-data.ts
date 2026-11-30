@@ -50,6 +50,9 @@ export function metricNumber(metric: DetailMetric, point: AnalyticsPoint): numbe
   const key = METRIC_SERIES[metric];
   return key ? Number(point[key]) : null;
 }
+export const LATENCY_BUDGETS_MS = [100, 250, 500, 1000, 2000] as const;
+export const DEFAULT_LATENCY_BUDGET_MS = 500;
+
 export function metricValue(
   metric: DetailMetric,
   value: number | null | undefined,

@@ -138,14 +138,14 @@ export const CATALOG: MetricDef[] = [
   },
   {
     id: 'errors',
-    label: 'Errors',
+    label: 'HTTP 4xx and 5xx',
     span: 1,
     series: 'error_requests',
     deltaGood: false,
     build: (points) => ({
       value: compact(sum(points, 'error_requests')),
       delta: halfOverHalf(points, 'error_requests'),
-      caption: 'Errored responses in this window',
+      caption: 'Responses with a 4xx or 5xx status',
     }),
     scalar: (row) => ({
       value: compact(Math.round((row.request_count * row.error_rate_pct) / 100)),
@@ -157,7 +157,7 @@ export const CATALOG: MetricDef[] = [
   {
     id: 'error_rate',
     series: 'error_rate_pct',
-    label: 'Error rate',
+    label: '4xx + 5xx rate',
     span: 1,
     deltaGood: false,
     build: (points) => {
@@ -203,21 +203,20 @@ export const CATALOG: MetricDef[] = [
   },
   {
     id: 'cold_boots',
-    label: 'Cold boots',
+    label: 'Requests on cold starts',
     span: 1,
     series: 'cold_boots',
     deltaGood: false,
     build: (points) => ({
       value: compact(sum(points, 'cold_boots')),
       delta: halfOverHalf(points, 'cold_boots'),
-      caption: 'Starts of parked instances in this window',
+      caption: 'Requests served by a cold start',
     }),
-    // The series counts wakes; the rollup reports the share of requests that
-    // caused one. Different question, so a different name on the card.
+    // The rollup reports a request share where the series provides a count.
     scalar: (row) => ({
-      label: 'Cold starts',
+      label: 'Cold start request rate',
       value: `${row.cold_start_pct.toFixed(1)}%`,
-      caption: 'Share of requests that woke a parked app',
+      caption: 'Share of requests served by a cold start',
     }),
   },
 ];

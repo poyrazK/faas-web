@@ -643,15 +643,21 @@ describe('analytics mock contracts', () => {
   it('echoes route and method filters, scales filtered points, and supplies grouped series', async () => {
     const all = await get('/v1/apps/api-gateway/analytics/timeseries?since=24h');
     const filtered = await get(
+      '/v1/apps/api-gateway/analytics/timeseries?since=24h&route=%2Forders&method=GET'
+    );
+    const grouped = await get(
       '/v1/apps/api-gateway/analytics/timeseries?since=24h&route=%2Forders&method=GET&group_by=route'
     );
 
     expect(filtered.response.status).toBe(200);
-    expect(filtered.body).toMatchObject({
+    expect(filtered.body).toMatchObject({ slug: 'api-gateway', route: '/orders', method: 'GET' });
+    expect(grouped.response.status).toBe(200);
+    expect(grouped.body).toMatchObject({
       slug: 'api-gateway',
       route: '/orders',
       method: 'GET',
       group_by: 'route',
+      points: [],
     });
     expect(filtered.body.points[0].requests).toBeLessThan(all.body.points[0].requests);
     expect(all.body).toMatchObject({
@@ -679,9 +685,9 @@ describe('analytics mock contracts', () => {
       p95_ms: 144,
       p99_ms: 336,
     });
-    expect(filtered.body.series).toHaveLength(4);
-    expect(filtered.body.series[0]).toMatchObject({ value: '/orders', method: 'GET' });
-    expect(filtered.body.series[0].points).toHaveLength(25);
+    expect(grouped.body.series).toHaveLength(4);
+    expect(grouped.body.series[0]).toMatchObject({ value: '/orders', method: 'GET' });
+    expect(grouped.body.series[0].points).toHaveLength(25);
   });
 
   it('uses MOCK_PLAN=free for the documented analytics plan gate', async () => {
