@@ -112,6 +112,9 @@ const FREE_TIERS_SLUG = 'free-backend-hosting-tiers-compared';
 const PG_PRICING_SLUG = 'managed-postgres-pricing-compared';
 const WS_PLATFORMS_SLUG = 'websockets-scale-to-zero-platforms-compared';
 const STREAMLIT_SLUG = 'host-streamlit-app-without-sleeping';
+const CRON_SCRIPT_SLUG = 'run-python-script-on-schedule-without-server';
+const GRADIO_SLUG = 'host-gradio-demo-scale-to-zero';
+const NESTJS_SLUG = 'deploy-nestjs-postgres';
 
 export const ARTICLES: readonly Article[] = [
   {
@@ -794,6 +797,98 @@ export const ARTICLES: readonly Article[] = [
         question: 'What does an idle WebSocket cost on Cloudflare Durable Objects?',
         answer:
           'With the WebSocket Hibernation API, almost nothing. An object that can hibernate is not billed for duration, protocol pings are answered without waking it, connecting is one request, and incoming messages are billed as requests at a 20:1 ratio. Accepting the socket with accept() instead bills duration for the whole time it is connected.',
+      },
+    ],
+  },
+  {
+    slug: CRON_SCRIPT_SLUG,
+    title:
+      'How to run a Python script on a schedule without a server: GitHub Actions vs Render vs Railway vs Heroku Scheduler',
+    summary:
+      'Intervals, timezones, missed runs and time limits for scheduled jobs on GitHub Actions, Render, Railway, Heroku Scheduler and Gregale crons.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'How do I run a Python script every hour without keeping a server running?',
+        answer:
+          'Use a scheduler that starts your code at the scheduled minute: a GitHub Actions schedule, a Render Cron Job, a Railway cron service or Heroku Scheduler starts a process for each run, and a Gregale cron sends an HTTP POST to your app, waking it from a snapshot. In our test, a Gregale cron run against a parked app finished 617 ms after it started.',
+      },
+      {
+        question: 'What is the shortest interval for a scheduled job?',
+        answer:
+          'Every 5 minutes on GitHub Actions and Railway, every 10 minutes on Heroku Scheduler, and every minute on Gregale crons. Render does not state a minimum; its examples run every 10 minutes.',
+      },
+      {
+        question: 'Can a scheduled job run twice or be skipped?',
+        answer:
+          'Yes, on every host in some case. GitHub may drop queued scheduled runs under high load, Railway skips a run while the previous one is still active, and Heroku Scheduler occasionally misses a job and very rarely runs one twice. Record each run id in a table before doing the work, and recompute results instead of incrementing them, so a doubled or missed run does no harm.',
+      },
+      {
+        question: 'Can a cron job run in my own timezone?',
+        answer:
+          'GitHub Actions and Gregale take an IANA timezone, and Gregale follows daylight-saving rules for it. Render, Railway and Heroku Scheduler schedule in UTC, so you add the offset yourself.',
+      },
+    ],
+  },
+  {
+    slug: GRADIO_SLUG,
+    title:
+      'Where to host a Gradio demo in 2026 so it wakes fast: Hugging Face Spaces vs Render vs Modal',
+    summary:
+      'When Hugging Face Spaces, Render, Modal and Gregale put an idle Gradio demo to sleep and how fast each wakes it, with a CPU demo that restores in 75 ms.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Is Hugging Face Spaces still free for Gradio demos?',
+        answer:
+          'The CPU Basic hardware has no hourly cost and sleeps after 48 hours without use, but creating a Gradio or Docker Space requires a paid plan: PRO at $9 a month for a personal account.',
+      },
+      {
+        question: 'Where can I host a Gradio app so it wakes up quickly?',
+        answer:
+          'Use a host that restores an idle app instead of starting it again. On Gregale, our Gradio demo was restored from a memory snapshot in 75 ms and sent the first byte of its page about 250 ms after the request; Render Free takes about one minute to spin up, and Hugging Face Spaces restarts a sleeping Space for the next visitor.',
+      },
+      {
+        question: 'How much memory does a Gradio app need?',
+        answer:
+          'Gradio and its dependencies took 356 MB of installed packages in our test, more than the 256 MB Gregale Free allows, so a Gradio app needs Hobby. A model that needs PyTorch is larger still and belongs on Pro or a GPU host the demo calls.',
+      },
+      {
+        question: 'Why does gradio_client fail with a KeyError on named_endpoints?',
+        answer:
+          'Gradio’s client first reads /gradio_api/info. If that path is set as the app’s health check on Gregale, the edge answers it for outside visitors and the client gets the edge’s health response instead. Mount Gradio on FastAPI and give the health check its own /healthz route.',
+      },
+    ],
+  },
+  {
+    slug: NESTJS_SLUG,
+    title: 'Deploy NestJS 12 with PostgreSQL: ESM, start:prod and migrations before traffic',
+    summary:
+      'Start compiled NestJS 12, move to ESM, use node-postgres behind a pooler and run migrations with their own credential. Measured on Gregale.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Why does NestJS 12 fail with ERR_REQUIRE_ESM or a missing .js import?',
+        answer:
+          'NestJS 12 is published as an ES module. Set "type": "module" in package.json, use module and moduleResolution nodenext in tsconfig.json, keep experimentalDecorators and emitDecoratorMetadata on, and import local files with a .js extension.',
+      },
+      {
+        question: 'Which command should start NestJS in production?',
+        answer:
+          'The compiled output, node dist/main, through a start:prod script. Gregale runs npm run build and then npm run start:prod when it exists; a start script that runs nest start --watch or ts-node gets a development_start_command warning.',
+      },
+      {
+        question: 'Do NestJS and node-postgres work with a transaction-mode connection pooler?',
+        answer:
+          'Yes. node-postgres sends unnamed statements, which work in transaction mode. Set idleTimeoutMillis on the pool so the database can suspend when idle, and close the pool in onModuleDestroy with app.enableShutdownHooks().',
+      },
+      {
+        question: 'How fast does a NestJS app wake on Gregale?',
+        answer:
+          'Our NestJS 12 notes API was restored from a snapshot in 66 to 74 ms after being parked. Its first request, which also woke the database, got its first byte about 450 ms after it arrived.',
       },
     ],
   },
@@ -3194,6 +3289,10 @@ const WS_PLATFORMS_LINK = `[WebSockets on scale-to-zero platforms in 2026](/arti
 
 const STREAMLIT_LINK = `[Where to host a Streamlit app in 2026](/articles/${STREAMLIT_SLUG}) compares when Streamlit Community Cloud, Hugging Face Spaces, Render, Modal and Gregale put an idle Streamlit app to sleep, and how fast each wakes it.`;
 
+const GRADIO_LINK = `[Where to host a Gradio demo in 2026](/articles/${GRADIO_SLUG}) compares when Hugging Face Spaces, Render, Modal and Gregale put an idle Gradio demo to sleep, and how fast each wakes it.`;
+const CRON_SCRIPT_LINK = `[Run a Python script on a schedule without a server](/articles/${CRON_SCRIPT_SLUG}) compares intervals, timezones, missed runs and time limits on GitHub Actions, Render, Railway, Heroku Scheduler and Gregale crons.`;
+const NESTJS_LINK = `[Deploy NestJS 12 with PostgreSQL](/articles/${NESTJS_SLUG}) covers ESM-only NestJS 12, start:prod, node-postgres behind a pooler and migrations before traffic.`;
+
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
   postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK}`,
@@ -3201,7 +3300,8 @@ const RELATED_ARTICLES: Record<string, string> = {
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
   networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK}`,
-  'runtime-python': STREAMLIT_LINK,
+  'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK}`,
+  'deploy-nestjs': NESTJS_LINK,
   'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK}`,
   cache: EDGE_CACHE_LINK,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
@@ -3227,7 +3327,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
   'edge-rules': `${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  crons: `${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${OBJECT_STORAGE_LINK}`,
@@ -3369,7 +3469,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'backend-foundations',
     title: 'Backend foundations, frameworks & storage',
     description:
-      'No-DevOps startup architecture, Next.js, Bun, Django, Rails, Go, Rust, FastAPI and Node.js workers, PR previews, private S3 storage, zero-code OTel tracing, sidecars and OCI containers.',
+      'No-DevOps startup architecture, Next.js, Bun, Django, Rails, NestJS, Go, Rust, FastAPI and Node.js workers, PR previews, private S3 storage, zero-code OTel tracing, sidecars and OCI containers.',
     solutionSlug: 'backend-without-devops',
     slugs: [
       'backend-without-devops',
@@ -3377,6 +3477,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       BUN_HONO_SLUG,
       DJANGO_POSTGRES_SLUG,
       RAILS_SLUG,
+      NESTJS_SLUG,
       GO_API_SLUG,
       RUST_AXUM_SLUG,
       FASTAPI_JOBS_SLUG,
@@ -3420,7 +3521,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'comparisons',
     title: 'Platform comparisons & alternatives',
     description:
-      'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit, and Streamlit hosting on Community Cloud, Hugging Face Spaces and Modal.',
+      'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit, Streamlit and Gradio hosting on Community Cloud, Hugging Face Spaces and Modal, and scheduled jobs on GitHub Actions, Render, Railway and Heroku Scheduler.',
     slugs: [
       'render-vs-railway-vs-flyio',
       S2Z_PRICING_SLUG,
@@ -3428,6 +3529,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       PG_PRICING_SLUG,
       WS_PLATFORMS_SLUG,
       STREAMLIT_SLUG,
+      GRADIO_SLUG,
+      CRON_SCRIPT_SLUG,
       'heroku-alternatives',
       'render-alternatives',
       'railway-alternatives',
