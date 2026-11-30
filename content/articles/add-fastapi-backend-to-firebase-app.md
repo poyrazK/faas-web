@@ -1,5 +1,7 @@
 Keep Firebase Auth for sign-in and Firestore for the data your app already uses. Add a FastAPI service on Gregale when you need a Python library or a separate HTTP API. Send the Firebase ID token your client already has, and verify it on the Python server before using the user's identity.
 
+[Get the runnable example on GitHub](https://github.com/gregale-dev/firebase-fastapi-auth).
+
 This example adds `GET /api/my-result`. It returns a fixed synthetic result and the signed-in user's verified UID. It doesn't read or write Firestore, change Security Rules, or use a service account key. [Download the runnable sample](/examples/firebase-fastapi-auth.zip).
 
 ## 1. Deploy the Python API
