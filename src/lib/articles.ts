@@ -174,6 +174,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'add-fastapi-backend-to-firebase-app',
+    title: 'How to add a FastAPI backend to a Firebase app without changing login',
+    summary:
+      'Keep Firebase Auth and Firestore, deploy a separate Python API on Gregale, and verify the existing Firebase ID token against your project.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Can a Firebase app use FastAPI as a backend?',
+        answer:
+          'Yes. Let the existing frontend sign in with Firebase and send its Firebase ID token to a separate FastAPI HTTPS API. The API must verify the token against your expected Firebase project.',
+      },
+      {
+        question: 'Do I need a Firebase service account key to verify ID tokens?',
+        answer:
+          'No. This example checks the token signature with Google’s public certificates and verifies claims. Live revocation checks or privileged Firestore operations need separate authorization.',
+      },
+    ],
+  },
+  {
     slug: 'host-python-fastapi-with-supabase',
     title: 'Host a Python FastAPI API with Supabase Auth and Postgres',
     summary:
@@ -3361,6 +3381,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'migrate-val-town-http-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
       'host-python-fastapi-with-supabase',
+      'add-fastapi-backend-to-firebase-app',
       COMPOSE_SLUG,
       CORS_SLUG,
       SECURITY_HEADERS_SLUG,

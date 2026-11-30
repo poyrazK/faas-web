@@ -176,6 +176,7 @@ When finished, remove the disposable app and test project from their dashboards 
 
 ## Related guides
 
+- [Add FastAPI alongside Firebase Auth](/articles/add-fastapi-backend-to-firebase-app)
 - [Gregale first deploy](/docs/quickstart)
 - [Supabase Auth: get the current user](https://supabase.com/docs/reference/python/auth-getuser)
 - [Supabase Data API](https://supabase.com/docs/guides/api)
