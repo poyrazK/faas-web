@@ -134,6 +134,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'connect-vercel-preview-to-backend-pr',
+    title: 'How to connect a Vercel preview to the right backend PR',
+    summary:
+      'Pair a Next.js preview on Vercel with the same GitHub PR and commit on Gregale, and reject stale or missing FastAPI previews before writing test data.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'How do I set a different backend URL for each Vercel preview?',
+        answer:
+          'In a GitHub-connected monorepo, a server-side Next.js route can build the Gregale preview URL from the deployment’s pull request number and a fixed backend app slug. Verify the serving commit before a write.',
+      },
+      {
+        question: 'Does a Vercel preview automatically get a separate backend database?',
+        answer:
+          'No. A separate frontend or backend URL does not isolate data. Use an independently configured test datastore and test credentials, or a disposable fixture that never touches an external database.',
+      },
+    ],
+  },
+  {
     slug: 'migrate-val-town-http-to-gregale',
     title: 'Migrate a Val Town HTTP endpoint to Gregale with Bun and Hono',
     summary:
@@ -3358,6 +3378,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands and deploy from CI without a stored key.',
     slugs: [
       'deploy-fastapi-backend-nextjs-vercel',
+      'connect-vercel-preview-to-backend-pr',
       'migrate-val-town-http-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
       'host-python-fastapi-with-supabase',
