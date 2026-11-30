@@ -63,10 +63,19 @@ const HOW_TO = [
   CI_DEPLOY,
 ];
 
+// Standalone deployment walkthroughs don't quote each platform plan price.
+const DEPLOYMENT_WALKTHROUGHS = [
+  'deploy-fastapi-backend-nextjs-vercel',
+  'migrate-val-town-http-to-gregale',
+  'n8n-cloud-python-libraries-fastapi',
+  'host-python-fastapi-with-supabase',
+  'add-fastapi-backend-to-firebase-app',
+];
+
 describe('how-to guides', () => {
   it('groups the how-to guides under their own topic', () => {
     const topic = ARTICLE_TOPICS.find((entry) => entry.id === 'how-to');
-    expect([...topic!.slugs].sort()).toEqual([...HOW_TO].sort());
+    expect([...topic!.slugs].sort()).toEqual([...HOW_TO, ...DEPLOYMENT_WALKTHROUGHS].sort());
   });
 
   it('quotes Gregale prices as the plan catalog states them', () => {
