@@ -172,6 +172,13 @@ export const DOC_SECTIONS: DocSection[] = [
           'Express, Fastify, Hono and NestJS: the start script, the port, Node versions and PostgreSQL.',
       },
       {
+        slug: 'deploy-nestjs',
+        source: 'docs/deploy-nestjs.md',
+        title: 'Deploy a NestJS app',
+        summary:
+          'nest build and the compiled app on $PORT, a smaller deploy without dev dependencies, secrets and PostgreSQL.',
+      },
+      {
         slug: 'deploy-nextjs',
         source: 'docs/deploy-nextjs.md',
         title: 'Deploy a Next.js app',
