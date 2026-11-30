@@ -134,6 +134,12 @@ HTTP 410 Gone · App deleted; App was deleted while wake was in flight
 
 See [Alerts](alerts.md), [Crons](crons.md).
 
+### `app_has_borrowed_bucket_bindings`
+
+HTTP 409 Conflict · Conflict
+
+Undo the split instead: gregale app scale &lt;app> --split-status, then gregale app scale &lt;app> --undo-split ID.
+
 ### `app_has_buckets`
 
 HTTP 409 Conflict · Conflict
@@ -172,7 +178,7 @@ HTTP 403 Forbidden · App too large
 
 The built app is larger than your plan's app filesystem
 
-See [Builds and framework detection](build.md#limits), [Container compatibility](container-compatibility.md), [Deploy a Next.js app](deploy-nextjs.md), [Troubleshooting](troubleshooting.md).
+See [Builds and framework detection](build.md#limits), [Container compatibility](container-compatibility.md), [Deploy a Next.js app](deploy-nextjs.md), [Deploy a Spring Boot app](deploy-spring-boot.md).
 
 ### `app_log_drain_invalid`
 
@@ -282,6 +288,8 @@ See [Networking](networking.md).
 
 HTTP 400 Bad Request · Bad request; Invalid webhook
 
+See [Event-driven workloads](event-driven.md).
+
 ### `approval_denied`
 
 HTTP 403 Forbidden · Approval denied
@@ -304,7 +312,7 @@ See [Authentication](auth.md), [Errors](errors.md).
 
 ### `bad_gateway`
 
-HTTP 503 Service Unavailable · App connection failed; Edge rule compile error
+HTTP 503 Service Unavailable · App connection failed; Cache check unavailable; Edge rule compile error
 
 Retry the request; if it still fails, check the app logs.
 
@@ -472,6 +480,26 @@ See [Troubleshooting](troubleshooting.md).
 
 ## C
 
+### `cache_candidate_start_capacity`
+
+HTTP 503 Service Unavailable · Candidate start delayed
+
+### `cache_candidate_start_failed`
+
+HTTP 503 Service Unavailable · Candidate could not start
+
+### `cache_candidate_start_timeout`
+
+HTTP 503 Service Unavailable · Candidate start timed out
+
+### `cache_preparation_unavailable`
+
+The response's `title` and `detail` describe the failure.
+
+### `cache_prepared_promotion_blocked`
+
+HTTP 409 Conflict · Cache preparation paused promotion
+
 ### `cache_shrink_needs_evict`
 
 HTTP 409 Conflict · Shrinking needs --evict
@@ -479,6 +507,20 @@ HTTP 409 Conflict · Shrinking needs --evict
 ### `cache_waking`
 
 HTTP 503 Service Unavailable · Redis cache is waking
+
+### `canary_cache_held`
+
+HTTP 409 Conflict · Canary held for cache preparation
+
+Open the rollout to retry cache preparation or choose regular refresh for this release.
+
+### `canary_cache_hold_changed`
+
+HTTP 409 Conflict · The cache hold changed
+
+### `canary_cache_preparing`
+
+HTTP 409 Conflict · Preparing cache for 100% traffic
 
 ### `canary_step_conflict`
 
@@ -1298,7 +1340,7 @@ See [Event-driven workloads](event-driven.md#inbound-webhook-backlog).
 
 ### `inbound_webhook_bad_signature`
 
-HTTP 400 Bad Request · Invalid webhook signature
+HTTP 400 Bad Request · Invalid webhook signature; Invalid webhook timestamp; Webhook timestamp outside the window
 
 ### `inbound_webhook_invalid`
 
@@ -1343,6 +1385,12 @@ See [Application companions](companions.md), [Networking](networking.md).
 ### `internal_error`
 
 HTTP 500 Internal Server Error or 503 Service Unavailable · Many operations send this code; the response's `title` and `detail` name the failure.
+
+### `invalid_activity_since`
+
+HTTP 422 Unprocessable Entity · Invalid activity period
+
+See [Managed PostgreSQL](postgres.md#why-is-my-database-awake).
 
 ### `invalid_autoscale_target_cpu_pct`
 
@@ -1437,6 +1485,10 @@ HTTP 400 Bad Request · Doc must be a JSON object with a top-level 'openapi' or 
 ### `invalid_pkce`
 
 HTTP 400 Bad Request · Invalid OAuth Request
+
+### `invalid_postgres_restore_receipt`
+
+HTTP 400 Bad Request · Invalid PostgreSQL restore manifest
 
 ### `invalid_public_auth_ip_allowlist`
 
@@ -1598,7 +1650,7 @@ See [Jobs](jobs.md).
 
 ### `job_quota_exceeded`
 
-HTTP 403 Forbidden · Job limit reached
+HTTP 403 Forbidden · Job limit reached; Job setting over plan limit
 
 See [Plans and pricing](plans.md).
 
@@ -1713,6 +1765,10 @@ HTTP 503 Service Unavailable · Long-poll wait budget ran out
 See [Event-driven workloads](event-driven.md).
 
 ## M
+
+### `managed_cache_app`
+
+HTTP 409 Conflict · Managed Redis cache
 
 ### `managed_postgres_ambiguous`
 
@@ -1982,9 +2038,15 @@ See [Account and organization management](account.md#member-limits).
 
 ### `org_invitation_cap_exceeded`
 
-HTTP 403 Forbidden · Organization invitation limit reached
+HTTP 403 Forbidden · No free seat for another invitation; Organization invitation limit reached; Organization plan has no member seats
 
 See [Account and organization management](account.md#member-limits).
+
+### `org_invitation_email_mismatch`
+
+HTTP 403 Forbidden · Invitation is for another email
+
+See [Account and organization management](account.md#invitations).
 
 ### `org_invitation_expired`
 
@@ -2006,7 +2068,7 @@ See [Account and organization management](account.md#changing-roles-removing-mem
 
 ### `org_member_cap_exceeded`
 
-HTTP 403 Forbidden · Organization member limit reached
+HTTP 403 Forbidden · Organization has no free member seat; Organization member limit reached; Organization plan has no member seats
 
 See [Account and organization management](account.md#member-limits).
 
@@ -2148,7 +2210,7 @@ See [Errors](errors.md).
 
 ### `outbound_provider_cooldown`
 
-Outbound provider requested a cooldown
+Outbound provider requested a cooldown; The provider is cooling down after failing calls
 
 ### `outbound_provider_cooldown_unavailable`
 
@@ -2163,6 +2225,10 @@ See [Outbound integrations](outbound-integrations.md).
 ### `outbound_qualification_not_authorized`
 
 The qualification probe cannot use this outbound integration
+
+### `outbound_rate_limited`
+
+Outbound integration rate limit reached
 
 ### `outbound_relay_not_supported`
 
@@ -2463,6 +2529,12 @@ See [Registry credentials](registry-credentials.md).
 HTTP 403 Forbidden · Plan doesn't allow private-registry credentials for jobs
 
 See [Registry credentials](registry-credentials.md).
+
+### `plan_limit_app_tasks`
+
+HTTP 429 Too Many Requests · App task limit reached
+
+See [Apps](apps.md#task-history).
 
 ### `plan_limit_apps`
 
@@ -2775,6 +2847,28 @@ See [Plans and pricing](plans.md).
 HTTP 503 Service Unavailable · Releases are paused
 
 See [Release approvals, freezes and schedules](release-controls.md).
+
+### `postgres_bypass_rls_conflict`
+
+HTTP 409 Conflict · BYPASSRLS conflicts with Data API or Auth
+
+Use a separate database for the tool that needs BYPASSRLS, or declare the role without --bypass-rls.
+
+See [Custom Postgres roles](postgres-custom-roles.md).
+
+### `postgres_bypass_rls_unavailable`
+
+HTTP 422 Unprocessable Entity · BYPASSRLS unavailable
+
+See [Custom Postgres roles](postgres-custom-roles.md).
+
+### `postgres_custom_role_default_taken`
+
+HTTP 409 Conflict · Default role already set
+
+Remove it there first (gregale postgres roles create &lt;database> &lt;role> --default-for '' on that role).
+
+See [Custom Postgres roles](postgres-custom-roles.md).
 
 ### `postgres_custom_roles_limit`
 
@@ -3182,6 +3276,22 @@ HTTP 403 Forbidden · Sign in again
 
 See [Authentication](auth.md), [Account and organization management](account.md).
 
+### `redis_binding_env_exists`
+
+HTTP 409 Conflict · Variable already set
+
+### `redis_cache_bound`
+
+HTTP 409 Conflict · Cache is still bound
+
+### `redis_cache_exceeds_plan`
+
+HTTP 409 Conflict · Redis cache is larger than the plan allows
+
+### `redis_change_in_progress`
+
+HTTP 409 Conflict · Redis cache change in progress
+
 ### `registry_credential_not_found`
 
 HTTP 400 Bad Request · Registry credential not set
@@ -3452,6 +3562,22 @@ See [Progressive rollouts](rollouts.md#why-a-rollout-advanced-waits-or-stopped).
 
 HTTP 409 Conflict · Route health gate blocked
 
+### `route_split_changed`
+
+HTTP 409 Conflict · Binding changed; Suggestion changed
+
+### `route_split_in_flight`
+
+HTTP 409 Conflict · Split in flight; Undo in progress
+
+### `route_split_rule_conflict`
+
+HTTP 409 Conflict · Rule conflicts with a route split
+
+### `route_split_unsupported`
+
+HTTP 409 Conflict or 422 Unprocessable Entity · Split not supported for this app; Binding not ready; No live build
+
 ### `run_artifact_destination_limit`
 
 HTTP 413 Request Entity Too Large · Artifact exceeds destination limit
@@ -3658,9 +3784,9 @@ See [Deploy from a GitHub source ref](source-ref.md#failure-modes).
 
 ### `source_too_large`
 
-HTTP 413 Request Entity Too Large · Source too large; Entry too large
+HTTP 413 Request Entity Too Large · Source too large; Entry too large; Image too large
 
-See [Builds and framework detection](build.md#limits).
+See [Builds and framework detection](build.md#limits), [Container compatibility](container-compatibility.md).
 
 ### `stage_dependency_restore_failed`
 
@@ -3694,7 +3820,7 @@ Grype found CVEs at or above the plan's severity threshold
 
 ### `stage_snapshot_prepare_timeout`
 
-HTTP 422 Unprocessable Entity · Snapshot prime exceeded the scheduler deadline
+HTTP 422 Unprocessable Entity · Snapshot capture exceeded its budget; Snapshot prime exceeded the scheduler deadline
 
 The snapshot_prepare stage exceeded the scheduler's wall-clock ceiling
 
@@ -3724,7 +3850,7 @@ See [Static egress IP](static-egress-ip.md).
 
 ### `static_egress_ip_not_provisioned`
 
-HTTP 404 Not Found · Static egress IP not provisioned on this host
+HTTP 404 Not Found · Static egress IP not assigned to this account
 
 See [Static egress IP](static-egress-ip.md).
 
@@ -3924,9 +4050,9 @@ HTTP 422 Unprocessable Entity · Too many changes
 
 ### `unsupported_by_cli`
 
-HTTP 403 Forbidden · Endpoint requires the dashboard session cookie
+HTTP 400 Bad Request or 403 Forbidden · --org does not apply to a filtered app list; --org does not apply to personal API keys; --org does not apply to this command
 
-See [CLI guide](cli-setup.md).
+See [CLI guide](cli-setup.md), [Account and organization management](account.md).
 
 ### `unsupported_media_type`
 
@@ -4149,6 +4275,10 @@ See [CLI guide](cli-setup.md).
 ### `workload_bucket_not_found`
 
 HTTP 404 Not Found · Granted bucket not found
+
+### `workload_bucket_required`
+
+HTTP 400 Bad Request · Bucket required
 
 ### `workload_credential_limit`
 

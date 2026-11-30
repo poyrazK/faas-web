@@ -476,3 +476,22 @@ between them. The cache is an optimization, not a source of truth: when an
 entry is missing or the shared tier is unavailable, the request goes to your
 app. Cached records expire at the later configured stale boundary. Refresh on
 publish temporarily retains its validated response for gateway replay.
+
+## Verify with a public pricing route
+
+Use a dedicated test app with one public pricing route, no scheduled traffic,
+and an idle timeout shorter than the combined fresh and revalidation windows.
+Run the same anonymous request cadence for equal windows with the rule disabled,
+enabled with standard background refresh, and enabled with refresh limited to
+running instances. Keep the idle timeout and response body fixed.
+
+- Inspect GET response headers. `X-Faas-Cache: hit` confirms a fresh hit.
+  `X-Faas-Cache: stale-while-revalidate` and `Age` show that the gateway
+  served a retained copy during the revalidation window.
+- Count requests from the route's origin access log, including background
+  refreshes. Use the **Wakes** tab or `gregale api route activity <app> --since <window>`
+  to record billed GB-hours and app wakes over the same time range.
+- Change the origin price. Run `gregale edge cache purge <app> --path /api/pricing`
+  and wait for the response-cache component to be active in policy status.
+  The next request should return the new price. Then check that a repeat
+  request serves that price from the cache.

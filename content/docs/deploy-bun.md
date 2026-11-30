@@ -93,7 +93,7 @@ Values arrive in `process.env` and `Bun.env`. See [Secrets](secrets.md).
 ## Add PostgreSQL
 
 ```bash
-gregale add postgres --app my-api --region <region>
+gregale add postgres --app my-api
 ```
 
 The connection URL arrives as `DATABASE_URL`. It goes through a connection
@@ -101,3 +101,16 @@ pooler in transaction mode, so session state does not carry between
 transactions. See [Managed PostgreSQL](postgres.md#connect-an-app), and
 [Deploy an Express app](deploy-express.md#add-postgresql) for running
 migrations as a release command.
+
+## Example repository
+
+[gregale-dev/bun-hono-postgres-starter](https://github.com/gregale-dev/bun-hono-postgres-starter)
+is a Bun and Hono REST API on PostgreSQL. Its migrations run as a release
+command with their own credential, and it falls back to an in-memory store
+without `DATABASE_URL`, so `bun test` works with no database:
+
+```bash
+git clone https://github.com/gregale-dev/bun-hono-postgres-starter
+cd bun-hono-postgres-starter
+gregale deploy --name my-bun-api
+```
