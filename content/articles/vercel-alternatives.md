@@ -153,3 +153,5 @@ Checked against each vendor's own pages on November 25, 2026:
 [Northflank pricing](https://northflank.com/pricing),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
 [Gregale pricing](/pricing).
+
+[Keep Vercel for the frontend and deploy FastAPI separately](/articles/deploy-fastapi-backend-nextjs-vercel).

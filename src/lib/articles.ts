@@ -115,6 +115,85 @@ const STREAMLIT_SLUG = 'host-streamlit-app-without-sleeping';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'deploy-fastapi-backend-nextjs-vercel',
+    title: 'Deploy a FastAPI backend for a Next.js frontend on Vercel',
+    summary:
+      'Keep Next.js on Vercel, deploy the FastAPI API separately, configure exact CORS origins, and verify the live browser request.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Do I need to move my Next.js frontend?',
+        answer: 'No. Keep the Vercel project and point it at the deployed FastAPI HTTPS URL.',
+      },
+      {
+        question: 'Does CORS protect private data?',
+        answer:
+          'No. Use authentication and authorization separately. The demo only returns a public, fixed message.',
+      },
+    ],
+  },
+  {
+    slug: 'migrate-val-town-http-to-gregale',
+    title: 'Migrate a Val Town HTTP endpoint to Gregale with Bun and Hono',
+    summary:
+      'Move a stateless HTTP val to Bun and Hono, compare real HTTP responses, and point callers directly at the new URL.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Can I migrate Val Town SQLite with this guide?',
+        answer:
+          'No. This guide is limited to a public, stateless HTTP endpoint. SQLite, blobs, email and cron have separate migration requirements.',
+      },
+      {
+        question: 'Can callers just follow the old URL?',
+        answer:
+          'Update webhook callers directly when possible. Not all webhook senders follow redirects.',
+      },
+    ],
+  },
+  {
+    slug: 'n8n-cloud-python-libraries-fastapi',
+    title: 'Use Python libraries in n8n Cloud with a FastAPI endpoint',
+    summary:
+      'Run pypdf behind an authenticated FastAPI endpoint, pass a binary PDF from an n8n Cloud workflow, and verify the page order.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Can I import pypdf inside the n8n Cloud Python Code node?',
+        answer:
+          'No. Deploy the Python operation as an HTTPS service and call it with an HTTP Request node.',
+      },
+      {
+        question: 'Which API key goes in n8n?',
+        answer:
+          'Use the dedicated demo app key in an n8n Header Auth credential, not a Gregale account token.',
+      },
+    ],
+  },
+  {
+    slug: 'host-python-fastapi-with-supabase',
+    title: 'Host a Python FastAPI API with Supabase Auth and Postgres',
+    summary:
+      'Keep Supabase Auth and data. Deploy Python separately, use the existing user access token, and verify row-level isolation with two test users.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Do I need to move my Supabase database?',
+        answer:
+          'No. This example queries the Supabase Data API over HTTPS using the signed-in user’s access token.',
+      },
+      {
+        question: 'Should the FastAPI service use a Supabase service role key?',
+        answer:
+          'No. Use the project publishable key and the user access token so row-level security can enforce the user’s permissions.',
+      },
+    ],
+  },
+  {
     slug: CANARY_SLUG,
     title: 'Canary deploys with automatic rollback',
     summary:
@@ -3278,6 +3357,10 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands and deploy from CI without a stored key.',
     slugs: [
+      'deploy-fastapi-backend-nextjs-vercel',
+      'migrate-val-town-http-to-gregale',
+      'n8n-cloud-python-libraries-fastapi',
+      'host-python-fastapi-with-supabase',
       COMPOSE_SLUG,
       CORS_SLUG,
       SECURITY_HEADERS_SLUG,

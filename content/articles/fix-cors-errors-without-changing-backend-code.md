@@ -94,3 +94,5 @@ app: 5 on Free, 25 on Hobby ($10 a month), 100 on Pro ($30) and 500 on Scale
 ($99). Preflights answered at the edge never wake your app, so they add no
 running time. See [Edge rules](/docs/edge-rules#cors) and
 [Gregale pricing](/pricing).
+
+[See a split Next.js and FastAPI deployment with exact origin configuration](/articles/deploy-fastapi-backend-nextjs-vercel).
