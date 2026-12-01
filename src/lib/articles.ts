@@ -1164,6 +1164,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
+    title: 'How to fix Vite’s “Failed to fetch dynamically imported module” after a deploy',
+    summary:
+      'Diagnose a missing lazy JavaScript chunk after a Vite deployment, retain the original hashed assets, and check both old and fresh browser tabs.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why does Vite fail to fetch a dynamically imported module after a deploy?',
+        answer:
+          'One common cause is that a previously opened tab imports a hashed chunk from the old build after that file has been removed. Check the failed network request before ruling out wrong paths, MIME, CSP or a network problem.',
+      },
+      {
+        question: 'Does Cache-Control: no-cache on index.html fix old tabs?',
+        answer:
+          'It makes new navigations revalidate HTML. It does not replace HTML and JavaScript in a tab that is already open. Retain the old hashed assets or provide a bounded recovery flow.',
+      },
+      {
+        question: 'Does session affinity keep old Vite assets after the rollout?',
+        answer:
+          'No. Affinity can keep related requests in a rollout cohort, but it does not guarantee the previous release still serves assets after the new version takes all traffic.',
+      },
+    ],
+  },
+  {
     slug: 'verify-container-image-before-rollback',
     title: 'How to verify a container image before rollback without SSH',
     summary:
@@ -4020,6 +4045,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       SECURITY_HEADERS_SLUG,
       RATE_LIMIT_SLUG,
       WAKE_PAGE_SLUG,
+      'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
       NOT_SCALING_SLUG,
       DOMAIN_PENDING_SLUG,
       ENV_UNDO_SLUG,

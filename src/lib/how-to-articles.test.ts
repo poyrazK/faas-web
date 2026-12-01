@@ -77,6 +77,7 @@ const DEPLOYMENT_GUIDES = [
   'verify-container-image-before-rollback',
   'deploy-fastapi-backend-nextjs-vercel',
   'connect-vercel-preview-to-backend-pr',
+  'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
   'fix-vercel-function-payload-too-large',
   'migrate-val-town-http-to-gregale',
   'n8n-cloud-python-libraries-fastapi',
@@ -325,5 +326,16 @@ describe('how-to guides', () => {
     ]) {
       expect(text, phrase).toContain(phrase);
     }
+  });
+});
+
+describe('old-tab Vite guide', () => {
+  it('distinguishes the old asset, the fresh shell, and the scope of rollout affinity', () => {
+    const guide = body('vite-failed-to-fetch-dynamically-imported-module-after-deploy');
+    expect(guide).toContain('vite:preloadError');
+    expect(guide).toContain('Cache-Control: no-cache');
+    expect(guide).toContain('B-keep');
+    expect(guide).toContain('full promotion');
+    expect(guide).not.toContain('VITE_HOSTED_PROOF');
   });
 });

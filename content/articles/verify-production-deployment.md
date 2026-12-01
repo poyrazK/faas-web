@@ -78,3 +78,5 @@ Promoted: [{"revision":1,"traffic_percent":0},{"revision":2,"traffic_percent":10
 The test checked a single route. It did not verify anonymous access, custom-domain routing, or a canary rollout.
 
 For a follow-up check before a real rollout, see [shadow test a release with traffic mirroring](/articles/shadow-test-release-traffic-mirroring). If you need to validate the artifact itself rather than its response, see [verify a container image before rollback](/articles/verify-container-image-before-rollback).
+
+For a browser regression a 200 alone won’t reveal, see [how to test a Vite tab opened before the deploy](/articles/vite-failed-to-fetch-dynamically-imported-module-after-deploy).
