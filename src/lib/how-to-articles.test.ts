@@ -84,12 +84,23 @@ const DEPLOYMENT_GUIDES = [
   'fastapi-pr-preview-supabase-branch',
   'lovable-python-backend-fastapi',
   'cloudflare-worker-proxy-fastapi',
+  'docker-compose-pr-preview-environments',
 ];
 
 describe('how-to guides', () => {
   it('groups the how-to guides under their own topic', () => {
     const topic = ARTICLE_TOPICS.find((entry) => entry.id === 'how-to');
     expect([...topic!.slugs].sort()).toEqual([...HOW_TO, ...DEPLOYMENT_GUIDES].sort());
+  });
+
+  it('keeps Compose preview expectations separate from independently verified results', () => {
+    const slug = 'docker-compose-pr-preview-environments';
+    const text = body(slug);
+    expect(text).toContain('GREGALE_SERVICE_PRICING_URL');
+    expect(text).toContain('x-gregale-preview-calls: deny');
+    expect(text).toContain('24-hour grace period');
+    expect(text).toContain('did not verify the GitHub PR routing or teardown end to end');
+    expect(body('preview-environments')).toContain('/articles/' + slug);
   });
 
   it('separates Vercel default and beta limits and labels the direct upload proof', () => {

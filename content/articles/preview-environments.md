@@ -6,6 +6,8 @@ certificate to set up. When the app depends on other services in the project,
 the preview runs the pull request's version of those too. Pull-request
 previews are generally available on every plan, including Free.
 
+Hosting a Compose project? [Set up and test multi-service Docker Compose PR previews](/articles/docker-compose-pr-preview-environments).
+
 ## How it works
 
 1. **Open a pull request.** The Gregale GitHub App builds the pull request's
