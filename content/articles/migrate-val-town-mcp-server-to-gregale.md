@@ -14,7 +14,9 @@ Val Town [locks redirect edits on December 10, 2026](https://docs.val.town/migra
 
 Two separate local instances of the [Gregale Node starter](https://github.com/gregale-dev/mcp-server-node/tree/2d7a93e30de5afd429f423328742b97ad90e2550) returned the same catalog entry and result for the harmless `add` tool. The check pinned the modern SDK to `2026-07-28` without fallback and used the older SDK with `2025-11-25`. Both returned text `5` and structured output `{"sum":5}` for `{"a":2,"b":3}`. Changing the saved input schema made the comparison fail. A local redirect was rejected.
 
-We did not migrate a hosted val, deploy this sample to Gregale, or exercise a Val Town redirect. The sample compares one tool, not every capability in the starter.
+We deployed the starter to a disposable Gregale app on Scale with CLI `v0.1.18-rc.389`. Both SDK clients returned the same schema and result on the hosted candidate URL as they did locally. The deploy's per-replica protocol check blocked promotion, so we did not verify the app's stable URL. If the CLI reports that a candidate was not promoted, keep the old endpoint serving and do not switch callers.
+
+We did not migrate a hosted val or exercise a Val Town redirect. The sample compares one tool, not every capability in the starter.
 
 ## 1. Capture the contract before moving code
 

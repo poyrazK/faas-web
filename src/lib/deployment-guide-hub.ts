@@ -29,7 +29,7 @@ export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[]
         deploy: 'A public MCP server over Streamable HTTP.',
         keep: 'The existing tool contract and client workflow. Update each caller’s URL after checking it.',
         verified:
-          'Matching tool schemas and output on two local endpoints with both client versions. Hosted migration and redirects were not tested.',
+          'Both client versions matched locally and on a Gregale candidate. Promotion was blocked; hosted Val Town and redirects were not tested.',
       },
       {
         title: 'Move a stateless Val Town HTTP endpoint',
