@@ -925,6 +925,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'fix-fastapi-postgres-too-many-connections',
+    title: 'How to fix too many connections in FastAPI and PostgreSQL',
+    summary:
+      'Diagnose FastAPI pool timeouts and PostgreSQL connection limits, budget for replicas and deploys, and test recovery with a two-connection example.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Is a FastAPI pool timeout the same as PostgreSQL too many connections?',
+        answer:
+          'No. A pool timeout means the application did not obtain a connection before its deadline. PostgreSQL SQLSTATE 53300 means the server refused a connection. Check both logs because a server refusal can also leave a pool unable to fill.',
+      },
+      {
+        question: 'How many PostgreSQL connections can my FastAPI deployment open?',
+        answer:
+          'With one pool per process, multiply replicas by worker processes and maximum connections per pool. Include overlapping releases, jobs and any overflow connections. A transaction pooler can use fewer PostgreSQL server sessions than it has application clients.',
+      },
+    ],
+  },
+  {
     slug: BOOT_CHECK_SLUG,
     title: 'How to test that a Docker image boots before you deploy it',
     summary:
@@ -3672,6 +3692,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'host-python-fastapi-with-supabase',
       'cloudflare-worker-proxy-fastapi',
       'lovable-python-backend-fastapi',
+      'fix-fastapi-postgres-too-many-connections',
       COMPOSE_SLUG,
       CORS_SLUG,
       SECURITY_HEADERS_SLUG,
