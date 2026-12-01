@@ -905,6 +905,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'fastapi-websocket-reconnect-after-redeploy',
+    title: 'How to deploy FastAPI WebSockets that recover after a restart',
+    summary:
+      'Save FastAPI job progress in PostgreSQL and replay missed WebSocket events after a disconnect or redeploy, with a two-release test.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How do I reconnect a FastAPI WebSocket without missing events?',
+        answer:
+          'Save events in a durable store and reconnect with the last event ID the client applied. Replay newer events in sequence and make repeated writes safe with a stable event ID.',
+      },
+      {
+        question: 'Does a WebSocket stay open during a redeploy?',
+        answer:
+          'A release can terminate existing sockets. Test whether the browser reconnects through the stable URL and resumes from its last event, rather than assuming the same connection stays open.',
+      },
+    ],
+  },
+  {
     slug: 'verify-container-image-before-rollback',
     title: 'How to verify a container image before rollback without SSH',
     summary:
@@ -3686,6 +3706,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CRON_MISSED_SLUG,
       BOOT_CHECK_SLUG,
       'verify-container-image-before-rollback',
+      'fastapi-websocket-reconnect-after-redeploy',
     ],
   },
   {
