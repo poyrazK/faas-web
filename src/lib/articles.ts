@@ -1081,6 +1081,32 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'verify-production-deployment',
+    title: 'How to verify which version is running in production',
+    summary:
+      'Verify the exact deployment in CI, then check production traffic separately. Follow a real Gregale release from 0% traffic to a guarded promotion.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How do I check which Git commit is deployed to production?',
+        answer:
+          'Record the Git commit used by CI with the exact deployment ID. Compare a build marker from the stable application URL to that commit and check the host’s traffic allocation to see whether other revisions also serve traffic.',
+      },
+      {
+        question: 'Can I verify a Gregale deployment before it receives production traffic?',
+        answer:
+          'Yes. Stage it with gregale deploy --no-traffic, verify the response on the exact deployment ID, and inspect traffic status separately before promotion.',
+      },
+      {
+        question:
+          'Does a successful deployment verification mean the revision is serving production traffic?',
+        answer:
+          'No. An exact-deployment check can succeed at 0% traffic. Check the production traffic allocation and request the stable app URL to confirm what users reach.',
+      },
+    ],
+  },
+  {
     slug: 'verify-container-image-before-rollback',
     title: 'How to verify a container image before rollback without SSH',
     summary:
@@ -3916,6 +3942,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
+      'verify-production-deployment',
       'prisma-migrate-deploy-before-traffic',
       'deploy-aspnet-core-docker',
       'deploy-fastapi-backend-nextjs-vercel',
