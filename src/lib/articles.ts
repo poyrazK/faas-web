@@ -1112,6 +1112,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: '301-redirects-without-redeploying',
+    title: 'How to set up 301 redirects without redeploying your website',
+    summary:
+      'Move an old URL with a Gregale edge redirect, verify the exact Location in one hop, and confirm the serving deployment did not change.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can I set up a 301 redirect without deploying new code?',
+        answer:
+          'Yes. An edge redirect rule can return HTTP 301 and a fixed Location for an exact hostname and path without calling your app or creating a new deployment.',
+      },
+      {
+        question: 'How do I verify a permanent redirect after a site migration?',
+        answer:
+          'Request the old URL without following redirects, check the 301 and exact Location header, then fetch the target and confirm it serves the expected page without another redirect.',
+      },
+      {
+        question: 'Can DNS alone redirect a website path?',
+        answer:
+          'No. DNS resolves hostnames. Use an HTTP edge or server redirect to send visitors from an old URL path to its new destination.',
+      },
+    ],
+  },
+  {
     slug: 'verify-production-deployment',
     title: 'How to verify which version is running in production',
     summary:
@@ -3991,6 +4016,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       COMPOSE_SLUG,
       CORS_SLUG,
       SECURITY_HEADERS_SLUG,
+      '301-redirects-without-redeploying',
       RATE_LIMIT_SLUG,
       WAKE_PAGE_SLUG,
       NOT_SCALING_SLUG,
