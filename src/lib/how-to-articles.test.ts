@@ -71,6 +71,7 @@ const HOW_TO = [
 
 const DEPLOYMENT_GUIDES = [
   'verify-production-deployment',
+  '301-redirects-without-redeploying',
   'prisma-migrate-deploy-before-traffic',
   'deploy-aspnet-core-docker',
   'rename-postgres-column-rolling-deploy',
@@ -97,6 +98,17 @@ describe('production deployment verification guide', () => {
     expect(guide).toContain('.deployment_id == $id');
     expect(guide).toContain('same stable URL');
     expect(guide).not.toContain('HOSTED_EVIDENCE');
+  });
+});
+
+describe('edge redirect guide', () => {
+  it('checks the first hop, unrelated page, and serving identity separately', () => {
+    const guide = body('301-redirects-without-redeploying');
+    expect(guide).toContain('--redirect-status 301');
+    expect(guide).toContain('Location: https://YOUR_HOST/pricing');
+    expect(guide).toContain('release traffic status');
+    expect(guide).toContain('/privacy');
+    expect(guide).not.toContain('HOSTED_PROOF');
   });
 });
 

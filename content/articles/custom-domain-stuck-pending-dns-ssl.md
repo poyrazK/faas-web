@@ -104,3 +104,5 @@ Custom domains and their certificates cost nothing extra on every plan:
 Free, Hobby ($10 a month), Pro ($30) and Scale ($99). Wildcard domains are
 on Pro and Scale. See [Domains](/docs/custom-domains) and
 [Gregale pricing](/pricing).
+
+Once your hostname serves HTTPS, you can [set up a permanent URL redirect without redeploying](/articles/301-redirects-without-redeploying).
