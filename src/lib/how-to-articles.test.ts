@@ -75,6 +75,7 @@ const DEPLOYMENT_GUIDES = [
   'deploy-fastapi-backend-nextjs-vercel',
   'connect-vercel-preview-to-backend-pr',
   'migrate-val-town-http-to-gregale',
+  'github-webhook-redelivery-idempotency',
   'n8n-cloud-python-libraries-fastapi',
   'host-python-fastapi-with-supabase',
   'fastapi-pr-preview-supabase-branch',

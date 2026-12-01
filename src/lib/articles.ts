@@ -945,6 +945,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'github-webhook-redelivery-idempotency',
+    title: 'How to handle GitHub webhook redeliveries without running the same job twice',
+    summary:
+      'Verify GitHub webhook signatures, save receipts before responding, and prevent redeliveries from creating duplicate background jobs.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Does GitHub automatically retry failed webhooks?',
+        answer:
+          'No. Redeliver failed webhooks from the delivery history or through the API. Return success only after recording the verified delivery durably.',
+      },
+      {
+        question: 'How do I avoid running a job twice when a GitHub webhook is redelivered?',
+        answer:
+          "Store the delivery ID under a unique constraint and use a separate unique key for the business operation. Commit the receipt and job together, and make the worker's effect idempotent too.",
+      },
+    ],
+  },
+  {
     slug: BOOT_CHECK_SLUG,
     title: 'How to test that a Docker image boots before you deploy it',
     summary:
@@ -3692,6 +3712,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'host-python-fastapi-with-supabase',
       'cloudflare-worker-proxy-fastapi',
       'lovable-python-backend-fastapi',
+      'github-webhook-redelivery-idempotency',
       COMPOSE_SLUG,
       CORS_SLUG,
       SECURITY_HEADERS_SLUG,
