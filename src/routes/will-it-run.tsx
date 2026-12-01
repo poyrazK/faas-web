@@ -31,6 +31,7 @@ export const Route = createFileRoute('/will-it-run')({
   validateSearch: (search: Record<string, unknown>) => ({
     source: typeof search.source === 'string' ? search.source : undefined,
     ref: typeof search.ref === 'string' ? search.ref : undefined,
+    intent: search.intent === 'supabase' ? ('supabase' as const) : undefined,
   }),
   head: () =>
     pageHead({
@@ -68,7 +69,7 @@ const LEVEL_COPY: Record<Level, { headline: string; tone: string; dot: string }>
 };
 
 function WillItRun() {
-  const { source, ref } = Route.useSearch();
+  const { source, ref, intent } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const [draft, setDraft] = useState(source ?? '');
 
@@ -112,7 +113,7 @@ function WillItRun() {
     }
     // Navigating rather than holding the value in state is what makes the
     // result addressable: the back button and a pasted link both work.
-    void navigate({ search: { source: trimmed, ref: undefined } });
+    void navigate({ search: { source: trimmed, ref: undefined, intent } });
   }
 
   return (
@@ -124,11 +125,19 @@ function WillItRun() {
         <img src="/favicon.png" alt="" className="size-6" /> Gregale
       </Link>
       <header className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Will it run here?</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          {intent === 'supabase' ? 'Connect Supabase' : 'Will it run here?'}
+        </h1>
         <p className="mt-3 max-w-prose text-muted-foreground">
           Paste a public GitHub repository. We read the source and tell you what would happen —
           nothing is built, deployed, or run, and you do not need an account.
         </p>
+        {intent === 'supabase' && (
+          <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+            Keep your Supabase project. Check which services your code depends on before moving a
+            backend to Gregale. No database password or Supabase key is needed to scan.
+          </p>
+        )}
       </header>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-2 sm:flex-row">
@@ -160,6 +169,7 @@ function WillItRun() {
         <Result
           key={query.data.commit_sha}
           report={query.data}
+          supabaseIntent={intent === 'supabase'}
           onRecheck={() => void query.refetch()}
         />
       )}
@@ -335,13 +345,27 @@ function Arrive({ delay, children }: { delay: number; children: ReactNode }) {
   );
 }
 
-function Result({ report, onRecheck }: { report: Report; onRecheck: () => void }) {
+function Result({
+  report,
+  supabaseIntent,
+  onRecheck,
+}: {
+  report: Report;
+  supabaseIntent: boolean;
+  onRecheck: () => void;
+}) {
   const level = report.verdict.level;
   const copy = LEVEL_COPY[level];
   const findings = report.verdict.findings ?? [];
   const blockers = findings.filter((finding) => finding.level === 'red');
   const changes = findings.filter((finding) => finding.level === 'amber');
-  const notes = findings.filter((finding) => finding.level === 'green');
+  const supabase = findings.filter(
+    (finding) => finding.level === 'green' && finding.code.startsWith('supabase_')
+  );
+  const showSupabase = supabaseIntent || supabase.length > 0;
+  const notes = findings.filter(
+    (finding) => finding.level === 'green' && !finding.code.startsWith('supabase_')
+  );
   const repo = `${report.source.owner}/${report.source.repo}`;
   const canDeploy =
     level === 'green' && isValidGitHubRepo(repo) && /^[a-f0-9]{40}$/i.test(report.commit_sha);
@@ -370,8 +394,14 @@ function Result({ report, onRecheck }: { report: Report; onRecheck: () => void }
         <Profile report={report} />
       </Arrive>
 
-      <div className="mt-6 rounded-xl border border-border bg-card p-5">
-        {canDeploy ? (
+      {showSupabase && <SupabaseConnectionPlan findings={supabase} />}
+
+      <div
+        className={
+          showSupabase && canDeploy ? 'mt-4' : 'mt-6 rounded-xl border border-border bg-card p-5'
+        }
+      >
+        {showSupabase && canDeploy ? null : canDeploy ? (
           <>
             <h3 className="text-base font-medium">Take this repository to its first response.</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -429,6 +459,61 @@ function Result({ report, onRecheck }: { report: Report; onRecheck: () => void }
         dependencies do at runtime, or anything behind an environment variable. A green result means
         we found no reason it would fail — not a guarantee that it will not.
       </p>
+    </section>
+  );
+}
+
+function SupabaseConnectionPlan({ findings }: { findings: Finding[] }) {
+  return (
+    <section className="mt-8 border-t border-border pt-6" aria-labelledby="supabase-plan">
+      <h3 id="supabase-plan" className="text-lg font-semibold">
+        Keep Supabase. Move one backend.
+      </h3>
+      <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+        {findings.length > 0
+          ? 'These are source signals from the checked commit, not a test of your running project.'
+          : 'No Supabase signals were returned. Dependencies may live behind configuration or outside the files scanned.'}
+      </p>
+      {findings.length > 0 && (
+        <ul className="mt-4 divide-y divide-border">
+          {findings.map((finding) => (
+            <li key={finding.code} className="py-3">
+              <p className="text-sm font-medium">{finding.title}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{finding.remedy}</p>
+              {finding.sources?.length ? (
+                <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
+                  {finding.sources.join(', ')}
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      <h4 className="mt-5 text-sm font-semibold">Before you switch traffic</h4>
+      <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+        <li>Deploy only the backend to a preview with a disposable Supabase project or branch.</li>
+        <li>Check the project URL. Never share production credentials with preview code.</li>
+        <li>
+          Check that both test users can see their own rows, never each other’s, and unauthenticated
+          requests are denied.
+        </li>
+      </ol>
+      <p className="mt-3 text-sm font-medium">Runtime verification: not run</p>
+      <Link
+        to="/articles/$slug"
+        params={{ slug: 'fastapi-pr-preview-supabase-branch' }}
+        className="mt-3 inline-block text-sm text-brand underline underline-offset-4"
+      >
+        Set up an isolated Supabase preview
+      </Link>
+      <Link
+        to="/articles/$slug"
+        params={{ slug: 'host-python-fastapi-with-supabase' }}
+        hash="4-verify-that-two-users-see-different-results"
+        className="mt-3 ml-4 inline-block text-sm text-brand underline underline-offset-4"
+      >
+        Run the two-user access check
+      </Link>
     </section>
   );
 }
