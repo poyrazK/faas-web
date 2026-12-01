@@ -76,6 +76,7 @@ const DEPLOYMENT_GUIDES = [
   'connect-vercel-preview-to-backend-pr',
   'migrate-val-town-http-to-gregale',
   'n8n-cloud-python-libraries-fastapi',
+  'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
   'fastapi-pr-preview-supabase-branch',
   'lovable-python-backend-fastapi',
