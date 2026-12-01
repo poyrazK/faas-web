@@ -115,6 +115,8 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Koyeb alternatives: Gregale, Fly.io, Render, Railway, Northflank, Cloud Run and DigitalOcean compared on scale-to-zero, Postgres pricing and rollbacks.',
   '/articles/mcp-server-hosting':
     'Host a remote MCP server on Gregale: Streamable HTTP, each version checked by an MCP client before traffic, OAuth with per-tool scopes, idle servers parked.',
+  '/articles/mcp-server-hosting-cost':
+    'MCP server hosting costs at 100, 1,000 and 10,000 tool calls a day on Cloudflare Workers, Vercel, Cloud Run, Fly.io, Render and Gregale, with cold starts.',
   '/articles/microvm-isolation':
     'Gregale runs every app instance in its own Firecracker microVM with its own kernel, network namespace and memory limit. Your Dockerfile works unchanged.',
   '/articles/nodejs-api-and-worker':
