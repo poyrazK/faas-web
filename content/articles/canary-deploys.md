@@ -1,5 +1,4 @@
-**Gregale is a backend platform where every production release is a canary by
-default.** When you deploy a new version of an app that already serves
+**Gregale is a backend platform that rolls back a bad deploy on its own: every production release is a canary by default.** When you deploy a new version of an app that already serves
 traffic, Gregale sends 1% of requests to it first, then 10%, 50% and 100%,
 moving up only while the new version is as healthy as the one it replaces. If
 it returns more 5xx errors, crash-loops, or gets slower after it reaches 100%,

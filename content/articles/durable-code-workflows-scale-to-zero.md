@@ -1,4 +1,4 @@
-**Write durable workflows with retries, multi-day sleeps, and external event waits as ordinary async functions without keeping a VM running.** On Gregale, code-first workflows park runs between steps—for seconds or months—while holding zero running compute, then replay your function deterministically on resume using recorded step outputs.
+**Need reliable multi-step background workflows with retries, without running Temporal? On Gregale you write durable workflows, with multi-day sleeps and external event waits, as ordinary async functions without keeping a VM running.** On Gregale, code-first workflows park runs between steps—for seconds or months—while holding zero running compute, then replay your function deterministically on resume using recorded step outputs.
 
 > **Preview:** Workflow execution is a preview capability on the **Hobby, Pro, and Scale** plans.
 

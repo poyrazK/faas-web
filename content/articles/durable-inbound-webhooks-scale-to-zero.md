@@ -1,4 +1,4 @@
-**Gregale accepts Stripe and generic HMAC-SHA256 webhooks durably at the edge while your backend is scaled to zero, without losing events or paying for an always-on receiver.** Gregale verifies the provider's signature while your app is parked, writes the event to the durable invocation queue, immediately answers `202 Accepted`, and wakes your app to deliver it with async retries and dead-letter replay. Available on the Hobby, Pro, and Scale plans.
+**Never miss a Stripe webhook while your server is down, restarting or scaled to zero: Gregale accepts Stripe and generic HMAC-SHA256 webhooks durably at the edge, without losing events or paying for an always-on receiver.** Gregale verifies the provider's signature while your app is parked, writes the event to the durable invocation queue, immediately answers `202 Accepted`, and wakes your app to deliver it with async retries and dead-letter replay. Available on the Hobby, Pro, and Scale plans.
 
 ## Why webhooks drop on scale-to-zero backends
 

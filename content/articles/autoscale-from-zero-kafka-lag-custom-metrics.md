@@ -1,4 +1,4 @@
-**Scale backend apps and queue workers straight up from zero on external broker lag (`queue_lag`), pushed business `custom` metrics, or timezone-aware scheduled warm windows—without operating Kubernetes or KEDA.**
+**Scale your workers on queue backlog without setting up KEDA on Kubernetes: Gregale scales backend apps and queue workers straight up from zero on external broker lag (`queue_lag`), pushed business `custom` metrics, or timezone-aware scheduled warm windows.**
 
 ## Why HTTP-only autoscaling breaks for async backlogs
 
