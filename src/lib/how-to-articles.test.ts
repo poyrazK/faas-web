@@ -70,6 +70,7 @@ const HOW_TO = [
 ];
 
 const DEPLOYMENT_GUIDES = [
+  'verify-production-deployment',
   'prisma-migrate-deploy-before-traffic',
   'deploy-aspnet-core-docker',
   'rename-postgres-column-rolling-deploy',
@@ -85,6 +86,18 @@ const DEPLOYMENT_GUIDES = [
   'lovable-python-backend-fastapi',
   'cloudflare-worker-proxy-fastapi',
 ];
+
+describe('production deployment verification guide', () => {
+  it('separates exact application proof from traffic and guards the promotion', () => {
+    const guide = body('verify-production-deployment');
+    expect(guide).toContain('--no-traffic');
+    expect(guide).toContain('--if-serving "$A"');
+    expect(guide).toContain('release traffic status');
+    expect(guide).toContain('.deployment_id == $id');
+    expect(guide).toContain('same stable URL');
+    expect(guide).not.toContain('HOSTED_EVIDENCE');
+  });
+});
 
 describe('how-to guides', () => {
   it('groups the how-to guides under their own topic', () => {

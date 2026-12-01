@@ -7,6 +7,8 @@ service mesh, load balancer or monitoring tool to set up: it is how
 `gregale deploy` works out of the box, on every plan. Progressive rollouts are
 in beta.
 
+If you want to check a candidate before it takes any traffic, [verify the exact revision and confirm which version is serving](/articles/verify-production-deployment).
+
 ## How a release rolls out
 
 1. **1% → 10% → 50% → 100%.** The new version gets a growing share of real
