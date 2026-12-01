@@ -52,9 +52,9 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/vs/replit':
     'Gregale vs Replit: moving production APIs and AI-built backends from browser workspaces to Git-based Firecracker microVMs with rollbacks and spend caps.',
   '/articles/ai-agent-hosting-budget':
-    'Each AI agent on Gregale has a monthly budget. Every change is priced before it runs, and a change past the budget waits for your approval.',
+    'Stop an AI agent running up your cloud bill: narrow credentials, AWS and Google Cloud budgets that act, and a per-agent budget that prices changes first.',
   '/articles/ai-agent-production-approval':
-    'On Gregale, an AI coding agent must ask a person before it deletes, deploys or rolls back production, rotates credentials or changes billing.',
+    'Stop an AI coding agent changing production without asking: agent permission rules, CI reviewers, narrow tokens, and approval built into the platform API.',
   '/articles/antigravity-ide-mcp-server-deploy':
     'Connect Google Antigravity IDE to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own MCP server at $0 idle.',
   '/articles/atomic-multi-service-releases':
@@ -70,7 +70,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/canary-deploys':
     'Bad deploy throwing errors? Gregale rolls it back by itself: every release starts at 1% of traffic and moves up only while it stays as healthy as the last one.',
   '/articles/claude-code-deploy-production-safely':
-    'Give Claude Code a scoped Gregale agent key, not your login. It deploys, reads logs and rolls back; risky production changes wait for your approval.',
+    'Let Claude Code deploy without breaking things: ask and deny permission rules, a reviewed deploy path, canary rollback, and its own narrow credentials.',
   '/articles/cloudflare-workers-alternatives':
     'Cloudflare Workers alternatives for full CPython and Docker: Gregale, Cloud Run, Fly.io, Railway and Render compared on Postgres and canary rollbacks.',
   '/articles/codex-deploy-production-safely':
@@ -166,7 +166,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/test-migration-postgres-branch-ttl':
     'Branch a managed Postgres database from any point in the 7-day restore window, test migrations on real rows, and let a TTL delete the branch.',
   '/articles/undo-ai-agent-changes':
-    'Gregale logs every change an AI agent makes for 7 days and can undo it with one command: deploys, rollbacks, traffic, settings, scaling and resources.',
+    'Undo what an AI agent changed in production: the deploy, config, crons and database. What Heroku, Vercel, Prisma and Gregale each put back.',
   '/articles/vercel-alternatives':
     'Vercel alternatives for backends: Gregale, Render, Railway, Fly.io, Cloud Run, Northflank and DigitalOcean on seat pricing, duration limits and Postgres.',
   '/articles/websockets-sse-scale-to-zero':

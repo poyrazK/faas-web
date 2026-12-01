@@ -507,12 +507,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: CLAUDE_CODE_SLUG,
-    title: 'Let Claude Code deploy to production safely',
+    title: 'Let Claude Code deploy to production safely, with automatic rollback',
     summary:
       'Give Claude Code a Gregale agent key instead of your login or cloud credentials. It can deploy, read logs and roll back; risky production changes wait for your approval, new releases go to a small share of traffic first, and you can undo what it changed.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How can I let Claude Code deploy my app to production without it breaking things?',
+        answer:
+          'Use Claude Code’s `ask` and `deny` permission rules for deploy and cloud commands, deploy through a path that needs approval for production, roll out gradually with automatic rollback, and give it its own narrow credentials instead of your login. On Gregale, an agent key covers these in one step: Claude Code can deploy, read logs and roll back, risky production changes wait for your approval, and new releases start at 1% of traffic and roll back on errors (beta).',
+      },
       {
         question: 'Does Claude Code need my cloud credentials?',
         answer:
@@ -537,12 +543,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: APPROVAL_SLUG,
-    title: 'Human approval before an AI agent changes production',
+    title: 'How to require approval before an AI coding agent changes production',
     summary:
       'On Gregale, an AI coding agent has to ask a person before it deletes something, deploys or rolls back a production app, creates or rotates credentials, or changes billing. You approve or deny from a review link; the agent repeats the exact request once.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How do I stop an AI coding agent from changing production without asking me first?',
+        answer:
+          'Put an approval step on each path the agent can reach production through: `ask` and `deny` permission rules in the agent itself (Claude Code reads them from its settings files), a required reviewer on the production environment in CI (GitHub Actions environments), and a token too narrow to deploy or delete on its own. On Gregale, an agent key adds the check to the platform API: every risky production call stops with a review link until a person approves the exact request.',
+      },
       {
         question: 'Can the agent approve its own request?',
         answer:
@@ -572,12 +584,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: UNDO_SLUG,
-    title: 'Undo what an AI agent changed in production',
+    title: 'Undo an AI agent’s bad production deploy, migration and config changes',
     summary:
       'Gregale keeps a 7-day log of every change an AI agent makes and can reverse them with one command: deploys and rollbacks, traffic splits, settings, scaling, variables, and the apps, crons, domains and databases it created or deleted.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'An AI agent messed up my production deploy. How do I undo everything it changed?',
+        answer:
+          'Roll back the deploy, then reverse the rest from the agent’s activity: variables, scaling, crons, domains, and any migration, with a down migration or a database restore. Most platform rollbacks restore only code and part of the configuration. On Gregale, `gregale mcp connection undo` lists what an agent changed (writes are kept for 7 days) and reverses it after you confirm, and `gregale rollback --restore-databases` also rolls back the managed PostgreSQL database.',
+      },
       {
         question: 'Is undo the same as rolling back a deploy?',
         answer:
@@ -606,12 +624,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: BUDGET_SLUG,
-    title: 'Cap what an AI agent adds to your hosting bill',
+    title: 'How to stop an AI coding agent from running up your cloud bill',
     summary:
       'Each AI agent on Gregale has a monthly budget for the always-on capacity it adds. Gregale prices every change before it is made; a change past the budget waits for your approval, with its added monthly cost on the review page.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question: 'How do I stop an AI agent from running up my cloud bill?',
+        answer:
+          'Limit what its credentials can create, set a budget that acts at a threshold instead of only alerting (on AWS, a budget action can apply a deny IAM policy or SCP, or target EC2 and RDS instances), and review changes that add always-on cost before they run. On Gregale, each agent also has a monthly budget: changes that add always-on cost are priced first, and past the budget they wait for your approval.',
+      },
       {
         question: 'What does the agent budget count?',
         answer:
