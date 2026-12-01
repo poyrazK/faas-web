@@ -13,6 +13,8 @@ const sources = import.meta.glob<string>(
     '../../content/docs/container-compatibility.md',
     '../../content/docs/edge-rules.md',
     '../../content/docs/security.md',
+    '../../content/docs/alerts.md',
+    '../../content/docs/crons.md',
     '../../content/docs/scale-to-zero.md',
     '../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json',
   ],
@@ -49,6 +51,8 @@ const ENV_UNDO = 'undo-bad-environment-variable-change';
 const BILL_DRIVER = 'find-which-app-endpoint-drives-cloud-bill';
 const ONE_OFF = 'run-one-off-command-in-production';
 const CI_DEPLOY = 'deploy-from-github-actions-without-api-key';
+const CRON_MISSED = 'alert-when-cron-job-stops-running';
+const BOOT_CHECK = 'test-docker-image-boots-before-deploy';
 const HOW_TO = [
   COMPOSE,
   WAKE_PAGE,
@@ -61,6 +65,8 @@ const HOW_TO = [
   BILL_DRIVER,
   ONE_OFF,
   CI_DEPLOY,
+  CRON_MISSED,
+  BOOT_CHECK,
 ];
 
 const DEPLOYMENT_GUIDES = [
@@ -218,5 +224,63 @@ describe('how-to guides', () => {
       // Plan, Monthly, then the four limits in the docs' order.
       expect(cells.slice(1), plan).toEqual(limits.map((limit) => limit[index]));
     });
+  });
+
+  it('quotes missed-run and failed-run cron alerts as the alerts and crons docs state them', () => {
+    const text = body(CRON_MISSED);
+    const alerts = doc('alerts');
+    for (const phrase of [
+      'gregale alert preset enable cron_missed --app',
+      '--metric cron_missed_runs --cron',
+      'Crons you disabled yourself are not watched.',
+      'Stage crons are not watched yet',
+      'The notification names the late crons, up to 5: what each runs, how many scheduled times it missed, its last success, and why Gregale paused it, if it did.',
+    ]) {
+      expect(text, phrase).toContain(phrase);
+      expect(alerts, phrase).toContain(phrase);
+    }
+    expect(alerts).toContain('A scheduled time counts as missed 15 minutes after it passed');
+    expect(text).toContain('A scheduled time counts 15 minutes after it passed');
+    const crons = doc('crons');
+    for (const phrase of [
+      '--failure-source cron --comparison gte --threshold 1 --window-spec 1h',
+      'failed at least 10 times in a row',
+      'first of those failures is more than a day old',
+      'crons always send `POST`',
+    ]) {
+      expect(crons, phrase).toContain(phrase);
+    }
+    expect(text).toContain(
+      'after at least 10 failures in a row, the first of them more than a day old'
+    );
+    expect(text).toContain('because crons always send `POST`');
+    expect(text).toContain('--failure-source cron --comparison gte --threshold 1 --window-spec 1h');
+  });
+
+  it('quotes the local boot check as the container docs state it', () => {
+    const text = body(BOOT_CHECK);
+    const containers = doc('container-compatibility');
+    for (const phrase of [
+      'gregale doctor --image ghcr.io/acme/api:1.2 --boot',
+      '(the single exposed TCP port, otherwise 8080)',
+      'and was still running 10 seconds after',
+      'that diagnosis needs `cat` in the image',
+      'A crash, a listener on the wrong address or port, an out-of-memory kill or a failing health check stops the deploy with the findings, and nothing is uploaded',
+      'never production credentials',
+      'On an Apple silicon Mac, Docker runs the amd64 image under emulation, so startup is slower than on Gregale',
+    ]) {
+      expect(containers, phrase).toContain(phrase);
+    }
+    for (const phrase of [
+      'gregale doctor --image ghcr.io/acme/api:1.2 --boot',
+      '(the single exposed TCP port, otherwise 8080)',
+      'whether it was still running 10 seconds after it started',
+      'that diagnosis needs `cat` in the image',
+      'A crash, a listener on the wrong address or port, an out-of-memory kill or a failing health check stops the deploy with the findings, and nothing is uploaded',
+      'never production credentials',
+      'On an Apple silicon Mac, Docker runs the amd64 image under emulation, so startup is slower than on Gregale',
+    ]) {
+      expect(text, phrase).toContain(phrase);
+    }
   });
 });
