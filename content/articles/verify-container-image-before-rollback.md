@@ -43,26 +43,35 @@ On Linux, use `sha256sum` if `shasum` is not installed. The script creates a sto
 
 ## 2. Deploy the same artifacts
 
-With a recent [Gregale CLI](/docs/install), use a new disposable app, then record the deployment ID from each receipt:
+Use a new disposable app on an account that supports prebuilt images. Push the two verified Linux/amd64 images to a registry your account can pull from, then copy the immutable manifest digests from the push results or your CI release records. Pull each exact reference and run the file checksum again against it before deploying.
 
 ```sh
 APP='your-disposable-rollback-proof'
-shasum -a 256 -c out/archive-sha256.txt
+IMAGE_V1='ghcr.io/your-org/your-app@sha256:V1_MANIFEST_DIGEST'
+IMAGE_V2='ghcr.io/your-org/your-app@sha256:V2_MANIFEST_DIGEST'
 
-gregale --non-interactive --json deploy --name "$APP" --image-archive out/v1.tar
+docker pull --platform linux/amd64 "$IMAGE_V1"
+./verify-image.sh "$IMAGE_V1" "$V1_SHA"
+docker pull --platform linux/amd64 "$IMAGE_V2"
+./verify-image.sh "$IMAGE_V2" "$V2_SHA"
+
+gregale --non-interactive --json deploy --name "$APP" --image "$IMAGE_V1" --yes
 # Record the first deployment ID. Check GET /release returns release-v1.
-gregale --non-interactive --json deploy --name "$APP" --image-archive out/v2.tar
-# Record the second ID. Wait for the rollout to finish.
+gregale --non-interactive --json deploy --name "$APP" --image "$IMAGE_V2" --yes
+# Record the second deployment ID. Wait for the rollout to finish.
 ```
 
-To deploy from a registry instead, use `gregale deploy --image "$IMAGE" --name "$APP"` with the same pinned reference you inspected. Check the deployment record and retain it with the artifact. A local archive checksum identifies the archive you supplied. Don't compare it directly to a platform-reported image digest.
+Use the [registry credentials guide](/docs/registry-credentials) if the registry is private. Keep the two pinned references and the deployment records together. If the platform reports a different digest, first establish whether it identifies the input manifest or a transformed artifact; record both rather than assuming they're interchangeable.
+
+The [Gregale CLI](/docs/install) also supports `deploy --image-archive out/v1.tar` for accounts with local image upload enabled. Check the archive checksum before uploading. If Gregale says local image deploys are unavailable for your account, use the registry path above instead. An archive SHA-256 identifies the file you supplied, not the image digest reported by the platform.
 
 ## 3. Verify the stable URL after the rollback
 
 First make sure the stable address serves `release-v2`. A deployment-specific URL can answer before traffic moves. Then roll back to the exact first deployment ID:
 
 ```sh
-gregale rollback "$APP" --to "$V1_DEPLOYMENT_ID"
+gregale rollback "$APP" --to "$V1_DEPLOYMENT_ID" \
+  --expected-current "$V2_DEPLOYMENT_ID" --wait
 gregale release traffic status "$APP"
 ```
 
@@ -72,4 +81,4 @@ Compare the response bytes with the first fixture and require a successful HTTP 
 
 ## What this example verifies
 
-We built and inspected two Linux/amd64 images, rejected the wrong file checksum, and confirmed the first image returned the exact fixture bytes from a local HTTP request. The hosted rollback still needs verification. The example checks one file and one route; it does not prove every file or behavior in the release.
+We built and inspected two Linux/amd64 images, rejected the wrong file checksum, and confirmed the first image returned the exact fixture bytes from a local HTTP request. The Scale test account rejected local image archive uploads before a release was created. We did not verify registry-backed deployment or hosted rollback for this example. The example checks one file and one route; it does not prove every file or behavior in the release.
