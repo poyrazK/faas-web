@@ -453,6 +453,32 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'docker-compose-pr-preview-environments',
+    title: 'Docker Compose preview environments for every pull request',
+    summary:
+      'Set up GitHub PR previews for a Docker Compose API and its private service, then verify each preview gets the right data without calling production.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How do I create Docker Compose preview environments for GitHub pull requests?',
+        answer:
+          'Deploy the Compose project, connect its repository through the Gregale GitHub App, bind the API workload to the target branch, and open a pull request from a branch in that repository. Declare callable dependencies with depends_on so they join the preview.',
+      },
+      {
+        question:
+          'Can a Docker Compose PR preview call the production version of a private service?',
+        answer:
+          'Gregale first looks for the target preview in the same account, project, and PR. With the project preview service policy set to deny, a missing preview dependency cannot fall back to its production service.',
+      },
+      {
+        question: 'Does closing a pull request immediately remove its Gregale preview?',
+        answer:
+          'No. Gregale marks the preview closed and allows it to serve during the documented 24-hour grace period before teardown. Other PR previews are separate.',
+      },
+    ],
+  },
+  {
     slug: 'preview-environments',
     title: 'Preview environments for every pull request',
     summary:
@@ -3987,6 +4013,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'fastapi-pr-preview-supabase-branch',
       'host-python-fastapi-with-supabase',
       'cloudflare-worker-proxy-fastapi',
+      'docker-compose-pr-preview-environments',
       'lovable-python-backend-fastapi',
       COMPOSE_SLUG,
       CORS_SLUG,
