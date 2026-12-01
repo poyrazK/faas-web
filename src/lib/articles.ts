@@ -905,6 +905,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'deploy-celery-worker-without-losing-jobs',
+    title: 'How to deploy a Celery worker without losing in-flight jobs',
+    summary:
+      'Test whether a Celery worker drains, redelivers, or loses a task during a deploy, and verify that a retry does not write the result twice.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'What happens to running Celery tasks when a worker shuts down?',
+        answer:
+          'Celery normally treats SIGTERM as warm shutdown and waits for active tasks. If the platform kills the worker before it finishes, recovery depends on broker redelivery, acknowledgment settings, and whether the task is safe to retry.',
+      },
+      {
+        question: 'How do I test that a Celery redeploy did not lose a job?',
+        answer:
+          'Start a job on the old worker, confirm shutdown overlaps the active job, then read a durable result. Check the job attempt count and that the side effect happened once. Send a fresh job to confirm the new worker is active.',
+      },
+    ],
+  },
+  {
     slug: 'verify-container-image-before-rollback',
     title: 'How to verify a container image before rollback without SSH',
     summary:
@@ -3686,6 +3706,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CRON_MISSED_SLUG,
       BOOT_CHECK_SLUG,
       'verify-container-image-before-rollback',
+      'deploy-celery-worker-without-losing-jobs',
     ],
   },
   {
