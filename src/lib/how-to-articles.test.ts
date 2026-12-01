@@ -70,6 +70,7 @@ const HOW_TO = [
 ];
 
 const DEPLOYMENT_GUIDES = [
+  'verify-container-image-before-rollback',
   'deploy-fastapi-backend-nextjs-vercel',
   'connect-vercel-preview-to-backend-pr',
   'migrate-val-town-http-to-gregale',
