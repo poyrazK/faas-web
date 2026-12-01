@@ -113,6 +113,7 @@ const FREE_TIERS_SLUG = 'free-backend-hosting-tiers-compared';
 const PG_PRICING_SLUG = 'managed-postgres-pricing-compared';
 const WS_PLATFORMS_SLUG = 'websockets-scale-to-zero-platforms-compared';
 const STREAMLIT_SLUG = 'host-streamlit-app-without-sleeping';
+const LARAVEL_HOSTING_SLUG = 'host-laravel-app-queue-worker-database';
 const CRON_SCRIPT_SLUG = 'run-python-script-on-schedule-without-server';
 const GRADIO_SLUG = 'host-gradio-demo-scale-to-zero';
 const NESTJS_SLUG = 'deploy-nestjs-postgres';
@@ -1346,6 +1347,38 @@ export const ARTICLES: readonly Article[] = [
         question: 'How fast does a NestJS app wake on Gregale?',
         answer:
           'Our NestJS 12 notes API was restored from a snapshot in 66 to 74 ms after being parked. Its first request, which also woke the database, got its first byte about 450 ms after it arrived.',
+      },
+    ],
+  },
+  {
+    slug: LARAVEL_HOSTING_SLUG,
+    title:
+      'Where to host a Laravel app with a queue worker and a database in 2026: Laravel Cloud vs Forge vs Railway vs Fly.io vs Render vs Vercel',
+    summary:
+      'How Laravel Cloud, Forge, Railway, Fly.io, Render, Vercel and Gregale run a Laravel app with a queue worker, what each costs, and what idle apps do.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question:
+          'Where should I host a Laravel app with a queue worker and a database for a small side project?',
+        answer:
+          "Laravel Cloud's Starter plan ($5 a month plus usage) is the closest to deploy-and-forget: the app sleeps when idle, wakes in a median of 500 ms by Laravel's figure, and managed queues wake on their own when jobs arrive. Forge with a small server ($12 a month plus the server), Railway, Fly.io and Render run queue:work as a process that never stops. On Gregale Hobby ($10 a month, PostgreSQL included), the app parks when idle and a cron works the queue once a minute.",
+      },
+      {
+        question: 'Can I deploy a Laravel app for free?',
+        answer:
+          "For a demo, yes: Render's Free web services run Laravel from a Dockerfile, but spin down after 15 minutes and take about a minute to come back, and a Free PostgreSQL database expires after 30 days. Fly.io's Free plan gives a personal organization $5 of usage a month, and Laravel Cloud's first month on Starter is free. Gregale's Free plan is too small for a Laravel image and has no crons or database, so Laravel needs Hobby there.",
+      },
+      {
+        question: 'Does Vercel support Laravel?',
+        answer:
+          "Not with a PHP runtime of its own: Vercel's runtimes do not include PHP, and the community vercel-php runtime, which is not supported by Vercel, was archived on October 29, 2026. Vercel now runs Laravel as a container on Fluid compute. Long-running queue workers and the scheduler don't fit there; Vercel points to Vercel Cron calling an endpoint and to Vercel Queues instead.",
+      },
+      {
+        question: 'How do I run Laravel queues on a host that scales to zero?',
+        answer:
+          "Use a queue that wakes the app, such as Laravel Cloud's managed queues, or call a route on a schedule that runs schedule:run and then queue:work --stop-when-empty, as a Gregale cron does once a minute. A queue:work process that waits for jobs either keeps the app awake or is stopped with it. A database queue checked every minute also keeps a database that suspends when idle from suspending.",
       },
     ],
   },
@@ -3878,6 +3911,7 @@ const WS_PLATFORMS_LINK = `[WebSockets on scale-to-zero platforms in 2026](/arti
 
 const SCHEDULED_SCRIPTS_LINK = `[Cron job hosting compared](/articles/${SCHEDULED_SCRIPTS_SLUG}) shows how often and how punctually GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Gregale run scheduled jobs, and what they cost.`;
 
+const LARAVEL_HOSTING_LINK = `[Where to host a Laravel app with a queue worker and a database](/articles/${LARAVEL_HOSTING_SLUG}) compares how Laravel Cloud, Forge, Railway, Fly.io, Render, Vercel and Gregale run the app, its queue worker and scheduler, and what each costs.`;
 const STREAMLIT_LINK = `[Where to host a Streamlit app in 2026](/articles/${STREAMLIT_SLUG}) compares when Streamlit Community Cloud, Hugging Face Spaces, Render, Modal and Gregale put an idle Streamlit app to sleep, and how fast each wakes it.`;
 
 const GRADIO_LINK = `[Where to host a Gradio demo in 2026](/articles/${GRADIO_SLUG}) compares when Hugging Face Spaces, Render, Modal and Gregale put an idle Gradio demo to sleep, and how fast each wakes it.`;
@@ -3950,6 +3984,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'deploy-django': DJANGO_POSTGRES_LINK,
   'deploy-go': GO_API_LINK,
   'deploy-rust': RUST_AXUM_LINK,
+  'deploy-laravel': LARAVEL_HOSTING_LINK,
   'multi-service': `${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
   'getting-started': NO_DEVOPS_LINK,
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
@@ -4140,7 +4175,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'comparisons',
     title: 'Platform comparisons & alternatives',
     description:
-      'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit, Streamlit and Gradio hosting on Community Cloud, Hugging Face Spaces and Modal, and scheduled jobs on GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Heroku Scheduler.',
+      'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit, Streamlit and Gradio hosting on Community Cloud, Hugging Face Spaces and Modal, Laravel hosting on Laravel Cloud and Forge, and scheduled jobs on GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Heroku Scheduler.',
     slugs: [
       'render-vs-railway-vs-flyio',
       S2Z_PRICING_SLUG,
@@ -4149,6 +4184,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       WS_PLATFORMS_SLUG,
       STREAMLIT_SLUG,
       GRADIO_SLUG,
+      LARAVEL_HOSTING_SLUG,
       CRON_SCRIPT_SLUG,
       SCHEDULED_SCRIPTS_SLUG,
       'heroku-alternatives',

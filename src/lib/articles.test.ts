@@ -289,6 +289,59 @@ describe('articles', () => {
     expect(hobby.idleTimeout).toBe('1m');
   });
 
+  it('states Gregale Hobby and its database in the Laravel hosting comparison as the plan and Postgres docs do', () => {
+    // If Hobby's price, apps, memory, allowance, app filesystem or included database change, this page goes stale.
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const text = body('host-laravel-app-queue-worker-database').replace(/\s+/g, ' ');
+    const plans = readFileSync('content/docs/plans.md', 'utf8');
+    const postgres = readFileSync('content/docs/postgres.md', 'utf8').replace(/\s+/g, ' ');
+    expect(text).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and includes ${hobby.includedGbHours} GB-RAM-hours, plus one PostgreSQL database with 1 GiB of storage and 25 CU-hours of compute a month.`
+    );
+    expect(plans).toContain('| **Hobby** | 1 | 1 GiB | 25 CU-hours | 1 GiB |');
+    // The guide's Alpine image unpacks to about 290 MB: too big for Free, fine on Hobby.
+    expect(text).toContain(`Free's ${free.appLayerMb} MB app filesystem is too small`);
+    expect(free.appLayerMb).toBeLessThan(290);
+    expect(hobby.appLayerMb).toBeGreaterThan(290);
+    expect(text).toContain(
+      `a paid plan bills $${PLAN_CATALOG.overagePerGbHour.toFixed(2)} per GB-RAM-hour`
+    );
+    expect(text).toContain('up to 1 minute on Hobby');
+    expect(hobby.maxRequestTimeout).toBe('1m');
+    expect(postgres).toContain('by default after 2 minutes without activity');
+    expect(text).toContain('its 2-minute suspend timeout');
+  });
+
+  it('keeps the Laravel hosting FAQ in step with the measured table and the vendor facts', () => {
+    // The FAQ repeats the body; if a vendor fact or a rerun changes, both must change together.
+    const text = body('host-laravel-app-queue-worker-database').replace(/\s+/g, ' ');
+    const faq = ARTICLES.find((a) => a.slug === 'host-laravel-app-queue-worker-database')!
+      .faq.map((item) => item.answer)
+      .join(' ');
+    for (const row of [
+      '| Restore from a parked snapshot (10 wakes) | 71 ms | 60 to 75 ms |',
+      '| Boot without a snapshot, app running (3 boots) | 1,141 ms | 1,140 to 1,190 ms |',
+    ]) {
+      expect(text).toContain(row);
+    }
+    expect(text).toContain('restored from a memory snapshot in 71 ms');
+    expect(text).toContain('6,336 MB-seconds for the 12 runs');
+    // 12 runs at 264 MB: about 2 seconds each; every minute for 30 days is about 6 GB-RAM-hours.
+    expect(Math.round(6336 / 12 / 264)).toBe(2);
+    expect(Math.round((43200 * (6336 / 12)) / 1024 / 3600)).toBe(6);
+    for (const fact of [
+      '$5 a month plus usage',
+      'median of 500 ms',
+      '$12 a month plus the server',
+      'October 29, 2026',
+      'after 15 minutes',
+      'Free PostgreSQL database expires',
+    ]) {
+      expect(text, fact).toContain(fact);
+      expect(faq, fact).toContain(fact);
+    }
+  });
+
   it('states Gregale plan limits in the scheduled-scripts comparison as the plan catalog does', () => {
     // If Hobby's price or allowance, or a plan's request timeout, change, this page goes stale.
     const [, hobby, pro, scale] = PLAN_CATALOG.plans;
