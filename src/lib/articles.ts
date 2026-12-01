@@ -122,6 +122,31 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'prisma-migrate-deploy-before-traffic',
+    title: 'Run Prisma migrate deploy before your Node.js API takes traffic',
+    summary:
+      'Use Prisma ORM v7 with a pooled runtime URL and a direct migration URL. Apply committed PostgreSQL migrations as a release step before the new container serves.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Where should I run prisma migrate deploy in production?',
+        answer:
+          'Run it once in a release step before the candidate takes traffic. Do not run it in the application entrypoint, where it could run on every replica or restart.',
+      },
+      {
+        question: 'How do I set a direct URL for Prisma migrations in v7?',
+        answer:
+          'Set datasource.url in prisma.config.ts to the direct migration credential. Configure the application driver adapter independently with the pooled DATABASE_URL.',
+      },
+      {
+        question: 'Does blocking a failed release roll the database back?',
+        answer:
+          'No. The candidate can be blocked while earlier statements have already changed the database. Use backward-compatible migrations and inspect schema state before any retry.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-aspnet-core-docker',
     title: 'Deploy an ASP.NET Core .NET 10 API with Docker',
     summary:
@@ -3866,6 +3891,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
+      'prisma-migrate-deploy-before-traffic',
       'deploy-aspnet-core-docker',
       'deploy-fastapi-backend-nextjs-vercel',
       'connect-vercel-preview-to-backend-pr',
