@@ -905,6 +905,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'rename-postgres-column-rolling-deploy',
+    title: 'How to rename a PostgreSQL column without breaking a rolling deploy',
+    summary:
+      'Add the new column, mirror overlapping writes, and backfill before retiring the old column. Verify an old FastAPI revision can still read writes after a code rollback.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can I rename a PostgreSQL column during a rolling deploy?',
+        answer:
+          'A direct rename breaks any live revision that still references the old name. Add a new column, keep the two names in sync, and remove the old column after incompatible releases and rollback targets are retired.',
+      },
+      {
+        question: 'Does rolling back a deployment reverse its database migration?',
+        answer:
+          'A code-only rollback leaves PostgreSQL as it is. Test that the old version can read and write the expanded schema before treating it as a valid rollback target.',
+      },
+    ],
+  },
+  {
     slug: 'verify-container-image-before-rollback',
     title: 'How to verify a container image before rollback without SSH',
     summary:
@@ -3686,6 +3706,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CRON_MISSED_SLUG,
       BOOT_CHECK_SLUG,
       'verify-container-image-before-rollback',
+      'rename-postgres-column-rolling-deploy',
     ],
   },
   {
