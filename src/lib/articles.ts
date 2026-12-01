@@ -181,6 +181,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'fix-vercel-function-payload-too-large',
+    title: 'How to fix Vercel 413 FUNCTION_PAYLOAD_TOO_LARGE on file uploads',
+    summary:
+      'Send large files directly to private storage. Use Vercel Blob for storage-only uploads, or keep Next.js on Vercel and verify the file on Gregale.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'What is the Vercel Function upload limit?',
+        answer:
+          'The default request limit is 4.5 MB. Eligible Node.js, Python and Bun Functions with Fluid Compute and Performance (4 GB) memory can opt in to a 20 MiB public beta.',
+      },
+      {
+        question: 'How do I upload a file larger than the Vercel Function limit?',
+        answer:
+          'Upload directly from the browser to storage with a scoped upload capability. Use Vercel Blob client uploads if you only need to store the file.',
+      },
+      {
+        question: 'Can I keep Next.js on Vercel when a file needs custom processing?',
+        answer:
+          'Yes. Keep Next.js as the frontend, upload directly to a private bucket, and send a small intent or object reference to a separate worker that verifies and processes the stored object.',
+      },
+    ],
+  },
+  {
     slug: 'fix-n8n-cloud-webhook-timeout-524',
     title: 'How to fix n8n Cloud webhook timeout (524) for long-running jobs',
     summary:
@@ -3843,6 +3868,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     slugs: [
       'deploy-fastapi-backend-nextjs-vercel',
       'connect-vercel-preview-to-backend-pr',
+      'fix-vercel-function-payload-too-large',
       'migrate-val-town-http-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
       'fix-n8n-cloud-webhook-timeout-524',

@@ -74,6 +74,7 @@ const DEPLOYMENT_GUIDES = [
   'verify-container-image-before-rollback',
   'deploy-fastapi-backend-nextjs-vercel',
   'connect-vercel-preview-to-backend-pr',
+  'fix-vercel-function-payload-too-large',
   'migrate-val-town-http-to-gregale',
   'n8n-cloud-python-libraries-fastapi',
   'fix-n8n-cloud-webhook-timeout-524',
@@ -87,6 +88,19 @@ describe('how-to guides', () => {
   it('groups the how-to guides under their own topic', () => {
     const topic = ARTICLE_TOPICS.find((entry) => entry.id === 'how-to');
     expect([...topic!.slugs].sort()).toEqual([...HOW_TO, ...DEPLOYMENT_GUIDES].sort());
+  });
+
+  it('separates Vercel default and beta limits and labels the direct upload proof', () => {
+    const slug = 'fix-vercel-function-payload-too-large';
+    const text = body(slug);
+    expect(text).toContain('4.5 MB default request-body limit');
+    expect(text).toContain('20 MiB public beta');
+    expect(text).toContain('VERCEL_SUPPORT_LARGE_REQUEST_BODY=1');
+    expect(text).toContain('https://vercel.com/docs/vercel-blob/client-upload');
+    expect(text).toContain('/examples/vercel-private-direct-upload.zip');
+    expect(text).toContain('8,388,608-byte file');
+    expect(text).toContain('We did **not** run a hosted Vercel 413 repro');
+    expect(faq(slug)).toContain('Vercel Blob client uploads');
   });
 
   it('quotes Gregale prices as the plan catalog states them', () => {
