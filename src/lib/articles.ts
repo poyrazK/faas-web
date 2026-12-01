@@ -908,7 +908,7 @@ export const ARTICLES: readonly Article[] = [
     slug: 'rename-postgres-column-rolling-deploy',
     title: 'How to rename a PostgreSQL column without breaking a rolling deploy',
     summary:
-      'Add the new column, mirror overlapping writes, and backfill before retiring the old column. Verify an old FastAPI revision can still read writes after a code rollback.',
+      'Rename a PostgreSQL column during a rolling deploy. Keep old and new writes in sync, backfill safely, and verify that code rollback preserves the data.',
     publishedOn: '2026-12-01',
     updatedOn: '2026-12-01',
     faq: [
