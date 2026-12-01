@@ -71,6 +71,7 @@ const HOW_TO = [
 
 const DEPLOYMENT_GUIDES = [
   'verify-production-deployment',
+  '301-redirects-without-redeploying',
   'prisma-migrate-deploy-before-traffic',
   'deploy-aspnet-core-docker',
   'rename-postgres-column-rolling-deploy',
@@ -86,8 +87,20 @@ const DEPLOYMENT_GUIDES = [
   'fastapi-pr-preview-supabase-branch',
   'lovable-python-backend-fastapi',
   'cloudflare-worker-proxy-fastapi',
+  'checkout-maintenance-without-taking-website-offline',
   'docker-compose-pr-preview-environments',
 ];
+
+describe('old-tab Vite guide', () => {
+  it('distinguishes the old asset, the fresh shell, and the scope of rollout affinity', () => {
+    const guide = body('vite-failed-to-fetch-dynamically-imported-module-after-deploy');
+    expect(guide).toContain('vite:preloadError');
+    expect(guide).toContain('Cache-Control: no-cache');
+    expect(guide).toContain('B-keep');
+    expect(guide).toContain('full promotion');
+    expect(guide).not.toContain('VITE_HOSTED_PROOF');
+  });
+});
 
 describe('production deployment verification guide', () => {
   it('separates exact application proof from traffic and guards the promotion', () => {
@@ -98,6 +111,17 @@ describe('production deployment verification guide', () => {
     expect(guide).toContain('.deployment_id == $id');
     expect(guide).toContain('same stable URL');
     expect(guide).not.toContain('HOSTED_EVIDENCE');
+  });
+});
+
+describe('edge redirect guide', () => {
+  it('checks the first hop, unrelated page, and serving identity separately', () => {
+    const guide = body('301-redirects-without-redeploying');
+    expect(guide).toContain('--redirect-status 301');
+    expect(guide).toContain('Location: https://YOUR_HOST/pricing');
+    expect(guide).toContain('release traffic status');
+    expect(guide).toContain('/privacy');
+    expect(guide).not.toContain('HOSTED_PROOF');
   });
 });
 
@@ -329,13 +353,15 @@ describe('how-to guides', () => {
   });
 });
 
-describe('old-tab Vite guide', () => {
-  it('distinguishes the old asset, the fresh shell, and the scope of rollout affinity', () => {
-    const guide = body('vite-failed-to-fetch-dynamically-imported-module-after-deploy');
-    expect(guide).toContain('vite:preloadError');
-    expect(guide).toContain('Cache-Control: no-cache');
-    expect(guide).toContain('B-keep');
-    expect(guide).toContain('full promotion');
-    expect(guide).not.toContain('VITE_HOSTED_PROOF');
+describe('checkout maintenance guide', () => {
+  it('scopes an expiring maintenance rule, leaves other paths reachable and verifies reopening', () => {
+    const guide = body('checkout-maintenance-without-taking-website-offline');
+    expect(guide).toContain('--match-path /checkout');
+    expect(guide).toContain('--expires-in 10m');
+    expect(guide).toContain('Retry-After: 120');
+    expect(guide).toContain('/robots.txt');
+    expect(guide).toContain('edge rule delete RULE_ID');
+    expect(guide).toContain('serving deployment UUID');
+    expect(guide).not.toContain('HOSTED_CHECKOUT_PROOF');
   });
 });

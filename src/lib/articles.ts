@@ -1138,6 +1138,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: '301-redirects-without-redeploying',
+    title: 'How to set up 301 redirects without redeploying your website',
+    summary:
+      'Move an old URL with a Gregale edge redirect, verify the exact Location in one hop, and confirm the serving deployment did not change.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can I set up a 301 redirect without deploying new code?',
+        answer:
+          'Yes. An edge redirect rule can return HTTP 301 and a fixed Location for an exact hostname and path without calling your app or creating a new deployment.',
+      },
+      {
+        question: 'How do I verify a permanent redirect after a site migration?',
+        answer:
+          'Request the old URL without following redirects, check the 301 and exact Location header, then fetch the target and confirm it serves the expected page without another redirect.',
+      },
+      {
+        question: 'Can DNS alone redirect a website path?',
+        answer:
+          'No. DNS resolves hostnames. Use an HTTP edge or server redirect to send visitors from an old URL path to its new destination.',
+      },
+    ],
+  },
+  {
     slug: 'verify-production-deployment',
     title: 'How to verify which version is running in production',
     summary:
@@ -1205,6 +1230,31 @@ export const ARTICLES: readonly Article[] = [
         question: 'How do I confirm a container rollback really took effect?',
         answer:
           'Confirm that the completed rollback points to the intended deployment and that the stable app URL returns the exact expected response. A revision-specific probe is not enough.',
+      },
+    ],
+  },
+  {
+    slug: 'checkout-maintenance-without-taking-website-offline',
+    title: 'How to put checkout in maintenance mode without taking your website offline',
+    summary:
+      'Pause a single checkout route with 503 and Retry-After, keep pricing and robots.txt online, and reopen without redeploying.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can I enable maintenance mode for just one website route?',
+        answer:
+          'Yes. Scope a maintenance edge rule to the exact hostname and path you need to pause. Gregale sends HTTP 503 with Retry-After for matching requests while other routes continue normally.',
+      },
+      {
+        question: 'Does Retry-After determine when checkout reopens?',
+        answer:
+          'No. Retry-After advises clients when to retry. Rule expiration or removing the rule controls when requests reach checkout again.',
+      },
+      {
+        question: 'Does pausing the checkout page stop orders already in progress?',
+        answer:
+          'No. The rule applies to new matching HTTP requests. Order APIs, queued work and payments already in progress need their own safeguards.',
       },
     ],
   },
@@ -4043,12 +4093,14 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       COMPOSE_SLUG,
       CORS_SLUG,
       SECURITY_HEADERS_SLUG,
+      '301-redirects-without-redeploying',
       RATE_LIMIT_SLUG,
       WAKE_PAGE_SLUG,
       'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
       NOT_SCALING_SLUG,
       DOMAIN_PENDING_SLUG,
       ENV_UNDO_SLUG,
+      'checkout-maintenance-without-taking-website-offline',
       BILL_DRIVER_SLUG,
       ONE_OFF_SLUG,
       CI_DEPLOY_SLUG,

@@ -9,6 +9,8 @@ in beta.
 
 If you want to check a candidate before it takes any traffic, [verify the exact revision and confirm which version is serving](/articles/verify-production-deployment).
 
+If only checkout needs a temporary pause, [use an edge maintenance rule and leave the rest of the site online](/articles/checkout-maintenance-without-taking-website-offline).
+
 ## How a release rolls out
 
 1. **1% → 10% → 50% → 100%.** The new version gets a growing share of real
