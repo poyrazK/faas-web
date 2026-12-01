@@ -116,6 +116,8 @@ const CRON_SCRIPT_SLUG = 'run-python-script-on-schedule-without-server';
 const GRADIO_SLUG = 'host-gradio-demo-scale-to-zero';
 const NESTJS_SLUG = 'deploy-nestjs-postgres';
 const SCHEDULED_SCRIPTS_SLUG = 'run-script-on-schedule-cron-hosting-compared';
+const CRON_MISSED_SLUG = 'alert-when-cron-job-stops-running';
+const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
@@ -869,6 +871,66 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can a cron job run in my own timezone?',
         answer:
           'GitHub Actions and Gregale take an IANA timezone, and Gregale follows daylight-saving rules for it. Render, Railway and Heroku Scheduler schedule in UTC, so you add the offset yourself.',
+      },
+    ],
+  },
+  {
+    slug: CRON_MISSED_SLUG,
+    title: 'How to get alerted when a cron job silently stops running',
+    summary:
+      'Failure alerts miss a cron job that stops running. Alert on scheduled times since the last success instead, with no ping code in the job.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why did my cron job stop running without any error?',
+        answer:
+          'A job that never starts produces no failure to report. Common causes are an app that was deleted or has no live deployment, a deploy that dropped the schedule, a spend limit that held it, or a platform that paused it after repeated failures. On Gregale, gregale cron get CRON_ID shows the cron’s last run, its recent failures and why it is suspended, if it is.',
+      },
+      {
+        question: 'How do I monitor a cron job without a dead man’s switch service?',
+        answer:
+          'Use a check that counts scheduled times since the last successful run. On Gregale, gregale alert preset enable cron_missed --app my-api --channel CHANNEL_ID watches every enabled production cron of the app and alerts once one has gone 3 scheduled times without a success, with no ping in the job’s code.',
+      },
+      {
+        question: 'When does a missed cron run count?',
+        answer:
+          'A scheduled time counts as missed 15 minutes after it passed if no run has succeeded since, plus the command timeout for a command cron. Changing the schedule, enabling the cron or the end of a pause starts the count again, and crons you disabled yourself are not watched.',
+      },
+      {
+        question: 'Should I alert on failed cron runs too?',
+        answer:
+          'Yes. A failure rule (failed_invocations with --failure-source cron) fires on the first failed run but never sees a job that stopped starting; a missed-run rule sees both but waits for its threshold. Use both.',
+      },
+    ],
+  },
+  {
+    slug: BOOT_CHECK_SLUG,
+    title: 'How to test that a Docker image boots before you deploy it',
+    summary:
+      'Catch a localhost bind, a wrong port, a missing env var, an out-of-memory crash or a failing health check locally, before the deploy fails.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why does my container work with docker run but fail to deploy?',
+        answer:
+          'A platform starts the image differently: it sets PORT and sends traffic only there, connects from outside the container, caps memory with no swap, waits for a health path to answer 2xx, and runs linux/amd64. A server bound to 127.0.0.1, a hard-coded port or an app that needs more memory than the cap works on a laptop and fails after the deploy.',
+      },
+      {
+        question: 'How do I check that a Docker image will start before deploying?',
+        answer:
+          'gregale doctor --image IMAGE --boot runs the image with your local Docker the way Gregale starts it and reports whether it started, listened on 0.0.0.0:$PORT, answered HTTP and stayed up for 10 seconds. It exits 1 on a finding, so it works as a CI step.',
+      },
+      {
+        question: 'How do I find out if my container needs more memory?',
+        answer:
+          'Boot it with the memory cap it will get: gregale doctor --image IMAGE --boot --ram 256. An app that needs more is killed with boot_oom_killed, as it would be after the deploy. Raise the app’s RAM with gregale app update APP --ram MB or lower its memory use.',
+      },
+      {
+        question: 'Can the deploy refuse a broken image automatically?',
+        answer:
+          'Yes. gregale deploy --local-image IMAGE --boot runs the same checks before the image is uploaded. A crash, a wrong address or port, an out-of-memory kill or a failing health check stops the deploy, and nothing is uploaded.',
       },
     ],
   },
@@ -3364,6 +3426,8 @@ const SCHEDULED_SCRIPTS_LINK = `[Cron job hosting compared](/articles/${SCHEDULE
 const STREAMLIT_LINK = `[Where to host a Streamlit app in 2026](/articles/${STREAMLIT_SLUG}) compares when Streamlit Community Cloud, Hugging Face Spaces, Render, Modal and Gregale put an idle Streamlit app to sleep, and how fast each wakes it.`;
 
 const GRADIO_LINK = `[Where to host a Gradio demo in 2026](/articles/${GRADIO_SLUG}) compares when Hugging Face Spaces, Render, Modal and Gregale put an idle Gradio demo to sleep, and how fast each wakes it.`;
+const BOOT_CHECK_LINK = `[Test that a Docker image boots before you deploy it](/articles/${BOOT_CHECK_SLUG}) shows what each boot finding looks like and how to run the check in CI.`;
+const CRON_MISSED_LINK = `[Get alerted when a cron job silently stops running](/articles/${CRON_MISSED_SLUG}) sets up missed-run and failed-run alerts for crons.`;
 const CRON_SCRIPT_LINK = `[Run a Python script on a schedule without a server](/articles/${CRON_SCRIPT_SLUG}) compares intervals, timezones, missed runs and time limits on GitHub Actions, Render, Railway, Heroku Scheduler and Gregale crons.`;
 const NESTJS_LINK = `[Deploy NestJS 12 with PostgreSQL](/articles/${NESTJS_SLUG}) covers ESM-only NestJS 12, start:prod, node-postgres behind a pooler and migrations before traffic.`;
 
@@ -3406,10 +3470,11 @@ const RELATED_ARTICLES: Record<string, string> = {
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
   'edge-rules': `${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  crons: `${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${OBJECT_STORAGE_LINK}`,
+  alerts: CRON_MISSED_LINK,
   'egress-denylist': EGRESS_DENYLIST_LINK,
   'stored-workflows': STORED_WORKFLOW_RECOVERY_LINK,
   'stored-workflows-recovery': STORED_WORKFLOW_RECOVERY_LINK,
@@ -3448,7 +3513,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
   security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK}`,
   compliance: MICROVM_LINK,
-  'container-compatibility': `${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK}`,
+  'container-compatibility': `${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK}`,
   'registry-credentials': CONTAINER_COMPAT_LINK,
   auth: ACCESS_CONTROL_LINK,
 };
@@ -3575,7 +3640,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'how-to',
     title: 'How-to guides',
     description:
-      'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands and deploy from CI without a stored key.',
+      'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
       'deploy-fastapi-backend-nextjs-vercel',
       'connect-vercel-preview-to-backend-pr',
@@ -3596,6 +3661,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       BILL_DRIVER_SLUG,
       ONE_OFF_SLUG,
       CI_DEPLOY_SLUG,
+      CRON_MISSED_SLUG,
+      BOOT_CHECK_SLUG,
     ],
   },
   {
