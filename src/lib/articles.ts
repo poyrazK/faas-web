@@ -122,6 +122,31 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'spring-boot-docker-memory',
+    title: 'Spring Boot Docker memory: a 256 MB vs 512 MB test on Gregale',
+    summary:
+      'Deploy a Java 21 Spring Boot API with a small Docker runtime and Actuator readiness. Compare two memory settings using the same sample and authenticated HTTP checks.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Is the Java heap cap the same as container memory?',
+        answer:
+          'No. The container also needs room for JVM metadata, thread stacks, JIT code, buffers and native libraries. Measure the total with your actual workload.',
+      },
+      {
+        question: 'What port should Spring Boot listen on in Docker?',
+        answer:
+          'On Gregale bind to 0.0.0.0 and read the PORT environment variable. The sample falls back to 8080 for local Docker runs.',
+      },
+      {
+        question: 'Which Spring Boot readiness endpoint should Gregale check?',
+        answer:
+          'Enable Spring Boot Actuator probes and configure hosting.health as /actuator/health/readiness. Decide separately which external dependencies should block readiness.',
+      },
+    ],
+  },
+  {
     slug: 'prisma-migrate-deploy-before-traffic',
     title: 'Run Prisma migrate deploy before your Node.js API takes traffic',
     summary:
@@ -3916,6 +3941,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
+      'spring-boot-docker-memory',
       'prisma-migrate-deploy-before-traffic',
       'deploy-aspnet-core-docker',
       'deploy-fastapi-backend-nextjs-vercel',
