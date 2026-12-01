@@ -160,6 +160,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'migrate-val-town-mcp-server-to-gregale',
+    title: 'Migrate a Val Town MCP server to Gregale without breaking existing clients',
+    summary:
+      'Move one public Streamable HTTP MCP endpoint, compare tool schemas and results with two client versions, then update callers before the Val Town redirect freeze.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'When does Val Town stop letting me edit redirects?',
+        answer:
+          'December 10, 2026. Hosted execution ends January 10, 2027. Verify direct client calls before you turn on a redirect; a redirect immediately stops traffic to the original val.',
+      },
+      {
+        question: 'Will existing MCP clients follow a cross-origin redirect?',
+        answer:
+          'Not necessarily. Update the URL in the client configuration when you can. If you need a redirect, test the actual client against a disposable Val Town endpoint first.',
+      },
+    ],
+  },
+  {
     slug: 'migrate-val-town-http-to-gregale',
     title: 'Migrate a Val Town HTTP endpoint to Gregale with Bun and Hono',
     summary:
@@ -3645,6 +3665,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'deploy-fastapi-backend-nextjs-vercel',
       'connect-vercel-preview-to-backend-pr',
       'migrate-val-town-http-to-gregale',
+      'migrate-val-town-mcp-server-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
       'fastapi-pr-preview-supabase-branch',
       'host-python-fastapi-with-supabase',

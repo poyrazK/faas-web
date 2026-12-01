@@ -73,6 +73,7 @@ const DEPLOYMENT_GUIDES = [
   'deploy-fastapi-backend-nextjs-vercel',
   'connect-vercel-preview-to-backend-pr',
   'migrate-val-town-http-to-gregale',
+  'migrate-val-town-mcp-server-to-gregale',
   'n8n-cloud-python-libraries-fastapi',
   'host-python-fastapi-with-supabase',
   'fastapi-pr-preview-supabase-branch',
