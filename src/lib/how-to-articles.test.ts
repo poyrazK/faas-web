@@ -78,6 +78,7 @@ const DEPLOYMENT_GUIDES = [
   'verify-container-image-before-rollback',
   'deploy-fastapi-backend-nextjs-vercel',
   'connect-vercel-preview-to-backend-pr',
+  'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
   'fix-vercel-function-payload-too-large',
   'migrate-val-town-http-to-gregale',
   'n8n-cloud-python-libraries-fastapi',
@@ -89,6 +90,17 @@ const DEPLOYMENT_GUIDES = [
   'checkout-maintenance-without-taking-website-offline',
   'docker-compose-pr-preview-environments',
 ];
+
+describe('old-tab Vite guide', () => {
+  it('distinguishes the old asset, the fresh shell, and the scope of rollout affinity', () => {
+    const guide = body('vite-failed-to-fetch-dynamically-imported-module-after-deploy');
+    expect(guide).toContain('vite:preloadError');
+    expect(guide).toContain('Cache-Control: no-cache');
+    expect(guide).toContain('B-keep');
+    expect(guide).toContain('full promotion');
+    expect(guide).not.toContain('VITE_HOSTED_PROOF');
+  });
+});
 
 describe('production deployment verification guide', () => {
   it('separates exact application proof from traffic and guards the promotion', () => {
