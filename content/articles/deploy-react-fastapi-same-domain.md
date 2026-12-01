@@ -6,11 +6,11 @@ Deploy React and FastAPI as **two separate apps behind one origin**. Gregale ser
 
 Vite's [`server.proxy`](https://vite.dev/config/server-options.html#server-proxy) runs on the development server. It does not ship in `dist/`. If `fetch('/api/message')` works locally but returns a 404 or HTML after deploy, make production route `/api` to the backend instead of sending it to the static frontend.
 
-| Browser request | App that serves it |
-| --- | --- |
-| `GET /` and `GET /assets/…` | React frontend |
-| `GET /api`, `GET /api/message?name=Gregale` | FastAPI backend |
-| `POST /api/echo` | FastAPI backend |
+| Browser request                             | App that serves it |
+| ------------------------------------------- | ------------------ |
+| `GET /` and `GET /assets/…`                 | React frontend     |
+| `GET /api`, `GET /api/message?name=Gregale` | FastAPI backend    |
+| `POST /api/echo`                            | FastAPI backend    |
 
 ## 1. Deploy the two apps
 
