@@ -945,6 +945,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'vercel-cron-timeout-background-export',
+    title: 'Vercel cron timing out? Keep the schedule, move the work',
+    summary:
+      'Keep Next.js and its cron schedule on Vercel, hand off a slow CSV export to Gregale, and verify duplicate triggers produce one completed file.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why does my Vercel cron job time out?',
+        answer:
+          'A Vercel Cron Job invokes a Vercel Function, so the configured function duration applies. A long export can be submitted to a worker instead of waiting for it inside the scheduled request.',
+      },
+      {
+        question: 'How do I make sure two cron invocations produce one export?',
+        answer:
+          'Use the intended schedule window as a database deduplication key, with report and tenant scope if needed. Return the existing run ID for repeated submissions and track completion separately.',
+      },
+    ],
+  },
+  {
     slug: BOOT_CHECK_SLUG,
     title: 'How to test that a Docker image boots before you deploy it',
     summary:
@@ -3686,6 +3706,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     slugs: [
       'deploy-fastapi-backend-nextjs-vercel',
       'connect-vercel-preview-to-backend-pr',
+      'vercel-cron-timeout-background-export',
       'migrate-val-town-http-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
       'fastapi-pr-preview-supabase-branch',

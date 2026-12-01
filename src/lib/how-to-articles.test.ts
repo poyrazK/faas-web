@@ -74,6 +74,7 @@ const DEPLOYMENT_GUIDES = [
   'verify-container-image-before-rollback',
   'deploy-fastapi-backend-nextjs-vercel',
   'connect-vercel-preview-to-backend-pr',
+  'vercel-cron-timeout-background-export',
   'migrate-val-town-http-to-gregale',
   'n8n-cloud-python-libraries-fastapi',
   'host-python-fastapi-with-supabase',
