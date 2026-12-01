@@ -84,6 +84,7 @@ const DEPLOYMENT_GUIDES = [
   'n8n-cloud-python-libraries-fastapi',
   'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
+  'verify-cdn-cache-refresh-after-deploy',
   'fastapi-pr-preview-supabase-branch',
   'lovable-python-backend-fastapi',
   'cloudflare-worker-proxy-fastapi',
@@ -122,6 +123,17 @@ describe('edge redirect guide', () => {
     expect(guide).toContain('release traffic status');
     expect(guide).toContain('/privacy');
     expect(guide).not.toContain('HOSTED_PROOF');
+  });
+});
+
+describe('cache version guide', () => {
+  it('distinguishes version verification from rollout and checks both paths', () => {
+    const guide = body('verify-cdn-cache-refresh-after-deploy');
+    expect(guide).toContain('--expect-release release-b');
+    expect(guide).toContain('X-Content-Version');
+    expect(guide).toContain('receipt to reach `active`');
+    expect(guide).toContain('cache refresh, **not** the app deployment');
+    expect(guide).not.toContain('CACHE_HOSTED_PROOF');
   });
 });
 

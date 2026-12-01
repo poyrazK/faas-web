@@ -3695,6 +3695,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'verify-cdn-cache-refresh-after-deploy',
+    title: 'How to verify your CDN is serving the new version after a deploy',
+    summary:
+      'Check whether the edge is serving old content, require matching version headers on a group of public pages, and verify the cache receipt and response bodies.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How can I tell if a CDN is still serving old content after a deployment?',
+        answer:
+          'Compare the actual response version and body for the exact visitor URL with the version at the serving origin. A successful deployment or purge request alone does not prove what the CDN returned.',
+      },
+      {
+        question: 'Can Gregale check several pages before refreshing their cache?',
+        answer:
+          'Yes. A version-checked group refresh requires every selected public GET response to return the expected X-Content-Version. A mismatch prevents that group from being published.',
+      },
+      {
+        question: 'Does a failed cache refresh roll back the new deployment?',
+        answer:
+          'No. The refresh and the app deployment are separate. A refused refresh does not roll back the origin release, and cache misses can still reach it.',
+      },
+    ],
+  },
+  {
     slug: BILL_DRIVER_SLUG,
     title: 'Which app or endpoint is driving my cloud bill? How to find it',
     summary:
@@ -4099,6 +4124,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
       NOT_SCALING_SLUG,
       DOMAIN_PENDING_SLUG,
+      'verify-cdn-cache-refresh-after-deploy',
       ENV_UNDO_SLUG,
       'checkout-maintenance-without-taking-website-offline',
       BILL_DRIVER_SLUG,
