@@ -122,3 +122,5 @@ needs room for one more database, which Pro and Scale have; on Hobby, use the
 restore-then-roll-back steps above. See
 [Gregale pricing](/pricing), [Safe releases](/docs/releases) and
 [Managed PostgreSQL](/docs/postgres) for every rule.
+
+Planning a column rename? [Test that the old code survives a rolling PostgreSQL schema change](/articles/rename-postgres-column-rolling-deploy).
