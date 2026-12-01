@@ -70,3 +70,5 @@ write. After v2 reached 100% traffic, an exact code-only rollback
 returned traffic to v1 on the same database. The stable URL still
 returned all three names and accepted a fresh v1 write. We ran the
 column removal only in the local test, not on the hosted database.
+
+For a runnable Prisma v7 release task, see [run Prisma migrate deploy before your Node.js API takes traffic](/articles/prisma-migrate-deploy-before-traffic).

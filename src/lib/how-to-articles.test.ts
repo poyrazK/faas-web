@@ -70,6 +70,7 @@ const HOW_TO = [
 ];
 
 const DEPLOYMENT_GUIDES = [
+  'prisma-migrate-deploy-before-traffic',
   'deploy-aspnet-core-docker',
   'rename-postgres-column-rolling-deploy',
   'verify-container-image-before-rollback',
