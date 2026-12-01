@@ -50,3 +50,5 @@ Purge commands write to a replayable ledger rather than fire-and-forget pub/sub,
 - **Large payloads, writes, or custom edge compute:** Payloads over `1 MiB`, non-`GET`/`HEAD` requests, or responses requiring arbitrary per-request JavaScript transformations at PoPs globally are better served by object storage with signed URLs or a programmable edge CDN.
 
 See [Cache responses](/docs/cache), [Edge rules](/docs/edge-rules), [How scaling to zero works](/docs/scale-to-zero), and [Gregale pricing](/pricing) for the full command reference and header rules.
+
+To check that the edge actually serves the new version, follow the [version-checked cache refresh guide](/articles/verify-cdn-cache-refresh-after-deploy).
