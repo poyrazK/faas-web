@@ -1209,6 +1209,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'checkout-maintenance-without-taking-website-offline',
+    title: 'How to put checkout in maintenance mode without taking your website offline',
+    summary:
+      'Pause a single checkout route with 503 and Retry-After, keep pricing and robots.txt online, and reopen without redeploying.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can I enable maintenance mode for just one website route?',
+        answer:
+          'Yes. Scope a maintenance edge rule to the exact hostname and path you need to pause. Gregale sends HTTP 503 with Retry-After for matching requests while other routes continue normally.',
+      },
+      {
+        question: 'Does Retry-After determine when checkout reopens?',
+        answer:
+          'No. Retry-After advises clients when to retry. Rule expiration or removing the rule controls when requests reach checkout again.',
+      },
+      {
+        question: 'Does pausing the checkout page stop orders already in progress?',
+        answer:
+          'No. The rule applies to new matching HTTP requests. Order APIs, queued work and payments already in progress need their own safeguards.',
+      },
+    ],
+  },
+  {
     slug: BOOT_CHECK_SLUG,
     title: 'How to test that a Docker image boots before you deploy it',
     summary:
@@ -4075,6 +4100,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       DOMAIN_PENDING_SLUG,
       'verify-cdn-cache-refresh-after-deploy',
       ENV_UNDO_SLUG,
+      'checkout-maintenance-without-taking-website-offline',
       BILL_DRIVER_SLUG,
       ONE_OFF_SLUG,
       CI_DEPLOY_SLUG,
