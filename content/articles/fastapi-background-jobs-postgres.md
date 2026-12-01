@@ -144,3 +144,5 @@ checked against each vendor's own pages on November 25, 2026:
 [Keep Next.js on Vercel and deploy only FastAPI](/articles/deploy-fastapi-backend-nextjs-vercel).
 
 [Use Supabase Auth and Postgres with a hosted FastAPI API](/articles/host-python-fastapi-with-supabase).
+
+Already running a Celery worker? [Test whether an in-flight job survives a redeploy](/articles/deploy-celery-worker-without-losing-jobs).
