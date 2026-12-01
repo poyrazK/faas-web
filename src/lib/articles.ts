@@ -116,6 +116,7 @@ const CRON_SCRIPT_SLUG = 'run-python-script-on-schedule-without-server';
 const GRADIO_SLUG = 'host-gradio-demo-scale-to-zero';
 const NESTJS_SLUG = 'deploy-nestjs-postgres';
 const SCHEDULED_SCRIPTS_SLUG = 'run-script-on-schedule-cron-hosting-compared';
+const MCP_COST_SLUG = 'mcp-server-hosting-cost';
 const CRON_MISSED_SLUG = 'alert-when-cron-job-stops-running';
 const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
@@ -411,7 +412,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale hosts remote MCP servers over Streamable HTTP, checks every new version as an MCP client before it takes traffic, supports OAuth with per-tool scopes, and parks idle servers. In beta on Hobby, Pro and Scale.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-01',
     faq: [
       {
         question: 'Where should I host a remote MCP server?',
@@ -427,6 +428,37 @@ export const ARTICLES: readonly Article[] = [
         question: 'How do I keep an MCP server private?',
         answer:
           "Create it with `--auth external-oauth` and your provider's issuer and JWKS URL. The server then accepts only JWT access tokens from that issuer with the required scopes, and each tool can require scopes of its own.",
+      },
+    ],
+  },
+  {
+    slug: MCP_COST_SLUG,
+    title:
+      'How much does it cost to host an MCP server? Cloudflare, Vercel, Cloud Run, Fly.io and Render compared',
+    summary:
+      'What a remote MCP server costs a month at 100, 1,000 and 10,000 tool calls a day on Cloudflare Workers, Vercel, Cloud Run, Fly.io, Render and Gregale, with measured cold starts.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How much does it cost to host an MCP server?',
+        answer:
+          'Up to 10,000 tool calls a day, $0 to $10 a month on the common platforms. Cloudflare Workers Free, Vercel Hobby and Render Free fit it in a free tier, the Google Cloud Run free tier covers all but $1.44 of it at most, Fly.io costs $2.19 a month for a 256 MB Machine, Render Starter $7 and Gregale Hobby $10 for up to 5 apps. Long tool calls and open streams change the bill more than the price list does.',
+      },
+      {
+        question: 'Can I host an MCP server for free?',
+        answer:
+          'Yes, within limits. Cloudflare Workers Free allows 100,000 requests a day with 10 ms of CPU each, Vercel Hobby 1 million invocations a month, and Cloud Run 180,000 free vCPU-seconds a month. Render Free spins the server down after 15 idle minutes, and the next call waits about a minute. On Gregale, MCP hosting starts on Hobby at $10 a month.',
+      },
+      {
+        question: 'Do MCP servers have cold starts?',
+        answer:
+          'Wherever the server stops between calls, the first call after a quiet spell waits for it to start: about a minute on Render Free, and about 2 seconds or more from a stopped Fly.io Machine. Cloudflare Workers runs isolates rather than VMs. In our test on Gregale, the first answer came about 230 ms later when the server was parked as a snapshot and about 60 ms later after a minute idle; a paused server answered as fast as a running one.',
+      },
+      {
+        question: 'Does an idle MCP server cost money?',
+        answer:
+          'Not between requests on Cloudflare Workers, Vercel or Cloud Run with request-based billing. Fly.io and Render Free bill until they stop the server, several minutes or 15 minutes after the last call, and Render Starter never stops. Gregale stops billing when the server pauses: in our test each session was billed 2 to 5.4 seconds of a 256 MB instance, depending on the gap between calls and its pause setting.',
       },
     ],
   },
@@ -3494,6 +3526,7 @@ const PREVIEW_LINK =
   '[Preview environments for every pull request](/articles/preview-environments) explains what a preview includes and keeps out, and compares it with other platforms.';
 const MCP_LINK =
   '[Where to host an MCP server](/articles/mcp-server-hosting) explains what an MCP server needs from a host, and compares the options.';
+const MCP_COST_LINK = `[How much does it cost to host an MCP server?](/articles/${MCP_COST_SLUG}) works out a month at 100, 1,000 and 10,000 tool calls a day on Cloudflare Workers, Vercel, Cloud Run, Fly.io, Render and Gregale, with measured cold starts.`;
 const NO_DEVOPS_LINK =
   '[Hosting a startup backend without a DevOps engineer](/articles/backend-without-devops) lists the operations work Gregale does and what your team still owns.';
 
@@ -3660,7 +3693,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'deploy-rust': RUST_AXUM_LINK,
   'multi-service': `${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
   'getting-started': NO_DEVOPS_LINK,
-  'mcp-hosting': `${MCP_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
+  'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
   'preview-environments': PREVIEW_LINK,
   'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${ONE_OFF_LINK}`,
   'migrate-from-render': RENDER_ALTERNATIVES_LINK,
@@ -3747,6 +3780,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       UNDO_SLUG,
       MCP_OPERATIONS_SLUG,
       'mcp-server-hosting',
+      MCP_COST_SLUG,
       TS_MCP_OAUTH_SLUG,
       'host-python-fastmcp-server',
     ],

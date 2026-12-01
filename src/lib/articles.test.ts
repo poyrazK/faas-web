@@ -310,6 +310,25 @@ describe('articles', () => {
     ]);
   });
 
+  it('states Gregale Hobby in the MCP hosting cost comparison as the plan catalog does', () => {
+    // If Hobby's price, allowance or apps, or a plan's request timeout, change, this page goes stale.
+    const [, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const text = body('mcp-server-hosting-cost').replace(/\s+/g, ' ');
+    expect(text).toContain(
+      `Gregale Hobby is ${formatPlanPrice(hobby.monthly)} a month with ${hobby.includedGbHours} GB-RAM-hours included`
+    );
+    expect(text).toContain(`Gregale Hobby's ${formatPlanPrice(hobby.monthly)} covers five apps`);
+    expect(text).toContain(`inside Hobby's ${hobby.includedGbHours}`);
+    expect(text).toContain('up to 1 minute on Hobby, 5 on Pro and 15 on Scale');
+    expect([hobby.maxRequestTimeout, pro.maxRequestTimeout, scale.maxRequestTimeout]).toEqual([
+      '1m',
+      '5m',
+      '15m',
+    ]);
+    expect(hobby.deployedApps).toBe(5);
+    expect(hobby.idleTimeout).toBe('1m');
+  });
+
   it('quotes plan limits in the answer pages exactly as the plan catalog states them', () => {
     const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
     const previews = body('preview-environments').replace(/\s+/g, ' ');

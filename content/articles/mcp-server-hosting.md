@@ -106,5 +106,8 @@ Checked against each vendor's own documentation on November 24, 2026:
 
 MCP hosting is included on Gregale's Hobby, Pro and Scale plans. An MCP server
 is billed like any other app: by memory and time, and only while it runs, so a
-parked server costs nothing. See [Gregale pricing](/pricing) and
-[Host an MCP server](/docs/mcp-hosting) for the full guide.
+parked server costs nothing. For a month worked out at 100, 1,000 and 10,000
+tool calls a day on each platform, with measured cold starts, see
+[How much does it cost to host an MCP server?](/articles/mcp-server-hosting-cost).
+See [Gregale pricing](/pricing) and [Host an MCP server](/docs/mcp-hosting)
+for the full guide.
