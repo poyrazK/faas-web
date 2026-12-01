@@ -44,6 +44,7 @@ const BUDGET_SLUG = 'ai-agent-hosting-budget';
 const MCP_OPERATIONS_SLUG = 'hosting-mcp-server-deploy-logs-rollback';
 const DATABASE_ROLLBACK_SLUG = 'rollback-code-and-database';
 const COLD_START_SLUG = 'scale-to-zero-without-cold-starts';
+const COLD_START_TIMES_SLUG = 'cold-start-times-by-language';
 const BEST_CLOUD_AGENTS_SLUG = 'best-cloud-for-ai-coding-agents';
 const CURSOR_SLUG = 'cursor-deploy-production-safely';
 const CODEX_SLUG = 'codex-deploy-production-safely';
@@ -787,12 +788,42 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: COLD_START_TIMES_SLUG,
+    title: 'How long is a cold start? Node.js, Python, Go, Bun and Java measured',
+    summary:
+      'Cold boot vs snapshot restore measured for Go, Node.js, Bun, FastAPI and Spring Boot apps, with what Lambda, Cloud Run, Vercel, Fly.io and Render publish.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How long does a cold start take?',
+        answer:
+          'From under 100 ms to several seconds, depending on the platform and on what your app loads at startup. AWS Lambda puts its cold starts between under 100 ms and over a second. In our test on Gregale, small Go, Node.js, Bun and FastAPI apps booted from scratch in about 1.1 seconds and Spring Boot in 4.2 seconds; restoring the same apps from a memory snapshot took 50 to 83 ms at the median.',
+      },
+      {
+        question: 'Which language has the fastest cold start?',
+        answer:
+          'Go usually starts fastest, because it runs one static binary. In our test the gap between small Go, Node.js, Bun and FastAPI apps was only 65 ms (1,071 to 1,135 ms), while Spring Boot on Java took 4.2 seconds. What the app loads at startup, its framework and imports, matters more than the language.',
+      },
+      {
+        question: 'How do I avoid cold starts without paying for an always-on instance?',
+        answer:
+          'Use a platform that restores a snapshot of the started app instead of booting it: Lambda SnapStart for Java, Python and .NET, suspend on Fly.io, Light Sleep on Koyeb (in preview), or Gregale, where every app wakes from a snapshot by default. Otherwise, load less at startup and connect to databases lazily.',
+      },
+      {
+        question: 'Why is Spring Boot so slow to cold start?',
+        answer:
+          'The JVM has to start and load classes, and Spring Boot scans and wires its application context before it can serve a request. In our test a one-endpoint Spring Boot 4 app took 4.2 seconds to become ready from scratch, and a request that had to wait for such a boot got its first answer after 7.2 seconds. Restored from a snapshot, the same app was ready in 78 ms.',
+      },
+    ],
+  },
+  {
     slug: COLD_START_SLUG,
     title: 'Scale to zero without slow cold starts',
     summary:
       'Gregale scales idle apps to zero without booting them again: an app pauses in memory about a second after its last request and resumes in about a millisecond, and after 10 minutes it parks as a memory snapshot that wakes with its process already running.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
       {
         question: 'How do I avoid cold starts when scaling to zero?',
@@ -3565,6 +3596,7 @@ const CODEX_LINK = `[Let OpenAI Codex deploy to production safely](/articles/${C
 const GEMINI_CLI_LINK = `[Let Gemini CLI deploy to production safely](/articles/${GEMINI_CLI_SLUG}) shows the settings, token and API guardrails for Gemini CLI. ${AGENT_SAFETY_LINK}`;
 
 const DATABASE_ROLLBACK_LINK = `[Roll back a bad migration: code and database together](/articles/${DATABASE_ROLLBACK_SLUG}) explains why a code rollback is not enough after a migration, and how other platforms handle it.`;
+const COLD_START_TIMES_LINK = `[How long is a cold start?](/articles/${COLD_START_TIMES_SLUG}) compares measured cold boots and snapshot restores of Go, Node.js, Bun, FastAPI and Spring Boot apps with what other platforms publish.`;
 const COLD_START_LINK = `[Scale to zero without slow cold starts](/articles/${COLD_START_SLUG}) explains what an idle app costs and how fast it wakes, and compares other platforms.`;
 const REALTIME_SCALE_ZERO_LINK = `[Hold WebSocket and SSE connections while your backend scales to zero](/articles/${REALTIME_SCALE_ZERO_SLUG}) explains how managed realtime holds client sockets at the edge while your microVM parks at zero compute.`;
 const INBOUND_WEBHOOKS_LINK = `[Receive Stripe and signed webhooks while scaled to zero](/articles/${INBOUND_WEBHOOKS_SLUG}) explains edge signature verification, durable queuing, deduplication and dead-letter replay.`;
@@ -3662,7 +3694,7 @@ const N8N_PYTHON_LINK =
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
   postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK}`,
-  'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
+  'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
   networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK}`,
@@ -3771,6 +3803,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     solutionSlug: 'scale-to-zero-apis',
     slugs: [
       COLD_START_SLUG,
+      COLD_START_TIMES_SLUG,
       STATELESS_SLUG,
       SPEND_CAPS_SLUG,
       REALTIME_SCALE_ZERO_SLUG,

@@ -1005,6 +1005,27 @@ describeBuilt('prerendered pages', () => {
     }
   });
 
+  it('publishes the measured cold-start page and links it from the scale-to-zero docs and article', () => {
+    const route = '/articles/cold-start-times-by-language';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+    const graph = JSON.parse(json!)['@graph'];
+    const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
+
+    expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
+    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-01' });
+    expect(faq.mainEntity.length).toBe(4);
+    expect(existsSync(`dist${route}.md`)).toBe(true);
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    for (const page of ['docs/scale-to-zero', 'articles/scale-to-zero-without-cold-starts']) {
+      expect(readFileSync(`dist/${page}/index.html`, 'utf8'), page).toContain(`href="${route}"`);
+    }
+  });
+
   it('publishes the scheduled-scripts comparison and links it from the crons docs and both cron articles', () => {
     const route = '/articles/run-script-on-schedule-cron-hosting-compared';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
