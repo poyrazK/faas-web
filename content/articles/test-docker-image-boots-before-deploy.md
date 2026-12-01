@@ -168,3 +168,5 @@ opt into. See [container compatibility](/docs/container-compatibility),
 and [pricing](/pricing).
 
 For code rollback, see [how to verify the exact container image before rollback](/articles/verify-container-image-before-rollback), including a file checksum and a check of the stable URL.
+
+For a complete port and readiness example, see [deploy an ASP.NET Core .NET 10 API with Docker](/articles/deploy-aspnet-core-docker).

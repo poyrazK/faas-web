@@ -122,6 +122,31 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'deploy-aspnet-core-docker',
+    title: 'Deploy an ASP.NET Core .NET 10 API with Docker',
+    summary:
+      'Build a minimal ASP.NET Core API for Linux, bind Kestrel to the host port, deploy to Gregale, and verify the exact release response.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can you deploy an ASP.NET Core .NET 10 API to Gregale?',
+        answer:
+          'Yes, deploy a Linux Dockerfile with the .NET runtime in the image. This guide uses the container path, not a native .NET builder.',
+      },
+      {
+        question: 'What port should ASP.NET Core listen on in Docker?',
+        answer:
+          'Bind Kestrel to 0.0.0.0 and read the PORT environment variable from the host. This sample falls back to 8080 when PORT is unset.',
+      },
+      {
+        question: 'How do you verify a private deployment without making it public?',
+        answer:
+          'Use gregale release verify with the exact deployment UUID and your application path. It runs an authenticated GET and does not verify public access.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-fastapi-backend-nextjs-vercel',
     title: 'Deploy a FastAPI backend for a Next.js frontend on Vercel',
     summary:
@@ -3841,6 +3866,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
+      'deploy-aspnet-core-docker',
       'deploy-fastapi-backend-nextjs-vercel',
       'connect-vercel-preview-to-backend-pr',
       'migrate-val-town-http-to-gregale',
