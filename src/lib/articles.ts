@@ -180,6 +180,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'fix-n8n-cloud-webhook-timeout-524',
+    title: 'How to fix n8n Cloud webhook timeout (524) for long-running jobs',
+    summary:
+      'Keep n8n Cloud, return a 202 with a job ID, and poll for a slow Python job rather than waiting on the original webhook request.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why does my n8n Cloud webhook return 524?',
+        answer:
+          'n8n documents a 100-second response limit for incoming Cloud webhooks. Return a job ID promptly and let the caller check for the result separately.',
+      },
+      {
+        question: 'Does this guide host n8n on Gregale?',
+        answer:
+          'No. Keep the n8n workflow in n8n Cloud. Gregale runs only the separate FastAPI job service and worker.',
+      },
+    ],
+  },
+  {
     slug: 'n8n-cloud-python-libraries-fastapi',
     title: 'Use Python libraries in n8n Cloud with a FastAPI endpoint',
     summary:
@@ -3688,6 +3708,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'connect-vercel-preview-to-backend-pr',
       'migrate-val-town-http-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
+      'fix-n8n-cloud-webhook-timeout-524',
       'fastapi-pr-preview-supabase-branch',
       'host-python-fastapi-with-supabase',
       'cloudflare-worker-proxy-fastapi',

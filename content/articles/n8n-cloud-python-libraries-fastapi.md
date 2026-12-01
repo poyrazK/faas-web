@@ -67,3 +67,7 @@ To use a file from another node, connect that node directly to the POST step and
 | `503` saying the key is missing | Confirm `PDF_API_KEY` was set on the app you deployed.                                              |
 
 For node settings, see [n8n's HTTP Request documentation](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/). For a different Python package, keep the same HTTP boundary, pin the package, and choose an input and output contract your workflow can verify.
+
+If the work can outlast the incoming webhook, send a job receipt
+instead of waiting for the PDF. See [Fix n8n Cloud webhook timeout
+(524)](/articles/fix-n8n-cloud-webhook-timeout-524).
