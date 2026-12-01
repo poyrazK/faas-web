@@ -3695,6 +3695,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'deploy-react-fastapi-same-domain',
+    title: 'Deploy React and FastAPI on one domain without CORS',
+    summary:
+      'Deploy a React Vite frontend and a FastAPI backend separately, send /api to Python with Gregale edge routing, and verify both apps on one hostname.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can I deploy React and FastAPI on one domain?',
+        answer:
+          'Yes. Deploy the React build and FastAPI as separate apps, then route /api and its subpaths on the frontend hostname to FastAPI. The browser keeps using that same hostname.',
+      },
+      {
+        question: 'Why does the Vite API proxy stop working in production?',
+        answer:
+          'Vite server.proxy is a development server setting, not part of the built frontend. Add a production edge route for /api or configure a separate API origin and its CORS policy.',
+      },
+      {
+        question: 'Does a same-origin edge route make a FastAPI backend private?',
+        answer:
+          'No. A publicly accessible FastAPI app can still be called through its own hostname. Use app authentication and authorization for protected data.',
+      },
+    ],
+  },
+  {
     slug: 'verify-cdn-cache-refresh-after-deploy',
     title: 'How to verify your CDN is serving the new version after a deploy',
     summary:
@@ -4117,6 +4142,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'lovable-python-backend-fastapi',
       COMPOSE_SLUG,
       CORS_SLUG,
+      'deploy-react-fastapi-same-domain',
       SECURITY_HEADERS_SLUG,
       '301-redirects-without-redeploying',
       RATE_LIMIT_SLUG,
