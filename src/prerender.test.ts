@@ -273,7 +273,12 @@ describeBuilt('prerendered pages', () => {
 
   it('publishes each article as answer-first HTML with matching FAQ data', () => {
     const cases = [
-      { slug: 'canary-deploys', doc: 'rollouts', answer: 'every production release is a canary' },
+      {
+        slug: 'canary-deploys',
+        doc: 'rollouts',
+        answer: 'every production release is a canary',
+        modified: '2026-12-01',
+      },
       { slug: 'microvm-isolation', doc: 'security', answer: 'in its own Firecracker microVM' },
       {
         slug: 'preview-environments',
@@ -697,21 +702,53 @@ describeBuilt('prerendered pages', () => {
 
   it('publishes each niche capability article with schema, feeds and doc cross-links', () => {
     const cases = [
-      { slug: 'websockets-sse-scale-to-zero', doc: 'realtime' },
-      { slug: 'durable-inbound-webhooks-scale-to-zero', doc: 'inbound-webhooks' },
-      { slug: 'declarative-edge-response-cache', doc: 'cache' },
+      { slug: 'websockets-sse-scale-to-zero', doc: 'realtime', modified: '2026-12-01' },
+      {
+        slug: 'durable-inbound-webhooks-scale-to-zero',
+        doc: 'inbound-webhooks',
+        modified: '2026-12-01',
+      },
+      { slug: 'declarative-edge-response-cache', doc: 'cache', modified: '2026-12-01' },
       { slug: 'zero-secret-outbound-api-relay', doc: 'outbound-integrations' },
-      { slug: 'openapi-breaking-change-deploy-gate', doc: 'api-hosting-openapi' },
-      { slug: 'durable-code-workflows-scale-to-zero', doc: 'code-workflows' },
-      { slug: 'zero-restart-secret-rotation', doc: 'secrets', modified: '2026-11-27' },
-      { slug: 'private-microservice-networking-no-vpc', doc: 'internal-services' },
+      {
+        slug: 'openapi-breaking-change-deploy-gate',
+        doc: 'api-hosting-openapi',
+        modified: '2026-12-01',
+      },
+      {
+        slug: 'durable-code-workflows-scale-to-zero',
+        doc: 'code-workflows',
+        modified: '2026-12-01',
+      },
+      { slug: 'zero-restart-secret-rotation', doc: 'secrets', modified: '2026-12-01' },
+      {
+        slug: 'private-microservice-networking-no-vpc',
+        doc: 'internal-services',
+        modified: '2026-12-01',
+      },
       { slug: 'sidecar-companions-without-kubernetes', doc: 'companions' },
-      { slug: 'pull-queue-workers-workload-identity', doc: 'queue-pull-leases' },
-      { slug: 'hard-cloud-spend-caps', doc: 'cost-controls', modified: '2026-11-28' },
-      { slug: 'zero-code-otel-sql-regression-tracing', doc: 'tracing' },
-      { slug: 'autoscale-from-zero-kafka-lag-custom-metrics', doc: 'scaling-policy' },
-      { slug: 'promote-staging-to-production-without-rebuilding', doc: 'environment-promotion' },
-      { slug: 'synthetic-uptime-checks-scale-to-zero', doc: 'synthetic-checks' },
+      {
+        slug: 'pull-queue-workers-workload-identity',
+        doc: 'queue-pull-leases',
+        modified: '2026-12-01',
+      },
+      { slug: 'hard-cloud-spend-caps', doc: 'cost-controls', modified: '2026-12-01' },
+      { slug: 'zero-code-otel-sql-regression-tracing', doc: 'tracing', modified: '2026-12-01' },
+      {
+        slug: 'autoscale-from-zero-kafka-lag-custom-metrics',
+        doc: 'scaling-policy',
+        modified: '2026-12-01',
+      },
+      {
+        slug: 'promote-staging-to-production-without-rebuilding',
+        doc: 'environment-promotion',
+        modified: '2026-12-01',
+      },
+      {
+        slug: 'synthetic-uptime-checks-scale-to-zero',
+        doc: 'synthetic-checks',
+        modified: '2026-12-01',
+      },
       { slug: 'static-egress-ip-scale-to-zero', doc: 'static-egress-ip' },
       { slug: 'atomic-multi-service-releases', doc: 'project-releases' },
       { slug: 'pre-traffic-service-binding-verification', doc: 'service-bindings' },

@@ -1,4 +1,4 @@
-**Gregale provides built-in zero-code OpenTelemetry tracing and automatic deploy-to-deploy SQL latency and failure-regression detection without Datadog.** Turning on `tracing: { enabled: true }` in `gregale.yaml` instruments Node.js, Python, and Go/custom containers without configuring API keys, third-party exporters, or PII scrubbing.
+**Gregale shows you which deploy made your database queries slower: it provides built-in zero-code OpenTelemetry tracing and automatic deploy-to-deploy SQL latency and failure-regression detection without Datadog.** Turning on `tracing: { enabled: true }` in `gregale.yaml` instruments Node.js, Python, and Go/custom containers without configuring API keys, third-party exporters, or PII scrubbing.
 
 ## Which PaaS provides built-in OpenTelemetry tracing and SQL regression detection without Datadog?
 

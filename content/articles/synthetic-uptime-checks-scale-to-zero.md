@@ -1,4 +1,4 @@
-**Monitor low-traffic APIs from outside with Gregale's built-in synthetic checks—testing real DNS, TLS, edge routing, and cold wakes with consecutive-failure alerts and explicit wake-cost math so you never accidentally keep a scale-to-zero app pinned awake 24/7.**
+**Uptime checks can keep a scale-to-zero API awake all the time unless you pick the interval with care. Monitor low-traffic APIs from outside with Gregale's built-in synthetic checks—testing real DNS, TLS, edge routing, and cold wakes with consecutive-failure alerts and explicit wake-cost math so you never accidentally keep a scale-to-zero app pinned awake 24/7.**
 
 ## The hidden monitoring trap on scale-to-zero platforms
 

@@ -1,4 +1,4 @@
-**Connect backend microservices privately by name—with auto-injected service URLs, caller allowlists, method and path scopes, and default-deny PR preview isolation—without configuring a VPC, subnet, or NAT gateway.** On Gregale, apps in the same account reach each other directly over platform-managed private networking, enforced at the proxy before unpermitted callers can even wake a target microVM.
+**Let your services talk to each other privately without setting up a VPC or Kubernetes.** Connect backend microservices by name, with auto-injected service URLs, caller allowlists, method and path scopes, and default-deny PR preview isolation, and no subnet or NAT gateway to configure. On Gregale, apps in the same account reach each other directly over platform-managed private networking, enforced at the proxy before unpermitted callers can even wake a target microVM.
 
 ## Why internal service networking is usually too complex or too open
 

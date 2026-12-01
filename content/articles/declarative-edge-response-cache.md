@@ -1,4 +1,4 @@
-**Serve repeat public `GET` and `HEAD` API responses directly from Gregale's gateway memory without waking your app or burning compute.** With `gregale edge cache`, you declare freshness windows, `stale-while-revalidate`, `stale-if-error`, and `Cache-Tag` purging in one command while Gregale enforces private-response bypass rules and cohort isolation automatically.
+**Cache your API responses at the edge without setting up Cloudflare or Varnish yourself: Gregale serves repeat public `GET` and `HEAD` responses directly from its gateway memory without waking your app or burning compute.** With `gregale edge cache`, you declare freshness windows, `stale-while-revalidate`, `stale-if-error`, and `Cache-Tag` purging in one command while Gregale enforces private-response bypass rules and cohort isolation automatically.
 
 ## Why edge caching scale-to-zero APIs is usually brittle
 

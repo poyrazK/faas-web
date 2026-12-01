@@ -281,12 +281,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: CANARY_SLUG,
-    title: 'Canary deploys with automatic rollback',
+    title: 'Canary deploys that roll back a bad release automatically',
     summary:
       'Every production release on Gregale goes to 1% of traffic first, moves up in stages on clean evidence, and rolls back on its own on 5xx errors, crash loops or a latency regression.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-11-24',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'Is there a hosting platform that automatically rolls back a bad deploy when it starts throwing errors?',
+        answer:
+          'Yes. On Gregale every production release is a canary by default (progressive rollouts are in beta): it gets 1% of requests first, then 10%, 50% and 100%, and moves up only while it is as healthy as the version it replaces. If it returns more 5xx errors, crash-loops or gets slower, Gregale rolls it back on its own. Any HTTP app deployed with `gregale deploy` gets this with no code changes.',
+      },
       {
         question: 'Do I need to change my app to get canary deploys on Gregale?',
         answer:
@@ -1539,12 +1545,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: REALTIME_SCALE_ZERO_SLUG,
-    title: 'Hold WebSocket and SSE connections while your backend scales to zero',
+    title: 'Host WebSocket and SSE apps that scale to zero without dropping connections',
     summary:
       'Gregale managed realtime holds client WebSocket and SSE sockets plus heartbeats at the edge while your backend microVM parks at zero billed compute, waking only on client messages or publishes. Core endpoints are in beta on every paid plan; resumable v2, history and channel rules are in per-account preview.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'Can I host a WebSocket app on a platform that scales to zero without dropping connections?',
+        answer:
+          'Yes, with managed realtime on Gregale’s paid plans (beta). Gregale holds the WebSocket or SSE connection and answers heartbeats at the edge, so clients stay connected while your app is parked and unbilled. The app wakes only when a client sends a message or your backend publishes one.',
+      },
       {
         question: 'Can WebSocket and SSE clients stay connected while the backend scales to zero?',
         answer:
@@ -1564,12 +1576,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: INBOUND_WEBHOOKS_SLUG,
-    title: 'Receive Stripe and signed webhooks while scaled to zero',
+    title: 'Never miss a Stripe webhook while your server is down or scaled to zero',
     summary:
       'Gregale verifies Stripe and HMAC-SHA256 webhooks at the edge while your app is parked, persists them to a durable invocation queue, immediately responds `202 Accepted`, and delivers them with async retries and dead-letter replay on Hobby, Pro and Scale.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How do I make sure I never miss Stripe webhooks while my server is down or restarting?',
+        answer:
+          'Put a durable receiver in front of your app. On Gregale (Hobby, Pro and Scale), the edge verifies the Stripe signature, stores the event and answers `202 Accepted` even while your app is parked or restarting, then wakes the app and delivers the event with retries. Deliveries that keep failing go to a dead-letter queue you can replay with `gregale dlq replay`.',
+      },
       {
         question: 'How does Gregale handle Stripe webhooks when my backend is scaled to zero?',
         answer:
@@ -1589,12 +1607,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: EDGE_CACHE_SLUG,
-    title: 'Serve public API reads without waking your app',
+    title: 'Cache API responses at the edge without setting up Cloudflare or Varnish',
     summary:
       'Serve repeat public API reads while your app is parked. Choose the freshness window, limit refreshes to running instances, and purge cached responses when data changes.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How can I cache my API responses at the edge without setting up Cloudflare or Varnish myself?',
+        answer:
+          'On Gregale, `gregale edge cache` caches public `GET` and `HEAD` responses at the platform gateway, with freshness windows, `stale-while-revalidate`, `stale-if-error` and `Cache-Tag` purges. Fresh hits are served without waking your app, and requests with credentials or responses marked private are never cached.',
+      },
       {
         question: 'Do edge cache hits wake my app or count toward compute billing?',
         answer:
@@ -1640,12 +1664,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: OPENAPI_GATE_SLUG,
-    title: 'Block breaking OpenAPI changes and probe routes before traffic shifts',
+    title: 'Catch breaking OpenAPI changes before they get deployed',
     summary:
       'Validate OpenAPI changes with `gregale api spec preview`, `diff` and hash-pinned `apply`—exiting `2` on breaks and `3` on `UNKNOWN` schema changes while blocking promotion—and probe up to ten `x-gregale-hosting-check: true` GET routes on the exact candidate.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question: 'How can I catch breaking API changes before they get deployed?',
+        answer:
+          'Diff your OpenAPI spec on every deploy and stop the release on a break. Gregale does this with `gregale api spec preview` and `gregale api spec diff`: a confirmed break, such as dropping a required response field, exits with code `2` and blocks promotion, and an ambiguous schema edit exits `3`. It can also probe up to ten read-only routes on the new version before traffic moves.',
+      },
       {
         question: 'How does Gregale block breaking OpenAPI changes before deployment?',
         answer:
@@ -1665,12 +1694,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: CODE_WORKFLOWS_SLUG,
-    title: 'Write durable workflows that sleep for months without a running VM',
+    title: 'Durable multi-step workflows with retries, without running Temporal',
     summary:
       'Write durable retries, multi-day sleeps (30 days on Hobby, 90 on Pro, 365 on Scale), and event waits as plain async functions in Node, Python or Go that hold zero running VM while parked (in preview on Hobby and up).',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'I need reliable multi-step background workflows with retries. Is there something simpler than Temporal?',
+        answer:
+          'If you deploy on Gregale, yes: code-first workflows (preview, Hobby and up) let you write retries, multi-day sleeps and waits for outside events as ordinary async functions in Node, Python or Go, with no Temporal cluster to run. Runs park with no compute between steps and replay from recorded step results when they resume.',
+      },
       {
         question: 'Do durable code workflows keep a VM running while sleeping for days?',
         answer:
@@ -1690,12 +1725,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: SECRET_ROTATION_SLUG,
-    title: 'Rotate and revoke secrets without restarting containers or leaking snapshots',
+    title: 'Rotate your database password and secrets without restarting your app',
     summary:
       'Every secret mutation on Gregale invalidates memory snapshots so restored VMs never serve stale keys, `--restart` performs a draining rolling replacement, and images with `com.gregale.secret-reload-signal` hot-reload in-process with verifiable acknowledgements.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question: 'How do I rotate my database password without restarting or taking down my app?',
+        answer:
+          'Keep the old password valid until every instance has switched, then revoke it. For managed Postgres on Gregale, `gregale postgres bindings rotate BINDING_ID --wait` does exactly that: both logins work while the binding reports `rotation_pending`, and the old one is revoked only after the runtime refresh is confirmed. For other secrets, `gregale env rotate --restart` swaps instances with a draining rolling restart, and apps that handle a reload signal can pick up the new value in-process.',
+      },
       {
         question: 'Can a restored scale-to-zero snapshot serve an old secret after rotation?',
         answer:
@@ -1721,12 +1761,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: INTERNAL_SERVICES_SLUG,
-    title: 'Private service-to-service networking with caller allowlists and no VPC',
+    title: 'Let your services talk to each other privately without a VPC or Kubernetes',
     summary:
       'Apps in the same account reach one another privately by name (`GREGALE_SERVICE_*_URL` and `.internal`) with zero VPC setup, while target caller allowlists, path scopes, deadlines and default-deny PR preview rules run at the proxy before waking targets.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How do I let my services talk to each other privately without setting up a VPC or Kubernetes?',
+        answer:
+          'On Gregale, apps in the same account already reach each other privately on every plan: each app gets the other services’ URLs as `GREGALE_SERVICE_*_URL` environment variables and `.internal` names, with no VPC or subnets to configure. You can limit which apps may call a service, and on which methods and paths, and PR previews are denied by default.',
+      },
       {
         question: 'Do I need a VPC or private DNS setup for internal service calls on Gregale?',
         answer:
@@ -1771,12 +1817,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: PULL_QUEUE_WORKERS_SLUG,
-    title: 'Run SQS-style pull queue workers with zero-secret workload identity',
+    title: 'Run queue workers in production without managing RabbitMQ or SQS',
     summary:
       'Long-running workers consume Gregale queues without an HTTP listener using `leases`, `ack`, `nack` and `extend`, preview SDK auto-heartbeating (`consumeQueue`), `queue_depth` autoscaling and `gregale:queues` workload tokens that block staging/preview code.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'What’s the easiest way to run queue workers in production without managing RabbitMQ or SQS?',
+        answer:
+          'Use a platform with a managed queue. On Gregale, a worker with no HTTP listener long-polls a pull queue, leases a batch of messages, keeps the lease alive while it works and acks when done, and the platform autoscales workers on queue depth. Where workload identity is enabled, workers authenticate with a short-lived token instead of stored keys, and staging or PR preview code cannot lease production messages.',
+      },
       {
         question: 'How do pull queue workers authenticate without storing API keys in the image?',
         answer:
@@ -1800,8 +1852,14 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Every paid Gregale plan enforces a hard monthly overage cap from day one (Hobby $10 default, Pro $50, Scale $150), stopping compute at the ceiling with HTTP 402 instead of alerting after a runaway loop or DDoS spike racks up charges.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'Which cloud providers let me set a hard spending limit that actually stops the charges?',
+        answer:
+          'Many clouds only send budget alerts. Gregale stops: every paid plan has a hard monthly overage cap from day one. At the cap, running instances stop within one scheduler tick, new requests get `HTTP 402`, managed PostgreSQL pauses without losing data, and charges stop until you raise the cap or the month resets.',
+      },
       {
         question: 'Do Gregale spend caps actually stop billing or only send email alerts?',
         answer:
@@ -1821,12 +1879,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: OTEL_TRACING_SLUG,
-    title: 'One-line OpenTelemetry tracing with deploy-to-deploy SQL regression detection',
+    title: 'See which deploy made your SQL queries slower, with built-in OpenTelemetry',
     summary:
       'Add `tracing: { enabled: true }` in `gregale.yaml` for zero-code Node and Python OpenTelemetry spans, in-instance OTLP receivers for Go/containers, normalized SQL queries, PII log redaction and automatic deploy-to-deploy `failure_regression` alerts.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question: 'How do I find out which deploy made my database queries slower?',
+        answer:
+          'Trace your queries and compare them deploy by deploy. On Gregale, `tracing: { enabled: true }` in `gregale.yaml` records SQL query spans for Node.js and Python apps with no exporter or API key, and Gregale flags SQL latency and failure regressions from one deploy to the next. Go and Docker apps can send OpenTelemetry spans to a local receiver.',
+      },
       {
         question: 'Do I need to install an OpenTelemetry exporter or API key to trace requests?',
         answer:
@@ -1846,12 +1909,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: AUTOSCALE_LAG_SLUG,
-    title: 'Autoscale containers from zero on Kafka lag, custom metrics and schedules',
+    title: 'Scale workers on queue backlog or Kafka lag without KEDA or Kubernetes',
     summary:
       'Scale Gregale apps up from zero on upstream Kafka/NATS/SQS `queue_lag`, API-pushed `custom` backlog metrics, or timezone-aware cron warm windows (`scaling.schedules`) with bounded saturation queues—without Kubernetes or KEDA.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How can I scale my workers based on queue backlog without setting up KEDA on Kubernetes?',
+        answer:
+          'Use a platform that scales on backlog for you. On Gregale, a `queue_lag` target scales workers on the backlog waiting in Kafka, NATS, Redis Streams or SQS, and on paid plans you can push your own `custom` metric through the API; apps scale up from zero to match. There is no Kubernetes or KEDA to run.',
+      },
       {
         question:
           'What is the difference between queue_depth and queue_lag in Gregale autoscaling?',
@@ -1872,12 +1941,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: ENV_PROMOTION_SLUG,
-    title: 'Promote tested staging artifacts to production without rebuilding',
+    title: 'Ship exactly what you tested in staging to production without rebuilding',
     summary:
       'Promote exact staging build artifacts and pinned non-secret config to production with `gregale environment promote --sync-config` while keeping production secrets separate, with dark health rounds, service-graph rewiring and migrations rolling out per account.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How do I ship exactly what I tested in staging to production without rebuilding it?',
+        answer:
+          'Promote the build instead of rebuilding from Git. On Gregale, `gregale environment promote --from staging --to production --sync-config` reuses the exact staging build artifact and its pinned non-secret settings, while production keeps its own secrets and credentials.',
+      },
       {
         question: 'Does promoting from staging to production rebuild the container image?',
         answer:
@@ -1897,12 +1972,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: SYNTHETIC_CHECKS_SLUG,
-    title: 'Synthetic uptime checks on scale-to-zero apps without accidental bills',
+    title: 'Uptime monitoring for a scale-to-zero API without keeping it awake',
     summary:
       'Run external 5-, 15-, or 60-minute `GET`/`HEAD` uptime and p95-latency probes (`Gregale-Synthetics/1`) on Hobby+ apps with consecutive-failure alerts and exact per-plan GB-RAM-hour wake-cost tables.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question: 'If my API scales to zero, will uptime monitoring keep it awake all the time?',
+        answer:
+          'It can. Every probe that reaches the app wakes it and resets its idle timer, so checks that run more often than the idle timeout keep it awake. On Gregale, a 5-minute check keeps Pro (300 s idle timeout) and Scale (600 s) apps warm around the clock, while 15- or 60-minute checks let them park between probes. Hobby apps park after 60 s, so they park between 5-minute checks too.',
+      },
       {
         question: 'Do built-in synthetic checks wake a parked scale-to-zero app?',
         answer:
