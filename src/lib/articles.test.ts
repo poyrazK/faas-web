@@ -329,6 +329,26 @@ describe('articles', () => {
     expect(hobby.idleTimeout).toBe('1m');
   });
 
+  it('keeps the cold-start FAQ answers in step with the measured table', () => {
+    // The FAQ quotes the table; if a rerun changes a median, both must change together.
+    const text = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const faq = ARTICLES.find((a) => a.slug === 'cold-start-times-by-language')!
+      .faq.map((item) => item.answer)
+      .join(' ');
+    for (const row of [
+      '| Go (`net/http`) | 1,071 ms | 50 ms |',
+      '| Python (FastAPI on uvicorn) | 1,135 ms | 83 ms |',
+      '| Java 25 (Spring Boot 4) | 4,224 ms | 78 ms |',
+    ]) {
+      expect(text).toContain(row);
+    }
+    expect(text).toContain('the first answer took 7.2 seconds');
+    expect(faq).toContain('1,071 to 1,135 ms');
+    expect(faq).toContain('50 to 83 ms at the median');
+    expect(faq).toContain('ready in 78 ms');
+    expect(faq).toContain('first answer after 7.2 seconds');
+  });
+
   it('quotes plan limits in the answer pages exactly as the plan catalog states them', () => {
     const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
     const previews = body('preview-environments').replace(/\s+/g, ' ');
