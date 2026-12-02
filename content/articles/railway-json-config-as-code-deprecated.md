@@ -1,7 +1,8 @@
 **Railway has deprecated Config as Code: the `railway.json` and
-`railway.toml` files that set a service's build and deploy settings. Existing
-files keep working until January 1, 2027, a hard cutoff, and new services
-can no longer use them.** The replacement is Infrastructure as Code, one
+`railway.toml` files that set a service's build and deploy settings.**
+The [Railway Config as Code reference](https://docs.railway.com/config-as-code/reference)
+says existing files work for legacy services until January 1, 2027. New
+services cannot opt in. The replacement is Infrastructure as Code, one
 `.railway/railway.ts` file for the whole project. For most teams the simplest
 fix is Railway's own `railway config migrate`, which writes that file for
 you. This page walks through it and the steps that can go wrong, then shows
@@ -12,9 +13,9 @@ in a non-production environment first. **Evaluating Gregale?** Move one
 HTTP service to a candidate URL, verify it, and keep Railway serving
 production. You don't have to move the database or change DNS to try it.
 
-Earlier versions of Railway's docs gave December 1, 2026 as the cutoff. On
-November 27, 2026, every Railway docs page that names the date says
-2027-01-01.
+If you saw December 1, 2026 in earlier guidance, check the current
+[Config as Code overview](https://docs.railway.com/config-as-code)
+before scheduling a migration. It also lists January 1, 2027 for legacy services.
 
 ## What changes at the cutoff
 
