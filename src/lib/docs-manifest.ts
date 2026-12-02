@@ -552,6 +552,14 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Run-to-completion tasks from an OCI image, on demand or on a schedule.',
       },
       {
+        slug: 'background-job-progress-without-polling',
+        source: 'content/docs/background-job-progress-without-polling.md',
+        local: true,
+        title: 'Show background job progress without polling',
+        summary:
+          'Stream CSV import progress to the browser and recover the latest saved state after a disconnect.',
+      },
+      {
         slug: 'crons',
         source: 'docs/crons.md',
         title: 'Schedule crons',

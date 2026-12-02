@@ -287,6 +287,10 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
     ],
     docSlugs: [
       { slug: 'realtime', label: 'Managed realtime' },
+      {
+        slug: 'background-job-progress-without-polling',
+        label: 'Show background job progress without polling',
+      },
       { slug: 'scale-to-zero', label: 'Scale to zero' },
       { slug: 'sdks', label: 'SDKs' },
       { slug: 'billing', label: 'Billing' },
