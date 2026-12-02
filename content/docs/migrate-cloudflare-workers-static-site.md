@@ -20,42 +20,75 @@ Read the [Workers Static Assets configuration](https://developers.cloudflare.com
 
 [Download the Harbor Notes starter](/examples/cloudflare-static-site.zip). It includes a Wrangler config for the source layout and a Dockerfile for the Gregale target. Both use the same static build script. The demo has two HTML routes and a fingerprinted stylesheet. It makes no API calls.
 
-Use Node.js and the [Gregale CLI](cli.md). From the unpacked sample:
+Use Node.js, `jq`, `curl` and the [Gregale CLI](cli.md). Check the signed-in account with `gregale whoami` before continuing. If Claude Code runs this from a fresh shell, issue it a [scoped Gregale key](agents.md#give-the-agent-its-own-key) and inject it through `GREGALE_TOKEN`. Keep CLI permissions and any applicable approval gates on. Do not put the key in a prompt, the source tree or the Docker image.
+
+From the unpacked sample, run the following blocks in the same shell. The first block picks a fresh slug and stops unless the remote plan names that exact slug as a new app. A local `--preview` is not sufficient for this check.
 
 ```sh
-node build.mjs v1
-gregale deploy --preview --name harbor-notes-preview
+set -eu
+APP="harbor-preview-$(node -p "require('node:crypto').randomBytes(12).toString('hex')")"
+REV=v1
+printf '%s\n' "$REV" > revision.txt
+node build.mjs "$REV"
+
+PLAN=$(gregale --non-interactive --json deploy --name "$APP" --dry-run)
+printf '%s\n' "$PLAN" | jq -e --arg app "$APP" '
+  .slug == $app and .preview.app == $app
+  and .preview.target == "new app" and .blocking == false
+' >/dev/null || { echo "Stopped: plan must target a new, unblocked app." >&2; exit 1; }
+
+RELEASE=$(gregale --non-interactive --json deploy --name "$APP" --no-require-authn --rollout immediate --yes --wait)
+APP_ID=$(printf '%s\n' "$RELEASE" | jq -er '.app_id | strings | select(length > 0)')
+BASE=$(printf '%s\n' "$RELEASE" | jq -er '
+  select(.status == "live" and .traffic_percent == 100) | .app_url | strings
+')
 ```
 
-Choose an unused app slug and keep it explicit in every command. `--preview` is local configuration inference. It does not deploy anything or produce a URL. To publish the synthetic sample on a separate Gregale hostname, reserve the name, inspect the remote dry run and deploy:
-
-```sh
-APP=harbor-notes-preview
-gregale --non-interactive --json deploy --name "$APP" --create-only --no-require-authn
-gregale --non-interactive --json deploy --name "$APP" --dry-run
-gregale --non-interactive --json deploy --name "$APP" --no-require-authn --rollout immediate --yes --wait
-```
-
-Use `--rollout immediate` here only because this is a new, disposable app. The sample is public so it can be opened in a browser without a token. For unreleased content, keep request authentication on; don't treat an unshared URL or `noindex` as access control.
-
-If Claude Code runs this from a fresh shell, give it a [scoped Gregale key](agents.md#give-the-agent-its-own-key) through `GREGALE_TOKEN`. Have it check the target workspace and app slug before any write. The setup still needs someone to issue the key; subsequent CLI commands do not need a saved browser login. Keep CLI permissions and any applicable approval gates on. Do not paste the key into the agent prompt or bake it into the image.
+Use immediate rollout and public access only for this disposable sample. For unreleased content, keep request authentication on and authenticate your verification requests; an unshared URL and `noindex` do not restrict access.
 
 ## Verify what the URL serves
 
-Use `app_url` from the deploy result. A healthy listener or HTTP 200 alone does not prove that the intended build is serving.
+A healthy listener or HTTP 200 alone does not prove the intended build is serving. Check both pages, the stylesheet they actually reference and the response for a missing asset:
 
 ```sh
-BASE=https://your-gregale-app-url
-curl -fsS "$BASE/" | grep -F 'data-revision="v1"'
-curl -fsS "$BASE/about/" | grep -F 'data-revision="v1"'
-ASSET=$(find dist/assets -name 'site.*.css' -print | head -n 1)
-curl -fsS "$BASE/${ASSET#dist/}" -o /tmp/harbor-preview.css
-cmp "$ASSET" /tmp/harbor-preview.css
-curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/assets/does-not-exist.css"
+verify_preview() (
+  set -eu
+  origin=$1
+  revision=$2
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  asset=$(grep -oE '/assets/site\.[0-9a-f]{12}\.css' dist/index.html)
+  curl -fsS --max-time 30 "$origin/" -o "$tmp/home"
+  curl -fsS --max-time 30 "$origin/about/" -o "$tmp/about"
+  for page in "$tmp/home" "$tmp/about"; do
+    grep -Fq "data-revision=\"$revision\"" "$page"
+    grep -Fq "href=\"$asset\"" "$page"
+  done
+  curl -fsS --max-time 30 "$origin$asset" -o "$tmp/site.css"
+  cmp "dist$asset" "$tmp/site.css"
+  status=$(curl -sS --max-time 30 -o "$tmp/missing" -w '%{http_code}' \
+    "$origin/assets/does-not-exist.css")
+  test "$status" = 404
+  grep -Fq 'Harbor Notes: not found' "$tmp/missing"
+)
+verify_preview "$BASE" "$REV"
 ```
 
-The last request should return `404`. To rehearse a second release, write `v2` into `revision.txt`, run `node build.mjs v2`, and repeat the deploy and checks on the same disposable app. Expect the HTML marker to be `v2` and the stylesheet URL to change. Verify the new bytes against the local build again. If you serve cached assets on your own site, also test whether an old browser tab can still load the filenames it references.
+For the second release, check the app ID before writing again. A successful second run proves that the updated content and stylesheet are served on the same URL.
 
-After checking both releases, delete only the disposable app with `gregale app delete "$APP"`.
+```sh
+CURRENT=$(gregale --non-interactive --json app get "$APP" | jq -er '.id')
+test "$CURRENT" = "$APP_ID"
+REV=v2
+printf '%s\n' "$REV" > revision.txt
+node build.mjs "$REV"
+RELEASE=$(gregale --non-interactive --json deploy --name "$APP" --rollout immediate --yes --wait)
+printf '%s\n' "$RELEASE" | jq -e --arg id "$APP_ID" --arg url "$BASE" '
+  .app_id == $id and .app_url == $url and .status == "live" and .traffic_percent == 100
+' >/dev/null
+verify_preview "$BASE" "$REV"
+```
+
+If you serve cached assets on your own site, also test whether an old browser tab can still load the filenames it references. When finished, delete only the disposable app after checking its ID again: `gregale app get "$APP" --json` then `gregale app delete "$APP"`.
 
 Leave the production domain on Cloudflare during this test. If you later choose to switch it, first check canonical URLs, redirects, cache headers, indexing settings and any browser calls into your backend. Attach and verify the domain using the [custom domains guide](custom-domains.md) rather than copying the sample's preview settings into production.

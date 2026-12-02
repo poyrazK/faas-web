@@ -676,7 +676,10 @@ describeBuilt('prerendered pages', () => {
     expect(html).toContain('https://developers.cloudflare.com/workers/static-assets/binding/');
     expect(html).toContain(`href="${zip}"`);
     expect(readFileSync(`dist${zip}`).subarray(0, 2).toString()).toBe('PK');
-    expect(readFileSync(`dist${route}.md`, 'utf8')).toContain('data-revision="v1"');
+    const markdown = readFileSync(`dist${route}.md`, 'utf8');
+    expect(markdown).toContain('.preview.target == "new app"');
+    expect(markdown.match(/verify_preview "\$BASE" "\$REV"/g)).toHaveLength(2);
+    expect(markdown).toContain('test "$status" = 404');
     for (const parent of [
       '/vs/cloudflare-workers',
       '/articles/cloudflare-workers-alternatives',
@@ -709,6 +712,23 @@ describeBuilt('prerendered pages', () => {
       expect(sitemap).toContain(`<loc>https://gregale.dev/docs/${slug}</loc>`);
       expect(llms).toContain(`https://gregale.dev/docs/${slug}.md`);
     }
+  });
+
+  it('publishes the Django SQLite cutover guide, fixture, and migration backlinks', () => {
+    const route = '/docs/migrate-django-sqlite-to-postgres';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('sqlite_sequence');
+    expect(html).toContain('href="/examples/django-sqlite-postgres.zip"');
+    expect(readFileSync('dist/examples/django-sqlite-postgres.zip').subarray(0, 2).toString()).toBe(
+      'PK'
+    );
+    for (const slug of ['deploy-django', 'migrate-from-fly', 'migrate-from-replit']) {
+      expect(readFileSync(`dist/docs/${slug}/index.html`, 'utf8')).toContain(`href="${route}"`);
+    }
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
   it('publishes each comparison page as Markdown and lists it for agents', () => {
