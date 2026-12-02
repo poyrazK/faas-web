@@ -1165,4 +1165,51 @@ describe('articles', () => {
     expect(plans).toContain('`gregale app APP --request-timeout SECONDS`');
     expect(plans).toContain('an app request within 30s');
   });
+
+  it('quotes Gregale limits and wake times in the Vercel timeout and Render sleep pages as published', () => {
+    const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+
+    const vercel = body('vercel-function-timeout-limit').replace(/\s+/g, ' ');
+    expect(vercel).toContain(
+      `${spell(free.maxRequestTimeout)} on Free, ${spell(hobby.maxRequestTimeout)} on Hobby, ` +
+        `${spell(pro.maxRequestTimeout)} on Pro and ${spell(scale.maxRequestTimeout)} on Scale`
+    );
+    for (const plan of [hobby, pro, scale]) {
+      expect(vercel).toContain(`| ${plan.name} (${formatPlanPrice(plan.monthly)}/mo) |`);
+    }
+
+    const render = body('does-render-free-tier-sleep').replace(/\s+/g, ' ');
+    expect(free.idleTimeout).toBe(hobby.idleTimeout);
+    expect(render).toContain(
+      `after ${spell(free.idleTimeout)} without requests on Free and Hobby, ` +
+        `${spell(pro.idleTimeout)} on Pro and ${spell(scale.idleTimeout)} on Scale`
+    );
+    expect(render).toContain(`| ${free.ramMb} MB |`);
+    expect(render).toContain(
+      `${free.includedGbHours} GB-RAM-hours, roughly 75 to 80 hours at ${free.ramMb} MB`
+    );
+    // Billed at plan RAM (+8 MB overhead at most), in GB or GiB: the range must cover both.
+    expect(Math.floor((free.includedGbHours * 1000) / (free.ramMb + 8))).toBeGreaterThanOrEqual(75);
+    expect((free.includedGbHours * 1024) / free.ramMb).toBeLessThanOrEqual(80);
+    expect(render).toContain(
+      `start at ${formatPlanPrice(hobby.monthly)} a month for ${hobby.ramMb} MB and ` +
+        `${hobby.includedGbHours} GB-RAM-hours`
+    );
+
+    // The wake table repeats the measured restore and first-answer medians.
+    const cold = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const rows = [
+      ...cold.matchAll(/\| ([^|]+?) \| [\d,]+ ms \| (\d+ ms) \| (\d+ ms) \| \d+ ms \|/g),
+    ];
+    expect(rows).toHaveLength(5);
+    for (const [, name, restore, first] of rows) {
+      expect(render).toContain(`| ${name} | ${restore} | ${first} |`);
+    }
+  });
 });

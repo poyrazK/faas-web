@@ -258,6 +258,66 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'vercel-function-timeout-limit',
+    title: 'Vercel function timeout: the limit on each plan, and how to run longer work',
+    summary:
+      'Vercel Functions run up to 300 s on Hobby and 800 s on Pro (1,800 s in beta). How to raise maxDuration, and where to run work that needs longer.',
+    publishedOn: '2026-12-02',
+    updatedOn: '2026-12-02',
+    faq: [
+      {
+        question: 'What is the Vercel function timeout?',
+        answer:
+          'With fluid compute, the default is 300 seconds on every plan. Hobby cannot go higher. Pro and Enterprise can set up to 800 seconds, or up to 1,800 seconds per function in a beta.',
+      },
+      {
+        question: 'How do I increase the Vercel function timeout?',
+        answer:
+          'Export maxDuration from a Next.js App Router route file, set functions.<path>.maxDuration in vercel.json for other runtimes, or change Default Max Duration in the project’s Functions settings. Check the result with vercel inspect <deployment-url> --json.',
+      },
+      {
+        question: 'Why do some guides say the Vercel timeout is 10 seconds?',
+        answer:
+          'They quote limits from before fluid compute became the default for new projects on April 23, 2025. Vercel’s current docs list a 300-second default on every plan.',
+      },
+      {
+        question: 'What should I do when a task takes longer than Vercel allows?',
+        answer:
+          'Answer the request with 202 and a job ID, and run the work outside the request: in Vercel Workflows, or in a queue worker or job on another platform. Gregale jobs run up to 30 minutes on Pro and 1 hour on Scale.',
+      },
+    ],
+  },
+  {
+    slug: 'does-render-free-tier-sleep',
+    title: 'Does Render sleep? Free-tier spin-down, how long the wake takes, and how to avoid it',
+    summary:
+      'Render spins down a Free web service after 15 minutes idle, and it takes about a minute to wake. What that breaks, and how to keep it awake.',
+    publishedOn: '2026-12-02',
+    updatedOn: '2026-12-02',
+    faq: [
+      {
+        question: 'Does Render’s free tier sleep?',
+        answer:
+          'Yes. Render spins down a Free web service after 15 minutes without inbound traffic. The next HTTP request or new WebSocket connection spins it back up, which takes about a minute.',
+      },
+      {
+        question: 'How do I stop my Render app from sleeping?',
+        answer:
+          'Move the service to a paid instance, which does not spin down; the cheapest is $7 a month for 512 MB. A ping every 10 to 14 minutes also keeps one Free service awake, but it spends the workspace’s 750 free instance hours.',
+      },
+      {
+        question: 'How many free hours does Render give?',
+        answer:
+          '750 Free instance hours per workspace per month. A spun-down service does not use them. If you use them all, Render suspends every Free web service in the workspace until the next month.',
+      },
+      {
+        question: 'Is there a host that scales to zero without a one-minute wake?',
+        answer:
+          'Gregale parks idle apps as memory snapshots and restores them on the next request. In our test, restores took 50 to 83 ms and a client saw the first answer in about half a second.',
+      },
+    ],
+  },
+  {
     slug: 'fix-n8n-cloud-webhook-timeout-524',
     title: 'How to fix n8n Cloud webhook timeout (524) for long-running jobs',
     summary:
@@ -4167,6 +4227,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'deploy-fastapi-backend-nextjs-vercel',
       'connect-vercel-preview-to-backend-pr',
       'fix-vercel-function-payload-too-large',
+      'vercel-function-timeout-limit',
       'migrate-val-town-http-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
       'fix-n8n-cloud-webhook-timeout-524',
@@ -4215,6 +4276,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       SCHEDULED_SCRIPTS_SLUG,
       'heroku-alternatives',
       'render-alternatives',
+      'does-render-free-tier-sleep',
       'railway-alternatives',
       RAILWAY_CONFIG_SLUG,
       'flyio-alternatives',

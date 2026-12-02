@@ -80,6 +80,7 @@ const DEPLOYMENT_GUIDES = [
   'connect-vercel-preview-to-backend-pr',
   'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
   'fix-vercel-function-payload-too-large',
+  'vercel-function-timeout-limit',
   'migrate-val-town-http-to-gregale',
   'n8n-cloud-python-libraries-fastapi',
   'fix-n8n-cloud-webhook-timeout-524',
