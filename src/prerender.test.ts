@@ -518,7 +518,12 @@ describeBuilt('prerendered pages', () => {
         doc: 'migrate-from-northflank',
         date: '2026-11-26',
       },
-      { slug: 'coolify-alternatives', vs: 'coolify', doc: null, date: '2026-11-26' },
+      {
+        slug: 'coolify-alternatives',
+        vs: 'coolify',
+        doc: 'migrate-from-coolify',
+        date: '2026-11-26',
+      },
       {
         slug: 'cloudflare-workers-alternatives',
         vs: 'cloudflare-workers',
@@ -609,6 +614,24 @@ describeBuilt('prerendered pages', () => {
       );
       expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     }
+  });
+
+  it('publishes the Coolify migration guide and its runnable download', () => {
+    const route = '/docs/migrate-from-coolify';
+    const guide = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(guide).toContain('Migrate a Docker Compose app from Coolify to Gregale');
+    expect(guide).toContain('href="/examples/coolify-compose-migration.zip"');
+    expect(
+      readFileSync('dist/examples/coolify-compose-migration.zip').subarray(0, 2).toString()
+    ).toBe('PK');
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/vs/coolify/index.html', 'utf8')).toContain(`href="${route}"`);
+    expect(readFileSync('dist/articles/coolify-alternatives/index.html', 'utf8')).toContain(
+      `href="${route}"`
+    );
   });
 
   it('publishes all 6 new migration docs with markdown copies, sitemap and llms.txt', () => {

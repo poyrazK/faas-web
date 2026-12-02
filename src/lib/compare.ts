@@ -1125,7 +1125,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'You want Firecracker microVM isolation, pre-wake OWASP WAF + browser challenges, and default hard monthly spend caps.',
         'You want automatic 1%→100% canary rollbacks, code + PostgreSQL PITR rollbacks, and scoped `--agent` guardrails.',
       ],
-      migrateDoc: 'container-compatibility',
+      migrateDoc: 'migrate-from-coolify',
       migrateLabel: 'Container compatibility',
       articles: [
         'backend-without-devops',
