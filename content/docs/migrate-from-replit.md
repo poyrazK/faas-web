@@ -71,6 +71,7 @@ Gregale instances have ephemeral disks that reset when an app parks ([What break
   ```
 
   Export your Replit Postgres database using `pg_dump` and restore it through [Connect from your laptop](/docs/postgres#connect-from-your-laptop) (requires app tasks on your plan). Run schema migrations on `MIGRATION_DATABASE_URL`; your serving app connects via pooled `DATABASE_URL` ([Managed PostgreSQL](/docs/postgres#connect-an-app)).
+- **SQLite.** For Django, [move SQLite rows to PostgreSQL while preserving IDs](migrate-django-sqlite-to-postgres.md).
 - **Object storage.** Replace local upload folders or Replit Object Storage with a Gregale bucket ([Object storage](/docs/object-storage)).
 
 ## Switch traffic
