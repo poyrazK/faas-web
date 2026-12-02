@@ -965,6 +965,21 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/docs/plans/index.html', 'utf8')).toContain(`href="${route}"`);
   });
 
+  it('publishes the PostgreSQL role separation guide and its starter', () => {
+    const route = '/docs/postgres-migration-role-vs-app-role';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('42501');
+    expect(html).toContain('href="/examples/postgres-migration-role-demo.zip"');
+    expect(
+      readFileSync('dist/examples/postgres-migration-role-demo.zip').subarray(0, 2).toString()
+    ).toBe('PK');
+    expect(readFileSync('dist/docs/postgres/index.html', 'utf8')).toContain(`href="${route}"`);
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+  });
+
   it('publishes the managed Postgres pricing comparison and links it from each vendor page and the Postgres doc', () => {
     const route = '/articles/managed-postgres-pricing-compared';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
