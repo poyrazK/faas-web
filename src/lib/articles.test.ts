@@ -470,8 +470,26 @@ describe('articles', () => {
     );
     for (const plan of [hobby, pro, scale]) expect(plan.window).toBe('7 days');
     expect(text).toContain('7-day restore window');
+    expect(text).toContain('Gregale removes its bindings and schedules it for deletion');
+    expect(text).toContain('do not fence the app for you');
+    expect(doc).toContain('`restore_slot_until`');
     expect(row('Free').databases).toBe('—');
     expect(text).toContain('the Free plan has no managed PostgreSQL');
+  });
+
+  it('separates code-only rollback evidence from database recovery', () => {
+    const slug = 'rollback-code-and-database';
+    const text = body(slug).replace(/\s+/g, ' ');
+    expect(text).toContain('Choose the recovery path');
+    expect(text).toContain('The original still does.');
+    expect(text).toContain('No database was restored in that run.');
+    expect(text).toContain('https://github.com/gregale-dev/postgres-migration-rollback-demo');
+    expect(text).not.toContain('usually under a minute');
+    const article = ARTICLES.find((entry) => entry.slug === slug)!;
+    expect(article.title).toBe('How to roll back a PostgreSQL database migration');
+    expect(article.faq.some((entry) => entry.answer.includes('reconcile valid later writes'))).toBe(
+      true
+    );
   });
 
   it('quotes the snapshot restore benchmark as its published summary rounds it', () => {

@@ -831,16 +831,16 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DATABASE_ROLLBACK_SLUG,
-    title: 'Roll back a bad migration: code and database together',
+    title: 'How to roll back a PostgreSQL database migration',
     summary:
-      'Rolling back code after a migration runs old code on the new schema. On Gregale, `gregale rollback --restore-databases` restores the managed PostgreSQL database to the moment before the migration as a new database and switches the app to it with the earlier code, keeping the original and its writes.',
+      'Choose between a code rollback, a reverse migration, and point-in-time restore on Gregale. See what happens to writes made after the restore point.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-02',
     faq: [
       {
         question: 'How do I roll back a bad database migration in production?',
         answer:
-          "Restore the database to the moment before the migration ran and run the code from before it against that copy. On Gregale, `gregale rollback my-api --to v41 --restore-databases` does both in one command, within the database's 7-day restore window.",
+          'If the old app still works with the new schema, roll back code only. If the data is intact but the schema is incompatible, test a forward fix or inverse migration. If data was lost, restore a separate copy to before the damage and switch only after checking what later writes need to be reconciled.',
       },
       {
         question: 'Does rolling back a deploy roll back the database?',
@@ -850,17 +850,17 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What happens to writes made after the migration?',
         answer:
-          'They stay in the original database, which is left unchanged and no longer bound to the app. The restored copy has the data up to the restore point, so you can compare the two and move rows by hand.',
+          'They stay in the original database, which is left unchanged and no longer bound to the app. The restored copy has the data up to the restore point, and new writes go there after cutover. Compare the two and reconcile valid later writes by stable ID before retiring the original.',
       },
       {
         question: 'Is the app down during the rollback?',
         answer:
-          'Briefly. It keeps serving until the restored copy is ready and its credentials are verified, then stops while the app switches: usually under a minute, plus a cold start.',
+          'It keeps serving until the restored copy is ready and its credentials are verified, then stops while the app switches. Measure the window from the traffic fence to the first successful request on the restored database.',
       },
       {
         question: 'Which plans can do this?',
         answer:
-          'Managed PostgreSQL and its 7-day restore window are on Hobby, Pro and Scale. The one-command rollback needs room for one more database, which Pro and Scale have; on Hobby, restore with `gregale postgres restore`, attach the copy and roll back with `--acknowledge-releases`.',
+          'Managed PostgreSQL and its 7-day restore window are on Hobby, Pro and Scale. An automatic switch needs a regular database slot. At your limit, a plain restore can use a temporary slot, but check `restore_slot_until`: if the copy still uses the slot at expiry, Gregale removes its bindings and schedules deletion. Make room while keeping the original available for reconciliation.',
       },
     ],
   },
