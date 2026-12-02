@@ -85,6 +85,7 @@ const DEPLOYMENT_GUIDES = [
   'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
   'verify-cdn-cache-refresh-after-deploy',
+  'deploy-react-fastapi-same-domain',
   'fastapi-pr-preview-supabase-branch',
   'lovable-python-backend-fastapi',
   'cloudflare-worker-proxy-fastapi',
@@ -112,6 +113,20 @@ describe('production deployment verification guide', () => {
     expect(guide).toContain('.deployment_id == $id');
     expect(guide).toContain('same stable URL');
     expect(guide).not.toContain('HOSTED_EVIDENCE');
+  });
+});
+
+describe('React and FastAPI on one domain', () => {
+  it('preserves the API prefix and checks backend and frontend 404s separately', () => {
+    const guide = body('deploy-react-fastapi-same-domain');
+    expect(guide).toContain('server.proxy');
+    expect(guide).toContain('--match-host "$HOST"');
+    expect(guide).toContain("--match-path '/api/**'");
+    expect(guide).toContain('--route-target-slug "$API"');
+    expect(guide).toContain('/api/absent');
+    expect(guide).toContain('/assets/absent.js');
+    expect(guide).toContain('without redirecting the browser');
+    expect(guide).toContain('/examples/react-fastapi-same-domain.zip');
   });
 });
 
