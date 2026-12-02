@@ -470,6 +470,66 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'can-vercel-run-python-go-docker',
+    title: 'Can Vercel run Python, Go or Docker? Yes, with these limits',
+    summary:
+      'Vercel runs FastAPI, Flask, Django, Go servers and, in beta, any Dockerfile. The limits they share, what a container costs on Hobby, and when to host elsewhere.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can Vercel run Python?',
+        answer:
+          'Yes. The Python runtime runs ASGI and WSGI apps such as FastAPI, Flask and Django as Vercel Functions, on Python 3.12 (the default), 3.13 or 3.14, with a 500 MB bundle limit.',
+      },
+      {
+        question: 'Does Vercel support Docker?',
+        answer:
+          'Yes, in beta on every plan. The Container runtime builds a root Dockerfile or Containerfile, pushes it to Vercel Container Registry and runs it as a Vercel Function with the same limits: on Hobby, 2 GB of memory and 300 seconds per request.',
+      },
+      {
+        question: 'Can Vercel run a Go backend?',
+        answer:
+          'Yes. The Go runtime, in beta, runs a net/http server, including chi or gin, that listens on $PORT, from a root go.mod and main.go.',
+      },
+      {
+        question: 'Does Vercel support WebSockets?',
+        answer:
+          'Yes, on every plan. A connection stays on one function instance and closes when the function reaches its maximum duration, so clients should reconnect.',
+      },
+    ],
+  },
+  {
+    slug: 'can-netlify-host-a-backend',
+    title: 'Can Netlify host a backend? Node.js yes; Python, PHP and Docker no',
+    summary:
+      'Netlify runs TypeScript, JavaScript and Go functions and, in Early Access, a Node.js server. What each allows, and where a Python or PHP backend goes instead.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can Netlify host a backend?',
+        answer:
+          'Yes for Node.js. Netlify Server, in Early Access, runs a long-lived Express, Fastify, Hono or Koa server with WebSockets, and Netlify Functions run TypeScript, JavaScript or Go endpoints. It doesn’t run Python, PHP or Docker images.',
+      },
+      {
+        question: 'Can Netlify run Python?',
+        answer:
+          'Not when a request comes in. Python is in Netlify’s build image for building sites, but functions run TypeScript, JavaScript or Go and Netlify Server runs Node.js, so a Flask, Django or FastAPI backend needs another host.',
+      },
+      {
+        question: 'Does Netlify support PHP?',
+        answer:
+          'Only during the build. PHP 7.4 to 8.3 is in the build image, but nothing runs PHP when a request comes in, so Laravel or WordPress need another host.',
+      },
+      {
+        question: 'Does Netlify have a database?',
+        answer:
+          'Yes. Netlify Database is managed Postgres on the credit-based plans, billed by compute at 10 credits per unit. Storage is free for now.',
+      },
+    ],
+  },
+  {
     slug: 'does-render-free-tier-sleep',
     title: 'Does Render sleep? Free-tier spin-down, how long the wake takes, and how to avoid it',
     summary:
@@ -4468,6 +4528,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'cloud-run-alternatives',
       'vercel-alternatives',
       'does-vercel-have-cold-starts',
+      'can-vercel-run-python-go-docker',
+      'can-netlify-host-a-backend',
       'koyeb-alternatives',
       'northflank-alternatives',
       'coolify-alternatives',

@@ -1338,4 +1338,62 @@ describe('articles', () => {
         `${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
     );
   });
+
+  it('quotes Gregale plans and restore times in the Vercel runtimes and Netlify backend pages as published', () => {
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+    const plans = sources['../../content/docs/plans.md'];
+    const pg = /^\| \*\*Hobby\*\* \| (\d+) \| ([\d.]+ GiB) \| ([\d,]+ CU-hours) \|/m.exec(plans);
+    if (!pg) throw new Error('plans page no longer has a Hobby managed Postgres row');
+    expect(pg[1]).toBe('1');
+    const realtime = /^\| \*\*Free\*\* \| [\d—]+ \| [\d—]+ \| ([\d,—]+) \|$/m.exec(plans);
+    expect(realtime?.[1]).toBe('—');
+    expect(sources['../../content/docs/crons.md']).toContain(
+      'Crons are available on Hobby, Pro and Scale.'
+    );
+
+    // Restore range from the measured cold start table.
+    const cold = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const restores = [
+      ...cold.matchAll(/\| [^|]+? \| [\d,]+ ms \| (\d+) ms \| \d+ ms \| \d+ ms \|/g),
+    ].map(([, ms]) => Number(ms));
+    expect(restores).toHaveLength(5);
+    const restoreRange = `${Math.min(...restores)} to ${Math.max(...restores)} ms`;
+
+    expect(free.deployedApps).toBe(1);
+    expect(free.idleTimeout).toBe(hobby.idleTimeout);
+    expect(free.idleTimeout).toBe('1m');
+    const freePlan =
+      `1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, ` +
+      `and requests can take up to ${spell(free.maxRequestTimeout)}`;
+
+    const vercel = body('can-vercel-run-python-go-docker').replace(/\s+/g, ' ');
+    expect(vercel).toContain(
+      `An app parks after ${spell(free.idleTimeout)} idle on Free and Hobby.`
+    );
+    expect(vercel).toContain(`restores it from a snapshot in ${restoreRange}`);
+    expect(vercel).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each, ${hobby.includedGbHours} GB-RAM-hours and a managed Postgres ` +
+        `database with ${pg[2]} of storage and ${pg[3]} of compute`
+    );
+    expect(vercel).toContain(`Gregale Free runs ${freePlan}`);
+    expect(vercel).toContain(`needs more than ${hobby.ramMb} MB`);
+    expect(vercel).toContain('stops billing a minute after the last request');
+
+    const netlify = body('can-netlify-host-a-backend').replace(/\s+/g, ' ');
+    expect(netlify).toContain(`The Free plan runs ${freePlan}`);
+    expect(netlify).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
+    expect(netlify).toContain(`restores it from a snapshot in ${restoreRange}`);
+    expect(netlify).toContain(
+      `Hobby, at ${formatPlanPrice(hobby.monthly)} a month, adds WebSockets, crons and a managed ` +
+        `Postgres database, with ${hobby.deployedApps} apps of ${hobby.ramMb} MB each and ` +
+        `${hobby.includedGbHours} GB-RAM-hours`
+    );
+  });
 });
