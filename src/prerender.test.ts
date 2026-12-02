@@ -965,6 +965,22 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/docs/plans/index.html', 'utf8')).toContain(`href="${route}"`);
   });
 
+  it('publishes the ASP.NET Core guide with its runnable starter and framework link', () => {
+    const route = '/docs/deploy-aspnet-core-postgres';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('MIGRATION_DATABASE_URL');
+    expect(html).toContain('href="/examples/aspnet-core-postgres.zip"');
+    expect(readFileSync('dist/examples/aspnet-core-postgres.zip').subarray(0, 2).toString()).toBe(
+      'PK'
+    );
+    expect(readFileSync('dist/docs/frameworks/index.html', 'utf8')).toContain(`href="${route}"`);
+    expect(readFileSync('dist/docs/stacks/index.html', 'utf8')).toContain(`href="${route}"`);
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+  });
+
   it('publishes the Docker uploads migration guide and links it from both migration guides', () => {
     const route = '/docs/migrate-docker-volume-uploads-to-s3';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
