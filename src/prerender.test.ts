@@ -616,6 +616,21 @@ describeBuilt('prerendered pages', () => {
     }
   });
 
+  it('publishes the PR preview cost estimate with its ZIP and links from pricing and setup', () => {
+    const route = '/articles/github-pr-preview-environment-cost';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('1.25 GB-RAM-hours');
+    expect(html).toContain('not an invoice or a measured GitHub PR run');
+    expect(html).toContain('href="/examples/github-pr-preview-environment-cost.zip"');
+    expect(readFileSync('dist/pricing/index.html', 'utf8')).toContain(`href="${route}"`);
+    expect(readFileSync('dist/articles/preview-environments/index.html', 'utf8')).toContain(
+      `href="${route}"`
+    );
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+  });
+
   it('publishes the Coolify migration guide and its runnable download', () => {
     const route = '/docs/migrate-from-coolify';
     const guide = readFileSync(`dist${route}/index.html`, 'utf8');

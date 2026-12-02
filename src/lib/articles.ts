@@ -480,6 +480,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'github-pr-preview-environment-cost',
+    title: 'How much do GitHub PR preview environments cost?',
+    summary:
+      'Estimate what ten GitHub PR previews cost on Gregale and separate app compute, build minutes, and PostgreSQL usage.',
+    publishedOn: '2026-12-02',
+    updatedOn: '2026-12-02',
+    faq: [
+      {
+        question: 'Do idle GitHub PR previews cost money on Gregale?',
+        answer:
+          'A parked or paused web instance does not accrue running-instance compute. Startup, requests and time before pausing can still count, as can database usage, egress and other running services.',
+      },
+      {
+        question: 'How much app compute do ten 512 MiB previews use?',
+        answer:
+          'At 15 billed minutes per preview, ten previews use 1.25 GB-RAM-hours. On a paid plan that is $0 extra app compute if the allowance covers it or $0.0625 if it all falls into compute overage. That is an estimate, not an invoice.',
+      },
+      {
+        question: 'Does this number include a separate PostgreSQL database for each pull request?',
+        answer:
+          'No. Preview PostgreSQL databases are opt-in and tracked separately. Check database compute and storage along with app runtime and any release tasks before estimating a total.',
+      },
+    ],
+  },
+  {
     slug: 'preview-environments',
     title: 'Preview environments for every pull request',
     summary:
@@ -4146,6 +4171,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       FASTAPI_JOBS_SLUG,
       NODE_WORKER_SLUG,
       'preview-environments',
+      'github-pr-preview-environment-cost',
       'remote-dev-environment-without-docker-desktop',
       OBJECT_STORAGE_SLUG,
       DIRECT_UPLOADS_SLUG,
