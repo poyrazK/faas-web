@@ -1246,4 +1246,55 @@ describe('articles', () => {
     expect(plans).toContain('| **Free** | — | — | — | — |');
     expect(plans).toContain('| **Hobby** | 1 | 1 GiB | 25 CU-hours | 1 GiB |');
   });
+  it('quotes Gregale plans and wake times in the Replit cost and Vercel cold start pages as published', () => {
+    const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+
+    const replit = body('why-is-replit-so-expensive').replace(/\s+/g, ' ');
+    expect(free.deployedApps).toBe(1);
+    expect(replit).toContain(
+      `Free plan runs 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
+    );
+    expect(replit).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours, and includes 1 managed ` +
+        'Postgres database'
+    );
+    const plans = sources['../../content/docs/plans.md'];
+    expect(plans).toContain('| **Hobby** | 1 | 1 GiB | 25 CU-hours | 1 GiB |');
+    const hobbyCap = /a cap of one more allowance of overage \(Hobby (\$\d+),/.exec(
+      plans.replace(/\s+/g, ' ')
+    );
+    if (!hobbyCap) throw new Error('plans page no longer states the Hobby spend cap');
+    expect(replit).toContain(`on Hobby it starts at ${hobbyCap[1]} of overage`);
+
+    const vercel = body('does-vercel-have-cold-starts').replace(/\s+/g, ' ');
+    expect(free.idleTimeout).toBe(hobby.idleTimeout);
+    expect(vercel).toContain(
+      `parks after ${spell(free.idleTimeout)} idle on Free and Hobby, ` +
+        `${spell(pro.idleTimeout)} on Pro and ${spell(scale.idleTimeout)} on Scale`
+    );
+
+    // The wake table repeats the measured restore and first-answer medians.
+    const cold = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const rows = [
+      ...cold.matchAll(/\| ([^|]+?) \| ([\d,]+) ms \| (\d+ ms) \| (\d+ ms) \| \d+ ms \|/g),
+    ];
+    expect(rows).toHaveLength(5);
+    for (const [, name, , restore, first] of rows) {
+      expect(vercel).toContain(`| ${name} | ${restore} | ${first} |`);
+    }
+    const spring = rows.find(([, name]) => name.startsWith('Java'));
+    if (!spring) throw new Error('cold start table has no Java row');
+    const [, , boot, springRestore] = spring;
+    expect(vercel).toContain(
+      `took ${(Number(boot.replace(',', '')) / 1000).toFixed(1)} seconds to boot from scratch ` +
+        `and ${springRestore} to restore`
+    );
+  });
 });

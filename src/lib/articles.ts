@@ -349,6 +349,66 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'why-is-replit-so-expensive',
+    title: 'Why is Replit so expensive? Where the money goes, and how to spend less',
+    summary:
+      'Most of a Replit bill is Agent work, not hosting. What Core and Pro include, how effort-based pricing and the database bill, and how to spend less.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Why is Replit so expensive?',
+        answer:
+          'Mostly because of AI work. Paid Agent requests in Power and Max mode are billed by effort, one checkpoint per request, planning included, and Core’s $20 of monthly credits also has to cover hosting, data transfer and the production database. Past the credits, usage is billed to your card unless you set a limit.',
+      },
+      {
+        question: 'Is Replit free?',
+        answer:
+          'Not for new accounts. Since November 2026 the free Starter plan is closed to new builders, who can try Replit Core free for 3 days. Core and Pro include Free Mode, which costs nothing within an allowance that refreshes every five hours.',
+      },
+      {
+        question: 'How much does Replit Core cost?',
+        answer:
+          '$20 a month, or $18 a month billed yearly, including $20 of monthly credits that don’t roll over. Replit Pro is $100 a month, or $90 billed yearly, with credits that roll over for two months.',
+      },
+      {
+        question: 'How much does it cost to host an app on Replit?',
+        answer:
+          'Since August 1, 2026, Autoscale bills $0.60 per million compute units and $0.40 per million requests, and goes idle after 15 minutes without traffic. A Reserved VM starts at $15 a month. A production PostgreSQL database costs $0.16 per compute hour while active, plus $0.35 per GiB a month.',
+      },
+    ],
+  },
+  {
+    slug: 'does-vercel-have-cold-starts',
+    title: 'Does Vercel have cold starts? When they still happen, and how to reduce them',
+    summary:
+      'Yes, but Fluid compute makes them rarer. When Vercel functions still start cold, on Hobby, in previews and after archiving, and how to cut startup time.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Does Vercel have cold starts?',
+        answer:
+          'Yes. Vercel Functions scale to zero, so a request that finds no running instance waits for one to start. Fluid compute makes this rarer by sharing running instances, caching compiled code in production and, on paid plans, keeping production instances warm.',
+      },
+      {
+        question: 'Does Vercel’s free Hobby plan have cold starts?',
+        answer:
+          'Yes, more often than paid plans. Vercel keeps production instances warm only on paid plans, and Hobby cron jobs run at most once a day, so a function with little traffic on Hobby usually starts cold.',
+      },
+      {
+        question: 'How long is a Vercel cold start?',
+        answer:
+          'Vercel doesn’t publish a typical time. It depends mostly on the size of the function and its dependencies, which can take seconds or more to load. A function archived after two weeks without calls adds at least another second.',
+      },
+      {
+        question: 'How do I reduce cold starts on Vercel?',
+        answer:
+          'Confirm in Observability that startup is the cause, then turn on Fluid compute for projects created before April 23, 2025, run functions in your database’s region, trim dependencies, cache responses with Cache-Control, and keep Next.js up to date.',
+      },
+    ],
+  },
+  {
     slug: 'does-render-free-tier-sleep',
     title: 'Does Render sleep? Free-tier spin-down, how long the wake takes, and how to avoid it',
     summary:
@@ -4345,6 +4405,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'flyio-alternatives',
       'cloud-run-alternatives',
       'vercel-alternatives',
+      'does-vercel-have-cold-starts',
       'koyeb-alternatives',
       'northflank-alternatives',
       'coolify-alternatives',
@@ -4352,6 +4413,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'aws-app-runner-alternatives',
       'digitalocean-app-platform-alternatives',
       'replit-alternatives',
+      'why-is-replit-so-expensive',
     ],
   },
 ];
