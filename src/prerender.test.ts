@@ -634,6 +634,22 @@ describeBuilt('prerendered pages', () => {
     );
   });
 
+  it('links the Railway article call to action to its tested demo', () => {
+    const route = '/articles/railway-json-config-as-code-deprecated';
+    const article = readFileSync(`dist${route}/index.html`, 'utf8');
+    const target = 'try-the-same-node-service-before-moving-traffic';
+    const link = article.indexOf(`href="#${target}"`);
+    const heading = article.indexOf(`id="${target}"`);
+    const download = article.indexOf('href="/examples/railway-config-to-gregale.zip"', heading);
+    expect(link).toBeGreaterThanOrEqual(0);
+    expect(article.slice(link, link + 160)).toContain('Try this with one service');
+    expect(heading).toBeGreaterThan(link);
+    expect(download).toBeGreaterThan(heading);
+    expect(
+      readFileSync('dist/examples/railway-config-to-gregale.zip').subarray(0, 2).toString()
+    ).toBe('PK');
+  });
+
   it('publishes the Postgres branch per PR rehearsal and its starter', () => {
     const route = '/docs/postgres-branch-per-pr';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
