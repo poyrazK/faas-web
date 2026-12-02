@@ -19,7 +19,9 @@ It is a small Python container with an HTTP app, browser UI and a one-off
 worker command. The import validates six synthetic rows so you can see it
 move from queued to complete without uploading customer data.
 
-Use a fresh paid-plan test project with managed realtime and [app tasks](apps.md#open-a-shell-in-a-fresh-app-vm).
+Use a fresh paid-plan test project with managed realtime, workload capability
+bindings with realtime connection grants, and [app tasks](apps.md#open-a-shell-in-a-fresh-app-vm).
+Do not continue if your account does not support the connection grant.
 The sample uses the original realtime protocol and live publish, not retained
 history, channel rules or subscription tickets. Check your plan and account
 before choosing the setup.
@@ -60,15 +62,40 @@ before choosing the setup.
      --max-message-bytes 1024 --max-connection-age-seconds 600
    ```
 
-4. Configure the app using [sealed secrets](secrets.md). Set `APP_SLUG`,
-   `REALTIME_ENDPOINT_ID` and the three generated values. Put a dedicated
-   project-limited key with `deploy:write` access in
-   `REALTIME_OPERATOR_KEY` for the server's subscribe, send and publish
-   calls. Keep its approval settings intact; never put an admin key in the
-   app or any Gregale key in browser code.
-   Use a temporary secrets file with mode 600 to pass those values into the
-   release in the `default` scope. Keep it outside the source tree, and delete
-   it after the CLI seals the values. Redeploy just the app:
+4. Set `APP_SLUG`, `REALTIME_ENDPOINT_ID` and the three generated values
+   using [sealed secrets](secrets.md). A dedicated project-limited worker key
+   with `deploy:write` is used only for live publish; keep its approvals
+   intact. The HTTP callback uses a short-lived workload identity instead.
+   Append this project block to `gregale.yaml`, substituting the endpoint ID
+   from the earlier receipt:
+
+   Grant the two demo channels by name:
+
+   ```yaml
+   project:
+     services:
+       web:
+         uses:
+           realtime_connections:
+             - endpoint: YOUR_ENDPOINT_ID
+               channels: alice-demo
+               send: true
+             - endpoint: YOUR_ENDPOINT_ID
+               channels: bob-demo
+   ```
+
+   `send: true` also allows direct replies to connections on that endpoint.
+   It does not allow changing other endpoints, closing connections, or
+   publishing to channels. Apply the project grant to the test service:
+
+   ```sh
+   gregale deploy --project --project-slug "$PROJECT" --only web --wait
+   ```
+
+   To attach the demo secrets for a single app deploy, use a temporary
+   mode-600 file outside the source tree containing the five named values
+   and `REALTIME_OPERATOR_KEY` for the worker. Delete it once the CLI seals
+   them. Do not place any key in a browser or public response.
 
    ```sh
    gregale deploy --app --name "$APP" --secrets-file "$PRIVATE_ENV_FILE" --no-require-authn --wait
