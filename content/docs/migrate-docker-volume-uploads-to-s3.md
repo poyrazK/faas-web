@@ -43,15 +43,17 @@ gregale deploy --name "$APP" --require-authn --rollout immediate --wait
 node smoke.mjs "https://YOUR-APP.gregale.app" v2
 ```
 
+The v1 script reserves the marker before sending the upload, so rerunning it with the same marker does not send a second POST. If the upload attempt fails and leaves an incomplete marker, use a fresh disposable setup rather than assuming the write did not happen.
+
 The second run checks that the app reports the new version and that both old files and the new upload still return the exact bytes. It reads an app-owned response instead of relying on platform health alone. The sample uses a shared token and serves downloads as attachments; in a real app keep its user/session and per-file authorization checks, its expected download headers, and its existing user-facing URL behavior.
 
 **Verified on Gregale:** Both migrated files matched their SHA-256 checksums. A repeat copy was refused rather than overwriting an object. The running app returned both original URL paths and wrote a new file. After a second deployment took all traffic on the same app and bucket, all three files still returned the exact bytes. An unsigned bucket read and unauthenticated app reads were denied.
 
 ## Cut over a real app
 
-1. **Inventory the source.** Record the hostname, route, relative paths, object metadata your clients rely on, and how uploads and deletes work. Export the volume read-only using your host's documented procedure. Back it up independently.
+1. **Inventory the source.** Record the hostname, route, relative paths, object metadata your clients rely on, and how uploads and deletes work. Export a read-only snapshot. On [Railway](https://docs.railway.com/volumes#manage-volume-files), volume file access can download an archive you already created; downloading individual files is not a consistent snapshot. [Coolify](https://coolify.io/docs/core/persistent-storage/storage-mounts/backups) can archive eligible mounts. On a self-managed host, see [Docker's volume backup guide](https://docs.docker.com/engine/storage/volumes/#back-up-restore-or-migrate-data-volumes). Back it up independently.
 2. **Test the path mapping.** Stage a representative copy in a private bucket. Check nested paths, percent encoding, filename collisions, permissions, thumbnails or range requests if clients rely on them, and direct signed links that point at the old storage host. This starter intentionally handles only straightforward ASCII filenames and small files. For large files use [multipart uploads](object-storage.md).
-3. **Stop writes for the final copy.** Pause legacy uploads and deletes, produce a final inventory and compare checksums. Verify both presence and removals; an initial copy alone can leave stale objects. Confirm the new app serves the same authorized URLs and writes only to the bucket.
+3. **Stop writes for the final copy.** Pause legacy uploads and deletes, produce a final inventory and compare checksums. Since the sample copier refuses overwrites, copy the frozen snapshot into an empty destination or use an explicit reconciliation that adds new keys, replaces changed keys, and removes stale keys. An initial copy alone misses later changes and deletes. Confirm the new app serves the same authorized URLs and writes only to the bucket.
 4. **Switch traffic last.** Keep the original hostname and path for existing links. Leave the old volume intact and read-only until the cutover is confirmed. If you need to go back after accepting new uploads, reconcile the new writes and deletes before restoring the old app as the writer.
 
 This example does not migrate a live Railway or Coolify project or change DNS. When you're done with the sample, remove its objects, private bucket and disposable app. For the broader move, see [Migrate from Railway](migrate-from-railway.md) or [Migrate from Coolify](migrate-from-coolify.md).

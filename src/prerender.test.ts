@@ -970,11 +970,15 @@ describeBuilt('prerendered pages', () => {
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
     expect(html).toContain('href="/examples/docker-volume-uploads-to-s3.zip"');
     expect(html).toContain('SHA-256');
-    expect(readFileSync('dist/examples/docker-volume-uploads-to-s3.zip').subarray(0, 2).toString()).toBe('PK');
+    expect(
+      readFileSync('dist/examples/docker-volume-uploads-to-s3.zip').subarray(0, 2).toString()
+    ).toBe('PK');
     for (const source of ['migrate-from-coolify', 'migrate-from-railway']) {
       expect(readFileSync(`dist/docs/${source}/index.html`, 'utf8')).toContain(`href="${route}"`);
     }
-    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(`<loc>https://gregale.dev${route}</loc>`);
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
     expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
