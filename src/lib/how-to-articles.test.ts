@@ -81,6 +81,7 @@ const DEPLOYMENT_GUIDES = [
   'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
   'fix-vercel-function-payload-too-large',
   'vercel-function-timeout-limit',
+  'aws-lambda-timeout-limit',
   'migrate-val-town-http-to-gregale',
   'n8n-cloud-python-libraries-fastapi',
   'fix-n8n-cloud-webhook-timeout-524',
