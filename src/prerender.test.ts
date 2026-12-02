@@ -959,6 +959,27 @@ describeBuilt('prerendered pages', () => {
     );
   });
 
+  it('publishes the Laravel hosting comparison and links it from the Laravel guide', () => {
+    const route = '/articles/host-laravel-app-queue-worker-database';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+    const graph = JSON.parse(json!)['@graph'];
+    const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
+
+    expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
+    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-01' });
+    expect(faq.mainEntity.length).toBe(4);
+    expect(existsSync(`dist${route}.md`)).toBe(true);
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/docs/deploy-laravel/index.html', 'utf8')).toContain(
+      `href="${route}"`
+    );
+  });
+
   it('publishes the Streamlit hosting comparison and links it from the networking and Python docs and the WebSockets comparison', () => {
     const route = '/articles/host-streamlit-app-without-sleeping';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
