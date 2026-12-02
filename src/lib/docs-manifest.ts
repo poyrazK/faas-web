@@ -227,6 +227,14 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Gunicorn on $PORT, app factories, PostgreSQL with SQLAlchemy and migrations.',
       },
       {
+        slug: 'deploy-aspnet-core-postgres',
+        source: 'content/docs/deploy-aspnet-core-postgres.md',
+        local: true,
+        title: 'Deploy an ASP.NET Core API with PostgreSQL',
+        summary:
+          'Deploy a .NET 10 Docker image with managed PostgreSQL and run EF Core migrations before traffic moves.',
+      },
+      {
         slug: 'deploy-ai-agent',
         source: 'docs/deploy-ai-agent.md',
         title: 'Deploy an AI agent API',
