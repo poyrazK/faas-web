@@ -474,6 +474,14 @@ export const DOC_SECTIONS: DocSection[] = [
           'A database per app with its URL delivered as a secret, point-in-time restore, compute that stops when idle, and the plan limits.',
       },
       {
+        slug: 'postgres-branch-per-pr',
+        source: 'content/docs/postgres-branch-per-pr.md',
+        local: true,
+        title: 'Test each pull request against its own Gregale PostgreSQL branch',
+        summary:
+          'Use a disposable app and PostgreSQL branch per reviewed PR, then prove writes stay isolated.',
+      },
+      {
         slug: 'postgres-custom-roles',
         source: 'docs/postgres-custom-roles.md',
         title: 'Custom Postgres roles',
