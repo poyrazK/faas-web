@@ -1297,4 +1297,45 @@ describe('articles', () => {
         `and ${springRestore} to restore`
     );
   });
+  it('quotes Gregale plans in the Cloud Run timeout and Workers free tier pages as published', () => {
+    const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+
+    const cloudRun = body('cloud-run-timeout-limit').replace(/\s+/g, ' ');
+    expect(cloudRun).toContain(
+      `${spell(free.maxRequestTimeout)} on Free, ${spell(hobby.maxRequestTimeout)} on Hobby, ` +
+        `${spell(pro.maxRequestTimeout)} on Pro and ${spell(scale.maxRequestTimeout)} on Scale`
+    );
+    // Realtime connections per account, from the plans doc's realtime table.
+    const plans = sources['../../content/docs/plans.md'];
+    const realtime = new Map(
+      [
+        ...plans.matchAll(
+          /^\| \*\*(Free|Hobby|Pro|Scale)\*\* \| [\d—]+ \| [\d—]+ \| ([\d,—]+) \|$/gm
+        ),
+      ].map(([, plan, connections]) => [plan, connections])
+    );
+    expect(realtime.get('Free')).toBe('—');
+    expect(cloudRun).toContain('It isn’t on Gregale Free;');
+    expect(cloudRun).toContain(
+      `Hobby, at ${formatPlanPrice(hobby.monthly)} a month, allows ${realtime.get('Hobby')} ` +
+        `concurrent connections per account, Pro ${realtime.get('Pro')} and Scale ${realtime.get('Scale')}`
+    );
+
+    const workers = body('cloudflare-workers-free-tier-limits').replace(/\s+/g, ' ');
+    expect(free.deployedApps).toBe(1);
+    expect(workers).toContain(
+      `Free plan runs 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, ` +
+        `and requests can take up to ${spell(free.maxRequestTimeout)}`
+    );
+    expect(workers).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
+    );
+  });
 });
