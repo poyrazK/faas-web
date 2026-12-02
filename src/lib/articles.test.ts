@@ -1212,4 +1212,38 @@ describe('articles', () => {
       expect(render).toContain(`| ${name} | ${restore} | ${first} |`);
     }
   });
+
+  it('quotes Gregale plans in the Lambda timeout and Heroku free pages as published', () => {
+    const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+
+    const lambda = body('aws-lambda-timeout-limit').replace(/\s+/g, ' ');
+    expect(lambda).toContain(
+      `${spell(free.maxRequestTimeout)} on Free, ${spell(hobby.maxRequestTimeout)} on Hobby, ` +
+        `${spell(pro.maxRequestTimeout)} on Pro and ${spell(scale.maxRequestTimeout)} on Scale`
+    );
+    for (const plan of [hobby, pro, scale]) {
+      expect(lambda).toContain(`| ${plan.name} (${formatPlanPrice(plan.monthly)}/mo) |`);
+    }
+
+    const heroku = body('is-heroku-free').replace(/\s+/g, ' ');
+    expect(heroku).toContain(
+      `| Gregale Free | 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month |`
+    );
+    expect(heroku).toContain(`parks after ${spell(free.idleTimeout)} idle`);
+    expect(free.deployedApps).toBe(1);
+    expect(heroku).toContain(
+      `Hobby plan is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each, ${hobby.includedGbHours} GB-RAM-hours, and 1 managed Postgres database ` +
+        'with 1 GiB of storage and 25 CU-hours of compute'
+    );
+    const plans = sources['../../content/docs/plans.md'];
+    expect(plans).toContain('| **Free** | — | — | — | — |');
+    expect(plans).toContain('| **Hobby** | 1 | 1 GiB | 25 CU-hours | 1 GiB |');
+  });
 });

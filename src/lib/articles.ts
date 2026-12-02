@@ -288,6 +288,67 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'aws-lambda-timeout-limit',
+    title:
+      'AWS Lambda timeout: the limit is now 30 minutes, and what to do when a job needs longer',
+    summary:
+      'AWS raised the Lambda timeout from 15 to 30 minutes on November 19, 2026. The limits, why calls still stop at 29 s, and options past 30 minutes.',
+    publishedOn: '2026-12-02',
+    updatedOn: '2026-12-02',
+    faq: [
+      {
+        question: 'What is the maximum AWS Lambda timeout?',
+        answer:
+          '1,800 seconds (30 minutes) per invocation, since November 19, 2026. It was 900 seconds (15 minutes) before. The default is 3 seconds.',
+      },
+      {
+        question: 'Why does my Lambda behind API Gateway time out after 29 seconds?',
+        answer:
+          'API Gateway stops waiting before the function does: REST APIs wait 29 seconds by default and HTTP APIs at most 30. The function keeps running, and is billed, until it returns or reaches its own timeout.',
+      },
+      {
+        question: 'How do I increase the Lambda timeout?',
+        answer:
+          'Set it in seconds with aws lambda update-function-configuration --timeout, the Timeout property in SAM or CloudFormation, or the function’s general configuration in the console, up to 1,800 seconds.',
+      },
+      {
+        question: 'What if a job needs more than 30 minutes?',
+        answer:
+          'Use Lambda durable functions, which can run for up to a year, chain invocations with Step Functions, split the input over a queue, or run it as a container, for example on Lambda MicroVMs, which run for up to 8 hours.',
+      },
+    ],
+  },
+  {
+    slug: 'is-heroku-free',
+    title: 'Is Heroku free in 2026? What the cheapest plans cost, and free alternatives',
+    summary:
+      'Heroku has had no free plan since November 2022. What Eco, Basic and the smallest Postgres cost, the student credits, and free hosts to use instead.',
+    publishedOn: '2026-12-02',
+    updatedOn: '2026-12-02',
+    faq: [
+      {
+        question: 'Is Heroku free?',
+        answer:
+          'No. Heroku ended its free dynos and free databases on November 28, 2022. The cheapest plan is Eco: $5 a month for 1,000 dyno hours shared across your apps, which sleep after 30 minutes without traffic.',
+      },
+      {
+        question: 'What is the cheapest way to run an app with a database on Heroku?',
+        answer:
+          'An Eco dyno ($5) plus Heroku Postgres Essential-0 ($5) is $10 a month, with the app sleeping when idle. A Basic dyno ($7) that stays up plus Essential-0 is $12.',
+      },
+      {
+        question: 'Can students use Heroku for free?',
+        answer:
+          'GitHub Student Developer Pack members aged 18 or older get Heroku credits worth $13 a month for 24 months. A card is required, and usage beyond the credit is charged to it.',
+      },
+      {
+        question: 'Is Heroku shutting down?',
+        answer:
+          'No. In February 2026 Heroku moved to a sustaining engineering model focused on stability and support rather than new features. Pricing for card customers did not change, but new customers can no longer get enterprise contracts.',
+      },
+    ],
+  },
+  {
     slug: 'does-render-free-tier-sleep',
     title: 'Does Render sleep? Free-tier spin-down, how long the wake takes, and how to avoid it',
     summary:
@@ -4228,6 +4289,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'connect-vercel-preview-to-backend-pr',
       'fix-vercel-function-payload-too-large',
       'vercel-function-timeout-limit',
+      'aws-lambda-timeout-limit',
       'migrate-val-town-http-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
       'fix-n8n-cloud-webhook-timeout-524',
@@ -4275,6 +4337,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CRON_SCRIPT_SLUG,
       SCHEDULED_SCRIPTS_SLUG,
       'heroku-alternatives',
+      'is-heroku-free',
       'render-alternatives',
       'does-render-free-tier-sleep',
       'railway-alternatives',
