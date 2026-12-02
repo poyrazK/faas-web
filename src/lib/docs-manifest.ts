@@ -305,6 +305,14 @@ export const DOC_SECTIONS: DocSection[] = [
           'Move Artifact Registry images or source, env vars, jobs, crons and Cloud SQL off GCP to Gregale.',
       },
       {
+        slug: 'migrate-from-coolify',
+        source: 'content/docs/migrate-from-coolify.md',
+        local: true,
+        title: 'Migrate a Docker Compose app from Coolify to Gregale',
+        summary:
+          'Move one Docker Compose service from Coolify, check PostgreSQL and volume compatibility, and verify the app before changing DNS.',
+      },
+      {
         slug: 'migrate-from-koyeb',
         source: 'content/docs/migrate-from-koyeb.md',
         local: true,
