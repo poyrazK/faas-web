@@ -56,6 +56,11 @@ gregale deploy --name "$APP" --require-authn --rollout immediate --wait
 python3 smoke.py "https://YOUR-APP.gregale.app" v2
 ```
 
-The second check expects the new revision, reads the exact same note, and verifies the running API still has no migration credential. It checks the app's response, rather than relying on a platform health response. When finished, delete the disposable app and database.
+The second check expects the new revision, reads the exact same note, and verifies the running API still has no migration credential. It checks the app's response, rather than relying on a platform health response. When finished, remove only the resources you created for this test:
+
+```sh
+gregale app delete "$APP" --delete-bindings
+gregale postgres delete "$DB"
+```
 
 **Verified on Gregale:** The release command succeeded on managed PostgreSQL 17. The protected API wrote and read a note without receiving the migration credential. After the next deployment took all traffic, the new revision read back the same note. Both versions refused anonymous requests.
