@@ -474,6 +474,21 @@ describe('articles', () => {
     expect(text).toContain('the Free plan has no managed PostgreSQL');
   });
 
+  it('separates code-only rollback evidence from database recovery', () => {
+    const slug = 'rollback-code-and-database';
+    const text = body(slug).replace(/\s+/g, ' ');
+    expect(text).toContain('Choose the recovery path');
+    expect(text).toContain('The original still does.');
+    expect(text).toContain('No database was restored in that run.');
+    expect(text).toContain('https://github.com/gregale-dev/postgres-migration-rollback-demo');
+    expect(text).not.toContain('usually under a minute');
+    const article = ARTICLES.find((entry) => entry.slug === slug)!;
+    expect(article.title).toBe('How to roll back a PostgreSQL database migration');
+    expect(article.faq.some((entry) => entry.answer.includes('reconcile valid later writes'))).toBe(
+      true
+    );
+  });
+
   it('quotes the snapshot restore benchmark as its published summary rounds it', () => {
     const summary = JSON.parse(
       sources['../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json']
