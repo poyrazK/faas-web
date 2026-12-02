@@ -252,8 +252,8 @@ usual CLI error format and exit codes.
 ## Triage a PostgreSQL incident
 
 ```sh
-gregale postgres incident orders --app checkout --since 30m
-gregale postgres incident orders --app checkout --env staging --since 2h --json
+gregale postgres incident get orders --app checkout --since 30m
+gregale postgres incident get orders --app checkout --env staging --since 2h --json
 ```
 
 The report combines serving deployment IDs for the selected scope, cached
@@ -310,6 +310,14 @@ To review the extra replica that can start alongside a serving release, use the
 [deploy capacity check](deploys.md#check-postgresql-capacity-during-a-rollout).
 
 ## Connect from your laptop
+
+> `postgres connect` and `postgres query` run through an interactive session
+> in a task VM of the bound app. Where the installation has interactive
+> sessions off, they answer "Interactive sessions unavailable". Two paths
+> always work there: put schema changes in `release.command` with a
+> `--access migration` binding (`MIGRATION_DATABASE_URL`), and run one-off
+> SQL with `gregale app exec <app> -- psql "$DATABASE_URL" -c '<sql>'` when
+> the app's image has `psql`.
 
 `gregale postgres connect` opens `psql` on your machine against a managed
 database, through an app that is bound to it:
@@ -373,7 +381,8 @@ may not be `PORT` or start with `GREGALE_` or `FAAS_`, which the platform sets.
 
 Run migrations as a release task, with a Procfile `release: npm run migrate` or
 `release.command` in `gregale.yaml`, and point the migration tool at a
-`migration` binding:
+`migration` binding (its key defaults to `MIGRATION_DATABASE_URL`, so it never
+takes the running app's `DATABASE_URL`):
 
 ```sh
 gregale postgres attach orders my-api --access migration --env MIGRATION_DATABASE_URL
@@ -468,7 +477,7 @@ To check application data in the copy, run a separate SQL check.
 ### Plan a restore drill
 
 ```sh
-gregale postgres restore-drill-plan orders --expect-table public.orders --json
+gregale postgres drill plan orders --expect-table public.orders --json
 ```
 
 The plan reports current short-lived branch capacity and any restore
@@ -497,10 +506,10 @@ branch usage billing and a two-hour expiry.
 ### Run a restore drill
 
 ```sh
-gregale postgres restore-drill-run orders --point-in-time "$RECOVERY_POINT" \
+gregale postgres drill run orders --point-in-time "$RECOVERY_POINT" \
   --expect-table public.orders --wait --json
-gregale postgres restore-drill-status orders "$RUN_ID" --json
-gregale postgres restore-drill-list orders --json
+gregale postgres drill status orders "$RUN_ID" --json
+gregale postgres drill list orders --json
 ```
 
 A drill restores a temporary copy and runs a read-only SQL check on it.
@@ -535,7 +544,7 @@ database idle.
 ### Check restore drill freshness in CI
 
 ```sh
-gregale postgres restore-drill-check orders --max-age 7d --json
+gregale postgres drill check orders --max-age 7d --json
 ```
 
 Choose a positive age limit such as `24h` or `7d`. The command exits 0
@@ -805,6 +814,12 @@ sweep, so the latest can lag by up to an hour, and kept 30 days. Reading
 `activity` never wakes the database. It is also in the API
 (`GET /v1/postgres/databases/{id}/activity`) and the MCP tool
 `gregale_get_postgres_activity`.
+
+Gregale also emails you once a week about a database that was awake 6 hours
+a day or more over the last week (Monday to Monday, UTC) when one cause
+other than requests started at least half of its starts. The email names
+the cause and the fix. Requests are your app's real traffic, so they never
+trigger it.
 
 ## Delete, recover and purge
 
