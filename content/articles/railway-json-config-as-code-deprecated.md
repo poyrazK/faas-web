@@ -7,6 +7,11 @@ fix is Railway's own `railway config migrate`, which writes that file for
 you. This page walks through it and the steps that can go wrong, then shows
 where the same settings go if you move the service to Gregale instead.
 
+**Staying on Railway?** Preview Railway's migration to `.railway/railway.ts`
+in a non-production environment first. **Evaluating Gregale?** Move one
+HTTP service to a candidate URL, verify it, and keep Railway serving
+production. You don't have to move the database or change DNS to try it.
+
 Earlier versions of Railway's docs gave December 1, 2026 as the cutoff. On
 November 27, 2026, every Railway docs page that names the date says
 2027-01-01.
@@ -152,14 +157,47 @@ setting goes on Gregale:
 | `deploy.restartPolicyType`  | None needed: an instance that stops answering three checks in a row restarts                      |
 | `environments.pr` overrides | A [preview environment](/docs/preview-environments) for every pull request                        |
 
-Then check what Gregale detects, copy the variables and deploy:
+### Try the same Node service before moving traffic
 
-```bash
-gregale deploy --dry-run
-railway variables --kv | grep -v '^RAILWAY_' > railway.env
-gregale deploy --name my-api --secrets-file railway.env
-rm railway.env
+[Download the runnable example](/examples/railway-config-to-gregale.zip).
+It uses a small `railway.toml` with `startCommand = "npm start"` and
+`healthcheckPath = "/healthz"`. The matching `gregale.yaml` keeps
+`npm start` under `hosting.start` and `/healthz` under `hosting.health`.
+There is intentionally no database or migration in this smoke test.
+
+From the unpacked directory, run:
+
+```sh
+gregale deploy --dry-run --name railway-config-demo
+gregale deploy --name railway-config-demo
 ```
+
+Choose an unused app slug and leave Railway serving at its current hostname.
+Check `/version` on the temporary hostname shown by Gregale. The sample
+returns `{"ok":true,"source":"railway-config-demo","revision":"v1"}`.
+For a real app, check a representative API response or read-only database
+call too. A 200 on health alone does not prove the migration worked.
+
+For a second revision on Gregale, change the sample's `revision` to `v2`
+and run:
+
+```sh
+gregale deploy --name railway-config-demo --no-traffic
+```
+
+Use the exact deployment URL the CLI prints, with your Gregale token if
+the app is private. Compare that candidate's body with the existing app
+URL before promoting anything.
+
+**Verified on Gregale.** The authenticated candidate returned `revision:
+"v2"` on `/version` at 0% traffic while the stable app URL still returned
+`revision: "v1"`. The candidate rejected an anonymous request with HTTP 401. We checked `/version` because Gregale can answer `/healthz` at the edge
+without running your app code. This tested the Gregale deploy and candidate
+check, not Railway's account cutover or a database migration.
+
+Bring over only the variables your app needs. Replace any Railway private
+addresses that Gregale cannot reach. Configure credentials as Gregale
+secrets, not in the sample, a committed environment file, or CI logs.
 
 Before you move, check what does not carry over. Gregale has no persistent
 volumes, so state goes in [managed PostgreSQL](/docs/postgres) or

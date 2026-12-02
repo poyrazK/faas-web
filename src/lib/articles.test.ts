@@ -474,6 +474,15 @@ describe('articles', () => {
     expect(text).toContain('the Free plan has no managed PostgreSQL');
   });
 
+  it('gives the Railway config example its own dry run and candidate check', () => {
+    const text = body('railway-json-config-as-code-deprecated').replace(/\s+/g, ' ');
+    expect(text).toContain('gregale deploy --dry-run --name railway-config-demo');
+    expect(text).toContain('gregale deploy --name railway-config-demo --no-traffic');
+    expect(text).toContain('/examples/railway-config-to-gregale.zip');
+    expect(text).toContain('leave Railway serving at its current hostname');
+    expect(text).not.toContain('railway variables --kv');
+  });
+
   it('quotes the snapshot restore benchmark as its published summary rounds it', () => {
     const summary = JSON.parse(
       sources['../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json']
@@ -862,8 +871,6 @@ describe('articles', () => {
         slug: 'railway-json-config-as-code-deprecated',
         docs: ['migrate-from-railway', 'frameworks', 'auth', 'postgres', 'deploy-from-github'],
         snippets: [
-          "railway variables --kv | grep -v '^RAILWAY_' > railway.env",
-          'gregale deploy --name my-api --secrets-file railway.env',
           'gregale deploy --dry-run',
           '`hosting.start`',
           '`hosting.health`',

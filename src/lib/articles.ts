@@ -3316,9 +3316,9 @@ export const ARTICLES: readonly Article[] = [
     slug: RAILWAY_CONFIG_SLUG,
     title: "railway.json is deprecated: what to do before Railway's 2027 cutoff",
     summary:
-      'Railway stops reading railway.json and railway.toml on January 1, 2027. How to move to .railway/railway.ts safely, or map the same settings to gregale.yaml.',
+      'Railway stops reading railway.json and railway.toml on January 1, 2027. Migrate to Railway IaC or try one service on Gregale with a runnable example.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-02',
     faq: [
       {
         question: 'When does Railway stop reading railway.json?',
