@@ -1,5 +1,7 @@
 # Domains
 
+For multiple customers sharing one app, see [custom domains for a multi-tenant SaaS](saas-custom-domains.md).
+
 ## Declare bindings and review changes
 
 Use a separate `domains.yaml` to add or move bindings:

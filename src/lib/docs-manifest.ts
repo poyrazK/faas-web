@@ -441,6 +441,13 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Attach, verify, and diagnose your own domain on a deployed app.',
       },
       {
+        slug: 'saas-custom-domains',
+        source: 'docs/saas-custom-domains.md',
+        title: 'How to offer custom domains in a multi-tenant SaaS',
+        summary:
+          'Use one Gregale app for two verified HTTPS hostnames, with workspace-scoped sessions.',
+      },
+      {
         slug: 'preview-environments',
         source: 'docs/preview-environments.md',
         title: 'Preview environments',
