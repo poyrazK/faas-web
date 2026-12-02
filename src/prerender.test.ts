@@ -634,6 +634,23 @@ describeBuilt('prerendered pages', () => {
     );
   });
 
+  it('publishes the SaaS custom domains guide and starter', () => {
+    const route = '/docs/saas-custom-domains';
+    const guide = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(guide).toContain('How to offer custom domains in a multi-tenant SaaS');
+    expect(guide).toContain('href="/examples/saas-custom-domains.zip"');
+    expect(readFileSync('dist/examples/saas-custom-domains.zip').subarray(0, 2).toString()).toBe(
+      'PK'
+    );
+    expect(readFileSync('dist/docs/custom-domains/index.html', 'utf8')).toContain(
+      `href="${route}"`
+    );
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+  });
+
   it('publishes the Postgres branch per PR rehearsal and its starter', () => {
     const route = '/docs/postgres-branch-per-pr';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
