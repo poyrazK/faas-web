@@ -14,7 +14,7 @@ does not move with the app.
 | Generated values and secrets | Recreate the values the API actually needs. Replace Coolify-generated hostnames, URLs and credentials instead of copying the entire environment. |
 | `db:5432` on the Coolify network | Keep the database only if you already have a secure, usable route from Gregale. Otherwise leave it on Coolify while you test against a restored copy. |
 | Postgres data in a volume | Take an application-database backup and verify a restore. The Coolify instance backup is not a backup of your app's database. |
-| Docker volume or host-mounted uploads | Copy durable files into object storage or keep the workload on Coolify until you can change how it stores files. Gregale does not mount those paths. |
+| Docker volume or host-mounted uploads | For file uploads, [copy the volume to a private S3 bucket](migrate-docker-volume-uploads-to-s3.md) or keep the workload on Coolify until you can change how it stores files. Gregale does not mount those paths. |
 | Custom domain and workers | Leave DNS, the old API and job consumers alone for the candidate test. Move them separately once you know which service owns writes and jobs. |
 
 Use Coolify's **source Compose** and check the **deployable Compose** for

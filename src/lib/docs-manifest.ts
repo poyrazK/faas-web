@@ -313,6 +313,14 @@ export const DOC_SECTIONS: DocSection[] = [
           'Move one Docker Compose service from Coolify, check PostgreSQL and volume compatibility, and verify the app before changing DNS.',
       },
       {
+        slug: 'migrate-docker-volume-uploads-to-s3',
+        source: 'content/docs/migrate-docker-volume-uploads-to-s3.md',
+        local: true,
+        title: 'Migrate Docker volume uploads to S3 without breaking existing links',
+        summary:
+          'Copy existing uploads into a private S3 bucket, verify file checksums, and keep your application download links stable.',
+      },
+      {
         slug: 'migrate-from-koyeb',
         source: 'content/docs/migrate-from-koyeb.md',
         local: true,
