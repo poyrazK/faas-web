@@ -409,6 +409,67 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'cloud-run-timeout-limit',
+    title: 'Cloud Run timeout: the 60-minute request limit, WebSockets, and longer jobs',
+    summary:
+      'Cloud Run requests time out after 5 minutes by default and 60 at most. How to raise it, what a 504 leaves running, WebSockets, and jobs that run for days.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'What is the maximum timeout for Cloud Run?',
+        answer:
+          'A Cloud Run service request can run for up to 60 minutes (3,600 seconds); the default is 5 minutes. A Cloud Run job task can run for up to 168 hours (7 days), or 12 hours with GPUs.',
+      },
+      {
+        question: 'How do I increase the Cloud Run timeout?',
+        answer:
+          'Run gcloud run services update SERVICE --timeout=3600, pass --timeout to gcloud run deploy, set timeoutSeconds in the service YAML, or change Request timeout in the console. Also raise any timeout in your server, such as Gunicorn’s 30-second worker timeout.',
+      },
+      {
+        question: 'Do WebSockets time out on Cloud Run?',
+        answer:
+          'Yes. A WebSocket connection is a request, so it closes at the service’s request timeout: 5 minutes by default and 60 minutes at most. Clients need to reconnect, and the instance is billed as active while any connection is open.',
+      },
+      {
+        question: 'What happens when a Cloud Run request times out?',
+        answer:
+          'Cloud Run closes the connection and returns HTTP 504. The container keeps running and may go on working on the request, so a handler should track the time it has left and stop cleanly.',
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-workers-free-tier-limits',
+    title:
+      'Cloudflare Workers free tier limits: 100,000 requests a day, 10 ms of CPU, and what happens past them',
+    summary:
+      'Workers Free allows 100,000 requests a day and 10 ms of CPU per request. What fits in that, the error at each limit, and what the $5 Paid plan adds.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Is Cloudflare Workers free?',
+        answer:
+          'Yes. Workers Free allows 100,000 requests a day, 10 ms of CPU time per request and 128 MB of memory per isolate, and static asset requests are free and unlimited. Workers Paid starts at $5 a month.',
+      },
+      {
+        question: 'What happens when a Worker goes over 100,000 requests a day?',
+        answer:
+          'It returns Error 1027 until the limit resets at midnight UTC. A route can be set to fail open instead, so requests bypass the Worker as if none were configured.',
+      },
+      {
+        question: 'Does waiting on fetch count toward the 10 ms CPU limit?',
+        answer:
+          'No. CPU time counts only the time your code is running. Waiting on fetch(), KV reads or database queries doesn’t count, so a Worker that mostly waits can run far longer than 10 ms of wall-clock time.',
+      },
+      {
+        question: 'How much does Cloudflare Workers Paid cost?',
+        answer:
+          '$5 a month, including 10 million requests and 30 million CPU milliseconds. Past that, requests cost $0.30 per million and CPU time $0.02 per million milliseconds, with no egress charges.',
+      },
+    ],
+  },
+  {
     slug: 'does-render-free-tier-sleep',
     title: 'Does Render sleep? Free-tier spin-down, how long the wake takes, and how to avoid it',
     summary:
@@ -4350,6 +4411,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'fix-vercel-function-payload-too-large',
       'vercel-function-timeout-limit',
       'aws-lambda-timeout-limit',
+      'cloud-run-timeout-limit',
       'migrate-val-town-http-to-gregale',
       'n8n-cloud-python-libraries-fastapi',
       'fix-n8n-cloud-webhook-timeout-524',
@@ -4410,6 +4472,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'northflank-alternatives',
       'coolify-alternatives',
       'cloudflare-workers-alternatives',
+      'cloudflare-workers-free-tier-limits',
       'aws-app-runner-alternatives',
       'digitalocean-app-platform-alternatives',
       'replit-alternatives',
