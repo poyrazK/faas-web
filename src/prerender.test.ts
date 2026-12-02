@@ -668,6 +668,31 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
+  it('publishes the Cloudflare static-site guide and downloadable preview starter', () => {
+    const route = '/docs/migrate-cloudflare-workers-static-site';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    const zip = '/examples/cloudflare-static-site.zip';
+    expect(html).toContain('Move a static site from Cloudflare Workers to Gregale');
+    expect(html).toContain('https://developers.cloudflare.com/workers/static-assets/binding/');
+    expect(html).toContain(`href="${zip}"`);
+    expect(readFileSync(`dist${zip}`).subarray(0, 2).toString()).toBe('PK');
+    const markdown = readFileSync(`dist${route}.md`, 'utf8');
+    expect(markdown).toContain('.preview.target == "new app"');
+    expect(markdown.match(/verify_preview "\$BASE" "\$REV"/g)).toHaveLength(2);
+    expect(markdown).toContain('test "$status" = 404');
+    for (const parent of [
+      '/vs/cloudflare-workers',
+      '/articles/cloudflare-workers-alternatives',
+      '/docs/claude-code',
+    ]) {
+      expect(readFileSync(`dist${parent}/index.html`, 'utf8')).toContain(`href="${route}"`);
+    }
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+  });
+
   it('publishes all 6 new migration docs with markdown copies, sitemap and llms.txt', () => {
     const slugs = [
       'migrate-from-vercel',
