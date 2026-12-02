@@ -247,6 +247,13 @@ export const DOC_SECTIONS: DocSection[] = [
           'Axum and Actix Web from a Dockerfile on $PORT, PostgreSQL with sqlx and migrations.',
       },
       {
+        slug: 'deploy-laravel-rust',
+        source: 'docs/deploy-laravel-rust.md',
+        title: 'Deploy Laravel Rust with PostgreSQL on Gregale',
+        summary:
+          'A Laravel Rust Docker starter with managed PostgreSQL, release migrations, and a live read/write smoke test.',
+      },
+      {
         slug: 'deploy-laravel',
         source: 'docs/deploy-laravel.md',
         title: 'Deploy a Laravel app',
