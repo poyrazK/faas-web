@@ -689,6 +689,23 @@ describeBuilt('prerendered pages', () => {
     }
   });
 
+  it('publishes the Django SQLite cutover guide, fixture, and migration backlinks', () => {
+    const route = '/docs/migrate-django-sqlite-to-postgres';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('sqlite_sequence');
+    expect(html).toContain('href="/examples/django-sqlite-postgres.zip"');
+    expect(readFileSync('dist/examples/django-sqlite-postgres.zip').subarray(0, 2).toString()).toBe(
+      'PK'
+    );
+    for (const slug of ['deploy-django', 'migrate-from-fly', 'migrate-from-replit']) {
+      expect(readFileSync(`dist/docs/${slug}/index.html`, 'utf8')).toContain(`href="${route}"`);
+    }
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+  });
+
   it('publishes each comparison page as Markdown and lists it for agents', () => {
     const llms = readFileSync('dist/llms.txt', 'utf8');
     const full = readFileSync('dist/llms-full.txt', 'utf8');

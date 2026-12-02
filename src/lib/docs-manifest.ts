@@ -282,6 +282,14 @@ export const DOC_SECTIONS: DocSection[] = [
           'Map Railway services, railpack.json, variables, cron services and Postgres to Gregale, step by step.',
       },
       {
+        slug: 'migrate-django-sqlite-to-postgres',
+        source: 'content/docs/migrate-django-sqlite-to-postgres.md',
+        local: true,
+        title: 'Migrate Django from SQLite to PostgreSQL',
+        summary:
+          'Keep Django record URLs, foreign keys, and retired IDs intact when moving a SQLite app to PostgreSQL.',
+      },
+      {
         slug: 'migrate-from-fly',
         source: 'docs/migrate-from-fly.md',
         title: 'Migrate from Fly.io',
