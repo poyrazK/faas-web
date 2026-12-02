@@ -37,9 +37,11 @@ The Dockerfile uses separate SDK and ASP.NET Core runtime images. Kestrel listen
 
 The release path invokes EF Core and exits. The serving path never calls `MigrateAsync` at startup. The sample converts the injected `postgres://` or `postgresql://` URL into an Npgsql connection string, preserving its TLS setting and keeping credentials out of the repository. See [managed PostgreSQL](postgres.md) for the binding types and [separate migration roles](postgres-migration-role-vs-app-role.md) for the database permission boundary.
 
+Before Kestrel listens, the app validates `DATABASE_URL` and makes one bounded read of the Notes table using the serving role. Missing credentials, missing tables, or missing read permission prevent the process from starting. Serial health probes do not repeatedly query the database, so this check does not keep a parked database awake.
+
 When you add another migration, generate and review it locally before committing it. Keep changes backward-compatible with the release that is already serving. Moving schema changes to a release step does not make a destructive migration safe.
 
-## Check an actual database write after redeploy
+## Write a note, then read it after redeploy
 
 Use the HTTPS platform URL from the deploy receipt and export a request key from the disposable app's owning account as `FAAS_TOKEN`. The smoke test sends it only to the Gregale platform URL you supply.
 
