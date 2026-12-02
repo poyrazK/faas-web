@@ -57,6 +57,8 @@ Fixed-price PaaS for standard web services, background workers, crons, and manag
 
 ## Moving from Cloudflare Workers to Gregale
 
+If your Worker only serves static assets, [move just the static site to a Gregale preview](/docs/migrate-cloudflare-workers-static-site) without changing DNS.
+
 A Worker's fetch handler becomes an ordinary Node, Python or Go HTTP
 server listening on `PORT`. From that app's directory:
 

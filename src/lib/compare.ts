@@ -1223,8 +1223,8 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'You want bundled managed PostgreSQL with code + DB point-in-time rollbacks (`--restore-databases`).',
         'You want automatic 1%→100% 5xx canary rollbacks, managed scale-to-zero WebSockets, and scoped `--agent` guardrails.',
       ],
-      migrateDoc: 'container-compatibility',
-      migrateLabel: 'Container compatibility',
+      migrateDoc: 'migrate-cloudflare-workers-static-site',
+      migrateLabel: 'Move a static site without changing DNS',
       articles: [
         'mcp-server-hosting',
         'host-django-postgres-migrations-rollback',

@@ -313,6 +313,14 @@ export const DOC_SECTIONS: DocSection[] = [
           'Move Artifact Registry images or source, env vars, jobs, crons and Cloud SQL off GCP to Gregale.',
       },
       {
+        slug: 'migrate-cloudflare-workers-static-site',
+        source: 'content/docs/migrate-cloudflare-workers-static-site.md',
+        local: true,
+        title: 'Move a static site from Cloudflare Workers to Gregale',
+        summary:
+          'Deploy the same static build to an isolated Gregale URL and verify HTML, assets and routes before changing DNS.',
+      },
+      {
         slug: 'migrate-from-coolify',
         source: 'content/docs/migrate-from-coolify.md',
         local: true,
