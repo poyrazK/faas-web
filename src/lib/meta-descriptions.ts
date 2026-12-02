@@ -127,8 +127,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Catch breaking API changes before they deploy: Gregale diffs your OpenAPI spec, blocks promotion on a break and probes routes on the new version first.',
   '/articles/pre-traffic-service-binding-verification':
     'Check internal services, managed Postgres, object storage and queue consumers from the exact candidate release before it takes traffic, with gated promotion.',
-  '/articles/github-pr-preview-environment-cost':
-    'Estimate GitHub PR preview costs on Gregale: app compute for ten previews, build minutes, and when PostgreSQL adds separate usage.',
   '/articles/preview-environments':
     'Gregale gives every pull request its own live copy of the app, rebuilt on each push and removed when it closes. No CI workflow, on every plan.',
   '/articles/private-microservice-networking-no-vpc':
