@@ -118,6 +118,58 @@ describe('AgentPage', () => {
     );
   });
 
+  it('keeps the same connection and sends only the retained project and reduced role', async () => {
+    const retained = { id: 'project-a', slug: 'staging' };
+    const removed = { id: 'project-b', slug: 'production' };
+    let updated = false;
+    const spies = routeApi(
+      handlers({
+        'GET /v1/agent-connections': () => ({
+          items: [
+            updated
+              ? { ...CLAUDE, scopes: ['apps:read'], projects: [retained.slug] }
+              : {
+                  ...CLAUDE,
+                  projects: [retained.slug, removed.slug],
+                  access_reduction: {
+                    can_switch_to_inspect_only: true,
+                    projects: [retained, removed],
+                  },
+                },
+          ],
+        }),
+        'PATCH /v1/agent-connections/{id}/access': () => {
+          updated = true;
+          return {
+            changed: true,
+            scopes: ['apps:read'],
+            project_limited: true,
+            project_ids: [retained.id],
+          };
+        },
+      })
+    );
+    renderWithProviders(<AgentPage agentId={CLAUDE.id} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Reduce access' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Reduce access' });
+    const save = within(dialog).getByRole('button', { name: 'Reduce access' });
+    expect(save).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: removed.slug }));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: retained.slug }));
+    expect(save).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: retained.slug }));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Switch to Inspect only/ }));
+    await userEvent.click(save);
+    await waitFor(() =>
+      expect(spies.PATCH).toHaveBeenCalledWith('/v1/agent-connections/{id}/access', {
+        params: { path: { id: CLAUDE.id } },
+        body: { inspect_only: true, keep_projects: [retained.id] },
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('status', { name: 'Agent access' })).toHaveTextContent('staging');
+  });
+
   it('shows the budget and saves a new monthly amount in whole cents', async () => {
     const spies = routeApi(
       handlers({

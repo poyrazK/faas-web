@@ -43,6 +43,7 @@ import { InlinePhase, PageHeader, Panel, RangeSelector, queryPhase } from '../pr
 import { Pill } from '../resource-table';
 import { Answer, BACK_LINK, BudgetMeter, ToneLabel } from './agent-bits';
 import { BudgetDialog } from './budget-dialog';
+import { ReduceAccessDialog } from './reduce-access-dialog';
 import { useDisconnectFlow } from './agents-page';
 
 /** What the agent may do and where, then what it has to ask about. */
@@ -448,6 +449,7 @@ function AgentBody({ org, agentId }: { org: AgentWorkspace; agentId: string }) {
   const connections = useAgentConnections(org);
   const agent = connections.data?.find((item) => item.id === agentId);
   const askDisconnect = useDisconnectFlow(org, () => void navigate({ to: '/dashboard/agents' }));
+  const [reducingAccess, setReducingAccess] = useState(false);
   useDocumentTitle(agent ? agentName(agent) : undefined);
 
   if (!agent) {
@@ -482,9 +484,16 @@ function AgentBody({ org, agentId }: { org: AgentWorkspace; agentId: string }) {
           </span>
         }
         actions={
-          <Button size="sm" variant="outline" onClick={() => void askDisconnect(agent)}>
-            Disconnect
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {!org && agent.access_reduction && (
+              <Button size="sm" variant="outline" onClick={() => setReducingAccess(true)}>
+                Reduce access
+              </Button>
+            )}
+            <Button size="sm" variant="outline" onClick={() => void askDisconnect(agent)}>
+              Disconnect
+            </Button>
+          </div>
         }
       />
       <Answer label="Agent access" tone="none">
@@ -494,6 +503,14 @@ function AgentBody({ org, agentId }: { org: AgentWorkspace; agentId: string }) {
         <BudgetPanel agent={agent} />
         <ConnectionPanel agent={agent} />
       </div>
+      {!org && reducingAccess && agent.access_reduction && (
+        <ReduceAccessDialog
+          key={agent.id}
+          agent={agent}
+          access={agent.access_reduction}
+          onClose={() => setReducingAccess(false)}
+        />
+      )}
       <ActivityPanel org={org} agent={agent} />
       <UndoPanel org={org} agent={agent} />
     </>
