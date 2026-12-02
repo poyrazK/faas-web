@@ -8,10 +8,12 @@ fix is Railway's own `railway config migrate`, which writes that file for
 you. This page walks through it and the steps that can go wrong, then shows
 where the same settings go if you move the service to Gregale instead.
 
-**Staying on Railway?** Preview Railway's migration to `.railway/railway.ts`
-in a non-production environment first. **Evaluating Gregale?** Move one
-HTTP service to a candidate URL, verify it, and keep Railway serving
-production. You don't have to move the database or change DNS to try it.
+**Staying on Railway?** [Preview the config migration](#migrate-on-railway)
+in a non-production environment first.
+
+**[Try this with one service](#try-the-same-node-service-before-moving-traffic)**
+on Gregale. Deploy the example to a temporary URL and check its response.
+Keep your Railway service, database, and DNS unchanged.
 
 If you saw December 1, 2026 in earlier guidance, check the current
 [Config as Code overview](https://docs.railway.com/config-as-code)
