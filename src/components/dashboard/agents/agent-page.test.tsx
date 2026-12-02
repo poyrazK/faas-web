@@ -16,6 +16,10 @@ const workspace = vi.hoisted(() => ({
   ready: true,
 }));
 const navigate = vi.hoisted(() => vi.fn());
+const stepUp = vi.hoisted(() => vi.fn());
+vi.mock('@/components/auth/use-authenticator-step-up', () => ({
+  useAuthenticatorStepUp: () => stepUp,
+}));
 vi.mock('@/lib/api/workspace-apps', () => ({ useWorkspaceTarget: () => workspace }));
 vi.mock('@/lib/api/capabilities', () => ({
   useCapabilityAccess: () => ({ access: 'on', capability: undefined, refresh: vi.fn() }),
@@ -105,6 +109,7 @@ function handlers(over: Handlers = {}): Handlers {
 beforeEach(() => {
   workspace.org = null;
   navigate.mockReset();
+  stepUp.mockReset();
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -168,6 +173,32 @@ describe('AgentPage', () => {
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('status', { name: 'Agent access' })).toHaveTextContent('staging');
+  });
+
+  it('retries the same access reduction only after requested MFA verification', async () => {
+    stepUp.mockResolvedValue(true);
+    let attempts = 0;
+    const spies = routeApi(
+      handlers({
+        'GET /v1/agent-connections': () => ({
+          items: [{ ...CLAUDE, access_reduction: { can_switch_to_inspect_only: true } }],
+        }),
+        'PATCH /v1/agent-connections/{id}/access': () => {
+          attempts++;
+          return attempts === 1
+            ? problem(403, 'step_up_required', 'Verify your authenticator')
+            : { changed: true, scopes: ['apps:read'], project_limited: false };
+        },
+      })
+    );
+    renderWithProviders(<AgentPage agentId={CLAUDE.id} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Reduce access' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Reduce access' });
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Switch to Inspect only/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reduce access' }));
+    await waitFor(() => expect(spies.PATCH).toHaveBeenCalledTimes(2));
+    expect(stepUp).toHaveBeenCalledTimes(1);
+    expect(spies.PATCH.mock.calls[0]).toEqual(spies.PATCH.mock.calls[1]);
   });
 
   it('shows the budget and saves a new monthly amount in whole cents', async () => {

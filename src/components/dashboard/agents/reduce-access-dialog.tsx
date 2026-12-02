@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { useAuthenticatorStepUp } from '@/components/auth/use-authenticator-step-up';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useReduceAgentAccess, type AgentConnection } from '@/lib/api/agents';
-import { errorMessage } from '@/lib/api/errors';
+import { ApiError, errorMessage } from '@/lib/api/errors';
 import { agentName } from '@/lib/agents';
 
 export function ReduceAccessDialog({
@@ -20,30 +21,45 @@ export function ReduceAccessDialog({
   const [inspect, setInspect] = useState(false);
   const [error, setError] = useState<string>();
   const mutation = useReduceAgentAccess(agent.id);
+  const confirmAuthenticator = useAuthenticatorStepUp();
+  const [saving, setSaving] = useState(false);
   const { toast } = useToast();
   const changedProjects = keep.size !== projects.length;
   const valid = (inspect || changedProjects) && (!changedProjects || keep.size > 0);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!valid || mutation.isPending) return;
+    if (!valid || saving) return;
     setError(undefined);
+    setSaving(true);
+    const body = {
+      ...(inspect ? { inspect_only: true } : {}),
+      ...(changedProjects ? { keep_projects: [...keep] } : {}),
+    };
     try {
-      await mutation.mutateAsync({
-        ...(inspect ? { inspect_only: true } : {}),
-        ...(changedProjects ? { keep_projects: [...keep] } : {}),
-      });
+      try {
+        await mutation.mutateAsync(body);
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.code !== 'step_up_required') throw err;
+        const verified = await confirmAuthenticator(
+          'Verify it’s you before reducing agent access.'
+        );
+        if (!verified) return;
+        await mutation.mutateAsync(body);
+      }
       toast({ kind: 'success', title: 'Agent access reduced' });
       onClose();
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <Modal
       open
-      onClose={() => !mutation.isPending && onClose()}
+      onClose={() => !saving && onClose()}
       title="Reduce access"
       description={`${agentName(agent)} stays connected. Adding access again requires a new sign-in.`}
     >
@@ -54,7 +70,7 @@ export function ReduceAccessDialog({
               className="mt-1 accent-[var(--brand)]"
               type="checkbox"
               checked={inspect}
-              disabled={mutation.isPending}
+              disabled={saving}
               onChange={(event) => setInspect(event.currentTarget.checked)}
             />
             <span className="flex flex-col gap-1">
@@ -66,7 +82,7 @@ export function ReduceAccessDialog({
           </label>
         )}
         {projects.length > 1 && (
-          <fieldset disabled={mutation.isPending} className="flex flex-col gap-2">
+          <fieldset disabled={saving} className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">Keep access to</legend>
             {projects.map((project) => (
               <label key={project.id} className="flex items-center gap-2 text-sm">
@@ -100,11 +116,11 @@ export function ReduceAccessDialog({
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" disabled={!valid || mutation.isPending}>
-            {mutation.isPending ? 'Saving…' : 'Reduce access'}
+          <Button type="submit" disabled={!valid || saving}>
+            {saving ? 'Saving…' : 'Reduce access'}
           </Button>
         </div>
       </form>
