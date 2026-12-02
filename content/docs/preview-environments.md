@@ -375,6 +375,7 @@ code and is torn down with its pull request. Give previews test credentials in
 the production app's `pr-preview` scope instead. Teardown deletes the buckets
 and removes the database bindings a preview was given before this rule; the
 databases themselves are kept.
+For a separate database-backed review, [rehearse each PR with its own PostgreSQL branch](postgres-branch-per-pr.md).
 
 Apps bound to a repository without a project are previewed together, one
 preview set per pull request. A preview in such a set calls the other apps of

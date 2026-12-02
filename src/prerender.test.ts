@@ -634,6 +634,24 @@ describeBuilt('prerendered pages', () => {
     );
   });
 
+  it('publishes the Postgres branch per PR rehearsal and its starter', () => {
+    const route = '/docs/postgres-branch-per-pr';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('Test each pull request against its own Gregale PostgreSQL branch');
+    expect(html).toContain('pr_preview_resource_unsupported');
+    expect(html).toContain('href="/examples/postgres-pr-branches.zip"');
+    expect(readFileSync('dist/examples/postgres-pr-branches.zip').subarray(0, 2).toString()).toBe(
+      'PK'
+    );
+    for (const doc of ['postgres', 'preview-environments']) {
+      expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${route}"`);
+    }
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+  });
+
   it('publishes all 6 new migration docs with markdown copies, sitemap and llms.txt', () => {
     const slugs = [
       'migrate-from-vercel',
