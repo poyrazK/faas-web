@@ -470,6 +470,9 @@ describe('articles', () => {
     );
     for (const plan of [hobby, pro, scale]) expect(plan.window).toBe('7 days');
     expect(text).toContain('7-day restore window');
+    expect(text).toContain('Gregale removes its bindings and schedules it for deletion');
+    expect(text).toContain('do not fence the app for you');
+    expect(doc).toContain('`restore_slot_until`');
     expect(row('Free').databases).toBe('—');
     expect(text).toContain('the Free plan has no managed PostgreSQL');
   });

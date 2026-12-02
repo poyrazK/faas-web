@@ -860,7 +860,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Which plans can do this?',
         answer:
-          'Managed PostgreSQL and its 7-day restore window are on Hobby, Pro and Scale. The one-command rollback needs room for one more database on your plan; on Hobby, restore with `gregale postgres restore`, attach the copy and roll back with `--acknowledge-releases`.',
+          'Managed PostgreSQL and its 7-day restore window are on Hobby, Pro and Scale. An automatic switch needs a regular database slot. At your limit, a plain restore can use a temporary slot, but check `restore_slot_until`: if the copy still uses the slot at expiry, Gregale removes its bindings and schedules deletion. Make room while keeping the original available for reconciliation.',
       },
     ],
   },
