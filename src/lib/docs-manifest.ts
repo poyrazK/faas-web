@@ -474,6 +474,13 @@ export const DOC_SECTIONS: DocSection[] = [
           'A database per app with its URL delivered as a secret, point-in-time restore, compute that stops when idle, and the plan limits.',
       },
       {
+        slug: 'postgres-migration-role-vs-app-role',
+        source: 'docs/postgres-migration-role-vs-app-role.md',
+        title: 'Run Postgres migrations without giving your app schema permissions',
+        summary:
+          'Verify separate release and runtime roles with a real PostgreSQL migration and privilege check.',
+      },
+      {
         slug: 'postgres-branch-per-pr',
         source: 'content/docs/postgres-branch-per-pr.md',
         local: true,

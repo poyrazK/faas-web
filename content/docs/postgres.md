@@ -159,6 +159,8 @@ gregale postgres attach orders my-api --env DATABASE_URL
 > instances never receive it. The access levels are listed under
 > [Connect from your laptop](#connect-from-your-laptop).
 
+[Try the migration and runtime roles on a disposable app](postgres-migration-role-vs-app-role.md).
+
 ### Declare the database in gregale.yaml
 
 Instead of `gregale postgres attach`, you can declare the database in
