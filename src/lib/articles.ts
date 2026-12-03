@@ -124,6 +124,32 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'validate-api-requests-with-json-schema-at-the-edge',
+    title: 'Validate API requests with JSON Schema at the edge',
+    summary:
+      'Roll out API request validation in observe, warn and block modes. Test malformed and valid JSON against one route on Gregale.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I add JSON Schema request validation without breaking existing clients?',
+        answer:
+          'Begin with an observe rule on one route and review existing traffic. Use warn to add a response header, then block after valid clients are verified.',
+      },
+      {
+        question: 'What happens when a request fails edge validation?',
+        answer:
+          'Observe and warn let the request reach the app, with a warning header in warn mode. Block returns HTTP 422 with request validation errors.',
+      },
+      {
+        question: 'Does edge JSON Schema validation replace application checks?',
+        answer:
+          'No. Keep authorization, business rules and validation for entry points not covered by the edge rule in the application.',
+      },
+    ],
+  },
+
+  {
     slug: 'host-frontend-and-api-on-same-domain',
     title: 'Host your frontend and API on the same domain without Nginx',
     summary:
@@ -4455,7 +4481,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `[Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
+  'edge-rules': `[JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
@@ -4636,6 +4662,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
       'deployment-health-checks',
+      'validate-api-requests-with-json-schema-at-the-edge',
       'host-frontend-and-api-on-same-domain',
       'verify-production-deployment',
       'prisma-migrate-deploy-before-traffic',
