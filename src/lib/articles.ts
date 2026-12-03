@@ -1332,9 +1332,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DATABASE_ROLLBACK_SLUG,
     title: 'Roll back a bad migration: code and database together',
     summary:
-      'Rolling back code after a migration runs old code on the new schema. On Gregale, `gregale rollback --restore-databases` restores the managed PostgreSQL database to the moment before the migration as a new database and switches the app to it with the earlier code, keeping the original and its writes.',
+      'Rolling back code after a migration runs old code on the new schema. On Gregale, `gregale rollback --restore-databases` restores the managed PostgreSQL database to the moment before the migration as a new database and switches the app to it with the earlier code, keeping the original and its writes. Expand and contract migrations keep most rollbacks from needing it.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-03',
     faq: [
       {
         question: 'How do I roll back a bad database migration in production?',
@@ -3665,9 +3665,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DEPLOY_DIFF_SLUG,
     title: 'Preview deploy diffs, SBOM changes and environment drift in CI',
     summary:
-      'Preview config changes, quota breaks and env drift before deploying, and inspect release-to-release SBOM and config diffs without plaintext secrets.',
+      'Preview config changes and quota breaks before deploying, compare staging and production environment variables, and diff releases without plaintext secrets.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-03',
     faq: [
       {
         question: 'Does POST /v1/apps/{slug}/diff create any release or require MFA?',
@@ -4310,9 +4310,9 @@ export const ARTICLES: readonly Article[] = [
     slug: BILL_DRIVER_SLUG,
     title: 'Which app or endpoint is driving my cloud bill? How to find it',
     summary:
-      'Rank apps by cost, split one by deployment and find the route behind its memory peaks with three commands, then size it down. Compared with Railway and Vercel.',
+      'Gregale’s invoice has no cost per endpoint. Rank apps by cost, split one by deployment, find the route behind its memory peaks and size it down.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-03',
     faq: [
       {
         question: 'How do I see which app costs the most on Gregale?',
