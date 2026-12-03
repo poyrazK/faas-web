@@ -572,7 +572,7 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         slug: 'replay-failed-stripe-webhooks',
         source: 'docs/replay-failed-stripe-webhooks.md',
-        title: 'Replay a failed Stripe webhook without processing an order twice',
+        title: 'Replay one failed Stripe webhook without repeating its database write',
         summary: 'Replay one failed Stripe invocation and verify an idempotent PostgreSQL write.',
       },
       {

@@ -110,7 +110,7 @@ event with another 4xx, the delivery lands in the
 (`gregale dlq replay`). Resending the event from Stripe does not deliver it
 again: it is the same receipt.
 
-See [replay a failed Stripe webhook without processing an order twice](replay-failed-stripe-webhooks.md) for a runnable example of the single-invocation replay API.
+See [replay one failed Stripe webhook without repeating its database write](replay-failed-stripe-webhooks.md) for a runnable example of the single-invocation replay API.
 
 ## Backlog
 

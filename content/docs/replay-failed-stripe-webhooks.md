@@ -1,4 +1,4 @@
-# Replay a failed Stripe webhook without processing an order twice
+# Replay one failed Stripe webhook without repeating its database write
 
 When Gregale has already accepted a Stripe event, replay the failed
 delivery from Gregale rather than resending it from Stripe. To keep replay
@@ -57,57 +57,25 @@ and configured MFA for this replay. The same parent invocation returns the
 same recovery child on repeated requests while that child is retained. Your
 handler still must tolerate repeated delivery.
 
-Create
-a new protected app and stop unless the API returns HTTP 201. Save the app
-ID from the create response rather than looking up and adopting an existing
-app. The app and database names share a random suffix.
+From the extracted directory, start the drill with a region available to
+your test workspace. It needs a free managed database slot.
 
 ```bash
-set -euo pipefail
-: "${GREGALE_TOKEN:?Export a Gregale API key for this test workspace}"
-APP="inbound-drill-$(openssl rand -hex 8)"
-DB="$APP-db"
-RECEIPTS="$(mktemp -d)"
-g() { gregale --non-interactive --json "$@"; }
-CREATE_STATUS="$(curl -q -sS --max-time 30 --config - \
-  -o "$RECEIPTS/app.json" -w '%{http_code}' \
-  --json "$(jq -nc --arg slug "$APP" '{slug:$slug,type:"app",require_authn:true}')" \
-  https://api.gregale.dev/v1/apps <<EOF
-header = "Authorization: Bearer $GREGALE_TOKEN"
-EOF
-)"
-test "$CREATE_STATUS" = 201
-GREGALE_TEST_APP_ID="$(jq -er --arg slug "$APP" '
-  select(.slug == $slug and .require_authn == true) | .id
-' "$RECEIPTS/app.json")"
-export GREGALE_TEST_APP_ID
-same_app() { g app get "$APP" | jq -e --arg id "$GREGALE_TEST_APP_ID" '.id == $id' >/dev/null; }
-DB_ID="$(g postgres create "$DB" --region us-east-2 --postgres-major 17 \
-  --class development --scale-to-zero | jq -er --arg name "$DB" 'select(.name == $name) | .id')"
-g postgres get "$DB_ID"
+bash run-demo.sh us-east-2
 ```
 
-Choose a region available to the test workspace. Wait until the database
-reports `state: ready` before attaching separate
-[runtime and migration bindings](postgres.md#connect-an-app). The release
-command creates the tables using the migration binding. The app uses the
-narrower runtime binding. The injected failure is for this demo only.
-
-```bash
-g postgres get "$DB_ID" | jq -e '.state == "ready"'
-same_app
-g postgres attach "$DB_ID" "$APP" --env DATABASE_URL --access read_write
-g postgres attach "$DB_ID" "$APP" --env MIGRATION_DATABASE_URL --access migration
-g env set --app "$APP" REPLAY_DEMO_FAIL_AFTER_COMMIT=1
-same_app
-g deploy --name "$APP" --path . --source=worktree --require-authn \
-  --rollout immediate --wait --yes > "$RECEIPTS/deploy.json"
-jq -e --arg id "$GREGALE_TEST_APP_ID" '.app_id == $id and .status == "live"' "$RECEIPTS/deploy.json"
-python3 smoke.py "$APP" --confirm-disposable
-```
+The script creates a fresh disposable database and a protected app, then
+records the IDs returned at creation. It attaches separate
+[runtime and migration bindings](postgres.md#connect-an-app) and deploys
+the fixture. An exit handler attempts cleanup on success, failure, or
+interruption. It only deletes resources whose recorded IDs still match;
+if cleanup needs a retry, it prints those IDs and exits with an error.
+Normal database deletion preserves the recovery window. If the network
+fails before a create call returns an ID, inspect the printed candidate
+name before deciding whether manual cleanup is needed.
 
 The script uses a locally generated signing secret, registers a disposable
-inbound endpoint, and removes that endpoint on normal exit. It never sends
+inbound endpoint, and attempts to remove that endpoint when the smoke check exits. It never sends
 your Gregale API key to Stripe. It checks three things:
 
 | Step | What the script checks |
@@ -131,13 +99,8 @@ finished with two handler deliveries and exactly one effect in managed
 PostgreSQL 17. The event and the effect were synthetic. This checks repeat delivery of one
 Event ID, not two distinct Stripe events for the same order.
 
-Delete only the app and database created by the drill when done. The
-normal database deletion leaves its standard recovery window.
-
-```bash
-same_app
-gregale app delete "$APP" --delete-bindings
-gregale postgres delete "$DB_ID"
-```
-
-Do not reuse the synthetic signing secret in a registered Stripe destination.
+If cleanup is incomplete, match the printed app slug to its recorded ID
+with `gregale app get`. Delete only that app with
+`gregale app delete APP --delete-bindings`, then use the recorded database
+ID with `gregale postgres delete DATABASE_ID`. Do not purge the database or
+reuse the synthetic signing secret in a registered Stripe destination.
