@@ -419,7 +419,10 @@ describe('NewAppWizard repository prefill', () => {
     expect(note).not.toHaveAttribute('role', 'alert');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /continue/i }));
-    expect(await screen.findByRole('radio', { name: 'Function handler' })).toBeChecked();
+    // No scan answer must not make a repository a Node function: the build
+    // would look for a handler file the repository may not have.
+    expect(await screen.findByRole('radio', { name: 'Web app or API' })).toBeChecked();
+    expect(screen.queryByLabelText('Runtime version')).not.toBeInTheDocument();
     expect(mocks.toast).not.toHaveBeenCalled();
   });
 });
@@ -477,7 +480,8 @@ describe('NewAppWizard validation', () => {
     await user.type(screen.getByLabelText('Repository'), 'gregale/demo');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByLabelText('App name')).toHaveValue('demo');
-    expect(screen.getByRole('radio', { name: 'Function handler' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Web app or API' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Function handler' }));
     expect(screen.getByLabelText('Runtime version')).toHaveValue('node22');
     expect(screen.getByRole('radio', { name: 'Internal only' })).toHaveAccessibleDescription(
       /No public URL/
@@ -553,6 +557,7 @@ describe('NewAppWizard Git submission', () => {
     await user.type(screen.getByLabelText('Repository'), 'poyrazK/imgpipe');
     await user.click(screen.getByRole('button', { name: /continue/i }));
     await nameApp(user, 'imgpipe-gateway');
+    await user.click(screen.getByRole('radio', { name: 'Function handler' }));
     await user.selectOptions(screen.getByLabelText('Language'), 'go');
     await user.click(
       within(screen.getByRole('group', { name: 'Advanced settings' })).getByText(
@@ -578,6 +583,7 @@ describe('NewAppWizard Git submission', () => {
     await user.type(screen.getByLabelText('Repository'), 'team/function');
     await user.click(screen.getByRole('button', { name: /continue/i }));
     await nameApp(user, 'go-function');
+    await user.click(screen.getByRole('radio', { name: 'Function handler' }));
     await user.selectOptions(screen.getByLabelText('Language'), 'go');
     await user.click(
       within(screen.getByRole('group', { name: 'Advanced settings' })).getByText(
@@ -1012,9 +1018,7 @@ describe('NewAppWizard Git submission', () => {
     expect(details).not.toHaveAttribute('open');
     // The configuration step fades in; finding its text does not mean the
     // entrance animation has made it visible yet.
-    await waitFor(() =>
-      expect(screen.getByText('Node 22 · 128 MB memory · Sleeps when idle')).toBeVisible()
-    );
+    await waitFor(() => expect(screen.getByText('128 MB memory · Sleeps when idle')).toBeVisible());
     await user.click(summary);
     expect(details).toHaveAttribute('open');
     expect(screen.getByRole('switch', { name: /sleep when idle/i })).toBeVisible();
@@ -1033,14 +1037,14 @@ describe('NewAppWizard Git submission', () => {
     );
     await user.click(screen.getByRole('button', { name: '256 MB' }));
     await user.click(screen.getByRole('switch', { name: /sleep when idle/i }));
-    expect(screen.getByText('Node 22 · 256 MB memory · Keeps one instance running')).toBeVisible();
+    expect(screen.getByText('256 MB memory · Keeps one instance running')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Review' }));
     await screen.findByRole('button', { name: 'Deploy app' });
     expect(screen.getByText('256 MB')).toBeInTheDocument();
     expect(screen.getByText('Keeps one instance running')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to Configure' }));
     await waitFor(() =>
-      expect(screen.getByText('Node 22 · 256 MB memory · Keeps one instance running')).toBeVisible()
+      expect(screen.getByText('256 MB memory · Keeps one instance running')).toBeVisible()
     );
     await user.click(
       within(screen.getByRole('group', { name: 'Advanced settings' })).getByText(
@@ -1447,6 +1451,7 @@ it('keeps essential choices visible and preserves a language version through rev
     expect(screen.getByRole('radio', { name: 'Function handler' })).toBeVisible()
   );
   expect(screen.getByRole('radio', { name: 'Web app or API' })).toBeVisible();
+  await user.click(screen.getByRole('radio', { name: 'Function handler' }));
   expect(screen.getByRole('radio', { name: 'Public URL' })).toBeVisible();
   expect(screen.getByRole('radio', { name: 'Internal only' })).toBeVisible();
   expect(screen.getByLabelText('Runtime version')).not.toBeVisible();

@@ -428,7 +428,15 @@ function CreateAppWizard({
   // The plan reports no runtime, so the only wizard field it can answer is
   // Type: a Dockerfile means the repository builds its own container image.
   const detectedType = scannedService?.dockerfile ? ('app' as const) : undefined;
-  const appType = source === 'function' ? 'function' : (appTypeDraft ?? detectedType ?? 'function');
+  // Nothing waits on the scan, so a repository deploys as a web app unless the
+  // customer picks Function handler: the build detects Dockerfiles and
+  // frameworks itself, while a function needs a handler file the repository
+  // may not have. Defaulting a repository to a Node function sent a Python
+  // Dockerfile repo to a build that looked for handler.js and failed.
+  const appType =
+    source === 'function'
+      ? 'function'
+      : (appTypeDraft ?? detectedType ?? (source === 'git' ? 'app' : 'function'));
   const detectedFrom = scan.plan ? SCAN_SOURCE_LABEL[scan.plan.scan_source] : '';
   const scannedRootDir =
     scannedService && !['', '.', './'].includes(scannedService.root_dir.trim())
