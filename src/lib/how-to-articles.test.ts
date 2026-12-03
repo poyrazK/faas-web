@@ -53,6 +53,7 @@ const ONE_OFF = 'run-one-off-command-in-production';
 const CI_DEPLOY = 'deploy-from-github-actions-without-api-key';
 const CRON_MISSED = 'alert-when-cron-job-stops-running';
 const BOOT_CHECK = 'test-docker-image-boots-before-deploy';
+const CRON_HISTORY = 'why-cron-job-did-not-run';
 const HOW_TO = [
   COMPOSE,
   WAKE_PAGE,
@@ -70,6 +71,11 @@ const HOW_TO = [
 ];
 
 const DEPLOYMENT_GUIDES = [
+  'spring-boot-docker-memory',
+  'fastapi-websocket-reconnect-after-redeploy',
+  'vercel-cron-timeout-background-export',
+  'github-webhook-redelivery-idempotency',
+  'fix-fastapi-postgres-too-many-connections',
   'deployment-health-checks',
   'per-route-request-timeout',
   'verify-production-deployment',
@@ -191,6 +197,7 @@ describe('how-to guides', () => {
       [
         ...HOW_TO,
         ...DEPLOYMENT_GUIDES,
+        CRON_HISTORY,
         'host-frontend-and-api-on-same-domain',
         'validate-api-requests-with-json-schema-at-the-edge',
         'send-signed-deployment-webhooks-with-retries',
@@ -517,5 +524,19 @@ describe('private cron endpoint guide', () => {
     expect(guide).toContain('synthetic JSON returned by the handler');
     expect(guide).toContain('never calls');
     expect(guide).toContain('/examples/private-cron-endpoint.zip');
+  });
+});
+
+describe('cron run history walkthrough', () => {
+  const slug = CRON_HISTORY;
+
+  it('separates scheduler decisions from executions and links the starter', () => {
+    const page = body(slug);
+    expect(page).toContain('gregale cron occurrences');
+    expect(page).toContain('gregale cron runs');
+    expect(page).toContain('/examples/cron-run-history.zip');
+    expect(page).toContain('manual run');
+    expect(body(CRON_MISSED)).toContain(`/articles/${slug}`);
+    expect(ARTICLE_TOPICS.find((topic) => topic.id === 'how-to')?.slugs).toContain(slug);
   });
 });
