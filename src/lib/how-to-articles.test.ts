@@ -70,6 +70,7 @@ const HOW_TO = [
 ];
 
 const DEPLOYMENT_GUIDES = [
+  'deployment-health-checks',
   'verify-production-deployment',
   '301-redirects-without-redeploying',
   'prisma-migrate-deploy-before-traffic',
@@ -104,6 +105,29 @@ describe('old-tab Vite guide', () => {
     expect(guide).toContain('B-keep');
     expect(guide).toContain('full promotion');
     expect(guide).not.toContain('VITE_HOSTED_PROOF');
+  });
+});
+
+describe('deployment health checks guide', () => {
+  it('distinguishes a rejected candidate from the revision serving traffic', () => {
+    const guide = body('deployment-health-checks');
+    expect(guide).toContain('/examples/deployment-health-checks.zip');
+    expect(guide).toContain('health: /readyz');
+    expect(guide).toContain('HTTP 503');
+    expect(guide).toContain('last status 503');
+    expect(guide).toContain('openssl rand -hex 8');
+    expect(guide).toContain('https://api.gregale.dev/v1/apps');
+    expect(guide).toContain('"$CREATE_STATUS" != 201');
+    expect(guide).not.toContain('--create-only');
+    expect(guide).toContain('--arg app "$APP_ID" --arg original "$A"');
+    expect(guide).toContain('.status == "failed" and .traffic_percent == 0');
+    expect(guide).toContain('.error_code == "app_startup_timeout"');
+    expect(guide).toContain('"$RECEIPTS/broken.json"');
+    expect(guide).not.toContain('--failed-only');
+    expect(guide).toContain('serving_only "$A"');
+    expect(guide).toContain('serving_only "$B"');
+    expect(guide).toContain('release verify "$B"');
+    expect(guide).toContain('--if-serving "$A"');
   });
 });
 
