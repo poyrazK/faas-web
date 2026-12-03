@@ -44,7 +44,9 @@ vi.mock('@/lib/api/capabilities', async (original) => ({
 }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/components/ui/confirm', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }));
-vi.mock('@/lib/auth', () => ({ useAuth: () => ({ account: { plan: 'pro' }, loading: false }) }));
+vi.mock('@/lib/auth', () => ({
+  useAuth: () => ({ account: { id: 'account-1', plan: 'pro' }, loading: false }),
+}));
 vi.mock('@/lib/api/queries', async (original) => {
   const actual = await original<object>();
   const ok = (data: unknown) => ({ data, isPending: false, error: null, refetch: vi.fn() });
@@ -150,6 +152,88 @@ describe('Release page', () => {
     await mount();
     expect(await screen.findByRole('heading', { level: 1, name: 'v14' })).toBeInTheDocument();
     expect(screen.getByText('Live · 100% of traffic')).toBeInTheDocument();
+  });
+
+  it('shows the exact original requester and opens its evidence, ignoring newer activity', async () => {
+    const appId = 'a2345678-1234-1234-1234-123456789abc';
+    const deployId = 'b2345678-1234-1234-1234-123456789abc';
+    const olderId = 'c2345678-1234-1234-1234-123456789abc';
+    const row = (id: string, kind: string, actor: string, release: string, app = appId) => ({
+      id,
+      kind,
+      app_id: app,
+      deployment_id: release,
+      occurred_at: '2026-11-21T10:00:00Z',
+      actor: { type: 'api_key', label: actor },
+      resource: { type: 'app', label: 'alpha' },
+      data: {},
+    });
+    fixtures.app = { id: appId, slug: 'alpha' };
+    fixtures.deployment = deployment({
+      id: deployId,
+      app_id: appId,
+      deployed_by: 'Unverified label',
+    });
+    routes.set('/v1/orgs', { orgs: [{ slug: 'team' }] });
+    routes.set('/v1/orgs/{slug}/apps', { apps: [fixtures.app] });
+
+    const get = spyApi('GET');
+    const answer = get.getMockImplementation()!;
+    get.mockImplementation(async (path, init) => {
+      if (path !== '/v1/orgs/{slug}/activity') return answer(path, init);
+      const query = init?.params?.query as {
+        before?: string;
+        kind_prefix?: string;
+        app_id?: string;
+      };
+      expect(query.app_id).toBe(appId);
+      const data =
+        query.kind_prefix !== 'deploy.requested'
+          ? { items: [] }
+          : query.before
+            ? { items: [row('41', 'deploy.requested', 'CI deploy', deployId)] }
+            : {
+                items: [
+                  row('43', 'deploy.rolled_out', 'Rollout actor', deployId),
+                  row('42', 'deploy.requested', 'Wrong release', olderId),
+                  row('99', 'deploy.requested', 'Wrong app', deployId, olderId),
+                ],
+                next_before: 'earlier',
+              };
+      return { data, response: new Response() } as never;
+    });
+
+    await mount(`/dashboard/apps/alpha/releases/${deployId}`);
+    const requested = await screen.findByRole('button', {
+      name: 'View deployment request by API key · CI deploy',
+    });
+    expect(requested).toHaveTextContent('CI deploy');
+    expect(
+      screen.queryByText(/Rollout actor|Wrong release|Wrong app|Unverified label/)
+    ).not.toBeInTheDocument();
+    await userEvent.click(requested);
+    const dialog = await screen.findByRole('dialog', { name: 'Activity' });
+    expect(
+      within(dialog).getByRole('region', { name: 'Original deployment request' })
+    ).toHaveTextContent('Activity event #41');
+  });
+
+  it('reports unavailable attribution without falling back to the deployment annotation', async () => {
+    const appId = 'a2345678-1234-1234-1234-123456789abc';
+    const deployId = 'b2345678-1234-1234-1234-123456789abc';
+    fixtures.app = { id: appId, slug: 'alpha' };
+    fixtures.deployment = deployment({
+      id: deployId,
+      app_id: appId,
+      deployed_by: 'Unverified label',
+    });
+    routes.set('/v1/orgs', { orgs: [{ slug: 'team' }] });
+    routes.set('/v1/orgs/{slug}/apps', { apps: [fixtures.app] });
+    routes.set('/v1/orgs/{slug}/activity', { items: [] });
+    await mount(`/dashboard/apps/alpha/releases/${deployId}`);
+    const facts = await screen.findByRole('region', { name: 'Release facts' });
+    expect(await within(facts).findByText('Unavailable')).toBeInTheDocument();
+    expect(within(facts).queryByText('Unverified label')).not.toBeInTheDocument();
   });
 
   it('polls while deploying and keeps an open popup open', async () => {

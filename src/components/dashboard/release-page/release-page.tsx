@@ -16,6 +16,8 @@ import { releaseProcess } from '@/lib/release-process';
 import { useDocumentTitle } from '@/lib/seo';
 import { useAuth } from '@/lib/auth';
 import { useLogStream } from '@/lib/api/logs';
+import { requesterLabel, useReleaseRequester } from '@/lib/api/release-requester';
+import type { ResourceActivity } from '@/lib/api/resource-activity';
 import { ErrorState, LoadingState, UnreachableState, queryPhase } from '../primitives';
 import { FailurePanel } from '../failure-panel';
 import { failureSummary } from '../failure-summary';
@@ -38,6 +40,7 @@ export interface ReleaseContext {
   deployment: Deployment;
   build?: Build;
   summary?: DeploymentSummary;
+  requestEvent?: ResourceActivity;
   /** One build-log stream per page, shared by the tile and its popup. */
   buildLog: ReturnType<typeof useLogStream>;
 }
@@ -65,6 +68,13 @@ export function ReleasePage({
   const deployment = detail.data;
   const wrongApp = Boolean(app.data && deployment && deployment.app_id !== app.data.id);
   const owned = app.data && deployment && !wrongApp ? deployment : undefined;
+  const requester = useReleaseRequester(
+    account?.id,
+    owned?.app_id ?? '',
+    owned?.id ?? '',
+    owned?.created_at
+  );
+  const actor = requester.event ? requesterLabel(requester.event.actor) : null;
   const buildQuery = useBuild(owned?.build_id ?? '');
   const build = buildQuery.data;
   // A release with no build ID has no build to wait for (a disabled read stays pending).
@@ -81,7 +91,14 @@ export function ReleasePage({
   useDocumentTitle(owned ? `${releaseName(owned)} · ${appSlug}` : undefined);
 
   const ctx: ReleaseContext | undefined = owned
-    ? { slug: appSlug, deployment: owned, build, summary, buildLog }
+    ? {
+        slug: appSlug,
+        deployment: owned,
+        build,
+        summary,
+        buildLog,
+        requestEvent: requester.event ?? undefined,
+      }
     : undefined;
   const tiles = ctx ? RELEASE_TILES.filter((tile) => tile.when?.(ctx) ?? true) : [];
   const panels: Partial<Record<ReleasePanel, ReleasePanelSpec>> = ctx
@@ -184,6 +201,8 @@ export function ReleasePage({
       <ReleaseFacts
         deployment={ctx.deployment}
         build={build}
+        requester={actor ?? (requester.pending ? 'Checking activity…' : 'Unavailable')}
+        onOpenRequest={actor ? () => open('activity') : undefined}
         onOpenDetails={() => open('details')}
       />
       <ReleasePanelHost
