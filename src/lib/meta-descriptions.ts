@@ -62,7 +62,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/autoscale-from-zero-kafka-lag-custom-metrics':
     'Scale workers on queue backlog without KEDA: Gregale scales apps up from zero on Kafka, NATS or SQS lag, custom metrics or schedules, with no Kubernetes.',
   '/articles/aws-app-runner-alternatives':
-    'AWS App Runner alternatives: Gregale, Cloud Run, Render, Railway, Fly.io, DigitalOcean and Northflank compared on idle billing, Postgres and rollbacks.',
+    'AWS App Runner closed to new customers in April 2026. Compare ECS Express Mode, Gregale, Cloud Run, Render, Railway and Fly.io on idle billing and Postgres.',
   '/articles/backend-without-devops':
     'What an ops person does (builds, releases, backups, TLS, scaling, alerts, cost limits), how Gregale covers it for a small team, and what you still own.',
   '/articles/best-cloud-for-ai-coding-agents':

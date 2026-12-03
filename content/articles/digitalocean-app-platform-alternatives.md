@@ -3,7 +3,7 @@ Railway, Fly.io, Heroku, Koyeb and Northflank.** DigitalOcean App Platform
 works well when your Droplets, Spaces buckets or Managed Databases already live
 on DigitalOcean and your services handle steady traffic on flat $5/$12/$25
 monthly tiers. Teams look for an alternative when they want a free backend tier,
-automatic scale-to-zero billing for idle APIs or staging services, cheaper
+generally available scale-to-zero billing for idle APIs or staging services, cheaper
 bundled PostgreSQL than $15/month single-node clusters, or automated 5xx canary
 rollbacks. Gregale fits teams that want per-second billing stopping ~1 second
 after each request, managed PostgreSQL inside a $10 Hobby plan and automatic
@@ -11,16 +11,21 @@ after each request, managed PostgreSQL inside a $10 Hobby plan and automatic
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on November 26, 2026._
+own pricing page or docs, checked on November 26, 2026. DigitalOcean's Scale to
+Zero preview was rechecked on December 3, 2026._
 
 ## Why teams look for a DigitalOcean App Platform alternative
 
 - **No free tier for dynamic backends.** App Platform's $0 tier covers up to 3
   static sites only; every backend API or worker starts at $5 a month even for
   side projects or low-traffic webhooks.
-- **No idle scale-to-zero for services.** Web services and workers keep billing
-  at their monthly rate around the clock while deployed; only scheduled or
-  one-off jobs stop billing when idle.
+- **Scale to Zero is only in private preview.** DigitalOcean's Scale to Zero
+  is available on request through Support and covers web services only: a
+  service sleeps after 10 minutes to 24 hours without external traffic and
+  bills at 10% of its price while asleep. DigitalOcean notes the preview may
+  not suit production. Without it, web services and workers bill at their
+  monthly rate around the clock; only scheduled or one-off jobs stop billing
+  when idle.
 - **Managed PostgreSQL starts at $15 a month.** Moving past a development
   database to a standalone DigitalOcean Managed PostgreSQL cluster starts at
   $15/mo for 1 GiB single-node (or $30/mo for high availability).
@@ -136,8 +141,10 @@ gregale deploy
 
 ## Sources
 
-Checked against each vendor's own pages on November 26, 2026:
+Checked against each vendor's own pages on November 26, 2026; DigitalOcean
+Scale to Zero rechecked on December 3, 2026:
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
+[DigitalOcean Scale to Zero](https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/),
 [DigitalOcean Managed PostgreSQL pricing](https://docs.digitalocean.com/products/databases/postgresql/details/pricing/),
 [Render pricing](https://render.com/pricing),
 [Railway pricing](https://railway.com/pricing),

@@ -2132,10 +2132,15 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'aws',
     title: 'AWS App Runner alternatives in 2026',
     summary:
-      'Gregale, Google Cloud Run, Render, Railway, Fly.io, DigitalOcean App Platform and Northflank compared against AWS App Runner on idle billing, bundled Postgres, previews and automatic rollbacks.',
+      'AWS App Runner closed to new customers on April 30, 2026. Amazon ECS Express Mode, Gregale, Google Cloud Run, Render, Railway, Fly.io, DigitalOcean App Platform and Northflank compared on idle billing, bundled Postgres, previews and automatic rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-03',
     faq: [
+      {
+        question: 'Is AWS App Runner still available?',
+        answer:
+          'Only to existing customers. AWS closed App Runner to new customers on April 30, 2026; existing customers can keep using it, including creating new services, but AWS plans no new features and recommends Amazon ECS Express Mode for new users.',
+      },
       {
         question: 'What is the best AWS App Runner alternative with bundled PostgreSQL?',
         answer:
@@ -2150,7 +2155,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'When should I stay on AWS App Runner?',
         answer:
-          'Stay on AWS App Runner if your containers depend directly on AWS IAM roles, PrivateLink, Amazon RDS inside the same VPC, or consolidated AWS enterprise billing.',
+          'Existing customers can stay on AWS App Runner if their containers depend directly on AWS IAM roles, PrivateLink, Amazon RDS inside the same VPC, or consolidated AWS enterprise billing. New users who need to stay on AWS should look at Amazon ECS Express Mode, which AWS recommends instead.',
       },
     ],
   },
@@ -2161,13 +2166,13 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale, Render, Railway, Fly.io, Heroku, Koyeb and Northflank compared against DigitalOcean App Platform on backend free tiers, ~1s idle pause, Postgres pricing and canary rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-03',
     faq: [
       {
         question:
           'What is the best DigitalOcean App Platform alternative for intermittent backends?',
         answer:
-          'Railway Serverless, Fly.io Machines, Koyeb and Gregale stop compute billing when idle rather than charging a flat monthly container rate 24/7. Gregale pauses ~1 second after each request, includes managed PostgreSQL on the $10 Hobby plan and enforces default 5xx canary rollbacks.',
+          "Railway Serverless, Fly.io Machines, Koyeb and Gregale stop compute billing when idle rather than charging a flat monthly container rate 24/7. DigitalOcean's own Scale to Zero is in private preview, on request, for web services only. Gregale pauses ~1 second after each request, includes managed PostgreSQL on the $10 Hobby plan and enforces default 5xx canary rollbacks.",
       },
       {
         question: 'Does Gregale offer a free backend tier unlike DigitalOcean App Platform?',
