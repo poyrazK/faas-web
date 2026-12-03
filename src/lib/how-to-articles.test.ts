@@ -73,6 +73,7 @@ const DEPLOYMENT_GUIDES = [
   'deployment-health-checks',
   'verify-production-deployment',
   '301-redirects-without-redeploying',
+  'undo-bad-redirect-without-redeploying',
   'prisma-migrate-deploy-before-traffic',
   'deploy-aspnet-core-docker',
   'rename-postgres-column-rolling-deploy',
@@ -470,5 +471,15 @@ describe('FastAPI SSE timing guide', () => {
     expect(guide).toContain("client's monotonic clock");
     expect(guide).toContain('first event is less than 1.25 seconds ahead of completion');
     expect(guide).toContain('does not change what the server, a CDN or a proxy sends');
+  });
+});
+
+describe('edge redirect rollback guide', () => {
+  it('checks the redirect, whole rule set and deployed app independently', () => {
+    const guide = body('undo-bad-redirect-without-redeploying');
+    expect(guide).toContain('/examples/edge-rule-rollback.zip');
+    expect(guide).toContain('whole rule set');
+    expect(guide).toContain('still serves 100% of traffic');
+    expect(guide).toContain('does not erase a previously cached 301 or 308');
   });
 });
