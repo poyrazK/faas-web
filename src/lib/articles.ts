@@ -2363,8 +2363,8 @@ export const ARTICLES: readonly Article[] = [
     title: 'How to migrate one AWS App Runner service without moving your database',
     summary:
       'Run a stateless App Runner API and Gregale side by side, check exact responses, then move a test client with a clear route back.',
-    publishedOn: '2026-11-30',
-    updatedOn: '2026-11-30',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Is AWS App Runner being shut down?',
