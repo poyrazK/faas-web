@@ -42,6 +42,9 @@ a warm builder, and its cached image is reused only by the same app. An ECR acce
 key cannot be used for `FROM` images; store an ECR password with the username `AWS`
 for those, or build on a public base.
 
+For a complete two-release example, see [Deploy a private GitHub Container
+Registry image](/docs/deploy-private-ghcr-image).
+
 ## Cloud registries
 
 
