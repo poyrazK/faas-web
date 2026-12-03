@@ -4232,6 +4232,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'undo-bad-redirect-without-redeploying',
+    title: 'Undo a bad redirect without redeploying your app',
+    summary:
+      'Inspect a wrong redirect, restore a saved Gregale edge rule set, and verify the same deployment keeps serving.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How can I fix a wrong redirect without redeploying?',
+        answer:
+          'If the redirect is configured at the edge, edit that redirect rule. To undo several related changes together, inspect and restore a saved edge rule set.',
+      },
+      {
+        question: 'Does edge rule rollback restore just one redirect?',
+        answer:
+          'No. It restores the whole saved rule set as a new version. Edit just the redirect if unrelated changes must stay in place.',
+      },
+      {
+        question: 'Does restoring the redirect clear browser caches?',
+        answer:
+          'No. A browser or intermediary that cached a permanent redirect can still serve it. Inspect a fresh response and the actual destination independently.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-fastapi-sse-streaming',
     title: 'Deploy FastAPI SSE and verify the response is not buffered',
     summary:
@@ -4531,7 +4556,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `[JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
+  'edge-rules': `[Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
@@ -4734,6 +4759,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'lovable-python-backend-fastapi',
       COMPOSE_SLUG,
       CORS_SLUG,
+      'undo-bad-redirect-without-redeploying',
       'deploy-fastapi-sse-streaming',
       'deploy-react-fastapi-same-domain',
       SECURITY_HEADERS_SLUG,
