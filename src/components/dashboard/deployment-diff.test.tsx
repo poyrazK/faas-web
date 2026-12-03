@@ -106,11 +106,9 @@ describe('DeploymentDiff', () => {
       <DeploymentDiff deploymentId="dep-1" slug="alpha" selection={{ onChange: vi.fn(), href }} />
     );
     expect(
-      screen.getByText(
-        'The baseline deployment was pruned. This comparison uses retained evidence.'
-      )
+      screen.getByText('The baseline deployment has expired. This comparison uses saved records.')
     ).toBeVisible();
-    expect(screen.getByText('Evidence unavailable for Packages, API contract.')).toBeVisible();
+    expect(screen.getByText('Comparison unavailable for Packages, API contract.')).toBeVisible();
     expect(screen.getByText('Verified fields · min_instances, port')).toBeVisible();
     expect(screen.getByText('LOG_LEVEL')).toBeVisible();
     expect(screen.getByText('min_instances')).toBeVisible();
@@ -316,7 +314,7 @@ describe('DeploymentDiff', () => {
 
   it.each([
     ['complete', 'No API contract changes found.'],
-    ['partial', 'API contract comparison incomplete. Request input evidence is unavailable.'],
+    ['partial', 'API contract comparison incomplete. Request inputs are unavailable.'],
     [
       'unavailable',
       'API contract comparison unavailable. It requires matching records for both releases.',
@@ -433,9 +431,7 @@ describe('DeploymentDiff', () => {
       body: { source: 'dep-0', mirror: 'dep-1', since: '1h', until: '2026-11-21T09:00:00.000Z' },
     });
     expect(
-      await screen.findByText(
-        'Performance evidence is unavailable for the selected pair and window.'
-      )
+      await screen.findByText('Performance data is unavailable for this comparison.')
     ).toBeVisible();
     expect(screen.queryByRole('table', { name: 'Route performance' })).not.toBeInTheDocument();
   });
@@ -634,7 +630,7 @@ describe('DeploymentDiff', () => {
     await userEvent.selectOptions(picker, first.id);
     expect(screen.queryByRole('table', { name: 'Route performance' })).not.toBeInTheDocument();
     await userEvent.click(submit);
-    expect(await screen.findByText(/Rollout telemetry is still settling/)).toBeVisible();
+    expect(await screen.findByText(/Rollout request data is still arriving/)).toBeVisible();
   });
 
   it('checks rollback from a serving baseline toward the historical release on demand', async () => {
@@ -796,7 +792,7 @@ describe('DeploymentDiff', () => {
       )
     );
     render(<DeploymentDiff deploymentId="dep-1" />);
-    expect(screen.getByText('Run evidence unavailable')).toBeVisible();
+    expect(screen.getByText('Run details unavailable')).toBeVisible();
     expect(screen.getByText('Waiting to run')).toBeVisible();
     expect(screen.queryByRole('link', { name: /release task details/i })).not.toBeInTheDocument();
   });

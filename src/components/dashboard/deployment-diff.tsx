@@ -52,7 +52,7 @@ const RUN_LABELS = {
   not_configured: 'No release command',
   pending: 'Waiting to run',
   not_run: 'Did not run',
-  unavailable: 'Run evidence unavailable',
+  unavailable: 'Run details unavailable',
   queued: 'Queued',
   restoring: 'Starting',
   running: 'Running',
@@ -596,10 +596,10 @@ function DiffBody({ diff, slug }: { diff: ReleaseDiff; slug?: string }) {
       </p>
       {retained && (
         <div role="status" className="text-xs text-muted-foreground">
-          <p>The baseline deployment was pruned. This comparison uses retained evidence.</p>
+          <p>The baseline deployment has expired. This comparison uses saved records.</p>
           {unavailable && unavailable.length > 0 && (
             <p>
-              Evidence unavailable for{' '}
+              Comparison unavailable for{' '}
               {unavailable
                 .map((key) => retainedSectionLabels[key] ?? key.replaceAll('_', ' '))
                 .join(', ')}
@@ -785,7 +785,7 @@ function APIContractDiff({ contract }: { contract: APIContract }) {
             {status === 'partial' && (
               <p>
                 API contract comparison incomplete.
-                {request_status === 'unavailable' && ' Request input evidence is unavailable.'}
+                {request_status === 'unavailable' && ' Request inputs are unavailable.'}
               </p>
             )}
             {status === 'complete' && breaking_count + addition_count === 0 && (

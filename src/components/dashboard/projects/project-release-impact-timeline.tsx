@@ -79,9 +79,7 @@ function TimelineReview({ scope, diff }: Comparison) {
       </p>
     );
   } else if (!page) {
-    content = (
-      <p className="text-sm text-muted-foreground">This server did not return timeline evidence.</p>
-    );
+    content = <p className="text-sm text-muted-foreground">The release timeline is unavailable.</p>;
   } else {
     content = (
       <>

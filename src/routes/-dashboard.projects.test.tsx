@@ -313,7 +313,7 @@ it('compares a selected earlier activation, reviews impact on demand, pages hist
   const reviewButton = screen.getByRole('button', { name: 'Review impact' });
   expect(reviewButton).toHaveAttribute('aria-expanded', 'false');
   await user.click(reviewButton);
-  expect(await screen.findByText('3 findings · Evidence partial')).toBeVisible();
+  expect(await screen.findByText('3 findings · Coverage partial')).toBeVisible();
   expect(screen.getByText('GET /legacy')).toBeVisible();
   expect(screen.getByText(/shop-old → shop-new/)).toBeVisible();
   expect(screen.getByText('Release task timed out')).toBeVisible();
@@ -1047,7 +1047,7 @@ it('shows changes since the only activation and keeps the window until refresh',
   const adoption = within(live.getByRole('region', { name: 'Workload configuration adoption' }));
   expect(adoption.getByText(/1 matching · 1 different · 1 unknown/)).toBeVisible();
   const beforeRefresh = requests.length;
-  await user.click(adoption.getByRole('button', { name: 'Refresh workload evidence' }));
+  await user.click(adoption.getByRole('button', { name: 'Refresh workload status' }));
   await waitFor(() => expect(requests).toHaveLength(beforeRefresh + 1));
   expect(requests.at(-1)).toEqual(['workload_config', undefined, firstCutoff]);
   await user.selectOptions(filter, 'flag');
@@ -1452,9 +1452,9 @@ it('reviews one ordered change feed and resets its cursor when the kind changes'
   expect(screen.getByText('No recorded changes on this page.')).toBeVisible();
   await user.click(adoption.getByText('Configuration v1 → v2'));
   expect(adoption.getByText('CHECKOUT_TIMEOUT_MS')).toBeVisible();
-  await user.click(adoption.getByRole('button', { name: 'Refresh runtime evidence' }));
+  await user.click(adoption.getByRole('button', { name: 'Refresh runtime status' }));
   expect(await adoption.findByText('1 of 3 current · 1 behind · 1 unknown')).toBeVisible();
-  await user.click(adoption.getByRole('button', { name: 'Refresh runtime evidence' }));
+  await user.click(adoption.getByRole('button', { name: 'Refresh runtime status' }));
   expect(await adoption.findByText('2 of 3 current · 0 behind · 1 unknown')).toBeVisible();
   expect(adoption.queryByText('Configuration v1 → v2')).not.toBeInTheDocument();
   expect(adoptionReads).toBe(3);
@@ -1698,7 +1698,7 @@ it('groups gateway versions and shows exact rate changes on an unchanged workloa
   await user.click(gateway.getByRole('button', { name: 'Older gateway edits' }));
   expect(await gateway.findByText(/Rule created/)).toBeVisible();
   expect(gateway.getByText('Policy details unavailable.')).toBeVisible();
-  expect(gateway.getByText('Gateway rollout evidence is unavailable.')).toBeVisible();
+  expect(gateway.getByText('Gateway rollout details are unavailable.')).toBeVisible();
   expect(screen.getByRole('heading', { name: /Activation .*No findings/ })).toBeVisible();
   expect(cursors).toEqual([undefined, 'older-gateway']);
   await user.click(gateway.getByRole('button', { name: 'Newer gateway edits' }));

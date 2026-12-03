@@ -20,7 +20,7 @@ export function ProjectGatewayRolloutEvidence({ rollout }: { rollout?: Rollout }
           ) : null}
         </p>
       ) : (
-        <p>Gateway rollout evidence is unavailable.</p>
+        <p>Gateway rollout details are unavailable.</p>
       )}
     </div>
   );

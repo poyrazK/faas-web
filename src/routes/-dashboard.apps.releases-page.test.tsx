@@ -422,8 +422,8 @@ describe('Release page', () => {
       await dialog.findByRole('list', { name: 'Canary stages in start order' })
     );
     const [earlier, shorter, current] = history.getAllByRole('listitem');
-    expect(earlier).toHaveTextContent(/10% canary.*Insufficient evidence/);
-    expect(shorter).toHaveTextContent(/10% canary.*No complete telemetry minute/);
+    expect(earlier).toHaveTextContent(/10% canary.*Insufficient data/);
+    expect(shorter).toHaveTextContent(/10% canary.*No complete minute of request data/);
     expect(current).toHaveTextContent(/50% canary.*In progress/);
     expect(spyApi('GET')).toHaveBeenCalledWith(collection, {
       params: { path: { slug: 'alpha' }, query: { deployment_id: target, view: 'rollout_stages' } },
@@ -432,7 +432,7 @@ describe('Release page', () => {
     expect(
       await dialog.findByRole('heading', { name: 'Automatic canary stage snapshot' })
     ).toBeVisible();
-    expect(dialog.getByText('No complete telemetry minute.')).toBeVisible();
+    expect(dialog.getByText('No complete minute of request data.')).toBeVisible();
     expect(dialog.queryByRole('table')).toBeNull();
     await user.click(dialog.getByRole('button', { name: 'Canary stages' }));
     expect(await dialog.findByRole('list', { name: 'Canary stages in start order' })).toBeVisible();
@@ -453,7 +453,7 @@ describe('Release page', () => {
     });
     await mount(path);
     let dialog = within(await screen.findByRole('dialog', { name: 'Performance snapshots' }));
-    expect(await dialog.findByText('Waiting for telemetry')).toBeVisible();
+    expect(await dialog.findByText('Waiting for request data')).toBeVisible();
     expect(dialog.getByText(ready_at)).toHaveAttribute('datetime', ready_at);
     expect(dialog.queryByRole('button', { name: 'Open automatic snapshot' })).toBeNull();
 
@@ -508,7 +508,7 @@ describe('Release page', () => {
     expect(
       await dialog.findByRole('heading', { name: 'Automatic performance snapshot' })
     ).toBeVisible();
-    expect(dialog.getByText('Insufficient evidence.')).toBeVisible();
+    expect(dialog.getByText('Insufficient data.')).toBeVisible();
     expect(dialog.getByText(baselineStart)).toBeVisible();
     expect(dialog.getByText(targetStart)).toBeVisible();
     expect(dialog.getByText('Insufficient samples')).toBeVisible();
@@ -1005,7 +1005,7 @@ describe('Release page', () => {
     expect(
       await saved.findByRole('heading', { name: 'Recorded performance snapshot' })
     ).toBeVisible();
-    expect(saved.getAllByText('Request evidence expired.')).toHaveLength(2);
+    expect(saved.getAllByText('Request data expired.')).toHaveLength(2);
     expect(saved.getByText('48/1,200 (4%)')).toBeVisible();
     expect(
       saved.queryByRole('link', { name: 'Target slow requests for /checkout' })
@@ -1023,7 +1023,7 @@ describe('Release page', () => {
     expired = true;
     await mount(entry);
     const message = await screen.findByText(
-      /saved comparison window is outside current telemetry retention/
+      /saved comparison window is older than the available request history/
     );
     await waitFor(() => expect(message).toBeVisible(), { timeout: 3_000 });
     expect(screen.queryByRole('table', { name: 'Route performance' })).not.toBeInTheDocument();

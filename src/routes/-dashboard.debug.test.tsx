@@ -368,7 +368,7 @@ describe('Debugger investigation navigation', () => {
   );
 
   it.each([
-    [true, 'Part of the comparison window is outside retained request telemetry.'],
+    [true, 'Part of the comparison window is older than the available request history.'],
     [false, 'The debugger could not verify the exact request filters and window.'],
   ])(
     'does not present unverified request evidence (retention clamped %s)',

@@ -342,7 +342,7 @@ export function ReleasePerformanceImpact({
       <DebugGate error={error}>
         {expired ? (
           <p role="status" className="text-xs text-muted-foreground">
-            The saved comparison window is outside current telemetry retention. Choose another
+            The saved comparison window is older than the available request history. Choose another
             window to compare.
           </p>
         ) : (
@@ -365,7 +365,7 @@ export function ReleasePerformanceImpact({
           )}
         {data && !window && !windowPair && !rollout && (
           <p role="status" className="text-xs text-muted-foreground">
-            Performance evidence is unavailable for the selected pair and window.
+            Performance data is unavailable for this comparison.
           </p>
         )}
         {rollout && (
@@ -687,7 +687,9 @@ function WindowSummary({
       <time dateTime={window.end}>{window.end}</time>
       {window.retention_clamped && ' · Plan retention shortened this window.'}
       {window.settling_clamped &&
-        (rollout ? ' · Only settled minutes are shown.' : ' · Target telemetry is still settling.')}
+        (rollout
+          ? ' · Only settled minutes are shown.'
+          : ' · Request data for the target is still arriving.')}
     </p>
   );
 }
@@ -752,11 +754,11 @@ function rolloutMessage(view: RolloutEvidence) {
     case 'insufficient_samples':
       return `A p95 change needs at least ${view.minimum_requests} requests per release on the same route.`;
     case 'settling':
-      return 'Rollout telemetry is still settling. Compare again once a complete minute is available.';
+      return 'Rollout request data is still arriving. Compare again once a complete minute is available.';
     case 'no_complete_minutes':
-      return 'The stage ended before a complete telemetry minute was available.';
+      return 'The stage ended before a complete minute of request data was available.';
     case 'outside_retention':
-      return 'This stage is outside retained telemetry.';
+      return 'This stage is older than the available request history.';
     default:
       return 'The selected rollout stage could not be verified for this release pair.';
   }

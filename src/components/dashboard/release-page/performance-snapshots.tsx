@@ -14,7 +14,7 @@ type AutomaticCapture = components['schemas']['ReleasePerformanceCaptureStatus']
 type StageCapture = components['schemas']['ReleasePerformanceRolloutStageCapture'];
 type PromotionCapture = components['schemas']['ReleasePerformancePromotionCapture'];
 
-const noCompleteMinutes = 'No complete telemetry minute';
+const noCompleteMinutes = 'No complete minute of request data';
 
 export function ReleasePerformanceSnapshots({
   slug,
@@ -113,8 +113,7 @@ function SnapshotList({
                   {snapshot.capture_source === 'automatic_rollout_stage' &&
                     ' · Automatic canary stage'}
                   {snapshot.capture_source === 'automatic_promotion' && ' · 100% promotion'}
-                  {snapshot.evidence_status === 'insufficient_evidence' &&
-                    ' · Insufficient evidence'}
+                  {snapshot.evidence_status === 'insufficient_evidence' && ' · Insufficient data'}
                   {snapshot.evidence_status === 'no_complete_minutes' && ` · ${noCompleteMinutes}`}
                 </span>
                 <span className="text-muted-foreground">
@@ -143,10 +142,10 @@ function SnapshotList({
 
 const stageStatus: Record<StageCapture['status'] | PromotionCapture['status'], string> = {
   in_progress: 'In progress',
-  waiting_for_telemetry: 'Waiting for telemetry',
+  waiting_for_telemetry: 'Waiting for request data',
   pending_capture: 'Capture pending',
   captured: 'Captured',
-  telemetry_expired: 'Telemetry expired before capture',
+  telemetry_expired: 'Request data expired before capture',
   unavailable: 'Automatic capture unavailable',
   baseline_unavailable: '30 minutes of verified stable traffic unavailable',
   promotion_interrupted: '100% traffic ended before 30 complete minutes',
@@ -190,7 +189,7 @@ function RolloutStageHistory({
             evidence_status === 'no_complete_minutes'
               ? noCompleteMinutes
               : evidence_status === 'insufficient_evidence'
-                ? 'Insufficient evidence'
+                ? 'Insufficient data'
                 : stageStatus[status];
           return (
             <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -259,7 +258,7 @@ function AutomaticCaptureStatus({
     case 'waiting_for_telemetry':
       return (
         <div role="status" className="space-y-1 rounded-md border border-border p-3">
-          <p className="font-medium">Waiting for telemetry</p>
+          <p className="font-medium">Waiting for request data</p>
           <p className="text-muted-foreground">
             Gregale captures 30 minutes before and after the full traffic handoff.
             {capture.ready_at && (
@@ -273,10 +272,10 @@ function AutomaticCaptureStatus({
         </div>
       );
     case 'pending_capture':
-      return <p role="status">Telemetry has settled. Automatic capture is pending.</p>;
+      return <p role="status">Request data is ready. Automatic capture is pending.</p>;
     case 'telemetry_expired':
       return (
-        <p role="status">Telemetry expired before the automatic snapshot could be captured.</p>
+        <p role="status">Request data expired before the automatic snapshot could be captured.</p>
       );
     case 'unavailable':
       return <p role="status">Automatic capture is unavailable for this app.</p>;
@@ -292,7 +291,7 @@ function AutomaticCaptureStatus({
             Open automatic snapshot
           </Button>
           {capture.evidence_status === 'insufficient_evidence' && (
-            <span className="text-muted-foreground">Insufficient evidence</span>
+            <span className="text-muted-foreground">Insufficient data</span>
           )}
         </div>
       ) : null;
@@ -413,7 +412,7 @@ function SnapshotEvidence({ slug, snapshot }: { slug: string; snapshot: Snapshot
       </div>
       {snapshot.evidence_status === 'insufficient_evidence' && (
         <p>
-          <strong>Insufficient evidence.</strong>
+          <strong>Insufficient data.</strong>
           {snapshot.minimum_requests !== undefined && (
             <>
               {' '}
@@ -454,9 +453,9 @@ function SnapshotEvidence({ slug, snapshot }: { slug: string; snapshot: Snapshot
                 <p className="text-muted-foreground">
                   {expiry
                     ? Date.parse(expiry) <= now
-                      ? 'Request evidence expired.'
-                      : `Request evidence retained until ${expiry}.`
-                    : 'Request evidence is unavailable on the current plan.'}
+                      ? 'Request data expired.'
+                      : `Request data retained until ${expiry}.`
+                    : 'Request data is unavailable on the current plan.'}
                 </p>
               )}
             </div>

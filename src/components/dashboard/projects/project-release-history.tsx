@@ -320,7 +320,7 @@ function ProjectActivationChanges({
           {diff.membership === 'partial' && (
             <p className="my-2 text-sm text-muted-foreground">
               {against
-                ? 'Membership coverage is partial. This view shows workloads with evidence at both activations.'
+                ? 'This comparison shows workloads recorded at both activations. Some workload history is missing.'
                 : 'Membership coverage is partial. This view shows recorded workload switches.'}
             </p>
           )}

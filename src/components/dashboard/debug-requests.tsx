@@ -193,7 +193,7 @@ export function DebugRequests({ slug, search, onSelect }: { slug: string } & Deb
   if (scope) {
     columns.push({
       key: 'requestId',
-      label: 'Evidence',
+      label: 'Data availability',
       render: (row) =>
         row.requestId ? (
           <Button
@@ -371,7 +371,7 @@ function requestScopeIssue(
 ) {
   for (const page of pages) {
     if (page.retention_clamped)
-      return 'Part of the comparison window is outside retained request telemetry.';
+      return 'Part of the comparison window is older than the available request history.';
     const filters = page.filters;
     if (
       !samePerformanceInterval(

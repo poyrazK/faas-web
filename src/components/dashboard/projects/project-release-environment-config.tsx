@@ -17,7 +17,7 @@ const effectiveChangeLabels = {
   ...changeLabels,
   source_changed: 'Same value, new source',
   masked: 'Shared change masked by workload override',
-  unknown: 'Evidence unavailable',
+  unknown: 'Comparison unavailable',
 } satisfies Record<EffectiveConfigKey['kind'], string>;
 
 const effectiveOriginLabels = {
@@ -70,9 +70,7 @@ export function ProjectEnvironmentConfigChanges({
 export function ProjectWorkloadConfigChanges({ diff }: { diff: WorkloadConfigDiff }) {
   if (diff.coverage === 'unavailable') {
     return (
-      <p className="text-sm text-muted-foreground">
-        Workload configuration evidence is unavailable.
-      </p>
+      <p className="text-sm text-muted-foreground">Saved workload configuration is unavailable.</p>
     );
   }
   return (
@@ -99,7 +97,7 @@ export function ProjectWorkloadConfigNetChanges({ summary }: { summary: Workload
       {summary.workloads.length === 0 && (
         <p className="text-sm text-muted-foreground">
           {summary.coverage === 'unavailable'
-            ? 'Workload configuration evidence is unavailable.'
+            ? 'Saved workload configuration is unavailable.'
             : 'No workload configuration changes.'}
         </p>
       )}
@@ -108,9 +106,9 @@ export function ProjectWorkloadConfigNetChanges({ summary }: { summary: Workload
           <summary className="cursor-pointer break-words">
             {workload.app_slug} ·{' '}
             {workload.coverage === 'unavailable'
-              ? 'Evidence unavailable'
+              ? 'Comparison unavailable'
               : `${workload.change_count} changed ${workload.change_count === 1 ? 'key' : 'keys'}`}
-            {workload.coverage === 'partial' && ' · Partial evidence'}
+            {workload.coverage === 'partial' && ' · Partial history'}
           </summary>
           <div className="mt-1">
             {workload.from_revision !== undefined && workload.to_revision !== undefined && (

@@ -112,9 +112,7 @@ function ImpactReview({ scope, diff }: Comparison) {
   const impact = result.impact;
   if (!impact) {
     return (
-      <p className="mt-2 text-sm text-muted-foreground">
-        This server did not return review evidence.
-      </p>
+      <p className="mt-2 text-sm text-muted-foreground">Release review findings are unavailable.</p>
     );
   }
   return (
@@ -171,14 +169,14 @@ export function ProjectImpactResults({
   const countLabel = impact.finding_count === 1 ? '1 finding' : `${impact.finding_count} findings`;
   const emptyLabel = {
     complete: 'No findings for this comparison.',
-    partial: 'No findings in the available evidence. Coverage is partial.',
-    unavailable: 'Review evidence is unavailable.',
+    partial: 'No findings in the available records. Coverage is partial.',
+    unavailable: 'Release review findings are unavailable.',
   }[impact.coverage];
   return (
     <div className="mt-2 space-y-2 text-sm">
       <p role={restoredWorkloads ? undefined : 'status'} className="text-muted-foreground">
         {impact.finding_count > 0
-          ? `${countLabel} · Evidence ${evidenceLabels[impact.coverage].toLowerCase()}`
+          ? `${countLabel} · Coverage ${evidenceLabels[impact.coverage].toLowerCase()}`
           : emptyLabel}
       </p>
       {impact.workloads.map((row) => {

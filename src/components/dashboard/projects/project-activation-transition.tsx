@@ -26,7 +26,7 @@ export function ProjectActivationTransition({
             ? `${findings} ${findings === 1 ? 'finding' : 'findings'}`
             : item.impact.coverage === 'complete'
               ? 'No findings'
-              : `Evidence ${item.impact.coverage}`}
+              : `Coverage ${item.impact.coverage}`}
         </h4>
       </summary>
       {item.membership !== 'complete' && (

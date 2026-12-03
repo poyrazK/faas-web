@@ -258,7 +258,7 @@ export function ProjectChangeTimeline({
               (source) => source.coverage === 'partial' || source.coverage === 'unavailable'
             )}
           >
-            <summary className="cursor-pointer text-muted-foreground">Evidence coverage</summary>
+            <summary className="cursor-pointer text-muted-foreground">History coverage</summary>
             <dl className="mt-2 space-y-1">
               {page.sources.map((source) => (
                 <div key={source.kind} className="flex flex-wrap gap-x-2">

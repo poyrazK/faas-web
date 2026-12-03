@@ -25,7 +25,7 @@ export function ProjectRuntimeConfigAdoption({
           Runtime configuration adoption
         </h4>
         <Button type="button" size="sm" variant="outline" onClick={onRefresh} disabled={refreshing}>
-          {refreshing ? 'Refreshing…' : 'Refresh runtime evidence'}
+          {refreshing ? 'Refreshing…' : 'Refresh runtime status'}
         </Button>
       </div>
       {adoption.status === 'inactive_release' ? (
@@ -33,7 +33,7 @@ export function ProjectRuntimeConfigAdoption({
           Runtime counts are available for the active release graph.
         </p>
       ) : adoption.status === 'unavailable' ? (
-        <p className="text-muted-foreground">Runtime adoption evidence is unavailable.</p>
+        <p className="text-muted-foreground">Runtime adoption is unavailable.</p>
       ) : (
         <div className="space-y-2" aria-live="polite">
           {latestVersion !== undefined && <p>Latest published version v{latestVersion}</p>}
@@ -116,7 +116,7 @@ export function ProjectWorkloadConfigAdoption({
           Workload configuration adoption
         </h4>
         <Button type="button" size="sm" variant="outline" onClick={onRefresh} disabled={refreshing}>
-          {refreshing ? 'Refreshing…' : 'Refresh workload evidence'}
+          {refreshing ? 'Refreshing…' : 'Refresh workload status'}
         </Button>
       </div>
       {adoption.status === 'inactive_release' ? (
@@ -124,7 +124,7 @@ export function ProjectWorkloadConfigAdoption({
           Runtime counts are available for the active release graph.
         </p>
       ) : adoption.status === 'unavailable' ? (
-        <p className="text-muted-foreground">Workload adoption evidence is unavailable.</p>
+        <p className="text-muted-foreground">Workload adoption is unavailable.</p>
       ) : (
         <div className="space-y-2" aria-live="polite">
           {adoption.observed_at && (
