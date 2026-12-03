@@ -530,6 +530,66 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'free-telegram-bot-hosting-24-7',
+    title: 'Free Telegram bot hosting 24/7: which free plans keep a bot online',
+    summary:
+      'A webhook bot runs free on many hosts because Telegram wakes it per message. A polling bot needs a process running all month: which free plans give you one.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can I host a Telegram bot for free 24/7?',
+        answer:
+          'Yes, if it receives updates by webhook: Telegram sends each message to the bot’s HTTPS URL, so the bot only runs while it answers, and free plans that sleep or scale to zero still answer every message. A polling bot needs a process running all the time, which Fly.io’s Free plan and Oracle Cloud’s Always Free VMs give you.',
+      },
+      {
+        question: 'Why does my Telegram bot stop working on a free host?',
+        answer:
+          'It probably polls with getUpdates or run_polling(). Polling needs a process that keeps asking Telegram for updates, and free plans that stop idle apps stop it too. Switch to a webhook, and Telegram’s request wakes the bot.',
+      },
+      {
+        question: 'Can I run a Telegram bot on GitHub Actions?',
+        answer:
+          'No. A job on a GitHub-hosted runner stops after 6 hours, and GitHub’s terms rule out using hosted runners for anything unrelated to the repository’s software.',
+      },
+      {
+        question: 'Does PythonAnywhere’s free plan run a Telegram bot?',
+        answer:
+          'A webhook bot, yes: run it as the free web app, and api.telegram.org is on the free allowlist. A polling bot, no: always-on tasks are for paid accounts, and consoles are restarted from time to time.',
+      },
+    ],
+  },
+  {
+    slug: 'host-whatsapp-bot-cloud-api-webhook',
+    title: 'How to host a WhatsApp bot for free with the Cloud API webhook',
+    summary:
+      'A WhatsApp Cloud API bot is a webhook, so it runs only while it answers. The code, the signature check, and what Meta charges per message since October 2026.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can I host a WhatsApp bot for free?',
+        answer:
+          'Yes. A bot on Meta’s WhatsApp Cloud API is a webhook: Meta sends each message to its HTTPS URL, so it fits a free plan that scales to zero. Meta charges for the messages, though: each business phone number gets 1,000 free service messages a month, then pays per message.',
+      },
+      {
+        question: 'Is whatsapp-web.js or Baileys allowed?',
+        answer:
+          'No. Neither is affiliated with WhatsApp, the whatsapp-web.js README says WhatsApp does not allow bots or unofficial clients, and the number can be blocked. They also keep a connection open, so the bot has to run all the time.',
+      },
+      {
+        question: 'How do I verify the WhatsApp webhook?',
+        answer:
+          'When you save the callback URL, Meta sends a GET with hub.mode, hub.verify_token and hub.challenge. If the token matches yours, answer 200 with the challenge. Then check the X-Hub-Signature-256 header, an HMAC-SHA256 of the body keyed with your app secret, on every POST.',
+      },
+      {
+        question: 'Why does the webhook have no phone number for some users?',
+        answer:
+          'WhatsApp is rolling out usernames, and a user who adopts one can hide their phone number. Every message carries a business-scoped user ID in from_user_id; reply to it with recipient instead of to.',
+      },
+    ],
+  },
+  {
     slug: 'does-render-free-tier-sleep',
     title: 'Does Render sleep? Free-tier spin-down, how long the wake takes, and how to avoid it',
     summary:
@@ -4373,6 +4433,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       REALTIME_SCALE_ZERO_SLUG,
       INBOUND_WEBHOOKS_SLUG,
       TELEGRAM_SLUG,
+      'free-telegram-bot-hosting-24-7',
+      'host-whatsapp-bot-cloud-api-webhook',
       DISCORD_SLUG,
       SLACK_SLUG,
       EDGE_CACHE_SLUG,
