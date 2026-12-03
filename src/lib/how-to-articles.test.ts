@@ -187,6 +187,7 @@ describe('how-to guides', () => {
         ...HOW_TO,
         ...DEPLOYMENT_GUIDES,
         'host-frontend-and-api-on-same-domain',
+        'find-which-deployment-caused-a-500',
         'validate-api-requests-with-json-schema-at-the-edge',
       ].sort()
     );
@@ -446,5 +447,15 @@ describe('edge JSON Schema request validation', () => {
     expect(page).toContain('request_validation_failed');
     expect(page).toContain('HTTP 415');
     expect(page).toContain('Keep business validation in the app');
+  });
+});
+
+describe('request-ID deployment troubleshooting', () => {
+  it('separates request lookup from deployment-scoped runtime logs', () => {
+    const page = body('find-which-deployment-caused-a-500');
+    expect(page).toContain('--source http --request');
+    expect(page).toContain('--deployment "$DEPLOYMENT_ID"');
+    expect(page).toContain('/examples/request-id-deployment-logs.zip');
+    expect(page).toContain('may not have run a handler');
   });
 });

@@ -1638,6 +1638,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'find-which-deployment-caused-a-500',
+    title: 'Which deployment caused this HTTP 500? Trace it by request ID',
+    summary:
+      'Use a failed request ID to find its exact deployment and runtime log on Gregale, even after a newer revision goes live.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I find the logs for one HTTP request?',
+        answer:
+          'Capture its X-Faas-Request-Id response header and look it up in Gregale HTTP logs with --request. Confirm the route and status before using the resulting deployment ID.',
+      },
+      {
+        question: 'Can I look up an error after deploying a new version?',
+        answer:
+          'Yes, while the old request is retained. The request row points to the deployment that handled it, which may differ from the one currently serving.',
+      },
+      {
+        question: 'Does an HTTP 500 automatically have an application log?',
+        answer:
+          'No. The request may have failed before entering the app, or the app may not have logged the request ID. Use the HTTP row as evidence and avoid inventing an application cause.',
+      },
+    ],
+  },
+  {
     slug: 'verify-production-deployment',
     title: 'How to verify which version is running in production',
     summary:
@@ -4471,6 +4496,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   billing: BILL_DRIVER_LINK,
   apps: ONE_OFF_LINK,
   'deploy-from-github': CI_DEPLOY_LINK,
+  logs: '[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500)',
   tracing: `${OTEL_TRACING_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   troubleshooting: `[Deployment health checks](/articles/deployment-health-checks) ${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   'scaling-policy': AUTOSCALE_LAG_LINK,
@@ -4665,6 +4691,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'validate-api-requests-with-json-schema-at-the-edge',
       'host-frontend-and-api-on-same-domain',
       'verify-production-deployment',
+      'find-which-deployment-caused-a-500',
       'prisma-migrate-deploy-before-traffic',
       'deploy-aspnet-core-docker',
       'deploy-fastapi-backend-nextjs-vercel',
