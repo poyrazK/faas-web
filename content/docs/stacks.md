@@ -40,7 +40,6 @@ covers them once for every stack.
 | --- | --- | --- |
 | Go (`net/http`, Gin) | [Deploy a Go app](deploy-go.md) | [go-postgres](https://github.com/gregale-dev/go-postgres) |
 | Rust (Axum, Actix Web) | [Deploy a Rust app](deploy-rust.md) | [rust-axum-postgres](https://github.com/gregale-dev/rust-axum-postgres) |
-| Laravel Rust | [Deploy Laravel Rust with PostgreSQL](deploy-laravel-rust.md) | [laravel-rust-postgres](https://github.com/gregale-dev/laravel-rust-postgres) |
 | PHP (Laravel) | [Deploy a Laravel app](deploy-laravel.md) | [laravel-postgres](https://github.com/gregale-dev/laravel-postgres) |
 | Java (Spring Boot) | [Deploy a Spring Boot app](deploy-spring-boot.md) | [spring-boot-postgres](https://github.com/gregale-dev/spring-boot-postgres) |
 | C# (ASP.NET Core) | [Deploy an ASP.NET Core API with PostgreSQL](deploy-aspnet-core-postgres.md) | [Starter ZIP](/examples/aspnet-core-postgres.zip) |

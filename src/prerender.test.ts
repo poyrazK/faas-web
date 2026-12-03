@@ -647,9 +647,6 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/examples/laravel-rust-postgres.zip').subarray(0, 2).toString()).toBe(
       'PK'
     );
-    for (const doc of ['stacks', 'deploy-rust', 'deploy-laravel']) {
-      expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${route}"`);
-    }
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );

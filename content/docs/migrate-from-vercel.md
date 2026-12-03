@@ -108,3 +108,5 @@ Gregale has no one-step import from Vercel Marketplace Postgres providers:
 ## Switch traffic
 
 Add your domain to the Gregale app and verify it as [Custom domains](/docs/custom-domains) describes, then update DNS. Once production traffic runs through Gregale with clean canary rollouts, remove the Vercel project or pause deployments.
+
+Keeping your frontend and schedule on Vercel? [Move only a slow cron export](/articles/vercel-cron-timeout-background-export).

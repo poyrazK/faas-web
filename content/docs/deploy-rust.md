@@ -1,7 +1,5 @@
 # Deploy a Rust app
 
-Using the Laravel Rust framework? See [Deploy Laravel Rust with PostgreSQL](deploy-laravel-rust.md).
-
 Gregale builds Node, Python and Go from source, but not Rust. A Rust web
 service deploys from a `Dockerfile` that compiles it with Cargo and copies
 the binary into a small runtime image. Axum, Actix Web and other servers

@@ -124,6 +124,56 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'why-cron-job-did-not-run',
+    title: 'Why didn’t my cron job run? Trace a scheduled job on Gregale',
+    summary:
+      'Find whether a cron was skipped, queued, or failed in the app. Use Gregale occurrence history, run outcomes, and a manual check after a fix.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Why did my cron job not run?',
+        answer:
+          'Check the expression, timezone, enabled state, and scheduled occurrences. A schedule can deliberately skip a time when a previous invocation is still active.',
+      },
+      {
+        question: 'How can I tell if a cron was skipped or failed?',
+        answer:
+          'On Gregale, cron occurrences shows scheduler decisions for scheduled times; cron runs shows executions that started and their outcomes. A skip does not necessarily create a run.',
+      },
+      {
+        question: 'Does manually running a cron change its schedule?',
+        answer:
+          'No. An explicit Gregale manual run tests the current handler without moving its next scheduled time.',
+      },
+    ],
+  },
+  {
+    slug: 'spring-boot-docker-memory',
+    title: 'Spring Boot Docker memory: a 256 MB vs 512 MB test on Gregale',
+    summary:
+      'Deploy a Java 21 Spring Boot API with a small Docker runtime and Actuator readiness, then compare 256 MB and 512 MB with the same image and HTTP checks.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Is the Java heap cap the same as container memory?',
+        answer:
+          'No. The container also needs room for JVM metadata, thread stacks, JIT code, buffers and native libraries. Measure the total with your actual workload.',
+      },
+      {
+        question: 'What port should Spring Boot listen on in Docker?',
+        answer:
+          'On Gregale bind to 0.0.0.0 and read the PORT environment variable. The sample falls back to 8080 for local Docker runs.',
+      },
+      {
+        question: 'Which Spring Boot readiness endpoint should Gregale check?',
+        answer:
+          'Enable Spring Boot Actuator probes and configure hosting.health as /actuator/health/readiness. Decide separately which external dependencies should block readiness.',
+      },
+    ],
+  },
+  {
     slug: 'send-signed-deployment-webhooks-with-retries',
     title: 'Send signed deployment webhooks with automatic retries',
     summary:
@@ -1714,6 +1764,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'fastapi-websocket-reconnect-after-redeploy',
+    title: 'How to deploy FastAPI WebSockets that recover after a restart',
+    summary:
+      'Save FastAPI job progress in PostgreSQL and replay missed WebSocket events after a disconnect or redeploy, with a two-release test.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How do I reconnect a FastAPI WebSocket without missing events?',
+        answer:
+          'Save events in a durable store and reconnect with the last event ID the client applied. Replay newer events in sequence and make repeated writes safe with a stable event ID.',
+      },
+      {
+        question: 'Does a WebSocket stay open during a redeploy?',
+        answer:
+          'A release can terminate existing sockets. Test whether the browser reconnects through the stable URL and resumes from its last event, rather than assuming the same connection stays open.',
+      },
+    ],
+  },
+  {
     slug: 'verify-container-image-before-rollback',
     title: 'How to verify a container image before rollback without SSH',
     summary:
@@ -1755,6 +1825,66 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does pausing the checkout page stop orders already in progress?',
         answer:
           'No. The rule applies to new matching HTTP requests. Order APIs, queued work and payments already in progress need their own safeguards.',
+      },
+    ],
+  },
+  {
+    slug: 'vercel-cron-timeout-background-export',
+    title: 'Vercel cron timing out? Keep the schedule, move the work',
+    summary:
+      'Keep Next.js and its cron schedule on Vercel, hand off a slow CSV export to Gregale, and verify duplicate triggers produce one completed file.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why does my Vercel cron job time out?',
+        answer:
+          'A Vercel Cron Job invokes a Vercel Function, so the configured function duration applies. A long export can be submitted to a worker instead of waiting for it inside the scheduled request.',
+      },
+      {
+        question: 'How do I make sure two cron invocations produce one export?',
+        answer:
+          'Use the intended schedule window as a database deduplication key, with report and tenant scope if needed. Return the existing run ID for repeated submissions and track completion separately.',
+      },
+    ],
+  },
+  {
+    slug: 'github-webhook-redelivery-idempotency',
+    title: 'How to handle GitHub webhook redeliveries without running the same job twice',
+    summary:
+      'Verify GitHub webhook signatures, save receipts before responding, and prevent redeliveries from creating duplicate background jobs.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Does GitHub automatically retry failed webhooks?',
+        answer:
+          'No. Redeliver failed webhooks from the delivery history or through the API. Return success only after recording the verified delivery durably.',
+      },
+      {
+        question: 'How do I avoid running a job twice when a GitHub webhook is redelivered?',
+        answer:
+          "Store the delivery ID under a unique constraint and use a separate unique key for the business operation. Commit the receipt and job together, and make the worker's effect idempotent too.",
+      },
+    ],
+  },
+  {
+    slug: 'fix-fastapi-postgres-too-many-connections',
+    title: 'How to fix too many connections in FastAPI and PostgreSQL',
+    summary:
+      'Diagnose FastAPI pool timeouts and PostgreSQL connection limits, budget for replicas and deploys, and test recovery with a two-connection example.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Is a FastAPI pool timeout the same as PostgreSQL too many connections?',
+        answer:
+          'No. A pool timeout means the application did not obtain a connection before its deadline. PostgreSQL SQLSTATE 53300 means the server refused a connection. Check both logs because a server refusal can also leave a pool unable to fill.',
+      },
+      {
+        question: 'How many PostgreSQL connections can my FastAPI deployment open?',
+        answer:
+          'With one pool per process, multiply replicas by worker processes and maximum connections per pool. Include overlapping releases, jobs and any overflow connections. A transaction pooler can use fewer PostgreSQL server sessions than it has application clients.',
       },
     ],
   },
@@ -4633,7 +4763,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
   'edge-rules': `[Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `[Run a private cron endpoint](/articles/private-cron-endpoint) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  crons: `[Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${OBJECT_STORAGE_LINK}`,
@@ -4811,6 +4941,12 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
+      'why-cron-job-did-not-run',
+      'spring-boot-docker-memory',
+      'vercel-cron-timeout-background-export',
+      'github-webhook-redelivery-idempotency',
+      'fix-fastapi-postgres-too-many-connections',
+      'fastapi-websocket-reconnect-after-redeploy',
       'deployment-health-checks',
       'send-signed-deployment-webhooks-with-retries',
       'validate-api-requests-with-json-schema-at-the-edge',

@@ -256,7 +256,8 @@ export const DOC_SECTIONS: DocSection[] = [
       },
       {
         slug: 'deploy-laravel-rust',
-        source: 'docs/deploy-laravel-rust.md',
+        source: 'content/docs/deploy-laravel-rust.md',
+        local: true,
         title: 'Deploy Laravel Rust with PostgreSQL on Gregale',
         summary:
           'A Laravel Rust Docker starter with managed PostgreSQL, release migrations, and a live read/write smoke test.',

@@ -1,7 +1,5 @@
 # Deploy a Laravel app
 
-Using the Rust framework instead of PHP? See [Deploy Laravel Rust with PostgreSQL](deploy-laravel-rust.md).
-
 Gregale builds Node, Python and Go from source, but not PHP. A Laravel app
 deploys from a `Dockerfile`. The one on this page runs it on
 [FrankenPHP](https://frankenphp.dev), a PHP application server built on

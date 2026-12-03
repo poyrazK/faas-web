@@ -61,4 +61,6 @@ Because Stripe already received `202 Accepted`, Gregale owns delivery from that 
 
 See [Receive webhooks](/docs/inbound-webhooks), [Event-driven workloads](/docs/event-driven), [Build stored workflows](/docs/stored-workflows), and [Gregale pricing](/pricing) for the full API specification.
 
+Receiving GitHub’s native webhook headers? See [how to handle GitHub webhook redeliveries](/articles/github-webhook-redelivery-idempotency).
+
 For the sending side, see [signed deployment webhooks and retry history](/articles/send-signed-deployment-webhooks-with-retries).
