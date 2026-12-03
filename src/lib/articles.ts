@@ -128,8 +128,8 @@ export const ARTICLES: readonly Article[] = [
     title: 'Per-tenant API rate limiting without Redis',
     summary:
       'Use a verified JWT claim to give each SaaS tenant a separate edge rate limit, even when two tenants share the same client IP.',
-    publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'How do I rate-limit each tenant in a SaaS API?',

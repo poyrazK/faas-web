@@ -26,6 +26,21 @@ Then add a throttle rule with this action:
 }
 ```
 
+With the CLI, the two rules look like this. Replace the issuer, JWKS URL, audience, host and path with your own:
+
+```bash
+gregale edge rule create --app "$APP" --kind jwt --name "Verify API tokens" \
+  --match-host @app --match-path /api/report --match-method GET --priority 10 \
+  --jwt-issuer "$ISSUER" --jwt-jwks-url "$ISSUER/.well-known/jwks.json" \
+  --jwt-algorithm RS256 --jwt-audience "$AUDIENCE"
+
+gregale edge rule create --app "$APP" --kind throttle --name "Per-tenant quota" \
+  --match-host @app --match-path /api/report --match-method GET --priority 20 \
+  --throttle-key-by jwt_claim --throttle-jwt-claim tenant_id \
+  --throttle-missing-key-policy reject \
+  --throttle-requests-per-second 0.02 --throttle-burst 2
+```
+
 This deliberately tight test policy configures a burst of two and replenishes one token every 50 seconds. Choose values that suit your workload and stay within your plan. `missing_key_policy: reject` returns 401 if the required identity is unavailable rather than pooling unkeyed callers together. A request whose bucket has no token gets HTTP 429. Inspect the [rate-limit response headers](/docs/edge-rules#throttle) to see the policy and refill information.
 
 On an existing app, list its rules first. Gregale evaluates the lowest priority number first, and the first matching rule of each kind applies on that path. If a broad per-IP throttle would also match, give the specific tenant throttle a lower priority number so it takes precedence. Confirm both rules cover the intended host and route. See [which rule applies](/docs/edge-rules#which-rule-applies).
@@ -34,7 +49,7 @@ Watch bucket cardinality. If a rule reaches its bucket cap, callers beyond the c
 
 ## Run it against a disposable Gregale app
 
-[Download the stateless Python starter](/examples/per-tenant-rate-limit.zip). The JWT rule requires Gregale Hobby or above. With Bash, curl, jq, OpenSSL, Python 3 and the [Gregale CLI](/docs/install), set `GREGALE_TOKEN` for an isolated test workspace and run:
+[Download the stateless Python starter](/examples/per-tenant-rate-limit.zip). The JWT rule requires Gregale Hobby or above. You need Bash, curl, jq, OpenSSL, Python 3 and the [Gregale CLI](/docs/install), logged in to an isolated test workspace with `gregale login`. Then run:
 
 ```bash
 bash run-demo.sh
@@ -49,5 +64,7 @@ The starter deploys a synthetic report route and a public JWKS endpoint. The rep
 | Tenant B                 | Still gets an app 200 on its first request.              |
 
 The key check is the first request from the second user in tenant A. If each user had an independent bucket, that user would still have quota. The demo doesn't repeat that request until it gets a 429: the first response must show the tenant's already exhausted limit. No Redis, database, or additional runtime dependency is required. Cleanup attempts to delete only the exact app the script created and verifies that it is gone.
+
+We ran the starter against a disposable Gregale app with CLI `v0.1.18-rc.390` on December 4, 2026. Tenant A's first caller got two 200s and then an edge 429. A second tenant A caller got 429 on its very first request, and tenant B still got 200. The script then deleted the app and confirmed it was gone.
 
 For an existing API, use your real identity provider rather than the demo signer, match only the intended route, and start with a limit that reflects normal traffic. See [edge rules and throttle limits](/docs/edge-rules#throttle) and [limiting anonymous traffic per IP](/articles/rate-limit-api-per-ip-without-code).
