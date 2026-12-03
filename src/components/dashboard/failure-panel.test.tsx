@@ -11,6 +11,20 @@ const summary: FailureSummary = {
   evidence: [1, 2, 3, 4, 5].map((n) => ({ message: `Evidence ${n}` })),
 };
 describe('FailurePanel', () => {
+  it('shows the observed HTTP status and path without guessing a redirect target', () => {
+    render(
+      <FailurePanel
+        summary={{
+          ...summary,
+          startupProbe: { method: 'GET', path: '/readyz', http_status: 307 },
+        }}
+      />
+    );
+    expect(screen.getByText('Startup probe')).toBeVisible();
+    expect(screen.getByText('GET /readyz → HTTP 307')).toBeVisible();
+    expect(screen.queryByText(/login/i)).not.toBeInTheDocument();
+  });
+
   it('shows three excerpts, discloses the rest, and keeps technical codes secondary', async () => {
     render(<FailurePanel summary={summary} onViewOutput={vi.fn()} />);
     expect(screen.getByRole('region', { name: 'Failure explanation' })).toHaveTextContent(
