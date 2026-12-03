@@ -78,7 +78,9 @@ no memory while parked, and the next update restores it from a snapshot in
 Free is HTTP only, which is all a webhook needs. The FastAPI bot in our
 [webhook bot guide](/articles/telegram-bot-webhook-scale-to-zero) used 75 MB
 and sent the first byte of its reply 166 ms after an update reached it while
-parked.
+parked. The complete bot, with tests that send the requests Telegram would, is
+[gregale-dev/telegram-bot-webhook](https://github.com/gregale-dev/telegram-bot-webhook)
+on GitHub.
 
 A polling bot runs on Gregale as a worker: a service without `ports:` in a
 [project](/docs/multi-service) runs all the time and is billed for every hour.

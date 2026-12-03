@@ -50,11 +50,13 @@ Machine-readable entry points:
   [mcp-server-typescript-oauth](https://github.com/gregale-dev/mcp-server-typescript-oauth)
   (TypeScript MCP server that checks OAuth 2.1 tokens),
   [rust-axum-postgres](https://github.com/gregale-dev/rust-axum-postgres)
-  (Rust API with Axum and sqlx on PostgreSQL), plus three bots that scale to
+  (Rust API with Axum and sqlx on PostgreSQL), plus four bots that scale to
   zero: [discord-bot-interactions](https://github.com/gregale-dev/discord-bot-interactions)
   (Discord slash commands on an Interactions Endpoint URL),
   [telegram-bot-webhook](https://github.com/gregale-dev/telegram-bot-webhook)
-  (Telegram bot on webhooks, FastAPI) and
+  (Telegram bot on webhooks, FastAPI),
+  [whatsapp-cloud-api-webhook](https://github.com/gregale-dev/whatsapp-cloud-api-webhook)
+  (WhatsApp bot on Meta's Cloud API, FastAPI) and
   [slack-bolt-http](https://github.com/gregale-dev/slack-bolt-http) (Slack
   Bolt app in HTTP mode).
 
