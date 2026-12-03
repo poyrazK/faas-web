@@ -124,6 +124,31 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'why-cron-job-did-not-run',
+    title: 'Why didn’t my cron job run? Trace a scheduled job on Gregale',
+    summary:
+      'Find whether a cron was skipped, queued, or failed in the app. Use Gregale occurrence history, run outcomes, and a manual check after a fix.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Why did my cron job not run?',
+        answer:
+          'Check the expression, timezone, enabled state, and scheduled occurrences. A schedule can deliberately skip a time when a previous invocation is still active.',
+      },
+      {
+        question: 'How can I tell if a cron was skipped or failed?',
+        answer:
+          'On Gregale, cron occurrences shows scheduler decisions for scheduled times; cron runs shows executions that started and their outcomes. A skip does not necessarily create a run.',
+      },
+      {
+        question: 'Does manually running a cron change its schedule?',
+        answer:
+          'No. An explicit Gregale manual run tests the current handler without moving its next scheduled time.',
+      },
+    ],
+  },
+  {
     slug: 'deployment-health-checks',
     title: 'Deployment health checks: catch a broken release before it gets traffic',
     summary:
@@ -4432,7 +4457,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
   'edge-rules': `${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  crons: `[Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${OBJECT_STORAGE_LINK}`,
@@ -4610,6 +4635,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
+      'why-cron-job-did-not-run',
       'deployment-health-checks',
       'verify-production-deployment',
       'prisma-migrate-deploy-before-traffic',

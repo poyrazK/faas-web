@@ -53,6 +53,7 @@ const ONE_OFF = 'run-one-off-command-in-production';
 const CI_DEPLOY = 'deploy-from-github-actions-without-api-key';
 const CRON_MISSED = 'alert-when-cron-job-stops-running';
 const BOOT_CHECK = 'test-docker-image-boots-before-deploy';
+const CRON_HISTORY = 'why-cron-job-did-not-run';
 const HOW_TO = [
   COMPOSE,
   WAKE_PAGE,
@@ -182,7 +183,9 @@ describe('cache version guide', () => {
 describe('how-to guides', () => {
   it('groups the how-to guides under their own topic', () => {
     const topic = ARTICLE_TOPICS.find((entry) => entry.id === 'how-to');
-    expect([...topic!.slugs].sort()).toEqual([...HOW_TO, ...DEPLOYMENT_GUIDES].sort());
+    expect([...topic!.slugs].sort()).toEqual(
+      [...HOW_TO, ...DEPLOYMENT_GUIDES, CRON_HISTORY].sort()
+    );
   });
 
   it('keeps Compose preview expectations separate from independently verified results', () => {
@@ -417,5 +420,19 @@ describe('checkout maintenance guide', () => {
     expect(guide).toContain('edge rule delete RULE_ID');
     expect(guide).toContain('serving deployment UUID');
     expect(guide).not.toContain('HOSTED_CHECKOUT_PROOF');
+  });
+});
+
+describe('cron run history walkthrough', () => {
+  const slug = CRON_HISTORY;
+
+  it('separates scheduler decisions from executions and links the starter', () => {
+    const page = body(slug);
+    expect(page).toContain('gregale cron occurrences');
+    expect(page).toContain('gregale cron runs');
+    expect(page).toContain('/examples/cron-run-history.zip');
+    expect(page).toContain('manual run');
+    expect(body(CRON_MISSED)).toContain(`/articles/${slug}`);
+    expect(ARTICLE_TOPICS.find((topic) => topic.id === 'how-to')?.slugs).toContain(slug);
   });
 });
