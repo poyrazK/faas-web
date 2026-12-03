@@ -149,6 +149,157 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'why-cron-job-did-not-run',
+    title: 'Why didn’t my cron job run? Trace a scheduled job on Gregale',
+    summary:
+      'Find whether a cron was skipped, queued, or failed in the app. Use Gregale occurrence history, run outcomes, and a manual check after a fix.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Why did my cron job not run?',
+        answer:
+          'Check the expression, timezone, enabled state, and scheduled occurrences. A schedule can deliberately skip a time when a previous invocation is still active.',
+      },
+      {
+        question: 'How can I tell if a cron was skipped or failed?',
+        answer:
+          'On Gregale, cron occurrences shows scheduler decisions for scheduled times; cron runs shows executions that started and their outcomes. A skip does not necessarily create a run.',
+      },
+      {
+        question: 'Does manually running a cron change its schedule?',
+        answer:
+          'No. An explicit Gregale manual run tests the current handler without moving its next scheduled time.',
+      },
+    ],
+  },
+  {
+    slug: 'spring-boot-docker-memory',
+    title: 'Spring Boot Docker memory: a 256 MB vs 512 MB test on Gregale',
+    summary:
+      'Deploy a Java 21 Spring Boot API with a small Docker runtime and Actuator readiness, then compare 256 MB and 512 MB with the same image and HTTP checks.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Is the Java heap cap the same as container memory?',
+        answer:
+          'No. The container also needs room for JVM metadata, thread stacks, JIT code, buffers and native libraries. Measure the total with your actual workload.',
+      },
+      {
+        question: 'What port should Spring Boot listen on in Docker?',
+        answer:
+          'On Gregale bind to 0.0.0.0 and read the PORT environment variable. The sample falls back to 8080 for local Docker runs.',
+      },
+      {
+        question: 'Which Spring Boot readiness endpoint should Gregale check?',
+        answer:
+          'Enable Spring Boot Actuator probes and configure hosting.health as /actuator/health/readiness. Decide separately which external dependencies should block readiness.',
+      },
+    ],
+  },
+  {
+    slug: 'send-signed-deployment-webhooks-with-retries',
+    title: 'Send signed deployment webhooks with automatic retries',
+    summary:
+      'Subscribe to a Gregale deployment event, verify its signature, and follow a failed attempt and successful retry under the same delivery ID.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I tell whether an outbound webhook was delivered?',
+        answer:
+          'Use the webhook delivery ID and attempt history to check what the receiver returned. An event entering the delivery queue is not a receiver acknowledgement.',
+      },
+      {
+        question: 'What should a webhook receiver verify?',
+        answer:
+          'Verify the signed timestamp, delivery ID, and raw request body together with the configured signing secret. Reject stale signatures before applying effects.',
+      },
+      {
+        question: 'Do automatic retries deliver a webhook exactly once?',
+        answer:
+          'No. Outbound deliveries are at least once. Keep a durable record keyed by the delivery ID and make business effects idempotent.',
+      },
+    ],
+  },
+  {
+    slug: 'validate-api-requests-with-json-schema-at-the-edge',
+    title: 'Validate API requests with JSON Schema at the edge',
+    summary:
+      'Roll out API request validation in observe, warn and block modes. Test malformed and valid JSON against one route on Gregale.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I add JSON Schema request validation without breaking existing clients?',
+        answer:
+          'Begin with an observe rule on one route and review existing traffic. Use warn to add a response header, then block after valid clients are verified.',
+      },
+      {
+        question: 'What happens when a request fails edge validation?',
+        answer:
+          'Observe and warn let the request reach the app, with a warning header in warn mode. Block returns HTTP 422 with request validation errors.',
+      },
+      {
+        question: 'Does edge JSON Schema validation replace application checks?',
+        answer:
+          'No. Keep authorization, business rules and validation for entry points not covered by the edge rule in the application.',
+      },
+    ],
+  },
+
+  {
+    slug: 'mock-api-in-pr-preview',
+    title: 'How to mock an API in a PR preview before the backend is ready',
+    summary:
+      'Return sample JSON from the Gregale edge on a PR preview, test loading and error states, then switch the same route back to the app.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'How can I mock an API for frontend development without a mock server?',
+        answer:
+          'On a Gregale PR preview, use a respond edge rule on the exact hostname, method and path. Your frontend calls the same URL and gets the rule’s JSON and status without a backend handler.',
+      },
+      {
+        question: 'Can I use a Gregale respond rule in production?',
+        answer:
+          'No. Gregale only accepts respond rules on preview apps. Use synthetic data and match only the route and method you want to mock.',
+      },
+      {
+        question: 'How do I switch the mock back to the real API?',
+        answer:
+          'Disable the respond rule and check that the same URL reaches your app. This rule change does not redeploy the frontend.',
+      },
+    ],
+  },
+  {
+    slug: 'host-frontend-and-api-on-same-domain',
+    title: 'Host your frontend and API on the same domain without Nginx',
+    summary:
+      'Use one hostname and route /api to a separate Gregale app. Deploy a new API version without redeploying the frontend.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can a frontend and backend use the same domain?',
+        answer:
+          'Yes. Serve the frontend at / and configure a path rule so requests under /api are served by a separately deployed backend.',
+      },
+      {
+        question: 'Does routing /api remove the prefix?',
+        answer:
+          'No. A Gregale route rule selects the app and preserves the request path. Use a separate rewrite if the backend expects a different path.',
+      },
+      {
+        question: 'Does a same-domain route make the API private?',
+        answer:
+          'No. Use access controls on the target app or intended hostname and verify the backend’s direct URL separately.',
+      },
+    ],
+  },
+  {
     slug: 'deployment-health-checks',
     title: 'Deployment health checks: catch a broken release before it gets traffic',
     summary:
@@ -259,6 +410,26 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does a Vercel preview automatically get a separate backend database?',
         answer:
           'No. A separate frontend or backend URL does not isolate data. Use an independently configured test datastore and test credentials, or a disposable fixture that never touches an external database.',
+      },
+    ],
+  },
+  {
+    slug: 'migrate-val-town-mcp-server-to-gregale',
+    title: 'Migrate a Val Town MCP server to Gregale without breaking existing clients',
+    summary:
+      'Move a public Streamable HTTP MCP endpoint off Val Town, compare tool schemas and results with two client versions, then switch callers.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'When does Val Town stop letting me edit redirects?',
+        answer:
+          'December 10, 2026. Hosted execution ends January 10, 2027. Verify direct client calls before you turn on a redirect; a redirect immediately stops traffic to the original val.',
+      },
+      {
+        question: 'Will existing MCP clients follow a cross-origin redirect?',
+        answer:
+          'Not necessarily. Update the URL in the client configuration when you can. If you need a redirect, test the actual client against a disposable Val Town endpoint first.',
       },
     ],
   },
@@ -1281,9 +1452,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DATABASE_ROLLBACK_SLUG,
     title: 'Roll back a bad migration: code and database together',
     summary:
-      'Rolling back code after a migration runs old code on the new schema. On Gregale, `gregale rollback --restore-databases` restores the managed PostgreSQL database to the moment before the migration as a new database and switches the app to it with the earlier code, keeping the original and its writes.',
+      'Rolling back code after a migration runs old code on the new schema. On Gregale, `gregale rollback --restore-databases` restores the managed PostgreSQL database to the moment before the migration as a new database and switches the app to it with the earlier code, keeping the original and its writes. Expand and contract migrations keep most rollbacks from needing it.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-03',
     faq: [
       {
         question: 'How do I roll back a bad database migration in production?',
@@ -1663,6 +1834,26 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'fastapi-websocket-reconnect-after-redeploy',
+    title: 'How to deploy FastAPI WebSockets that recover after a restart',
+    summary:
+      'Save FastAPI job progress in PostgreSQL and replay missed WebSocket events after a disconnect or redeploy, with a two-release test.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How do I reconnect a FastAPI WebSocket without missing events?',
+        answer:
+          'Save events in a durable store and reconnect with the last event ID the client applied. Replay newer events in sequence and make repeated writes safe with a stable event ID.',
+      },
+      {
+        question: 'Does a WebSocket stay open during a redeploy?',
+        answer:
+          'A release can terminate existing sockets. Test whether the browser reconnects through the stable URL and resumes from its last event, rather than assuming the same connection stays open.',
+      },
+    ],
+  },
+  {
     slug: 'verify-container-image-before-rollback',
     title: 'How to verify a container image before rollback without SSH',
     summary:
@@ -1704,6 +1895,66 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does pausing the checkout page stop orders already in progress?',
         answer:
           'No. The rule applies to new matching HTTP requests. Order APIs, queued work and payments already in progress need their own safeguards.',
+      },
+    ],
+  },
+  {
+    slug: 'vercel-cron-timeout-background-export',
+    title: 'Vercel cron timing out? Keep the schedule, move the work',
+    summary:
+      'Keep Next.js and its cron schedule on Vercel, hand off a slow CSV export to Gregale, and verify duplicate triggers produce one completed file.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why does my Vercel cron job time out?',
+        answer:
+          'A Vercel Cron Job invokes a Vercel Function, so the configured function duration applies. A long export can be submitted to a worker instead of waiting for it inside the scheduled request.',
+      },
+      {
+        question: 'How do I make sure two cron invocations produce one export?',
+        answer:
+          'Use the intended schedule window as a database deduplication key, with report and tenant scope if needed. Return the existing run ID for repeated submissions and track completion separately.',
+      },
+    ],
+  },
+  {
+    slug: 'github-webhook-redelivery-idempotency',
+    title: 'How to handle GitHub webhook redeliveries without running the same job twice',
+    summary:
+      'Verify GitHub webhook signatures, save receipts before responding, and prevent redeliveries from creating duplicate background jobs.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Does GitHub automatically retry failed webhooks?',
+        answer:
+          'No. Redeliver failed webhooks from the delivery history or through the API. Return success only after recording the verified delivery durably.',
+      },
+      {
+        question: 'How do I avoid running a job twice when a GitHub webhook is redelivered?',
+        answer:
+          "Store the delivery ID under a unique constraint and use a separate unique key for the business operation. Commit the receipt and job together, and make the worker's effect idempotent too.",
+      },
+    ],
+  },
+  {
+    slug: 'fix-fastapi-postgres-too-many-connections',
+    title: 'How to fix too many connections in FastAPI and PostgreSQL',
+    summary:
+      'Diagnose FastAPI pool timeouts and PostgreSQL connection limits, budget for replicas and deploys, and test recovery with a two-connection example.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Is a FastAPI pool timeout the same as PostgreSQL too many connections?',
+        answer:
+          'No. A pool timeout means the application did not obtain a connection before its deadline. PostgreSQL SQLSTATE 53300 means the server refused a connection. Check both logs because a server refusal can also leave a pool unable to fill.',
+      },
+      {
+        question: 'How many PostgreSQL connections can my FastAPI deployment open?',
+        answer:
+          'With one pool per process, multiply replicas by worker processes and maximum connections per pool. Include overlapping releases, jobs and any overflow connections. A transaction pooler can use fewer PostgreSQL server sessions than it has application clients.',
       },
     ],
   },
@@ -2174,6 +2425,26 @@ export const ARTICLES: readonly Article[] = [
         question: 'When is Cloudflare Workers still the better fit?',
         answer:
           'Stay on Cloudflare Workers when you need sub-10ms edge execution across 300+ global PoPs, zero egress charges, or tight integration with D1, KV, and Durable Objects.',
+      },
+    ],
+  },
+  {
+    slug: 'migrate-aws-app-runner-service',
+    title: 'How to migrate one AWS App Runner service without moving your database',
+    summary:
+      'Run a stateless App Runner API and Gregale side by side, check exact responses, then move a test client with a clear route back.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Is AWS App Runner being shut down?',
+        answer:
+          'AWS closed App Runner to new customers on April 30, 2026. Existing customers can still use it and create services; AWS did not announce a shutdown deadline in that notice.',
+      },
+      {
+        question: 'Do I have to move my database when migrating from App Runner?',
+        answer:
+          'No. Move a stateless service independently if its new deployment can securely reach the existing database. Private VPC and IAM dependencies need a separate plan; ECS Express Mode is the AWS-native route to evaluate.',
       },
     ],
   },
@@ -3614,9 +3885,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DEPLOY_DIFF_SLUG,
     title: 'Preview deploy diffs, SBOM changes and environment drift in CI',
     summary:
-      'Preview config changes, quota breaks and env drift before deploying, and inspect release-to-release SBOM and config diffs without plaintext secrets.',
+      'Preview config changes and quota breaks before deploying, compare staging and production environment variables, and diff releases without plaintext secrets.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-03',
     faq: [
       {
         question: 'Does POST /v1/apps/{slug}/diff create any release or require MFA?',
@@ -4181,6 +4452,131 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'per-route-request-timeout',
+    title: 'Set a request timeout per API route without redeploying',
+    summary:
+      'Give API routes different Gregale edge budgets, verify request_budget_exceeded, and update a timeout without deploying again.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can API routes have different request timeouts?',
+        answer:
+          'Yes. Set a Gregale budget edge rule for a matching path and method. The rule sets its execution budget up to the plan limit without a new deployment.',
+      },
+      {
+        question: 'Does a generic 504 mean the edge budget fired?',
+        answer:
+          'No. Check the response code and body. The Gregale execution-budget error shown here is HTTP 503 with request_budget_exceeded.',
+      },
+      {
+        question: 'Does a request timeout guarantee the job stopped?',
+        answer:
+          'No. A failed HTTP request is not proof the application canceled its work. Use a job and a durable receipt when work needs to outlive the client.',
+      },
+    ],
+  },
+  {
+    slug: 'undo-bad-redirect-without-redeploying',
+    title: 'Undo a bad redirect without redeploying your app',
+    summary:
+      'Inspect a wrong redirect, restore a saved Gregale edge rule set, and verify the same deployment keeps serving.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How can I fix a wrong redirect without redeploying?',
+        answer:
+          'If the redirect is configured at the edge, edit that redirect rule. To undo several related changes together, inspect and restore a saved edge rule set.',
+      },
+      {
+        question: 'Does edge rule rollback restore just one redirect?',
+        answer:
+          'No. It restores the whole saved rule set as a new version. Edit just the redirect if unrelated changes must stay in place.',
+      },
+      {
+        question: 'Does restoring the redirect clear browser caches?',
+        answer:
+          'No. A browser or intermediary that cached a permanent redirect can still serve it. Inspect a fresh response and the actual destination independently.',
+      },
+    ],
+  },
+  {
+    slug: 'per-route-upload-size-limits',
+    title: 'Set a different upload size limit for each API route',
+    summary:
+      'Set per-route request body limits at the Gregale edge and verify a 413 on one endpoint while the same file passes another.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can two API routes have different upload size limits?',
+        answer:
+          'Yes. Create a Gregale limit edge rule for each route and method. Set each request body limit in bytes, without redeploying the app.',
+      },
+      {
+        question: 'Why does a file smaller than the limit still return HTTP 413?',
+        answer:
+          'A body limit includes multipart form overhead, not just the file. A smaller cap at another proxy, the hosting plan or the application can also cause a 413.',
+      },
+      {
+        question: 'Does an upload size limit validate file content?',
+        answer:
+          'No. It limits body size. Keep file type, authorization and content checks in your application or direct upload flow.',
+      },
+    ],
+  },
+  {
+    slug: 'private-cron-endpoint',
+    title: 'Run a private cron endpoint without exposing it to the internet',
+    summary:
+      'Schedule an HTTP task on an internal-only Gregale worker and verify that public requests are denied while the internal scheduled run succeeds.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I keep a cron endpoint private on Gregale?',
+        answer:
+          'Place the endpoint on a dedicated internal-only app and use a Gregale HTTP cron to invoke it. Keep your public API on a separate app.',
+      },
+      {
+        question: 'Does internal-only protect just the cron path?',
+        answer:
+          'No. It sets access for the whole app. Use a dedicated worker if your main application needs public ingress.',
+      },
+      {
+        question: 'How do I tell whether the private cron actually ran?',
+        answer:
+          'Check its run history and match the successful run ID to the completed invocation and handler result. A saved cron configuration is not proof that the handler ran.',
+      },
+    ],
+  },
+  {
+    slug: 'deploy-fastapi-sse-streaming',
+    title: 'Deploy FastAPI SSE and verify the response is not buffered',
+    summary:
+      'Deploy a streaming FastAPI endpoint on Gregale and measure when complete server-sent events arrive at the public URL.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I deploy FastAPI Server-Sent Events on Gregale?',
+        answer:
+          'Return text/event-stream from a FastAPI StreamingResponse and enable response streaming with gregale app update <app> --streaming-enabled. Gregale checks plan eligibility when you change the setting.',
+      },
+      {
+        question: 'How can I tell if my SSE response is buffered?',
+        answer:
+          'Have your test endpoint send events a known interval apart. Measure the arrival of each complete event and when the response ends. If the events all arrive near the end, the path has not demonstrated incremental delivery.',
+      },
+      {
+        question: 'Does curl -N fix SSE buffering at a reverse proxy?',
+        answer:
+          'No. It disables curl output buffering, not buffering or compression in an upstream server or proxy.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-react-fastapi-same-domain',
     title: 'Deploy React and FastAPI on one domain without CORS',
     summary:
@@ -4234,9 +4630,9 @@ export const ARTICLES: readonly Article[] = [
     slug: BILL_DRIVER_SLUG,
     title: 'Which app or endpoint is driving my cloud bill? How to find it',
     summary:
-      'Rank apps by cost, split one by deployment and find the route behind its memory peaks with three commands, then size it down. Compared with Railway and Vercel.',
+      'Gregale’s invoice has no cost per endpoint. Rank apps by cost, split one by deployment, find the route behind its memory peaks and size it down.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-03',
     faq: [
       {
         question: 'How do I see which app costs the most on Gregale?',
@@ -4423,16 +4819,22 @@ const LAMBDA_TIMEOUT_LINK =
 const FREE_TELEGRAM_LINK =
   '[Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7) compares which free plans keep a webhook or polling bot online.';
 
+const LARAVEL_RUST_DOC_LINK = `[Deploy Laravel Rust with PostgreSQL](/docs/deploy-laravel-rust) covers the Rust framework: a Docker starter with a release migration and a separate, narrower database role for the app.`;
+const FASTAPI_POOL_LINK = `[How to fix too many connections in FastAPI and PostgreSQL](/articles/fix-fastapi-postgres-too-many-connections) tells a pool timeout from the server's connection limit and budgets connections for replicas and deploys.`;
+const FASTAPI_WS_RESUME_LINK = `[FastAPI WebSockets that recover after a restart](/articles/fastapi-websocket-reconnect-after-redeploy) saves progress in PostgreSQL and replays the events a client missed during a redeploy.`;
+const SPRING_MEMORY_LINK = `[Spring Boot Docker memory: 256 MB vs 512 MB](/articles/spring-boot-docker-memory) runs the same Java 21 image at both sizes with a bounded heap and Actuator readiness.`;
+const GITHUB_REDELIVERY_LINK = `[Handle GitHub webhook redeliveries without running a job twice](/articles/github-webhook-redelivery-idempotency) verifies the signature, saves a receipt before responding and deduplicates jobs.`;
+
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
-  postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK}`,
+  postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
-  networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK}`,
+  networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK}`,
   'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK}`,
   'deploy-nestjs': NESTJS_LINK,
-  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK}`,
+  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK} ${GITHUB_REDELIVERY_LINK}`,
   cache: EDGE_CACHE_LINK,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
   'api-hosting-openapi': OPENAPI_GATE_LINK,
@@ -4455,10 +4857,10 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
+  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
-  'event-driven': `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
+  crons: `[Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${OBJECT_STORAGE_LINK}`,
   alerts: CRON_MISSED_LINK,
@@ -4472,15 +4874,17 @@ const RELATED_ARTICLES: Record<string, string> = {
   codex: CODEX_LINK,
   cursor: CURSOR_LINK,
   'gemini-cli': GEMINI_CLI_LINK,
-  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
+  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK} ${FASTAPI_POOL_LINK} ${FASTAPI_WS_RESUME_LINK}`,
   jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${LAMBDA_TIMEOUT_LINK}`,
   'deploy-express': NODE_WORKER_LINK,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
   'deploy-bun': `${BUN_HONO_LINK} ${VAL_TOWN_MIGRATION_LINK}`,
   'deploy-django': DJANGO_POSTGRES_LINK,
   'deploy-go': GO_API_LINK,
-  'deploy-rust': RUST_AXUM_LINK,
-  'deploy-laravel': LARAVEL_HOSTING_LINK,
+  'deploy-rust': `${RUST_AXUM_LINK} ${LARAVEL_RUST_DOC_LINK}`,
+  stacks: LARAVEL_RUST_DOC_LINK,
+  'deploy-laravel': `${LARAVEL_HOSTING_LINK} ${LARAVEL_RUST_DOC_LINK}`,
+  'deploy-spring-boot': SPRING_MEMORY_LINK,
   'multi-service': `${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
   'getting-started': NO_DEVOPS_LINK,
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
@@ -4636,7 +5040,18 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
       'per-tenant-api-rate-limiting-without-redis',
+      'why-cron-job-did-not-run',
+      'spring-boot-docker-memory',
+      'vercel-cron-timeout-background-export',
+      'github-webhook-redelivery-idempotency',
+      'fix-fastapi-postgres-too-many-connections',
+      'fastapi-websocket-reconnect-after-redeploy',
       'deployment-health-checks',
+      'send-signed-deployment-webhooks-with-retries',
+      'validate-api-requests-with-json-schema-at-the-edge',
+      'per-route-request-timeout',
+      'mock-api-in-pr-preview',
+      'host-frontend-and-api-on-same-domain',
       'verify-production-deployment',
       'prisma-migrate-deploy-before-traffic',
       'deploy-aspnet-core-docker',
@@ -4647,6 +5062,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'aws-lambda-timeout-limit',
       'cloud-run-timeout-limit',
       'migrate-val-town-http-to-gregale',
+      'migrate-val-town-mcp-server-to-gregale',
+      'migrate-aws-app-runner-service',
       'n8n-cloud-python-libraries-fastapi',
       'fix-n8n-cloud-webhook-timeout-524',
       'fastapi-pr-preview-supabase-branch',
@@ -4656,6 +5073,10 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'lovable-python-backend-fastapi',
       COMPOSE_SLUG,
       CORS_SLUG,
+      'undo-bad-redirect-without-redeploying',
+      'per-route-upload-size-limits',
+      'private-cron-endpoint',
+      'deploy-fastapi-sse-streaming',
       'deploy-react-fastapi-same-domain',
       SECURITY_HEADERS_SLUG,
       '301-redirects-without-redeploying',

@@ -58,3 +58,5 @@ We deployed the sample once to a disposable private Gregale app on Scale. Authen
 The deployment list was unchanged, and the same deployment UUID remained at 100% traffic after the rule took effect. We checked one hop on the Gregale app hostname; we did not test anonymous ingress, a custom-domain migration, or indexing.
 
 For a custom hostname that isn’t ready, see [how to diagnose pending DNS or HTTPS](/articles/custom-domain-stuck-pending-dns-ssl).
+
+If a redirect goes to the wrong destination, [fix the rule or restore a saved rule set](/articles/undo-bad-redirect-without-redeploying) without rolling back your app.

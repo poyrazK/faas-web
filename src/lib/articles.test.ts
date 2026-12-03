@@ -1460,6 +1460,15 @@ describe('articles', () => {
     expect(whatsapp).toContain('a 4-second call made after the response finished');
   });
 
+  it('links the Telegram and WhatsApp bot pages to their example repositories', () => {
+    expect(body('free-telegram-bot-hosting-24-7')).toContain(
+      '(https://github.com/gregale-dev/telegram-bot-webhook)'
+    );
+    const whatsapp = body('host-whatsapp-bot-cloud-api-webhook');
+    expect(whatsapp).toContain('(https://github.com/gregale-dev/whatsapp-cloud-api-webhook)');
+    expect(whatsapp).not.toContain('deploy this bot for the page');
+  });
+
   it('quotes Gregale idle timeouts and restore times in the scale-to-zero platforms page as published', () => {
     const plans = PLAN_CATALOG.plans;
     const [free, hobby, pro, scale] = plans;

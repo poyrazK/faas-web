@@ -60,7 +60,10 @@ Backed by `GET /v1/deployments/{id}/diff`, Gregale compares:
 
 Config history retains the last `100` revisions per scope, and the same comparison is embedded directly on release approval pages and `gregale release timeline v42`.
 
-## Spot environment drift without exposing secrets
+## Compare staging and production environment variables without exposing secrets
+
+Environment drift is a variable, secret or release that differs between
+staging and production when it shouldn't. Two read-only diffs find it:
 
 - **Scope matrix (`GET /v1/apps/{slug}/env-diff`):** Returns a `rows × scopes` matrix of variables and sealed secrets where secret cells return `{present, value_hash}`—so you verify parity across scopes without revealing plaintext.
 - **Project environment diff (`gregale environment diff shop --from production --to staging`):** Backed by `GET /v1/projects/{slug}/environments/{environment}/diff`, compares effective project environment configuration, workload releases, variable/secret metadata, environment-bound custom domains, and declared routes.

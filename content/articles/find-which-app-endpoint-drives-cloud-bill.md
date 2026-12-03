@@ -6,6 +6,10 @@ memory peaked.** Compute is billed for the memory an app is given, so the
 route that forces a bigger size is the one driving the bill. App costs and
 metrics are on Hobby, Pro and Scale.
 
+There is no cost per endpoint on a Gregale invoice: an app's routes share its
+memory, so one route's cost is the memory it forces the whole app to keep.
+That is what `metric resources` measures.
+
 ## Find it
 
 ```bash

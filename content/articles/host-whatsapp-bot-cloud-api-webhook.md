@@ -58,7 +58,11 @@ banned, belongs on the Cloud API.
 
 ## The bot
 
-A FastAPI app that answers every text message with an echo. `requirements.txt`:
+A FastAPI app that answers every text message with an echo. The complete
+project is on GitHub as
+[gregale-dev/whatsapp-cloud-api-webhook](https://github.com/gregale-dev/whatsapp-cloud-api-webhook),
+with tests that sign requests the way Meta does. It adds a health check and
+logs Meta’s reason when it refuses a reply. `requirements.txt`:
 
 ```text
 fastapi==0.165.0
@@ -210,6 +214,12 @@ December 3, 2026. That day we ran the bot’s code locally against sample
 payloads signed the way Meta signs them: the verification request, a request
 with a bad signature (answered `401`), a text message from a phone number and
 one from a username, with the Graph API call captured instead of sent. We
-didn’t connect a live WhatsApp number or deploy this bot for the page.
+then deployed the
+[example repository](https://github.com/gregale-dev/whatsapp-cloud-api-webhook)
+on Gregale at 256 MB and sent it the same requests. Each got the expected
+answer, and the Graph API call went out after the `200`; Meta refused our
+placeholder token, as it should. After 13 minutes idle, the first byte of the
+`200` left 28 ms after the wake began. We didn’t connect a live WhatsApp
+number.
 Gregale’s plans come from its plans page on the same date, and its restore
 times from [cold start times by language](/articles/cold-start-times-by-language).

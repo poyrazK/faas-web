@@ -639,6 +639,20 @@ describeBuilt('prerendered pages', () => {
     }
   });
 
+  it('publishes the Laravel Rust deployment guide with its runnable starter', () => {
+    const route = '/docs/deploy-laravel-rust';
+    const guide = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(guide).toContain('Deploy Laravel Rust with PostgreSQL on Gregale');
+    expect(guide).toContain('href="/examples/laravel-rust-postgres.zip"');
+    expect(readFileSync('dist/examples/laravel-rust-postgres.zip').subarray(0, 2).toString()).toBe(
+      'PK'
+    );
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+  });
+
   it('publishes the Coolify migration guide and its runnable download', () => {
     const route = '/docs/migrate-from-coolify';
     const guide = readFileSync(`dist${route}/index.html`, 'utf8');

@@ -23,6 +23,15 @@ export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[]
           'Local Workers runtime and FastAPI tests verified the exact PDF and unauthorized rejection. Hosted pairing was not tested.',
       },
       {
+        title: 'Migrate a public Val Town MCP server',
+        article: 'migrate-val-town-mcp-server-to-gregale',
+        repository: 'val-town-mcp-migration',
+        deploy: 'A public MCP server over Streamable HTTP.',
+        keep: 'The existing tool contract and client workflow. Update each caller’s URL after checking it.',
+        verified:
+          'Both client versions matched locally and on a Gregale candidate. Promotion was blocked; hosted Val Town and redirects were not tested.',
+      },
+      {
         title: 'Move a stateless Val Town HTTP endpoint',
         article: 'migrate-val-town-http-to-gregale',
         repository: 'val-town-hono-migration',
