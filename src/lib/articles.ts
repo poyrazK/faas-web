@@ -4232,6 +4232,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'per-route-request-timeout',
+    title: 'Set a request timeout per API route without redeploying',
+    summary:
+      'Give API routes different Gregale edge budgets, verify request_budget_exceeded, and update a timeout without deploying again.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can API routes have different request timeouts?',
+        answer:
+          'Yes. Set a Gregale budget edge rule for a matching path and method. The rule sets its execution budget up to the plan limit without a new deployment.',
+      },
+      {
+        question: 'Does a generic 504 mean the edge budget fired?',
+        answer:
+          'No. Check the response code and body. The Gregale execution-budget error shown here is HTTP 503 with request_budget_exceeded.',
+      },
+      {
+        question: 'Does a request timeout guarantee the job stopped?',
+        answer:
+          'No. A failed HTTP request is not proof the application canceled its work. Use a job and a durable receipt when work needs to outlive the client.',
+      },
+    ],
+  },
+  {
     slug: 'undo-bad-redirect-without-redeploying',
     title: 'Undo a bad redirect without redeploying your app',
     summary:
@@ -4606,7 +4631,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `[Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
+  'edge-rules': `[Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `[Run a private cron endpoint](/articles/private-cron-endpoint) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
@@ -4789,6 +4814,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'deployment-health-checks',
       'send-signed-deployment-webhooks-with-retries',
       'validate-api-requests-with-json-schema-at-the-edge',
+      'per-route-request-timeout',
       'host-frontend-and-api-on-same-domain',
       'verify-production-deployment',
       'prisma-migrate-deploy-before-traffic',

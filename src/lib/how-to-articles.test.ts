@@ -71,6 +71,7 @@ const HOW_TO = [
 
 const DEPLOYMENT_GUIDES = [
   'deployment-health-checks',
+  'per-route-request-timeout',
   'verify-production-deployment',
   '301-redirects-without-redeploying',
   'undo-bad-redirect-without-redeploying',
@@ -483,6 +484,17 @@ describe('edge redirect rollback guide', () => {
     expect(guide).toContain('whole rule set');
     expect(guide).toContain('still serves 100% of traffic');
     expect(guide).toContain('does not erase a previously cached 301 or 308');
+  });
+});
+
+describe('per-route request timeout guide', () => {
+  it('distinguishes the edge budget from a generic proxy timeout and background work', () => {
+    const guide = body('per-route-request-timeout');
+    expect(guide).toContain('request_budget_exceeded');
+    expect(guide).toContain('HTTP 503');
+    expect(guide).toContain('--budget-ms 1000');
+    expect(guide).toContain('--budget-ms 4000');
+    expect(guide).toContain('/examples/route-request-budgets.zip');
   });
 });
 
