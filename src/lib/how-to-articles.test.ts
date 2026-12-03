@@ -198,6 +198,7 @@ describe('how-to guides', () => {
         ...HOW_TO,
         ...DEPLOYMENT_GUIDES,
         CRON_HISTORY,
+        'mock-api-in-pr-preview',
         'host-frontend-and-api-on-same-domain',
         'validate-api-requests-with-json-schema-at-the-edge',
         'send-signed-deployment-webhooks-with-retries',
@@ -538,5 +539,16 @@ describe('cron run history walkthrough', () => {
     expect(page).toContain('manual run');
     expect(body(CRON_MISSED)).toContain(`/articles/${slug}`);
     expect(ARTICLE_TOPICS.find((topic) => topic.id === 'how-to')?.slugs).toContain(slug);
+  });
+});
+
+describe('preview API mock', () => {
+  it('scopes the mock to a preview and shows how to remove it', () => {
+    const text = body('mock-api-in-pr-preview');
+    expect(text).toContain('/examples/preview-api-mock.zip');
+    expect(text).toContain('--match-method GET');
+    expect(text).toContain('--respond-status 503');
+    expect(text).toContain('--disable');
+    expect(text).toContain('only accepts `respond` rules on preview apps');
   });
 });
