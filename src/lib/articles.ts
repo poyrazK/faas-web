@@ -4754,16 +4754,22 @@ const LAMBDA_TIMEOUT_LINK =
 const FREE_TELEGRAM_LINK =
   '[Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7) compares which free plans keep a webhook or polling bot online.';
 
+const LARAVEL_RUST_DOC_LINK = `[Deploy Laravel Rust with PostgreSQL](/docs/deploy-laravel-rust) covers the Rust framework: a Docker starter with a release migration and a separate, narrower database role for the app.`;
+const FASTAPI_POOL_LINK = `[How to fix too many connections in FastAPI and PostgreSQL](/articles/fix-fastapi-postgres-too-many-connections) tells a pool timeout from the server's connection limit and budgets connections for replicas and deploys.`;
+const FASTAPI_WS_RESUME_LINK = `[FastAPI WebSockets that recover after a restart](/articles/fastapi-websocket-reconnect-after-redeploy) saves progress in PostgreSQL and replays the events a client missed during a redeploy.`;
+const SPRING_MEMORY_LINK = `[Spring Boot Docker memory: 256 MB vs 512 MB](/articles/spring-boot-docker-memory) runs the same Java 21 image at both sizes with a bounded heap and Actuator readiness.`;
+const GITHUB_REDELIVERY_LINK = `[Handle GitHub webhook redeliveries without running a job twice](/articles/github-webhook-redelivery-idempotency) verifies the signature, saves a receipt before responding and deduplicates jobs.`;
+
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
-  postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK}`,
+  postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
-  networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK}`,
+  networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK}`,
   'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK}`,
   'deploy-nestjs': NESTJS_LINK,
-  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK}`,
+  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK} ${GITHUB_REDELIVERY_LINK}`,
   cache: EDGE_CACHE_LINK,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
   'api-hosting-openapi': OPENAPI_GATE_LINK,
@@ -4803,15 +4809,17 @@ const RELATED_ARTICLES: Record<string, string> = {
   codex: CODEX_LINK,
   cursor: CURSOR_LINK,
   'gemini-cli': GEMINI_CLI_LINK,
-  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
+  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK} ${FASTAPI_POOL_LINK} ${FASTAPI_WS_RESUME_LINK}`,
   jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${LAMBDA_TIMEOUT_LINK}`,
   'deploy-express': NODE_WORKER_LINK,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
   'deploy-bun': `${BUN_HONO_LINK} ${VAL_TOWN_MIGRATION_LINK}`,
   'deploy-django': DJANGO_POSTGRES_LINK,
   'deploy-go': GO_API_LINK,
-  'deploy-rust': RUST_AXUM_LINK,
-  'deploy-laravel': LARAVEL_HOSTING_LINK,
+  'deploy-rust': `${RUST_AXUM_LINK} ${LARAVEL_RUST_DOC_LINK}`,
+  stacks: LARAVEL_RUST_DOC_LINK,
+  'deploy-laravel': `${LARAVEL_HOSTING_LINK} ${LARAVEL_RUST_DOC_LINK}`,
+  'deploy-spring-boot': SPRING_MEMORY_LINK,
   'multi-service': `${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
   'getting-started': NO_DEVOPS_LINK,
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
