@@ -3,7 +3,7 @@ another. Set a short budget for search and leave a longer one for a bounded
 report, without increasing the timeout for the rest of the app. On Gregale,
 you can change that budget at the edge without a new deployment.
 
-[Download the runnable drill](/examples/route-request-budgets.zip).
+[Download the runnable drill](/examples/route-request-budgets.zip). The same files are on GitHub as [gregale-dev/per-route-request-timeout](https://github.com/gregale-dev/per-route-request-timeout).
 It gives two endpoints the same two seconds of synthetic work before sending
 response headers. With different budgets, one fails and the other completes.
 

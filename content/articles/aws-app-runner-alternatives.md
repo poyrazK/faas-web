@@ -178,3 +178,5 @@ on December 3, 2026:
 [DigitalOcean Scale to Zero](https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/),
 [Northflank pricing](https://northflank.com/pricing),
 [Gregale pricing](/pricing).
+
+If you already run a stateless service, follow the [App Runner migration walkthrough](/articles/migrate-aws-app-runner-service) to compare its responses on two origins before moving traffic.

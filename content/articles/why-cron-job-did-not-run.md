@@ -32,7 +32,7 @@ A `skipped_overlap` row explains why the scheduled time did not start another ta
 
 ## Make a job fail, then verify the fix
 
-[Download the stateless Python starter](/examples/cron-run-history.zip). It has no database, credentials, or external dependencies at runtime. Use the [Gregale CLI](/docs/install), Bash, `jq`, `curl`, and `openssl`. Export a test-workspace `GREGALE_TOKEN` that can create, deploy, inspect, and delete a disposable app and its schedules. From the extracted folder:
+[Download the stateless Python starter](/examples/cron-run-history.zip). The same files are on GitHub as [gregale-dev/cron-job-not-running](https://github.com/gregale-dev/cron-job-not-running). It has no database, credentials, or external dependencies at runtime. Use the [Gregale CLI](/docs/install), Bash, `jq`, `curl`, and `openssl`. Export a test-workspace `GREGALE_TOKEN` that can create, deploy, inspect, and delete a disposable app and its schedules. From the extracted folder:
 
 ```bash
 bash run-demo.sh

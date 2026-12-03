@@ -58,7 +58,7 @@ pool, use a specific HTTP 503 and a small `Retry-After` rather than
 waiting until the edge times out. Retry only requests that are safe to
 repeat, and use backoff.
 
-[Download the runnable demo](/examples/fastapi-postgres-pool-drill.zip).
+[Download the runnable demo](/examples/fastapi-postgres-pool-drill.zip). The same files are on GitHub as [gregale-dev/fastapi-postgres-too-many-connections](https://github.com/gregale-dev/fastapi-postgres-too-many-connections).
 It briefly holds two leases from a single app pool. One extra HTTP
 request then gets `503 {"code":"app_pool_busy"}`. After the two leases
 return, the next call gets `200 {"value":1}` from PostgreSQL. The
