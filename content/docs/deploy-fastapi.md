@@ -154,3 +154,5 @@ repository from it as a GitHub template.
 
 To serve a React frontend and FastAPI behind the same hostname, see
 [Deploy React and FastAPI on one domain](/articles/deploy-react-fastapi-same-domain).
+
+For incremental responses, [deploy a FastAPI SSE endpoint and check for buffering at the public URL](/articles/deploy-fastapi-sse-streaming).
