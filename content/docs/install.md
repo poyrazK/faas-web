@@ -73,12 +73,41 @@ macOS ships `shasum` rather than GNU `sha256sum`, and `shasum` cannot skip entri
 
 ## Verify and sign in
 
+Check that the command is installed:
+
 ```bash
 gregale version
-gregale login
 ```
 
-`gregale login` opens a browser to authorise this machine. For CI, use a scoped API key or the GitHub Action instead of a personal login; see [Deploy from your repository](/docs/deploy-from-github).
+### Create an account from the terminal
+
+If you're new to Gregale, run:
+
+```bash
+gregale signup
+gregale whoami
+```
+
+Enter your email address and choose a password at the prompts. On success, the CLI saves a credential for this machine. Check that `gregale whoami` shows the expected account. Open the separate verification email to confirm your address before deploying.
+
+### Sign up with an email link instead
+
+```bash
+gregale signup --email-only you@example.com
+```
+
+Use an address you can open. Complete signup from the link in your inbox. This opens a browser session; it does **not** sign in the terminal. After you finish in the browser, run `gregale login` and `gregale whoami`. A check-your-email message only means the request was accepted, not that the message arrived.
+
+### Sign in to an existing account
+
+```bash
+gregale login
+gregale whoami
+```
+
+`gregale login` opens a browser to authorise this machine. If `gregale whoami` shows the wrong account, check whether `GREGALE_TOKEN` or its older name `FAAS_TOKEN` is set in the current shell. An environment token takes precedence over a saved login.
+
+For CI, use a scoped API key or the GitHub Action instead of a personal login; see [Deploy from your repository](/docs/deploy-from-github).
 
 ## In CI
 
