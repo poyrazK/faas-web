@@ -1762,8 +1762,8 @@ export const ARTICLES: readonly Article[] = [
     title: 'Which deployment caused this HTTP 500? Trace it by request ID',
     summary:
       'Use a failed request ID to find its exact deployment and runtime log on Gregale, even after a newer revision goes live.',
-    publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'How do I find the logs for one HTTP request?',

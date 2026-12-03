@@ -470,7 +470,7 @@ describe('request-ID deployment troubleshooting', () => {
   it('separates request lookup from deployment-scoped runtime logs', () => {
     const page = body('find-which-deployment-caused-a-500');
     expect(page).toContain('--source http --request');
-    expect(page).toContain('--deployment "$DEPLOYMENT_ID"');
+    expect(page).toContain('--archive --instance "$INSTANCE_ID"');
     expect(page).toContain('/examples/request-id-deployment-logs.zip');
     expect(page).toContain('may not have run a handler');
   });
