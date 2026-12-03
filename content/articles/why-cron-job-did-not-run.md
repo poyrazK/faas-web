@@ -28,7 +28,7 @@ The example also schedules an 85-second command once a minute with `--skip-if-ru
 gregale cron occurrences "$COMMAND_CRON_ID" --limit 10
 ```
 
-A `skipped_overlap` row explains why the scheduled time did not start another task. Its `blocking_occurrence_id` points to the earlier occurrence. Inspect that occurrence for the task ID. The script checks that the skipped row has no app-task ID, then disables the temporary command schedule. A failed app execution looks different: it has a run with an outcome and an error, as in the HTTP example below.
+A `skipped_overlap` row explains why the scheduled time did not start another task. Its `blocking_occurrence_id` points to the earlier occurrence. Inspect that occurrence for the task ID. The script checks that the skipped row has no app-task ID, then disables the temporary command schedule. On exit, including failure or interruption, cleanup tries to disable both recorded schedules before deleting the test app. A failed app execution looks different: it has a run with an outcome and an error, as in the HTTP example below.
 
 ## Make a job fail, then verify the fix
 
@@ -38,7 +38,7 @@ A `skipped_overlap` row explains why the scheduled time did not start another ta
 bash run-demo.sh
 ```
 
-The script creates a new private app with a randomized name, deploys the starter, and creates a cron pointed at `POST /jobs/fail`. The route deliberately returns HTTP 500 only for cron invocations. A manual run with `--wait` reports the failure; `cron runs` records what the app returned. The script then points the same cron to `/jobs/ok` and verifies that a second manual run succeeds. The job isn't made safe by retrying: the same request now goes to a healthy handler.
+The script creates a new private app with a randomized name, deploys the starter, and creates a cron pointed at `POST /jobs/fail`. The route deliberately returns HTTP 500 only for cron invocations. A manual run with `--wait` reports the failure; its receipt gives the invocation ID to look up in `cron runs`. The demo matches the exact failed and successful invocations, not just the newest entries. The script then points the same cron to `/jobs/ok` and verifies that a second manual run succeeds. The job isn't made safe by retrying: the same request now goes to a healthy handler.
 
 A manual run is useful for testing a fix, but treat it as a real invocation. A timed-out CLI wait does not tell you the job never ran. Check run history before retrying a job that emails customers, imports data, or charges a card. Give the job a durable business key for the period or batch it processes so that backfills don't repeat work.
 
