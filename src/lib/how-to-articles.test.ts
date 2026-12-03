@@ -93,6 +93,7 @@ const DEPLOYMENT_GUIDES = [
   'aws-lambda-timeout-limit',
   'cloud-run-timeout-limit',
   'migrate-val-town-http-to-gregale',
+  'migrate-val-town-mcp-server-to-gregale',
   'migrate-aws-app-runner-service',
   'n8n-cloud-python-libraries-fastapi',
   'fix-n8n-cloud-webhook-timeout-524',
