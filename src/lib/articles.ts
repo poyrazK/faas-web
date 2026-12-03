@@ -225,6 +225,31 @@ export const ARTICLES: readonly Article[] = [
   },
 
   {
+    slug: 'mock-api-in-pr-preview',
+    title: 'How to mock an API in a PR preview before the backend is ready',
+    summary:
+      'Return sample JSON from the Gregale edge on a PR preview, test loading and error states, then switch the same route back to the app.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'How can I mock an API for frontend development without a mock server?',
+        answer:
+          'On a Gregale PR preview, use a respond edge rule on the exact hostname, method and path. Your frontend calls the same URL and gets the rule’s JSON and status without a backend handler.',
+      },
+      {
+        question: 'Can I use a Gregale respond rule in production?',
+        answer:
+          'No. Gregale only accepts respond rules on preview apps. Use synthetic data and match only the route and method you want to mock.',
+      },
+      {
+        question: 'How do I switch the mock back to the real API?',
+        answer:
+          'Disable the respond rule and check that the same URL reaches your app. This rule change does not redeploy the frontend.',
+      },
+    ],
+  },
+  {
     slug: 'host-frontend-and-api-on-same-domain',
     title: 'Host your frontend and API on the same domain without Nginx',
     summary:
@@ -4761,7 +4786,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `[Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
+  'edge-rules': `[Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `[Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
@@ -4951,6 +4976,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'send-signed-deployment-webhooks-with-retries',
       'validate-api-requests-with-json-schema-at-the-edge',
       'per-route-request-timeout',
+      'mock-api-in-pr-preview',
       'host-frontend-and-api-on-same-domain',
       'verify-production-deployment',
       'prisma-migrate-deploy-before-traffic',
