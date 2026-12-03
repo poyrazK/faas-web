@@ -183,7 +183,12 @@ describe('how-to guides', () => {
   it('groups the how-to guides under their own topic', () => {
     const topic = ARTICLE_TOPICS.find((entry) => entry.id === 'how-to');
     expect([...topic!.slugs].sort()).toEqual(
-      [...HOW_TO, ...DEPLOYMENT_GUIDES, 'host-frontend-and-api-on-same-domain'].sort()
+      [
+        ...HOW_TO,
+        ...DEPLOYMENT_GUIDES,
+        'host-frontend-and-api-on-same-domain',
+        'validate-api-requests-with-json-schema-at-the-edge',
+      ].sort()
     );
   });
 
@@ -430,5 +435,16 @@ describe('same-origin API routing', () => {
     expect(page).toContain("doesn't strip the prefix");
     expect(page).toContain("target app's");
     expect(body(CORS)).toContain('/articles/host-frontend-and-api-on-same-domain');
+  });
+});
+
+describe('edge JSON Schema request validation', () => {
+  it('explains the three modes and preserves app-owned business validation', () => {
+    const page = body('validate-api-requests-with-json-schema-at-the-edge');
+    expect(page).toContain('/examples/edge-json-validation.zip');
+    expect(page).toContain('X-Validation-Warning');
+    expect(page).toContain('request_validation_failed');
+    expect(page).toContain('HTTP 415');
+    expect(page).toContain('Keep business validation in the app');
   });
 });

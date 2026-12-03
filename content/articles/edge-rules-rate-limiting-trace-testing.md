@@ -49,3 +49,5 @@ includes trace scenarios for its WAF, bot-challenge and rate-limit rules.
 Edge rules apply to public hosts and automatically inherit `@app` security rules onto PR previews, whereas internal service-to-service traffic (`*.internal`), scheduled crons, queues, and direct invocations skip public edge rules (so internal auth remains your app's responsibility). Features such as `jwt`, `ip`, `cache`, and `challenge` require Hobby or higher, `waf` requires Pro+, and `retry`/`circuit_breaker`/`async` rules are gated per account.
 
 See [Edge rules](/docs/edge-rules), [Reusable edge-rule trace scenarios](/docs/edge-rule-trace), [Security](/docs/security), [Cache public API responses at the edge without waking your app](/articles/declarative-edge-response-cache), and [Gregale pricing](/pricing).
+
+For a focused walkthrough, [roll out JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) in observe, warn and block modes with the same test request.
