@@ -89,6 +89,7 @@ const DEPLOYMENT_GUIDES = [
   'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
   'verify-cdn-cache-refresh-after-deploy',
+  'deploy-fastapi-sse-streaming',
   'deploy-react-fastapi-same-domain',
   'fastapi-pr-preview-supabase-branch',
   'lovable-python-backend-fastapi',
@@ -446,5 +447,17 @@ describe('edge JSON Schema request validation', () => {
     expect(page).toContain('request_validation_failed');
     expect(page).toContain('HTTP 415');
     expect(page).toContain('Keep business validation in the app');
+  });
+});
+
+
+describe('FastAPI SSE timing guide', () => {
+  it('tests complete events before response completion over the hosted route', () => {
+    const guide = body('deploy-fastapi-sse-streaming');
+    expect(guide).toContain('/examples/fastapi-sse-demo.zip');
+    expect(guide).toContain('--streaming-enabled');
+    expect(guide).toContain("client's monotonic clock");
+    expect(guide).toContain('first event is less than 1.25 seconds ahead of completion');
+    expect(guide).toContain('does not change what the server, a CDN or a proxy sends');
   });
 });

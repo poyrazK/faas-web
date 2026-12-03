@@ -4207,6 +4207,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'deploy-fastapi-sse-streaming',
+    title: 'Deploy FastAPI SSE and verify the response is not buffered',
+    summary:
+      'Deploy a streaming FastAPI endpoint on Gregale and measure when complete server-sent events arrive at the public URL.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I deploy FastAPI Server-Sent Events on Gregale?',
+        answer:
+          'Return text/event-stream from a FastAPI StreamingResponse and enable response streaming with gregale app update <app> --streaming-enabled. Gregale checks plan eligibility when you change the setting.',
+      },
+      {
+        question: 'How can I tell if my SSE response is buffered?',
+        answer:
+          'Have your test endpoint send events a known interval apart. Measure the arrival of each complete event and when the response ends. If the events all arrive near the end, the path has not demonstrated incremental delivery.',
+      },
+      {
+        question: 'Does curl -N fix SSE buffering at a reverse proxy?',
+        answer:
+          'No. It disables curl output buffering, not buffering or compression in an upstream server or proxy.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-react-fastapi-same-domain',
     title: 'Deploy React and FastAPI on one domain without CORS',
     summary:
@@ -4683,6 +4708,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'lovable-python-backend-fastapi',
       COMPOSE_SLUG,
       CORS_SLUG,
+      'deploy-fastapi-sse-streaming',
       'deploy-react-fastapi-same-domain',
       SECURITY_HEADERS_SLUG,
       '301-redirects-without-redeploying',
