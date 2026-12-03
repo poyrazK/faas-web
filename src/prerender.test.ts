@@ -679,7 +679,7 @@ describeBuilt('prerendered pages', () => {
     expect(html).toContain('href="/examples/stripe-webhook-replay.zip"');
     expect(html).toContain('/v1/invocations/{id}/replay');
     expect(html).toContain('Replay one failed Stripe webhook without repeating its database write');
-    expect(html).toContain('bash run-demo.sh us-east-2');
+    expect(readFileSync(`dist${route}.md`, 'utf8')).toContain('bash run-demo.sh us-east-2');
     expect(readFileSync('dist/examples/stripe-webhook-replay.zip').subarray(0, 2).toString()).toBe(
       'PK'
     );
