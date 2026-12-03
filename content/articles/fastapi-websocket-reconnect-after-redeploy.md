@@ -40,7 +40,7 @@ notification to wake subscribers and keep durable replay in the database.
 
 ## Try the redeploy drill
 
-[Download the example source](/examples/fastapi-websocket-resume.zip).
+[Download the example source](/examples/fastapi-websocket-resume.zip). The same files are on GitHub as [gregale-dev/fastapi-websocket-reconnect](https://github.com/gregale-dev/fastapi-websocket-reconnect).
 The README includes two releases, a browser screen and a command-line
 probe. On Gregale the app runs as a normal HTTP app with
 [`--websocket-enabled`](/docs/networking#public-websockets). Attach
