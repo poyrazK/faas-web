@@ -182,7 +182,9 @@ describe('cache version guide', () => {
 describe('how-to guides', () => {
   it('groups the how-to guides under their own topic', () => {
     const topic = ARTICLE_TOPICS.find((entry) => entry.id === 'how-to');
-    expect([...topic!.slugs].sort()).toEqual([...HOW_TO, ...DEPLOYMENT_GUIDES].sort());
+    expect([...topic!.slugs].sort()).toEqual(
+      [...HOW_TO, ...DEPLOYMENT_GUIDES, 'host-frontend-and-api-on-same-domain'].sort()
+    );
   });
 
   it('keeps Compose preview expectations separate from independently verified results', () => {
@@ -417,5 +419,16 @@ describe('checkout maintenance guide', () => {
     expect(guide).toContain('edge rule delete RULE_ID');
     expect(guide).toContain('serving deployment UUID');
     expect(guide).not.toContain('HOSTED_CHECKOUT_PROOF');
+  });
+});
+
+describe('same-origin API routing', () => {
+  it('links a runnable starter and distinguishes routing from rewriting and authentication', () => {
+    const page = body('host-frontend-and-api-on-same-domain');
+    expect(page).toContain('/examples/same-origin-frontend-api.zip');
+    expect(page).toContain('target_app_slug');
+    expect(page).toContain("doesn't strip the prefix");
+    expect(page).toContain("target app's");
+    expect(body(CORS)).toContain('/articles/host-frontend-and-api-on-same-domain');
   });
 });
