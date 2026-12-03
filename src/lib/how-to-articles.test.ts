@@ -188,6 +188,7 @@ describe('how-to guides', () => {
         ...DEPLOYMENT_GUIDES,
         'host-frontend-and-api-on-same-domain',
         'validate-api-requests-with-json-schema-at-the-edge',
+        'send-signed-deployment-webhooks-with-retries',
       ].sort()
     );
   });
@@ -446,5 +447,16 @@ describe('edge JSON Schema request validation', () => {
     expect(page).toContain('request_validation_failed');
     expect(page).toContain('HTTP 415');
     expect(page).toContain('Keep business validation in the app');
+  });
+});
+
+describe('outbound webhook retry guide', () => {
+  it('distinguishes queue acceptance, delivery retries, and business idempotency', () => {
+    const page = body('send-signed-deployment-webhooks-with-retries');
+    expect(page).toContain('/examples/signed-outbound-webhooks.zip');
+    expect(page).toContain('X-Faas-Delivery-Id');
+    expect(page).toContain('deployment.live');
+    expect(page).toContain('at least once');
+    expect(page).toContain('does not demonstrate durable deduplication');
   });
 });
