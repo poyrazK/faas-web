@@ -129,3 +129,5 @@ Change webhook destinations at the provider and send a synthetic event, since so
 **Does this migrate SQLite and cron jobs?** No. Export those separately, choose replacement services, and verify each workflow. Instance disk is not a durable replacement for Val Town SQLite.
 
 **Is this a free deployment?** The example needs one web app and no managed database. Check the current plan limits and your app’s measured resource needs. A test on a paid account does not establish the Free onboarding path.
+
+Moving a tool endpoint instead of a plain HTTP route? See [how to migrate a Val Town MCP server without breaking existing clients](/articles/migrate-val-town-mcp-server-to-gregale).

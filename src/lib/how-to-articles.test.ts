@@ -53,6 +53,7 @@ const ONE_OFF = 'run-one-off-command-in-production';
 const CI_DEPLOY = 'deploy-from-github-actions-without-api-key';
 const CRON_MISSED = 'alert-when-cron-job-stops-running';
 const BOOT_CHECK = 'test-docker-image-boots-before-deploy';
+const CRON_HISTORY = 'why-cron-job-did-not-run';
 const HOW_TO = [
   COMPOSE,
   WAKE_PAGE,
@@ -70,9 +71,16 @@ const HOW_TO = [
 ];
 
 const DEPLOYMENT_GUIDES = [
+  'spring-boot-docker-memory',
+  'fastapi-websocket-reconnect-after-redeploy',
+  'vercel-cron-timeout-background-export',
+  'github-webhook-redelivery-idempotency',
+  'fix-fastapi-postgres-too-many-connections',
   'deployment-health-checks',
+  'per-route-request-timeout',
   'verify-production-deployment',
   '301-redirects-without-redeploying',
+  'undo-bad-redirect-without-redeploying',
   'prisma-migrate-deploy-before-traffic',
   'deploy-aspnet-core-docker',
   'rename-postgres-column-rolling-deploy',
@@ -85,10 +93,15 @@ const DEPLOYMENT_GUIDES = [
   'aws-lambda-timeout-limit',
   'cloud-run-timeout-limit',
   'migrate-val-town-http-to-gregale',
+  'migrate-val-town-mcp-server-to-gregale',
+  'migrate-aws-app-runner-service',
   'n8n-cloud-python-libraries-fastapi',
   'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
   'verify-cdn-cache-refresh-after-deploy',
+  'per-route-upload-size-limits',
+  'private-cron-endpoint',
+  'deploy-fastapi-sse-streaming',
   'deploy-react-fastapi-same-domain',
   'fastapi-pr-preview-supabase-branch',
   'lovable-python-backend-fastapi',
@@ -186,9 +199,12 @@ describe('how-to guides', () => {
       [
         ...HOW_TO,
         ...DEPLOYMENT_GUIDES,
+        CRON_HISTORY,
+        'mock-api-in-pr-preview',
         'host-frontend-and-api-on-same-domain',
         'find-which-deployment-caused-a-500',
         'validate-api-requests-with-json-schema-at-the-edge',
+        'send-signed-deployment-webhooks-with-retries',
       ].sort()
     );
   });
@@ -457,5 +473,95 @@ describe('request-ID deployment troubleshooting', () => {
     expect(page).toContain('--deployment "$DEPLOYMENT_ID"');
     expect(page).toContain('/examples/request-id-deployment-logs.zip');
     expect(page).toContain('may not have run a handler');
+  });
+});
+
+describe('outbound webhook retry guide', () => {
+  it('distinguishes queue acceptance, delivery retries, and business idempotency', () => {
+    const page = body('send-signed-deployment-webhooks-with-retries');
+    expect(page).toContain('/examples/signed-outbound-webhooks.zip');
+    expect(page).toContain('X-Faas-Delivery-Id');
+    expect(page).toContain('deployment.live');
+    expect(page).toContain('at least once');
+    expect(page).toContain('does not demonstrate durable deduplication');
+  });
+});
+
+describe('FastAPI SSE timing guide', () => {
+  it('tests complete events before response completion over the hosted route', () => {
+    const guide = body('deploy-fastapi-sse-streaming');
+    expect(guide).toContain('/examples/fastapi-sse-demo.zip');
+    expect(guide).toContain('--streaming-enabled');
+    expect(guide).toContain("client's monotonic clock");
+    expect(guide).toContain('first event is less than 1.25 seconds ahead of completion');
+    expect(guide).toContain('does not change what the server, a CDN or a proxy sends');
+  });
+});
+
+describe('edge redirect rollback guide', () => {
+  it('checks the redirect, whole rule set and deployed app independently', () => {
+    const guide = body('undo-bad-redirect-without-redeploying');
+    expect(guide).toContain('/examples/edge-rule-rollback.zip');
+    expect(guide).toContain('whole rule set');
+    expect(guide).toContain('still serves 100% of traffic');
+    expect(guide).toContain('does not erase a previously cached 301 or 308');
+  });
+});
+
+describe('per-route request timeout guide', () => {
+  it('distinguishes the edge budget from a generic proxy timeout and background work', () => {
+    const guide = body('per-route-request-timeout');
+    expect(guide).toContain('request_budget_exceeded');
+    expect(guide).toContain('HTTP 503');
+    expect(guide).toContain('--budget-ms 1000');
+    expect(guide).toContain('--budget-ms 4000');
+    expect(guide).toContain('/examples/route-request-budgets.zip');
+  });
+});
+
+describe('per-route upload size limits', () => {
+  it('checks body limits separately from file sizes and app receipts', () => {
+    const guide = body('per-route-upload-size-limits');
+    expect(guide).toContain('--limit-max-body-bytes 65536');
+    expect(guide).toContain('--limit-max-body-bytes 262144');
+    expect(guide).toContain('whole request body');
+    expect(guide).toContain('SHA-256');
+    expect(guide).toContain('/examples/route-upload-limits.zip');
+  });
+});
+
+describe('private cron endpoint guide', () => {
+  it('proves denial and scheduled execution separately', () => {
+    const guide = body('private-cron-endpoint');
+    expect(guide).toContain('--public-auth internal_only');
+    expect(guide).toContain('whole app');
+    expect(guide).toContain('synthetic JSON returned by the handler');
+    expect(guide).toContain('never calls');
+    expect(guide).toContain('/examples/private-cron-endpoint.zip');
+  });
+});
+
+describe('cron run history walkthrough', () => {
+  const slug = CRON_HISTORY;
+
+  it('separates scheduler decisions from executions and links the starter', () => {
+    const page = body(slug);
+    expect(page).toContain('gregale cron occurrences');
+    expect(page).toContain('gregale cron runs');
+    expect(page).toContain('/examples/cron-run-history.zip');
+    expect(page).toContain('manual run');
+    expect(body(CRON_MISSED)).toContain(`/articles/${slug}`);
+    expect(ARTICLE_TOPICS.find((topic) => topic.id === 'how-to')?.slugs).toContain(slug);
+  });
+});
+
+describe('preview API mock', () => {
+  it('scopes the mock to a preview and shows how to remove it', () => {
+    const text = body('mock-api-in-pr-preview');
+    expect(text).toContain('/examples/preview-api-mock.zip');
+    expect(text).toContain('--match-method GET');
+    expect(text).toContain('--respond-status 503');
+    expect(text).toContain('--disable');
+    expect(text).toContain('only accepts `respond` rules on preview apps');
   });
 });

@@ -30,3 +30,5 @@ Because scale-to-zero containers resume from process memory snapshots, Gregale s
 Gregale targets stateless `Linux/amd64` OCI images with ephemeral root filesystems (layers capped at `2,000,000` entries and `2x` ephemeral disk budget): store persistent state in managed PostgreSQL or object storage rather than Docker `VOLUME` mounts, avoid privileged mode or Docker sockets, and place large temporary scratch files under `WORKDIR` or `HOME` since `/tmp` and `/dev/shm` use RAM-backed `tmpfs` (up to half of instance RAM). Full-rootfs images work automatically on paid plans and via explicit opt-in on Free.
 
 See [Container compatibility](/docs/container-compatibility), [Registry credentials](/docs/registry-credentials), [Will it run?](/will-it-run), [Scale to zero without slow cold starts](/articles/scale-to-zero-without-cold-starts), and [A microVM for every app](/articles/microvm-isolation).
+
+For a measured Java 21 example, see [Spring Boot Docker memory on Gregale](/articles/spring-boot-docker-memory).
