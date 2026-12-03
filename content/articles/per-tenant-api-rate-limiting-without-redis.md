@@ -28,24 +28,26 @@ Then add a throttle rule with this action:
 
 This deliberately tight test policy configures a burst of two and replenishes one token every 50 seconds. Choose values that suit your workload and stay within your plan. `missing_key_policy: reject` returns 401 if the required identity is unavailable rather than pooling unkeyed callers together. A request whose bucket has no token gets HTTP 429. Inspect the [rate-limit response headers](/docs/edge-rules#throttle) to see the policy and refill information.
 
+On an existing app, list its rules first. Gregale evaluates the lowest priority number first, and the first matching rule of each kind applies on that path. If a broad per-IP throttle would also match, give the specific tenant throttle a lower priority number so it takes precedence. Confirm both rules cover the intended host and route. See [which rule applies](/docs/edge-rules#which-rule-applies).
+
 Watch bucket cardinality. If a rule reaches its bucket cap, callers beyond the cap share an overflow bucket. The tenant buckets do not reserve independent app capacity or override shared platform limits.
 
 ## Run it against a disposable Gregale app
 
-[Download the stateless Python starter](/examples/per-tenant-rate-limit.zip). With Bash, curl, jq, OpenSSL, Python 3 and the [Gregale CLI](/docs/install), set `GREGALE_TOKEN` for an isolated test workspace and run:
+[Download the stateless Python starter](/examples/per-tenant-rate-limit.zip). The JWT rule requires Gregale Hobby or above. With Bash, curl, jq, OpenSSL, Python 3 and the [Gregale CLI](/docs/install), set `GREGALE_TOKEN` for an isolated test workspace and run:
 
 ```bash
 bash run-demo.sh
 ```
 
-The starter deploys one small app with a synthetic report route and a public JWKS endpoint. It signs short-lived test tokens locally and uploads only the verifier's public key. The test uses two tenant A subjects and one tenant B subject from the same client:
+The starter deploys a synthetic report route and a public JWKS endpoint. The report route is public until the JWT rule is installed, so never put real data in this demo. It signs short-lived test tokens locally and uploads only the verifier's public key. All requests come from the same client.
 
-| Request            | What the script checks                                             |
-| ------------------ | ------------------------------------------------------------------ |
-| Tenant A, caller 1 | 200 from the app                                                   |
-| Tenant A, caller 2 | Reaches the same bucket and gets an edge 429 by its second attempt |
-| Tenant B           | Still gets 200 from the app                                        |
+| Request                  | What the script checks                                   |
+| ------------------------ | -------------------------------------------------------- |
+| Tenant A, caller 1       | Gets an app 200, then an edge 429 within three requests. |
+| Tenant A, fresh caller 2 | Gets an edge 429 on its first request.                   |
+| Tenant B                 | Still gets an app 200 on its first request.              |
 
-In the Gregale run, the three calls returned 200, 429, and 200. Tenant A ran out of tokens, not the entire app or its shared client IP. There is no database or additional runtime dependency to configure. The script tries to delete its own test app on exit and verifies whether it is gone.
+The key check is the first request from the second user in tenant A. If each user had an independent bucket, that user would still have quota. The demo doesn't repeat that request until it gets a 429: the first response must show the tenant's already exhausted limit. No Redis, database, or additional runtime dependency is required. Cleanup attempts to delete only the exact app the script created and verifies that it is gone.
 
 For an existing API, use your real identity provider rather than the demo signer, match only the intended route, and start with a limit that reflects normal traffic. See [edge rules and throttle limits](/docs/edge-rules#throttle) and [limiting anonymous traffic per IP](/articles/rate-limit-api-per-ip-without-code).
