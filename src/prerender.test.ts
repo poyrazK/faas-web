@@ -534,13 +534,13 @@ describeBuilt('prerendered pages', () => {
         slug: 'aws-app-runner-alternatives',
         vs: 'aws',
         doc: null,
-        date: '2026-11-26',
+        date: '2026-12-03',
       },
       {
         slug: 'digitalocean-app-platform-alternatives',
         vs: 'digitalocean',
         doc: 'migrate-from-digitalocean',
-        date: '2026-11-26',
+        date: '2026-12-03',
       },
       {
         slug: 'replit-alternatives',
@@ -569,6 +569,29 @@ describeBuilt('prerendered pages', () => {
       );
       expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     }
+  });
+
+  it('states that App Runner is closed to new customers and DigitalOcean Scale to Zero is a preview', () => {
+    const appRunner = readFileSync('dist/articles/aws-app-runner-alternatives/index.html', 'utf8');
+    expect(appRunner).toContain('stopped accepting new customers on April 30, 2026');
+    expect(appRunner).toContain('Amazon ECS Express Mode');
+    expect(appRunner).toContain(
+      'https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html'
+    );
+    const vsAws = readFileSync('dist/vs/aws/index.html', 'utf8');
+    expect(vsAws).toContain('closed to new customers since April 30, 2026');
+    expect(vsAws).toContain('Can new customers still use AWS App Runner?');
+
+    const scaleToZero = 'https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/';
+    const doAlternatives = readFileSync(
+      'dist/articles/digitalocean-app-platform-alternatives/index.html',
+      'utf8'
+    );
+    expect(doAlternatives).toContain('Scale to Zero is only in private preview');
+    expect(doAlternatives).toContain(scaleToZero);
+    const vsDo = readFileSync('dist/vs/digitalocean/index.html', 'utf8');
+    expect(vsDo).toContain('is in private preview, on request');
+    expect(vsDo).toContain(scaleToZero);
   });
 
   it('publishes the 4 untapped capability articles with schema, doc cross-links, sitemap and llms.txt', () => {
