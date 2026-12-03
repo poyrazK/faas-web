@@ -1396,4 +1396,67 @@ describe('articles', () => {
         `${hobby.includedGbHours} GB-RAM-hours`
     );
   });
+
+  it('quotes Gregale plans, restore times and bot measurements in the Telegram and WhatsApp hosting pages as published', () => {
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+    // Free is HTTP only: no managed realtime and no crons.
+    const plans = sources['../../content/docs/plans.md'];
+    const realtime = /^\| \*\*Free\*\* \| [\d—]+ \| [\d—]+ \| ([\d,—]+) \|$/m.exec(plans);
+    expect(realtime?.[1]).toBe('—');
+    expect(sources['../../content/docs/crons.md']).toContain(
+      'Crons are available on Hobby, Pro and Scale.'
+    );
+
+    const cold = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const restores = [
+      ...cold.matchAll(/\| [^|]+? \| [\d,]+ ms \| (\d+) ms \| \d+ ms \| \d+ ms \|/g),
+    ].map(([, ms]) => Number(ms));
+    expect(restores).toHaveLength(5);
+    const restoreRange = `${Math.min(...restores)} to ${Math.max(...restores)} ms`;
+
+    // The bot measurements quoted from the Telegram webhook guide.
+    const guide = body('telegram-bot-webhook-scale-to-zero').replace(/\s+/g, ' ');
+    expect(guide).toContain('**Memory:** 75 MB while serving');
+    expect(guide).toContain('the first byte of the reply at 166 ms');
+    expect(guide).toContain('a 4-second outbound call started after the response finished');
+
+    expect(free.deployedApps).toBe(1);
+    expect(free.idleTimeout).toBe('1m');
+    const freePlan =
+      `1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, ` +
+      `and requests can take up to ${spell(free.maxRequestTimeout)}`;
+    const freeHours = free.includedGbHours / (free.ramMb / 1024);
+    const workerMonth = (free.ramMb / 1024) * 24 * 30;
+    expect(workerMonth).toBeLessThan(hobby.includedGbHours);
+
+    const telegram = body('free-telegram-bot-hosting-24-7').replace(/\s+/g, ' ');
+    expect(telegram).toContain(`Yes: a parked bot restores in ${restoreRange}`);
+    expect(telegram).toContain(
+      `No: ${free.includedGbHours} GB-RAM-hours run a ${free.ramMb} MB process for about ${freeHours} hours`
+    );
+    expect(telegram).toContain(
+      `1 app with ${free.ramMb} MB, HTTP only, requests up to ${spell(free.maxRequestTimeout)}`
+    );
+    expect(telegram).toContain(`A webhook bot fits the Free plan: ${freePlan}`);
+    expect(telegram).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
+    expect(telegram).toContain(`restores it from a snapshot in ${restoreRange}`);
+    expect(telegram).toContain('used 75 MB and sent the first byte of its reply 166 ms');
+    expect(telegram).toContain(
+      `A ${free.ramMb} MB worker running a 30-day month uses about ${workerMonth} GB-RAM-hours, ` +
+        `inside the ${hobby.includedGbHours} that Hobby includes for ` +
+        `${formatPlanPrice(hobby.monthly)} a month`
+    );
+
+    const whatsapp = body('host-whatsapp-bot-cloud-api-webhook').replace(/\s+/g, ' ');
+    expect(whatsapp).toContain(`The Free plan runs ${freePlan}`);
+    expect(whatsapp).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
+    expect(whatsapp).toContain(`restores it from a snapshot in ${restoreRange}`);
+    expect(whatsapp).toContain('a 4-second call made after the response finished');
+  });
 });
