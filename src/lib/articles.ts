@@ -124,6 +124,31 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'send-signed-deployment-webhooks-with-retries',
+    title: 'Send signed deployment webhooks with automatic retries',
+    summary:
+      'Subscribe to a Gregale deployment event, verify its signature, and follow a failed attempt and successful retry under the same delivery ID.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I tell whether an outbound webhook was delivered?',
+        answer:
+          'Use the webhook delivery ID and attempt history to check what the receiver returned. An event entering the delivery queue is not a receiver acknowledgement.',
+      },
+      {
+        question: 'What should a webhook receiver verify?',
+        answer:
+          'Verify the signed timestamp, delivery ID, and raw request body together with the configured signing secret. Reject stale signatures before applying effects.',
+      },
+      {
+        question: 'Do automatic retries deliver a webhook exactly once?',
+        answer:
+          'No. Outbound deliveries are at least once. Keep a durable record keyed by the delivery ID and make business effects idempotent.',
+      },
+    ],
+  },
+  {
     slug: 'validate-api-requests-with-json-schema-at-the-edge',
     title: 'Validate API requests with JSON Schema at the edge',
     summary:
@@ -4509,7 +4534,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'edge-rules': `[JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
-  'event-driven': `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
+  'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${OBJECT_STORAGE_LINK}`,
   alerts: CRON_MISSED_LINK,
@@ -4687,6 +4712,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
       'deployment-health-checks',
+      'send-signed-deployment-webhooks-with-retries',
       'validate-api-requests-with-json-schema-at-the-edge',
       'host-frontend-and-api-on-same-domain',
       'verify-production-deployment',

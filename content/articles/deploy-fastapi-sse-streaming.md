@@ -77,11 +77,11 @@ curl -N -H 'Accept: text/event-stream' https://<test-app>.gregale.app/events
 
 ## If all events show up at the end
 
-| What you observe | What to check next |
-| --- | --- |
-| Events arrive together locally | Check that the generator yields each event as it becomes available, that each ends with a blank line and that middleware is not collecting the full body. |
-| Local works, but the Gregale app hostname fails | Check that response streaming was accepted and that you're probing the deployed `/events` route, not a redirect, health check or an old release. |
-| The app hostname works, but your public hostname fails | Repeat the probe through your actual reverse proxy or CDN. Compare compression and buffering settings on the streaming route. |
-| Header arrives quickly, but the events arrive together | Measure the complete SSE frames, not just time to response headers or first byte. |
+| What you observe                                       | What to check next                                                                                                                                        |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Events arrive together locally                         | Check that the generator yields each event as it becomes available, that each ends with a blank line and that middleware is not collecting the full body. |
+| Local works, but the Gregale app hostname fails        | Check that response streaming was accepted and that you're probing the deployed `/events` route, not a redirect, health check or an old release.          |
+| The app hostname works, but your public hostname fails | Repeat the probe through your actual reverse proxy or CDN. Compare compression and buffering settings on the streaming route.                             |
+| Header arrives quickly, but the events arrive together | Measure the complete SSE frames, not just time to response headers or first byte.                                                                         |
 
 A pass covers the tested endpoint, hostname and client path, not every proxy or region. If your app also serves a browser, verify the browser separately. For work that must outlive a disconnected client, [use a job](/docs/jobs) and store its progress instead of relying only on the open HTTP response.

@@ -89,7 +89,6 @@ const DEPLOYMENT_GUIDES = [
   'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
   'verify-cdn-cache-refresh-after-deploy',
-  'deploy-fastapi-sse-streaming',
   'deploy-react-fastapi-same-domain',
   'fastapi-pr-preview-supabase-branch',
   'lovable-python-backend-fastapi',
@@ -189,6 +188,7 @@ describe('how-to guides', () => {
         ...DEPLOYMENT_GUIDES,
         'host-frontend-and-api-on-same-domain',
         'validate-api-requests-with-json-schema-at-the-edge',
+        'send-signed-deployment-webhooks-with-retries',
       ].sort()
     );
   });
@@ -450,6 +450,16 @@ describe('edge JSON Schema request validation', () => {
   });
 });
 
+describe('outbound webhook retry guide', () => {
+  it('distinguishes queue acceptance, delivery retries, and business idempotency', () => {
+    const page = body('send-signed-deployment-webhooks-with-retries');
+    expect(page).toContain('/examples/signed-outbound-webhooks.zip');
+    expect(page).toContain('X-Faas-Delivery-Id');
+    expect(page).toContain('deployment.live');
+    expect(page).toContain('at least once');
+    expect(page).toContain('does not demonstrate durable deduplication');
+  });
+});
 
 describe('FastAPI SSE timing guide', () => {
   it('tests complete events before response completion over the hosted route', () => {
