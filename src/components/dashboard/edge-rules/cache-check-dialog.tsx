@@ -3,12 +3,15 @@ import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import {
   useCheckEdgeRuleCache,
+  useInspectEdgeRuleCache,
   type CacheCheckMethod,
   type CacheCheckResult,
 } from '@/lib/api/cache-check';
+import { useCreateCacheSavedCheck } from '@/lib/api/cache-saved-checks';
 import { ruleAction } from '@/lib/api/edge-rules';
 import { errorMessage } from '@/lib/api/errors';
 import type { EdgeRule } from '@/lib/api/queries';
+import { CacheInspection } from './cache-inspection-result';
 import { INPUT, SelectField } from './fields';
 
 const labels: Record<CacheCheckResult['outcome'], string> = {
@@ -69,6 +72,7 @@ export function CacheCheckDialog({
   onClose: () => void;
 }) {
   const methods = cacheCheckMethods(rule);
+  const [inspecting, setInspecting] = useState(false);
   const [method, setMethod] = useState<CacheCheckMethod>(methods[0] ?? 'GET');
   const [url, setURL] = useState(() => {
     const host = /^[a-z0-9][a-z0-9.-]*$/i.test(rule.match_host)
@@ -80,15 +84,21 @@ export function CacheCheckDialog({
   });
   const [validation, setValidation] = useState('');
   const check = useCheckEdgeRuleCache(slug, rule.id);
+  const inspect = useInspectEdgeRuleCache(slug, rule.id);
+  const save = useCreateCacheSavedCheck(slug, rule.account_id);
+  const pending = inspecting ? inspect.isPending || save.isPending : check.isPending;
+  const error = inspecting ? inspect.error || save.error : check.error;
   const formID = useId();
   const inputID = useId();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (check.isPending) return;
+    if (pending || (inspecting && !methods.includes('GET'))) return;
     setValidation('');
     try {
-      check.mutate({ ...cacheCheckTarget(url), method });
+      const target = cacheCheckTarget(url);
+      if (inspecting) inspect.mutate(target);
+      else check.mutate({ ...target, method });
     } catch (failure) {
       setValidation(errorMessage(failure));
     }
@@ -97,6 +107,8 @@ export function CacheCheckDialog({
   function clearResult() {
     setValidation('');
     check.reset();
+    inspect.reset();
+    save.reset();
   }
 
   const result = check.data;
@@ -104,8 +116,12 @@ export function CacheCheckDialog({
     <Modal
       open
       onClose={onClose}
-      title="Test this URL"
-      description="Gregale sends one anonymous request through the gateway. A cache miss can wake the app."
+      title={inspecting ? 'Inspect cache without waking' : 'Test this URL'}
+      description={
+        inspecting
+          ? 'Inspect the anonymous GET variant with no request headers. The app stays parked.'
+          : 'Gregale sends one anonymous request through the gateway. A cache miss can wake the app.'
+      }
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
@@ -114,9 +130,17 @@ export function CacheCheckDialog({
           <Button
             type="submit"
             form={formID}
-            disabled={check.isPending || !methods.length || !url.trim()}
+            disabled={
+              pending || !(inspecting ? methods.includes('GET') : methods.length) || !url.trim()
+            }
           >
-            {check.isPending ? 'Testing…' : 'Run cache test'}
+            {inspecting
+              ? inspect.isPending
+                ? 'Inspecting…'
+                : 'Inspect cache'
+              : pending
+                ? 'Testing…'
+                : 'Run cache test'}
           </Button>
         </>
       }
@@ -132,7 +156,7 @@ export function CacheCheckDialog({
             value={url}
             placeholder="https://api.example.com/api/pricing"
             spellCheck={false}
-            disabled={check.isPending}
+            disabled={pending}
             aria-invalid={validation ? true : undefined}
             onChange={(event) => {
               clearResult();
@@ -140,8 +164,8 @@ export function CacheCheckDialog({
             }}
           />
         </div>
-        {methods.length > 1 && (
-          <fieldset disabled={check.isPending}>
+        {!inspecting && methods.length > 1 && (
+          <fieldset disabled={pending}>
             <SelectField
               label="Method"
               value={method}
@@ -153,12 +177,49 @@ export function CacheCheckDialog({
             />
           </fieldset>
         )}
-        {(validation || check.error) && (
+        {methods.includes('GET') && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() => {
+              clearResult();
+              setInspecting(!inspecting);
+            }}
+          >
+            {inspecting ? 'Switch to live test' : 'Inspect cache without waking'}
+          </Button>
+        )}
+        {(validation || error) && (
           <p role="alert" className="text-sm text-status-critical">
-            {validation || errorMessage(check.error)}
+            {validation || errorMessage(error)}
           </p>
         )}
-        {result && (
+        {inspecting && inspect.data && (
+          <div className="space-y-2">
+            <CacheInspection result={inspect.data} />
+            {save.isSuccess ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Saved to cache checks.
+              </p>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={pending}
+                onClick={() => {
+                  if (inspect.variables)
+                    save.mutate({ rule_id: rule.id, inspection: inspect.variables });
+                }}
+              >
+                {save.isPending ? 'Saving…' : 'Save this check'}
+              </Button>
+            )}
+          </div>
+        )}
+        {!inspecting && result && (
           <div role="status" className="space-y-2 rounded-md border border-border p-3 text-sm">
             <p className="font-medium">
               {labels[result.outcome]} · HTTP {result.status}
