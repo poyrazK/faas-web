@@ -51,7 +51,13 @@ webhooks, invocation replay and managed PostgreSQL enabled. The hosted test
 uses the Scale plan. No Stripe account or payment is used. You need the
 [Gregale CLI](install.md), Python 3, `jq`, `openssl` and `curl` 7.82+.
 
-Export a Gregale API key for the test workspace as `GREGALE_TOKEN`. Create
+Export a Gregale API key for the test workspace as `GREGALE_TOKEN`.
+The [Invocations API](/docs/api/invocations) requires deployment-write access
+and configured MFA for this replay. The same parent invocation returns the
+same recovery child on repeated requests while that child is retained. Your
+handler still must tolerate repeated delivery.
+
+Create
 a new protected app and stop unless the API returns HTTP 201. Save the app
 ID from the create response rather than looking up and adopting an existing
 app. The app and database names share a random suffix.
@@ -122,7 +128,8 @@ original Stripe delivery before assuming a Gregale dead letter exists.
 **Verified on Gregale:** The first delivery entered `dead_letter` after
 committing one effect. A resend returned the same receipt. The replay
 finished with two handler deliveries and exactly one effect in managed
-PostgreSQL 17. The event and the effect were synthetic.
+PostgreSQL 17. The event and the effect were synthetic. This checks repeat delivery of one
+Event ID, not two distinct Stripe events for the same order.
 
 Delete only the app and database created by the drill when done. The
 normal database deletion leaves its standard recovery window.
