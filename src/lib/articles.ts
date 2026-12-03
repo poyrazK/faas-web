@@ -367,9 +367,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'migrate-val-town-mcp-server-to-gregale',
     title: 'Migrate a Val Town MCP server to Gregale without breaking existing clients',
     summary:
-      'Move one public Streamable HTTP MCP endpoint, compare tool schemas and results with two client versions, then update callers before the Val Town redirect freeze.',
-    publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+      'Move a public Streamable HTTP MCP endpoint off Val Town, compare tool schemas and results with two client versions, then switch callers.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'When does Val Town stop letting me edit redirects?',
