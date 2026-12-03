@@ -61,7 +61,7 @@ gregale release verify "$DEPLOYMENT_V1" --app "$APP" --path /version \
   --expect-json '{"revision":"v1","credential_present":false}'
 ```
 
-The response marker comes from the container, not an edge health response. The fixture also reports a boolean if known credential variables were accidentally injected. It never returns credential values. The marker is an application smoke check, not a substitute for matching the build digest. Compare the digest used in the deploy to the exact artifact reference in the release record when available.
+The response marker comes from the container, not an edge health response. The fixture also reports a boolean if known credential variables were accidentally injected. It never returns credential values. The marker is an application smoke check, not a substitute for matching the build digest. Keep both identifiers for the routing and digest check below.
 
 ## Stage v2 at 0% and check v1 is still serving
 
@@ -73,7 +73,21 @@ gregale deploy --app --name "$APP" --image "$V2" --no-traffic --json
 gregale release traffic status "$APP"
 ```
 
-The traffic report must still show v1 serving and v2 at 0%. Copy the second accepted UUID into `DEPLOYMENT_V2`:
+Copy the second accepted UUID into `DEPLOYMENT_V2`. Check that the two releases belong to the same app, have the intended image digests, and have weights of 100% and 0%:
+
+```bash
+gregale --json release traffic status "$APP" | jq -e \
+  --arg stable "$DEPLOYMENT_V1" --arg candidate "$DEPLOYMENT_V2" \
+  --arg image_one "$V1" --arg image_two "$V2" '
+    def matches($ref): .image_digest == $ref or .image_digest == ($ref | split("@")[-1]);
+    (.deployments | map(select(.id == $stable)) | first) as $one |
+    (.deployments | map(select(.id == $candidate)) | first) as $two |
+    $one != null and $two != null and $one.app_id == $two.app_id and
+    ($one | .traffic_percent == 100 and matches($image_one)) and
+    ($two | .traffic_percent == 0 and matches($image_two))'
+```
+
+Then verify the candidate app route:
 
 ```bash
 gregale release verify "$DEPLOYMENT_V2" --app "$APP" --path /version \
