@@ -60,3 +60,5 @@ Because Stripe already received `202 Accepted`, Gregale owns delivery from that 
 - **Sub-second synchronous responses expected by the caller:** Because Gregale acknowledges valid webhooks immediately with `202 Accepted` and delivers asynchronously, senders that expect application-computed data in the synchronous HTTP response body should call an ordinary endpoint instead.
 
 See [Receive webhooks](/docs/inbound-webhooks), [Event-driven workloads](/docs/event-driven), [Build stored workflows](/docs/stored-workflows), and [Gregale pricing](/pricing) for the full API specification.
+
+Try [replaying one failed Stripe webhook without duplicating a database write](/docs/replay-failed-stripe-webhooks) with a disposable app and PostgreSQL.

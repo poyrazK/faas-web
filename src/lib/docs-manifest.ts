@@ -570,6 +570,12 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Accept provider webhooks while the app is parked; verified, queued and retried.',
       },
       {
+        slug: 'replay-failed-stripe-webhooks',
+        source: 'docs/replay-failed-stripe-webhooks.md',
+        title: 'Replay a failed Stripe webhook without processing an order twice',
+        summary: 'Replay one failed Stripe invocation and verify an idempotent PostgreSQL write.',
+      },
+      {
         slug: 'realtime',
         source: 'docs/realtime.md',
         title: 'Managed realtime',
