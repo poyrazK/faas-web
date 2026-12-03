@@ -16,45 +16,78 @@ V2=$(bash publish.sh "$IMAGE" v2)
 printf '%s\n%s\n' "$V1" "$V2"
 ```
 
-Each line is an immutable image reference, not a mutable tag. The script builds for `linux/amd64` and reads the digest from the push result. For the privacy check, use a fresh Docker config without saved credentials and inspect the digest remotely; it must be denied as unauthorized, not just fail with a network error:
+Each line is an immutable image reference, not a mutable tag. The script builds for `linux/amd64` and reads the digest from the push result. For the privacy check, download [probe.sh](/examples/private-ghcr-image/probe.sh) to the same directory. It makes anonymous registry requests without using Docker or its OS credential helpers.
 
 ```bash
-anon_config=$(mktemp -d)
-docker --config "$anon_config" buildx imagetools inspect "$V1"
-# Expected: denied or unauthorized. A successful inspect means stop and check visibility.
-rm -rf -- "$anon_config"
+bash probe.sh private-digest "$V1"
+bash probe.sh private-digest "$V2"
 ```
 
-## Give Gregale only the pull credential
+Both should report an explicit anonymous denial. A network error or missing manifest does not count. The authenticated deployment later confirms each digest actually exists.
+
+## Reserve a new app and save only its pull credential
 
 The build credential pushes to GHCR. A different credential is used to pull: GitHub documents a classic personal access token with `read:packages` for this path. Its GitHub identity must have access to the package, with organization SSO authorization if required. The third credential is Gregale's own CLI authorization, which must allow creation of the example app, configuration of its registry credential and deployment.
 
-Use a separate Docker config so this credential does not overwrite an existing Docker login. Load `GHCR_READ_TOKEN` through your secret manager. Never put it in the Dockerfile, a GitHub workflow input that is printed, or the Gregale app's runtime environment.
+Create a new standalone app first so a name collision cannot silently turn the example into a redeploy. The create endpoint fails if the name is taken. Use the same Gregale credential for this request and your CLI, and choose a fresh lowercase slug in an unlinked directory. This example keeps the new app's default access policy.
+
+```bash
+# Run in Bash. GREGALE_TOKEN is your CLI management credential, not an app-access token.
+APP=your-unique-ghcr-test-app
+[[ ${GREGALE_TOKEN:-} =~ ^[A-Za-z0-9._~+/-]+={0,2}$ ]] || {
+  echo "Load the Gregale CLI credential before continuing." >&2
+  exit 1
+}
+APP_ID=$(
+  set -e -o pipefail
+  payload=$(jq -nc --arg slug "$APP" '{slug: $slug, type: "app"}')
+  printf 'header = "Authorization: Bearer %s"\n' "$GREGALE_TOKEN" |
+    curl -q -fsS --max-time 25 --proto '=https' --config - \
+      --header 'Content-Type: application/json' --data "$payload" https://api.gregale.dev/v1/apps |
+    jq -er --arg app "$APP" 'select(.slug == $app and .type == "app" and (.project_id // "") == "") | .id | strings | select(length > 0)'
+) || exit 1
+```
+
+If creation fails, choose another slug instead of retrying against an existing app. Load the GitHub pull credential through a secret manager. The following writes it to the reserved Gregale app through stdin, without logging Docker in or touching its saved credentials:
 
 ```bash
 : "${GHCR_USER:?set GHCR_USER}"
 : "${GHCR_READ_TOKEN:?load the read-only GHCR token}"
-umask 077
-docker_config=$(mktemp -d)
-trap 'rm -rf -- "$docker_config"' EXIT
+assert_app() {
+  local current
+  [[ -n ${APP_ID:-} ]] || return 1
+  current=$(gregale --json app get "$APP") || return 1
+  jq -e --arg app "$APP" --arg id "$APP_ID" \
+    '.id == $id and .slug == $app and .type == "app" and (.project_id // "") == ""' \
+    <<<"$current" >/dev/null
+}
+assert_app || { echo "App identity changed; stop here." >&2; exit 1; }
 printf '%s\n' "$GHCR_READ_TOKEN" |
-  docker --config "$docker_config" login ghcr.io --username "$GHCR_USER" --password-stdin
+  gregale registry set --app "$APP" --registry ghcr.io --user "$GHCR_USER" --password-stdin || exit 1
 unset GHCR_READ_TOKEN
 ```
 
-The [Gregale registry credential reference](/docs/registry-credentials) explains the write-only app-scoped storage and how to replace or delete the credential. `deploy --image --docker-config` stores the credential on the chosen app for follow-up pulls. It is not a runtime secret; keep a usable pull credential configured if you expect to deploy again.
+The [registry credential reference](/docs/registry-credentials) explains write-only, app-scoped storage. Do not give the registry credential to the app as a runtime secret.
 
 ## Deploy v1 and check the app-owned response
 
-Choose a new name and an unlinked working directory. Review the dry-run: it must create only the disposable app and target the exact v1 digest. Stop if it points at an existing app, project or production environment. The test does not require disabling app access protection.
+Run the dry-run separately and confirm it names your disposable app, existing app target, and the exact v1 digest. Stop if it points to any other app, project or environment.
 
 ```bash
-APP=your-unique-ghcr-test-app
-gregale deploy --app --name "$APP" --image "$V1" --docker-config "$docker_config" --dry-run
-gregale deploy --app --name "$APP" --image "$V1" --docker-config "$docker_config" --json
+gregale deploy --app --name "$APP" --image "$V1" --dry-run
 ```
 
-Copy the accepted deployment UUID into `DEPLOYMENT_V1`. Record the app ID and serving release. Use `release verify`, which checks the application's response from the exact deployment without making the app public:
+Only after reviewing the plan, execute the deployment. It must still resolve to the ID returned by app creation:
+
+```bash
+assert_app || { echo "App identity changed; stop here." >&2; exit 1; }
+umask 077
+gregale deploy --app --name "$APP" --image "$V1" --wait --json > v1-receipt.json || exit 1
+DEPLOYMENT_V1=$(jq -er --arg id "$APP_ID" 'select(.app_id == $id and .status == "live") | .id | strings | select(length > 0)' v1-receipt.json) || exit 1
+STABLE_URL=$(jq -er '.app_url | strings | select(length > 0)' v1-receipt.json) || exit 1
+```
+
+Use `release verify`, which checks the application's response from the exact deployment without making the app public:
 
 ```bash
 gregale release verify "$DEPLOYMENT_V1" --app "$APP" --path /version \
@@ -65,26 +98,32 @@ The response marker comes from the container, not an edge health response. The f
 
 ## Stage v2 at 0% and check v1 is still serving
 
-Review the target again: it must be the same disposable app ID. Keep the app's existing access settings. Deploy the v2 digest with no traffic:
+Preview the v2 digest and zero-traffic intent. Do not paste a deployment command before you've reviewed the plan.
 
 ```bash
-gregale deploy --app --name "$APP" --image "$V2" --docker-config "$docker_config" --no-traffic --dry-run
-gregale deploy --app --name "$APP" --image "$V2" --no-traffic --json
-gregale release traffic status "$APP"
+gregale deploy --app --name "$APP" --image "$V2" --no-traffic --dry-run
 ```
 
-Copy the second accepted UUID into `DEPLOYMENT_V2`. Check that the two releases belong to the same app, have the intended image digests, and have weights of 100% and 0%:
+After reviewing, recheck the immutable app ID before deploying:
+
+```bash
+assert_app || { echo "App identity changed; stop here." >&2; exit 1; }
+gregale deploy --app --name "$APP" --image "$V2" --no-traffic --wait --json > v2-receipt.json || exit 1
+DEPLOYMENT_V2=$(jq -er --arg id "$APP_ID" 'select(.app_id == $id and .status == "live" and .traffic_percent == 0) | .id | strings | select(length > 0)' v2-receipt.json) || exit 1
+```
+
+Check that the two releases belong to the same app, have the intended image digests, and have weights of 100% and 0%:
 
 ```bash
 gregale --json release traffic status "$APP" | jq -e \
-  --arg stable "$DEPLOYMENT_V1" --arg candidate "$DEPLOYMENT_V2" \
+  --arg stable "$DEPLOYMENT_V1" --arg candidate "$DEPLOYMENT_V2" --arg app_id "$APP_ID" \
   --arg image_one "$V1" --arg image_two "$V2" '
     def matches($ref): .image_digest == $ref or .image_digest == ($ref | split("@")[-1]);
     (.deployments | map(select(.id == $stable)) | first) as $one |
     (.deployments | map(select(.id == $candidate)) | first) as $two |
-    $one != null and $two != null and $one.app_id == $two.app_id and
-    ($one | .traffic_percent == 100 and matches($image_one)) and
-    ($two | .traffic_percent == 0 and matches($image_two))'
+    $one != null and $two != null and $one.app_id == $app_id and $two.app_id == $app_id and
+    ($one | (.scope // "default") == "default" and .traffic_percent == 100 and matches($image_one)) and
+    ($two | (.scope // "default") == "default" and .traffic_percent == 0 and matches($image_two))'
 ```
 
 Then verify the candidate app route:
@@ -94,9 +133,16 @@ gregale release verify "$DEPLOYMENT_V2" --app "$APP" --path /version \
   --expect-json '{"revision":"v2","credential_present":false}'
 ```
 
-The owner-authorized verification proves the candidate can answer. It does not prove what the public hostname serves: check `/version` on the stable hostname using the app's existing access method and expect v1. If a dark preview URL was returned, you can test that with the same app access method and expect v2. Do not promote as part of the trial. See [dark deployments](/docs/rollouts#dark-deployments) for the guarded promotion flow when you intend to switch traffic.
+The owner-authorized verification proves the candidate can answer, not what the stable hostname serves. Compare `STABLE_URL` from the v1 receipt with the app's stable URL in Gregale before sending any access credential. For a bearer-protected app, load its existing app access token as `APP_ACCESS_TOKEN`; never pass a GHCR or management token to the hostname. For an app that accepts requests from this client without a bearer token, leave it unset. Keep the existing access settings.
 
-Clean up the disposable app and package when done, revoke the temporary GitHub pull token, and remove the temporary Docker configs. Do not revoke a credential used by any other app.
+```bash
+# Add APP_ACCESS_TOKEN through your secret manager only if the app requires it.
+bash probe.sh stable-v1 "$STABLE_URL"
+```
+
+The check requires HTTP 200 and the exact v1 marker. It does not accept redirects or a v2 response. Do not promote as part of the trial. See [dark deployments](/docs/rollouts#dark-deployments) for guarded promotion.
+
+Clean up the disposable app, package, and local receipts when done. Revoke the temporary GitHub pull token if it was made solely for this trial.
 
 ## Common questions
 
@@ -110,4 +156,4 @@ No. [GitHub Actions deploy authentication](/docs/deploy-from-github#github-actio
 
 ### Why does the private image pull return unauthorized?
 
-Check that the pull identity can read this specific package, the token has `read:packages`, and any organization SSO requirements are satisfied. Confirm the Docker config is logged in to `ghcr.io` and the deploy points at the exact package and digest you pushed.
+Check that the pull identity can read this specific package, the token has `read:packages`, and any organization SSO requirements are satisfied. Confirm the app has a registry credential for `ghcr.io` and the deploy points at the exact package and digest you pushed.
