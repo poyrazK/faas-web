@@ -124,6 +124,31 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'per-tenant-api-rate-limiting-without-redis',
+    title: 'Per-tenant API rate limiting without Redis',
+    summary:
+      'Use a verified JWT claim to give each SaaS tenant a separate edge rate limit, even when two tenants share the same client IP.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I rate-limit each tenant in a SaaS API?',
+        answer:
+          'Verify the JWT at the edge and key the throttle bucket by a trusted tenant claim. Users from one tenant share a bucket while other tenants have separate ones.',
+      },
+      {
+        question: 'Do I need Redis for per-tenant API rate limiting on Gregale?',
+        answer:
+          'No. Gregale maintains the throttle buckets at the edge. Your app still needs its own tenant authorization and data access checks.',
+      },
+      {
+        question: 'What happens if a tenant exceeds its API rate limit?',
+        answer:
+          'Gregale returns HTTP 429 for calls whose tenant bucket is empty. Other tenants can keep making requests within their own limits and shared platform ceilings.',
+      },
+    ],
+  },
+  {
     slug: 'deployment-health-checks',
     title: 'Deployment health checks: catch a broken release before it gets traffic',
     summary:
@@ -4430,7 +4455,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
+  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
@@ -4610,6 +4635,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
+      'per-tenant-api-rate-limiting-without-redis',
       'deployment-health-checks',
       'verify-production-deployment',
       'prisma-migrate-deploy-before-traffic',

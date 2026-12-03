@@ -53,6 +53,7 @@ const ONE_OFF = 'run-one-off-command-in-production';
 const CI_DEPLOY = 'deploy-from-github-actions-without-api-key';
 const CRON_MISSED = 'alert-when-cron-job-stops-running';
 const BOOT_CHECK = 'test-docker-image-boots-before-deploy';
+const TENANT_THROTTLE = 'per-tenant-api-rate-limiting-without-redis';
 const HOW_TO = [
   COMPOSE,
   WAKE_PAGE,
@@ -182,7 +183,9 @@ describe('cache version guide', () => {
 describe('how-to guides', () => {
   it('groups the how-to guides under their own topic', () => {
     const topic = ARTICLE_TOPICS.find((entry) => entry.id === 'how-to');
-    expect([...topic!.slugs].sort()).toEqual([...HOW_TO, ...DEPLOYMENT_GUIDES].sort());
+    expect([...topic!.slugs].sort()).toEqual(
+      [...HOW_TO, ...DEPLOYMENT_GUIDES, TENANT_THROTTLE].sort()
+    );
   });
 
   it('keeps Compose preview expectations separate from independently verified results', () => {
@@ -417,5 +420,16 @@ describe('checkout maintenance guide', () => {
     expect(guide).toContain('edge rule delete RULE_ID');
     expect(guide).toContain('serving deployment UUID');
     expect(guide).not.toContain('HOSTED_CHECKOUT_PROOF');
+  });
+});
+
+describe('per-tenant rate-limit walkthrough', () => {
+  it('keys on verified tenant identity rather than a client header', () => {
+    const page = body(TENANT_THROTTLE);
+    expect(page).toContain('verified JWT');
+    expect(page).toContain('"key_by": "jwt_claim"');
+    expect(page).toContain('"missing_key_policy": "reject"');
+    expect(page).toContain('/examples/per-tenant-rate-limit.zip');
+    expect(body(RATE_LIMIT)).toContain(`/articles/${TENANT_THROTTLE}`);
   });
 });
