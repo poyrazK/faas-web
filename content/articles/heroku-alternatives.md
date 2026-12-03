@@ -21,6 +21,8 @@ own pricing page or docs, checked on November 24, 2026._
   come from.
 - **There is no free plan.** Heroku Eco dynos are $5 a month and sleep after
   30 minutes idle; a Basic dyno is $7 a month for 0.5 GB, always on.
+  [Is Heroku free?](/articles/is-heroku-free) covers what the cheapest plans
+  cost and the free hosts to use instead.
 - **Each process is a dyno with a monthly price.** Every web and worker
   process is billed as its own dyno, whether or not it is serving traffic.
 - **Rolling back is manual.** Preboot (on Standard and Performance dynos)

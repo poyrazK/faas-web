@@ -22,6 +22,10 @@ own pricing page or docs, checked on November 25, 2026._
   seconds (and Pro at 800 seconds, or 1,800 seconds in beta). Long-running
   workers, WebSocket servers and stateful background loops do not fit comfortably
   inside request-scoped functions.
+  [Vercel function timeout](/articles/vercel-function-timeout-limit) lists each
+  plan's limit. Request bodies are capped at 4.5 MB by default, which is why
+  large uploads fail with
+  [413 FUNCTION_PAYLOAD_TOO_LARGE](/articles/fix-vercel-function-payload-too-large).
 - **Separate Postgres and backend queues.** Vercel Marketplace links third-party
   databases rather than running bundled single-platform Postgres alongside
   workers and cron processes in one release lifecycle.

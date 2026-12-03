@@ -20,6 +20,8 @@ own pricing page or docs, checked on November 24, 2026._
 - **The free tier is slow to wake and short-lived.** Free web services spin
   down after 15 minutes without traffic and take about a minute to come back,
   and free Render Postgres databases expire after 30 days.
+  [Does Render sleep?](/articles/does-render-free-tier-sleep) covers what the
+  spin-down breaks and how to keep a service awake.
 - **Releases switch all at once.** A new deploy takes all traffic once it is
   healthy. There is no built-in percentage canary, and rolling back is a
   manual step.

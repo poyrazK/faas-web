@@ -4379,6 +4379,24 @@ const VAL_TOWN_MIGRATION_LINK =
   '[Migrate a stateless Val Town HTTP endpoint](/articles/migrate-val-town-http-to-gregale) shows how to port a Hono handler to Bun and compare both origins before changing callers.';
 const N8N_PYTHON_LINK =
   '[Use Python packages from n8n Cloud](/articles/n8n-cloud-python-libraries-fastapi) shows how to call FastAPI from an n8n workflow and verify the returned PDF.';
+const IS_HEROKU_FREE_LINK =
+  '[Is Heroku free?](/articles/is-heroku-free) covers what the cheapest Heroku plans cost now that there is no free plan.';
+const RENDER_SLEEP_LINK =
+  '[Does Render sleep?](/articles/does-render-free-tier-sleep) explains when a Render Free service spins down and how long it takes to wake.';
+const WORKERS_FREE_TIER_LINK =
+  '[Cloudflare Workers free tier limits](/articles/cloudflare-workers-free-tier-limits) lists the daily request and CPU limits and what happens past them.';
+const CF_PROXY_FASTAPI_LINK =
+  '[Proxy one Cloudflare Worker route to FastAPI](/articles/cloudflare-worker-proxy-fastapi) keeps the Worker and its URL and sends one path to a FastAPI backend.';
+const FASTAPI_PR_PREVIEW_LINK =
+  '[Connect a FastAPI preview to its own Supabase branch](/articles/fastapi-pr-preview-supabase-branch) shows how to test database changes on an isolated branch.';
+const VERCEL_PAYLOAD_LINK =
+  '[Fix Vercel 413 FUNCTION_PAYLOAD_TOO_LARGE](/articles/fix-vercel-function-payload-too-large) shows how to send large uploads straight to storage.';
+const VERCEL_TIMEOUT_LINK =
+  '[Vercel function timeout](/articles/vercel-function-timeout-limit) lists the limit on each plan and where to run longer work.';
+const LAMBDA_TIMEOUT_LINK =
+  '[AWS Lambda timeout](/articles/aws-lambda-timeout-limit) covers the 30-minute limit and what to do when a job needs longer.';
+const FREE_TELEGRAM_LINK =
+  '[Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7) compares which free plans keep a webhook or polling bot online.';
 
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
@@ -4389,7 +4407,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK}`,
   'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK}`,
   'deploy-nestjs': NESTJS_LINK,
-  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK}`,
+  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK}`,
   cache: EDGE_CACHE_LINK,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
   'api-hosting-openapi': OPENAPI_GATE_LINK,
@@ -4429,8 +4447,8 @@ const RELATED_ARTICLES: Record<string, string> = {
   codex: CODEX_LINK,
   cursor: CURSOR_LINK,
   'gemini-cli': GEMINI_CLI_LINK,
-  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK}`,
-  jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK}`,
+  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
+  jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${LAMBDA_TIMEOUT_LINK}`,
   'deploy-express': NODE_WORKER_LINK,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
   'deploy-bun': `${BUN_HONO_LINK} ${VAL_TOWN_MIGRATION_LINK}`,
@@ -4441,12 +4459,13 @@ const RELATED_ARTICLES: Record<string, string> = {
   'multi-service': `${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
   'getting-started': NO_DEVOPS_LINK,
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
-  'preview-environments': PREVIEW_LINK,
-  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${ONE_OFF_LINK}`,
-  'migrate-from-render': RENDER_ALTERNATIVES_LINK,
+  'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
+  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK}`,
+  'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK}`,
   'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${RAILWAY_ALTERNATIVES_LINK}`,
   'migrate-from-fly': FLY_ALTERNATIVES_LINK,
-  'migrate-from-vercel': VERCEL_ALTERNATIVES_LINK,
+  'migrate-from-vercel': `${VERCEL_ALTERNATIVES_LINK} ${VERCEL_PAYLOAD_LINK} ${VERCEL_TIMEOUT_LINK}`,
+  'migrate-cloudflare-workers-static-site': `${WORKERS_FREE_TIER_LINK} ${CF_PROXY_FASTAPI_LINK}`,
   'migrate-from-cloud-run': CLOUD_RUN_ALTERNATIVES_LINK,
   'migrate-from-koyeb': KOYEB_ALTERNATIVES_LINK,
   'migrate-from-northflank': NORTHFLANK_ALTERNATIVES_LINK,
