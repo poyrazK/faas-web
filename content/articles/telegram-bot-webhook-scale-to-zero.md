@@ -157,6 +157,10 @@ than losing it. Wherever you host a webhook bot, answer quickly and keep the
 handler safe to run twice. Telegram's docs suggest using `update_id` to
 ignore repeated updates.
 
+If your bot polls instead,
+[free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7)
+compares which free plans keep a process running all month.
+
 Sources, checked 2026-11-27:
 [Telegram Bot API](https://core.telegram.org/bots/api),
 [Render free instances](https://render.com/docs/free),

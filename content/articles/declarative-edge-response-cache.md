@@ -1,4 +1,4 @@
-**Serve repeat public `GET` and `HEAD` API responses directly from Gregale's gateway memory without waking your app or burning compute.** With `gregale edge cache`, you declare freshness windows, `stale-while-revalidate`, `stale-if-error`, and `Cache-Tag` purging in one command while Gregale enforces private-response bypass rules and cohort isolation automatically.
+**Cache your API responses at the edge without setting up Cloudflare or Varnish yourself: Gregale serves repeat public `GET` and `HEAD` responses directly from its gateway memory without waking your app or burning compute.** With `gregale edge cache`, you declare freshness windows, `stale-while-revalidate`, `stale-if-error`, and `Cache-Tag` purging in one command while Gregale enforces private-response bypass rules and cohort isolation automatically.
 
 ## Why edge caching scale-to-zero APIs is usually brittle
 
@@ -50,3 +50,5 @@ Purge commands write to a replayable ledger rather than fire-and-forget pub/sub,
 - **Large payloads, writes, or custom edge compute:** Payloads over `1 MiB`, non-`GET`/`HEAD` requests, or responses requiring arbitrary per-request JavaScript transformations at PoPs globally are better served by object storage with signed URLs or a programmable edge CDN.
 
 See [Cache responses](/docs/cache), [Edge rules](/docs/edge-rules), [How scaling to zero works](/docs/scale-to-zero), and [Gregale pricing](/pricing) for the full command reference and header rules.
+
+To check that the edge actually serves the new version, follow the [version-checked cache refresh guide](/articles/verify-cdn-cache-refresh-after-deploy).

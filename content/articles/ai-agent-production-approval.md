@@ -1,12 +1,33 @@
-**On Gregale, an AI coding agent has to ask a person before it makes a risky
-production change.** An agent key, or an agent connected to Gregale's hosted
-MCP server, must get your approval before it deletes something, deploys or
-rolls back a production app, creates or rotates credentials, or changes
-billing. The request stops with a review link; you open it, see exactly what
-the agent will send, and approve or deny. Reads and previews are not gated,
-so the agent keeps working at full speed there.
+**To stop an AI coding agent from changing production without asking you first, put an approval step on every path it can reach production through: the agent's own tool permissions, your deploy pipeline, and the credentials it holds.** On most stacks those are three separate settings: ask-before-run rules in the agent (Claude Code's `ask` and `deny` permission rules, for example), a required reviewer on the production environment in CI (GitHub Actions environments), and a credential too narrow to make the change by itself. On Gregale the last one is built into the platform: an agent key has to get a person's approval before any risky production call, whichever tool makes it, while reads stay ungated.
 
-## How Gregale enforces human approval before an AI agent changes production
+## The usual setup, on any stack
+
+1. **Rules in the agent.** Claude Code reads `allow`, `ask` and `deny` permission rules from its settings files and applies them in this order: deny, then ask, then allow. An `ask` rule makes it stop and confirm before a matching command runs; a `deny` rule blocks it:
+
+   ```json
+   {
+     "permissions": {
+       "ask": ["Bash(git push *)", "Bash(kubectl apply *)"],
+       "deny": ["Bash(aws *)", "Bash(terraform destroy *)"]
+     }
+   }
+   ```
+
+   Other coding agents have their own equivalents. The rules live in each developer's client configuration and apply to that one agent.
+
+2. **A required reviewer on the production environment.** In GitHub Actions, a job that targets an environment with required reviewers waits until one of up to six listed people or teams approves it, and you can stop whoever triggered the run from approving their own deploy. On GitHub Free, Pro and Team plans, required reviewers work only in public repositories.
+
+3. **A credential that can't do it alone.** Give the agent a token that can open pull requests and read logs but not deploy or delete, so production changes have to go through the reviewed pipeline.
+
+## What those layers leave open
+
+Each layer guards one path. The agent's rules don't apply when the same token is used from another tool or a script. A CI reviewer only sees jobs that reference the environment, so a direct API call with a deploy token skips it. A token narrow enough to be safe also can't roll back a bad release on its own. And on most hosting platforms there is no setting in between: a token can do whatever the account can, including deleting a database or rotating a secret.
+
+## Built-in approval on Gregale
+
+An agent key, or an agent connected to Gregale's hosted MCP server, must get your approval before it deletes something, deploys or rolls back a production app, creates or rotates credentials, or changes billing. The request stops with a review link; you open it, see exactly what the agent will send, and approve or deny. Reads and previews are not gated, so the agent keeps working at full speed there.
+
+### How the approval works
 
 1. **The agent makes the request against Gregale.** Gregale's control-plane API answers `428 approval_required` with a single-use review link instead of running the mutation.
 2. **The agent shows you the Gregale review link.** `gregale` prints it with the error, while `gregale --wait-for-approval <command>` or the hosted MCP tool `gregale_wait_for_approval` pauses and waits for your decision.
@@ -19,7 +40,7 @@ The agent can say why it is asking (the `Gregale-Agent-Reason` header, or
 approval email and in the agent's activity log. It is the agent's own words:
 what you approve is still the exact request shown.
 
-## What counts as risky
+### What counts as risky
 
 | Category      | Examples                                                                                           |
 | ------------- | -------------------------------------------------------------------------------------------------- |
@@ -40,7 +61,7 @@ scopes allow, so don't give a coding agent one. An organization can require
 categories for every agent acting in it with
 `gregale org agent policy set --approvals`.
 
-## When nobody is watching
+### When nobody is watching
 
 Subscribe an account webhook and send approval requests where your team
 already works:
@@ -53,23 +74,21 @@ gregale webhook account add --target-url https://example.com/approvals \
 Each event names the request, the key, the category, the method and path,
 and, for a new request, its review link. It never includes the request body.
 
-## How other setups compare
+## How the options compare
 
-Most hosting platforms give an agent an API token or a CLI login, and the
-token can do whatever the account can. The usual guardrails sit outside the
-platform: the agent's own permission prompts, or a required reviewer on a CI
-environment, so the agent can open a pull request but a pipeline deploys it.
-Those protect the deploy pipeline. They don't cover the other calls the same
-token can make, such as deleting a database or changing a secret.
+| Setup                                                   | Covers every risky API call                            | Stops a payload swap after review         | Covers deletes and secrets                             | Setup                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
+| **Agent permission rules** (Claude Code `ask` / `deny`) | Only commands that agent runs                          | No                                        | Only commands the rules name                           | Per developer, per agent                              |
+| **Required reviewers** (GitHub Actions environments)    | Only jobs that reference the environment               | N/A                                       | No: a direct API call with the token skips CI          | Workflow YAML; private repos not on Free, Pro or Team |
+| **Least-privilege token**                               | Yes, by not allowing them                              | N/A                                       | Yes, by not allowing them                              | IAM roles; the agent can't roll back either           |
+| **Custom LangGraph / Temporal wrapper**                 | Only calls routed through your middleware              | Custom implementation required            | Only tools your code wraps                             | Self-hosted state and UI                              |
+| **Gregale agent keys**                                  | Yes, enforced by the platform: `428 approval_required` | Yes, the exact signed request (`30m` TTL) | Yes (`production`, `delete`, `credentials`, `billing`) | Built in (`gregale key create --agent`)               |
 
-On Gregale, the approval check lives inside the platform control-plane API, so it applies uniformly to every agent key across the CLI, REST API, and hosted MCP server (`gregale_wait_for_approval`):
+## Sources
 
-| Setup                                   | Enforces every risky API call                     | Prevents payload swap after review           | Covers direct DB deletes & secrets                     | Setup required                          |
-| --------------------------------------- | ------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------ | --------------------------------------- |
-| **Gregale (`--agent` keys)**            | Yes, enforced by platform `428 approval_required` | Yes, signed exact request replay (`30m` TTL) | Yes (`production`, `delete`, `credentials`, `billing`) | Built in (`gregale key create --agent`) |
-| **Agent local prompts**                 | No, relies on model/client discipline             | No                                           | Only if CLI wrappers forbid raw tokens                 | Per-developer config                    |
-| **GitHub / CI environment reviewers**   | Pull requests and workflows only                  | N/A                                          | No, direct cloud API keys bypass CI                    | Custom YAML + IAM split                 |
-| **Custom LangGraph / Temporal wrapper** | Only calls routed through custom middleware       | Custom implementation required               | Only tools wrapped by your code                        | Self-hosted state & UI                  |
+Vendor behavior checked against their documentation on December 1, 2026:
+[Claude Code permissions](https://code.claude.com/docs/en/permissions),
+[GitHub Actions deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
 
 ## Related
 
@@ -77,7 +96,7 @@ On Gregale, the approval check lives inside the platform control-plane API, so i
 - [Gregale plugin for Claude Code](https://github.com/gregale-dev/gregale-claude-code-plugin)
 - [Gregale plugin for Antigravity IDE](https://github.com/gregale-dev/gregale-antigravity-plugin)
 - [Undo what an AI agent changed](/articles/undo-ai-agent-changes)
-- [Cap what an AI agent adds to your hosting bill](/articles/ai-agent-hosting-budget)
+- [Stop an AI coding agent from running up your cloud bill](/articles/ai-agent-hosting-budget)
 - [Let Claude Code deploy to production safely](/articles/claude-code-deploy-production-safely)
 - [Hosting platforms with an MCP server that deploys, reads logs and rolls back](/articles/hosting-mcp-server-deploy-logs-rollback)
 - Reference: [Approve an agent's risky requests](/docs/agents#approve-an-agents-risky-requests)

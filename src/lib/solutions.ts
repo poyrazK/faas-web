@@ -136,6 +136,7 @@ export const SOLUTIONS: readonly Solution[] = [
     ],
     articleSlugs: [
       'canary-deploys',
+      'verify-production-deployment',
       'rollback-code-and-database',
       'deploy-freezes-release-approvals-schedules',
       'pre-traffic-service-binding-verification',

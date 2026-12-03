@@ -176,3 +176,5 @@ app, Pro ($30) 20 and Scale ($99) 100. A cron run is billed like any other
 request, at the app's plan RAM for every second it runs. See
 [Crons](/docs/crons), [Alerts](/docs/alerts#missed-cron-runs) and
 [pricing](/pricing).
+
+Already have an alert? [Trace a missed or failed cron run](/articles/why-cron-job-did-not-run) to see whether the scheduler skipped a time or the app returned an error.

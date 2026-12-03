@@ -1,4 +1,4 @@
-**Gregale accepts Stripe and generic HMAC-SHA256 webhooks durably at the edge while your backend is scaled to zero, without losing events or paying for an always-on receiver.** Gregale verifies the provider's signature while your app is parked, writes the event to the durable invocation queue, immediately answers `202 Accepted`, and wakes your app to deliver it with async retries and dead-letter replay. Available on the Hobby, Pro, and Scale plans.
+**Never miss a Stripe webhook while your server is down, restarting or scaled to zero: Gregale accepts Stripe and generic HMAC-SHA256 webhooks durably at the edge, without losing events or paying for an always-on receiver.** Gregale verifies the provider's signature while your app is parked, writes the event to the durable invocation queue, immediately answers `202 Accepted`, and wakes your app to deliver it with async retries and dead-letter replay. Available on the Hobby, Pro, and Scale plans.
 
 ## Why webhooks drop on scale-to-zero backends
 
@@ -60,3 +60,7 @@ Because Stripe already received `202 Accepted`, Gregale owns delivery from that 
 - **Sub-second synchronous responses expected by the caller:** Because Gregale acknowledges valid webhooks immediately with `202 Accepted` and delivers asynchronously, senders that expect application-computed data in the synchronous HTTP response body should call an ordinary endpoint instead.
 
 See [Receive webhooks](/docs/inbound-webhooks), [Event-driven workloads](/docs/event-driven), [Build stored workflows](/docs/stored-workflows), and [Gregale pricing](/pricing) for the full API specification.
+
+Receiving GitHub’s native webhook headers? See [how to handle GitHub webhook redeliveries](/articles/github-webhook-redelivery-idempotency).
+
+For the sending side, see [signed deployment webhooks and retry history](/articles/send-signed-deployment-webhooks-with-retries).

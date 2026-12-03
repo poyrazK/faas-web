@@ -96,3 +96,7 @@ running time. See [Edge rules](/docs/edge-rules#cors) and
 [Gregale pricing](/pricing).
 
 [See a split Next.js and FastAPI deployment with exact origin configuration](/articles/deploy-fastapi-backend-nextjs-vercel).
+
+Deploying both apps? [Put React and FastAPI on one origin with an edge route](/articles/deploy-react-fastapi-same-domain) and skip cross-origin configuration for those requests.
+
+If both apps belong to the same site, another option is to [serve the frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) so the browser can call a relative API URL.

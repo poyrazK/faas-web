@@ -1,4 +1,4 @@
-**Gregale promotes the exact immutable container artifact and pinned non-secret configuration tested in staging straight into production with `gregale environment promote`—without rebuilding from source, leaking staging credentials, or shifting live traffic before dark candidates pass health verification.**
+**Ship exactly what you tested in staging to production: Gregale promotes the exact immutable container artifact and pinned non-secret configuration tested in staging straight into production with `gregale environment promote`—without rebuilding from source, leaking staging credentials, or shifting live traffic before dark candidates pass health verification.**
 
 > **Maturity:** Artifact + config snapshot promotion works today on complete project HTTP graphs. Health-verified promotion (`--verify`), complete service-graph regeneration, migration promotion (`--migrate`), and push-worker promotion (`--workers`) are rolling out per account (ask support to enable them); staging-to-production production secret staging (`--release-secrets-file`) and combined `--migrate --workers` promotions are not available yet.
 

@@ -289,6 +289,59 @@ describe('articles', () => {
     expect(hobby.idleTimeout).toBe('1m');
   });
 
+  it('states Gregale Hobby and its database in the Laravel hosting comparison as the plan and Postgres docs do', () => {
+    // If Hobby's price, apps, memory, allowance, app filesystem or included database change, this page goes stale.
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const text = body('host-laravel-app-queue-worker-database').replace(/\s+/g, ' ');
+    const plans = readFileSync('content/docs/plans.md', 'utf8');
+    const postgres = readFileSync('content/docs/postgres.md', 'utf8').replace(/\s+/g, ' ');
+    expect(text).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and includes ${hobby.includedGbHours} GB-RAM-hours, plus one PostgreSQL database with 1 GiB of storage and 25 CU-hours of compute a month.`
+    );
+    expect(plans).toContain('| **Hobby** | 1 | 1 GiB | 25 CU-hours | 1 GiB |');
+    // The guide's Alpine image unpacks to about 290 MB: too big for Free, fine on Hobby.
+    expect(text).toContain(`Free's ${free.appLayerMb} MB app filesystem is too small`);
+    expect(free.appLayerMb).toBeLessThan(290);
+    expect(hobby.appLayerMb).toBeGreaterThan(290);
+    expect(text).toContain(
+      `a paid plan bills $${PLAN_CATALOG.overagePerGbHour.toFixed(2)} per GB-RAM-hour`
+    );
+    expect(text).toContain('up to 1 minute on Hobby');
+    expect(hobby.maxRequestTimeout).toBe('1m');
+    expect(postgres).toContain('by default after 2 minutes without activity');
+    expect(text).toContain('its 2-minute suspend timeout');
+  });
+
+  it('keeps the Laravel hosting FAQ in step with the measured table and the vendor facts', () => {
+    // The FAQ repeats the body; if a vendor fact or a rerun changes, both must change together.
+    const text = body('host-laravel-app-queue-worker-database').replace(/\s+/g, ' ');
+    const faq = ARTICLES.find((a) => a.slug === 'host-laravel-app-queue-worker-database')!
+      .faq.map((item) => item.answer)
+      .join(' ');
+    for (const row of [
+      '| Restore from a parked snapshot (10 wakes) | 71 ms | 60 to 75 ms |',
+      '| Boot without a snapshot, app running (3 boots) | 1,141 ms | 1,140 to 1,190 ms |',
+    ]) {
+      expect(text).toContain(row);
+    }
+    expect(text).toContain('restored from a memory snapshot in 71 ms');
+    expect(text).toContain('6,336 MB-seconds for the 12 runs');
+    // 12 runs at 264 MB: about 2 seconds each; every minute for 30 days is about 6 GB-RAM-hours.
+    expect(Math.round(6336 / 12 / 264)).toBe(2);
+    expect(Math.round((43200 * (6336 / 12)) / 1024 / 3600)).toBe(6);
+    for (const fact of [
+      '$5 a month plus usage',
+      'median of 500 ms',
+      '$12 a month plus the server',
+      'October 29, 2026',
+      'after 15 minutes',
+      'Free PostgreSQL database expires',
+    ]) {
+      expect(text, fact).toContain(fact);
+      expect(faq, fact).toContain(fact);
+    }
+  });
+
   it('states Gregale plan limits in the scheduled-scripts comparison as the plan catalog does', () => {
     // If Hobby's price or allowance, or a plan's request timeout, change, this page goes stale.
     const [, hobby, pro, scale] = PLAN_CATALOG.plans;
@@ -308,6 +361,45 @@ describe('articles', () => {
       '5m',
       '15m',
     ]);
+  });
+
+  it('states Gregale Hobby in the MCP hosting cost comparison as the plan catalog does', () => {
+    // If Hobby's price, allowance or apps, or a plan's request timeout, change, this page goes stale.
+    const [, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const text = body('mcp-server-hosting-cost').replace(/\s+/g, ' ');
+    expect(text).toContain(
+      `Gregale Hobby is ${formatPlanPrice(hobby.monthly)} a month with ${hobby.includedGbHours} GB-RAM-hours included`
+    );
+    expect(text).toContain(`Gregale Hobby's ${formatPlanPrice(hobby.monthly)} covers five apps`);
+    expect(text).toContain(`inside Hobby's ${hobby.includedGbHours}`);
+    expect(text).toContain('up to 1 minute on Hobby, 5 on Pro and 15 on Scale');
+    expect([hobby.maxRequestTimeout, pro.maxRequestTimeout, scale.maxRequestTimeout]).toEqual([
+      '1m',
+      '5m',
+      '15m',
+    ]);
+    expect(hobby.deployedApps).toBe(5);
+    expect(hobby.idleTimeout).toBe('1m');
+  });
+
+  it('keeps the cold-start FAQ answers in step with the measured table', () => {
+    // The FAQ quotes the table; if a rerun changes a median, both must change together.
+    const text = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const faq = ARTICLES.find((a) => a.slug === 'cold-start-times-by-language')!
+      .faq.map((item) => item.answer)
+      .join(' ');
+    for (const row of [
+      '| Go (`net/http`) | 1,071 ms | 50 ms |',
+      '| Python (FastAPI on uvicorn) | 1,135 ms | 83 ms |',
+      '| Java 25 (Spring Boot 4) | 4,224 ms | 78 ms |',
+    ]) {
+      expect(text).toContain(row);
+    }
+    expect(text).toContain('the first answer took 7.2 seconds');
+    expect(faq).toContain('1,071 to 1,135 ms');
+    expect(faq).toContain('50 to 83 ms at the median');
+    expect(faq).toContain('ready in 78 ms');
+    expect(faq).toContain('first answer after 7.2 seconds');
   });
 
   it('quotes plan limits in the answer pages exactly as the plan catalog states them', () => {
@@ -380,6 +472,15 @@ describe('articles', () => {
     expect(text).toContain('7-day restore window');
     expect(row('Free').databases).toBe('—');
     expect(text).toContain('the Free plan has no managed PostgreSQL');
+  });
+
+  it('gives the Railway config example its own dry run and candidate check', () => {
+    const text = body('railway-json-config-as-code-deprecated').replace(/\s+/g, ' ');
+    expect(text).toContain('gregale deploy --dry-run --name railway-config-demo');
+    expect(text).toContain('gregale deploy --name railway-config-demo --no-traffic');
+    expect(text).toContain('/examples/railway-config-to-gregale.zip');
+    expect(text).toContain('leave Railway serving at its current hostname');
+    expect(text).not.toContain('railway variables --kv');
   });
 
   it('quotes the snapshot restore benchmark as its published summary rounds it', () => {
@@ -770,8 +871,6 @@ describe('articles', () => {
         slug: 'railway-json-config-as-code-deprecated',
         docs: ['migrate-from-railway', 'frameworks', 'auth', 'postgres', 'deploy-from-github'],
         snippets: [
-          "railway variables --kv | grep -v '^RAILWAY_' > railway.env",
-          'gregale deploy --name my-api --secrets-file railway.env',
           'gregale deploy --dry-run',
           '`hosting.start`',
           '`hosting.health`',
@@ -1065,5 +1164,347 @@ describe('articles', () => {
     const plans = sources['../../content/docs/plans.md'];
     expect(plans).toContain('`gregale app APP --request-timeout SECONDS`');
     expect(plans).toContain('an app request within 30s');
+  });
+
+  it('quotes Gregale limits and wake times in the Vercel timeout and Render sleep pages as published', () => {
+    const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+
+    const vercel = body('vercel-function-timeout-limit').replace(/\s+/g, ' ');
+    expect(vercel).toContain(
+      `${spell(free.maxRequestTimeout)} on Free, ${spell(hobby.maxRequestTimeout)} on Hobby, ` +
+        `${spell(pro.maxRequestTimeout)} on Pro and ${spell(scale.maxRequestTimeout)} on Scale`
+    );
+    for (const plan of [hobby, pro, scale]) {
+      expect(vercel).toContain(`| ${plan.name} (${formatPlanPrice(plan.monthly)}/mo) |`);
+    }
+
+    const render = body('does-render-free-tier-sleep').replace(/\s+/g, ' ');
+    expect(free.idleTimeout).toBe(hobby.idleTimeout);
+    expect(render).toContain(
+      `after ${spell(free.idleTimeout)} without requests on Free and Hobby, ` +
+        `${spell(pro.idleTimeout)} on Pro and ${spell(scale.idleTimeout)} on Scale`
+    );
+    expect(render).toContain(`| ${free.ramMb} MB |`);
+    expect(render).toContain(
+      `${free.includedGbHours} GB-RAM-hours, roughly 75 to 80 hours at ${free.ramMb} MB`
+    );
+    // Billed at plan RAM (+8 MB overhead at most), in GB or GiB: the range must cover both.
+    expect(Math.floor((free.includedGbHours * 1000) / (free.ramMb + 8))).toBeGreaterThanOrEqual(75);
+    expect((free.includedGbHours * 1024) / free.ramMb).toBeLessThanOrEqual(80);
+    expect(render).toContain(
+      `start at ${formatPlanPrice(hobby.monthly)} a month for ${hobby.ramMb} MB and ` +
+        `${hobby.includedGbHours} GB-RAM-hours`
+    );
+
+    // The wake table repeats the measured restore and first-answer medians.
+    const cold = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const rows = [
+      ...cold.matchAll(/\| ([^|]+?) \| [\d,]+ ms \| (\d+ ms) \| (\d+ ms) \| \d+ ms \|/g),
+    ];
+    expect(rows).toHaveLength(5);
+    for (const [, name, restore, first] of rows) {
+      expect(render).toContain(`| ${name} | ${restore} | ${first} |`);
+    }
+  });
+
+  it('quotes Gregale plans in the Lambda timeout and Heroku free pages as published', () => {
+    const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+
+    const lambda = body('aws-lambda-timeout-limit').replace(/\s+/g, ' ');
+    expect(lambda).toContain(
+      `${spell(free.maxRequestTimeout)} on Free, ${spell(hobby.maxRequestTimeout)} on Hobby, ` +
+        `${spell(pro.maxRequestTimeout)} on Pro and ${spell(scale.maxRequestTimeout)} on Scale`
+    );
+    for (const plan of [hobby, pro, scale]) {
+      expect(lambda).toContain(`| ${plan.name} (${formatPlanPrice(plan.monthly)}/mo) |`);
+    }
+
+    const heroku = body('is-heroku-free').replace(/\s+/g, ' ');
+    expect(heroku).toContain(
+      `| Gregale Free | 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month |`
+    );
+    expect(heroku).toContain(`parks after ${spell(free.idleTimeout)} idle`);
+    expect(free.deployedApps).toBe(1);
+    expect(heroku).toContain(
+      `Hobby plan is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each, ${hobby.includedGbHours} GB-RAM-hours, and 1 managed Postgres database ` +
+        'with 1 GiB of storage and 25 CU-hours of compute'
+    );
+    const plans = sources['../../content/docs/plans.md'];
+    expect(plans).toContain('| **Free** | — | — | — | — |');
+    expect(plans).toContain('| **Hobby** | 1 | 1 GiB | 25 CU-hours | 1 GiB |');
+  });
+  it('quotes Gregale plans and wake times in the Replit cost and Vercel cold start pages as published', () => {
+    const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+
+    const replit = body('why-is-replit-so-expensive').replace(/\s+/g, ' ');
+    expect(free.deployedApps).toBe(1);
+    expect(replit).toContain(
+      `Free plan runs 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
+    );
+    expect(replit).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours, and includes 1 managed ` +
+        'Postgres database'
+    );
+    const plans = sources['../../content/docs/plans.md'];
+    expect(plans).toContain('| **Hobby** | 1 | 1 GiB | 25 CU-hours | 1 GiB |');
+    const hobbyCap = /a cap of one more allowance of overage \(Hobby (\$\d+),/.exec(
+      plans.replace(/\s+/g, ' ')
+    );
+    if (!hobbyCap) throw new Error('plans page no longer states the Hobby spend cap');
+    expect(replit).toContain(`on Hobby it starts at ${hobbyCap[1]} of overage`);
+
+    const vercel = body('does-vercel-have-cold-starts').replace(/\s+/g, ' ');
+    expect(free.idleTimeout).toBe(hobby.idleTimeout);
+    expect(vercel).toContain(
+      `parks after ${spell(free.idleTimeout)} idle on Free and Hobby, ` +
+        `${spell(pro.idleTimeout)} on Pro and ${spell(scale.idleTimeout)} on Scale`
+    );
+
+    // The wake table repeats the measured restore and first-answer medians.
+    const cold = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const rows = [
+      ...cold.matchAll(/\| ([^|]+?) \| ([\d,]+) ms \| (\d+ ms) \| (\d+ ms) \| \d+ ms \|/g),
+    ];
+    expect(rows).toHaveLength(5);
+    for (const [, name, , restore, first] of rows) {
+      expect(vercel).toContain(`| ${name} | ${restore} | ${first} |`);
+    }
+    const spring = rows.find(([, name]) => name.startsWith('Java'));
+    if (!spring) throw new Error('cold start table has no Java row');
+    const [, , boot, springRestore] = spring;
+    expect(vercel).toContain(
+      `took ${(Number(boot.replace(',', '')) / 1000).toFixed(1)} seconds to boot from scratch ` +
+        `and ${springRestore} to restore`
+    );
+  });
+  it('quotes Gregale plans in the Cloud Run timeout and Workers free tier pages as published', () => {
+    const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+
+    const cloudRun = body('cloud-run-timeout-limit').replace(/\s+/g, ' ');
+    expect(cloudRun).toContain(
+      `${spell(free.maxRequestTimeout)} on Free, ${spell(hobby.maxRequestTimeout)} on Hobby, ` +
+        `${spell(pro.maxRequestTimeout)} on Pro and ${spell(scale.maxRequestTimeout)} on Scale`
+    );
+    // Realtime connections per account, from the plans doc's realtime table.
+    const plans = sources['../../content/docs/plans.md'];
+    const realtime = new Map(
+      [
+        ...plans.matchAll(
+          /^\| \*\*(Free|Hobby|Pro|Scale)\*\* \| [\d—]+ \| [\d—]+ \| ([\d,—]+) \|$/gm
+        ),
+      ].map(([, plan, connections]) => [plan, connections])
+    );
+    expect(realtime.get('Free')).toBe('—');
+    expect(cloudRun).toContain('It isn’t on Gregale Free;');
+    expect(cloudRun).toContain(
+      `Hobby, at ${formatPlanPrice(hobby.monthly)} a month, allows ${realtime.get('Hobby')} ` +
+        `concurrent connections per account, Pro ${realtime.get('Pro')} and Scale ${realtime.get('Scale')}`
+    );
+
+    const workers = body('cloudflare-workers-free-tier-limits').replace(/\s+/g, ' ');
+    expect(free.deployedApps).toBe(1);
+    expect(workers).toContain(
+      `Free plan runs 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, ` +
+        `and requests can take up to ${spell(free.maxRequestTimeout)}`
+    );
+    expect(workers).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
+    );
+  });
+
+  it('quotes Gregale plans and restore times in the Vercel runtimes and Netlify backend pages as published', () => {
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+    const plans = sources['../../content/docs/plans.md'];
+    const pg = /^\| \*\*Hobby\*\* \| (\d+) \| ([\d.]+ GiB) \| ([\d,]+ CU-hours) \|/m.exec(plans);
+    if (!pg) throw new Error('plans page no longer has a Hobby managed Postgres row');
+    expect(pg[1]).toBe('1');
+    const realtime = /^\| \*\*Free\*\* \| [\d—]+ \| [\d—]+ \| ([\d,—]+) \|$/m.exec(plans);
+    expect(realtime?.[1]).toBe('—');
+    expect(sources['../../content/docs/crons.md']).toContain(
+      'Crons are available on Hobby, Pro and Scale.'
+    );
+
+    // Restore range from the measured cold start table.
+    const cold = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const restores = [
+      ...cold.matchAll(/\| [^|]+? \| [\d,]+ ms \| (\d+) ms \| \d+ ms \| \d+ ms \|/g),
+    ].map(([, ms]) => Number(ms));
+    expect(restores).toHaveLength(5);
+    const restoreRange = `${Math.min(...restores)} to ${Math.max(...restores)} ms`;
+
+    expect(free.deployedApps).toBe(1);
+    expect(free.idleTimeout).toBe(hobby.idleTimeout);
+    expect(free.idleTimeout).toBe('1m');
+    const freePlan =
+      `1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, ` +
+      `and requests can take up to ${spell(free.maxRequestTimeout)}`;
+
+    const vercel = body('can-vercel-run-python-go-docker').replace(/\s+/g, ' ');
+    expect(vercel).toContain(
+      `An app parks after ${spell(free.idleTimeout)} idle on Free and Hobby.`
+    );
+    expect(vercel).toContain(`restores it from a snapshot in ${restoreRange}`);
+    expect(vercel).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each, ${hobby.includedGbHours} GB-RAM-hours and a managed Postgres ` +
+        `database with ${pg[2]} of storage and ${pg[3]} of compute`
+    );
+    expect(vercel).toContain(`Gregale Free runs ${freePlan}`);
+    expect(vercel).toContain(`needs more than ${hobby.ramMb} MB`);
+    expect(vercel).toContain('stops billing a minute after the last request');
+
+    const netlify = body('can-netlify-host-a-backend').replace(/\s+/g, ' ');
+    expect(netlify).toContain(`The Free plan runs ${freePlan}`);
+    expect(netlify).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
+    expect(netlify).toContain(`restores it from a snapshot in ${restoreRange}`);
+    expect(netlify).toContain(
+      `Hobby, at ${formatPlanPrice(hobby.monthly)} a month, adds WebSockets, crons and a managed ` +
+        `Postgres database, with ${hobby.deployedApps} apps of ${hobby.ramMb} MB each and ` +
+        `${hobby.includedGbHours} GB-RAM-hours`
+    );
+  });
+
+  it('quotes Gregale plans, restore times and bot measurements in the Telegram and WhatsApp hosting pages as published', () => {
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+    // Free is HTTP only: no managed realtime and no crons.
+    const plans = sources['../../content/docs/plans.md'];
+    const realtime = /^\| \*\*Free\*\* \| [\d—]+ \| [\d—]+ \| ([\d,—]+) \|$/m.exec(plans);
+    expect(realtime?.[1]).toBe('—');
+    expect(sources['../../content/docs/crons.md']).toContain(
+      'Crons are available on Hobby, Pro and Scale.'
+    );
+
+    const cold = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const restores = [
+      ...cold.matchAll(/\| [^|]+? \| [\d,]+ ms \| (\d+) ms \| \d+ ms \| \d+ ms \|/g),
+    ].map(([, ms]) => Number(ms));
+    expect(restores).toHaveLength(5);
+    const restoreRange = `${Math.min(...restores)} to ${Math.max(...restores)} ms`;
+
+    // The bot measurements quoted from the Telegram webhook guide.
+    const guide = body('telegram-bot-webhook-scale-to-zero').replace(/\s+/g, ' ');
+    expect(guide).toContain('**Memory:** 75 MB while serving');
+    expect(guide).toContain('the first byte of the reply at 166 ms');
+    expect(guide).toContain('a 4-second outbound call started after the response finished');
+
+    expect(free.deployedApps).toBe(1);
+    expect(free.idleTimeout).toBe('1m');
+    const freePlan =
+      `1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, ` +
+      `and requests can take up to ${spell(free.maxRequestTimeout)}`;
+    const freeHours = free.includedGbHours / (free.ramMb / 1024);
+    const workerMonth = (free.ramMb / 1024) * 24 * 30;
+    expect(workerMonth).toBeLessThan(hobby.includedGbHours);
+
+    const telegram = body('free-telegram-bot-hosting-24-7').replace(/\s+/g, ' ');
+    expect(telegram).toContain(`Yes: a parked bot restores in ${restoreRange}`);
+    expect(telegram).toContain(
+      `No: ${free.includedGbHours} GB-RAM-hours run a ${free.ramMb} MB process for about ${freeHours} hours`
+    );
+    expect(telegram).toContain(
+      `1 app with ${free.ramMb} MB, HTTP only, requests up to ${spell(free.maxRequestTimeout)}`
+    );
+    expect(telegram).toContain(`A webhook bot fits the Free plan: ${freePlan}`);
+    expect(telegram).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
+    expect(telegram).toContain(`restores it from a snapshot in ${restoreRange}`);
+    expect(telegram).toContain('used 75 MB and sent the first byte of its reply 166 ms');
+    expect(telegram).toContain(
+      `A ${free.ramMb} MB worker running a 30-day month uses about ${workerMonth} GB-RAM-hours, ` +
+        `inside the ${hobby.includedGbHours} that Hobby includes for ` +
+        `${formatPlanPrice(hobby.monthly)} a month`
+    );
+
+    const whatsapp = body('host-whatsapp-bot-cloud-api-webhook').replace(/\s+/g, ' ');
+    expect(whatsapp).toContain(`The Free plan runs ${freePlan}`);
+    expect(whatsapp).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
+    expect(whatsapp).toContain(`restores it from a snapshot in ${restoreRange}`);
+    expect(whatsapp).toContain('a 4-second call made after the response finished');
+  });
+
+  it('links the Telegram and WhatsApp bot pages to their example repositories', () => {
+    expect(body('free-telegram-bot-hosting-24-7')).toContain(
+      '(https://github.com/gregale-dev/telegram-bot-webhook)'
+    );
+    const whatsapp = body('host-whatsapp-bot-cloud-api-webhook');
+    expect(whatsapp).toContain('(https://github.com/gregale-dev/whatsapp-cloud-api-webhook)');
+    expect(whatsapp).not.toContain('deploy this bot for the page');
+  });
+
+  it('quotes Gregale idle timeouts and restore times in the scale-to-zero platforms page as published', () => {
+    const plans = PLAN_CATALOG.plans;
+    const [free, hobby, pro, scale] = plans;
+    const minutes = (limit: string) => {
+      const match = /^(\d+)m$/.exec(limit);
+      if (!match) throw new Error(`unexpected idle timeout ${limit}`);
+      return Number(match[1]);
+    };
+    const spell = (n: number) => `${n} minute${n === 1 ? '' : 's'}`;
+    expect(free.idleTimeout).toBe(hobby.idleTimeout);
+    const idle = plans.map((plan) => minutes(plan.idleTimeout));
+
+    const cold = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const restores = [
+      ...cold.matchAll(/\| [^|]+? \| [\d,]+ ms \| (\d+) ms \| \d+ ms \| \d+ ms \|/g),
+    ].map(([, ms]) => Number(ms));
+    expect(restores).toHaveLength(5);
+    const restoreRange = `${Math.min(...restores)} to ${Math.max(...restores)} ms`;
+
+    const page = body('which-hosting-platforms-scale-to-zero').replace(/\s+/g, ' ');
+    expect(page).toContain(
+      `parks after ${Math.min(...idle)} to ${Math.max(...idle)} minutes, by plan`
+    );
+    expect(page).toContain(
+      `Resumes from a pause in about a millisecond; restores in ${restoreRange}`
+    );
+    expect(page).toContain(
+      `after ${spell(minutes(free.idleTimeout))} on Free and Hobby, ` +
+        `${spell(minutes(pro.idleTimeout))} on Pro and ${spell(minutes(scale.idleTimeout))} on Scale`
+    );
+    expect(page).toContain(`restores it from the snapshot in ${restoreRange}`);
+    // The pause claim must match the scale-to-zero docs.
+    const docs = sources['../../content/docs/scale-to-zero.md'].replace(/\s+/g, ' ');
+    expect(docs).toContain(
+      'About a second after its last request, with nothing in flight, Gregale pauses its VM in memory'
+    );
+    expect(docs).toContain('resumes it in about a millisecond');
   });
 });

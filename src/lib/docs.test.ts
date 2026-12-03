@@ -219,6 +219,22 @@ describe('install guide', () => {
   });
 });
 
+describe('CLI signup onboarding', () => {
+  it('separates password signup from email-link signup and links first deploy to it', () => {
+    const install = docSource('install') ?? '';
+    const firstDeploy = docSource('getting-started') ?? '';
+    const headings = extractHeadings(install).map((heading) => heading.id);
+    expect(headings).toContain('verify-and-sign-in');
+    expect(headings).toContain('sign-up-with-an-email-link-instead');
+    expect(install).toContain('gregale signup --email-only');
+    expect(install).toContain('does **not** sign in the terminal');
+    expect(install).toContain('separate verification email');
+    expect(firstDeploy).toContain('/docs/install#sign-up-with-an-email-link-instead');
+    expect(firstDeploy).toContain('gregale whoami');
+    expect(firstDeploy).toContain('gregale init --template hello-node');
+  });
+});
+
 describe('upstream customer-pages catalog', () => {
   // `poyrazK/faas` only emits docs URLs that are in its catalog, so every
   // catalogued path must land somewhere here: a page, a redirect, or a

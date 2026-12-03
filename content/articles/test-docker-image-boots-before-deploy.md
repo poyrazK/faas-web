@@ -166,3 +166,7 @@ full-rootfs deployment, which paid plans enable automatically and Free plans
 opt into. See [container compatibility](/docs/container-compatibility),
 [Deploy a Docker container](/articles/deploy-docker-container-scale-to-zero-no-rewrite)
 and [pricing](/pricing).
+
+For code rollback, see [how to verify the exact container image before rollback](/articles/verify-container-image-before-rollback), including a file checksum and a check of the stable URL.
+
+For a complete port and readiness example, see [deploy an ASP.NET Core .NET 10 API with Docker](/articles/deploy-aspnet-core-docker).
