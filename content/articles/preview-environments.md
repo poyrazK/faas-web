@@ -6,6 +6,8 @@ certificate to set up. When the app depends on other services in the project,
 the preview runs the pull request's version of those too. Pull-request
 previews are generally available on every plan, including Free.
 
+Budgeting for the team? [Estimate the app compute cost of GitHub PR previews](/articles/github-pr-preview-environment-cost).
+
 Hosting a Compose project? [Set up and test multi-service Docker Compose PR previews](/articles/docker-compose-pr-preview-environments).
 
 ## How it works

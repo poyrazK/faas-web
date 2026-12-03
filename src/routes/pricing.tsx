@@ -74,6 +74,17 @@ function PricingPage() {
                 .
               </p>
               <p className="mt-4 text-sm text-muted-foreground">
+                Opening a preview for each PR?{' '}
+                <Link
+                  to="/articles/$slug"
+                  params={{ slug: 'github-pr-preview-environment-cost' }}
+                  className="text-brand underline underline-offset-4"
+                >
+                  Estimate GitHub PR preview costs
+                </Link>
+                .
+              </p>
+              <p className="mt-4 text-sm text-muted-foreground">
                 Every limit, including builds, realtime and object storage, is listed in{' '}
                 <Link
                   to="/docs/$slug"
