@@ -43,7 +43,7 @@ The dry-run assertion checks for a new app rather than an update. The later iden
 
 ## 3. Reject a broken candidate
 
-The deliberately broken revision builds normally, starts Uvicorn, and answers `GET /readyz` with `503`. Stage it without shifting traffic.
+The deliberately broken revision builds normally, starts Uvicorn, and answers `GET /readyz` with HTTP 503. Stage it without shifting traffic.
 
 ```bash
 same_app
