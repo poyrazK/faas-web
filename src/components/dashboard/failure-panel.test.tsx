@@ -25,6 +25,17 @@ describe('FailurePanel', () => {
     expect(screen.queryByText(/login/i)).not.toBeInTheDocument();
   });
 
+  it('keeps the status visible when the probe path cannot be shown', () => {
+    render(
+      <FailurePanel
+        summary={{
+          ...summary,
+          startupProbe: { method: 'GET', path: '', http_status: 307 },
+        }}
+      />
+    );
+    expect(screen.getByText('HTTP 307 (path omitted)')).toBeVisible();
+  });
   it('shows three excerpts, discloses the rest, and keeps technical codes secondary', async () => {
     render(<FailurePanel summary={summary} onViewOutput={vi.fn()} />);
     expect(screen.getByRole('region', { name: 'Failure explanation' })).toHaveTextContent(

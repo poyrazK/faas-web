@@ -29,8 +29,14 @@ export function FailurePanel({
         <dl className="mt-3 text-sm">
           <dt className="text-xs text-muted-foreground">Startup probe</dt>
           <dd className="mt-1 font-mono [overflow-wrap:anywhere]">
-            {summary.startupProbe.method} {summary.startupProbe.path} {'→'} HTTP{' '}
-            {summary.startupProbe.http_status}
+            {summary.startupProbe.path ? (
+              <>
+                {summary.startupProbe.method} {summary.startupProbe.path} {'→'} HTTP{' '}
+                {summary.startupProbe.http_status}
+              </>
+            ) : (
+              <>HTTP {summary.startupProbe.http_status} (path omitted)</>
+            )}
           </dd>
         </dl>
       )}
