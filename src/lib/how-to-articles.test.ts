@@ -90,6 +90,7 @@ const DEPLOYMENT_GUIDES = [
   'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
   'verify-cdn-cache-refresh-after-deploy',
+  'per-route-upload-size-limits',
   'deploy-fastapi-sse-streaming',
   'deploy-react-fastapi-same-domain',
   'fastapi-pr-preview-supabase-branch',
@@ -481,5 +482,16 @@ describe('edge redirect rollback guide', () => {
     expect(guide).toContain('whole rule set');
     expect(guide).toContain('still serves 100% of traffic');
     expect(guide).toContain('does not erase a previously cached 301 or 308');
+  });
+});
+
+describe('per-route upload size limits', () => {
+  it('checks body limits separately from file sizes and app receipts', () => {
+    const guide = body('per-route-upload-size-limits');
+    expect(guide).toContain('--limit-max-body-bytes 65536');
+    expect(guide).toContain('--limit-max-body-bytes 262144');
+    expect(guide).toContain('whole request body');
+    expect(guide).toContain('SHA-256');
+    expect(guide).toContain('/examples/route-upload-limits.zip');
   });
 });

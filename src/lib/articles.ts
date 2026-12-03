@@ -4257,6 +4257,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'per-route-upload-size-limits',
+    title: 'Set a different upload size limit for each API route',
+    summary:
+      'Set per-route request body limits at the Gregale edge and verify a 413 on one endpoint while the same file passes another.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can two API routes have different upload size limits?',
+        answer:
+          'Yes. Create a Gregale limit edge rule for each route and method. Set each request body limit in bytes, without redeploying the app.',
+      },
+      {
+        question: 'Why does a file smaller than the limit still return HTTP 413?',
+        answer:
+          'A body limit includes multipart form overhead, not just the file. A smaller cap at another proxy, the hosting plan or the application can also cause a 413.',
+      },
+      {
+        question: 'Does an upload size limit validate file content?',
+        answer:
+          'No. It limits body size. Keep file type, authorization and content checks in your application or direct upload flow.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-fastapi-sse-streaming',
     title: 'Deploy FastAPI SSE and verify the response is not buffered',
     summary:
@@ -4556,7 +4581,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `[Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
+  'edge-rules': `[Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
@@ -4760,6 +4785,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       COMPOSE_SLUG,
       CORS_SLUG,
       'undo-bad-redirect-without-redeploying',
+      'per-route-upload-size-limits',
       'deploy-fastapi-sse-streaming',
       'deploy-react-fastapi-same-domain',
       SECURITY_HEADERS_SLUG,
