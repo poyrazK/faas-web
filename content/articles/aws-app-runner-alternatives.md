@@ -1,20 +1,28 @@
-**The main AWS App Runner alternatives in 2026 are Gregale, Google Cloud Run,
-Render, Railway, Fly.io, DigitalOcean App Platform and Northflank.** AWS App
-Runner is a natural fit when your team already operates inside AWS IAM, VPC
-security groups and Amazon RDS or Aurora and wants managed containers under an
-existing AWS bill. Outside an AWS-centric stack, teams often look for an
-alternative because App Runner keeps billing provisioned memory continuously
-until manually paused and requires wiring RDS, VPC connectors and Secrets
-Manager separately. Gregale fits teams that want per-second billing that stops
-~1 second after each request alongside bundled managed PostgreSQL, PR previews
-and automatic canary rollbacks.
+**AWS App Runner stopped accepting new customers on April 30, 2026, and AWS
+recommends Amazon ECS Express Mode instead. Outside AWS, the main App Runner
+alternatives in 2026 are Gregale, Google Cloud Run, Render, Railway, Fly.io,
+DigitalOcean App Platform and Northflank.** Existing App Runner customers can
+keep using it, including creating new services, but AWS plans no new features.
+App Runner still suits teams that already run on it inside AWS IAM, VPC
+security groups and Amazon RDS or Aurora. Teams also look for an alternative
+because App Runner keeps billing provisioned memory continuously until manually
+paused and requires wiring RDS, VPC connectors and Secrets Manager separately.
+Gregale fits teams that want per-second billing that stops ~1 second after each
+request alongside bundled managed PostgreSQL, PR previews and automatic canary
+rollbacks.
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on November 26, 2026._
+own pricing page or docs, checked on November 26, 2026. App Runner's
+availability and DigitalOcean's Scale to Zero preview were rechecked on
+December 3, 2026._
 
 ## Why teams look for an AWS App Runner alternative
 
+- **App Runner is closed to new customers.** AWS stopped onboarding new App
+  Runner customers on April 30, 2026. Existing customers can keep running and
+  creating services, but AWS plans no new features and points new users to
+  Amazon ECS Express Mode.
 - **Unpaused services bill provisioned memory continuously.** App Runner keeps at
   least one warm instance provisioned unless you explicitly call `PauseService`,
   so staging or low-traffic APIs keep accruing ~$0.007 per GB-hour around the
@@ -29,15 +37,15 @@ own pricing page or docs, checked on November 26, 2026._
 
 ## At a glance
 
-| Platform                      | Free option                                                               | Cheapest paid option                                     | How compute is billed                                         | Idle apps                                                            |
-| ----------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month               | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs | Pauses about a second after its last request and stops billing       |
-| **Google Cloud Run**          | 180,000 vCPU-s, 360,000 GiB-s and 2M requests/month free tier             | Pay-per-use (~$0.000024/vCPU-s and ~$0.0000025/GiB-s)    | Per 100 ms while handling requests (or minimum instance rate) | Scales down automatically to zero unless min instances is set        |
-| **Render**                    | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle | Render Starter: $7 a month for 512 MB, 0.5 CPU           | Monthly price per instance, prorated by the second            | Free spins down after 15 minutes; paid instances run all the time    |
-| **Railway**                   | Railway Free: $1 of usage a month                                         | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month  | Free services sleep; Serverless sleeps when quiet                    |
-| **Fly.io**                    | Fly.io Free plan: $5 of usage a month, up to 3 Machines                   | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                            | Machines can stop or suspend when idle and start on the next request |
-| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                          | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second              | Services bill at their monthly rate; only jobs stop between runs     |
-| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on          | Northflank 0.5 vCPU / 1 GB plan: ~$12 a month            | By the second: $0.01667 per vCPU-hr, $0.00833 per GB-hr       | Sandbox is always on; paid containers bill until scaled to zero      |
+| Platform                      | Free option                                                               | Cheapest paid option                                     | How compute is billed                                         | Idle apps                                                                |
+| ----------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month               | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs | Pauses about a second after its last request and stops billing           |
+| **Google Cloud Run**          | 180,000 vCPU-s, 360,000 GiB-s and 2M requests/month free tier             | Pay-per-use (~$0.000024/vCPU-s and ~$0.0000025/GiB-s)    | Per 100 ms while handling requests (or minimum instance rate) | Scales down automatically to zero unless min instances is set            |
+| **Render**                    | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle | Render Starter: $7 a month for 512 MB, 0.5 CPU           | Monthly price per instance, prorated by the second            | Free spins down after 15 minutes; paid instances run all the time        |
+| **Railway**                   | Railway Free: $1 of usage a month                                         | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month  | Free services sleep; Serverless sleeps when quiet                        |
+| **Fly.io**                    | Fly.io Free plan: $5 of usage a month, up to 3 Machines                   | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                            | Machines can stop or suspend when idle and start on the next request     |
+| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                          | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second              | Services bill at their monthly rate; Scale to Zero is in private preview |
+| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on          | Northflank 0.5 vCPU / 1 GB plan: ~$12 a month            | By the second: $0.01667 per vCPU-hr, $0.00833 per GB-hr       | Sandbox is always on; paid containers bill until scaled to zero          |
 
 ## The alternatives
 
@@ -58,9 +66,22 @@ managed PostgreSQL is bound automatically as `DATABASE_URL`.
   environments, ~1s automatic idle pause and canary rollbacks with database PITR
   restore without managing RDS, VPC connectors or IAM roles.
 - **Watch out for:** one region today; no durable local disk, so state belongs
-  in managed PostgreSQL or object storage. AWS App Runner is stronger when your
-  containers must sit directly inside an existing AWS VPC beside Amazon RDS,
-  SQS or PrivateLink services.
+  in managed PostgreSQL or object storage. AWS App Runner (for existing
+  customers) or Amazon ECS Express Mode is stronger when your containers must
+  sit directly inside an existing AWS account beside Amazon RDS, SQS or
+  PrivateLink services.
+
+### Amazon ECS Express Mode
+
+The option AWS recommends now that App Runner is closed to new customers. One
+API call with a container image and two IAM roles sets up an Amazon ECS service
+on AWS Fargate in your AWS account, with an Application Load Balancer, auto
+scaling and networking. Express Mode itself has no extra charge; you pay for the
+Fargate, load balancer and other AWS resources it creates.
+
+- **Better than AWS App Runner when:** you are new to App Runner and need to
+  stay on AWS, or you want the wider Amazon ECS feature set while keeping a
+  one-call deploy.
 
 ### Google Cloud Run
 
@@ -115,8 +136,10 @@ Managed Kubernetes platform offering both hosted cloud and Bring-Your-Own-Cloud
 
 ## How to choose
 
-- **Already deep in AWS IAM, VPC security groups and Amazon RDS:** stay on AWS
-  App Runner.
+- **Already running on AWS App Runner, deep in AWS IAM, VPC security groups and
+  Amazon RDS:** you can stay; AWS still supports existing customers.
+- **New to App Runner but staying on AWS:** Amazon ECS Express Mode, which AWS
+  recommends instead.
 - **Automatic scale-to-zero serverless containers on GCP:** Google Cloud Run.
 - **BYOC deployment inside your own AWS account:** Northflank.
 - **Multi-region Firecracker microVMs with persistent volumes:** Fly.io.
@@ -139,7 +162,11 @@ Or launch directly from a public GitHub repository at `/deploy?repo=https://gith
 
 ## Sources
 
-Checked against each vendor's own pages on November 26, 2026:
+Checked against each vendor's own pages on November 26, 2026; App Runner's
+availability, Amazon ECS Express Mode and DigitalOcean Scale to Zero rechecked
+on December 3, 2026:
+[AWS App Runner availability change](https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html),
+[Amazon ECS Express Mode](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-getting-started.html),
 [AWS App Runner pricing](https://aws.amazon.com/apprunner/pricing/),
 [AWS App Runner auto scaling](https://docs.aws.amazon.com/apprunner/latest/dg/manage-autoscaling.html),
 [AWS App Runner pause and resume](https://docs.aws.amazon.com/apprunner/latest/dg/manage-pause-resume.html),
@@ -148,6 +175,7 @@ Checked against each vendor's own pages on November 26, 2026:
 [Railway pricing](https://railway.com/pricing),
 [Fly.io pricing](https://fly.io/docs/about/pricing/),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
+[DigitalOcean Scale to Zero](https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/),
 [Northflank pricing](https://northflank.com/pricing),
 [Gregale pricing](/pricing).
 

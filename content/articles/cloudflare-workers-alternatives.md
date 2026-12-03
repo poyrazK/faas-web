@@ -1,11 +1,13 @@
 **The main Cloudflare Workers alternatives in 2026 are Gregale, Google Cloud Run, Fly.io, Vercel, Railway, Render and Deno Deploy.** Cloudflare Workers is unbeatable for ultra-low-latency global edge logic across 300+ PoPs, zero egress charges, and lightweight TypeScript isolates starting at $5/month. Teams look for a Cloudflare Workers alternative when they hit V8 isolate constraints — such as needing full CPython/FastAPI/FastMCP native wheels, unmodified Docker containers, standard TCP Postgres connections without Hyperdrive/external providers, long-running background workflows, or automatic 1%→100% canary rollbacks. Gregale runs standard Linux/amd64 containers and full Node 24, Python 3.13, and Go 1.24 apps inside isolated Firecracker microVMs that pause billing ~1 second after each request.
 
+Already using a Worker? You can [keep it and proxy one route to FastAPI](/articles/cloudflare-worker-proxy-fastapi) instead of moving the whole app.
+
 _Gregale publishes this page. Each entry says where that platform is the better choice, and every price names its vendor and comes from that vendor's own pricing page or docs, checked on November 26, 2026._
 
 ## Why teams look for a Cloudflare Workers alternative
 
 - **Isolate & Python runtime walls.** Cloudflare Workers execute inside V8 isolates (with Python Workers running via Pyodide/WebAssembly inside 128 MB limits), so apps depending on native C/Rust Python extensions, arbitrary Linux binaries, or legacy frameworks often require rewrites or moving to Cloudflare Containers.
-- **CPU execution caps per invocation.** Workers Free caps active CPU time at 10 ms per invocation, and Workers Paid defaults to 30 seconds (up to 5 minutes max), with extra billing across CPU, memory, and disk when using Cloudflare Containers.
+- **CPU execution caps per invocation.** Workers Free caps active CPU time at 10 ms per invocation, and Workers Paid defaults to 30 seconds (up to 5 minutes max), with extra billing across CPU, memory, and disk when using Cloudflare Containers. [Cloudflare Workers free tier limits](/articles/cloudflare-workers-free-tier-limits) covers the 100,000-requests-a-day cap and what happens past it.
 - **Managed PostgreSQL & canary safety.** Workers pairs best with D1/KV/R2 or external Postgres over Hyperdrive; getting bundled managed PostgreSQL with coordinated code+DB PITR rollback and default 1%→100% 5xx canary rollbacks requires moving off isolates.
 
 ## At a glance
@@ -54,6 +56,8 @@ Fixed-price PaaS for standard web services, background workers, crons, and manag
 - **Better than Cloudflare Workers when:** you want predictable per-instance monthly bills and zero refactoring for Node/Python/Ruby/Go apps.
 
 ## Moving from Cloudflare Workers to Gregale
+
+If your Worker only serves static assets, [move just the static site to a Gregale preview](/docs/migrate-cloudflare-workers-static-site) without changing DNS.
 
 A Worker's fetch handler becomes an ordinary Node, Python or Go HTTP
 server listening on `PORT`. From that app's directory:

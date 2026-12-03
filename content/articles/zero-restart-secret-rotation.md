@@ -1,4 +1,4 @@
-**Rotate or revoke application secrets on Gregale without stale memory snapshots surviving or blindly dropping live connections.** Every secret update immediately invalidates existing memory snapshots so restored microVMs never serve revoked credentials, `--restart` runs a draining rolling replacement, and opted-in containers can hot-reload secrets in-process with verifiable application acknowledgements and durable revocation records.
+**Rotate your database password and other secrets on Gregale without taking your app down, without stale memory snapshots surviving, and without blindly dropping live connections.** Every secret update immediately invalidates existing memory snapshots so restored microVMs never serve revoked credentials, `--restart` runs a draining rolling replacement, and opted-in containers can hot-reload secrets in-process with verifiable application acknowledgements and durable revocation records.
 
 ## Why secret rotation breaks on traditional PaaS platforms
 

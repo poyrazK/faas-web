@@ -190,6 +190,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'canary-deploys',
         'rollback-code-and-database',
         'deploy-rails-postgres',
+        'is-heroku-free',
       ],
       faq: [
         {
@@ -297,6 +298,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'fastapi-background-jobs-postgres',
         'preview-environments',
         'fix-cors-errors-without-changing-backend-code',
+        'does-render-free-tier-sleep',
       ],
       faq: [
         {
@@ -767,6 +769,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'durable-code-workflows-scale-to-zero',
         'scale-to-zero-cron-jobs-event-triggers',
         'add-security-headers-hsts-csp-without-code',
+        'fix-vercel-function-payload-too-large',
       ],
       faq: [
         {
@@ -1125,7 +1128,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'You want Firecracker microVM isolation, pre-wake OWASP WAF + browser challenges, and default hard monthly spend caps.',
         'You want automatic 1%→100% canary rollbacks, code + PostgreSQL PITR rollbacks, and scoped `--agent` guardrails.',
       ],
-      migrateDoc: 'container-compatibility',
+      migrateDoc: 'migrate-from-coolify',
       migrateLabel: 'Container compatibility',
       articles: [
         'backend-without-devops',
@@ -1223,13 +1226,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'You want bundled managed PostgreSQL with code + DB point-in-time rollbacks (`--restore-databases`).',
         'You want automatic 1%→100% 5xx canary rollbacks, managed scale-to-zero WebSockets, and scoped `--agent` guardrails.',
       ],
-      migrateDoc: 'container-compatibility',
-      migrateLabel: 'Container compatibility',
+      migrateDoc: 'migrate-cloudflare-workers-static-site',
+      migrateLabel: 'Move a static site without changing DNS',
       articles: [
         'mcp-server-hosting',
         'host-django-postgres-migrations-rollback',
         'delayed-tasks-without-redis-scale-to-zero',
         'private-microservice-networking-no-vpc',
+        'cloudflare-workers-free-tier-limits',
       ],
       faq: [
         {
@@ -1274,7 +1278,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Free plan',
           gregale: g.rows.free,
-          them: 'No permanent free tier on AWS App Runner (new accounts can use time-limited AWS Free Tier credits).',
+          them: 'None, and AWS App Runner has been closed to new customers since April 30, 2026; AWS recommends Amazon ECS Express Mode instead. Existing customers can keep using App Runner.',
         },
         {
           topic: 'Cheapest paid option',
@@ -1323,7 +1327,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         },
       ],
       theyFit: [
-        'Your team already runs inside AWS IAM, VPC security groups, PrivateLink, and Amazon RDS/Aurora.',
+        'You already run App Runner services (it is closed to new customers) inside AWS IAM, VPC security groups, PrivateLink, and Amazon RDS/Aurora.',
         'You need multi-region AWS placement or direct private access to internal AWS services.',
         'You want managed container deployments billed on your consolidated AWS enterprise agreement.',
       ],
@@ -1339,6 +1343,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'private-object-storage-without-s3-iam',
         'pull-queue-workers-workload-identity',
         'stop-bot-traffic-cloud-bill-shock',
+        'aws-lambda-timeout-limit',
       ],
       faq: [
         {
@@ -1346,6 +1351,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           answer: costAnswer(
             'AWS App Runner bills ~$0.007 per GB-hour continuously for unpaused provisioned memory (US/EU), ~$0.064 per vCPU-hour while serving requests, plus separate RDS PostgreSQL, build-minute and AWS egress fees.'
           ),
+        },
+        {
+          question: 'Can new customers still use AWS App Runner?',
+          answer:
+            'No. AWS closed App Runner to new customers on April 30, 2026. Existing customers can keep using it, including creating new services, but AWS plans no new features and recommends Amazon ECS Express Mode for new users.',
         },
         {
           question: 'Does Gregale require configuring AWS VPC connectors for PostgreSQL?',
@@ -1359,6 +1369,10 @@ export function comparisons(catalog: Catalog): Comparison[] {
         },
       ],
       sources: [
+        {
+          label: 'AWS App Runner availability change',
+          url: 'https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html',
+        },
         { label: 'AWS App Runner pricing', url: 'https://aws.amazon.com/apprunner/pricing/' },
         {
           label: 'AWS App Runner auto scaling',
@@ -1394,7 +1408,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Idle apps',
           gregale: g.rows.idle,
-          them: 'Services and workers bill continuously at their monthly rate even when idle; only one-off or scheduled jobs stop billing between runs.',
+          them: 'Services and workers bill continuously at their monthly rate even when idle. Scale to Zero for web services (10% of the price while asleep) is in private preview, on request. One-off and scheduled jobs stop billing between runs.',
         },
         {
           topic: 'Releases',
@@ -1471,6 +1485,10 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           label: 'DigitalOcean Managed PostgreSQL pricing',
           url: 'https://docs.digitalocean.com/products/databases/postgresql/details/pricing/',
+        },
+        {
+          label: 'DigitalOcean Scale to Zero (private preview)',
+          url: 'https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/',
         },
       ],
     },

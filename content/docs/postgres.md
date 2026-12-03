@@ -159,6 +159,8 @@ gregale postgres attach orders my-api --env DATABASE_URL
 > instances never receive it. The access levels are listed under
 > [Connect from your laptop](#connect-from-your-laptop).
 
+[Try the migration and runtime roles on a disposable app](postgres-migration-role-vs-app-role.md).
+
 ### Declare the database in gregale.yaml
 
 Instead of `gregale postgres attach`, you can declare the database in
@@ -652,6 +654,7 @@ serving.
 A branch is a restore from the database's latest point: a new database that
 shares its source's storage until it is written to. Use one to test a
 migration or a destructive job against real data, then throw it away.
+For reviewed pull requests, see [how to use a separate branch and test app per PR](postgres-branch-per-pr.md).
 
 ```sh
 gregale postgres branch orders pr-42 --ttl 2h

@@ -1,5 +1,4 @@
-**Gregale is a backend platform where every production release is a canary by
-default.** When you deploy a new version of an app that already serves
+**Gregale is a backend platform that rolls back a bad deploy on its own: every production release is a canary by default.** When you deploy a new version of an app that already serves
 traffic, Gregale sends 1% of requests to it first, then 10%, 50% and 100%,
 moving up only while the new version is as healthy as the one it replaces. If
 it returns more 5xx errors, crash-loops, or gets slower after it reaches 100%,
@@ -7,6 +6,10 @@ Gregale rolls it back on its own and records why. There is no pipeline,
 service mesh, load balancer or monitoring tool to set up: it is how
 `gregale deploy` works out of the box, on every plan. Progressive rollouts are
 in beta.
+
+If you want to check a candidate before it takes any traffic, [verify the exact revision and confirm which version is serving](/articles/verify-production-deployment).
+
+If only checkout needs a temporary pause, [use an edge maintenance rule and leave the rest of the site online](/articles/checkout-maintenance-without-taking-website-offline).
 
 ## How a release rolls out
 

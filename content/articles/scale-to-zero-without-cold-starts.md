@@ -60,6 +60,9 @@ interval, between the scheduler's wake-started and wake-completed events. A
 public request also includes network transit and your app's own response
 time, so it takes longer. The samples, the computed distributions and the
 analysis script are published with the report.
+[How long is a cold start?](/articles/cold-start-times-by-language) compares
+cold boots and restores of Go, Node.js, Bun, FastAPI and Spring Boot apps,
+measured from a client.
 
 ## How other platforms handle idle apps
 

@@ -42,13 +42,16 @@ vendor's own pricing page or docs, checked on November 28, 2026._
   [Telegram](/articles/telegram-bot-webhook-scale-to-zero) and
   [Slack](/articles/slack-bolt-http-mode-scale-to-zero) guides.
 - **An API that must answer quickly after a quiet hour.** Render Free makes the
-  first visitor wait about a minute and Koyeb's Free Instance sleeps after an
+  first visitor wait
+  [about a minute](/articles/does-render-free-tier-sleep) and Koyeb's Free Instance sleeps after an
   hour. Gregale Free resumes a paused app in about a millisecond.
 - **A process that must stay connected.** A bot holding a WebSocket or a worker
   polling a queue never goes quiet. Oracle Cloud's Always Free VMs and Fly.io's
   Free plan (a 256 MB Machine running all month is $2.19) keep it running.
   Railway Free also keeps a process awake while it sends traffic, but by
   Railway's own figures its $1 covers only 100 MB of memory running all month.
+  [Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7)
+  compares these plans for a polling bot.
 - **A database as well.** Neon Free pairs with any of these. Render's free
   Postgres expires after 30 days, so it suits a demo, not a product.
 - **No bill, ever.** Pick a tier that stops instead of charging: Workers,
@@ -65,6 +68,8 @@ vendor's own pricing page or docs, checked on November 28, 2026._
 - **Workers counts CPU time, not wall time.** The Free plan allows 10 ms of CPU
   per request, which suits routing, auth checks and small JSON APIs. Work that
   waits on a database or an upstream API does not count against it.
+  [Cloudflare Workers free tier limits](/articles/cloudflare-workers-free-tier-limits)
+  covers what happens past them.
 - **Oracle's Arm allowance shrank.** Always Free now covers 1,500 OCPU-hours and
   9,000 GB-hours a month of Ampere A1, which is 2 OCPUs and 12 GB, in your home
   region only. Oracle may reclaim an instance whose 95th-percentile CPU, network

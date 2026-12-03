@@ -1,6 +1,18 @@
 n8n Cloud's Python Code node does not let you import Python packages, including packages from the standard library. If an operation needs a library such as `pypdf`, leave orchestration in n8n and call a small Python service with an HTTP Request node. Self-hosted n8n is different: [its task runners can be configured with additional dependencies](https://docs.n8n.io/hosting/configuration/task-runners/#adding-extra-dependencies). If you just need to extract PDF text, check n8n's built-in [Extract From File](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.extractfromfile/) node first.
 
+[Get the runnable example on GitHub](https://github.com/gregale-dev/n8n-python-pdf-fastapi).
+
 This example reverses the pages in a two-page synthetic PDF. It does not fetch arbitrary URLs or need a database. Use test files you control, not confidential documents. The service accepts at most 1 MiB and 12 pages per request; these bounds are for this demo, not a promise about arbitrary PDF parsing or a replacement for further controls on an untrusted public upload service.
+
+## Quick start
+
+1. Keep your workflow in n8n Cloud. [Download the example bundle](/examples/n8n-python-pdf.zip), then [deploy the `demo/` directory](#1-deploy-the-pdf-service) as a separate FastAPI app. Use the **Small** preset (256 MB), which passed on our Scale test account; 128 MB did not start. We have not verified a fresh Free account.
+2. [Run the smoke test](#2-verify-a-real-transformation) against its HTTPS URL. The first page of the response must read `SECOND PAGE` and the second `FIRST PAGE`.
+3. [Import the workflow](#3-import-the-n8n-workflow), set the two URLs and a Header Auth credential, and run it manually with the bundled synthetic PDF.
+
+### What we verified
+
+The local smoke test and requests to the Gregale sample verified that `POST /pdf/reverse` returns an actual reversed PDF, not just a 200 response. The local smoke test also checked rejection without the app key (`401`), oversized input (`413`), the wrong media type (`415`), and an invalid PDF (`422`). We did not execute the imported workflow in hosted n8n Cloud. [Inspect the two-page PDF returned by the local smoke run](/examples/n8n-python-pdf-reversed.pdf).
 
 ## 1. Deploy the PDF service
 
@@ -55,3 +67,7 @@ To use a file from another node, connect that node directly to the POST step and
 | `503` saying the key is missing | Confirm `PDF_API_KEY` was set on the app you deployed.                                              |
 
 For node settings, see [n8n's HTTP Request documentation](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/). For a different Python package, keep the same HTTP boundary, pin the package, and choose an input and output contract your workflow can verify.
+
+If the work can outlast the incoming webhook, send a job receipt
+instead of waiting for the PDF. See [Fix n8n Cloud webhook timeout
+(524)](/articles/fix-n8n-cloud-webhook-timeout-524).

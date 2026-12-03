@@ -1,4 +1,4 @@
-**Gregale is a scale-to-zero PaaS that holds persistent WebSocket and Server-Sent Events (SSE) connections at the edge via Managed Realtime without dropping clients or keeping your backend app awake.** On Gregale, Managed Realtime terminates client sockets and handles heartbeats at the edge while your backend microVM parks at zero billed compute, waking it only when a client sends a frame or your backend publishes a message.
+**Gregale lets you host a WebSocket or Server-Sent Events (SSE) app that scales to zero without dropping connections.** On Gregale, Managed Realtime terminates client sockets and handles heartbeats at the edge while your backend microVM parks at zero billed compute, waking it only when a client sends a frame or your backend publishes a message.
 
 > **Maturity:** Realtime endpoints, parked WebSocket and SSE connections, authentication and callbacks, the original protocol, live publish, direct and principal send, connection operations, and fair-use limits are in **Beta** on every paid plan. Resumable v2 (`gregale.realtime.v2`), retained history, presence, subscription tickets, `channel_rules`, and the `realtime:` section of `gregale.yaml` are in **Preview**, released per account.
 
@@ -71,3 +71,5 @@ Individual realtime nodes allow up to 512 open connections from one client IP ad
 See [Managed realtime](/docs/realtime), [How scaling to zero works](/docs/scale-to-zero), [Scale to zero without slow cold starts](/articles/scale-to-zero-without-cold-starts), and [Gregale pricing](/pricing) for the full configuration and limits.
 
 For how Cloudflare Durable Objects, Amazon API Gateway, Cloud Run, Fly.io, Vercel and Railway handle open connections, see [WebSockets on scale-to-zero platforms in 2026](/articles/websockets-scale-to-zero-platforms-compared).
+
+If you serve WebSockets directly from FastAPI, [test reconnect and missed-event replay after a redeploy](/articles/fastapi-websocket-reconnect-after-redeploy).

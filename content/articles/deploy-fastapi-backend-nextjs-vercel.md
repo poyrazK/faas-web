@@ -1,5 +1,7 @@
 Keep the Next.js project and domain you already have on Vercel. Deploy only FastAPI to Gregale, allow the frontend's exact origin, then verify that a browser on the Vercel site can read a real API response. You need the [Gregale CLI](https://gregale.dev/docs/quickstart), access to the Vercel project, and two separate project roots. This minimal API is deliberately public, returns a fixed non-sensitive message, and has no database or managed-services requirement. Check [plan limits](https://gregale.dev/pricing) against your actual app.
 
+[Get the runnable example on GitHub](https://github.com/gregale-dev/nextjs-vercel-fastapi-gregale).
+
 ## 1. Give FastAPI a real route to verify
 
 Use your existing API if it already answers a safe, read-only route. For a new example, make a `backend/` directory containing these files. Do not upload the frontend, a virtual environment, or local secrets with the backend.
@@ -131,7 +133,7 @@ Open the actual Vercel page, click **Check backend**, and expect **Hello from Fa
 
 ## Use the right backend in previews
 
-Give **Preview** its own `NEXT_PUBLIC_API_BASE_URL` on Vercel and redeploy the branch. Use a separate staging API and data, not the production backend. For this direct-browser pattern, allow the actual preview origin in the staging API and verify it from that particular preview. Vercel can assign different preview URLs to a branch and to its individual deployments; the allowed origin must match the URL the browser actually uses. Prefer an intentionally stable staging hostname where available. Do not allow all `*.vercel.app` origins. This guide does not pair frontend and backend PR previews automatically.
+Give **Preview** its own `NEXT_PUBLIC_API_BASE_URL` on Vercel and redeploy the branch. Use a separate staging API and data, not the production backend. For this direct-browser pattern, allow the actual preview origin in the staging API and verify it from that particular preview. Vercel can assign different preview URLs to a branch and to its individual deployments; the allowed origin must match the URL the browser actually uses. Prefer an intentionally stable staging hostname where available. Do not allow all `*.vercel.app` origins. For a backend per pull request, see [Connect a Vercel preview to the right backend PR](/articles/connect-vercel-preview-to-backend-pr).
 
 If you need per-PR URLs without maintaining a browser CORS allowlist, use a server-side Next.js route handler with a same-origin browser request. Scope its upstream to a fixed, server-only `API_BASE_URL`; never forward a URL supplied by the caller. Authenticate requests to the route and to any protected upstream. A server proxy changes where the request is made, not who is authorized.
 

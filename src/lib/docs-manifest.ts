@@ -227,6 +227,14 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Gunicorn on $PORT, app factories, PostgreSQL with SQLAlchemy and migrations.',
       },
       {
+        slug: 'deploy-aspnet-core-postgres',
+        source: 'content/docs/deploy-aspnet-core-postgres.md',
+        local: true,
+        title: 'Deploy an ASP.NET Core API with PostgreSQL',
+        summary:
+          'Deploy a .NET 10 Docker image with managed PostgreSQL and run EF Core migrations before traffic moves.',
+      },
+      {
         slug: 'deploy-ai-agent',
         source: 'docs/deploy-ai-agent.md',
         title: 'Deploy an AI agent API',
@@ -245,6 +253,14 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Deploy a Rust app',
         summary:
           'Axum and Actix Web from a Dockerfile on $PORT, PostgreSQL with sqlx and migrations.',
+      },
+      {
+        slug: 'deploy-laravel-rust',
+        source: 'content/docs/deploy-laravel-rust.md',
+        local: true,
+        title: 'Deploy Laravel Rust with PostgreSQL on Gregale',
+        summary:
+          'A Laravel Rust Docker starter with managed PostgreSQL, release migrations, and a live read/write smoke test.',
       },
       {
         slug: 'deploy-laravel',
@@ -282,6 +298,14 @@ export const DOC_SECTIONS: DocSection[] = [
           'Map Railway services, railpack.json, variables, cron services and Postgres to Gregale, step by step.',
       },
       {
+        slug: 'migrate-django-sqlite-to-postgres',
+        source: 'content/docs/migrate-django-sqlite-to-postgres.md',
+        local: true,
+        title: 'Migrate Django from SQLite to PostgreSQL',
+        summary:
+          'Keep Django record URLs, foreign keys, and retired IDs intact when moving a SQLite app to PostgreSQL.',
+      },
+      {
         slug: 'migrate-from-fly',
         source: 'docs/migrate-from-fly.md',
         title: 'Migrate from Fly.io',
@@ -303,6 +327,30 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Migrate from Google Cloud Run',
         summary:
           'Move Artifact Registry images or source, env vars, jobs, crons and Cloud SQL off GCP to Gregale.',
+      },
+      {
+        slug: 'migrate-cloudflare-workers-static-site',
+        source: 'content/docs/migrate-cloudflare-workers-static-site.md',
+        local: true,
+        title: 'Move a static site from Cloudflare Workers to Gregale',
+        summary:
+          'Deploy the same static build to an isolated Gregale URL and verify HTML, assets and routes before changing DNS.',
+      },
+      {
+        slug: 'migrate-from-coolify',
+        source: 'content/docs/migrate-from-coolify.md',
+        local: true,
+        title: 'Migrate a Docker Compose app from Coolify to Gregale',
+        summary:
+          'Move one Docker Compose service from Coolify, check PostgreSQL and volume compatibility, and verify the app before changing DNS.',
+      },
+      {
+        slug: 'migrate-docker-volume-uploads-to-s3',
+        source: 'content/docs/migrate-docker-volume-uploads-to-s3.md',
+        local: true,
+        title: 'Migrate Docker volume uploads to S3 without breaking existing links',
+        summary:
+          'Copy existing uploads into a private S3 bucket, verify file checksums, and keep your application download links stable.',
       },
       {
         slug: 'migrate-from-koyeb',
@@ -464,6 +512,21 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Managed PostgreSQL',
         summary:
           'A database per app with its URL delivered as a secret, point-in-time restore, compute that stops when idle, and the plan limits.',
+      },
+      {
+        slug: 'postgres-migration-role-vs-app-role',
+        source: 'docs/postgres-migration-role-vs-app-role.md',
+        title: 'Run Postgres migrations without giving your app schema permissions',
+        summary:
+          'Verify separate release and runtime roles with a real PostgreSQL migration and privilege check.',
+      },
+      {
+        slug: 'postgres-branch-per-pr',
+        source: 'content/docs/postgres-branch-per-pr.md',
+        local: true,
+        title: 'Test each pull request against its own Gregale PostgreSQL branch',
+        summary:
+          'Use a disposable app and PostgreSQL branch per reviewed PR, then prove writes stay isolated.',
       },
       {
         slug: 'postgres-custom-roles',

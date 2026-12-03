@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { ArrowRight } from 'iconoir-react';
 import { CopyButton } from '@/components/docs/copy-button';
+import { DEPLOYMENT_GUIDES_ANCHOR } from '@/lib/deployment-guide-hub';
 import { DOC_SECTIONS } from '@/lib/docs-manifest';
 import { INSTALL_COMMAND, INSTALL_DOC_SLUG } from '@/lib/platform-claims';
 
@@ -101,6 +102,19 @@ export function DocsIndex() {
           <h2 id="docs-tasks-title">What are you working on?</h2>
         </div>
         <ul className="docs-tasks">
+          <li>
+            <Link
+              to="/will-it-run"
+              search={{ source: undefined, ref: undefined }}
+              hash={DEPLOYMENT_GUIDES_ANCHOR}
+            >
+              <span>
+                <strong>Find a deployment guide</strong>
+                <span>See what to move, what to keep, and get a runnable example.</span>
+              </span>
+              <ArrowRight width={18} aria-hidden="true" />
+            </Link>
+          </li>
           {TASKS.map((task) => (
             <li key={task.slug}>
               <Link to="/docs/$slug" params={{ slug: task.slug }}>

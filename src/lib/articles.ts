@@ -44,6 +44,7 @@ const BUDGET_SLUG = 'ai-agent-hosting-budget';
 const MCP_OPERATIONS_SLUG = 'hosting-mcp-server-deploy-logs-rollback';
 const DATABASE_ROLLBACK_SLUG = 'rollback-code-and-database';
 const COLD_START_SLUG = 'scale-to-zero-without-cold-starts';
+const COLD_START_TIMES_SLUG = 'cold-start-times-by-language';
 const BEST_CLOUD_AGENTS_SLUG = 'best-cloud-for-ai-coding-agents';
 const CURSOR_SLUG = 'cursor-deploy-production-safely';
 const CODEX_SLUG = 'codex-deploy-production-safely';
@@ -112,8 +113,217 @@ const FREE_TIERS_SLUG = 'free-backend-hosting-tiers-compared';
 const PG_PRICING_SLUG = 'managed-postgres-pricing-compared';
 const WS_PLATFORMS_SLUG = 'websockets-scale-to-zero-platforms-compared';
 const STREAMLIT_SLUG = 'host-streamlit-app-without-sleeping';
+const LARAVEL_HOSTING_SLUG = 'host-laravel-app-queue-worker-database';
+const CRON_SCRIPT_SLUG = 'run-python-script-on-schedule-without-server';
+const GRADIO_SLUG = 'host-gradio-demo-scale-to-zero';
+const NESTJS_SLUG = 'deploy-nestjs-postgres';
+const SCHEDULED_SCRIPTS_SLUG = 'run-script-on-schedule-cron-hosting-compared';
+const MCP_COST_SLUG = 'mcp-server-hosting-cost';
+const CRON_MISSED_SLUG = 'alert-when-cron-job-stops-running';
+const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
+  {
+    slug: 'why-cron-job-did-not-run',
+    title: 'Why didn’t my cron job run? Trace a scheduled job on Gregale',
+    summary:
+      'Find whether a cron was skipped, queued, or failed in the app. Use Gregale occurrence history, run outcomes, and a manual check after a fix.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Why did my cron job not run?',
+        answer:
+          'Check the expression, timezone, enabled state, and scheduled occurrences. A schedule can deliberately skip a time when a previous invocation is still active.',
+      },
+      {
+        question: 'How can I tell if a cron was skipped or failed?',
+        answer:
+          'On Gregale, cron occurrences shows scheduler decisions for scheduled times; cron runs shows executions that started and their outcomes. A skip does not necessarily create a run.',
+      },
+      {
+        question: 'Does manually running a cron change its schedule?',
+        answer:
+          'No. An explicit Gregale manual run tests the current handler without moving its next scheduled time.',
+      },
+    ],
+  },
+  {
+    slug: 'spring-boot-docker-memory',
+    title: 'Spring Boot Docker memory: a 256 MB vs 512 MB test on Gregale',
+    summary:
+      'Deploy a Java 21 Spring Boot API with a small Docker runtime and Actuator readiness, then compare 256 MB and 512 MB with the same image and HTTP checks.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Is the Java heap cap the same as container memory?',
+        answer:
+          'No. The container also needs room for JVM metadata, thread stacks, JIT code, buffers and native libraries. Measure the total with your actual workload.',
+      },
+      {
+        question: 'What port should Spring Boot listen on in Docker?',
+        answer:
+          'On Gregale bind to 0.0.0.0 and read the PORT environment variable. The sample falls back to 8080 for local Docker runs.',
+      },
+      {
+        question: 'Which Spring Boot readiness endpoint should Gregale check?',
+        answer:
+          'Enable Spring Boot Actuator probes and configure hosting.health as /actuator/health/readiness. Decide separately which external dependencies should block readiness.',
+      },
+    ],
+  },
+  {
+    slug: 'send-signed-deployment-webhooks-with-retries',
+    title: 'Send signed deployment webhooks with automatic retries',
+    summary:
+      'Subscribe to a Gregale deployment event, verify its signature, and follow a failed attempt and successful retry under the same delivery ID.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I tell whether an outbound webhook was delivered?',
+        answer:
+          'Use the webhook delivery ID and attempt history to check what the receiver returned. An event entering the delivery queue is not a receiver acknowledgement.',
+      },
+      {
+        question: 'What should a webhook receiver verify?',
+        answer:
+          'Verify the signed timestamp, delivery ID, and raw request body together with the configured signing secret. Reject stale signatures before applying effects.',
+      },
+      {
+        question: 'Do automatic retries deliver a webhook exactly once?',
+        answer:
+          'No. Outbound deliveries are at least once. Keep a durable record keyed by the delivery ID and make business effects idempotent.',
+      },
+    ],
+  },
+  {
+    slug: 'validate-api-requests-with-json-schema-at-the-edge',
+    title: 'Validate API requests with JSON Schema at the edge',
+    summary:
+      'Roll out API request validation in observe, warn and block modes. Test malformed and valid JSON against one route on Gregale.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I add JSON Schema request validation without breaking existing clients?',
+        answer:
+          'Begin with an observe rule on one route and review existing traffic. Use warn to add a response header, then block after valid clients are verified.',
+      },
+      {
+        question: 'What happens when a request fails edge validation?',
+        answer:
+          'Observe and warn let the request reach the app, with a warning header in warn mode. Block returns HTTP 422 with request validation errors.',
+      },
+      {
+        question: 'Does edge JSON Schema validation replace application checks?',
+        answer:
+          'No. Keep authorization, business rules and validation for entry points not covered by the edge rule in the application.',
+      },
+    ],
+  },
+
+  {
+    slug: 'host-frontend-and-api-on-same-domain',
+    title: 'Host your frontend and API on the same domain without Nginx',
+    summary:
+      'Use one hostname and route /api to a separate Gregale app. Deploy a new API version without redeploying the frontend.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can a frontend and backend use the same domain?',
+        answer:
+          'Yes. Serve the frontend at / and configure a path rule so requests under /api are served by a separately deployed backend.',
+      },
+      {
+        question: 'Does routing /api remove the prefix?',
+        answer:
+          'No. A Gregale route rule selects the app and preserves the request path. Use a separate rewrite if the backend expects a different path.',
+      },
+      {
+        question: 'Does a same-domain route make the API private?',
+        answer:
+          'No. Use access controls on the target app or intended hostname and verify the backend’s direct URL separately.',
+      },
+    ],
+  },
+  {
+    slug: 'deployment-health-checks',
+    title: 'Deployment health checks: catch a broken release before it gets traffic',
+    summary:
+      'Deploy a FastAPI app on Gregale, reject a revision that returns 503 on readiness, and verify a fixed candidate before it gets traffic.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'What does a deployment health check do?',
+        answer:
+          'It checks whether a new revision is ready to serve before it receives traffic. It is separate from building the artifact or checking whether a running process is still alive.',
+      },
+      {
+        question: 'What should a readiness endpoint return?',
+        answer:
+          'Return HTTP 200 when the app is ready to serve and 503 when it is not. Keep the endpoint lightweight, avoid authentication redirects, and do not include secrets.',
+      },
+      {
+        question: 'How can I check a fixed release without sending users to it?',
+        answer:
+          'Stage it at 0% traffic, then run gregale release verify on the exact deployment ID and an application-owned route. Check the normal app URL separately before promoting.',
+      },
+    ],
+  },
+  {
+    slug: 'prisma-migrate-deploy-before-traffic',
+    title: 'Run Prisma migrate deploy before your Node.js API takes traffic',
+    summary:
+      'Use Prisma ORM v7 with a pooled runtime URL and a direct migration URL. Apply committed PostgreSQL migrations as a release step before the new container serves.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Where should I run prisma migrate deploy in production?',
+        answer:
+          'Run it once in a release step before the candidate takes traffic. Do not run it in the application entrypoint, where it could run on every replica or restart.',
+      },
+      {
+        question: 'How do I set a direct URL for Prisma migrations in v7?',
+        answer:
+          'Set datasource.url in prisma.config.ts to the direct migration credential. Configure the application driver adapter independently with the pooled DATABASE_URL.',
+      },
+      {
+        question: 'Does blocking a failed release roll the database back?',
+        answer:
+          'No. The candidate can be blocked while earlier statements have already changed the database. Use backward-compatible migrations and inspect schema state before any retry.',
+      },
+    ],
+  },
+  {
+    slug: 'deploy-aspnet-core-docker',
+    title: 'Deploy an ASP.NET Core .NET 10 API with Docker',
+    summary:
+      'Build a minimal ASP.NET Core API for Linux, bind Kestrel to the host port, deploy to Gregale, and verify the exact release response.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can you deploy an ASP.NET Core .NET 10 API to Gregale?',
+        answer:
+          'Yes, deploy a Linux Dockerfile with the .NET runtime in the image. This guide uses the container path, not a native .NET builder.',
+      },
+      {
+        question: 'What port should ASP.NET Core listen on in Docker?',
+        answer:
+          'Bind Kestrel to 0.0.0.0 and read the PORT environment variable from the host. This sample falls back to 8080 when PORT is unset.',
+      },
+      {
+        question: 'How do you verify a private deployment without making it public?',
+        answer:
+          'Use gregale release verify with the exact deployment UUID and your application path. It runs an authenticated GET and does not verify public access.',
+      },
+    ],
+  },
   {
     slug: 'deploy-fastapi-backend-nextjs-vercel',
     title: 'Deploy a FastAPI backend for a Next.js frontend on Vercel',
@@ -130,6 +340,26 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does CORS protect private data?',
         answer:
           'No. Use authentication and authorization separately. The demo only returns a public, fixed message.',
+      },
+    ],
+  },
+  {
+    slug: 'connect-vercel-preview-to-backend-pr',
+    title: 'How to connect a Vercel preview to the right backend PR',
+    summary:
+      'Pair a Next.js preview on Vercel with the same GitHub PR and commit on Gregale, and reject stale or missing FastAPI previews before writing test data.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'How do I set a different backend URL for each Vercel preview?',
+        answer:
+          'In a GitHub-connected monorepo, a server-side Next.js route can build the Gregale preview URL from the deployment’s pull request number and a fixed backend app slug. Verify the serving commit before a write.',
+      },
+      {
+        question: 'Does a Vercel preview automatically get a separate backend database?',
+        answer:
+          'No. A separate frontend or backend URL does not isolate data. Use an independently configured test datastore and test credentials, or a disposable fixture that never touches an external database.',
       },
     ],
   },
@@ -154,6 +384,449 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'fix-vercel-function-payload-too-large',
+    title: 'How to fix Vercel 413 FUNCTION_PAYLOAD_TOO_LARGE on file uploads',
+    summary:
+      'Send large files directly to private storage. Use Vercel Blob for storage-only uploads, or keep Next.js on Vercel and verify the file on Gregale.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'What is the Vercel Function upload limit?',
+        answer:
+          'The default request limit is 4.5 MB. Eligible Node.js, Python and Bun Functions with Fluid Compute and Performance (4 GB) memory can opt in to a 20 MiB public beta.',
+      },
+      {
+        question: 'How do I upload a file larger than the Vercel Function limit?',
+        answer:
+          'Upload directly from the browser to storage with a scoped upload capability. Use Vercel Blob client uploads if you only need to store the file.',
+      },
+      {
+        question: 'Can I keep Next.js on Vercel when a file needs custom processing?',
+        answer:
+          'Yes. Keep Next.js as the frontend, upload directly to a private bucket, and send a small intent or object reference to a separate worker that verifies and processes the stored object.',
+      },
+    ],
+  },
+  {
+    slug: 'vercel-function-timeout-limit',
+    title: 'Vercel function timeout: the limit on each plan, and how to run longer work',
+    summary:
+      'Vercel Functions run up to 300 s on Hobby and 800 s on Pro (1,800 s in beta). How to raise maxDuration, and where to run work that needs longer.',
+    publishedOn: '2026-12-02',
+    updatedOn: '2026-12-02',
+    faq: [
+      {
+        question: 'What is the Vercel function timeout?',
+        answer:
+          'With fluid compute, the default is 300 seconds on every plan. Hobby cannot go higher. Pro and Enterprise can set up to 800 seconds, or up to 1,800 seconds per function in a beta.',
+      },
+      {
+        question: 'How do I increase the Vercel function timeout?',
+        answer:
+          'Export maxDuration from a Next.js App Router route file, set functions.<path>.maxDuration in vercel.json for other runtimes, or change Default Max Duration in the project’s Functions settings. Check the result with vercel inspect <deployment-url> --json.',
+      },
+      {
+        question: 'Why do some guides say the Vercel timeout is 10 seconds?',
+        answer:
+          'They quote limits from before fluid compute became the default for new projects on April 23, 2025. Vercel’s current docs list a 300-second default on every plan.',
+      },
+      {
+        question: 'What should I do when a task takes longer than Vercel allows?',
+        answer:
+          'Answer the request with 202 and a job ID, and run the work outside the request: in Vercel Workflows, or in a queue worker or job on another platform. Gregale jobs run up to 30 minutes on Pro and 1 hour on Scale.',
+      },
+    ],
+  },
+  {
+    slug: 'aws-lambda-timeout-limit',
+    title:
+      'AWS Lambda timeout: the limit is now 30 minutes, and what to do when a job needs longer',
+    summary:
+      'AWS raised the Lambda timeout from 15 to 30 minutes on November 19, 2026. The limits, why calls still stop at 29 s, and options past 30 minutes.',
+    publishedOn: '2026-12-02',
+    updatedOn: '2026-12-02',
+    faq: [
+      {
+        question: 'What is the maximum AWS Lambda timeout?',
+        answer:
+          '1,800 seconds (30 minutes) per invocation, since November 19, 2026. It was 900 seconds (15 minutes) before. The default is 3 seconds.',
+      },
+      {
+        question: 'Why does my Lambda behind API Gateway time out after 29 seconds?',
+        answer:
+          'API Gateway stops waiting before the function does: REST APIs wait 29 seconds by default and HTTP APIs at most 30. The function keeps running, and is billed, until it returns or reaches its own timeout.',
+      },
+      {
+        question: 'How do I increase the Lambda timeout?',
+        answer:
+          'Set it in seconds with aws lambda update-function-configuration --timeout, the Timeout property in SAM or CloudFormation, or the function’s general configuration in the console, up to 1,800 seconds.',
+      },
+      {
+        question: 'What if a job needs more than 30 minutes?',
+        answer:
+          'Use Lambda durable functions, which can run for up to a year, chain invocations with Step Functions, split the input over a queue, or run it as a container, for example on Lambda MicroVMs, which run for up to 8 hours.',
+      },
+    ],
+  },
+  {
+    slug: 'is-heroku-free',
+    title: 'Is Heroku free in 2026? What the cheapest plans cost, and free alternatives',
+    summary:
+      'Heroku has had no free plan since November 2022. What Eco, Basic and the smallest Postgres cost, the student credits, and free hosts to use instead.',
+    publishedOn: '2026-12-02',
+    updatedOn: '2026-12-02',
+    faq: [
+      {
+        question: 'Is Heroku free?',
+        answer:
+          'No. Heroku ended its free dynos and free databases on November 28, 2022. The cheapest plan is Eco: $5 a month for 1,000 dyno hours shared across your apps, which sleep after 30 minutes without traffic.',
+      },
+      {
+        question: 'What is the cheapest way to run an app with a database on Heroku?',
+        answer:
+          'An Eco dyno ($5) plus Heroku Postgres Essential-0 ($5) is $10 a month, with the app sleeping when idle. A Basic dyno ($7) that stays up plus Essential-0 is $12.',
+      },
+      {
+        question: 'Can students use Heroku for free?',
+        answer:
+          'GitHub Student Developer Pack members aged 18 or older get Heroku credits worth $13 a month for 24 months. A card is required, and usage beyond the credit is charged to it.',
+      },
+      {
+        question: 'Is Heroku shutting down?',
+        answer:
+          'No. In February 2026 Heroku moved to a sustaining engineering model focused on stability and support rather than new features. Pricing for card customers did not change, but new customers can no longer get enterprise contracts.',
+      },
+    ],
+  },
+  {
+    slug: 'why-is-replit-so-expensive',
+    title: 'Why is Replit so expensive? Where the money goes, and how to spend less',
+    summary:
+      'Most of a Replit bill is Agent work, not hosting. What Core and Pro include, how effort-based pricing and the database bill, and how to spend less.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Why is Replit so expensive?',
+        answer:
+          'Mostly because of AI work. Paid Agent requests in Power and Max mode are billed by effort, one checkpoint per request, planning included, and Core’s $20 of monthly credits also has to cover hosting, data transfer and the production database. Past the credits, usage is billed to your card unless you set a limit.',
+      },
+      {
+        question: 'Is Replit free?',
+        answer:
+          'Not for new accounts. Since November 2026 the free Starter plan is closed to new builders, who can try Replit Core free for 3 days. Core and Pro include Free Mode, which costs nothing within an allowance that refreshes every five hours.',
+      },
+      {
+        question: 'How much does Replit Core cost?',
+        answer:
+          '$20 a month, or $18 a month billed yearly, including $20 of monthly credits that don’t roll over. Replit Pro is $100 a month, or $90 billed yearly, with credits that roll over for two months.',
+      },
+      {
+        question: 'How much does it cost to host an app on Replit?',
+        answer:
+          'Since August 1, 2026, Autoscale bills $0.60 per million compute units and $0.40 per million requests, and goes idle after 15 minutes without traffic. A Reserved VM starts at $15 a month. A production PostgreSQL database costs $0.16 per compute hour while active, plus $0.35 per GiB a month.',
+      },
+    ],
+  },
+  {
+    slug: 'does-vercel-have-cold-starts',
+    title: 'Does Vercel have cold starts? When they still happen, and how to reduce them',
+    summary:
+      'Yes, but Fluid compute makes them rarer. When Vercel functions still start cold, on Hobby, in previews and after archiving, and how to cut startup time.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Does Vercel have cold starts?',
+        answer:
+          'Yes. Vercel Functions scale to zero, so a request that finds no running instance waits for one to start. Fluid compute makes this rarer by sharing running instances, caching compiled code in production and, on paid plans, keeping production instances warm.',
+      },
+      {
+        question: 'Does Vercel’s free Hobby plan have cold starts?',
+        answer:
+          'Yes, more often than paid plans. Vercel keeps production instances warm only on paid plans, and Hobby cron jobs run at most once a day, so a function with little traffic on Hobby usually starts cold.',
+      },
+      {
+        question: 'How long is a Vercel cold start?',
+        answer:
+          'Vercel doesn’t publish a typical time. It depends mostly on the size of the function and its dependencies, which can take seconds or more to load. A function archived after two weeks without calls adds at least another second.',
+      },
+      {
+        question: 'How do I reduce cold starts on Vercel?',
+        answer:
+          'Confirm in Observability that startup is the cause, then turn on Fluid compute for projects created before April 23, 2025, run functions in your database’s region, trim dependencies, cache responses with Cache-Control, and keep Next.js up to date.',
+      },
+    ],
+  },
+  {
+    slug: 'cloud-run-timeout-limit',
+    title: 'Cloud Run timeout: the 60-minute request limit, WebSockets, and longer jobs',
+    summary:
+      'Cloud Run requests time out after 5 minutes by default and 60 at most. How to raise it, what a 504 leaves running, WebSockets, and jobs that run for days.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'What is the maximum timeout for Cloud Run?',
+        answer:
+          'A Cloud Run service request can run for up to 60 minutes (3,600 seconds); the default is 5 minutes. A Cloud Run job task can run for up to 168 hours (7 days), or 12 hours with GPUs.',
+      },
+      {
+        question: 'How do I increase the Cloud Run timeout?',
+        answer:
+          'Run gcloud run services update SERVICE --timeout=3600, pass --timeout to gcloud run deploy, set timeoutSeconds in the service YAML, or change Request timeout in the console. Also raise any timeout in your server, such as Gunicorn’s 30-second worker timeout.',
+      },
+      {
+        question: 'Do WebSockets time out on Cloud Run?',
+        answer:
+          'Yes. A WebSocket connection is a request, so it closes at the service’s request timeout: 5 minutes by default and 60 minutes at most. Clients need to reconnect, and the instance is billed as active while any connection is open.',
+      },
+      {
+        question: 'What happens when a Cloud Run request times out?',
+        answer:
+          'Cloud Run closes the connection and returns HTTP 504. The container keeps running and may go on working on the request, so a handler should track the time it has left and stop cleanly.',
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-workers-free-tier-limits',
+    title:
+      'Cloudflare Workers free tier limits: 100,000 requests a day, 10 ms of CPU, and what happens past them',
+    summary:
+      'Workers Free allows 100,000 requests a day and 10 ms of CPU per request. What fits in that, the error at each limit, and what the $5 Paid plan adds.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Is Cloudflare Workers free?',
+        answer:
+          'Yes. Workers Free allows 100,000 requests a day, 10 ms of CPU time per request and 128 MB of memory per isolate, and static asset requests are free and unlimited. Workers Paid starts at $5 a month.',
+      },
+      {
+        question: 'What happens when a Worker goes over 100,000 requests a day?',
+        answer:
+          'It returns Error 1027 until the limit resets at midnight UTC. A route can be set to fail open instead, so requests bypass the Worker as if none were configured.',
+      },
+      {
+        question: 'Does waiting on fetch count toward the 10 ms CPU limit?',
+        answer:
+          'No. CPU time counts only the time your code is running. Waiting on fetch(), KV reads or database queries doesn’t count, so a Worker that mostly waits can run far longer than 10 ms of wall-clock time.',
+      },
+      {
+        question: 'How much does Cloudflare Workers Paid cost?',
+        answer:
+          '$5 a month, including 10 million requests and 30 million CPU milliseconds. Past that, requests cost $0.30 per million and CPU time $0.02 per million milliseconds, with no egress charges.',
+      },
+    ],
+  },
+  {
+    slug: 'can-vercel-run-python-go-docker',
+    title: 'Can Vercel run Python, Go or Docker? Yes, with these limits',
+    summary:
+      'Vercel runs FastAPI, Flask, Django, Go servers and, in beta, any Dockerfile. The limits they share, what a container costs on Hobby, and when to host elsewhere.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can Vercel run Python?',
+        answer:
+          'Yes. The Python runtime runs ASGI and WSGI apps such as FastAPI, Flask and Django as Vercel Functions, on Python 3.12 (the default), 3.13 or 3.14, with a 500 MB bundle limit.',
+      },
+      {
+        question: 'Does Vercel support Docker?',
+        answer:
+          'Yes, in beta on every plan. The Container runtime builds a root Dockerfile or Containerfile, pushes it to Vercel Container Registry and runs it as a Vercel Function with the same limits: on Hobby, 2 GB of memory and 300 seconds per request.',
+      },
+      {
+        question: 'Can Vercel run a Go backend?',
+        answer:
+          'Yes. The Go runtime, in beta, runs a net/http server, including chi or gin, that listens on $PORT, from a root go.mod and main.go.',
+      },
+      {
+        question: 'Does Vercel support WebSockets?',
+        answer:
+          'Yes, on every plan. A connection stays on one function instance and closes when the function reaches its maximum duration, so clients should reconnect.',
+      },
+    ],
+  },
+  {
+    slug: 'can-netlify-host-a-backend',
+    title: 'Can Netlify host a backend? Node.js yes; Python, PHP and Docker no',
+    summary:
+      'Netlify runs TypeScript, JavaScript and Go functions and, in Early Access, a Node.js server. What each allows, and where a Python or PHP backend goes instead.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can Netlify host a backend?',
+        answer:
+          'Yes for Node.js. Netlify Server, in Early Access, runs a long-lived Express, Fastify, Hono or Koa server with WebSockets, and Netlify Functions run TypeScript, JavaScript or Go endpoints. It doesn’t run Python, PHP or Docker images.',
+      },
+      {
+        question: 'Can Netlify run Python?',
+        answer:
+          'Not when a request comes in. Python is in Netlify’s build image for building sites, but functions run TypeScript, JavaScript or Go and Netlify Server runs Node.js, so a Flask, Django or FastAPI backend needs another host.',
+      },
+      {
+        question: 'Does Netlify support PHP?',
+        answer:
+          'Only during the build. PHP 7.4 to 8.3 is in the build image, but nothing runs PHP when a request comes in, so Laravel or WordPress need another host.',
+      },
+      {
+        question: 'Does Netlify have a database?',
+        answer:
+          'Yes. Netlify Database is managed Postgres on the credit-based plans, billed by compute at 10 credits per unit. Storage is free for now.',
+      },
+    ],
+  },
+  {
+    slug: 'free-telegram-bot-hosting-24-7',
+    title: 'Free Telegram bot hosting 24/7: which free plans keep a bot online',
+    summary:
+      'A webhook bot runs free on many hosts because Telegram wakes it per message. A polling bot needs a process running all month: which free plans give you one.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can I host a Telegram bot for free 24/7?',
+        answer:
+          'Yes, if it receives updates by webhook: Telegram sends each message to the bot’s HTTPS URL, so the bot only runs while it answers, and free plans that sleep or scale to zero still answer every message. A polling bot needs a process running all the time, which Fly.io’s Free plan and Oracle Cloud’s Always Free VMs give you.',
+      },
+      {
+        question: 'Why does my Telegram bot stop working on a free host?',
+        answer:
+          'It probably polls with getUpdates or run_polling(). Polling needs a process that keeps asking Telegram for updates, and free plans that stop idle apps stop it too. Switch to a webhook, and Telegram’s request wakes the bot.',
+      },
+      {
+        question: 'Can I run a Telegram bot on GitHub Actions?',
+        answer:
+          'No. A job on a GitHub-hosted runner stops after 6 hours, and GitHub’s terms rule out using hosted runners for anything unrelated to the repository’s software.',
+      },
+      {
+        question: 'Does PythonAnywhere’s free plan run a Telegram bot?',
+        answer:
+          'A webhook bot, yes: run it as the free web app, and api.telegram.org is on the free allowlist. A polling bot, no: always-on tasks are for paid accounts, and consoles are restarted from time to time.',
+      },
+    ],
+  },
+  {
+    slug: 'host-whatsapp-bot-cloud-api-webhook',
+    title: 'How to host a WhatsApp bot for free with the Cloud API webhook',
+    summary:
+      'A WhatsApp Cloud API bot is a webhook, so it runs only while it answers. The code, the signature check, and what Meta charges per message since October 2026.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can I host a WhatsApp bot for free?',
+        answer:
+          'Yes. A bot on Meta’s WhatsApp Cloud API is a webhook: Meta sends each message to its HTTPS URL, so it fits a free plan that scales to zero. Meta charges for the messages, though: each business phone number gets 1,000 free service messages a month, then pays per message.',
+      },
+      {
+        question: 'Is whatsapp-web.js or Baileys allowed?',
+        answer:
+          'No. Neither is affiliated with WhatsApp, the whatsapp-web.js README says WhatsApp does not allow bots or unofficial clients, and the number can be blocked. They also keep a connection open, so the bot has to run all the time.',
+      },
+      {
+        question: 'How do I verify the WhatsApp webhook?',
+        answer:
+          'When you save the callback URL, Meta sends a GET with hub.mode, hub.verify_token and hub.challenge. If the token matches yours, answer 200 with the challenge. Then check the X-Hub-Signature-256 header, an HMAC-SHA256 of the body keyed with your app secret, on every POST.',
+      },
+      {
+        question: 'Why does the webhook have no phone number for some users?',
+        answer:
+          'WhatsApp is rolling out usernames, and a user who adopts one can hide their phone number. Every message carries a business-scoped user ID in from_user_id; reply to it with recipient instead of to.',
+      },
+    ],
+  },
+  {
+    slug: 'which-hosting-platforms-scale-to-zero',
+    title:
+      'Which hosting platforms scale to zero? Cloud Run, Azure, Fly.io, Railway, Render, App Runner and more',
+    summary:
+      'Cloud Run, Azure Container Apps, Fly.io, Koyeb and Modal scale to zero; Render and Heroku only on free tiers; App Runner never. When each stops, and wakes.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Does Google Cloud Run scale to zero?',
+        answer:
+          'Yes. Minimum instances default to 0, so a service with no requests scales to zero. Cloud Run may keep an idle instance for up to 15 minutes, but with request-based billing, the default, you pay only while requests are in flight, plus startup and shutdown.',
+      },
+      {
+        question: 'Does AWS App Runner scale to zero?',
+        answer:
+          'No. A service always keeps at least its minimum number of provisioned instances and pays for their memory. App Runner is also closed to new customers; AWS points them to Amazon ECS Express Mode.',
+      },
+      {
+        question: 'Does Railway scale to zero?',
+        answer:
+          'Yes, once you enable Serverless on a service. Railway puts it to sleep after 5 minutes without outbound traffic, checked on an interval, and the next request wakes it after a short delay.',
+      },
+      {
+        question: 'Does Render scale to zero?',
+        answer:
+          'Only Free web services: they spin down after 15 minutes without inbound traffic and take about a minute to start again. Paid instances never spin down.',
+      },
+      {
+        question: 'Does DigitalOcean App Platform scale to zero?',
+        answer:
+          'In a private preview you request from DigitalOcean. Web services sleep after an inactivity period from 10 minutes to 24 hours and are billed at 10% of the standard price while asleep.',
+      },
+    ],
+  },
+  {
+    slug: 'does-render-free-tier-sleep',
+    title: 'Does Render sleep? Free-tier spin-down, how long the wake takes, and how to avoid it',
+    summary:
+      'Render spins down a Free web service after 15 minutes idle, and it takes about a minute to wake. What that breaks, and how to keep it awake.',
+    publishedOn: '2026-12-02',
+    updatedOn: '2026-12-02',
+    faq: [
+      {
+        question: 'Does Render’s free tier sleep?',
+        answer:
+          'Yes. Render spins down a Free web service after 15 minutes without inbound traffic. The next HTTP request or new WebSocket connection spins it back up, which takes about a minute.',
+      },
+      {
+        question: 'How do I stop my Render app from sleeping?',
+        answer:
+          'Move the service to a paid instance, which does not spin down; the cheapest is $7 a month for 512 MB. A ping every 10 to 14 minutes also keeps one Free service awake, but it spends the workspace’s 750 free instance hours.',
+      },
+      {
+        question: 'How many free hours does Render give?',
+        answer:
+          '750 Free instance hours per workspace per month. A spun-down service does not use them. If you use them all, Render suspends every Free web service in the workspace until the next month.',
+      },
+      {
+        question: 'Is there a host that scales to zero without a one-minute wake?',
+        answer:
+          'Gregale parks idle apps as memory snapshots and restores them on the next request. In our test, restores took 50 to 83 ms and a client saw the first answer in about half a second.',
+      },
+    ],
+  },
+  {
+    slug: 'fix-n8n-cloud-webhook-timeout-524',
+    title: 'How to fix n8n Cloud webhook timeout (524) for long-running jobs',
+    summary:
+      'Keep n8n Cloud, return a 202 with a job ID, and poll for a slow Python job rather than waiting on the original webhook request.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why does my n8n Cloud webhook return 524?',
+        answer:
+          'n8n documents a 100-second response limit for incoming Cloud webhooks. Return a job ID promptly and let the caller check for the result separately.',
+      },
+      {
+        question: 'Does this guide host n8n on Gregale?',
+        answer:
+          'No. Keep the n8n workflow in n8n Cloud. Gregale runs only the separate FastAPI job service and worker.',
+      },
+    ],
+  },
+  {
     slug: 'n8n-cloud-python-libraries-fastapi',
     title: 'Use Python libraries in n8n Cloud with a FastAPI endpoint',
     summary:
@@ -170,6 +843,66 @@ export const ARTICLES: readonly Article[] = [
         question: 'Which API key goes in n8n?',
         answer:
           'Use the dedicated demo app key in an n8n Header Auth credential, not a Gregale account token.',
+      },
+    ],
+  },
+  {
+    slug: 'lovable-python-backend-fastapi',
+    title: 'How to add a Python backend to a Lovable app without leaving Supabase',
+    summary:
+      'Connect a Lovable frontend to FastAPI on Gregale, keep Supabase Auth and Postgres, and verify private PDF downloads with two test users.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Can a Lovable app use FastAPI as its Python backend?',
+        answer:
+          'Yes. The Lovable frontend can call a separate HTTPS FastAPI service while keeping its existing Supabase Auth and Postgres.',
+      },
+      {
+        question: 'Do I need to move users or data out of Supabase?',
+        answer:
+          'No. If your Lovable app uses a Supabase project you control, the browser can send the current Supabase access token to FastAPI, which reads through the Data API under that user’s permissions.',
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-worker-proxy-fastapi',
+    title: 'Proxy one Cloudflare Worker route to a FastAPI backend',
+    summary:
+      'Keep your Cloudflare Worker and public URL. Send one path to FastAPI on Gregale and verify the PDF response and origin authentication.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Can a Cloudflare Worker call a FastAPI backend?',
+        answer:
+          'Yes. A Worker can fetch an HTTPS FastAPI origin for one route and keep handling all other paths itself.',
+      },
+      {
+        question: 'Does the browser need CORS for this setup?',
+        answer:
+          'Not if it calls the Worker on the same origin. The Worker-to-FastAPI request runs server-side.',
+      },
+    ],
+  },
+  {
+    slug: 'fastapi-pr-preview-supabase-branch',
+    title: 'Connect a FastAPI pull-request preview to its own Supabase branch',
+    summary:
+      'Test database changes on an isolated Supabase branch, explicitly bind the FastAPI preview, and verify that misrouted writes are rejected.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Can a FastAPI pull-request preview use its own Supabase branch?',
+        answer:
+          'Yes. Bind the PR number to the Supabase branch project ref and publishable key, and verify that the database matches that PR before writing.',
+      },
+      {
+        question: 'Does Gregale automatically pair previews with Supabase branches?',
+        answer:
+          'This example uses an explicit PR-to-branch mapping. It does not provision or pair hosted Supabase branches automatically.',
       },
     ],
   },
@@ -195,12 +928,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: CANARY_SLUG,
-    title: 'Canary deploys with automatic rollback',
+    title: 'Canary deploys that roll back a bad release automatically',
     summary:
       'Every production release on Gregale goes to 1% of traffic first, moves up in stages on clean evidence, and rolls back on its own on 5xx errors, crash loops or a latency regression.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-11-24',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'Is there a hosting platform that automatically rolls back a bad deploy when it starts throwing errors?',
+        answer:
+          'Yes. On Gregale every production release is a canary by default (progressive rollouts are in beta): it gets 1% of requests first, then 10%, 50% and 100%, and moves up only while it is as healthy as the version it replaces. If it returns more 5xx errors, crash-loops or gets slower, Gregale rolls it back on its own. Any HTTP app deployed with `gregale deploy` gets this with no code changes.',
+      },
       {
         question: 'Do I need to change my app to get canary deploys on Gregale?',
         answer:
@@ -264,6 +1003,32 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'docker-compose-pr-preview-environments',
+    title: 'Docker Compose preview environments for every pull request',
+    summary:
+      'Set up GitHub PR previews for a Docker Compose API and its private service, then verify each preview gets the right data without calling production.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How do I create Docker Compose preview environments for GitHub pull requests?',
+        answer:
+          'Deploy the Compose project, connect its repository through the Gregale GitHub App, bind the API workload to the target branch, and open a pull request from a branch in that repository. Declare callable dependencies with depends_on so they join the preview.',
+      },
+      {
+        question:
+          'Can a Docker Compose PR preview call the production version of a private service?',
+        answer:
+          'Gregale first looks for the target preview in the same account, project, and PR. With the project preview service policy set to deny, a missing preview dependency cannot fall back to its production service.',
+      },
+      {
+        question: 'Does closing a pull request immediately remove its Gregale preview?',
+        answer:
+          'No. Gregale marks the preview closed and allows it to serve during the documented 24-hour grace period before teardown. Other PR previews are separate.',
+      },
+    ],
+  },
+  {
     slug: 'preview-environments',
     title: 'Preview environments for every pull request',
     summary:
@@ -299,7 +1064,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale hosts remote MCP servers over Streamable HTTP, checks every new version as an MCP client before it takes traffic, supports OAuth with per-tool scopes, and parks idle servers. In beta on Hobby, Pro and Scale.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-01',
     faq: [
       {
         question: 'Where should I host a remote MCP server?',
@@ -315,6 +1080,37 @@ export const ARTICLES: readonly Article[] = [
         question: 'How do I keep an MCP server private?',
         answer:
           "Create it with `--auth external-oauth` and your provider's issuer and JWKS URL. The server then accepts only JWT access tokens from that issuer with the required scopes, and each tool can require scopes of its own.",
+      },
+    ],
+  },
+  {
+    slug: MCP_COST_SLUG,
+    title:
+      'How much does it cost to host an MCP server? Cloudflare, Vercel, Cloud Run, Fly.io and Render compared',
+    summary:
+      'What a remote MCP server costs a month at 100, 1,000 and 10,000 tool calls a day on Cloudflare Workers, Vercel, Cloud Run, Fly.io, Render and Gregale, with measured cold starts.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How much does it cost to host an MCP server?',
+        answer:
+          'Up to 10,000 tool calls a day, $0 to $10 a month on the common platforms. Cloudflare Workers Free, Vercel Hobby and Render Free fit it in a free tier, the Google Cloud Run free tier covers all but $1.44 of it at most, Fly.io costs $2.19 a month for a 256 MB Machine, Render Starter $7 and Gregale Hobby $10 for up to 5 apps. Long tool calls and open streams change the bill more than the price list does.',
+      },
+      {
+        question: 'Can I host an MCP server for free?',
+        answer:
+          'Yes, within limits. Cloudflare Workers Free allows 100,000 requests a day with 10 ms of CPU each, Vercel Hobby 1 million invocations a month, and Cloud Run 180,000 free vCPU-seconds a month. Render Free spins the server down after 15 idle minutes, and the next call waits about a minute. On Gregale, MCP hosting starts on Hobby at $10 a month.',
+      },
+      {
+        question: 'Do MCP servers have cold starts?',
+        answer:
+          'Wherever the server stops between calls, the first call after a quiet spell waits for it to start: about a minute on Render Free, and about 2 seconds or more from a stopped Fly.io Machine. Cloudflare Workers runs isolates rather than VMs. In our test on Gregale, the first answer came about 230 ms later when the server was parked as a snapshot and about 60 ms later after a minute idle; a paused server answered as fast as a running one.',
+      },
+      {
+        question: 'Does an idle MCP server cost money?',
+        answer:
+          'Not between requests on Cloudflare Workers, Vercel or Cloud Run with request-based billing. Fly.io and Render Free bill until they stop the server, several minutes or 15 minutes after the last call, and Render Starter never stops. Gregale stops billing when the server pauses: in our test each session was billed 2 to 5.4 seconds of a 256 MB instance, depending on the gap between calls and its pause setting.',
       },
     ],
   },
@@ -395,12 +1191,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: CLAUDE_CODE_SLUG,
-    title: 'Let Claude Code deploy to production safely',
+    title: 'Let Claude Code deploy to production safely, with automatic rollback',
     summary:
       'Give Claude Code a Gregale agent key instead of your login or cloud credentials. It can deploy, read logs and roll back; risky production changes wait for your approval, new releases go to a small share of traffic first, and you can undo what it changed.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How can I let Claude Code deploy my app to production without it breaking things?',
+        answer:
+          'Use Claude Code’s `ask` and `deny` permission rules for deploy and cloud commands, deploy through a path that needs approval for production, roll out gradually with automatic rollback, and give it its own narrow credentials instead of your login. On Gregale, an agent key covers these in one step: Claude Code can deploy, read logs and roll back, risky production changes wait for your approval, and new releases start at 1% of traffic and roll back on errors (beta).',
+      },
       {
         question: 'Does Claude Code need my cloud credentials?',
         answer:
@@ -425,12 +1227,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: APPROVAL_SLUG,
-    title: 'Human approval before an AI agent changes production',
+    title: 'How to require approval before an AI coding agent changes production',
     summary:
       'On Gregale, an AI coding agent has to ask a person before it deletes something, deploys or rolls back a production app, creates or rotates credentials, or changes billing. You approve or deny from a review link; the agent repeats the exact request once.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How do I stop an AI coding agent from changing production without asking me first?',
+        answer:
+          'Put an approval step on each path the agent can reach production through: `ask` and `deny` permission rules in the agent itself (Claude Code reads them from its settings files), a required reviewer on the production environment in CI (GitHub Actions environments), and a token too narrow to deploy or delete on its own. On Gregale, an agent key adds the check to the platform API: every risky production call stops with a review link until a person approves the exact request.',
+      },
       {
         question: 'Can the agent approve its own request?',
         answer:
@@ -460,12 +1268,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: UNDO_SLUG,
-    title: 'Undo what an AI agent changed in production',
+    title: 'Undo an AI agent’s bad production deploy, migration and config changes',
     summary:
       'Gregale keeps a 7-day log of every change an AI agent makes and can reverse them with one command: deploys and rollbacks, traffic splits, settings, scaling, variables, and the apps, crons, domains and databases it created or deleted.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'An AI agent messed up my production deploy. How do I undo everything it changed?',
+        answer:
+          'Roll back the deploy, then reverse the rest from the agent’s activity: variables, scaling, crons, domains, and any migration, with a down migration or a database restore. Most platform rollbacks restore only code and part of the configuration. On Gregale, `gregale mcp connection undo` lists what an agent changed (writes are kept for 7 days) and reverses it after you confirm, and `gregale rollback --restore-databases` also rolls back the managed PostgreSQL database.',
+      },
       {
         question: 'Is undo the same as rolling back a deploy?',
         answer:
@@ -494,12 +1308,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: BUDGET_SLUG,
-    title: 'Cap what an AI agent adds to your hosting bill',
+    title: 'How to stop an AI coding agent from running up your cloud bill',
     summary:
       'Each AI agent on Gregale has a monthly budget for the always-on capacity it adds. Gregale prices every change before it is made; a change past the budget waits for your approval, with its added monthly cost on the review page.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question: 'How do I stop an AI agent from running up my cloud bill?',
+        answer:
+          'Limit what its credentials can create, set a budget that acts at a threshold instead of only alerting (on AWS, a budget action can apply a deny IAM policy or SCP, or target EC2 and RDS instances), and review changes that add always-on cost before they run. On Gregale, each agent also has a monthly budget: changes that add always-on cost are priced first, and past the budget they wait for your approval.',
+      },
       {
         question: 'What does the agent budget count?',
         answer:
@@ -563,9 +1382,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DATABASE_ROLLBACK_SLUG,
     title: 'Roll back a bad migration: code and database together',
     summary:
-      'Rolling back code after a migration runs old code on the new schema. On Gregale, `gregale rollback --restore-databases` restores the managed PostgreSQL database to the moment before the migration as a new database and switches the app to it with the earlier code, keeping the original and its writes.',
+      'Rolling back code after a migration runs old code on the new schema. On Gregale, `gregale rollback --restore-databases` restores the managed PostgreSQL database to the moment before the migration as a new database and switches the app to it with the earlier code, keeping the original and its writes. Expand and contract migrations keep most rollbacks from needing it.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-03',
     faq: [
       {
         question: 'How do I roll back a bad database migration in production?',
@@ -595,12 +1414,42 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: COLD_START_TIMES_SLUG,
+    title: 'How long is a cold start? Node.js, Python, Go, Bun and Java measured',
+    summary:
+      'Cold boot vs snapshot restore measured for Go, Node.js, Bun, FastAPI and Spring Boot apps, with what Lambda, Cloud Run, Vercel, Fly.io and Render publish.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How long does a cold start take?',
+        answer:
+          'From under 100 ms to several seconds, depending on the platform and on what your app loads at startup. AWS Lambda puts its cold starts between under 100 ms and over a second. In our test on Gregale, small Go, Node.js, Bun and FastAPI apps booted from scratch in about 1.1 seconds and Spring Boot in 4.2 seconds; restoring the same apps from a memory snapshot took 50 to 83 ms at the median.',
+      },
+      {
+        question: 'Which language has the fastest cold start?',
+        answer:
+          'Go usually starts fastest, because it runs one static binary. In our test the gap between small Go, Node.js, Bun and FastAPI apps was only 65 ms (1,071 to 1,135 ms), while Spring Boot on Java took 4.2 seconds. What the app loads at startup, its framework and imports, matters more than the language.',
+      },
+      {
+        question: 'How do I avoid cold starts without paying for an always-on instance?',
+        answer:
+          'Use a platform that restores a snapshot of the started app instead of booting it: Lambda SnapStart for Java, Python and .NET, suspend on Fly.io, Light Sleep on Koyeb (in preview), or Gregale, where every app wakes from a snapshot by default. Otherwise, load less at startup and connect to databases lazily.',
+      },
+      {
+        question: 'Why is Spring Boot so slow to cold start?',
+        answer:
+          'The JVM has to start and load classes, and Spring Boot scans and wires its application context before it can serve a request. In our test a one-endpoint Spring Boot 4 app took 4.2 seconds to become ready from scratch, and a request that had to wait for such a boot got its first answer after 7.2 seconds. Restored from a snapshot, the same app was ready in 78 ms.',
+      },
+    ],
+  },
+  {
     slug: COLD_START_SLUG,
     title: 'Scale to zero without slow cold starts',
     summary:
       'Gregale scales idle apps to zero without booting them again: an app pauses in memory about a second after its last request and resumes in about a millisecond, and after 10 minutes it parks as a memory snapshot that wakes with its process already running.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
       {
         question: 'How do I avoid cold starts when scaling to zero?',
@@ -758,6 +1607,411 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: CRON_SCRIPT_SLUG,
+    title:
+      'How to run a Python script on a schedule without a server: GitHub Actions vs Render vs Railway vs Heroku Scheduler',
+    summary:
+      'Intervals, timezones, missed runs and time limits for scheduled jobs on GitHub Actions, Render, Railway, Heroku Scheduler and Gregale crons.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'How do I run a Python script every hour without keeping a server running?',
+        answer:
+          'Use a scheduler that starts your code at the scheduled minute: a GitHub Actions schedule, a Render Cron Job, a Railway cron service or Heroku Scheduler starts a process for each run, and a Gregale cron sends an HTTP POST to your app, waking it from a snapshot. In our test, a Gregale cron run against a parked app finished 617 ms after it started.',
+      },
+      {
+        question: 'What is the shortest interval for a scheduled job?',
+        answer:
+          'Every 5 minutes on GitHub Actions and Railway, every 10 minutes on Heroku Scheduler, and every minute on Gregale crons. Render does not state a minimum; its examples run every 10 minutes.',
+      },
+      {
+        question: 'Can a scheduled job run twice or be skipped?',
+        answer:
+          'Yes, on every host in some case. GitHub may drop queued scheduled runs under high load, Railway skips a run while the previous one is still active, and Heroku Scheduler occasionally misses a job and very rarely runs one twice. Record each run id in a table before doing the work, and recompute results instead of incrementing them, so a doubled or missed run does no harm.',
+      },
+      {
+        question: 'Can a cron job run in my own timezone?',
+        answer:
+          'GitHub Actions and Gregale take an IANA timezone, and Gregale follows daylight-saving rules for it. Render, Railway and Heroku Scheduler schedule in UTC, so you add the offset yourself.',
+      },
+    ],
+  },
+  {
+    slug: CRON_MISSED_SLUG,
+    title: 'How to get alerted when a cron job silently stops running',
+    summary:
+      'Failure alerts miss a cron job that stops running. Alert on scheduled times since the last success instead, with no ping code in the job.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why did my cron job stop running without any error?',
+        answer:
+          'A job that never starts produces no failure to report. Common causes are an app that was deleted or has no live deployment, a deploy that dropped the schedule, a spend limit that held it, or a platform that paused it after repeated failures. On Gregale, gregale cron get CRON_ID shows the cron’s last run, its recent failures and why it is suspended, if it is.',
+      },
+      {
+        question: 'How do I monitor a cron job without a dead man’s switch service?',
+        answer:
+          'Use a check that counts scheduled times since the last successful run. On Gregale, gregale alert preset enable cron_missed --app my-api --channel CHANNEL_ID watches every enabled production cron of the app and alerts once one has gone 3 scheduled times without a success, with no ping in the job’s code.',
+      },
+      {
+        question: 'When does a missed cron run count?',
+        answer:
+          'A scheduled time counts as missed 15 minutes after it passed if no run has succeeded since, plus the command timeout for a command cron. Changing the schedule, enabling the cron or the end of a pause starts the count again, and crons you disabled yourself are not watched.',
+      },
+      {
+        question: 'Should I alert on failed cron runs too?',
+        answer:
+          'Yes. A failure rule (failed_invocations with --failure-source cron) fires on the first failed run but never sees a job that stopped starting; a missed-run rule sees both but waits for its threshold. Use both.',
+      },
+    ],
+  },
+  {
+    slug: 'rename-postgres-column-rolling-deploy',
+    title: 'How to rename a PostgreSQL column without breaking a rolling deploy',
+    summary:
+      'Rename a PostgreSQL column during a rolling deploy. Keep old and new writes in sync, backfill safely, and verify that code rollback preserves the data.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can I rename a PostgreSQL column during a rolling deploy?',
+        answer:
+          'A direct rename breaks any live revision that still references the old name. Add a new column, keep the two names in sync, and remove the old column after incompatible releases and rollback targets are retired.',
+      },
+      {
+        question: 'Does rolling back a deployment reverse its database migration?',
+        answer:
+          'A code-only rollback leaves PostgreSQL as it is. Test that the old version can read and write the expanded schema before treating it as a valid rollback target.',
+      },
+    ],
+  },
+  {
+    slug: '301-redirects-without-redeploying',
+    title: 'How to set up 301 redirects without redeploying your website',
+    summary:
+      'Move an old URL with a Gregale edge redirect, verify the exact Location in one hop, and confirm the serving deployment did not change.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can I set up a 301 redirect without deploying new code?',
+        answer:
+          'Yes. An edge redirect rule can return HTTP 301 and a fixed Location for an exact hostname and path without calling your app or creating a new deployment.',
+      },
+      {
+        question: 'How do I verify a permanent redirect after a site migration?',
+        answer:
+          'Request the old URL without following redirects, check the 301 and exact Location header, then fetch the target and confirm it serves the expected page without another redirect.',
+      },
+      {
+        question: 'Can DNS alone redirect a website path?',
+        answer:
+          'No. DNS resolves hostnames. Use an HTTP edge or server redirect to send visitors from an old URL path to its new destination.',
+      },
+    ],
+  },
+  {
+    slug: 'verify-production-deployment',
+    title: 'How to verify which version is running in production',
+    summary:
+      'Verify the exact deployment in CI, then check production traffic separately. Follow a real Gregale release from 0% traffic to a guarded promotion.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How do I check which Git commit is deployed to production?',
+        answer:
+          'Record the Git commit used by CI with the exact deployment ID. Compare a build marker from the stable application URL to that commit and check the host’s traffic allocation to see whether other revisions also serve traffic.',
+      },
+      {
+        question: 'Can I verify a Gregale deployment before it receives production traffic?',
+        answer:
+          'Yes. Stage it with gregale deploy --no-traffic, verify the response on the exact deployment ID, and inspect traffic status separately before promotion.',
+      },
+      {
+        question:
+          'Does a successful deployment verification mean the revision is serving production traffic?',
+        answer:
+          'No. An exact-deployment check can succeed at 0% traffic. Check the production traffic allocation and request the stable app URL to confirm what users reach.',
+      },
+    ],
+  },
+  {
+    slug: 'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
+    title: 'How to fix Vite’s “Failed to fetch dynamically imported module” after a deploy',
+    summary:
+      'Diagnose a missing lazy JavaScript chunk after a Vite deployment, retain the original hashed assets, and check both old and fresh browser tabs.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why does Vite fail to fetch a dynamically imported module after a deploy?',
+        answer:
+          'One common cause is that a previously opened tab imports a hashed chunk from the old build after that file has been removed. Check the failed network request before ruling out wrong paths, MIME, CSP or a network problem.',
+      },
+      {
+        question: 'Does Cache-Control: no-cache on index.html fix old tabs?',
+        answer:
+          'It makes new navigations revalidate HTML. It does not replace HTML and JavaScript in a tab that is already open. Retain the old hashed assets or provide a bounded recovery flow.',
+      },
+      {
+        question: 'Does session affinity keep old Vite assets after the rollout?',
+        answer:
+          'No. Affinity can keep related requests in a rollout cohort, but it does not guarantee the previous release still serves assets after the new version takes all traffic.',
+      },
+    ],
+  },
+  {
+    slug: 'fastapi-websocket-reconnect-after-redeploy',
+    title: 'How to deploy FastAPI WebSockets that recover after a restart',
+    summary:
+      'Save FastAPI job progress in PostgreSQL and replay missed WebSocket events after a disconnect or redeploy, with a two-release test.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How do I reconnect a FastAPI WebSocket without missing events?',
+        answer:
+          'Save events in a durable store and reconnect with the last event ID the client applied. Replay newer events in sequence and make repeated writes safe with a stable event ID.',
+      },
+      {
+        question: 'Does a WebSocket stay open during a redeploy?',
+        answer:
+          'A release can terminate existing sockets. Test whether the browser reconnects through the stable URL and resumes from its last event, rather than assuming the same connection stays open.',
+      },
+    ],
+  },
+  {
+    slug: 'verify-container-image-before-rollback',
+    title: 'How to verify a container image before rollback without SSH',
+    summary:
+      'Verify the exact Docker image and checksum a file without starting the container, then confirm the stable app URL serves the expected deployment after rollback.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How can I verify a file in a Docker image without SSH?',
+        answer:
+          'Pull the pinned Linux/amd64 image or load a verified archive, create a stopped container, copy out the file, and compare its SHA-256 with a trusted release record.',
+      },
+      {
+        question: 'How do I confirm a container rollback really took effect?',
+        answer:
+          'Confirm that the completed rollback points to the intended deployment and that the stable app URL returns the exact expected response. A revision-specific probe is not enough.',
+      },
+    ],
+  },
+  {
+    slug: 'checkout-maintenance-without-taking-website-offline',
+    title: 'How to put checkout in maintenance mode without taking your website offline',
+    summary:
+      'Pause a single checkout route with 503 and Retry-After, keep pricing and robots.txt online, and reopen without redeploying.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can I enable maintenance mode for just one website route?',
+        answer:
+          'Yes. Scope a maintenance edge rule to the exact hostname and path you need to pause. Gregale sends HTTP 503 with Retry-After for matching requests while other routes continue normally.',
+      },
+      {
+        question: 'Does Retry-After determine when checkout reopens?',
+        answer:
+          'No. Retry-After advises clients when to retry. Rule expiration or removing the rule controls when requests reach checkout again.',
+      },
+      {
+        question: 'Does pausing the checkout page stop orders already in progress?',
+        answer:
+          'No. The rule applies to new matching HTTP requests. Order APIs, queued work and payments already in progress need their own safeguards.',
+      },
+    ],
+  },
+  {
+    slug: 'vercel-cron-timeout-background-export',
+    title: 'Vercel cron timing out? Keep the schedule, move the work',
+    summary:
+      'Keep Next.js and its cron schedule on Vercel, hand off a slow CSV export to Gregale, and verify duplicate triggers produce one completed file.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why does my Vercel cron job time out?',
+        answer:
+          'A Vercel Cron Job invokes a Vercel Function, so the configured function duration applies. A long export can be submitted to a worker instead of waiting for it inside the scheduled request.',
+      },
+      {
+        question: 'How do I make sure two cron invocations produce one export?',
+        answer:
+          'Use the intended schedule window as a database deduplication key, with report and tenant scope if needed. Return the existing run ID for repeated submissions and track completion separately.',
+      },
+    ],
+  },
+  {
+    slug: 'github-webhook-redelivery-idempotency',
+    title: 'How to handle GitHub webhook redeliveries without running the same job twice',
+    summary:
+      'Verify GitHub webhook signatures, save receipts before responding, and prevent redeliveries from creating duplicate background jobs.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Does GitHub automatically retry failed webhooks?',
+        answer:
+          'No. Redeliver failed webhooks from the delivery history or through the API. Return success only after recording the verified delivery durably.',
+      },
+      {
+        question: 'How do I avoid running a job twice when a GitHub webhook is redelivered?',
+        answer:
+          "Store the delivery ID under a unique constraint and use a separate unique key for the business operation. Commit the receipt and job together, and make the worker's effect idempotent too.",
+      },
+    ],
+  },
+  {
+    slug: 'fix-fastapi-postgres-too-many-connections',
+    title: 'How to fix too many connections in FastAPI and PostgreSQL',
+    summary:
+      'Diagnose FastAPI pool timeouts and PostgreSQL connection limits, budget for replicas and deploys, and test recovery with a two-connection example.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Is a FastAPI pool timeout the same as PostgreSQL too many connections?',
+        answer:
+          'No. A pool timeout means the application did not obtain a connection before its deadline. PostgreSQL SQLSTATE 53300 means the server refused a connection. Check both logs because a server refusal can also leave a pool unable to fill.',
+      },
+      {
+        question: 'How many PostgreSQL connections can my FastAPI deployment open?',
+        answer:
+          'With one pool per process, multiply replicas by worker processes and maximum connections per pool. Include overlapping releases, jobs and any overflow connections. A transaction pooler can use fewer PostgreSQL server sessions than it has application clients.',
+      },
+    ],
+  },
+  {
+    slug: BOOT_CHECK_SLUG,
+    title: 'How to test that a Docker image boots before you deploy it',
+    summary:
+      'Catch a localhost bind, a wrong port, a missing env var, an out-of-memory crash or a failing health check locally, before the deploy fails.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why does my container work with docker run but fail to deploy?',
+        answer:
+          'A platform starts the image differently: it sets PORT and sends traffic only there, connects from outside the container, caps memory with no swap, waits for a health path to answer 2xx, and runs linux/amd64. A server bound to 127.0.0.1, a hard-coded port or an app that needs more memory than the cap works on a laptop and fails after the deploy.',
+      },
+      {
+        question: 'How do I check that a Docker image will start before deploying?',
+        answer:
+          'gregale doctor --image IMAGE --boot runs the image with your local Docker the way Gregale starts it and reports whether it started, listened on 0.0.0.0:$PORT, answered HTTP and stayed up for 10 seconds. It exits 1 on a finding, so it works as a CI step.',
+      },
+      {
+        question: 'How do I find out if my container needs more memory?',
+        answer:
+          'Boot it with the memory cap it will get: gregale doctor --image IMAGE --boot --ram 256. An app that needs more is killed with boot_oom_killed, as it would be after the deploy. Raise the app’s RAM with gregale app update APP --ram MB or lower its memory use.',
+      },
+      {
+        question: 'Can the deploy refuse a broken image automatically?',
+        answer:
+          'Yes. gregale deploy --local-image IMAGE --boot runs the same checks before the image is uploaded. A crash, a wrong address or port, an out-of-memory kill or a failing health check stops the deploy, and nothing is uploaded.',
+      },
+    ],
+  },
+  {
+    slug: GRADIO_SLUG,
+    title:
+      'Where to host a Gradio demo in 2026 so it wakes fast: Hugging Face Spaces vs Render vs Modal',
+    summary:
+      'When Hugging Face Spaces, Render, Modal and Gregale put an idle Gradio demo to sleep and how fast each wakes it, with a CPU demo that restores in 75 ms.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Is Hugging Face Spaces still free for Gradio demos?',
+        answer:
+          'The CPU Basic hardware has no hourly cost and sleeps after 48 hours without use, but creating a Gradio or Docker Space requires a paid plan: PRO at $9 a month for a personal account.',
+      },
+      {
+        question: 'Where can I host a Gradio app so it wakes up quickly?',
+        answer:
+          'Use a host that restores an idle app instead of starting it again. On Gregale, our Gradio demo was restored from a memory snapshot in 75 ms and sent the first byte of its page about 250 ms after the request; Render Free takes about one minute to spin up, and Hugging Face Spaces restarts a sleeping Space for the next visitor.',
+      },
+      {
+        question: 'How much memory does a Gradio app need?',
+        answer:
+          'Gradio and its dependencies took 356 MB of installed packages in our test, more than the 256 MB Gregale Free allows, so a Gradio app needs Hobby. A model that needs PyTorch is larger still and belongs on Pro or a GPU host the demo calls.',
+      },
+      {
+        question: 'Why does gradio_client fail with a KeyError on named_endpoints?',
+        answer:
+          'Gradio’s client first reads /gradio_api/info. If that path is set as the app’s health check on Gregale, the edge answers it for outside visitors and the client gets the edge’s health response instead. Mount Gradio on FastAPI and give the health check its own /healthz route.',
+      },
+    ],
+  },
+  {
+    slug: NESTJS_SLUG,
+    title: 'Deploy NestJS 12 with PostgreSQL: ESM, start:prod and migrations before traffic',
+    summary:
+      'Start compiled NestJS 12, move to ESM, use node-postgres behind a pooler and run migrations with their own credential. Measured on Gregale.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'Why does NestJS 12 fail with ERR_REQUIRE_ESM or a missing .js import?',
+        answer:
+          'NestJS 12 is published as an ES module. Set "type": "module" in package.json, use module and moduleResolution nodenext in tsconfig.json, keep experimentalDecorators and emitDecoratorMetadata on, and import local files with a .js extension.',
+      },
+      {
+        question: 'Which command should start NestJS in production?',
+        answer:
+          'The compiled output, node dist/main, through a start:prod script. Gregale runs npm run build and then npm run start:prod when it exists; a start script that runs nest start --watch or ts-node gets a development_start_command warning.',
+      },
+      {
+        question: 'Do NestJS and node-postgres work with a transaction-mode connection pooler?',
+        answer:
+          'Yes. node-postgres sends unnamed statements, which work in transaction mode. Set idleTimeoutMillis on the pool so the database can suspend when idle, and close the pool in onModuleDestroy with app.enableShutdownHooks().',
+      },
+      {
+        question: 'How fast does a NestJS app wake on Gregale?',
+        answer:
+          'Our NestJS 12 notes API was restored from a snapshot in 66 to 74 ms after being parked. Its first request, which also woke the database, got its first byte about 450 ms after it arrived.',
+      },
+    ],
+  },
+  {
+    slug: LARAVEL_HOSTING_SLUG,
+    title:
+      'Where to host a Laravel app with a queue worker and a database in 2026: Laravel Cloud vs Forge vs Railway vs Fly.io vs Render vs Vercel',
+    summary:
+      'How Laravel Cloud, Forge, Railway, Fly.io, Render, Vercel and Gregale run a Laravel app with a queue worker, what each costs, and what idle apps do.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question:
+          'Where should I host a Laravel app with a queue worker and a database for a small side project?',
+        answer:
+          "Laravel Cloud's Starter plan ($5 a month plus usage) is the closest to deploy-and-forget: the app sleeps when idle, wakes in a median of 500 ms by Laravel's figure, and managed queues wake on their own when jobs arrive. Forge with a small server ($12 a month plus the server), Railway, Fly.io and Render run queue:work as a process that never stops. On Gregale Hobby ($10 a month, PostgreSQL included), the app parks when idle and a cron works the queue once a minute.",
+      },
+      {
+        question: 'Can I deploy a Laravel app for free?',
+        answer:
+          "For a demo, yes: Render's Free web services run Laravel from a Dockerfile, but spin down after 15 minutes and take about a minute to come back, and a Free PostgreSQL database expires after 30 days. Fly.io's Free plan gives a personal organization $5 of usage a month, and Laravel Cloud's first month on Starter is free. Gregale's Free plan is too small for a Laravel image and has no crons or database, so Laravel needs Hobby there.",
+      },
+      {
+        question: 'Does Vercel support Laravel?',
+        answer:
+          "Not with a PHP runtime of its own: Vercel's runtimes do not include PHP, and the community vercel-php runtime, which is not supported by Vercel, was archived on October 29, 2026. Vercel now runs Laravel as a container on Fluid compute. Long-running queue workers and the scheduler don't fit there; Vercel points to Vercel Cron calling an endpoint and to Vercel Queues instead.",
+      },
+      {
+        question: 'How do I run Laravel queues on a host that scales to zero?',
+        answer:
+          "Use a queue that wakes the app, such as Laravel Cloud's managed queues, or call a route on a schedule that runs schedule:run and then queue:work --stop-when-empty, as a Gregale cron does once a minute. A queue:work process that waits for jobs either keeps the app awake or is stopped with it. A database queue checked every minute also keeps a database that suspends when idle from suspending.",
+      },
+    ],
+  },
+  {
     slug: STREAMLIT_SLUG,
     title:
       'Where to host a Streamlit app in 2026 so it does not sleep: Community Cloud vs Hugging Face Spaces vs Render vs Modal',
@@ -785,6 +2039,37 @@ export const ARTICLES: readonly Article[] = [
         question: 'Is Hugging Face Spaces still free for Streamlit apps?',
         answer:
           'The CPU Basic hardware (2 vCPU, 16 GB) has no hourly cost, but creating a Docker Space, which is how Streamlit runs on Spaces now that its built-in SDK is deprecated, requires a paid plan: PRO at $9 a month for a personal account. Free hardware sleeps after 48 hours without use.',
+      },
+    ],
+  },
+  {
+    slug: SCHEDULED_SCRIPTS_SLUG,
+    title:
+      'Cron job hosting in 2026: GitHub Actions vs Cloudflare Workers vs Vercel vs Render vs Railway',
+    summary:
+      'How often GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Gregale run a cron job, how late it starts, overlaps, and what a small job costs.',
+    publishedOn: '2026-11-30',
+    updatedOn: '2026-11-30',
+    faq: [
+      {
+        question: 'How can I run a script on a schedule for free?',
+        answer:
+          'GitHub Actions runs scheduled workflows free in public repositories, every 5 minutes at most, though runs can be delayed or dropped when GitHub is busy. Cloudflare Workers Cron Triggers run every minute on the free plan with 10 ms of CPU per run and 5 triggers per account. Vercel Hobby runs Cron Jobs once a day, within the scheduled hour.',
+      },
+      {
+        question: 'Why is my GitHub Actions scheduled workflow late or not running?',
+        answer:
+          'GitHub says the schedule event can be delayed when GitHub Actions is busy, especially at the start of every hour, and that queued jobs can be dropped under high load; it suggests picking another minute of the hour. Schedules also run only on the default branch, and in a public repository they are turned off after 60 days without repository activity.',
+      },
+      {
+        question: 'Can Vercel cron jobs run more than once a day on the Hobby plan?',
+        answer:
+          'Not with Cron Jobs: on Hobby they run at most once a day, anywhere within the scheduled hour. Vercel Schedules, the beta that replaces Cron Jobs, can run every 15 minutes on Hobby with a 15-minute jitter window and 5,000 runs per billing period. Pro runs both every minute.',
+      },
+      {
+        question: 'Does a scheduled job keep my app running between runs?',
+        answer:
+          "Not on hosts that start the job per run. Render and Railway bill a cron job only while its command runs. A Gregale cron wakes the app for the run, and an app that sets `pause: between_requests` in gregale.yaml pauses about a second later: in our test a 2-second job was billed about 6 seconds per run at the app's plan RAM. Without that setting, the same app was billed about 35 seconds per run.",
       },
     ],
   },
@@ -1098,10 +2383,15 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'aws',
     title: 'AWS App Runner alternatives in 2026',
     summary:
-      'Gregale, Google Cloud Run, Render, Railway, Fly.io, DigitalOcean App Platform and Northflank compared against AWS App Runner on idle billing, bundled Postgres, previews and automatic rollbacks.',
+      'AWS App Runner closed to new customers on April 30, 2026. Amazon ECS Express Mode, Gregale, Google Cloud Run, Render, Railway, Fly.io, DigitalOcean App Platform and Northflank compared on idle billing, bundled Postgres, previews and automatic rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-03',
     faq: [
+      {
+        question: 'Is AWS App Runner still available?',
+        answer:
+          'Only to existing customers. AWS closed App Runner to new customers on April 30, 2026; existing customers can keep using it, including creating new services, but AWS plans no new features and recommends Amazon ECS Express Mode for new users.',
+      },
       {
         question: 'What is the best AWS App Runner alternative with bundled PostgreSQL?',
         answer:
@@ -1116,7 +2406,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'When should I stay on AWS App Runner?',
         answer:
-          'Stay on AWS App Runner if your containers depend directly on AWS IAM roles, PrivateLink, Amazon RDS inside the same VPC, or consolidated AWS enterprise billing.',
+          'Existing customers can stay on AWS App Runner if their containers depend directly on AWS IAM roles, PrivateLink, Amazon RDS inside the same VPC, or consolidated AWS enterprise billing. New users who need to stay on AWS should look at Amazon ECS Express Mode, which AWS recommends instead.',
       },
     ],
   },
@@ -1127,13 +2417,13 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale, Render, Railway, Fly.io, Heroku, Koyeb and Northflank compared against DigitalOcean App Platform on backend free tiers, ~1s idle pause, Postgres pricing and canary rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-03',
     faq: [
       {
         question:
           'What is the best DigitalOcean App Platform alternative for intermittent backends?',
         answer:
-          'Railway Serverless, Fly.io Machines, Koyeb and Gregale stop compute billing when idle rather than charging a flat monthly container rate 24/7. Gregale pauses ~1 second after each request, includes managed PostgreSQL on the $10 Hobby plan and enforces default 5xx canary rollbacks.',
+          "Railway Serverless, Fly.io Machines, Koyeb and Gregale stop compute billing when idle rather than charging a flat monthly container rate 24/7. DigitalOcean's own Scale to Zero is in private preview, on request, for web services only. Gregale pauses ~1 second after each request, includes managed PostgreSQL on the $10 Hobby plan and enforces default 5xx canary rollbacks.",
       },
       {
         question: 'Does Gregale offer a free backend tier unlike DigitalOcean App Platform?',
@@ -1250,12 +2540,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: REALTIME_SCALE_ZERO_SLUG,
-    title: 'Hold WebSocket and SSE connections while your backend scales to zero',
+    title: 'Host WebSocket and SSE apps that scale to zero without dropping connections',
     summary:
       'Gregale managed realtime holds client WebSocket and SSE sockets plus heartbeats at the edge while your backend microVM parks at zero billed compute, waking only on client messages or publishes. Core endpoints are in beta on every paid plan; resumable v2, history and channel rules are in per-account preview.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'Can I host a WebSocket app on a platform that scales to zero without dropping connections?',
+        answer:
+          'Yes, with managed realtime on Gregale’s paid plans (beta). Gregale holds the WebSocket or SSE connection and answers heartbeats at the edge, so clients stay connected while your app is parked and unbilled. The app wakes only when a client sends a message or your backend publishes one.',
+      },
       {
         question: 'Can WebSocket and SSE clients stay connected while the backend scales to zero?',
         answer:
@@ -1275,12 +2571,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: INBOUND_WEBHOOKS_SLUG,
-    title: 'Receive Stripe and signed webhooks while scaled to zero',
+    title: 'Never miss a Stripe webhook while your server is down or scaled to zero',
     summary:
       'Gregale verifies Stripe and HMAC-SHA256 webhooks at the edge while your app is parked, persists them to a durable invocation queue, immediately responds `202 Accepted`, and delivers them with async retries and dead-letter replay on Hobby, Pro and Scale.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How do I make sure I never miss Stripe webhooks while my server is down or restarting?',
+        answer:
+          'Put a durable receiver in front of your app. On Gregale (Hobby, Pro and Scale), the edge verifies the Stripe signature, stores the event and answers `202 Accepted` even while your app is parked or restarting, then wakes the app and delivers the event with retries. Deliveries that keep failing go to a dead-letter queue you can replay with `gregale dlq replay`.',
+      },
       {
         question: 'How does Gregale handle Stripe webhooks when my backend is scaled to zero?',
         answer:
@@ -1300,12 +2602,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: EDGE_CACHE_SLUG,
-    title: 'Serve public API reads without waking your app',
+    title: 'Cache API responses at the edge without setting up Cloudflare or Varnish',
     summary:
       'Serve repeat public API reads while your app is parked. Choose the freshness window, limit refreshes to running instances, and purge cached responses when data changes.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How can I cache my API responses at the edge without setting up Cloudflare or Varnish myself?',
+        answer:
+          'On Gregale, `gregale edge cache` caches public `GET` and `HEAD` responses at the platform gateway, with freshness windows, `stale-while-revalidate`, `stale-if-error` and `Cache-Tag` purges. Fresh hits are served without waking your app, and requests with credentials or responses marked private are never cached.',
+      },
       {
         question: 'Do edge cache hits wake my app or count toward compute billing?',
         answer:
@@ -1351,12 +2659,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: OPENAPI_GATE_SLUG,
-    title: 'Block breaking OpenAPI changes and probe routes before traffic shifts',
+    title: 'Catch breaking OpenAPI changes before they get deployed',
     summary:
       'Validate OpenAPI changes with `gregale api spec preview`, `diff` and hash-pinned `apply`—exiting `2` on breaks and `3` on `UNKNOWN` schema changes while blocking promotion—and probe up to ten `x-gregale-hosting-check: true` GET routes on the exact candidate.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question: 'How can I catch breaking API changes before they get deployed?',
+        answer:
+          'Diff your OpenAPI spec on every deploy and stop the release on a break. Gregale does this with `gregale api spec preview` and `gregale api spec diff`: a confirmed break, such as dropping a required response field, exits with code `2` and blocks promotion, and an ambiguous schema edit exits `3`. It can also probe up to ten read-only routes on the new version before traffic moves.',
+      },
       {
         question: 'How does Gregale block breaking OpenAPI changes before deployment?',
         answer:
@@ -1376,12 +2689,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: CODE_WORKFLOWS_SLUG,
-    title: 'Write durable workflows that sleep for months without a running VM',
+    title: 'Durable multi-step workflows with retries, without running Temporal',
     summary:
       'Write durable retries, multi-day sleeps (30 days on Hobby, 90 on Pro, 365 on Scale), and event waits as plain async functions in Node, Python or Go that hold zero running VM while parked (in preview on Hobby and up).',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'I need reliable multi-step background workflows with retries. Is there something simpler than Temporal?',
+        answer:
+          'If you deploy on Gregale, yes: code-first workflows (preview, Hobby and up) let you write retries, multi-day sleeps and waits for outside events as ordinary async functions in Node, Python or Go, with no Temporal cluster to run. Runs park with no compute between steps and replay from recorded step results when they resume.',
+      },
       {
         question: 'Do durable code workflows keep a VM running while sleeping for days?',
         answer:
@@ -1401,12 +2720,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: SECRET_ROTATION_SLUG,
-    title: 'Rotate and revoke secrets without restarting containers or leaking snapshots',
+    title: 'Rotate your database password and secrets without restarting your app',
     summary:
       'Every secret mutation on Gregale invalidates memory snapshots so restored VMs never serve stale keys, `--restart` performs a draining rolling replacement, and images with `com.gregale.secret-reload-signal` hot-reload in-process with verifiable acknowledgements.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question: 'How do I rotate my database password without restarting or taking down my app?',
+        answer:
+          'Keep the old password valid until every instance has switched, then revoke it. For managed Postgres on Gregale, `gregale postgres bindings rotate BINDING_ID --wait` does exactly that: both logins work while the binding reports `rotation_pending`, and the old one is revoked only after the runtime refresh is confirmed. For other secrets, `gregale env rotate --restart` swaps instances with a draining rolling restart, and apps that handle a reload signal can pick up the new value in-process.',
+      },
       {
         question: 'Can a restored scale-to-zero snapshot serve an old secret after rotation?',
         answer:
@@ -1432,12 +2756,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: INTERNAL_SERVICES_SLUG,
-    title: 'Private service-to-service networking with caller allowlists and no VPC',
+    title: 'Let your services talk to each other privately without a VPC or Kubernetes',
     summary:
       'Apps in the same account reach one another privately by name (`GREGALE_SERVICE_*_URL` and `.internal`) with zero VPC setup, while target caller allowlists, path scopes, deadlines and default-deny PR preview rules run at the proxy before waking targets.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How do I let my services talk to each other privately without setting up a VPC or Kubernetes?',
+        answer:
+          'On Gregale, apps in the same account already reach each other privately on every plan: each app gets the other services’ URLs as `GREGALE_SERVICE_*_URL` environment variables and `.internal` names, with no VPC or subnets to configure. You can limit which apps may call a service, and on which methods and paths, and PR previews are denied by default.',
+      },
       {
         question: 'Do I need a VPC or private DNS setup for internal service calls on Gregale?',
         answer:
@@ -1482,12 +2812,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: PULL_QUEUE_WORKERS_SLUG,
-    title: 'Run SQS-style pull queue workers with zero-secret workload identity',
+    title: 'Run queue workers in production without managing RabbitMQ or SQS',
     summary:
       'Long-running workers consume Gregale queues without an HTTP listener using `leases`, `ack`, `nack` and `extend`, preview SDK auto-heartbeating (`consumeQueue`), `queue_depth` autoscaling and `gregale:queues` workload tokens that block staging/preview code.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'What’s the easiest way to run queue workers in production without managing RabbitMQ or SQS?',
+        answer:
+          'Use a platform with a managed queue. On Gregale, a worker with no HTTP listener long-polls a pull queue, leases a batch of messages, keeps the lease alive while it works and acks when done, and the platform autoscales workers on queue depth. Where workload identity is enabled, workers authenticate with a short-lived token instead of stored keys, and staging or PR preview code cannot lease production messages.',
+      },
       {
         question: 'How do pull queue workers authenticate without storing API keys in the image?',
         answer:
@@ -1511,8 +2847,14 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Every paid Gregale plan enforces a hard monthly overage cap from day one (Hobby $10 default, Pro $50, Scale $150), stopping compute at the ceiling with HTTP 402 instead of alerting after a runaway loop or DDoS spike racks up charges.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'Which cloud providers let me set a hard spending limit that actually stops the charges?',
+        answer:
+          'Many clouds only send budget alerts. Gregale stops: every paid plan has a hard monthly overage cap from day one. At the cap, running instances stop within one scheduler tick, new requests get `HTTP 402`, managed PostgreSQL pauses without losing data, and charges stop until you raise the cap or the month resets.',
+      },
       {
         question: 'Do Gregale spend caps actually stop billing or only send email alerts?',
         answer:
@@ -1532,12 +2874,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: OTEL_TRACING_SLUG,
-    title: 'One-line OpenTelemetry tracing with deploy-to-deploy SQL regression detection',
+    title: 'See which deploy made your SQL queries slower, with built-in OpenTelemetry',
     summary:
       'Add `tracing: { enabled: true }` in `gregale.yaml` for zero-code Node and Python OpenTelemetry spans, in-instance OTLP receivers for Go/containers, normalized SQL queries, PII log redaction and automatic deploy-to-deploy `failure_regression` alerts.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question: 'How do I find out which deploy made my database queries slower?',
+        answer:
+          'Trace your queries and compare them deploy by deploy. On Gregale, `tracing: { enabled: true }` in `gregale.yaml` records SQL query spans for Node.js and Python apps with no exporter or API key, and Gregale flags SQL latency and failure regressions from one deploy to the next. Go and Docker apps can send OpenTelemetry spans to a local receiver.',
+      },
       {
         question: 'Do I need to install an OpenTelemetry exporter or API key to trace requests?',
         answer:
@@ -1557,12 +2904,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: AUTOSCALE_LAG_SLUG,
-    title: 'Autoscale containers from zero on Kafka lag, custom metrics and schedules',
+    title: 'Scale workers on queue backlog or Kafka lag without KEDA or Kubernetes',
     summary:
       'Scale Gregale apps up from zero on upstream Kafka/NATS/SQS `queue_lag`, API-pushed `custom` backlog metrics, or timezone-aware cron warm windows (`scaling.schedules`) with bounded saturation queues—without Kubernetes or KEDA.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How can I scale my workers based on queue backlog without setting up KEDA on Kubernetes?',
+        answer:
+          'Use a platform that scales on backlog for you. On Gregale, a `queue_lag` target scales workers on the backlog waiting in Kafka, NATS, Redis Streams or SQS, and on paid plans you can push your own `custom` metric through the API; apps scale up from zero to match. There is no Kubernetes or KEDA to run.',
+      },
       {
         question:
           'What is the difference between queue_depth and queue_lag in Gregale autoscaling?',
@@ -1583,12 +2936,18 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: ENV_PROMOTION_SLUG,
-    title: 'Promote tested staging artifacts to production without rebuilding',
+    title: 'Ship exactly what you tested in staging to production without rebuilding',
     summary:
       'Promote exact staging build artifacts and pinned non-secret config to production with `gregale environment promote --sync-config` while keeping production secrets separate, with dark health rounds, service-graph rewiring and migrations rolling out per account.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question:
+          'How do I ship exactly what I tested in staging to production without rebuilding it?',
+        answer:
+          'Promote the build instead of rebuilding from Git. On Gregale, `gregale environment promote --from staging --to production --sync-config` reuses the exact staging build artifact and its pinned non-secret settings, while production keeps its own secrets and credentials.',
+      },
       {
         question: 'Does promoting from staging to production rebuild the container image?',
         answer:
@@ -1608,12 +2967,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: SYNTHETIC_CHECKS_SLUG,
-    title: 'Synthetic uptime checks on scale-to-zero apps without accidental bills',
+    title: 'Uptime monitoring for a scale-to-zero API without keeping it awake',
     summary:
       'Run external 5-, 15-, or 60-minute `GET`/`HEAD` uptime and p95-latency probes (`Gregale-Synthetics/1`) on Hobby+ apps with consecutive-failure alerts and exact per-plan GB-RAM-hour wake-cost tables.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-01',
     faq: [
+      {
+        question: 'If my API scales to zero, will uptime monitoring keep it awake all the time?',
+        answer:
+          'It can. Every probe that reaches the app wakes it and resets its idle timer, so checks that run more often than the idle timeout keep it awake. On Gregale, a 5-minute check keeps Pro (300 s idle timeout) and Scale (600 s) apps warm around the clock, while 15- or 60-minute checks let them park between probes. Hobby apps park after 60 s, so they park between 5-minute checks too.',
+      },
       {
         question: 'Do built-in synthetic checks wake a parked scale-to-zero app?',
         answer:
@@ -2451,9 +3815,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DEPLOY_DIFF_SLUG,
     title: 'Preview deploy diffs, SBOM changes and environment drift in CI',
     summary:
-      'Preview config changes, quota breaks and env drift before deploying, and inspect release-to-release SBOM and config diffs without plaintext secrets.',
+      'Preview config changes and quota breaks before deploying, compare staging and production environment variables, and diff releases without plaintext secrets.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-03',
     faq: [
       {
         question: 'Does POST /v1/apps/{slug}/diff create any release or require MFA?',
@@ -2606,9 +3970,9 @@ export const ARTICLES: readonly Article[] = [
     slug: RAILWAY_CONFIG_SLUG,
     title: "railway.json is deprecated: what to do before Railway's 2027 cutoff",
     summary:
-      'Railway stops reading railway.json and railway.toml on January 1, 2027. How to move to .railway/railway.ts safely, or map the same settings to gregale.yaml.',
+      'Railway stops reading railway.json and railway.toml on January 1, 2027. Migrate to Railway IaC or try one service on Gregale with a runnable example.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-02',
     faq: [
       {
         question: 'When does Railway stop reading railway.json?',
@@ -3018,12 +4382,187 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'per-route-request-timeout',
+    title: 'Set a request timeout per API route without redeploying',
+    summary:
+      'Give API routes different Gregale edge budgets, verify request_budget_exceeded, and update a timeout without deploying again.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can API routes have different request timeouts?',
+        answer:
+          'Yes. Set a Gregale budget edge rule for a matching path and method. The rule sets its execution budget up to the plan limit without a new deployment.',
+      },
+      {
+        question: 'Does a generic 504 mean the edge budget fired?',
+        answer:
+          'No. Check the response code and body. The Gregale execution-budget error shown here is HTTP 503 with request_budget_exceeded.',
+      },
+      {
+        question: 'Does a request timeout guarantee the job stopped?',
+        answer:
+          'No. A failed HTTP request is not proof the application canceled its work. Use a job and a durable receipt when work needs to outlive the client.',
+      },
+    ],
+  },
+  {
+    slug: 'undo-bad-redirect-without-redeploying',
+    title: 'Undo a bad redirect without redeploying your app',
+    summary:
+      'Inspect a wrong redirect, restore a saved Gregale edge rule set, and verify the same deployment keeps serving.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How can I fix a wrong redirect without redeploying?',
+        answer:
+          'If the redirect is configured at the edge, edit that redirect rule. To undo several related changes together, inspect and restore a saved edge rule set.',
+      },
+      {
+        question: 'Does edge rule rollback restore just one redirect?',
+        answer:
+          'No. It restores the whole saved rule set as a new version. Edit just the redirect if unrelated changes must stay in place.',
+      },
+      {
+        question: 'Does restoring the redirect clear browser caches?',
+        answer:
+          'No. A browser or intermediary that cached a permanent redirect can still serve it. Inspect a fresh response and the actual destination independently.',
+      },
+    ],
+  },
+  {
+    slug: 'per-route-upload-size-limits',
+    title: 'Set a different upload size limit for each API route',
+    summary:
+      'Set per-route request body limits at the Gregale edge and verify a 413 on one endpoint while the same file passes another.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can two API routes have different upload size limits?',
+        answer:
+          'Yes. Create a Gregale limit edge rule for each route and method. Set each request body limit in bytes, without redeploying the app.',
+      },
+      {
+        question: 'Why does a file smaller than the limit still return HTTP 413?',
+        answer:
+          'A body limit includes multipart form overhead, not just the file. A smaller cap at another proxy, the hosting plan or the application can also cause a 413.',
+      },
+      {
+        question: 'Does an upload size limit validate file content?',
+        answer:
+          'No. It limits body size. Keep file type, authorization and content checks in your application or direct upload flow.',
+      },
+    ],
+  },
+  {
+    slug: 'private-cron-endpoint',
+    title: 'Run a private cron endpoint without exposing it to the internet',
+    summary:
+      'Schedule an HTTP task on an internal-only Gregale worker and verify that public requests are denied while the internal scheduled run succeeds.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I keep a cron endpoint private on Gregale?',
+        answer:
+          'Place the endpoint on a dedicated internal-only app and use a Gregale HTTP cron to invoke it. Keep your public API on a separate app.',
+      },
+      {
+        question: 'Does internal-only protect just the cron path?',
+        answer:
+          'No. It sets access for the whole app. Use a dedicated worker if your main application needs public ingress.',
+      },
+      {
+        question: 'How do I tell whether the private cron actually ran?',
+        answer:
+          'Check its run history and match the successful run ID to the completed invocation and handler result. A saved cron configuration is not proof that the handler ran.',
+      },
+    ],
+  },
+  {
+    slug: 'deploy-fastapi-sse-streaming',
+    title: 'Deploy FastAPI SSE and verify the response is not buffered',
+    summary:
+      'Deploy a streaming FastAPI endpoint on Gregale and measure when complete server-sent events arrive at the public URL.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I deploy FastAPI Server-Sent Events on Gregale?',
+        answer:
+          'Return text/event-stream from a FastAPI StreamingResponse and enable response streaming with gregale app update <app> --streaming-enabled. Gregale checks plan eligibility when you change the setting.',
+      },
+      {
+        question: 'How can I tell if my SSE response is buffered?',
+        answer:
+          'Have your test endpoint send events a known interval apart. Measure the arrival of each complete event and when the response ends. If the events all arrive near the end, the path has not demonstrated incremental delivery.',
+      },
+      {
+        question: 'Does curl -N fix SSE buffering at a reverse proxy?',
+        answer:
+          'No. It disables curl output buffering, not buffering or compression in an upstream server or proxy.',
+      },
+    ],
+  },
+  {
+    slug: 'deploy-react-fastapi-same-domain',
+    title: 'Deploy React and FastAPI on one domain without CORS',
+    summary:
+      'Deploy a React Vite frontend and a FastAPI backend separately, send /api to Python with Gregale edge routing, and verify both apps on one hostname.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Can I deploy React and FastAPI on one domain?',
+        answer:
+          'Yes. Deploy the React build and FastAPI as separate apps, then route /api and its subpaths on the frontend hostname to FastAPI. The browser keeps using that same hostname.',
+      },
+      {
+        question: 'Why does the Vite API proxy stop working in production?',
+        answer:
+          'Vite server.proxy is a development server setting, not part of the built frontend. Add a production edge route for /api or configure a separate API origin and its CORS policy.',
+      },
+      {
+        question: 'Does a same-origin edge route make a FastAPI backend private?',
+        answer:
+          'No. A publicly accessible FastAPI app can still be called through its own hostname. Use app authentication and authorization for protected data.',
+      },
+    ],
+  },
+  {
+    slug: 'verify-cdn-cache-refresh-after-deploy',
+    title: 'How to verify your CDN is serving the new version after a deploy',
+    summary:
+      'Check whether the edge is serving old content, require matching version headers on a group of public pages, and verify the cache receipt and response bodies.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'How can I tell if a CDN is still serving old content after a deployment?',
+        answer:
+          'Compare the actual response version and body for the exact visitor URL with the version at the serving origin. A successful deployment or purge request alone does not prove what the CDN returned.',
+      },
+      {
+        question: 'Can Gregale check several pages before refreshing their cache?',
+        answer:
+          'Yes. A version-checked group refresh requires every selected public GET response to return the expected X-Content-Version. A mismatch prevents that group from being published.',
+      },
+      {
+        question: 'Does a failed cache refresh roll back the new deployment?',
+        answer:
+          'No. The refresh and the app deployment are separate. A refused refresh does not roll back the origin release, and cache misses can still reach it.',
+      },
+    ],
+  },
+  {
     slug: BILL_DRIVER_SLUG,
     title: 'Which app or endpoint is driving my cloud bill? How to find it',
     summary:
-      'Rank apps by cost, split one by deployment and find the route behind its memory peaks with three commands, then size it down. Compared with Railway and Vercel.',
+      'Gregale’s invoice has no cost per endpoint. Rank apps by cost, split one by deployment, find the route behind its memory peaks and size it down.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-03',
     faq: [
       {
         question: 'How do I see which app costs the most on Gregale?',
@@ -3082,6 +4621,7 @@ const PREVIEW_LINK =
   '[Preview environments for every pull request](/articles/preview-environments) explains what a preview includes and keeps out, and compares it with other platforms.';
 const MCP_LINK =
   '[Where to host an MCP server](/articles/mcp-server-hosting) explains what an MCP server needs from a host, and compares the options.';
+const MCP_COST_LINK = `[How much does it cost to host an MCP server?](/articles/${MCP_COST_SLUG}) works out a month at 100, 1,000 and 10,000 tool calls a day on Cloudflare Workers, Vercel, Cloud Run, Fly.io, Render and Gregale, with measured cold starts.`;
 const NO_DEVOPS_LINK =
   '[Hosting a startup backend without a DevOps engineer](/articles/backend-without-devops) lists the operations work Gregale does and what your team still owns.';
 
@@ -3095,6 +4635,7 @@ const CODEX_LINK = `[Let OpenAI Codex deploy to production safely](/articles/${C
 const GEMINI_CLI_LINK = `[Let Gemini CLI deploy to production safely](/articles/${GEMINI_CLI_SLUG}) shows the settings, token and API guardrails for Gemini CLI. ${AGENT_SAFETY_LINK}`;
 
 const DATABASE_ROLLBACK_LINK = `[Roll back a bad migration: code and database together](/articles/${DATABASE_ROLLBACK_SLUG}) explains why a code rollback is not enough after a migration, and how other platforms handle it.`;
+const COLD_START_TIMES_LINK = `[How long is a cold start?](/articles/${COLD_START_TIMES_SLUG}) compares measured cold boots and snapshot restores of Go, Node.js, Bun, FastAPI and Spring Boot apps with what other platforms publish.`;
 const COLD_START_LINK = `[Scale to zero without slow cold starts](/articles/${COLD_START_SLUG}) explains what an idle app costs and how fast it wakes, and compares other platforms.`;
 const REALTIME_SCALE_ZERO_LINK = `[Hold WebSocket and SSE connections while your backend scales to zero](/articles/${REALTIME_SCALE_ZERO_SLUG}) explains how managed realtime holds client sockets at the edge while your microVM parks at zero compute.`;
 const INBOUND_WEBHOOKS_LINK = `[Receive Stripe and signed webhooks while scaled to zero](/articles/${INBOUND_WEBHOOKS_SLUG}) explains edge signature verification, durable queuing, deduplication and dead-letter replay.`;
@@ -3172,17 +4713,52 @@ const PG_PRICING_LINK = `[Managed Postgres pricing in 2026](/articles/${PG_PRICI
 
 const WS_PLATFORMS_LINK = `[WebSockets on scale-to-zero platforms in 2026](/articles/${WS_PLATFORMS_SLUG}) compares what an open WebSocket or SSE connection costs on Cloudflare Durable Objects, API Gateway, Cloud Run, Fly.io, Vercel and Railway.`;
 
+const SCHEDULED_SCRIPTS_LINK = `[Cron job hosting compared](/articles/${SCHEDULED_SCRIPTS_SLUG}) shows how often and how punctually GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Gregale run scheduled jobs, and what they cost.`;
+
+const LARAVEL_HOSTING_LINK = `[Where to host a Laravel app with a queue worker and a database](/articles/${LARAVEL_HOSTING_SLUG}) compares how Laravel Cloud, Forge, Railway, Fly.io, Render, Vercel and Gregale run the app, its queue worker and scheduler, and what each costs.`;
 const STREAMLIT_LINK = `[Where to host a Streamlit app in 2026](/articles/${STREAMLIT_SLUG}) compares when Streamlit Community Cloud, Hugging Face Spaces, Render, Modal and Gregale put an idle Streamlit app to sleep, and how fast each wakes it.`;
+
+const GRADIO_LINK = `[Where to host a Gradio demo in 2026](/articles/${GRADIO_SLUG}) compares when Hugging Face Spaces, Render, Modal and Gregale put an idle Gradio demo to sleep, and how fast each wakes it.`;
+const ROLLBACK_PROOF_LINK =
+  '[Verify a container image before rollback without SSH](/articles/verify-container-image-before-rollback) checks the retained image and the release that actually serves traffic.';
+const BOOT_CHECK_LINK = `[Test that a Docker image boots before you deploy it](/articles/${BOOT_CHECK_SLUG}) shows what each boot finding looks like and how to run the check in CI.`;
+const CRON_MISSED_LINK = `[Get alerted when a cron job silently stops running](/articles/${CRON_MISSED_SLUG}) sets up missed-run and failed-run alerts for crons.`;
+const CRON_SCRIPT_LINK = `[Run a Python script on a schedule without a server](/articles/${CRON_SCRIPT_SLUG}) compares intervals, timezones, missed runs and time limits on GitHub Actions, Render, Railway, Heroku Scheduler and Gregale crons.`;
+const NESTJS_LINK = `[Deploy NestJS 12 with PostgreSQL](/articles/${NESTJS_SLUG}) covers ESM-only NestJS 12, start:prod, node-postgres behind a pooler and migrations before traffic.`;
+
+const VAL_TOWN_MIGRATION_LINK =
+  '[Migrate a stateless Val Town HTTP endpoint](/articles/migrate-val-town-http-to-gregale) shows how to port a Hono handler to Bun and compare both origins before changing callers.';
+const N8N_PYTHON_LINK =
+  '[Use Python packages from n8n Cloud](/articles/n8n-cloud-python-libraries-fastapi) shows how to call FastAPI from an n8n workflow and verify the returned PDF.';
+const IS_HEROKU_FREE_LINK =
+  '[Is Heroku free?](/articles/is-heroku-free) covers what the cheapest Heroku plans cost now that there is no free plan.';
+const RENDER_SLEEP_LINK =
+  '[Does Render sleep?](/articles/does-render-free-tier-sleep) explains when a Render Free service spins down and how long it takes to wake.';
+const WORKERS_FREE_TIER_LINK =
+  '[Cloudflare Workers free tier limits](/articles/cloudflare-workers-free-tier-limits) lists the daily request and CPU limits and what happens past them.';
+const CF_PROXY_FASTAPI_LINK =
+  '[Proxy one Cloudflare Worker route to FastAPI](/articles/cloudflare-worker-proxy-fastapi) keeps the Worker and its URL and sends one path to a FastAPI backend.';
+const FASTAPI_PR_PREVIEW_LINK =
+  '[Connect a FastAPI preview to its own Supabase branch](/articles/fastapi-pr-preview-supabase-branch) shows how to test database changes on an isolated branch.';
+const VERCEL_PAYLOAD_LINK =
+  '[Fix Vercel 413 FUNCTION_PAYLOAD_TOO_LARGE](/articles/fix-vercel-function-payload-too-large) shows how to send large uploads straight to storage.';
+const VERCEL_TIMEOUT_LINK =
+  '[Vercel function timeout](/articles/vercel-function-timeout-limit) lists the limit on each plan and where to run longer work.';
+const LAMBDA_TIMEOUT_LINK =
+  '[AWS Lambda timeout](/articles/aws-lambda-timeout-limit) covers the 30-minute limit and what to do when a job needs longer.';
+const FREE_TELEGRAM_LINK =
+  '[Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7) compares which free plans keep a webhook or polling bot online.';
 
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
   postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK}`,
-  'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
+  'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
   networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK}`,
-  'runtime-python': STREAMLIT_LINK,
-  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK}`,
+  'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK}`,
+  'deploy-nestjs': NESTJS_LINK,
+  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK}`,
   cache: EDGE_CACHE_LINK,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
   'api-hosting-openapi': OPENAPI_GATE_LINK,
@@ -3196,7 +4772,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   apps: ONE_OFF_LINK,
   'deploy-from-github': CI_DEPLOY_LINK,
   tracing: `${OTEL_TRACING_LINK} ${CRASH_SNAPSHOTS_LINK}`,
-  troubleshooting: `${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
+  troubleshooting: `[Deployment health checks](/articles/deployment-health-checks) ${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   'scaling-policy': AUTOSCALE_LAG_LINK,
   'environment-promotion': ENV_PROMOTION_LINK,
   'synthetic-checks': SYNTHETIC_CHECKS_LINK,
@@ -3205,12 +4781,13 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
+  'edge-rules': `[Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
-  'event-driven': `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
+  crons: `[Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${OBJECT_STORAGE_LINK}`,
+  alerts: CRON_MISSED_LINK,
   'egress-denylist': EGRESS_DENYLIST_LINK,
   'stored-workflows': STORED_WORKFLOW_RECOVERY_LINK,
   'stored-workflows-recovery': STORED_WORKFLOW_RECOVERY_LINK,
@@ -3221,35 +4798,37 @@ const RELATED_ARTICLES: Record<string, string> = {
   codex: CODEX_LINK,
   cursor: CURSOR_LINK,
   'gemini-cli': GEMINI_CLI_LINK,
-  'deploy-fastapi': FASTAPI_JOBS_LINK,
-  jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK}`,
+  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
+  jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${LAMBDA_TIMEOUT_LINK}`,
   'deploy-express': NODE_WORKER_LINK,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
-  'deploy-bun': BUN_HONO_LINK,
+  'deploy-bun': `${BUN_HONO_LINK} ${VAL_TOWN_MIGRATION_LINK}`,
   'deploy-django': DJANGO_POSTGRES_LINK,
   'deploy-go': GO_API_LINK,
   'deploy-rust': RUST_AXUM_LINK,
+  'deploy-laravel': LARAVEL_HOSTING_LINK,
   'multi-service': `${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
   'getting-started': NO_DEVOPS_LINK,
-  'mcp-hosting': `${MCP_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
-  'preview-environments': PREVIEW_LINK,
-  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${ONE_OFF_LINK}`,
-  'migrate-from-render': RENDER_ALTERNATIVES_LINK,
+  'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
+  'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
+  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK}`,
+  'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK}`,
   'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${RAILWAY_ALTERNATIVES_LINK}`,
   'migrate-from-fly': FLY_ALTERNATIVES_LINK,
-  'migrate-from-vercel': VERCEL_ALTERNATIVES_LINK,
+  'migrate-from-vercel': `${VERCEL_ALTERNATIVES_LINK} ${VERCEL_PAYLOAD_LINK} ${VERCEL_TIMEOUT_LINK}`,
+  'migrate-cloudflare-workers-static-site': `${WORKERS_FREE_TIER_LINK} ${CF_PROXY_FASTAPI_LINK}`,
   'migrate-from-cloud-run': CLOUD_RUN_ALTERNATIVES_LINK,
   'migrate-from-koyeb': KOYEB_ALTERNATIVES_LINK,
   'migrate-from-northflank': NORTHFLANK_ALTERNATIVES_LINK,
   'migrate-from-digitalocean': DIGITALOCEAN_ALTERNATIVES_LINK,
   'migrate-from-replit': REPLIT_ALTERNATIVES_LINK,
   rollouts: `${MIRRORING_LINK} ${CANARY_LINK}`,
-  releases: `${CANARY_LINK} ${DEPLOY_DIFF_LINK}`,
+  releases: `${ROLLBACK_PROOF_LINK} ${CANARY_LINK} ${DEPLOY_DIFF_LINK}`,
   env: `${ENV_UNDO_LINK} ${DEPLOY_DIFF_LINK}`,
   'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
   security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK}`,
   compliance: MICROVM_LINK,
-  'container-compatibility': `${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK}`,
+  'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK}`,
   'registry-credentials': CONTAINER_COMPAT_LINK,
   auth: ACCESS_CONTROL_LINK,
 };
@@ -3284,11 +4863,14 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     solutionSlug: 'scale-to-zero-apis',
     slugs: [
       COLD_START_SLUG,
+      COLD_START_TIMES_SLUG,
       STATELESS_SLUG,
       SPEND_CAPS_SLUG,
       REALTIME_SCALE_ZERO_SLUG,
       INBOUND_WEBHOOKS_SLUG,
       TELEGRAM_SLUG,
+      'free-telegram-bot-hosting-24-7',
+      'host-whatsapp-bot-cloud-api-webhook',
       DISCORD_SLUG,
       SLACK_SLUG,
       EDGE_CACHE_SLUG,
@@ -3318,6 +4900,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       UNDO_SLUG,
       MCP_OPERATIONS_SLUG,
       'mcp-server-hosting',
+      MCP_COST_SLUG,
       TS_MCP_OAUTH_SLUG,
       'host-python-fastmcp-server',
     ],
@@ -3349,7 +4932,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'backend-foundations',
     title: 'Backend foundations, frameworks & storage',
     description:
-      'No-DevOps startup architecture, Next.js, Bun, Django, Rails, Go, Rust, FastAPI and Node.js workers, PR previews, private S3 storage, zero-code OTel tracing, sidecars and OCI containers.',
+      'No-DevOps startup architecture, Next.js, Bun, Django, Rails, NestJS, Go, Rust, FastAPI and Node.js workers, PR previews, private S3 storage, zero-code OTel tracing, sidecars and OCI containers.',
     solutionSlug: 'backend-without-devops',
     slugs: [
       'backend-without-devops',
@@ -3357,6 +4940,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       BUN_HONO_SLUG,
       DJANGO_POSTGRES_SLUG,
       RAILS_SLUG,
+      NESTJS_SLUG,
       GO_API_SLUG,
       RUST_AXUM_SLUG,
       FASTAPI_JOBS_SLUG,
@@ -3375,52 +4959,101 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'how-to',
     title: 'How-to guides',
     description:
-      'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands and deploy from CI without a stored key.',
+      'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
+      'why-cron-job-did-not-run',
+      'spring-boot-docker-memory',
+      'vercel-cron-timeout-background-export',
+      'github-webhook-redelivery-idempotency',
+      'fix-fastapi-postgres-too-many-connections',
+      'fastapi-websocket-reconnect-after-redeploy',
+      'deployment-health-checks',
+      'send-signed-deployment-webhooks-with-retries',
+      'validate-api-requests-with-json-schema-at-the-edge',
+      'per-route-request-timeout',
+      'host-frontend-and-api-on-same-domain',
+      'verify-production-deployment',
+      'prisma-migrate-deploy-before-traffic',
+      'deploy-aspnet-core-docker',
       'deploy-fastapi-backend-nextjs-vercel',
+      'connect-vercel-preview-to-backend-pr',
+      'fix-vercel-function-payload-too-large',
+      'vercel-function-timeout-limit',
+      'aws-lambda-timeout-limit',
+      'cloud-run-timeout-limit',
       'migrate-val-town-http-to-gregale',
       'migrate-aws-app-runner-service',
       'n8n-cloud-python-libraries-fastapi',
+      'fix-n8n-cloud-webhook-timeout-524',
+      'fastapi-pr-preview-supabase-branch',
       'host-python-fastapi-with-supabase',
+      'cloudflare-worker-proxy-fastapi',
+      'docker-compose-pr-preview-environments',
+      'lovable-python-backend-fastapi',
       COMPOSE_SLUG,
       CORS_SLUG,
+      'undo-bad-redirect-without-redeploying',
+      'per-route-upload-size-limits',
+      'private-cron-endpoint',
+      'deploy-fastapi-sse-streaming',
+      'deploy-react-fastapi-same-domain',
       SECURITY_HEADERS_SLUG,
+      '301-redirects-without-redeploying',
       RATE_LIMIT_SLUG,
       WAKE_PAGE_SLUG,
+      'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
       NOT_SCALING_SLUG,
       DOMAIN_PENDING_SLUG,
+      'verify-cdn-cache-refresh-after-deploy',
       ENV_UNDO_SLUG,
+      'checkout-maintenance-without-taking-website-offline',
       BILL_DRIVER_SLUG,
       ONE_OFF_SLUG,
       CI_DEPLOY_SLUG,
+      CRON_MISSED_SLUG,
+      BOOT_CHECK_SLUG,
+      'verify-container-image-before-rollback',
+      'rename-postgres-column-rolling-deploy',
     ],
   },
   {
     id: 'comparisons',
     title: 'Platform comparisons & alternatives',
     description:
-      'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit, and Streamlit hosting on Community Cloud, Hugging Face Spaces and Modal.',
+      'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit, Streamlit and Gradio hosting on Community Cloud, Hugging Face Spaces and Modal, Laravel hosting on Laravel Cloud and Forge, and scheduled jobs on GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Heroku Scheduler.',
     slugs: [
       'render-vs-railway-vs-flyio',
       S2Z_PRICING_SLUG,
+      'which-hosting-platforms-scale-to-zero',
       FREE_TIERS_SLUG,
       PG_PRICING_SLUG,
       WS_PLATFORMS_SLUG,
       STREAMLIT_SLUG,
+      GRADIO_SLUG,
+      LARAVEL_HOSTING_SLUG,
+      CRON_SCRIPT_SLUG,
+      SCHEDULED_SCRIPTS_SLUG,
       'heroku-alternatives',
+      'is-heroku-free',
       'render-alternatives',
+      'does-render-free-tier-sleep',
       'railway-alternatives',
       RAILWAY_CONFIG_SLUG,
       'flyio-alternatives',
       'cloud-run-alternatives',
       'vercel-alternatives',
+      'does-vercel-have-cold-starts',
+      'can-vercel-run-python-go-docker',
+      'can-netlify-host-a-backend',
       'koyeb-alternatives',
       'northflank-alternatives',
       'coolify-alternatives',
       'cloudflare-workers-alternatives',
+      'cloudflare-workers-free-tier-limits',
       'aws-app-runner-alternatives',
       'digitalocean-app-platform-alternatives',
       'replit-alternatives',
+      'why-is-replit-so-expensive',
     ],
   },
 ];

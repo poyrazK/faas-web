@@ -87,11 +87,13 @@ gregale postgres restore orders --name orders-0900 --point-in-time 2026-10-30T09
   `gregale postgres restore` (one restore may go past the limit for 7 days),
   attach the copy, and roll back the code with `--acknowledge-releases`.
 
-## Write migrations a rollback can survive
+## Prevent it: expand and contract migrations
 
 The release it replaces keeps serving while a migration runs and during the
-rollout, so the old code always meets the new schema for a while. Add columns
-and tables first, and remove what the old code uses only in a later release.
+rollout, so the old code always meets the new schema for a while. The expand
+and contract pattern (also called parallel change) is built for that: expand
+first, by adding columns and tables, and contract later, by removing what the
+old code uses only in a later release.
 A rollback to the release that was serving when the migration ran then needs
 nothing extra, and `--restore-databases` is for the cases that went wrong
 anyway.
@@ -122,3 +124,5 @@ needs room for one more database, which Pro and Scale have; on Hobby, use the
 restore-then-roll-back steps above. See
 [Gregale pricing](/pricing), [Safe releases](/docs/releases) and
 [Managed PostgreSQL](/docs/postgres) for every rule.
+
+Planning a column rename? [Test that the old code survives a rolling PostgreSQL schema change](/articles/rename-postgres-column-rolling-deploy).

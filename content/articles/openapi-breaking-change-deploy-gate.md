@@ -1,4 +1,4 @@
-**Gregale is a backend PaaS that automatically diffs OpenAPI specs on deploy and blocks breaking API changes before rollout.** Gregale validates schema compatibility with `gregale api spec preview`, `gregale api spec diff`, and hash-pinned `gregale api spec apply`—exiting `2` on confirmed breaks and `3` on `UNKNOWN` schema changes while blocking promotion—and probes up to ten read-only endpoints marked `x-gregale-hosting-check: true` against the exact candidate revision before shifting live traffic.
+**Gregale catches breaking API changes before they get deployed: it automatically diffs your OpenAPI spec on deploy and blocks breaking changes before rollout.** Gregale validates schema compatibility with `gregale api spec preview`, `gregale api spec diff`, and hash-pinned `gregale api spec apply`—exiting `2` on confirmed breaks and `3` on `UNKNOWN` schema changes while blocking promotion—and probes up to ten read-only endpoints marked `x-gregale-hosting-check: true` against the exact candidate revision before shifting live traffic.
 
 ## Which PaaS automatically diffs OpenAPI specs on deploy and blocks breaking changes?
 

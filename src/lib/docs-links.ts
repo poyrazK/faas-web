@@ -1,4 +1,27 @@
-import { DOC_ENTRIES } from './docs-manifest.ts';
+import { DOC_ENTRIES, type DocEntry } from './docs-manifest.ts';
+
+/**
+ * The published page a repository path names, if any.
+ *
+ * Every published page is the file `content/docs/<slug>.md`. A vendored page
+ * keeps its upstream path as `source` (`docs/domains.md`), while a local page's
+ * `source` is that file itself. The two kinds link to each other as siblings,
+ * so a link from a vendored page to a local one names `docs/<slug>.md`, and a
+ * link from a local page names `content/docs/<slug>.md` or, copied from
+ * upstream, `content/docs/<upstream name>.md`.
+ */
+function publishedAt(path: string): DocEntry | undefined {
+  const exact = DOC_ENTRIES.find((entry) => entry.source === path);
+  if (exact) return exact;
+  const published = /^content\/docs\/([^/]+)\.md$/.exec(path);
+  if (published) {
+    return (
+      DOC_ENTRIES.find((entry) => entry.slug === published[1]) ??
+      DOC_ENTRIES.find((entry) => entry.source === `docs/${published[1]}.md`)
+    );
+  }
+  return DOC_ENTRIES.find((entry) => entry.local && entry.source === `content/${path}`);
+}
 
 /**
  * Where a link in vendored markdown points once published.
@@ -18,7 +41,7 @@ export function resolveDocHref(
   if (!sourcePath || /^(?:[a-z][a-z0-9+.-]*:|[/#?])/i.test(href)) return href;
   const resolved = new URL(href, `https://source.invalid/${sourcePath}`);
   const path = resolved.pathname.slice(1);
-  const published = DOC_ENTRIES.find((entry) => entry.source === path);
+  const published = publishedAt(path);
   return published
     ? `${page(published.slug)}${resolved.search}${resolved.hash}`
     : `https://github.com/poyrazK/faas/blob/main/${path}${resolved.search}${resolved.hash}`;

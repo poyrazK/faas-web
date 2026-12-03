@@ -13,6 +13,8 @@ const sources = import.meta.glob<string>(
     '../../content/docs/container-compatibility.md',
     '../../content/docs/edge-rules.md',
     '../../content/docs/security.md',
+    '../../content/docs/alerts.md',
+    '../../content/docs/crons.md',
     '../../content/docs/scale-to-zero.md',
     '../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json',
   ],
@@ -49,6 +51,9 @@ const ENV_UNDO = 'undo-bad-environment-variable-change';
 const BILL_DRIVER = 'find-which-app-endpoint-drives-cloud-bill';
 const ONE_OFF = 'run-one-off-command-in-production';
 const CI_DEPLOY = 'deploy-from-github-actions-without-api-key';
+const CRON_MISSED = 'alert-when-cron-job-stops-running';
+const BOOT_CHECK = 'test-docker-image-boots-before-deploy';
+const CRON_HISTORY = 'why-cron-job-did-not-run';
 const HOW_TO = [
   COMPOSE,
   WAKE_PAGE,
@@ -61,20 +66,167 @@ const HOW_TO = [
   BILL_DRIVER,
   ONE_OFF,
   CI_DEPLOY,
+  CRON_MISSED,
+  BOOT_CHECK,
 ];
 
 const DEPLOYMENT_GUIDES = [
+  'spring-boot-docker-memory',
+  'fastapi-websocket-reconnect-after-redeploy',
+  'vercel-cron-timeout-background-export',
+  'github-webhook-redelivery-idempotency',
+  'fix-fastapi-postgres-too-many-connections',
+  'deployment-health-checks',
+  'per-route-request-timeout',
+  'verify-production-deployment',
+  '301-redirects-without-redeploying',
+  'undo-bad-redirect-without-redeploying',
+  'prisma-migrate-deploy-before-traffic',
+  'deploy-aspnet-core-docker',
+  'rename-postgres-column-rolling-deploy',
+  'verify-container-image-before-rollback',
   'deploy-fastapi-backend-nextjs-vercel',
+  'connect-vercel-preview-to-backend-pr',
+  'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
+  'fix-vercel-function-payload-too-large',
+  'vercel-function-timeout-limit',
+  'aws-lambda-timeout-limit',
+  'cloud-run-timeout-limit',
   'migrate-val-town-http-to-gregale',
   'migrate-aws-app-runner-service',
   'n8n-cloud-python-libraries-fastapi',
+  'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
+  'verify-cdn-cache-refresh-after-deploy',
+  'per-route-upload-size-limits',
+  'private-cron-endpoint',
+  'deploy-fastapi-sse-streaming',
+  'deploy-react-fastapi-same-domain',
+  'fastapi-pr-preview-supabase-branch',
+  'lovable-python-backend-fastapi',
+  'cloudflare-worker-proxy-fastapi',
+  'checkout-maintenance-without-taking-website-offline',
+  'docker-compose-pr-preview-environments',
 ];
+
+describe('old-tab Vite guide', () => {
+  it('distinguishes the old asset, the fresh shell, and the scope of rollout affinity', () => {
+    const guide = body('vite-failed-to-fetch-dynamically-imported-module-after-deploy');
+    expect(guide).toContain('vite:preloadError');
+    expect(guide).toContain('Cache-Control: no-cache');
+    expect(guide).toContain('B-keep');
+    expect(guide).toContain('full promotion');
+    expect(guide).not.toContain('VITE_HOSTED_PROOF');
+  });
+});
+
+describe('deployment health checks guide', () => {
+  it('distinguishes a rejected candidate from the revision serving traffic', () => {
+    const guide = body('deployment-health-checks');
+    expect(guide).toContain('/examples/deployment-health-checks.zip');
+    expect(guide).toContain('health: /readyz');
+    expect(guide).toContain('HTTP 503');
+    expect(guide).toContain('last status 503');
+    expect(guide).toContain('openssl rand -hex 8');
+    expect(guide).toContain('https://api.gregale.dev/v1/apps');
+    expect(guide).toContain('"$CREATE_STATUS" != 201');
+    expect(guide).not.toContain('--create-only');
+    expect(guide).toContain('--arg app "$APP_ID" --arg original "$A"');
+    expect(guide).toContain('.status == "failed" and .traffic_percent == 0');
+    expect(guide).toContain('.error_code == "app_startup_timeout"');
+    expect(guide).toContain('"$RECEIPTS/broken.json"');
+    expect(guide).not.toContain('--failed-only');
+    expect(guide).toContain('serving_only "$A"');
+    expect(guide).toContain('serving_only "$B"');
+    expect(guide).toContain('release verify "$B"');
+    expect(guide).toContain('--if-serving "$A"');
+  });
+});
+
+describe('production deployment verification guide', () => {
+  it('separates exact application proof from traffic and guards the promotion', () => {
+    const guide = body('verify-production-deployment');
+    expect(guide).toContain('--no-traffic');
+    expect(guide).toContain('--if-serving "$A"');
+    expect(guide).toContain('release traffic status');
+    expect(guide).toContain('.deployment_id == $id');
+    expect(guide).toContain('same stable URL');
+    expect(guide).not.toContain('HOSTED_EVIDENCE');
+  });
+});
+
+describe('React and FastAPI on one domain', () => {
+  it('preserves the API prefix and checks backend and frontend 404s separately', () => {
+    const guide = body('deploy-react-fastapi-same-domain');
+    expect(guide).toContain('server.proxy');
+    expect(guide).toContain('--match-host "$HOST"');
+    expect(guide).toContain("--match-path '/api/**'");
+    expect(guide).toContain('--route-target-slug "$API"');
+    expect(guide).toContain('/api/absent');
+    expect(guide).toContain('/assets/absent.js');
+    expect(guide).toContain('without redirecting the browser');
+    expect(guide).toContain('/examples/react-fastapi-same-domain.zip');
+  });
+});
+
+describe('edge redirect guide', () => {
+  it('checks the first hop, unrelated page, and serving identity separately', () => {
+    const guide = body('301-redirects-without-redeploying');
+    expect(guide).toContain('--redirect-status 301');
+    expect(guide).toContain('Location: https://YOUR_HOST/pricing');
+    expect(guide).toContain('release traffic status');
+    expect(guide).toContain('/privacy');
+    expect(guide).not.toContain('HOSTED_PROOF');
+  });
+});
+
+describe('cache version guide', () => {
+  it('distinguishes version verification from rollout and checks both paths', () => {
+    const guide = body('verify-cdn-cache-refresh-after-deploy');
+    expect(guide).toContain('--expect-release release-b');
+    expect(guide).toContain('X-Content-Version');
+    expect(guide).toContain('receipt to reach `active`');
+    expect(guide).toContain('cache refresh, **not** the app deployment');
+    expect(guide).not.toContain('CACHE_HOSTED_PROOF');
+  });
+});
 
 describe('how-to guides', () => {
   it('groups the how-to guides under their own topic', () => {
     const topic = ARTICLE_TOPICS.find((entry) => entry.id === 'how-to');
-    expect([...topic!.slugs].sort()).toEqual([...HOW_TO, ...DEPLOYMENT_GUIDES].sort());
+    expect([...topic!.slugs].sort()).toEqual(
+      [
+        ...HOW_TO,
+        ...DEPLOYMENT_GUIDES,
+        CRON_HISTORY,
+        'host-frontend-and-api-on-same-domain',
+        'validate-api-requests-with-json-schema-at-the-edge',
+        'send-signed-deployment-webhooks-with-retries',
+      ].sort()
+    );
+  });
+
+  it('keeps Compose preview expectations separate from independently verified results', () => {
+    const slug = 'docker-compose-pr-preview-environments';
+    const text = body(slug);
+    expect(text).toContain('GREGALE_SERVICE_PRICING_URL');
+    expect(text).toContain('x-gregale-preview-calls: deny');
+    expect(text).toContain('24-hour grace period');
+    expect(text).toContain('did not verify the GitHub PR routing or teardown end to end');
+    expect(body('preview-environments')).toContain('/articles/' + slug);
+  });
+
+  it('separates Vercel default and beta limits and labels the direct upload proof', () => {
+    const slug = 'fix-vercel-function-payload-too-large';
+    const text = body(slug);
+    expect(text).toContain('4.5 MB default request-body limit');
+    expect(text).toContain('20 MiB public beta');
+    expect(text).toContain('VERCEL_SUPPORT_LARGE_REQUEST_BODY=1');
+    expect(text).toContain('https://vercel.com/docs/vercel-blob/client-upload');
+    expect(text).toContain('/examples/vercel-private-direct-upload.zip');
+    expect(text).toContain('8,388,608-byte file');
+    expect(text).toContain('We did **not** run a hosted Vercel 413 repro');
+    expect(faq(slug)).toContain('Vercel Blob client uploads');
   });
 
   it('quotes Gregale prices as the plan catalog states them', () => {
@@ -215,5 +367,177 @@ describe('how-to guides', () => {
       // Plan, Monthly, then the four limits in the docs' order.
       expect(cells.slice(1), plan).toEqual(limits.map((limit) => limit[index]));
     });
+  });
+
+  it('quotes missed-run and failed-run cron alerts as the alerts and crons docs state them', () => {
+    const text = body(CRON_MISSED);
+    const alerts = doc('alerts');
+    for (const phrase of [
+      'gregale alert preset enable cron_missed --app',
+      '--metric cron_missed_runs --cron',
+      'Crons you disabled yourself are not watched.',
+      'Stage crons are not watched yet',
+      'The notification names the late crons, up to 5: what each runs, how many scheduled times it missed, its last success, and why Gregale paused it, if it did.',
+    ]) {
+      expect(text, phrase).toContain(phrase);
+      expect(alerts, phrase).toContain(phrase);
+    }
+    expect(alerts).toContain('A scheduled time counts as missed 15 minutes after it passed');
+    expect(text).toContain('A scheduled time counts 15 minutes after it passed');
+    const crons = doc('crons');
+    for (const phrase of [
+      '--failure-source cron --comparison gte --threshold 1 --window-spec 1h',
+      'failed at least 10 times in a row',
+      'first of those failures is more than a day old',
+      'crons always send `POST`',
+    ]) {
+      expect(crons, phrase).toContain(phrase);
+    }
+    expect(text).toContain(
+      'after at least 10 failures in a row, the first of them more than a day old'
+    );
+    expect(text).toContain('because crons always send `POST`');
+    expect(text).toContain('--failure-source cron --comparison gte --threshold 1 --window-spec 1h');
+  });
+
+  it('quotes the local boot check as the container docs state it', () => {
+    const text = body(BOOT_CHECK);
+    const containers = doc('container-compatibility');
+    for (const phrase of [
+      'gregale doctor --image ghcr.io/acme/api:1.2 --boot',
+      '(the single exposed TCP port, otherwise 8080)',
+      'and was still running 10 seconds after',
+      'that diagnosis needs `cat` in the image',
+      'A crash, a listener on the wrong address or port, an out-of-memory kill or a failing health check stops the deploy with the findings, and nothing is uploaded',
+      'never production credentials',
+      'On an Apple silicon Mac, Docker runs the amd64 image under emulation, so startup is slower than on Gregale',
+    ]) {
+      expect(containers, phrase).toContain(phrase);
+    }
+    for (const phrase of [
+      'gregale doctor --image ghcr.io/acme/api:1.2 --boot',
+      '(the single exposed TCP port, otherwise 8080)',
+      'whether it was still running 10 seconds after it started',
+      'that diagnosis needs `cat` in the image',
+      'A crash, a listener on the wrong address or port, an out-of-memory kill or a failing health check stops the deploy with the findings, and nothing is uploaded',
+      'never production credentials',
+      'On an Apple silicon Mac, Docker runs the amd64 image under emulation, so startup is slower than on Gregale',
+    ]) {
+      expect(text, phrase).toContain(phrase);
+    }
+  });
+});
+
+describe('checkout maintenance guide', () => {
+  it('scopes an expiring maintenance rule, leaves other paths reachable and verifies reopening', () => {
+    const guide = body('checkout-maintenance-without-taking-website-offline');
+    expect(guide).toContain('--match-path /checkout');
+    expect(guide).toContain('--expires-in 10m');
+    expect(guide).toContain('Retry-After: 120');
+    expect(guide).toContain('/robots.txt');
+    expect(guide).toContain('edge rule delete RULE_ID');
+    expect(guide).toContain('serving deployment UUID');
+    expect(guide).not.toContain('HOSTED_CHECKOUT_PROOF');
+  });
+});
+
+describe('same-origin API routing', () => {
+  it('links a runnable starter and distinguishes routing from rewriting and authentication', () => {
+    const page = body('host-frontend-and-api-on-same-domain');
+    expect(page).toContain('/examples/same-origin-frontend-api.zip');
+    expect(page).toContain('target_app_slug');
+    expect(page).toContain("doesn't strip the prefix");
+    expect(page).toContain("target app's");
+    expect(body(CORS)).toContain('/articles/host-frontend-and-api-on-same-domain');
+  });
+});
+
+describe('edge JSON Schema request validation', () => {
+  it('explains the three modes and preserves app-owned business validation', () => {
+    const page = body('validate-api-requests-with-json-schema-at-the-edge');
+    expect(page).toContain('/examples/edge-json-validation.zip');
+    expect(page).toContain('X-Validation-Warning');
+    expect(page).toContain('request_validation_failed');
+    expect(page).toContain('HTTP 415');
+    expect(page).toContain('Keep business validation in the app');
+  });
+});
+
+describe('outbound webhook retry guide', () => {
+  it('distinguishes queue acceptance, delivery retries, and business idempotency', () => {
+    const page = body('send-signed-deployment-webhooks-with-retries');
+    expect(page).toContain('/examples/signed-outbound-webhooks.zip');
+    expect(page).toContain('X-Faas-Delivery-Id');
+    expect(page).toContain('deployment.live');
+    expect(page).toContain('at least once');
+    expect(page).toContain('does not demonstrate durable deduplication');
+  });
+});
+
+describe('FastAPI SSE timing guide', () => {
+  it('tests complete events before response completion over the hosted route', () => {
+    const guide = body('deploy-fastapi-sse-streaming');
+    expect(guide).toContain('/examples/fastapi-sse-demo.zip');
+    expect(guide).toContain('--streaming-enabled');
+    expect(guide).toContain("client's monotonic clock");
+    expect(guide).toContain('first event is less than 1.25 seconds ahead of completion');
+    expect(guide).toContain('does not change what the server, a CDN or a proxy sends');
+  });
+});
+
+describe('edge redirect rollback guide', () => {
+  it('checks the redirect, whole rule set and deployed app independently', () => {
+    const guide = body('undo-bad-redirect-without-redeploying');
+    expect(guide).toContain('/examples/edge-rule-rollback.zip');
+    expect(guide).toContain('whole rule set');
+    expect(guide).toContain('still serves 100% of traffic');
+    expect(guide).toContain('does not erase a previously cached 301 or 308');
+  });
+});
+
+describe('per-route request timeout guide', () => {
+  it('distinguishes the edge budget from a generic proxy timeout and background work', () => {
+    const guide = body('per-route-request-timeout');
+    expect(guide).toContain('request_budget_exceeded');
+    expect(guide).toContain('HTTP 503');
+    expect(guide).toContain('--budget-ms 1000');
+    expect(guide).toContain('--budget-ms 4000');
+    expect(guide).toContain('/examples/route-request-budgets.zip');
+  });
+});
+
+describe('per-route upload size limits', () => {
+  it('checks body limits separately from file sizes and app receipts', () => {
+    const guide = body('per-route-upload-size-limits');
+    expect(guide).toContain('--limit-max-body-bytes 65536');
+    expect(guide).toContain('--limit-max-body-bytes 262144');
+    expect(guide).toContain('whole request body');
+    expect(guide).toContain('SHA-256');
+    expect(guide).toContain('/examples/route-upload-limits.zip');
+  });
+});
+
+describe('private cron endpoint guide', () => {
+  it('proves denial and scheduled execution separately', () => {
+    const guide = body('private-cron-endpoint');
+    expect(guide).toContain('--public-auth internal_only');
+    expect(guide).toContain('whole app');
+    expect(guide).toContain('synthetic JSON returned by the handler');
+    expect(guide).toContain('never calls');
+    expect(guide).toContain('/examples/private-cron-endpoint.zip');
+  });
+});
+
+describe('cron run history walkthrough', () => {
+  const slug = CRON_HISTORY;
+
+  it('separates scheduler decisions from executions and links the starter', () => {
+    const page = body(slug);
+    expect(page).toContain('gregale cron occurrences');
+    expect(page).toContain('gregale cron runs');
+    expect(page).toContain('/examples/cron-run-history.zip');
+    expect(page).toContain('manual run');
+    expect(body(CRON_MISSED)).toContain(`/articles/${slug}`);
+    expect(ARTICLE_TOPICS.find((topic) => topic.id === 'how-to')?.slugs).toContain(slug);
   });
 });

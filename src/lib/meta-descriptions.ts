@@ -52,25 +52,25 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/vs/replit':
     'Gregale vs Replit: moving production APIs and AI-built backends from browser workspaces to Git-based Firecracker microVMs with rollbacks and spend caps.',
   '/articles/ai-agent-hosting-budget':
-    'Each AI agent on Gregale has a monthly budget. Every change is priced before it runs, and a change past the budget waits for your approval.',
+    'Stop an AI agent running up your cloud bill: narrow credentials, AWS and Google Cloud budgets that act, and a per-agent budget that prices changes first.',
   '/articles/ai-agent-production-approval':
-    'On Gregale, an AI coding agent must ask a person before it deletes, deploys or rolls back production, rotates credentials or changes billing.',
+    'Stop an AI coding agent changing production without asking: agent permission rules, CI reviewers, narrow tokens, and approval built into the platform API.',
   '/articles/antigravity-ide-mcp-server-deploy':
     'Connect Google Antigravity IDE to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own MCP server at $0 idle.',
   '/articles/atomic-multi-service-releases':
     'Preflight multi-service projects, pin compatible frontend, API, worker and queue versions together, and roll out whole-graph canaries on Gregale.',
   '/articles/autoscale-from-zero-kafka-lag-custom-metrics':
-    'Scale Gregale apps up from zero on Kafka, NATS or SQS queue lag, custom backlog metrics or scheduled warm windows, without Kubernetes or KEDA.',
+    'Scale workers on queue backlog without KEDA: Gregale scales apps up from zero on Kafka, NATS or SQS lag, custom metrics or schedules, with no Kubernetes.',
   '/articles/aws-app-runner-alternatives':
-    'AWS App Runner alternatives: Gregale, Cloud Run, Render, Railway, Fly.io, DigitalOcean and Northflank compared on idle billing, Postgres and rollbacks.',
+    'AWS App Runner closed to new customers in April 2026. Compare ECS Express Mode, Gregale, Cloud Run, Render, Railway and Fly.io on idle billing and Postgres.',
   '/articles/backend-without-devops':
     'What an ops person does (builds, releases, backups, TLS, scaling, alerts, cost limits), how Gregale covers it for a small team, and what you still own.',
   '/articles/best-cloud-for-ai-coding-agents':
     'What makes a cloud safe for Claude Code, Codex, Cursor and Gemini CLI: scoped keys, human approval, cost previews, undo and auto-rollback, across 6 clouds.',
   '/articles/canary-deploys':
-    'Every Gregale release starts at 1% of traffic, moves up in stages, and rolls back by itself on 5xx errors, crash loops or a latency regression.',
+    'Bad deploy throwing errors? Gregale rolls it back by itself: every release starts at 1% of traffic and moves up only while it stays as healthy as the last one.',
   '/articles/claude-code-deploy-production-safely':
-    'Give Claude Code a scoped Gregale agent key, not your login. It deploys, reads logs and rolls back; risky production changes wait for your approval.',
+    'Let Claude Code deploy without breaking things: ask and deny permission rules, a reviewed deploy path, canary rollback, and its own narrow credentials.',
   '/articles/cloudflare-workers-alternatives':
     'Cloudflare Workers alternatives for full CPython and Docker: Gregale, Cloud Run, Fly.io, Railway and Render compared on Postgres and canary rollbacks.',
   '/articles/codex-deploy-production-safely':
@@ -78,7 +78,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/cursor-deploy-production-safely':
     'Give Cursor a scoped Gregale agent token and AGENTS.md rules, or connect it over MCP, with server-side approvals, budgets, undo and canary rollbacks.',
   '/articles/declarative-edge-response-cache':
-    'Cache responses at Gregale’s gateway with stale-while-revalidate, stale-if-error and Cache-Tag purges, serving hits without waking your app.',
+    'Cache API responses at the edge without running Cloudflare or Varnish: Gregale’s gateway serves fresh hits without waking your app and purges by tag.',
   '/articles/deploy-docker-container-scale-to-zero-no-rewrite':
     'Run any stateless Linux/amd64 container image that listens on $PORT in a Gregale microVM that scales to zero, with Compose and private registry pulls.',
   '/articles/deploy-freezes-release-approvals-schedules':
@@ -88,9 +88,9 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/digitalocean-app-platform-alternatives':
     'DigitalOcean App Platform alternatives: Gregale, Render, Railway, Fly.io, Heroku, Koyeb and Northflank on free tiers, idle pause, Postgres and rollbacks.',
   '/articles/durable-code-workflows-scale-to-zero':
-    'Write durable retries, multi-day sleeps and event waits as plain async functions in Node, Python or Go that use no running VM while they wait.',
+    'Multi-step workflows with retries, simpler than Temporal: write them as plain async functions in Node, Python or Go that use no running VM while they wait.',
   '/articles/durable-inbound-webhooks-scale-to-zero':
-    'Gregale verifies Stripe and HMAC webhooks at the edge while your app is parked, stores them durably, answers 202 and delivers them with retries.',
+    'Never miss Stripe webhooks while your server is down or asleep: Gregale verifies and stores them at the edge, answers 202, then delivers them with retries.',
   '/articles/edge-rules-rate-limiting-trace-testing':
     'Block scrapers, rate-limit routes, verify JWTs and validate request schemas at Gregale’s gateway without waking idle apps, then test rules with traces.',
   '/articles/fastapi-background-jobs-postgres':
@@ -100,7 +100,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/gemini-cli-deploy-production-safely':
     'Connect Gemini CLI to Gregale with a scoped agent key and AGENTS.md, while Gregale enforces approvals, budget previews, undo and canary rollbacks.',
   '/articles/hard-cloud-spend-caps':
-    'Every paid Gregale plan has a hard monthly overage cap from day one that stops compute at the ceiling with HTTP 402, instead of alerting after the bill.',
+    'A hard spending limit that actually stops the charges: every paid Gregale plan has an overage cap that halts compute with HTTP 402 instead of just alerting.',
   '/articles/heroku-alternatives':
     'Heroku alternatives: Render, Railway, Fly.io, Northflank, Cloud Run, DigitalOcean and Gregale compared on free plans, prices, idle billing and releases.',
   '/articles/host-go-api-scale-to-zero':
@@ -115,6 +115,8 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Koyeb alternatives: Gregale, Fly.io, Render, Railway, Northflank, Cloud Run and DigitalOcean compared on scale-to-zero, Postgres pricing and rollbacks.',
   '/articles/mcp-server-hosting':
     'Host a remote MCP server on Gregale: Streamable HTTP, each version checked by an MCP client before traffic, OAuth with per-tool scopes, idle servers parked.',
+  '/articles/mcp-server-hosting-cost':
+    'MCP server hosting costs at 100, 1,000 and 10,000 tool calls a day on Cloudflare Workers, Vercel, Cloud Run, Fly.io, Render and Gregale, with cold starts.',
   '/articles/microvm-isolation':
     'Gregale runs every app instance in its own Firecracker microVM with its own kernel, network namespace and memory limit. Your Dockerfile works unchanged.',
   '/articles/nodejs-api-and-worker':
@@ -122,19 +124,19 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/northflank-alternatives':
     'Northflank alternatives: Gregale, Railway, Render, Fly.io, Koyeb, Cloud Run and DigitalOcean compared on idle billing, Kubernetes complexity and rollbacks.',
   '/articles/openapi-breaking-change-deploy-gate':
-    'Block deploys that break your OpenAPI contract: Gregale previews and diffs the spec, stops promotion on breaking changes and probes routes on the candidate.',
+    'Catch breaking API changes before they deploy: Gregale diffs your OpenAPI spec, blocks promotion on a break and probes routes on the new version first.',
   '/articles/pre-traffic-service-binding-verification':
     'Check internal services, managed Postgres, object storage and queue consumers from the exact candidate release before it takes traffic, with gated promotion.',
   '/articles/preview-environments':
     'Gregale gives every pull request its own live copy of the app, rebuilt on each push and removed when it closes. No CI workflow, on every plan.',
   '/articles/private-microservice-networking-no-vpc':
-    'Apps in one Gregale account call each other privately by name with no VPC setup, while caller allowlists and deadlines are enforced before targets wake.',
+    'Let your services talk privately with no VPC or Kubernetes: Gregale apps call each other by name, and caller allowlists decide who may call what.',
   '/articles/private-object-storage-without-s3-iam':
     'Create private S3-compatible buckets on Gregale with one command, sealed credentials in env vars, $0.03/GiB-month overage and direct uploads.',
   '/articles/promote-staging-to-production-without-rebuilding':
-    'Promote the exact staging build and its non-secret config to production without rebuilding, keeping production secrets separate, on Gregale.',
+    'Ship exactly what you tested in staging to production without rebuilding: Gregale promotes the same build and non-secret config and keeps prod secrets.',
   '/articles/pull-queue-workers-workload-identity':
-    'Run queue workers on Gregale without an HTTP listener: lease, ack and extend messages, autoscale on queue depth, and keep preview code out with workload tokens.',
+    'Run queue workers in production without managing RabbitMQ or SQS: Gregale workers lease and ack messages from a managed queue and autoscale on its depth.',
   '/articles/railway-alternatives':
     'Railway alternatives: Render, Fly.io, Northflank, Cloud Run, DigitalOcean, Heroku and Gregale compared on free plans, prices, idle billing and releases.',
   '/articles/remote-dev-environment-without-docker-desktop':
@@ -146,7 +148,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/replit-alternatives':
     'Replit alternatives for production: Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean compared for Git-owned AI-built backends with spend caps.',
   '/articles/rollback-code-and-database':
-    'Rolling back code after a migration runs old code on the new schema. Gregale can restore Postgres to before the migration together with the code.',
+    'Rolling back code after a migration runs old code on the new schema. Prevent it with expand and contract migrations, or restore Postgres with the code.',
   '/articles/scale-to-zero-cron-jobs-event-triggers':
     'Run DST-safe HTTP crons, delayed tasks up to 365 days and CloudEvents inboxes with zero idle compute and 30+ days of dead-letter retention on Gregale.',
   '/articles/scale-to-zero-without-cold-starts':
@@ -162,21 +164,21 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/stored-workflow-recovery-missed-schedules':
     'Diagnose failed workflow steps, resume a run while keeping completed steps, catch up on missed schedules and run rate-limited recovery batches on Gregale.',
   '/articles/synthetic-uptime-checks-scale-to-zero':
-    'External uptime and p95 latency checks every 5, 15 or 60 minutes on Gregale apps, with consecutive-failure alerts and the wake cost of each check.',
+    'Will uptime monitoring keep a scale-to-zero API awake? Gregale checks run every 5, 15 or 60 minutes and show the wake cost, so you can let the app park.',
   '/articles/test-migration-postgres-branch-ttl':
     'Branch a managed Postgres database from any point in the 7-day restore window, test migrations on real rows, and let a TTL delete the branch.',
   '/articles/undo-ai-agent-changes':
-    'Gregale logs every change an AI agent makes for 7 days and can undo it with one command: deploys, rollbacks, traffic, settings, scaling and resources.',
+    'Undo what an AI agent changed in production: the deploy, config, crons and database. What Heroku, Vercel, Prisma and Gregale each put back.',
   '/articles/vercel-alternatives':
     'Vercel alternatives for backends: Gregale, Render, Railway, Fly.io, Cloud Run, Northflank and DigitalOcean on seat pricing, duration limits and Postgres.',
   '/articles/websockets-sse-scale-to-zero':
-    'Gregale holds WebSocket and SSE connections and heartbeats at the edge while your backend is parked, waking it only for client messages or publishes.',
+    'Host a WebSocket or SSE app that scales to zero without dropping clients: Gregale holds connections at the edge and wakes your app only for messages.',
   '/articles/what-breaks-when-app-scales-to-zero':
     'Local files, /tmp, in-memory sessions, timers and startup connections don’t survive a park. Gregale refuses stateful images and flags writes that will be lost.',
   '/articles/zero-code-otel-sql-regression-tracing':
-    'Turn on OpenTelemetry tracing for Node and Python with one line in gregale.yaml: SQL query spans, log redaction and deploy-to-deploy failure alerts.',
+    'Find which deploy made your database queries slower: one line in gregale.yaml traces SQL for Node and Python and flags deploy-to-deploy regressions.',
   '/articles/zero-restart-secret-rotation':
-    'Rotate secrets on Gregale without restarts: snapshots never serve stale keys, --restart drains instances, and apps can hot-reload the new secret.',
+    'Rotate your database password without downtime: Gregale keeps the old login valid until every instance switches, and apps can reload secrets in-process.',
   '/articles/zero-secret-outbound-api-relay':
     'Keep API keys out of your app: Gregale’s outbound relay adds sealed credentials outside the microVM, with path allowlists, circuit breakers and budgets.',
 };

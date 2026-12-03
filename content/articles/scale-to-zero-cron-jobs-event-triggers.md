@@ -45,4 +45,4 @@ gregale event send billing --type invoice.created --data '{"invoice_id":"inv_123
 
 Gregale's application inbox, delayed tasks, and crons eliminate RabbitMQ, SQS, and external schedulers for typical API-to-worker, notification, and nightly batch workloads with at-least-once delivery (deduplicate by event ID). If you need multi-consumer log replay over partitioned streaming topics, keep Kafka and pair it with [Gregale Kafka-lag autoscaling](/articles/autoscale-from-zero-kafka-lag-custom-metrics).
 
-See [Crons](/docs/crons), [Event-driven workloads](/docs/event-driven), [Jobs](/docs/jobs), [Where to host a FastAPI app with background jobs and Postgres](/articles/fastapi-background-jobs-postgres), and [Gregale pricing](/pricing).
+See [Crons](/docs/crons), [Cron job hosting compared](/articles/run-script-on-schedule-cron-hosting-compared), [Event-driven workloads](/docs/event-driven), [Jobs](/docs/jobs), [Where to host a FastAPI app with background jobs and Postgres](/articles/fastapi-background-jobs-postgres), and [Gregale pricing](/pricing).
