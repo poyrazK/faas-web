@@ -90,6 +90,7 @@ const DEPLOYMENT_GUIDES = [
   'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
   'verify-cdn-cache-refresh-after-deploy',
+  'private-cron-endpoint',
   'deploy-fastapi-sse-streaming',
   'deploy-react-fastapi-same-domain',
   'fastapi-pr-preview-supabase-branch',
@@ -481,5 +482,16 @@ describe('edge redirect rollback guide', () => {
     expect(guide).toContain('whole rule set');
     expect(guide).toContain('still serves 100% of traffic');
     expect(guide).toContain('does not erase a previously cached 301 or 308');
+  });
+});
+
+describe('private cron endpoint guide', () => {
+  it('proves denial and scheduled execution separately', () => {
+    const guide = body('private-cron-endpoint');
+    expect(guide).toContain('--public-auth internal_only');
+    expect(guide).toContain('whole app');
+    expect(guide).toContain('synthetic JSON returned by the handler');
+    expect(guide).toContain('never calls');
+    expect(guide).toContain('/examples/private-cron-endpoint.zip');
   });
 });
