@@ -124,6 +124,31 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'host-frontend-and-api-on-same-domain',
+    title: 'Host your frontend and API on the same domain without Nginx',
+    summary:
+      'Use one hostname and route /api to a separate Gregale app. Deploy a new API version without redeploying the frontend.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Can a frontend and backend use the same domain?',
+        answer:
+          'Yes. Serve the frontend at / and configure a path rule so requests under /api are served by a separately deployed backend.',
+      },
+      {
+        question: 'Does routing /api remove the prefix?',
+        answer:
+          'No. A Gregale route rule selects the app and preserves the request path. Use a separate rewrite if the backend expects a different path.',
+      },
+      {
+        question: 'Does a same-domain route make the API private?',
+        answer:
+          'No. Use access controls on the target app or intended hostname and verify the backend’s direct URL separately.',
+      },
+    ],
+  },
+  {
     slug: 'deployment-health-checks',
     title: 'Deployment health checks: catch a broken release before it gets traffic',
     summary:
@@ -4430,7 +4455,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
+  'edge-rules': `[Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
@@ -4611,6 +4636,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
       'deployment-health-checks',
+      'host-frontend-and-api-on-same-domain',
       'verify-production-deployment',
       'prisma-migrate-deploy-before-traffic',
       'deploy-aspnet-core-docker',
