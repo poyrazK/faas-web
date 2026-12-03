@@ -70,6 +70,7 @@ const HOW_TO = [
 ];
 
 const DEPLOYMENT_GUIDES = [
+  'deployment-health-checks',
   'verify-production-deployment',
   '301-redirects-without-redeploying',
   'prisma-migrate-deploy-before-traffic',
@@ -104,6 +105,19 @@ describe('old-tab Vite guide', () => {
     expect(guide).toContain('B-keep');
     expect(guide).toContain('full promotion');
     expect(guide).not.toContain('VITE_HOSTED_PROOF');
+  });
+});
+
+describe('deployment health checks guide', () => {
+  it('distinguishes a rejected candidate from the revision serving traffic', () => {
+    const guide = body('deployment-health-checks');
+    expect(guide).toContain('/examples/deployment-health-checks.zip');
+    expect(guide).toContain('health: /readyz');
+    expect(guide).toContain('HTTP 503');
+    expect(guide).toContain('last status 503');
+    expect(guide).toContain('--failed-only');
+    expect(guide).toContain('release verify "$B"');
+    expect(guide).toContain('--if-serving "$A"');
   });
 });
 

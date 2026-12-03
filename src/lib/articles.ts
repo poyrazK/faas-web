@@ -124,6 +124,31 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'deployment-health-checks',
+    title: 'Deployment health checks: catch a broken release before it gets traffic',
+    summary:
+      'Deploy a FastAPI app on Gregale, reject a revision that returns 503 on readiness, and verify a fixed candidate before it gets traffic.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'What does a deployment health check do?',
+        answer:
+          'It checks whether a new revision is ready to serve before it receives traffic. It is separate from building the artifact or checking whether a running process is still alive.',
+      },
+      {
+        question: 'What should a readiness endpoint return?',
+        answer:
+          'Return HTTP 200 when the app is ready to serve and 503 when it is not. Keep the endpoint lightweight, avoid authentication redirects, and do not include secrets.',
+      },
+      {
+        question: 'How can I check a fixed release without sending users to it?',
+        answer:
+          'Stage it at 0% traffic, then run gregale release verify on the exact deployment ID and an application-owned route. Check the normal app URL separately before promoting.',
+      },
+    ],
+  },
+  {
     slug: 'prisma-migrate-deploy-before-traffic',
     title: 'Run Prisma migrate deploy before your Node.js API takes traffic',
     summary:
@@ -4378,7 +4403,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   apps: ONE_OFF_LINK,
   'deploy-from-github': CI_DEPLOY_LINK,
   tracing: `${OTEL_TRACING_LINK} ${CRASH_SNAPSHOTS_LINK}`,
-  troubleshooting: `${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
+  troubleshooting: `[Deployment health checks](/articles/deployment-health-checks) ${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   'scaling-policy': AUTOSCALE_LAG_LINK,
   'environment-promotion': ENV_PROMOTION_LINK,
   'synthetic-checks': SYNTHETIC_CHECKS_LINK,
@@ -4566,6 +4591,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
+      'deployment-health-checks',
       'verify-production-deployment',
       'prisma-migrate-deploy-before-traffic',
       'deploy-aspnet-core-docker',
