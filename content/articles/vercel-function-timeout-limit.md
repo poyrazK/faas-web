@@ -157,6 +157,10 @@ time. What Gregale has for this is the background side:
 walks through the same pattern end to end: a small API that answers `202` with
 a job ID, and a worker on Gregale that does the slow part.
 
+Other platforms cap request time too: see
+[the AWS Lambda timeout](/articles/aws-lambda-timeout-limit) and
+[the Cloud Run timeout](/articles/cloud-run-timeout-limit).
+
 ## When to stay on Vercel
 
 - **The work fits in 800 seconds.** On Pro, set `maxDuration` and you’re done.

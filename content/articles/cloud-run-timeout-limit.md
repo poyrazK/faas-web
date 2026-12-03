@@ -101,7 +101,9 @@ GiB-seconds and 2 million requests a month.
 
 If an API starts the work, don’t make the client wait for it: return `202`
 with a job ID and let the client poll. [The Vercel timeout
-guide](/articles/vercel-function-timeout-limit) shows the pattern.
+guide](/articles/vercel-function-timeout-limit) shows the pattern, and
+[the AWS Lambda timeout guide](/articles/aws-lambda-timeout-limit) covers
+Lambda's 30-minute limit.
 
 ## Where Gregale fits
 

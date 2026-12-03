@@ -190,6 +190,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'canary-deploys',
         'rollback-code-and-database',
         'deploy-rails-postgres',
+        'is-heroku-free',
       ],
       faq: [
         {
@@ -297,6 +298,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'fastapi-background-jobs-postgres',
         'preview-environments',
         'fix-cors-errors-without-changing-backend-code',
+        'does-render-free-tier-sleep',
       ],
       faq: [
         {
@@ -767,6 +769,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'durable-code-workflows-scale-to-zero',
         'scale-to-zero-cron-jobs-event-triggers',
         'add-security-headers-hsts-csp-without-code',
+        'fix-vercel-function-payload-too-large',
       ],
       faq: [
         {
@@ -1230,6 +1233,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'host-django-postgres-migrations-rollback',
         'delayed-tasks-without-redis-scale-to-zero',
         'private-microservice-networking-no-vpc',
+        'cloudflare-workers-free-tier-limits',
       ],
       faq: [
         {
@@ -1339,6 +1343,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'private-object-storage-without-s3-iam',
         'pull-queue-workers-workload-identity',
         'stop-bot-traffic-cloud-bill-shock',
+        'aws-lambda-timeout-limit',
       ],
       faq: [
         {

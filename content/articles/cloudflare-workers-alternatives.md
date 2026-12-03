@@ -7,7 +7,7 @@ _Gregale publishes this page. Each entry says where that platform is the better 
 ## Why teams look for a Cloudflare Workers alternative
 
 - **Isolate & Python runtime walls.** Cloudflare Workers execute inside V8 isolates (with Python Workers running via Pyodide/WebAssembly inside 128 MB limits), so apps depending on native C/Rust Python extensions, arbitrary Linux binaries, or legacy frameworks often require rewrites or moving to Cloudflare Containers.
-- **CPU execution caps per invocation.** Workers Free caps active CPU time at 10 ms per invocation, and Workers Paid defaults to 30 seconds (up to 5 minutes max), with extra billing across CPU, memory, and disk when using Cloudflare Containers.
+- **CPU execution caps per invocation.** Workers Free caps active CPU time at 10 ms per invocation, and Workers Paid defaults to 30 seconds (up to 5 minutes max), with extra billing across CPU, memory, and disk when using Cloudflare Containers. [Cloudflare Workers free tier limits](/articles/cloudflare-workers-free-tier-limits) covers the 100,000-requests-a-day cap and what happens past it.
 - **Managed PostgreSQL & canary safety.** Workers pairs best with D1/KV/R2 or external Postgres over Hyperdrive; getting bundled managed PostgreSQL with coordinated code+DB PITR rollback and default 1%→100% 5xx canary rollbacks requires moving off isolates.
 
 ## At a glance
