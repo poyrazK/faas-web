@@ -673,6 +673,28 @@ describeBuilt('prerendered pages', () => {
     ).toBe('PK');
   });
 
+  it('publishes the Stripe replay guide and its runnable starter', () => {
+    const route = '/docs/replay-failed-stripe-webhooks';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('href="/examples/stripe-webhook-replay.zip"');
+    expect(html).toContain('/v1/invocations/{id}/replay');
+    expect(html).toContain('Replay one failed Stripe webhook without repeating its database write');
+    expect(readFileSync(`dist${route}.md`, 'utf8')).toContain('bash run-demo.sh us-east-2');
+    expect(readFileSync('dist/examples/stripe-webhook-replay.zip').subarray(0, 2).toString()).toBe(
+      'PK'
+    );
+    expect(readFileSync('dist/docs/inbound-webhooks/index.html', 'utf8')).toContain(
+      `href="${route}"`
+    );
+    expect(
+      readFileSync('dist/articles/durable-inbound-webhooks-scale-to-zero/index.html', 'utf8')
+    ).toContain(`href="${route}"`);
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+  });
+
   it('publishes the Postgres branch per PR rehearsal and its starter', () => {
     const route = '/docs/postgres-branch-per-pr';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
