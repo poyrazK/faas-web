@@ -47,7 +47,7 @@ failures pile up.
 
 ## Run the job separately
 
-[Download the FastAPI and PostgreSQL example](/examples/github-webhook-redelivery-drill.zip).
+[Download the FastAPI and PostgreSQL example](/examples/github-webhook-redelivery-drill.zip). The same files are on GitHub as [gregale-dev/github-webhook-redelivery](https://github.com/gregale-dev/github-webhook-redelivery).
 The demo worker takes one queued row with `FOR UPDATE SKIP LOCKED`
 and writes the synthetic result in the same transaction as job
 completion. It does not call an external provider. If your real job

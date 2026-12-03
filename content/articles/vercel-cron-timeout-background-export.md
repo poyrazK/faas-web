@@ -50,7 +50,7 @@ not keep a large export inside an open SQL transaction.
 
 ## Run the example
 
-[Download the source](/examples/vercel-cron-background-export.zip).
+[Download the source](/examples/vercel-cron-background-export.zip). The same files are on GitHub as [gregale-dev/vercel-cron-background-export](https://github.com/gregale-dev/vercel-cron-background-export).
 Copy the route and cron configuration into your Next.js app. Keep
 the Gregale invocation credential and export key in server-only
 environment variables. The backend deploys separately with managed
