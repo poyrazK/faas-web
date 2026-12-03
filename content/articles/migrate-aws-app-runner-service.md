@@ -48,7 +48,9 @@ NEW_ORIGIN="https://YOUR_GREGALE_DEMO_HOST"
 node smoke.mjs "$OLD_ORIGIN" "$NEW_ORIGIN"
 ```
 
-This checks `/healthz`, the exact JSON and currency/amount from `/api/catalog/demo-1`, and a `404` for an unknown item. For your own app, use a safe, representative request that's allowed to read a synthetic record using the new service's actual dependency configuration. Record the deploy revision, response, and latency. A green health check alone doesn't prove a real route can reach its dependencies.
+This checks that `/healthz` answers `200`, the exact JSON and currency/amount from `/api/catalog/demo-1`, and a `404` for an unknown item. Gregale answers an app's public health path at its edge (the body adds `"source":"edge"`), so the script compares only the catalog routes exactly. For your own app, use a safe, representative request that's allowed to read a synthetic record using the new service's actual dependency configuration. Record the deploy revision, response, and latency. A green health check alone doesn't prove a real route can reach its dependencies.
+
+We deployed this demo to a disposable Gregale app with CLI `v0.1.18-rc.390` on December 4, 2026, opened it with the command above, and ran the smoke check against it and a local copy. Both passed. We didn't deploy it to App Runner, so the comparison with a real App Runner service is untested.
 
 ## 4. Switch one client first and keep the original ready
 
