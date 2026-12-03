@@ -91,6 +91,7 @@ const DEPLOYMENT_GUIDES = [
   'host-python-fastapi-with-supabase',
   'verify-cdn-cache-refresh-after-deploy',
   'per-route-upload-size-limits',
+  'private-cron-endpoint',
   'deploy-fastapi-sse-streaming',
   'deploy-react-fastapi-same-domain',
   'fastapi-pr-preview-supabase-branch',
@@ -493,5 +494,16 @@ describe('per-route upload size limits', () => {
     expect(guide).toContain('whole request body');
     expect(guide).toContain('SHA-256');
     expect(guide).toContain('/examples/route-upload-limits.zip');
+  });
+});
+
+describe('private cron endpoint guide', () => {
+  it('proves denial and scheduled execution separately', () => {
+    const guide = body('private-cron-endpoint');
+    expect(guide).toContain('--public-auth internal_only');
+    expect(guide).toContain('whole app');
+    expect(guide).toContain('synthetic JSON returned by the handler');
+    expect(guide).toContain('never calls');
+    expect(guide).toContain('/examples/private-cron-endpoint.zip');
   });
 });

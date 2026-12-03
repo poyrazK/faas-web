@@ -4282,6 +4282,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'private-cron-endpoint',
+    title: 'Run a private cron endpoint without exposing it to the internet',
+    summary:
+      'Schedule an HTTP task on an internal-only Gregale worker and verify that public requests are denied while the internal scheduled run succeeds.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'How do I keep a cron endpoint private on Gregale?',
+        answer:
+          'Place the endpoint on a dedicated internal-only app and use a Gregale HTTP cron to invoke it. Keep your public API on a separate app.',
+      },
+      {
+        question: 'Does internal-only protect just the cron path?',
+        answer:
+          'No. It sets access for the whole app. Use a dedicated worker if your main application needs public ingress.',
+      },
+      {
+        question: 'How do I tell whether the private cron actually ran?',
+        answer:
+          'Check its run history and match the successful run ID to the completed invocation and handler result. A saved cron configuration is not proof that the handler ran.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-fastapi-sse-streaming',
     title: 'Deploy FastAPI SSE and verify the response is not buffered',
     summary:
@@ -4583,7 +4608,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
   'edge-rules': `[Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  crons: `[Run a private cron endpoint](/articles/private-cron-endpoint) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${OBJECT_STORAGE_LINK}`,
@@ -4786,6 +4811,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CORS_SLUG,
       'undo-bad-redirect-without-redeploying',
       'per-route-upload-size-limits',
+      'private-cron-endpoint',
       'deploy-fastapi-sse-streaming',
       'deploy-react-fastapi-same-domain',
       SECURITY_HEADERS_SLUG,
