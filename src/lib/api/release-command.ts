@@ -7,9 +7,9 @@ export type AppTask = components['schemas']['AppTaskResponse'];
 export type ReleaseRun = NonNullable<components['schemas']['DeploymentResponse']['release']>;
 
 export interface ReleaseTaskRead {
-  /** The deployment's release task, when one of the pages read holds it. */
+  /** The deployment's release task, when found. */
   task?: AppTask;
-  /** How many of the app's newest tasks were read. */
+  /** How many task records were read. */
   searched: number;
   /** False when the page budget ran out before the end of the app's tasks. */
   complete: boolean;
@@ -30,20 +30,29 @@ export const RELEASE_IN_FLIGHT: readonly ReleaseRun['status'][] = [
  * failure and the tail of its output. The deployment's `release` object says
  * only status and times (faas release/migrations.go ReleaseSummary); the
  * output lives on the app task imaged admitted for it (kind `release`, pinned
- * to the deployment; faas imaged/handler.go ensureReleaseTask), and
- * `release_command_failed` points there ("task output is available through
- * the app-task inspection surface", faas api/errors.go). The list has no
- * deployment filter, so this reads the app's newest tasks a page at a time
- * and says how far it looked rather than claiming the task does not exist.
+ * to the deployment; faas imaged/handler.go ensureReleaseTask). A task ID
+ * from the release diff permits a direct read. For older responses this
+ * searches a bounded number of pages of the app's tasks.
  */
 export function useReleaseTask(
   slug: string,
   deploymentId: string,
-  options: { enabled?: boolean; poll?: boolean } = {}
+  options: { enabled?: boolean; poll?: boolean; taskId?: string } = {}
 ) {
+  const taskId = options.taskId;
   return useQuery({
-    queryKey: [...keys.app(slug), 'tasks', 'release', deploymentId],
+    queryKey: [...keys.app(slug), 'tasks', 'release', deploymentId, ...(taskId ? [taskId] : [])],
     queryFn: async ({ signal }): Promise<ReleaseTaskRead> => {
+      if (taskId) {
+        const task = await unwrap(
+          api.GET('/v1/apps/{slug}/tasks/{id}', {
+            params: { path: { slug, id: taskId } },
+            signal,
+          })
+        );
+        const belongsToRelease = task.kind === 'release' && task.deployment_id === deploymentId;
+        return { task: belongsToRelease ? task : undefined, searched: 1, complete: true };
+      }
       let offset = 0;
       let searched = 0;
       for (let page = 0; page < TASK_PAGES; page++) {

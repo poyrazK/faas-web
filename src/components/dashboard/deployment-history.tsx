@@ -29,6 +29,7 @@ import { BindingsGateNotice } from './bindings-gate';
 import { RollbackStatus, useRollbackFlow } from './rollback-status';
 import { useRolloutRecovery } from './rollout-recovery';
 import { deploymentLabel } from './deployment-promote';
+import type { ReleasePanel } from './release-page/panels';
 
 export interface DeploymentHistoryTiming {
   durationSeconds?: number;
@@ -42,6 +43,7 @@ type Timings = ReadonlyMap<string, DeploymentHistoryTiming>;
  * the aliases panel never disagree about which version they mean.
  */
 const versionName = deploymentLabel;
+type OpenRelease = (id: string, panel?: ReleasePanel) => void;
 
 const TONE: Record<VersionTone, string> = {
   good: 'var(--status-good)',
@@ -76,7 +78,7 @@ export function DeploymentHistoryPanel({
   slug: string;
   selectedDeploymentId?: string;
   buildTimings: Timings;
-  onSelect: (id: string) => void;
+  onSelect: OpenRelease;
   /** The quiet "Clean up old versions" control beside the list. */
   cleanup?: ReactNode;
 }) {
@@ -178,7 +180,7 @@ function VersionRow({
   deployment: Deployment;
   selected: boolean;
   timing?: DeploymentHistoryTiming;
-  onSelect: (id: string) => void;
+  onSelect: OpenRelease;
   onRollBack?: () => void;
   rollbackBusy: boolean;
 }) {
@@ -229,13 +231,17 @@ function VersionRow({
         />
       </button>
       {/* On a phone the action drops under the row's words instead of squeezing them. */}
-      <span
-        className={
-          onRollBack
-            ? 'flex w-full justify-start pb-2.5 pl-5 sm:w-32 sm:shrink-0 sm:justify-end sm:pb-0 sm:pl-0'
-            : 'hidden shrink-0 sm:flex sm:w-32'
-        }
-      >
+      <span className="flex w-full flex-wrap gap-2 pb-2.5 pl-5 sm:w-44 sm:shrink-0 sm:justify-end sm:pb-0 sm:pl-0">
+        <Button size="xs" variant="ghost" onClick={() => onSelect(deployment.id, 'changes')}>
+          Compare <span className="sr-only">{versionName(deployment)}</span>
+        </Button>
+        <Button
+          size="xs"
+          variant="ghost"
+          onClick={() => onSelect(deployment.id, 'performance-history')}
+        >
+          Snapshots <span className="sr-only">{versionName(deployment)}</span>
+        </Button>
         {onRollBack && (
           <Button size="xs" variant="outline" disabled={rollbackBusy} onClick={onRollBack}>
             Roll back to this <span className="sr-only">({versionName(deployment)})</span>
@@ -254,7 +260,7 @@ function MetaLine({
 }: {
   deployment: Deployment;
   timing?: DeploymentHistoryTiming;
-  onSelect: (id: string) => void;
+  onSelect: OpenRelease;
 }) {
   const digest = shortDigest(deployment.image_digest);
   const built = humanDuration(timing?.durationSeconds);
@@ -287,6 +293,14 @@ function MetaLine({
       >
         Details <span className="sr-only">of {versionName(deployment)}</span>
       </button>
+      {' · '}
+      <button
+        type="button"
+        onClick={() => onSelect(deployment.id, 'changes')}
+        className="text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        Compare <span className="sr-only">{versionName(deployment)}</span>
+      </button>
     </p>
   );
 }
@@ -304,7 +318,7 @@ function NowWell({
   slug: string;
   subject: Exclude<NowSubject, { kind: 'none' }>;
   timings: Timings;
-  onSelect: (id: string) => void;
+  onSelect: OpenRelease;
 }) {
   const recovery = useRolloutRecovery(slug);
   const deployment = subject.deployment;
@@ -452,6 +466,15 @@ function NowWell({
       </div>
       {steps}
       {meta}
+      <div>
+        <Button
+          size="xs"
+          variant="ghost"
+          onClick={() => onSelect(deployment.id, 'performance-history')}
+        >
+          Performance snapshots <span className="sr-only">{versionName(deployment)}</span>
+        </Button>
+      </div>
       {recovery.refusal && (
         <BindingsGateNotice
           refusal={recovery.refusal}

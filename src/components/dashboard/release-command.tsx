@@ -72,8 +72,12 @@ export function ReleaseCommand({ slug, deployment }: { slug?: string; deployment
   const stage = useCapabilityStage('release-commands');
   const inFlight = Boolean(run && RELEASE_IN_FLIGHT.includes(run.status));
   const admitted = Boolean(run && run.status !== 'pending');
-  const task = useReleaseTask(slug ?? '', deployment.id, { enabled: admitted, poll: inFlight });
   const diff = useReleaseDiff(run || unavailable ? deployment.id : '');
+  const task = useReleaseTask(slug ?? '', deployment.id, {
+    enabled: admitted,
+    poll: inFlight,
+    taskId: diff.data?.database.to_run?.task_id,
+  });
   if (!run && !unavailable) return null;
 
   const receipt = admitted ? task.data?.task : undefined;

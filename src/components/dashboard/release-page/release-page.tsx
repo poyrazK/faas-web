@@ -25,19 +25,23 @@ import { ReleaseDetailsPopup, ReleaseFacts, relativeTime } from './facts';
 import { ReleaseHeader, releaseName } from './release-header';
 import { ReleasePanelHost, useReleasePanel, type ReleasePanelSpec } from './panel-host';
 import type { ReleasePanel } from './panels';
+import { ReleasePerformanceSnapshots } from './performance-snapshots';
 import { ReleaseTileGrid } from './tile';
 import { RELEASE_TILES } from './tiles';
 import { ReleaseMainAction } from './main-action-button';
 import type { RolloutGroup } from './rollout-popup';
+import type { ReleaseDiffSelection } from '../deployment-diff';
 
 export type Build = components['schemas']['BuildResponse'];
 
 /** What every tile and popup on a release page reads. */
 export interface ReleaseContext {
   slug: string;
+  projectId?: string;
   deployment: Deployment;
   build?: Build;
   summary?: DeploymentSummary;
+  comparison?: ReleaseDiffSelection;
   /** One build-log stream per page, shared by the tile and its popup. */
   buildLog: ReturnType<typeof useLogStream>;
 }
@@ -77,11 +81,19 @@ export function ReleasePage({
     Boolean(owned)
   );
   useRefreshWhenSettled(owned, appSlug);
-  const { panel, open, close } = useReleasePanel();
+  const { panel, comparison, open, close } = useReleasePanel();
   useDocumentTitle(owned ? `${releaseName(owned)} · ${appSlug}` : undefined);
 
   const ctx: ReleaseContext | undefined = owned
-    ? { slug: appSlug, deployment: owned, build, summary, buildLog }
+    ? {
+        slug: appSlug,
+        projectId: app.data?.project_id,
+        deployment: owned,
+        build,
+        summary,
+        comparison,
+        buildLog,
+      }
     : undefined;
   const tiles = ctx ? RELEASE_TILES.filter((tile) => tile.when?.(ctx) ?? true) : [];
   const panels: Partial<Record<ReleasePanel, ReleasePanelSpec>> = ctx
@@ -102,6 +114,13 @@ export function ReleasePage({
               buildError={buildQuery.error}
               onRetryBuild={() => void buildQuery.refetch()}
             />
+          ),
+        },
+        'performance-history': {
+          title: 'Performance snapshots',
+          width: 'max-w-5xl',
+          render: () => (
+            <ReleasePerformanceSnapshots slug={ctx.slug} deploymentId={ctx.deployment.id} />
           ),
         },
       }

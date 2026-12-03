@@ -47,6 +47,7 @@ function DebugPage() {
         debugSource: undefined,
         debugMirror: undefined,
         debugRoute: undefined,
+        debugRequestScope: undefined,
       }),
       hash: true,
       resetScroll: false,

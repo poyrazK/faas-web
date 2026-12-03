@@ -16343,18 +16343,81 @@ export interface paths {
         put?: never;
         /**
          * Per-route latency compare.
-         * @description Compares two deployments' per-route latency
-         *     distributions in a shared time window. Body holds the
-         *     two deployment ids + optional route filter + optional
-         *     since/until bounds. Returns merged per-route stats with
-         *     per-deployment p50/p95/p99 + represented request counts. Includes
-         *     the effective window and retention-clamping metadata.
+         * @description Compares two deployments' per-route latency distributions and returns
+         *     p50/p95/p99, represented request counts, 5xx counts, and slow counts for the same samples.
+         *     Request trace_breakdown with one exact route label to inspect a bounded
+         *     sample for database and outbound HTTP patterns on retained critical paths.
+         *     The default is a shared one-hour window.
+         *     Set an empty before_after object to compare the 30 minutes on each side
+         *     of a verified full traffic handoff. Set both before_after end timestamps
+         *     to select two manual windows of equal requested length. since overrides
+         *     the duration in either mode. until applies only to a shared window.
+         *     Use rollout_stage to list recorded traffic stages for the pair or to
+         *     compare both releases over the same complete minutes of one stage.
+         *     Rollout stage selection replaces since, until, and before_after.
+         *     Set windows to replay the exact effective intervals of a saved comparison.
+         *     A saved rollout also requires its recorded stage ID. The server validates
+         *     the original handoff or stage and returns a conflict if a saved interval
+         *     has fallen outside retention.
+         *     Returns the effective UTC bounds, with retention and settling flags
+         *     for each before/after window.
          *     Invalid lookbacks, invalid/future until values, and windows wholly
          *     outside current plan retention are rejected. Reads retained telemetry
          *     without replaying requests or writing platform state. Plan-gated by
          *     DebugTelemetryEnabled.
          */
         post: operations["compareAppDebugDeployments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/release-performance-snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List saved comparisons for a release.
+         * @description The default view lists saved snapshots newest first. Select rollout_stages for recorded stages in start order, including capture status and links to saved snapshots.
+         */
+        get: operations["listAppReleasePerformanceSnapshots"];
+        put?: never;
+        /**
+         * Save an observed release comparison to history.
+         * @description Supply the comparison response and any trace comparison responses with their snapshot proofs intact. Identical evidence returns the existing snapshot.
+         */
+        post: operations["saveAppReleasePerformanceSnapshot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/release-performance-snapshots/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read an immutable release performance snapshot.
+         * @description The recorded results remain available after live request telemetry expires. Evidence expiry fields use the current plan’s request retention.
+         */
+        get: operations["getAppReleasePerformanceSnapshot"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -18316,6 +18379,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/rollbacks/preflight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Check an exact rollback pair before admission.
+         * @description Reports known blockers for the current and target revisions. A successful check returns warnings, including any binding verification that requires a prepared target. Admission and routing recheck current conditions.
+         */
+        get: operations["preflightCheckedRollback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps/{slug}/alert-rollbacks": {
         parameters: {
             query?: never;
@@ -18381,6 +18467,29 @@ export interface paths {
          * @description Read-only progress for a pinned deployment pair. Complete includes a committed routing audit; service completion also requires the matching handoff to finish. Blocked operations retry fresh evidence without choosing another deployment.
          */
         get: operations["getRollbackOperation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/database-switches/rollback-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Preview a managed database restore for an exact rollback pair.
+         * @description Read-only check of the database, restore point, and release tasks the copy would roll back past. Starting the rollback rechecks conditions.
+         */
+        get: operations["previewRollbackDatabaseRestore"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21475,8 +21584,10 @@ export interface paths {
     "/v1/deployments/{id}/diff": {
         parameters: {
             query?: {
-                /** @description The release to compare with; defaults to the release of the same scope that served before this one. */
+                /** @description Choose an exact baseline release of this app. The default uses the earliest recorded serving baseline when available. */
                 against?: string;
+                /** @description Select a committed project activation by receipt ID or project release ID. This selection is exclusive with against. */
+                activation?: string;
             };
             header?: never;
             path: {
@@ -21490,6 +21601,33 @@ export interface paths {
          * @description Compares the code, configuration keys, packages, runtime settings and release command of two releases of one app. Never returns variable values, secret fingerprints or SBOM files. A section whose history is missing reports known=false with a note.
          */
         get: operations["getReleaseDiff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deployments/{id}/diff/activations": {
+        parameters: {
+            query?: {
+                /** @description Opaque next-page cursor returned by the previous page. */
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List recorded project activations for a deployment.
+         * @description Returns committed graph switches, newest first. Receipts survive graph expiration and identify unavailable baselines.
+         */
+        get: operations["listReleaseDiffActivations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -25795,6 +25933,80 @@ export interface paths {
          * @description Returns 404 when no active release exists in this project environment.
          */
         get: operations["getActiveProjectReleaseSet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/release-sets/activations": {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                environment: string;
+            };
+            cookie?: never;
+        };
+        /** List committed release activations for a project environment. */
+        get: operations["listProjectReleaseActivations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/release-sets/activations/{activation}": {
+        parameters: {
+            query?: {
+                /** @description Earlier activation UUID in the same project environment, used as the baseline. */
+                against_activation?: string;
+                /** @description Cursor from intervening.next_before for the selected activation pair. */
+                intervening_before?: string;
+                /** @description Include observed breaking API changes, PostgreSQL database switches, and failed or timed-out target release tasks for changed workloads. */
+                impact?: boolean;
+                /** @description Review recorded changes at each activation on this page. Requires against_activation. The first page also reviews the target activation. */
+                impact_timeline?: boolean;
+                /** @description Continue flag publications before this version. Requires impact_timeline and cannot be combined with intervening_before. */
+                flag_before?: number;
+                /** @description Continue gateway edits with the cursor from gateway_edits.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                gateway_before?: string;
+                /** @description Continue configuration publications with the version from config_publications.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                config_before?: number;
+                /** @description Continue sealed variable changes with the cursor from sealed_variable_changes.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                sealed_before?: string;
+                /** @description Include a unified newest-first feed. Requires against_activation or since_activation. */
+                change_timeline?: boolean;
+                /** @description Review project and workload configuration, feature flag, gateway, and sealed variable changes after the active activation. Requires change_timeline and uses a single activation. */
+                since_activation?: boolean;
+                /** @description Keep the cutoff from change_timeline.through when reopening a changes-since-activation window. A continuation cursor carries its cutoff. */
+                change_through?: string;
+                /** @description Limit the unified timeline to this kind before pagination. Requires change_timeline. The workload_config kind also requires since_activation. */
+                change_kind?: components["schemas"]["ProjectReleaseChangeKind"];
+                /** @description Continuation from change_timeline.next_before for the same activation window and filter. Requires change_timeline. */
+                change_before?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                environment: string;
+                activation: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Compare the workload membership of a recorded project activation.
+         * @description With against_activation this compares both post-activation graphs and lists intervening events. Older receipts provide partial membership evidence.
+         */
+        get: operations["getProjectReleaseActivationDiff"];
         put?: never;
         post?: never;
         delete?: never;
@@ -40560,6 +40772,82 @@ export interface paths {
          * @description The addressed company environment must have an active release graph; otherwise this operation returns 404.
          */
         get: operations["getActiveOrgProjectReleaseSet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/release-sets/activations": {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                slug: string;
+                environment: string;
+            };
+            cookie?: never;
+        };
+        /** List committed release activations for a project environment. */
+        get: operations["listOrgProjectReleaseActivations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/release-sets/activations/{activation}": {
+        parameters: {
+            query?: {
+                /** @description Earlier activation UUID in the same project environment, used as the baseline. */
+                against_activation?: string;
+                /** @description Cursor from intervening.next_before for the selected activation pair. */
+                intervening_before?: string;
+                /** @description Include observed breaking API changes, PostgreSQL database switches, and failed or timed-out target release tasks for changed workloads. */
+                impact?: boolean;
+                /** @description Review recorded changes at each activation on this page. Requires against_activation. The first page also reviews the target activation. */
+                impact_timeline?: boolean;
+                /** @description Continue flag publications before this version. Requires impact_timeline and cannot be combined with intervening_before. */
+                flag_before?: number;
+                /** @description Continue gateway edits with the cursor from gateway_edits.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                gateway_before?: string;
+                /** @description Continue configuration publications with the version from config_publications.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                config_before?: number;
+                /** @description Continue sealed variable changes with the cursor from sealed_variable_changes.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                sealed_before?: string;
+                /** @description Include a unified newest-first feed. Requires against_activation or since_activation. */
+                change_timeline?: boolean;
+                /** @description Review project and workload configuration, feature flag, gateway, and sealed variable changes after the active activation. Requires change_timeline and uses a single activation. */
+                since_activation?: boolean;
+                /** @description Keep the cutoff from change_timeline.through when reopening a changes-since-activation window. A continuation cursor carries its cutoff. */
+                change_through?: string;
+                /** @description Limit the unified timeline to this kind before pagination. Requires change_timeline. The workload_config kind also requires since_activation. */
+                change_kind?: components["schemas"]["ProjectReleaseChangeKind"];
+                /** @description Continuation from change_timeline.next_before for the same activation window and filter. Requires change_timeline. */
+                change_before?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                slug: string;
+                environment: string;
+                activation: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Compare the workload membership of a recorded project activation.
+         * @description With against_activation this compares both post-activation graphs and lists intervening events. Older receipts provide partial membership evidence.
+         */
+        get: operations["getOrgProjectReleaseActivationDiff"];
         put?: never;
         post?: never;
         delete?: never;
@@ -67109,7 +67397,7 @@ export interface components {
             /** @description Also restore the managed PostgreSQL database the crossed release commands migrated to just before the earliest of them, and switch the app to that copy. Requires acknowledge_releases and the postgres:manage scope; cannot be combined with expected_current_deployment_id. The response carries database_switch; the code rollback happens inside it while the app is fenced. */
             restore_databases?: boolean;
         };
-        /** @description A release command that ran after a rollback target last served. A rollback does not undo it. */
+        /** @description A release command included in rollback impact. Code-only rollback leaves its database changes in place. A managed database restore can roll back past it. */
         RollbackCrossedRelease: {
             /** Format: uuid */
             deployment_id: string;
@@ -77251,6 +77539,517 @@ export interface components {
             created_at: string;
             members: components["schemas"]["ProjectReleaseSetMemberResponse"][];
         };
+        /** @description A committed switch of the project release graph. */
+        ProjectReleaseActivation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            release_id: string;
+            /** Format: uuid */
+            previous_release_id?: string;
+            /** Format: uuid */
+            rollback_source_release_id?: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        ProjectReleaseActivationPage: {
+            items: components["schemas"]["ProjectReleaseActivation"][];
+            /** @description Opaque cursor for the next older page. */
+            next_before?: string;
+        };
+        ProjectReleaseActivationDiff: {
+            project: string;
+            environment: string;
+            activation: components["schemas"]["ProjectReleaseActivation"];
+            against_activation?: components["schemas"]["ProjectReleaseActivation"];
+            intervening?: components["schemas"]["ProjectReleaseActivationPage"];
+            /** @description Workloads whose deployment returned to the baseline after a verified intermediate membership change. */
+            restored_workloads?: components["schemas"]["ProjectReleaseActivationRestoredWorkload"][];
+            /**
+             * @description Partial coverage represents recorded workload switches from older activations.
+             * @enum {string}
+             */
+            membership: "complete" | "partial";
+            /** @description Count of unchanged workloads when membership is complete. */
+            unchanged_count?: number;
+            workloads: components["schemas"]["ProjectReleaseActivationChange"][];
+            impact?: components["schemas"]["ProjectReleaseActivationImpact"];
+            impact_timeline?: components["schemas"]["ProjectReleaseImpactTimeline"];
+            change_timeline?: components["schemas"]["ProjectReleaseChangeTimeline"];
+            /** @description Redacted net changes between published flag bundles at the selected activations, or between the active activation and change_timeline.through for a since_activation review. Included when feature flags are enabled for these reviews. */
+            feature_flags?: components["schemas"]["ReleaseDiffFeatureFlags"];
+            /** @description Redacted net changes to published plain environment variables at the selected activations, or between the active activation and change_timeline.through for a since_activation review. */
+            environment_config?: components["schemas"]["ProjectReleaseEnvironmentConfigDiff"];
+            /** @description Redacted per-workload changes to saved gateway policy from activation through change_timeline.through in a since_activation review. */
+            gateway_policy?: components["schemas"]["ProjectReleaseGatewayPolicyDiff"];
+            /** @description Sealed variable mutation metadata grouped by key from activation through change_timeline.through in a since_activation review. */
+            sealed_variables?: components["schemas"]["ProjectReleaseSealedVariableSummary"];
+        };
+        /** @description Gateway policy comparison for authorized workloads in the captured activation. */
+        ProjectReleaseGatewayPolicyDiff: {
+            /** @enum {string} */
+            coverage: "complete" | "partial" | "unavailable";
+            /** @description Workloads with policy changes or incomplete comparison evidence. */
+            workloads: components["schemas"]["ProjectReleaseGatewayPolicyWorkload"][];
+        };
+        ProjectReleaseGatewayPolicyWorkload: {
+            /** Format: uuid */
+            app_id: string;
+            app_slug: string;
+            baseline_version?: number;
+            target_version?: number;
+            diff: components["schemas"]["ReleaseDiffRoutePolicy"];
+        };
+        /** @description Observed review findings for the selected comparison and coverage of the underlying workload evidence. */
+        ProjectReleaseActivationImpact: {
+            /**
+             * @description Overall coverage of the reported checks, including project membership evidence.
+             * @enum {string}
+             */
+            coverage: "complete" | "partial" | "unavailable";
+            /** @description Total confirmed breaking API changes, PostgreSQL switches, and failed or timed-out target release tasks. */
+            finding_count: number;
+            workloads: components["schemas"]["ProjectReleaseImpactWorkload"][];
+        };
+        ProjectReleaseImpactWorkload: {
+            /** Format: uuid */
+            app_id: string;
+            coverage: components["schemas"]["ProjectReleaseImpactCoverage"];
+            /** @description Total verified breaking changes. The list of examples may be capped. */
+            api_breaking_count: number;
+            api_breaking?: components["schemas"]["ProjectReleaseImpactBreakingChange"][];
+            postgres_switches?: components["schemas"]["ProjectReleaseImpactPostgresSwitch"][];
+            /**
+             * @description Observed outcome of the target deployment's release task.
+             * @enum {string}
+             */
+            release_task_status?: "not_configured" | "pending" | "not_run" | "unavailable" | "queued" | "restoring" | "running" | "succeeded" | "failed" | "timed_out" | "cancelled";
+        };
+        /**
+         * @description Availability and applicability of the captured evidence for an individual check.
+         * @enum {string}
+         */
+        ProjectReleaseImpactEvidence: "complete" | "partial" | "unavailable" | "not_applicable";
+        ProjectReleaseImpactCoverage: {
+            api_contract: components["schemas"]["ProjectReleaseImpactEvidence"];
+            runtime_postgres: components["schemas"]["ProjectReleaseImpactEvidence"];
+            migration_postgres: components["schemas"]["ProjectReleaseImpactEvidence"];
+            release_task: components["schemas"]["ProjectReleaseImpactEvidence"];
+        };
+        ProjectReleaseImpactBreakingChange: {
+            kind: string;
+            method?: string;
+            path?: string;
+        };
+        ProjectReleaseImpactPostgresSwitch: {
+            /** @enum {string} */
+            scope: "runtime" | "migration";
+            key: string;
+            from: components["schemas"]["ReleaseDiffPostgresRef"];
+            to: components["schemas"]["ReleaseDiffPostgresRef"];
+        };
+        /** @enum {string} */
+        ProjectReleaseChangeKind: "activation" | "config" | "flag" | "gateway" | "sealed" | "workload_config";
+        /** @description Recorded changes in the selected activation window, newest first. */
+        ProjectReleaseChangeTimeline: {
+            /**
+             * Format: date-time
+             * @description Inclusive cutoff for changes since the selected activation. Pass as change_through to reopen this window.
+             */
+            through?: string;
+            items: components["schemas"]["ProjectReleaseChangeEvent"][];
+            sources: components["schemas"]["ProjectReleaseChangeSource"][];
+            /** @description Policy evidence for gateway edits on this page, matched by policy_batch_id. */
+            gateway_policies?: components["schemas"]["ProjectReleaseGatewayEditBatch"][];
+            /** @description Current runtime evidence for config-filtered pages or pages with a config publication. Counts apply while the target graph is active. */
+            runtime_config_adoption?: components["schemas"]["ProjectReleaseConfigAdoption"];
+            /** @description Resolved plain inputs at the saved boundaries of a configuration review. */
+            effective_config?: components["schemas"]["ProjectReleaseEffectiveConfigSummary"];
+            /** @description Current boot-input observations for recorded workload keys in the selected since-activation window. */
+            workload_config_adoption?: components["schemas"]["ProjectReleaseWorkloadConfigAdoption"];
+            /** @description Saved workload configuration comparisons for the pinned since-activation window. */
+            workload_config?: components["schemas"]["ProjectReleaseWorkloadConfigSummary"];
+            /** @description Pass as change_before with the same activation window and change kind. */
+            next_before?: string;
+        };
+        /** @description Net plain-input comparisons for authorized workloads in the captured graph. */
+        ProjectReleaseEffectiveConfigSummary: {
+            coverage: components["schemas"]["ProjectReleaseImpactEvidence"];
+            workloads: components["schemas"]["ProjectReleaseEffectiveConfigDiff"][];
+        };
+        ProjectReleaseEffectiveConfigDiff: {
+            /** Format: uuid */
+            app_id: string;
+            app_slug: string;
+            coverage: components["schemas"]["ProjectReleaseImpactEvidence"];
+            /** @description Added, removed, or changed resolved values. */
+            changed_count: number;
+            /** @description Keys with equal resolved value and a different source. */
+            source_change_count: number;
+            /** @description Shared changes masked by unchanged workload overrides. */
+            masked_count: number;
+            /** @description Known candidate keys with insufficient plain evidence. */
+            unknown_count: number;
+            keys: components["schemas"]["ProjectReleaseEffectiveConfigKey"][];
+        };
+        ProjectReleaseEffectiveConfigKey: {
+            key: string;
+            /** @enum {string} */
+            kind: "added" | "removed" | "changed" | "source_changed" | "masked" | "unknown";
+            /** @enum {string} */
+            from_origin?: "app" | "project_environment";
+            /** @enum {string} */
+            to_origin?: "app" | "project_environment";
+        };
+        /** @description Current observations for the active graph, using the keys recorded in the pinned review window. */
+        ProjectReleaseWorkloadConfigAdoption: {
+            status: components["schemas"]["ProjectReleaseConfigAdoptionStatus"];
+            /** Format: date-time */
+            observed_at?: string;
+            workloads: components["schemas"]["ProjectReleaseWorkloadConfigAdoptionCounts"][];
+        };
+        ProjectReleaseWorkloadConfigAdoptionCounts: {
+            /** Format: uuid */
+            app_id: string;
+            app_slug: string;
+            keys: string[];
+            /** @description Total distinct keys found in retained edits for the workload. */
+            key_count: number;
+            checked_key_count: number;
+            /** Format: int64 */
+            running: number;
+            /**
+             * Format: int64
+             * @description Instances with evidence matching every checked key.
+             */
+            matching: number;
+            /**
+             * Format: int64
+             * @description Instances with evidence of at least one different checked key.
+             */
+            different: number;
+            /**
+             * Format: int64
+             * @description Instances lacking sufficient comparable evidence.
+             */
+            unknown: number;
+        };
+        /** @enum {string} */
+        ProjectReleaseConfigAdoptionStatus: "observed" | "inactive_release" | "unavailable";
+        /** @description Plain configuration versions observed on currently running instances of the selected target graph. */
+        ProjectReleaseConfigAdoption: {
+            status: components["schemas"]["ProjectReleaseConfigAdoptionStatus"];
+            /** Format: date-time */
+            observed_at?: string;
+            /**
+             * Format: int64
+             * @description Latest published version at observation time. Version zero is the initial empty configuration.
+             */
+            latest_version?: number;
+            workloads: components["schemas"]["ProjectReleaseConfigAdoptionWorkload"][];
+            /** @description One redacted diff to the latest version for each older version still observed. */
+            version_diffs?: components["schemas"]["ProjectReleaseConfigAdoptionDiff"][];
+        };
+        ProjectReleaseConfigAdoptionWorkload: {
+            /** Format: uuid */
+            app_id: string;
+            app_slug: string;
+            /** Format: uuid */
+            deployment_id: string;
+            /** Format: int64 */
+            running: number;
+            /**
+             * Format: int64
+             * @description Running instances confirmed on the latest published version.
+             */
+            current?: number;
+            /**
+             * Format: int64
+             * @description Running instances confirmed on an older published version.
+             */
+            behind?: number;
+            /**
+             * Format: int64
+             * @description Running instances without evidence for their current wake and environment.
+             */
+            unknown: number;
+            versions: components["schemas"]["ProjectReleaseConfigAdoptionVersion"][];
+        };
+        ProjectReleaseConfigAdoptionVersion: {
+            /**
+             * Format: int64
+             * @description Version zero means the implicit empty project configuration.
+             */
+            version: number;
+            /** Format: int64 */
+            instances: number;
+        };
+        /** @description Redacted changes to inherited environment keys from an observed older version to the latest published version. */
+        ProjectReleaseConfigAdoptionDiff: {
+            /** Format: int64 */
+            from_version: number;
+            /** @enum {string} */
+            coverage: "complete" | "unavailable";
+            changes: components["schemas"]["ProjectReleaseEnvironmentConfigChange"][];
+        };
+        /** @description Recorded event with evidence in the property matching its kind. IDs are unique within each kind. */
+        ProjectReleaseChangeEvent: {
+            id: string;
+            kind: components["schemas"]["ProjectReleaseChangeKind"];
+            /** Format: date-time */
+            recorded_at: string;
+            activation?: components["schemas"]["ProjectReleaseImpactTimelineTransition"];
+            config?: components["schemas"]["ProjectReleaseConfigPublication"];
+            flag?: components["schemas"]["ProjectReleaseFlagPublication"];
+            gateway?: components["schemas"]["ProjectReleaseGatewayEdit"];
+            sealed?: components["schemas"]["ProjectReleaseSealedVariableChange"];
+            workload_config?: components["schemas"]["ProjectReleaseWorkloadConfigDiff"];
+        };
+        /** @description Net changes to saved plain workload overrides for the captured graph. */
+        ProjectReleaseWorkloadConfigSummary: {
+            coverage: components["schemas"]["ProjectReleaseImpactEvidence"];
+            workloads: components["schemas"]["ProjectReleaseWorkloadConfigDiff"][];
+        };
+        /** @description Changes to plain workload variable keys. Values and secret metadata are omitted. */
+        ProjectReleaseWorkloadConfigDiff: {
+            /** Format: uuid */
+            app_id: string;
+            app_slug: string;
+            /** @description Configuration scope of the captured deployment. */
+            scope?: string;
+            coverage: components["schemas"]["ProjectReleaseImpactEvidence"];
+            /** Format: int64 */
+            from_revision?: number;
+            /** Format: int64 */
+            to_revision?: number;
+            /** @description Total changed keys including keys omitted from changes. */
+            change_count: number;
+            changes: components["schemas"]["ProjectReleaseEnvironmentConfigChange"][];
+        };
+        ProjectReleaseChangeSource: {
+            kind: components["schemas"]["ProjectReleaseChangeKind"];
+            coverage: components["schemas"]["ProjectReleaseImpactEvidence"];
+            /**
+             * Format: date-time
+             * @description Earliest covered time when the source has a known recording or retention boundary.
+             */
+            available_from?: string;
+        };
+        /** @description Review of the target and intervening activations, newest first. Continuation pages exclude the target. */
+        ProjectReleaseImpactTimeline: {
+            /**
+             * @description Availability of full post-activation membership at the selected baseline for restoration checks.
+             * @enum {string}
+             */
+            baseline_membership: "complete" | "unavailable";
+            items: components["schemas"]["ProjectReleaseImpactTimelineTransition"][];
+            /** @description Pass this cursor as intervening_before for the next page with the same selected activation pair. */
+            next_before?: string;
+            /** @description First page on an authorized timeline review. Continuations use flag_before. */
+            flag_publications?: components["schemas"]["ProjectReleaseFlagPublicationPage"];
+            /** @description First page on a timeline review. Continuations use gateway_before. */
+            gateway_edits?: components["schemas"]["ProjectReleaseGatewayEditPage"];
+            /** @description First page on a timeline review. Continuations use config_before. */
+            config_publications?: components["schemas"]["ProjectReleaseConfigPublicationPage"];
+            /** @description First page of recorded shared sealed variable changes. Continuations use sealed_before. */
+            sealed_variable_changes?: components["schemas"]["ProjectReleaseSealedVariableChangePage"];
+        };
+        ProjectReleaseEnvironmentConfigDiff: {
+            /** @enum {string} */
+            coverage: "complete" | "unavailable";
+            baseline?: components["schemas"]["ProjectReleaseConfigVersion"];
+            target?: components["schemas"]["ProjectReleaseConfigVersion"];
+            changes: components["schemas"]["ProjectReleaseEnvironmentConfigChange"][];
+        };
+        /** @description Recorded shared sealed variable changes after the baseline through the target, newest first. */
+        ProjectReleaseSealedVariableChangePage: {
+            /** @enum {string} */
+            coverage: "complete" | "partial" | "unavailable";
+            /**
+             * Format: date-time
+             * @description Earliest time covered by the journal for this environment.
+             */
+            recording_started_at?: string;
+            items: components["schemas"]["ProjectReleaseSealedVariableChange"][];
+            /** @description Pass as sealed_before for the next page with the same selected activation pair. */
+            next_before?: string;
+        };
+        /** @description Sealed variable activity across the pinned activation window. Contains only journal metadata. */
+        ProjectReleaseSealedVariableSummary: {
+            /** @enum {string} */
+            coverage: "complete" | "partial" | "unavailable";
+            /** Format: date-time */
+            recording_started_at?: string;
+            /** @description Total distinct keys with recorded activity in the window. */
+            key_count: number;
+            /** @description Up to 100 keys ordered by latest recorded change, newest first, then by key. */
+            items: components["schemas"]["ProjectReleaseSealedVariableActivity"][];
+        };
+        ProjectReleaseSealedVariableActivity: {
+            key: string;
+            additions: number;
+            rotations: number;
+            removals: number;
+            /** @enum {string} */
+            latest_operation: "added" | "rotated" | "removed";
+            /** Format: date-time */
+            latest_recorded_at: string;
+            /**
+             * @description Key lifecycle confirmed by the journal across the full comparison window.
+             * @enum {string}
+             */
+            lifecycle?: "added" | "removed" | "added_then_removed" | "removed_then_added";
+        };
+        /** @description Metadata about a committed shared sealed variable change. */
+        ProjectReleaseSealedVariableChange: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            /** @enum {string} */
+            operation: "added" | "rotated" | "removed";
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        ProjectReleaseConfigVersion: {
+            /**
+             * Format: int64
+             * @description Version zero is the implicit initial empty configuration.
+             */
+            version: number;
+            /** Format: date-time */
+            published_at?: string;
+        };
+        ProjectReleaseEnvironmentConfigChange: {
+            /** @description Plain environment variable name. */
+            key: string;
+            /** @enum {string} */
+            kind: "added" | "removed" | "changed";
+        };
+        /** @description Configuration versions recorded after the baseline through the target, in descending version order. */
+        ProjectReleaseConfigPublicationPage: {
+            /** @enum {string} */
+            coverage: "complete" | "partial" | "unavailable";
+            items: components["schemas"]["ProjectReleaseConfigPublication"][];
+            /**
+             * Format: int64
+             * @description Pass as config_before for the next page with the same selected activation pair.
+             */
+            next_before?: number;
+        };
+        ProjectReleaseConfigPublication: {
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            published_at: string;
+            /** @enum {string} */
+            coverage: "complete" | "unavailable";
+            changes: components["schemas"]["ProjectReleaseEnvironmentConfigChange"][];
+        };
+        /** @description Retained edits to app-owned gateway rules for authorized workloads in the selected environment at the time of the edit. */
+        ProjectReleaseGatewayEditPage: {
+            /** @enum {string} */
+            coverage: "complete" | "partial" | "unavailable";
+            items: components["schemas"]["ProjectReleaseGatewayEdit"][];
+            /** @description Pass as gateway_before for the next page with the same selected activation pair. */
+            next_before?: string;
+            /**
+             * Format: date-time
+             * @description The start of the expected retention window when the baseline is older. Earlier rows may have been pruned.
+             */
+            retention_cutoff?: string;
+            /** @description Redacted net changes for committed rule-set versions referenced by edits on this page. */
+            policy_batches?: components["schemas"]["ProjectReleaseGatewayEditBatch"][];
+        };
+        /** @description Metadata from a recorded app-owned rule mutation. */
+        ProjectReleaseGatewayEdit: {
+            id: string;
+            /** Format: uuid */
+            app_id: string;
+            app_slug: string;
+            /** Format: uuid */
+            rule_id: string;
+            /** @enum {string} */
+            operation: "created" | "updated" | "deleted";
+            /** Format: date-time */
+            recorded_at: string;
+            /** @description Links this edit to a committed app rule-set change in policy_batches. */
+            policy_batch_id?: string;
+            rollout?: components["schemas"]["ProjectReleaseGatewayRollout"];
+        };
+        /** @description Current replay progress for the recorded edit across registered serving gateways. Counts apply when status is observed. */
+        ProjectReleaseGatewayRollout: {
+            /** @enum {string} */
+            status: "observed" | "unavailable";
+            /** Format: date-time */
+            observed_at?: string;
+            serving: number;
+            /** @description Gateways with fresh progress at or beyond the edit. */
+            caught_up: number;
+            /** @description Gateways with fresh progress before the edit. */
+            behind: number;
+            /** @description Gateways without fresh progress from their current process. */
+            unknown: number;
+        };
+        /** @description One app's net gateway policy change in a committed transaction. Diff coverage reflects availability of the exact linked versions. */
+        ProjectReleaseGatewayEditBatch: {
+            id: string;
+            /** Format: uuid */
+            app_id: string;
+            before_version?: number;
+            after_version: number;
+            diff: components["schemas"]["ReleaseDiffRoutePolicy"];
+        };
+        /** @description Recorded flag version publications within the selected interval, newest version first. */
+        ProjectReleaseFlagPublicationPage: {
+            /** @enum {string} */
+            coverage: "complete" | "partial" | "unavailable";
+            items: components["schemas"]["ProjectReleaseFlagPublication"][];
+            /**
+             * Format: int64
+             * @description Pass as flag_before for the next page of flag publications for the same activation pair.
+             */
+            next_before?: number;
+        };
+        /** @description Environment flag publication and its redacted comparison with the previous version. */
+        ProjectReleaseFlagPublication: {
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            published_at: string;
+            /** Format: int64 */
+            restored_from?: number;
+            diff: components["schemas"]["ReleaseDiffFeatureFlags"];
+        };
+        /** @description Changes from the graph immediately before this activation to the graph after it. */
+        ProjectReleaseImpactTimelineTransition: {
+            activation: components["schemas"]["ProjectReleaseActivation"];
+            /**
+             * @description Availability of the membership evidence for this transition.
+             * @enum {string}
+             */
+            membership: "complete" | "partial" | "unavailable";
+            workloads: components["schemas"]["ProjectReleaseActivationChange"][];
+            /** @description Workloads that returned to their deployment from the selected baseline at this activation. */
+            restored_workloads?: components["schemas"]["ProjectReleaseActivationRestoredWorkload"][];
+            impact: components["schemas"]["ProjectReleaseActivationImpact"];
+        };
+        ProjectReleaseActivationRestoredWorkload: {
+            /** Format: uuid */
+            app_id: string;
+            app_slug?: string;
+            release: components["schemas"]["ReleaseDiffActivationSide"];
+        };
+        ProjectReleaseActivationChange: {
+            /** Format: uuid */
+            app_id: string;
+            app_slug?: string;
+            /** @enum {string} */
+            change: "added" | "changed" | "removed";
+            from?: components["schemas"]["ReleaseDiffActivationSide"];
+            to?: components["schemas"]["ReleaseDiffActivationSide"];
+            /** @description The workload's target still has a deployment diff at this activation ID. */
+            diff_available: boolean;
+        };
         /** @description Cursor-paginated release graphs, newest first, including expired sets. */
         ProjectReleaseSetListResponse: {
             items: components["schemas"]["ProjectReleaseSetResponse"][];
@@ -83554,6 +84353,22 @@ export interface components {
             pending: number;
             blocked: number;
         };
+        /** @description Read-only restore plan for an exact rollback pair. Writes after the restore point remain in the original database. */
+        RollbackDatabaseRestorePreview: {
+            /** Format: uuid */
+            current_deployment_id: string;
+            /** Format: uuid */
+            target_deployment_id: string;
+            source_database: components["schemas"]["ReleaseDatabaseRef"];
+            /** @description Suggested name for the restored copy. */
+            target_name: string;
+            /**
+             * Format: date-time
+             * @description UTC point in time used for the copy.
+             */
+            restore_point: string;
+            undone_releases: components["schemas"]["RollbackCrossedRelease"][];
+        };
         /** @description A page of an app's database switches, newest first. */
         DatabaseSwitchList: {
             items: components["schemas"]["DatabaseSwitch"][];
@@ -83754,6 +84569,8 @@ export interface components {
             app: string;
             from?: components["schemas"]["ReleaseDiffSide"];
             to: components["schemas"]["ReleaseDiffSide"];
+            baseline?: components["schemas"]["ReleaseDiffBaseline"];
+            retained_baseline?: components["schemas"]["ReleaseDiffRetainedBaseline"];
             /** @description One line, such as "new code, 2 config keys, 5 packages". */
             summary: string;
             code: components["schemas"]["ReleaseDiffCode"];
@@ -83761,6 +84578,227 @@ export interface components {
             dependencies: components["schemas"]["ReleaseDiffDependencies"];
             runtime: components["schemas"]["ReleaseDiffField"][];
             database: components["schemas"]["ReleaseDiffDatabase"];
+            bindings?: components["schemas"]["ReleaseDiffBindings"];
+            api_contract?: components["schemas"]["ReleaseDiffAPIContract"];
+            route_policy?: components["schemas"]["ReleaseDiffRoutePolicy"];
+            feature_flags?: components["schemas"]["ReleaseDiffFeatureFlags"];
+        };
+        /** @description Evidence available from an activation receipt after its baseline deployment has been pruned. */
+        ReleaseDiffRetainedBaseline: {
+            release: components["schemas"]["ReleaseDiffSide"];
+            /** @description Runtime fields covered by this comparison, including fields that are unchanged. */
+            runtime_fields: string[];
+            /** @description Diff sections for which evidence could not be compared. */
+            unavailable_sections: string[];
+        };
+        /** @description Redacted changes to the published flag bundles pinned at first traffic for the selected deployments. */
+        ReleaseDiffFeatureFlags: {
+            /** @enum {string} */
+            status: "complete" | "unavailable";
+            baseline: components["schemas"]["ReleaseDiffFeatureFlagEvidence"];
+            target: components["schemas"]["ReleaseDiffFeatureFlagEvidence"];
+            changes: components["schemas"]["ReleaseDiffFeatureFlagChange"][];
+            change_count: number;
+            environment_settings_changed?: boolean;
+            truncated?: boolean;
+        };
+        ReleaseDiffFeatureFlagEvidence: {
+            /**
+             * Format: int64
+             * @description Version pinned at first traffic. Zero records a known empty bundle.
+             */
+            version?: number;
+            /** Format: date-time */
+            captured_at?: string;
+        };
+        ReleaseDiffFeatureFlagChange: {
+            key: string;
+            /** @enum {string} */
+            change: "added" | "removed" | "changed";
+            changed_fields?: string[];
+            before?: components["schemas"]["ReleaseDiffFeatureFlag"];
+            after?: components["schemas"]["ReleaseDiffFeatureFlag"];
+            rollouts?: components["schemas"]["ReleaseDiffFlagRollout"][];
+        };
+        ReleaseDiffFeatureFlag: {
+            /** @enum {string} */
+            type: "boolean" | "variant";
+            enabled: boolean;
+            killed: boolean;
+            boolean_default?: boolean;
+        };
+        /** @description Configured percentages for a retained rule. Positions are one-based in each release. */
+        ReleaseDiffFlagRollout: {
+            baseline_rule: number;
+            target_rule: number;
+            baseline_basis_points: number;
+            target_basis_points: number;
+        };
+        /** @description A redacted comparison of the app-owned gateway rules captured for the selected deployments. */
+        ReleaseDiffRoutePolicy: {
+            /** @enum {string} */
+            status: "complete" | "partial" | "unavailable";
+            baseline: components["schemas"]["ReleaseDiffRoutePolicyEvidence"];
+            target: components["schemas"]["ReleaseDiffRoutePolicyEvidence"];
+            changes: components["schemas"]["ReleaseDiffRoutePolicyChange"][];
+            /** @description Total changed rules including omitted entries. */
+            change_count: number;
+            /** @description Rules whose settings could only be partially compared. */
+            unknown_count: number;
+            /** @description Only the first 100 rule changes are included. */
+            truncated?: boolean;
+        };
+        ReleaseDiffRoutePolicyEvidence: {
+            /**
+             * Format: date-time
+             * @description Capture time when a usable deployment snapshot is available.
+             */
+            captured_at?: string;
+        };
+        ReleaseDiffRoutePolicyChange: {
+            rule_id: string;
+            /** @enum {string} */
+            change: "added" | "removed" | "changed";
+            changed_fields?: string[];
+            before?: components["schemas"]["ReleaseDiffRouteRule"];
+            after?: components["schemas"]["ReleaseDiffRouteRule"];
+        };
+        /** @description Rule metadata and the captured numeric rate for throttle rules. Hostnames, header conditions, and raw actions are excluded. */
+        ReleaseDiffRouteRule: {
+            kind: string;
+            match_path?: string;
+            match_methods?: string[];
+            host_scoped: boolean;
+            header_condition_count: number;
+            priority: number;
+            enabled: boolean;
+            /** @enum {string} */
+            validation_mode?: "observe" | "warn" | "block";
+            requests_per_second?: number;
+        };
+        /** @description Declared HTTP contract changes for the exact selected deployment pair. */
+        ReleaseDiffAPIContract: {
+            /** @enum {string} */
+            status: "complete" | "partial" | "unavailable";
+            /** @enum {string} */
+            request_status: "complete" | "partial" | "unavailable";
+            baseline: components["schemas"]["ReleaseDiffContractEvidence"];
+            target: components["schemas"]["ReleaseDiffContractEvidence"];
+            breaking: components["schemas"]["ReleaseDiffContractFinding"][];
+            additions: components["schemas"]["ReleaseDiffContractFinding"][];
+            unknowns: components["schemas"]["ReleaseDiffContractFinding"][];
+            breaking_count: number;
+            addition_count: number;
+            unknown_count: number;
+            /** @description At least one list shows only its first 100 findings. Counts include the findings omitted from these lists. */
+            truncated?: boolean;
+        };
+        ReleaseDiffContractEvidence: {
+            /** @enum {string} */
+            source: "deployment_document" | "deployment_snapshot" | "unavailable";
+            /** @enum {string} */
+            document_source?: "cold_boot" | "manual_upload";
+            /** Format: date-time */
+            captured_at?: string;
+        };
+        ReleaseDiffContractFinding: {
+            /** @description Machine-readable compatibility change or evidence gap. */
+            kind: string;
+            path?: string;
+            method?: string;
+            response_status?: string;
+            /** @description JSON pointer into a request or dotted path into a response schema. */
+            location?: string;
+            /** @enum {string} */
+            side?: "baseline" | "target";
+            before?: string | boolean;
+            after?: string | boolean;
+        };
+        /** @description Managed PostgreSQL bindings delivered to the primary workload and the migration task. */
+        ReleaseDiffBindings: {
+            runtime: components["schemas"]["ReleaseDiffPostgresBindings"];
+            migration: components["schemas"]["ReleaseDiffPostgresBindings"];
+        };
+        /** @description Evidence and changes for one kind of managed PostgreSQL binding. Unknown sides are identified separately. */
+        ReleaseDiffPostgresBindings: {
+            from_known: boolean;
+            to_known: boolean;
+            items: components["schemas"]["ReleaseDiffPostgresChange"][];
+        };
+        /** @description Comparison of one environment key, including available historical bindings. */
+        ReleaseDiffPostgresChange: {
+            key: string;
+            /** @enum {string} */
+            change: "added" | "removed" | "changed" | "unchanged" | "unknown";
+            from?: components["schemas"]["ReleaseDiffPostgresRef"];
+            to?: components["schemas"]["ReleaseDiffPostgresRef"];
+            database_changed?: boolean;
+            access_changed?: boolean;
+            /** @enum {string} */
+            credential_change?: "rotated" | "replaced";
+        };
+        /** @description Public metadata of a delivered PostgreSQL binding. */
+        ReleaseDiffPostgresRef: {
+            /** Format: uuid */
+            database_id: string;
+            database_name?: string;
+            access: string;
+        };
+        ReleaseDiffActivationPage: {
+            target: components["schemas"]["ReleaseDiffActivationSide"];
+            items: components["schemas"]["ReleaseDiffActivationItem"][];
+            /** @description Cursor for the next page when more receipts exist. */
+            next_after?: string;
+        };
+        ReleaseDiffActivationSide: {
+            /** Format: uuid */
+            deployment_id: string;
+            revision?: number;
+        };
+        ReleaseDiffActivationItem: {
+            activation: components["schemas"]["ReleaseDiffProjectActivation"];
+            /** Format: date-time */
+            recorded_at: string;
+            /** @enum {string} */
+            baseline_status: "available" | "unavailable" | "none" | "split";
+            baseline?: components["schemas"]["ReleaseDiffActivationSide"];
+            /** @description A partial comparison can be reopened using retained baseline evidence. */
+            baseline_retained?: boolean;
+            serving_before?: components["schemas"]["ReleaseDiffServingRelease"][];
+            /** @description The deployment had served before based on recorded routing evidence. */
+            reactivation: boolean;
+        };
+        /** @description How the baseline was chosen. A recorded split can require an explicit baseline selection. */
+        ReleaseDiffBaseline: {
+            /** @enum {string} */
+            source: "explicit_pair" | "recorded_at_first_traffic" | "recorded_at_project_activation" | "inferred_from_history";
+            /** Format: date-time */
+            recorded_at?: string;
+            /** @description Releases and their weights before the target first received traffic. */
+            serving_before?: components["schemas"]["ReleaseDiffServingRelease"][];
+            project_activation?: components["schemas"]["ReleaseDiffProjectActivation"];
+        };
+        /** @description A committed switch of the default project release graph for the target workload. */
+        ReleaseDiffProjectActivation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            release_id: string;
+            environment: string;
+            /** Format: uuid */
+            previous_release_id?: string;
+            /** Format: uuid */
+            previous_deployment_id?: string;
+            /** Format: uuid */
+            previous_activation_id?: string;
+        };
+        /** @description A release that held traffic before the target first received it. */
+        ReleaseDiffServingRelease: {
+            /** Format: uuid */
+            deployment_id: string;
+            revision: number;
+            scope: string;
+            traffic_percent: number;
         };
         /** @description One of the two compared releases. */
         ReleaseDiffSide: {
@@ -83792,12 +84830,29 @@ export interface components {
             key: string;
             /** @enum {string} */
             change: "added" | "removed" | "changed";
+            from_origin?: components["schemas"]["ReleaseDiffConfigOrigin"];
+            to_origin?: components["schemas"]["ReleaseDiffConfigOrigin"];
         };
-        /** @description How the configuration each release started with differs, by key. */
+        /**
+         * @description Where the effective configuration key was supplied.
+         * @enum {string}
+         */
+        ReleaseDiffConfigOrigin: "app" | "project_environment";
+        /** @description The evidence used for one side of the configuration comparison. */
+        ReleaseDiffConfigEvidence: {
+            /** @enum {string} */
+            source: "recorded_at_startup" | "inferred_from_history" | "unavailable";
+            scope: string;
+            /** Format: date-time */
+            observed_at?: string;
+        };
+        /** @description How the effective startup configuration differs by key, or how the retained app configuration revisions differ. */
         ReleaseDiffConfig: {
-            /** @description False when the retained config history no longer reaches one of the releases. */
+            /** @description False when the releases lack comparable configuration evidence. */
             known: boolean;
             note?: string;
+            from_evidence?: components["schemas"]["ReleaseDiffConfigEvidence"];
+            to_evidence?: components["schemas"]["ReleaseDiffConfigEvidence"];
             variables: components["schemas"]["ReleaseDiffKey"][];
             secrets: components["schemas"]["ReleaseDiffKey"][];
         };
@@ -83825,11 +84880,31 @@ export interface components {
             from: string;
             to: string;
         };
-        /** @description How the releases' release commands, which run database migrations, differ. */
+        /** @description Evidence about one release command task, independent of its command text. */
+        ReleaseDiffDatabaseRun: {
+            /**
+             * @description Pending means a declared command is waiting for task admission. Not run means the deployment ended before task admission. Unavailable means the task outcome could not be established.
+             * @enum {string}
+             */
+            status: "not_configured" | "pending" | "not_run" | "unavailable" | "queued" | "restoring" | "running" | "succeeded" | "failed" | "timed_out" | "cancelled";
+            /**
+             * Format: uuid
+             * @description The release task ID when a task was recorded.
+             */
+            task_id?: string;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            finished_at?: string;
+        };
+        /** @description The releases' command comparison and outcome evidence for the commands that normally run database migrations. */
         ReleaseDiffDatabase: {
+            /** @description Whether the release command text changed. */
             changed: boolean;
             from_release_command?: string;
             to_release_command?: string;
+            from_run?: components["schemas"]["ReleaseDiffDatabaseRun"];
+            to_run?: components["schemas"]["ReleaseDiffDatabaseRun"];
         };
         /** @description One judged release gate in a rollout decision. Aggregates only: no routes, messages or metric labels. */
         ReleaseGateResult: {
@@ -93742,9 +94817,16 @@ export interface components {
         };
         /** @description Normalized server-side filters echoed by a request telemetry page. */
         DebugTelemetryListFilters: {
+            /** @description Requested route label. */
+            route?: string;
+            exact_route?: boolean;
+            warm_only?: boolean;
             /** Format: uuid */
             deployment_id?: string;
             status?: number;
+            /** @enum {string} */
+            method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "OTHER";
+            min_status?: number;
             cold_boot?: boolean;
             /** @description Consumer UUID, or __anonymous__ for anonymous traffic. */
             consumer_id?: string;
@@ -93760,10 +94842,10 @@ export interface components {
             /** @description Exact public x-faas-request-id supplied by the caller or generated by the gateway. */
             request_id?: string;
             /**
-             * @description Set when the durable request-ID mapping exists but no detailed telemetry row was retained.
+             * @description A request-ID mapping without detailed telemetry or a summary without verified individual request evidence.
              * @enum {string}
              */
-            evidence_status?: "request_id_only";
+            evidence_status?: "request_id_only" | "summary_only";
             /** Format: uuid */
             deployment_id?: string;
             /** @description Route template (NOT expanded URL). */
@@ -94398,10 +95480,15 @@ export interface components {
             mirror: string;
             /** @description Optional exact-match route filter. */
             route?: string | null;
-            /** @description Lookback duration (e.g. '24h'). */
+            /** @description Lookback duration (e.g. '24h'). Defaults to 1h for a shared window or 30m per side with before_after. */
             since?: string | null;
             /** @description Window end (RFC3339). Empty = now. */
             until?: string | null;
+            before_after?: components["schemas"]["DebugCompareBeforeAfterRequest"];
+            rollout_stage?: components["schemas"]["DebugCompareRolloutStageRequest"];
+            windows?: components["schemas"]["DebugCompareSavedWindows"];
+            /** @description Include the slow-request trace breakdown for one exact route. Requires route and a comparison window. */
+            trace_breakdown?: boolean;
         };
         /** @description POST response from /v1/apps/{slug}/debug/compare. */
         DebugCompareResponse: {
@@ -94418,15 +95505,269 @@ export interface components {
             window_end?: string;
             /** @description Whether the requested start was moved to the current plan-retention cutoff. */
             retention_clamped?: boolean;
+            /**
+             * Format: int64
+             * @description Minimum represented requests per release on a route for a qualified 5xx rate change.
+             */
+            server_error_min_requests?: number;
+            /** @description Inclusive recorded latency cutoff in milliseconds for slow-request counts on both sides. */
+            slow_request_threshold_ms?: number;
             /** @description Applied exact route filter; omitted for all routes. */
             route_filter?: string;
             /** Format: uuid */
             source: string;
             /** Format: uuid */
             mirror: string;
+            before_after?: components["schemas"]["DebugCompareBeforeAfter"];
+            rollout_stage?: components["schemas"]["DebugCompareRolloutStageResult"];
+            trace_breakdown?: components["schemas"]["DebugCompareTraceBreakdown"];
+            /** @description Verification proof for saving this exact response to release history. */
+            snapshot_proof?: string;
             routes: components["schemas"]["DebugCompareRouteStats"][];
         };
-        /** @description Per-route latency stats for one side of the compare. */
+        SaveReleasePerformanceSnapshotRequest: {
+            comparison: components["schemas"]["DebugCompareResponse"];
+            trace_comparisons?: components["schemas"]["DebugCompareResponse"][];
+        };
+        /** @enum {string} */
+        ReleasePerformanceCaptureSource: "manual" | "automatic_handoff" | "automatic_rollout_stage" | "automatic_promotion";
+        /** @enum {string} */
+        ReleasePerformanceEvidenceStatus: "available" | "insufficient_evidence" | "no_complete_minutes";
+        /** @description Automatic capture state for a verified full traffic handoff. */
+        ReleasePerformanceCaptureStatus: {
+            /** @enum {string} */
+            status: "waiting_for_telemetry" | "pending_capture" | "captured" | "telemetry_expired" | "unavailable";
+            /** Format: date-time */
+            handoff_at?: string;
+            /**
+             * Format: date-time
+             * @description Earliest capture time after the target window settles.
+             */
+            ready_at?: string;
+            /**
+             * Format: uuid
+             * @description Saved snapshot ID when captured.
+             */
+            snapshot_id?: string;
+            evidence_status?: components["schemas"]["ReleasePerformanceEvidenceStatus"];
+        };
+        ReleasePerformanceRolloutStageCapture: {
+            stage: components["schemas"]["DebugCompareRolloutStage"];
+            /** Format: uuid */
+            baseline_deployment_id: string;
+            /** @enum {string} */
+            status: "in_progress" | "waiting_for_telemetry" | "pending_capture" | "captured" | "telemetry_expired" | "unavailable";
+            /**
+             * Format: date-time
+             * @description Earliest capture time for a closed stage.
+             */
+            ready_at?: string;
+            /** Format: uuid */
+            snapshot_id?: string;
+            evidence_status?: components["schemas"]["ReleasePerformanceEvidenceStatus"];
+        };
+        /** @description A committed change from split canary traffic to a single release at 100%. */
+        ReleasePerformancePromotion: {
+            /** Format: uuid */
+            id: string;
+            scope: string;
+            /** Format: uuid */
+            last_stage_id: string;
+            /** Format: uuid */
+            baseline_deployment_id: string;
+            /** Format: uuid */
+            target_deployment_id: string;
+            /** Format: date-time */
+            promoted_at: string;
+            /** Format: date-time */
+            full_traffic_ended_at?: string;
+            /** Format: date-time */
+            rollout_started_at?: string;
+            /**
+             * Format: date-time
+             * @description Start of verified continuous 100% stable traffic before the canary.
+             */
+            baseline_full_started_at?: string;
+        };
+        ReleasePerformancePromotionCapture: {
+            promotion: components["schemas"]["ReleasePerformancePromotion"];
+            /** @enum {string} */
+            status: "baseline_unavailable" | "promotion_interrupted" | "waiting_for_telemetry" | "pending_capture" | "captured" | "telemetry_expired" | "unavailable";
+            /** Format: date-time */
+            ready_at?: string;
+            /** Format: uuid */
+            snapshot_id?: string;
+            evidence_status?: components["schemas"]["ReleasePerformanceEvidenceStatus"];
+        };
+        ReleasePerformanceSnapshotSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            baseline_deployment_id: string;
+            /** Format: uuid */
+            target_deployment_id: string;
+            /** Format: date-time */
+            observed_at: string;
+            /** Format: date-time */
+            saved_at: string;
+            /**
+             * Format: uuid
+             * @description Recorded stage ID for an automatic canary-stage snapshot.
+             */
+            rollout_stage_id?: string;
+            /**
+             * Format: uuid
+             * @description Recorded promotion ID for an automatic 100% traffic snapshot.
+             */
+            promotion_id?: string;
+            capture_source?: components["schemas"]["ReleasePerformanceCaptureSource"];
+            evidence_status?: components["schemas"]["ReleasePerformanceEvidenceStatus"];
+        };
+        ReleasePerformanceSnapshot: components["schemas"]["ReleasePerformanceSnapshotSummary"] & {
+            comparison: components["schemas"]["DebugCompareResponse"];
+            trace_breakdowns: components["schemas"]["DebugCompareTraceBreakdown"][];
+            /** @description Minimum request count per side for a route in an automatic capture. */
+            minimum_requests?: number;
+            /** Format: date-time */
+            baseline_evidence_expires_at?: string;
+            /** Format: date-time */
+            target_evidence_expires_at?: string;
+        };
+        ReleasePerformanceSnapshotList: {
+            snapshots: components["schemas"]["ReleasePerformanceSnapshotSummary"][];
+            /** Format: uuid */
+            next_before?: string;
+            automatic_capture?: components["schemas"]["ReleasePerformanceCaptureStatus"];
+            /** @description Present in the rollout_stages view. Ordered by recorded start time. */
+            rollout_stages?: components["schemas"]["ReleasePerformanceRolloutStageCapture"][];
+            /** @description Recorded 100% promotions on this rollout history page. */
+            promotions?: components["schemas"]["ReleasePerformancePromotionCapture"][];
+            /**
+             * Format: uuid
+             * @description Cursor for the next rollout history page.
+             */
+            next_after?: string;
+        };
+        /** @description Observed patterns in a recent bounded sample of individually retained slow requests on each release. */
+        DebugCompareTraceBreakdown: {
+            route: string;
+            slow_request_threshold_ms: number;
+            /** @description Max newest individual requests inspected per side. */
+            sample_limit: number;
+            baseline: components["schemas"]["DebugCompareTraceCoverage"];
+            target: components["schemas"]["DebugCompareTraceCoverage"];
+            patterns: components["schemas"]["DebugCompareTracePattern"][];
+        };
+        DebugCompareTraceCoverage: {
+            /**
+             * Format: int64
+             * @description Represented slow requests in the comparison including grouped telemetry.
+             */
+            retained_slow_requests: number;
+            /** @description Individually retained requests examined for trace coverage. */
+            inspected_requests: number;
+            /** @description Distinct matching traces with a complete recorded critical path within the sample. */
+            usable_traces: number;
+            /** @description More individually retained requests qualify than the sample limit. */
+            sample_truncated: boolean;
+        };
+        DebugCompareTracePattern: {
+            /** @enum {string} */
+            kind: "postgresql" | "other_database" | "outbound_http";
+            baseline: components["schemas"]["DebugCompareTraceOccurrences"];
+            target: components["schemas"]["DebugCompareTraceOccurrences"];
+        };
+        DebugCompareTraceOccurrences: {
+            /** @description Usable traces with this kind on the recorded critical path. A trace may match more than one kind. */
+            traces: number;
+            /**
+             * Format: uuid
+             * @description One inspected request for opening the request evidence.
+             */
+            example_request_id?: string;
+        };
+        /** @description Supply both RFC3339 ends for manual windows or leave both empty to use a recorded full handoff. */
+        DebugCompareBeforeAfterRequest: {
+            /** Format: date-time */
+            baseline_until?: string;
+            /** Format: date-time */
+            target_until?: string;
+        };
+        /** @description Two effective UTC windows for the selected release pair. */
+        DebugCompareBeforeAfter: {
+            /** @enum {string} */
+            source: "recorded_handoff" | "recorded_promotion" | "manual";
+            /**
+             * Format: date-time
+             * @description Recorded full traffic handoff or promotion for automatic windows.
+             */
+            cutover_at?: string;
+            baseline_window: components["schemas"]["DebugCompareWindow"];
+            target_window: components["schemas"]["DebugCompareWindow"];
+        };
+        /** @description Exact effective windows from an earlier comparison. Replaces since and until. */
+        DebugCompareSavedWindows: {
+            baseline: components["schemas"]["DebugCompareInterval"];
+            /** @description Required for before/after comparisons. Shared and rollout comparisons use the baseline interval for both sides. */
+            target?: components["schemas"]["DebugCompareInterval"];
+        };
+        DebugCompareInterval: {
+            /** Format: date-time */
+            start: string;
+            /**
+             * Format: date-time
+             * @description Exclusive interval end.
+             */
+            end: string;
+        };
+        DebugCompareWindow: {
+            /** Format: date-time */
+            start: string;
+            /**
+             * Format: date-time
+             * @description Exclusive window end.
+             */
+            end: string;
+            /** @description Plan retention shortened the start. */
+            retention_clamped: boolean;
+            /** @description The automatic target window ends at the latest settled minute. */
+            settling_clamped?: boolean;
+        };
+        /** @description List recorded stages, select an exact stage ID, select the latest occurrence of a step, or use an empty object for the latest recorded stage. */
+        DebugCompareRolloutStageRequest: {
+            list?: boolean;
+            /** Format: uuid */
+            id?: string;
+            /** @description One-based rollout step. */
+            step?: number;
+        };
+        DebugCompareRolloutStage: {
+            /** Format: uuid */
+            id: string;
+            step: number;
+            target_traffic_percent: number;
+            /** Format: date-time */
+            started_at: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end of the recorded traffic split. Omitted while it remains active.
+             */
+            ended_at?: string;
+        };
+        DebugCompareRolloutStageResult: {
+            /** @enum {string} */
+            status: "available" | "history_unavailable" | "stage_unavailable" | "settling" | "no_complete_minutes" | "outside_retention" | "insufficient_samples";
+            /** @description Recorded stages in newest-first order, returned for list requests. */
+            stages?: components["schemas"]["DebugCompareRolloutStage"][];
+            stage?: components["schemas"]["DebugCompareRolloutStage"];
+            window?: components["schemas"]["DebugCompareWindow"];
+            /**
+             * Format: int64
+             * @description Minimum requests per release on a route for a qualified p95 change.
+             */
+            minimum_requests?: number;
+        };
+        /** @description Per-route latency, 5xx counts, and slow-request counts for represented requests on both sides of the comparison. */
         DebugCompareRouteStats: {
             route: string;
             source_p50_ms?: number | null;
@@ -94434,11 +95775,31 @@ export interface components {
             source_p99_ms?: number | null;
             /** Format: int64 */
             source_count?: number | null;
+            /**
+             * Format: int64
+             * @description Represented 5xx responses. Omitted when this side has no error evidence.
+             */
+            source_server_errors?: number;
+            /**
+             * Format: int64
+             * @description Represented source requests meeting the recorded latency cutoff. Omitted when this side has no samples.
+             */
+            source_slow_requests?: number;
             mirror_p50_ms?: number | null;
             mirror_p95_ms?: number | null;
             mirror_p99_ms?: number | null;
             /** Format: int64 */
             mirror_count?: number | null;
+            /**
+             * Format: int64
+             * @description Represented 5xx responses. Omitted when this side has no error evidence.
+             */
+            mirror_server_errors?: number;
+            /**
+             * Format: int64
+             * @description Represented mirror requests meeting the recorded latency cutoff. Omitted when this side has no samples.
+             */
+            mirror_slow_requests?: number;
         };
         /** @description POST response from /v1/apps/{slug}/debug/requests/{req_id}/replay. */
         DebugReplayResponse: {
@@ -134024,10 +135385,22 @@ export interface operations {
     listAppDebugRequests: {
         parameters: {
             query?: {
+                /** @description Inclusive start of a fixed window. Supply with until and without since. */
+                from?: string;
+                /** @description Exclusive end of a fixed window, at or before now. */
+                until?: string;
+                /** @description Normalized HTTP method. With a method, route is matched as an exact telemetry label. */
+                method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "OTHER";
+                /** @description Inclusive minimum HTTP response status. */
+                min_status?: number;
                 /** @description Duration or 'Nd' alias. Defaults to `24h`. Clamped to plan's `DebugTelemetryRetentionDays`. */
                 since?: string | null;
                 /** @description Page size, default 20, max 200. */
                 limit?: number | null;
+                /** @description Match only the supplied route label. Requires route. */
+                exact_route?: boolean;
+                /** @description Use the rollout comparison cohort. Excludes cold starts, platform refusals, pinned traffic, and long-lived streams. */
+                warm_only?: boolean;
                 /** @description Exact route-template filter. */
                 route?: string | null;
                 /** @description Exact deployment UUID filter. */
@@ -134071,8 +135444,20 @@ export interface operations {
     exportAppDebugRequests: {
         parameters: {
             query?: {
+                /** @description Include exported rows at or after this instant. Supply both export bounds instead of since. */
+                from?: string;
+                /** @description Only export rows received before this instant, which must be at or before now. */
+                until?: string;
+                /** @description Export this normalized HTTP method. A supplied route must match its full telemetry label. */
+                method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "OTHER";
+                /** @description Only export rows whose HTTP status meets or exceeds this value. */
+                min_status?: number;
                 /** @description Lookback duration (for example `24h` or `3d`). Defaults to `24h` and is clamped to plan retention. */
                 since?: string | null;
+                /** @description Match only the supplied route label. Requires route. */
+                exact_route?: boolean;
+                /** @description Use the rollout comparison cohort. Excludes cold starts, platform refusals, pinned traffic, and long-lived streams. */
+                warm_only?: boolean;
                 /** @description Filter the exported rows by exact route template. */
                 route?: string | null;
                 /** @description Export encoding. */
@@ -135279,7 +136664,118 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["PaymentRequired"];
             404: components["responses"]["NotFound"];
+            /** @description The recorded handoff is unavailable, target telemetry is still settling, or the saved window has expired. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listAppReleasePerformanceSnapshots: {
+        parameters: {
+            query: {
+                deployment_id: string;
+                /** @description next_before from the previous page of this release’s snapshots. */
+                before?: string;
+                /** @description Select recorded canary stages and promotions in start order. Omit to list saved snapshots. */
+                view?: "rollout_stages";
+                /** @description The previous page's next_after in the rollout_stages view. */
+                after?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Snapshot summaries or recorded canary stages and promotions, according to the selected view. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleasePerformanceSnapshotList"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveAppReleasePerformanceSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveReleasePerformanceSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description An identical snapshot already exists. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleasePerformanceSnapshot"];
+                };
+            };
+            /** @description Performance snapshot saved. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleasePerformanceSnapshot"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getAppReleasePerformanceSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded comparison and opening trace breakdowns. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleasePerformanceSnapshot"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     replayAppDebugRequest: {
@@ -138679,6 +140175,60 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    preflightCheckedRollback: {
+        parameters: {
+            query: {
+                /** @description The expected serving deployment ID or exact revision. */
+                expected_current_deployment_id: string;
+                /** @description The historical deployment ID or exact revision to restore. */
+                target_deployment_id: string;
+                /** @description Include the effect of proceeding across release commands. */
+                acknowledge_releases?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Preflight passed. Returns warnings, or an empty list when there are none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BindingCheckFinding"][];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description A deployment or release policy currently blocks the selected rollback pair. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["CapacityUnavailable"];
+            /** @description A rollback preflight check failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listAlertRollbacks: {
         parameters: {
             query?: never;
@@ -138765,6 +140315,49 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["CapacityUnavailable"];
+        };
+    };
+    previewRollbackDatabaseRestore: {
+        parameters: {
+            query: {
+                /** @description The deployment ID or revision expected to serve all traffic. */
+                expected_current_deployment_id: string;
+                /** @description The deployment ID or revision the rollback would restore. */
+                target_deployment_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The proposed restore for the current pair. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RollbackDatabaseRestorePreview"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The serving pair changed or a rollback or restore condition blocks the preview. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["CapacityUnavailable"];
         };
@@ -144195,8 +145788,10 @@ export interface operations {
     getReleaseDiff: {
         parameters: {
             query?: {
-                /** @description The release to compare with; defaults to the release of the same scope that served before this one. */
+                /** @description Choose an exact baseline release of this app. The default uses the earliest recorded serving baseline when available. */
                 against?: string;
+                /** @description Select a committed project activation by receipt ID or project release ID. This selection is exclusive with against. */
+                activation?: string;
             };
             header?: never;
             path: {
@@ -144220,6 +145815,38 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listReleaseDiffActivations: {
+        parameters: {
+            query?: {
+                /** @description Opaque next-page cursor returned by the previous page. */
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The activation history page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDiffActivationPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getReleaseTimeline: {
@@ -151437,6 +153064,94 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listProjectReleaseActivations: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                environment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded activations in descending time order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReleaseActivationPage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getProjectReleaseActivationDiff: {
+        parameters: {
+            query?: {
+                /** @description Earlier activation UUID in the same project environment, used as the baseline. */
+                against_activation?: string;
+                /** @description Cursor from intervening.next_before for the selected activation pair. */
+                intervening_before?: string;
+                /** @description Include observed breaking API changes, PostgreSQL database switches, and failed or timed-out target release tasks for changed workloads. */
+                impact?: boolean;
+                /** @description Review recorded changes at each activation on this page. Requires against_activation. The first page also reviews the target activation. */
+                impact_timeline?: boolean;
+                /** @description Continue flag publications before this version. Requires impact_timeline and cannot be combined with intervening_before. */
+                flag_before?: number;
+                /** @description Continue gateway edits with the cursor from gateway_edits.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                gateway_before?: string;
+                /** @description Continue configuration publications with the version from config_publications.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                config_before?: number;
+                /** @description Continue sealed variable changes with the cursor from sealed_variable_changes.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                sealed_before?: string;
+                /** @description Include a unified newest-first feed. Requires against_activation or since_activation. */
+                change_timeline?: boolean;
+                /** @description Review project and workload configuration, feature flag, gateway, and sealed variable changes after the active activation. Requires change_timeline and uses a single activation. */
+                since_activation?: boolean;
+                /** @description Keep the cutoff from change_timeline.through when reopening a changes-since-activation window. A continuation cursor carries its cutoff. */
+                change_through?: string;
+                /** @description Limit the unified timeline to this kind before pagination. Requires change_timeline. The workload_config kind also requires since_activation. */
+                change_kind?: components["schemas"]["ProjectReleaseChangeKind"];
+                /** @description Continuation from change_timeline.next_before for the same activation window and filter. Requires change_timeline. */
+                change_before?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                environment: string;
+                activation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded graph changes and availability of the exact workload diffs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReleaseActivationDiff"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -181903,6 +183618,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectReleaseSetResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listOrgProjectReleaseActivations: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                slug: string;
+                environment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded activations in descending time order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReleaseActivationPage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getOrgProjectReleaseActivationDiff: {
+        parameters: {
+            query?: {
+                /** @description Earlier activation UUID in the same project environment, used as the baseline. */
+                against_activation?: string;
+                /** @description Cursor from intervening.next_before for the selected activation pair. */
+                intervening_before?: string;
+                /** @description Include observed breaking API changes, PostgreSQL database switches, and failed or timed-out target release tasks for changed workloads. */
+                impact?: boolean;
+                /** @description Review recorded changes at each activation on this page. Requires against_activation. The first page also reviews the target activation. */
+                impact_timeline?: boolean;
+                /** @description Continue flag publications before this version. Requires impact_timeline and cannot be combined with intervening_before. */
+                flag_before?: number;
+                /** @description Continue gateway edits with the cursor from gateway_edits.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                gateway_before?: string;
+                /** @description Continue configuration publications with the version from config_publications.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                config_before?: number;
+                /** @description Continue sealed variable changes with the cursor from sealed_variable_changes.next_before. Requires impact_timeline and cannot be combined with another cursor. */
+                sealed_before?: string;
+                /** @description Include a unified newest-first feed. Requires against_activation or since_activation. */
+                change_timeline?: boolean;
+                /** @description Review project and workload configuration, feature flag, gateway, and sealed variable changes after the active activation. Requires change_timeline and uses a single activation. */
+                since_activation?: boolean;
+                /** @description Keep the cutoff from change_timeline.through when reopening a changes-since-activation window. A continuation cursor carries its cutoff. */
+                change_through?: string;
+                /** @description Limit the unified timeline to this kind before pagination. Requires change_timeline. The workload_config kind also requires since_activation. */
+                change_kind?: components["schemas"]["ProjectReleaseChangeKind"];
+                /** @description Continuation from change_timeline.next_before for the same activation window and filter. Requires change_timeline. */
+                change_before?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                slug: string;
+                environment: string;
+                activation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded graph changes and availability of the exact workload diffs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReleaseActivationDiff"];
                 };
             };
             400: components["responses"]["ValidationFailed"];

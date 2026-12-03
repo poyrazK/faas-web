@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { Route as Debug } from './dashboard.debug';
 import { Route as App } from './dashboard.apps.$appSlug';
+import { spyApi } from '@/test/api';
 
 const fixtures = vi.hoisted(() => ({
   requestState: 'ready',
@@ -275,9 +276,132 @@ beforeEach(() => {
   fixtures.retry.mockClear();
   localStorage.clear();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe('Debugger investigation navigation', () => {
+  it.each([
+    { kind: '5xx', metric: { min_status: 500 }, minLatencyMs: undefined },
+    { kind: 'slow', metric: { min_latency_ms: 1000 }, minLatencyMs: 1000 },
+  ])(
+    'opens retained $kind evidence for the comparison scope and keeps its cursor filters',
+    async ({ kind, metric, minLatencyMs }) => {
+      const scope = {
+        deploymentId: '00000000-0000-0000-0000-000000000042',
+        route: '/failed',
+        from: '2026-09-11T08:59:00Z',
+        until: '2026-09-11T09:05:00Z',
+        warmOnly: true,
+        ...(minLatencyMs && { minLatencyMs }),
+      };
+      const query = {
+        deployment_id: scope.deploymentId,
+        route: scope.route,
+        from: scope.from,
+        until: scope.until,
+        limit: 20,
+        ...metric,
+        exact_route: true,
+        warm_only: true,
+      };
+      const request = {
+        ...fixtures.requests[0],
+        deployment_id: scope.deploymentId,
+        received_at: '2026-09-11T09:01:25Z',
+        ...(minLatencyMs && { status: 200, latency_ms: minLatencyMs }),
+      };
+      const get = spyApi('GET').mockImplementation(async (_path, init) => {
+        const cursor = (init as { params: { query: { cursor?: string } } }).params.query.cursor;
+        return {
+          data: {
+            window_start: scope.from,
+            window_end: scope.until,
+            retention_clamped: false,
+            filters: {
+              deployment_id: query.deployment_id,
+              route: query.route,
+              ...metric,
+              exact_route: true,
+              warm_only: true,
+            },
+            requests: cursor
+              ? [{ ...request, id: 'older', count: 1, evidence_status: 'summary_only' }]
+              : [request, { ...request, id: 'bucket', count: 7, evidence_status: 'summary_only' }],
+            next_cursor: cursor ? undefined : 'next-page',
+          },
+          response: new Response(),
+        };
+      });
+      const router = await mount(
+        `/dashboard/apps/alpha?tab=Debugger&debugView=requests&debugRequestScope=${encodeURIComponent(JSON.stringify(scope))}`
+      );
+      const detail = await screen.findByRole('button', { name: 'View request failed' });
+      if (minLatencyMs) expect(screen.getByText(/Slow requests \(≥ 1,000 ms\)/)).toBeVisible();
+      expect(screen.getByText('7 requests · Summary')).toBeVisible();
+      expect(screen.getAllByRole('button', { name: /^View request/ })).toHaveLength(1);
+      expect(fixtures.calls).not.toContain('alpha');
+      expect(get).toHaveBeenCalledWith('/v1/apps/{slug}/debug/requests', {
+        params: { path: { slug: 'alpha' }, query },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: `Load more ${kind} requests` }));
+      expect(await screen.findByText('1 request · Summary')).toBeVisible();
+      expect(get).toHaveBeenLastCalledWith('/v1/apps/{slug}/debug/requests', {
+        params: { path: { slug: 'alpha' }, query: { ...query, cursor: 'next-page' } },
+      });
+      expect(screen.getAllByRole('button', { name: /^View request/ })).toHaveLength(1);
+
+      fireEvent.click(detail);
+      expect(await screen.findByRole('heading', { name: 'What happened' })).toBeInTheDocument();
+      expect(router.state.location.search).toMatchObject({
+        request: 'failed',
+        debugRequestScope: scope,
+      });
+      await act(async () => router.history.back());
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: 'Clear comparison filters' }));
+      expect(await screen.findByLabelText('Quick filter')).toBeVisible();
+      expect(router.state.location.search).not.toHaveProperty('debugRequestScope');
+    }
+  );
+
+  it.each([
+    [true, 'Part of the comparison window is outside retained request telemetry.'],
+    [false, 'The debugger could not verify the exact request filters and window.'],
+  ])(
+    'does not present unverified request evidence (retention clamped %s)',
+    async (clamped, message) => {
+      const scope = {
+        deploymentId: '00000000-0000-0000-0000-000000000042',
+        route: '/failed',
+        from: '2026-09-11T08:59:00Z',
+        until: '2026-09-11T09:05:00Z',
+      };
+      spyApi('GET').mockResolvedValue({
+        data: {
+          window_start: clamped ? '2026-09-11T09:00:00Z' : scope.from,
+          window_end: scope.until,
+          retention_clamped: clamped,
+          filters: {
+            deployment_id: scope.deploymentId,
+            route: 'GET /failed',
+            min_status: 500,
+            exact_route: true,
+          },
+          requests: [fixtures.requests[0]],
+        },
+        response: new Response(),
+      });
+      await mount(
+        `/dashboard/apps/alpha?tab=Debugger&debugView=requests&debugRequestScope=${encodeURIComponent(JSON.stringify(scope))}`
+      );
+      expect(await screen.findByText(message)).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'View request failed' })).not.toBeInTheDocument();
+    }
+  );
+
   it('restores quick filters and request detail through Back, Forward, and reload without losing unrelated context', async () => {
     const router = await mount('/dashboard/debug?app=alpha&debugFilter=failed&keep=yes#evidence');
     expect(screen.getByLabelText('Quick filter')).toHaveValue('failed');

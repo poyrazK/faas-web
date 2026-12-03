@@ -1,3 +1,5 @@
+import type { PinnedProjectReleaseReview } from './api/project-release-activations';
+
 /**
  * `gregale` commands the console hands out to copy.
  *
@@ -19,6 +21,36 @@ function shellArg(value: string): string {
 /** Deploy the current directory to an existing app. */
 export function cliDeployCommand(appSlug: string): string {
   return `gregale deploy --name ${appSlug}`;
+}
+
+/** Reproduce the exact pair shown by a release comparison. */
+export function cliReleaseDiffCommand(
+  appSlug: string,
+  deploymentId: string,
+  against?: string,
+  activation?: string
+): string {
+  const baseline = activation
+    ? ` --activation ${shellArg(activation)}`
+    : against
+      ? ` --against ${shellArg(against)}`
+      : '';
+  return `gregale release diff ${shellArg(deploymentId)}${baseline} --app ${shellArg(appSlug)}`;
+}
+
+/** Reopen the saved-change window at the same activation and cutoff. */
+export function cliProjectReleaseReviewCommand(
+  project: string,
+  environment: string,
+  { activation, through, kind, org }: PinnedProjectReleaseReview
+): string {
+  const workspace = org ? ` --org ${shellArg(org)}` : '';
+  const filter = kind ? ` --change-kind ${shellArg(kind)}` : '';
+  return (
+    `gregale environment release-sets diff ${shellArg(project)} ${shellArg(environment)}` +
+    `${workspace} --since-activation --activation ${shellArg(activation)}` +
+    ` --change-through ${shellArg(through)}${filter} --json`
+  );
 }
 
 /** Scaffold a catalog template into `./<template>` without deploying. */

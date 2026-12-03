@@ -1331,6 +1331,14 @@ function graphTarget(params: Record<string, string>) {
 }
 route(
   'GET',
+  '/v1/projects/{slug}/environments/{environment}/release-sets/activations',
+  ({ params }) => {
+    graphTarget(params);
+    return { items: [] };
+  }
+);
+route(
+  'GET',
   '/v1/projects/{slug}/environments/{environment}/release-sets/verification-runs',
   ({ params, query }) =>
     bindingCall(() =>
@@ -6611,9 +6619,23 @@ route('GET', '/v1/apps/{slug}/tasks', ({ params, query }) => {
   return releaseCommand.listAppTasks(a.id, limit, offset);
 });
 
+route('GET', '/v1/deployments/{id}/diff/activations', ({ params, query }) => {
+  const d = deploymentById(params.id);
+  const limit = Number(query.get('limit') ?? '20');
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100)
+    throw new Problem(400, 'validation_failed', 'limit must be between 1 and 100');
+  if (query.get('after'))
+    throw new Problem(400, 'validation_failed', 'after must be an activation history cursor');
+  return { target: { deployment_id: d.id, revision: d.revision || undefined }, items: [] };
+});
 route('GET', '/v1/deployments/{id}/diff', ({ params, query }) => {
   const d = deploymentById(params.id);
   const ref = query.get('against');
+  const activation = query.get('activation');
+  if (activation && ref)
+    throw new Problem(422, 'validation_failed', 'choose either against or activation');
+  if (activation)
+    throw new Problem(404, 'not_found', 'no such project activation for this deployment');
   const against = ref ? db.deployments.find((x) => x.id === ref) : undefined;
   if (ref && (!against || against.app_id !== d.app_id))
     throw new Problem(404, 'not_found', 'no such deployment of this app');
@@ -6622,6 +6644,7 @@ route('GET', '/v1/deployments/{id}/diff', ({ params, query }) => {
   return {
     ...deploymentDetail.releaseDiff(db.deployments, d, against),
     app: db.slugById(d.app_id),
+    baseline: { source: against ? 'explicit_pair' : 'inferred_from_history' },
   };
 });
 route('GET', '/v1/deployments/{id}/runtime', ({ params }) => {
@@ -7950,7 +7973,7 @@ function gateDebug(capability = 'production-debugger') {
 
 const DEBUG_ROUTES = ['/orders/{id}', '/health', '/webhooks/stripe', '/search'];
 
-route('GET', '/v1/apps/{slug}/debug/requests', ({ query }) => {
+route('GET', '/v1/apps/{slug}/debug/requests', ({ params, query }) => {
   gateDebug();
   const asked = query.get('since') || '1h';
   // The server clamps to the plan's retention; 72h comes back as 24h so the
@@ -7962,11 +7985,51 @@ route('GET', '/v1/apps/{slug}/debug/requests', ({ query }) => {
     route: DEBUG_ROUTES[i % DEBUG_ROUTES.length],
     method: (['GET', 'POST', 'GET', 'PUT'] as const)[i % 4],
     status: i % 7 === 0 ? 500 : i % 5 === 0 ? 404 : 200,
-    latency_ms: i % 7 === 0 ? 2400 : 40 + i * 11,
+    latency_ms: i % 7 === 0 ? 2400 : i % 4 === 3 ? 1300 : 40 + i * 11,
     cold_boot: i % 6 === 0,
     trace_id: db.id() + db.id(),
     received_at: db.iso(i * 120_000),
   }));
+  const from = query.get('from');
+  const until = query.get('until');
+  if (from && until) {
+    const deployment = query.get('deployment_id');
+    const routeLabel = query.get('route');
+    const exactRoute = query.get('exact_route') === 'true';
+    const warmOnly = query.get('warm_only') === 'true';
+    const minStatus = Number(query.get('min_status') || 0);
+    const minLatency = Number(query.get('min_latency_ms') || 0);
+    const appId = app(params.slug).id;
+    const deploymentIds = new Set(
+      db.deployments.filter((d) => d.app_id === appId).map((d) => d.id)
+    );
+    return {
+      since: 'custom',
+      window_start: from,
+      window_end: until,
+      retention_clamped: false,
+      complete: true,
+      filters: {
+        deployment_id: deployment,
+        route: routeLabel,
+        exact_route: exactRoute,
+        warm_only: warmOnly,
+        ...(minStatus > 0 && { min_status: minStatus }),
+        ...(minLatency > 0 && { min_latency_ms: minLatency }),
+      },
+      requests: requests.filter(
+        (row) =>
+          deploymentIds.has(row.deployment_id) &&
+          (!deployment || row.deployment_id === deployment) &&
+          (!routeLabel || row.route === routeLabel) &&
+          row.status >= minStatus &&
+          row.latency_ms >= minLatency &&
+          (!warmOnly || !row.cold_boot) &&
+          Date.parse(row.received_at) >= Date.parse(from) &&
+          Date.parse(row.received_at) < Date.parse(until)
+      ),
+    };
+  }
   return { since, requests };
 });
 
@@ -8036,12 +8099,258 @@ route('POST', '/v1/apps/{slug}/debug/requests/{req_id}/replay', ({ params, body 
   });
 });
 
-route('POST', '/v1/apps/{slug}/debug/compare', ({ body }) => {
+function mockRecordedRolloutStages(
+  appId: string,
+  source: string,
+  mirror: string
+): S_['DebugCompareRolloutStage'][] {
+  const candidate = db.deployments.find((d) => d.app_id === appId && d.id === mirror);
+  const percent = candidate?.traffic_percent ?? 0;
+  if (
+    !candidate?.canary_step_started_at ||
+    candidate.rollout_state !== 'rolling_out' ||
+    candidate.status !== 'live' ||
+    percent <= 0 ||
+    percent >= 100
+  ) {
+    return [];
+  }
+  const participants = db.deployments.filter(
+    (d) =>
+      d.app_id === appId &&
+      (d.scope ?? 'default') === (candidate.scope ?? 'default') &&
+      d.status === 'live' &&
+      (d.traffic_percent ?? 0) > 0
+  );
+  if (
+    participants.length !== 2 ||
+    !participants.some((d) => d.id === source && d.traffic_percent === 100 - percent)
+  )
+    return [];
+  const step = (candidate.canary_step ?? 0) + 1;
+  const active = candidate.canary_step_started_at;
+  const prior = new Date(Date.parse(active) - 20_000).toISOString();
+  return [
+    {
+      id: mockStageID(`stage:${mirror}:${step}`),
+      step,
+      target_traffic_percent: percent,
+      started_at: active,
+    },
+    {
+      id: mockStageID(`stage:${mirror}:short`),
+      step: 1,
+      target_traffic_percent: 1,
+      started_at: prior,
+      ended_at: active,
+    },
+    {
+      id: mockStageID(`stage:${mirror}:first`),
+      step: 1,
+      target_traffic_percent: 1,
+      started_at: new Date(Date.parse(active) - 25 * 60_000).toISOString(),
+      ended_at: prior,
+    },
+  ];
+}
+
+function mockStageID(seed: string) {
+  return createHash('sha256')
+    .update(seed)
+    .digest('hex')
+    .slice(0, 32)
+    .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}
+
+function mockRolloutStage(
+  appId: string,
+  source: string,
+  mirror: string,
+  selection: S_['DebugCompareRolloutStageRequest']
+): S_['DebugCompareRolloutStageResult'] {
+  const stages = mockRecordedRolloutStages(appId, source, mirror);
+  if (!stages.length) return { status: 'history_unavailable' };
+  if (selection.list) return { status: 'available', stages };
+  const stage = stages.find(
+    (stage) =>
+      (!selection.id || selection.id === stage.id) &&
+      (!selection.step || selection.step === stage.step)
+  );
+  if (!stage) return { status: 'stage_unavailable' };
+  const minute = 60_000;
+  const begin = Math.ceil(Date.parse(stage.started_at) / minute) * minute;
+  const last = stage.ended_at ? Math.floor(Date.parse(stage.ended_at) / minute) * minute : Infinity;
+  const end = Math.min(last, Math.floor((Date.now() - 30_000) / minute) * minute);
+  if (last <= begin) return { status: 'no_complete_minutes', stage, minimum_requests: 100 };
+  if (end <= begin) return { status: 'settling', stage };
+  return {
+    status: 'available',
+    stage,
+    minimum_requests: 100,
+    window: {
+      start: new Date(begin).toISOString(),
+      end: new Date(end).toISOString(),
+      retention_clamped: false,
+      settling_clamped: end < last,
+    },
+  };
+}
+
+function mockObservedComparison(comparison: S_['DebugCompareResponse']) {
+  const stamp = String(Date.now());
+  const digest = createHash('sha256')
+    .update(stamp)
+    .update(JSON.stringify(comparison))
+    .digest('hex');
+  return { ...comparison, snapshot_proof: `${stamp}.${digest}` };
+}
+
+function mockRecordedHandoff(appId: string, target: string) {
+  const deployment = db.deployments.find((d) => d.id === target && d.app_id === appId);
+  if (
+    !deployment ||
+    deployment.status !== 'live' ||
+    deployment.traffic_percent !== 100 ||
+    (deployment.canary_total_steps ?? 0) > 1
+  )
+    return;
+  const baseline = deploymentDetail.releaseDiff(db.deployments, deployment).from?.deployment_id;
+  if (baseline)
+    return { baseline, cutover: Math.floor(Date.parse(deployment.created_at) / 60_000) * 60_000 };
+}
+
+route('POST', '/v1/apps/{slug}/debug/compare', ({ params, body }) => {
   gateDebug();
   if (!body.source || !body.mirror) throw new Problem(400, 'validation_failed');
-  return {
-    source: String(body.source),
-    mirror: String(body.mirror),
+  const source = String(body.source);
+  const mirror = String(body.mirror);
+  const selected = body.before_after as S_['DebugCompareBeforeAfterRequest'] | undefined;
+  if (selected && (source === mirror || body.until))
+    throw new Problem(400, 'validation_failed', 'Choose two releases and separate window bounds.');
+  const rollout = body.rollout_stage as S_['DebugCompareRolloutStageRequest'] | undefined;
+  const saved = body.windows as S_['DebugCompareSavedWindows'] | undefined;
+  const traceRoute = body.trace_breakdown === true ? String(body.route ?? '') : undefined;
+  if (traceRoute !== undefined && (!traceRoute.trim() || rollout?.list))
+    throw new Problem(400, 'validation_failed', 'Choose an exact route and a comparison window.');
+  if (
+    saved &&
+    (body.since ||
+      body.until ||
+      Boolean(saved.target) !== Boolean(selected) ||
+      (rollout && (!rollout.id || rollout.list || rollout.step)))
+  )
+    throw new Problem(
+      400,
+      'validation_failed',
+      'Choose the saved comparison interval and exact stage.'
+    );
+  if (rollout && (source === mirror || body.since || body.until || selected))
+    throw new Problem(
+      400,
+      'validation_failed',
+      'A rollout comparison uses its recorded stage window.'
+    );
+  const now = Date.now();
+  const minute = 60_000;
+  const hours = 60 * minute;
+  const units = { s: 1000, m: minute, h: hours, d: 24 * hours };
+  const since = String(body.since ?? (selected ? '30m' : '1h'));
+  const [, length, unit] = /^([0-9]+)([smhd])$/.exec(since) ?? [];
+  const duration = Number(length) * units[unit as keyof typeof units];
+  if (!Number.isFinite(duration) || duration <= 0)
+    throw new Problem(400, 'validation_failed', 'Choose a positive window duration.');
+  const iso = (time: number) => new Date(time).toISOString();
+  const readEnd = (end: unknown) => {
+    const time = typeof end === 'string' ? Date.parse(end) : NaN;
+    if (!Number.isFinite(time) || time > now)
+      throw new Problem(400, 'validation_failed', 'Choose a UTC window end at or before now.');
+    return time;
+  };
+  const window = (start: number, end: number): S_['DebugCompareWindow'] => ({
+    start: iso(start),
+    end: iso(end),
+    retention_clamped: false,
+  });
+  const response: Omit<S_['DebugCompareResponse'], 'routes'> = {
+    app_id: app(params.slug).id,
+    source,
+    mirror,
+  };
+  if (rollout) {
+    response.rollout_stage = mockRolloutStage(app(params.slug).id, source, mirror, rollout);
+    if (!response.rollout_stage.window) return { ...response, routes: [] };
+  } else if (!selected) {
+    const end = body.until ? readEnd(body.until) : now;
+    Object.assign(response, {
+      since,
+      window_start: iso(end - duration),
+      window_end: iso(end),
+      retention_clamped: false,
+    });
+  } else if (selected.baseline_until || selected.target_until) {
+    const baselineEnd = readEnd(selected.baseline_until);
+    const targetEnd = readEnd(selected.target_until);
+    response.before_after = {
+      source: 'manual',
+      baseline_window: window(baselineEnd - duration, baselineEnd),
+      target_window: window(targetEnd - duration, targetEnd),
+    };
+  } else {
+    const handoff = mockRecordedHandoff(app(params.slug).id, mirror);
+    if (!handoff || handoff.baseline !== source)
+      throw new Problem(409, 'release_cutover_unavailable', 'Choose manual windows for this pair.');
+    const { cutover } = handoff;
+    const windowLength = Math.floor(duration / minute) * minute;
+    if (windowLength <= 0)
+      throw new Problem(400, 'validation_failed', 'Choose at least one minute.');
+    const targetEnd = Math.min(
+      cutover + windowLength,
+      Math.floor((now - 30_000) / minute) * minute
+    );
+    if (targetEnd <= cutover)
+      throw new Problem(
+        409,
+        'release_cutover_telemetry_pending',
+        'The target telemetry is still settling.'
+      );
+    response.before_after = {
+      source: 'recorded_handoff',
+      cutover_at: iso(cutover),
+      baseline_window: window(cutover - windowLength, cutover),
+      target_window: {
+        ...window(cutover, targetEnd),
+        settling_clamped: targetEnd < cutover + windowLength,
+      },
+    };
+  }
+  if (saved) {
+    const replay = (interval: S_['DebugCompareInterval']) => {
+      const start = readEnd(interval?.start);
+      const end = readEnd(interval?.end);
+      if (start >= end) throw new Problem(400, 'validation_failed', 'Choose an ordered window.');
+      return { ...interval, retention_clamped: false };
+    };
+    const baseline = replay(saved.baseline);
+    if (response.rollout_stage?.window) {
+      const stage = response.rollout_stage.window;
+      if (
+        Date.parse(baseline.start) < Date.parse(stage.start) ||
+        Date.parse(baseline.end) > Date.parse(stage.end)
+      )
+        throw new Problem(400, 'validation_failed', 'The saved interval is outside the stage.');
+      response.rollout_stage.window = baseline;
+    } else if (response.before_after && saved.target) {
+      response.before_after.baseline_window = baseline;
+      response.before_after.target_window = replay(saved.target);
+    } else {
+      response.window_start = baseline.start;
+      response.window_end = baseline.end;
+    }
+  }
+  const comparison = {
+    ...response,
+    server_error_min_requests: 20,
+    slow_request_threshold_ms: 1000,
     // The last route has traffic on one side only — the API does not
     // synthesise the missing percentiles, and neither should the console.
     routes: [
@@ -8051,10 +8360,14 @@ route('POST', '/v1/apps/{slug}/debug/compare', ({ body }) => {
         source_p95_ms: 260,
         source_p99_ms: 410,
         source_count: 5120,
+        source_server_errors: 5,
+        source_slow_requests: 12,
         mirror_p50_ms: 640,
         mirror_p95_ms: 1840,
         mirror_p99_ms: 2600,
         mirror_count: 4980,
+        mirror_server_errors: 66,
+        mirror_slow_requests: 492,
       },
       {
         route: '/health',
@@ -8062,10 +8375,14 @@ route('POST', '/v1/apps/{slug}/debug/compare', ({ body }) => {
         source_p95_ms: 9,
         source_p99_ms: 14,
         source_count: 20400,
+        source_server_errors: 0,
+        source_slow_requests: 0,
         mirror_p50_ms: 4,
         mirror_p95_ms: 9,
         mirror_p99_ms: 15,
         mirror_count: 20110,
+        mirror_server_errors: 0,
+        mirror_slow_requests: 0,
       },
       {
         route: '/search',
@@ -8073,10 +8390,14 @@ route('POST', '/v1/apps/{slug}/debug/compare', ({ body }) => {
         source_p95_ms: 480,
         source_p99_ms: 700,
         source_count: 880,
+        source_server_errors: 2,
+        source_slow_requests: 12,
         mirror_p50_ms: 150,
         mirror_p95_ms: 300,
         mirror_p99_ms: 460,
         mirror_count: 910,
+        mirror_server_errors: 18,
+        mirror_slow_requests: 3,
       },
       {
         route: '/webhooks/stripe',
@@ -8084,6 +8405,8 @@ route('POST', '/v1/apps/{slug}/debug/compare', ({ body }) => {
         source_p95_ms: 140,
         source_p99_ms: 190,
         source_count: 310,
+        source_server_errors: 1,
+        source_slow_requests: 2,
         mirror_p50_ms: null,
         mirror_p95_ms: null,
         mirror_p99_ms: null,
@@ -8091,6 +8414,324 @@ route('POST', '/v1/apps/{slug}/debug/compare', ({ body }) => {
       },
     ],
   };
+  if (traceRoute === undefined) return mockObservedComparison(comparison);
+  const route = comparison.routes.find((row) => row.route === traceRoute);
+  const baselineSlow = route?.source_slow_requests ?? 0;
+  const targetSlow = route?.mirror_slow_requests ?? 0;
+  const coverage = (retained: number) => ({
+    retained_slow_requests: retained,
+    inspected_requests: Math.min(retained, 20),
+    usable_traces: Math.min(retained, 20),
+    sample_truncated: retained > 20,
+  });
+  const example = (retained: number, limit: number) => ({
+    traces: Math.min(retained, limit),
+    ...(retained > 0 && { example_request_id: db.id() }),
+  });
+  return mockObservedComparison({
+    ...comparison,
+    route_filter: traceRoute,
+    routes: route ? [route] : [],
+    trace_breakdown: {
+      route: traceRoute,
+      slow_request_threshold_ms: 1000,
+      sample_limit: 20,
+      baseline: coverage(baselineSlow),
+      target: coverage(targetSlow),
+      patterns:
+        baselineSlow || targetSlow
+          ? [
+              {
+                kind: 'postgresql',
+                baseline: example(baselineSlow, 2),
+                target: example(targetSlow, 12),
+              },
+            ]
+          : [],
+    },
+  });
+});
+
+const releaseSnapshots = new Map<string, S_['ReleasePerformanceSnapshot']>();
+
+function mockRolloutStageCaptures(
+  appId: string,
+  target: string
+): S_['ReleasePerformanceRolloutStageCapture'][] {
+  const candidate = db.deployments.find((d) => d.id === target && d.app_id === appId);
+  if (!candidate?.traffic_percent) return [];
+  const baseline = db.deployments.find(
+    (d) =>
+      d.app_id === appId &&
+      d.id !== target &&
+      d.status === 'live' &&
+      (d.scope ?? 'default') === (candidate.scope ?? 'default') &&
+      d.traffic_percent === 100 - candidate.traffic_percent!
+  );
+  if (!baseline) return [];
+  return mockRecordedRolloutStages(appId, baseline.id, target)
+    .reverse()
+    .map((stage) => {
+      const record = { stage, baseline_deployment_id: baseline.id };
+      if (!stage.ended_at) return { ...record, status: 'in_progress' };
+      const id = mockStageID(`stage-snapshot:${appId}:${stage.id}`);
+      const existing = releaseSnapshots.get(id);
+      if (existing)
+        return {
+          ...record,
+          status: 'captured',
+          snapshot_id: id,
+          evidence_status: existing.evidence_status,
+        };
+      if (hiddenCapabilities.has('debug') || hiddenCapabilities.has('production-debugger'))
+        return { ...record, status: 'unavailable' };
+      const rollout_stage = mockRolloutStage(appId, baseline.id, target, { id: stage.id });
+      const ended = Date.parse(stage.ended_at);
+      const ready = Math.max(ended, Math.floor(ended / 60_000) * 60_000 + 30_000);
+      const ready_at = new Date(ready).toISOString();
+      if (Date.now() < ready) return { ...record, status: 'waiting_for_telemetry', ready_at };
+      const expires = Date.parse(rollout_stage.window?.start ?? stage.ended_at) + 7 * 86_400_000;
+      if (Date.now() > expires) return { ...record, status: 'telemetry_expired', ready_at };
+      const evidence_status = rollout_stage.window
+        ? 'insufficient_evidence'
+        : 'no_complete_minutes';
+      if (rollout_stage.window) rollout_stage.status = 'insufficient_samples';
+      const expiry = rollout_stage.window && new Date(expires).toISOString();
+      releaseSnapshots.set(id, {
+        id,
+        target_deployment_id: target,
+        baseline_deployment_id: baseline.id,
+        rollout_stage_id: stage.id,
+        capture_source: 'automatic_rollout_stage',
+        evidence_status,
+        minimum_requests: 100,
+        observed_at: ready_at,
+        saved_at: ready_at,
+        baseline_evidence_expires_at: expiry,
+        target_evidence_expires_at: expiry,
+        trace_breakdowns: [],
+        comparison: {
+          app_id: appId,
+          source: baseline.id,
+          mirror: target,
+          rollout_stage,
+          server_error_min_requests: 20,
+          slow_request_threshold_ms: 1000,
+          routes: rollout_stage.window
+            ? [
+                {
+                  route: '/orders/{id}',
+                  source_count: 250,
+                  mirror_count: 46,
+                  source_p95_ms: 132,
+                  mirror_p95_ms: 214,
+                  source_server_errors: 2,
+                  mirror_server_errors: 3,
+                  source_slow_requests: 3,
+                  mirror_slow_requests: 4,
+                },
+              ]
+            : [],
+        },
+      });
+      return { ...record, status: 'captured', snapshot_id: id, evidence_status };
+    });
+}
+
+function mockAutomaticCapture(
+  appId: string,
+  target: string
+): S_['ReleasePerformanceCaptureStatus'] | undefined {
+  const existing = [...releaseSnapshots.values()].find(
+    (row) =>
+      row.capture_source === 'automatic_handoff' &&
+      row.comparison.app_id === appId &&
+      row.target_deployment_id === target
+  );
+  const handoff = mockRecordedHandoff(appId, target);
+  if (existing) {
+    return {
+      status: 'captured',
+      snapshot_id: existing.id,
+      evidence_status: existing.evidence_status,
+      handoff_at: existing.comparison.before_after?.cutover_at,
+    };
+  }
+  if (!handoff) return;
+  const { baseline, cutover } = handoff;
+  const iso = (time: number) => new Date(time).toISOString();
+  const interval = 30 * 60_000;
+  const ready = cutover + interval + 30_000;
+  const timing = { handoff_at: iso(cutover), ready_at: iso(ready) };
+  if (hiddenCapabilities.has('debug') || hiddenCapabilities.has('production-debugger'))
+    return { status: 'unavailable', ...timing };
+  if (Date.now() < ready) return { status: 'waiting_for_telemetry', ...timing };
+  const expires = cutover - interval + 7 * 86_400_000;
+  if (Date.now() > expires) return { status: 'telemetry_expired', ...timing };
+  const digest = createHash('sha256')
+    .update(`automatic-handoff:${appId}:${target}:${cutover}`)
+    .digest('hex');
+  const id = digest.slice(0, 32).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+  const window = (start: number, end: number) => ({
+    start: iso(start),
+    end: iso(end),
+    retention_clamped: false,
+  });
+  const evidence_status = 'insufficient_evidence';
+  releaseSnapshots.set(id, {
+    id,
+    baseline_deployment_id: baseline,
+    target_deployment_id: target,
+    observed_at: timing.ready_at,
+    saved_at: timing.ready_at,
+    capture_source: 'automatic_handoff',
+    evidence_status,
+    minimum_requests: 100,
+    baseline_evidence_expires_at: iso(expires),
+    target_evidence_expires_at: iso(expires + interval),
+    comparison: {
+      app_id: appId,
+      source: baseline,
+      mirror: target,
+      before_after: {
+        source: 'recorded_handoff',
+        cutover_at: timing.handoff_at,
+        baseline_window: window(cutover - interval, cutover),
+        target_window: { ...window(cutover, cutover + interval), settling_clamped: false },
+      },
+      server_error_min_requests: 20,
+      slow_request_threshold_ms: 1000,
+      routes: [
+        {
+          route: '/resize',
+          source_count: 64,
+          mirror_count: 41,
+          source_p95_ms: 205,
+          mirror_p95_ms: 243,
+          source_server_errors: 1,
+          mirror_server_errors: 0,
+          source_slow_requests: 2,
+          mirror_slow_requests: 1,
+        },
+      ],
+    },
+    trace_breakdowns: [],
+  });
+  return { status: 'captured', snapshot_id: id, evidence_status, handoff_at: timing.handoff_at };
+}
+
+route('POST', '/v1/apps/{slug}/release-performance-snapshots', ({ params, body, res }) => {
+  const request = body as S_['SaveReleasePerformanceSnapshotRequest'];
+  const appId = app(params.slug).id;
+  const verify = ({ snapshot_proof, ...observed }: S_['DebugCompareResponse']) => {
+    const [stamp, expected] = (snapshot_proof ?? '').split('.');
+    const actual = createHash('sha256')
+      .update(stamp)
+      .update(JSON.stringify(observed))
+      .digest('hex');
+    if (!expected || observed.app_id !== appId || expected !== actual)
+      throw new Problem(400, 'validation_failed', 'Save a verified performance comparison.');
+    return { observed_at: new Date(Number(stamp)).toISOString(), observed };
+  };
+  if (!request.comparison) throw new Problem(400, 'validation_failed');
+  const { observed_at, observed } = verify(request.comparison);
+  const trace_breakdowns = (request.trace_comparisons ?? []).flatMap((comparison) => {
+    const trace = verify(comparison).observed;
+    return trace.trace_breakdown ? [trace.trace_breakdown] : [];
+  });
+  const digest = createHash('sha256')
+    .update(JSON.stringify({ observed, trace_breakdowns }))
+    .digest('hex');
+  const id = digest.slice(0, 32).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+  const existing = releaseSnapshots.get(id);
+  if (existing) return existing;
+  const before =
+    observed.rollout_stage?.window?.start ??
+    observed.before_after?.baseline_window.start ??
+    observed.window_start;
+  const after = observed.before_after?.target_window.start ?? before;
+  const expiry = (from?: string) =>
+    from && new Date(Date.parse(from) + 7 * 86_400_000).toISOString();
+  const snapshot: S_['ReleasePerformanceSnapshot'] = {
+    id,
+    observed_at,
+    saved_at: new Date().toISOString(),
+    baseline_deployment_id: observed.source,
+    target_deployment_id: observed.mirror,
+    capture_source: 'manual',
+    evidence_status: 'available',
+    comparison: observed,
+    trace_breakdowns,
+    baseline_evidence_expires_at: expiry(before),
+    target_evidence_expires_at: expiry(after),
+  };
+  releaseSnapshots.set(id, snapshot);
+  res.statusCode = 201;
+  return snapshot;
+});
+
+route('GET', '/v1/apps/{slug}/release-performance-snapshots', ({ params, query }) => {
+  const appId = app(params.slug).id;
+  const target = query.get('deployment_id');
+  if (!target) throw new Problem(400, 'validation_failed');
+  const before = query.get('before');
+  const after = query.get('after');
+  const view = query.get('view');
+  if (view === 'rollout_stages') {
+    if (before) throw new Problem(400, 'validation_failed');
+    const captures = mockRolloutStageCaptures(appId, target);
+    const start = after ? captures.findIndex((capture) => capture.stage.id === after) + 1 : 0;
+    const page = after && start === 0 ? [] : captures.slice(start, start + 21);
+    const rollout_stages = page.slice(0, 20);
+    return {
+      snapshots: [],
+      rollout_stages,
+      ...(page.length > 20 && { next_after: rollout_stages.at(-1)?.stage.id }),
+    };
+  }
+  if (view || after) throw new Problem(400, 'validation_failed');
+  if (!before) mockRolloutStageCaptures(appId, target);
+  const automatic_capture = before ? undefined : mockAutomaticCapture(appId, target);
+  const all = [...releaseSnapshots.values()]
+    .filter((row) => row.comparison.app_id === appId && row.target_deployment_id === target)
+    .sort((a, b) => b.saved_at.localeCompare(a.saved_at) || b.id.localeCompare(a.id));
+  const start = before ? all.findIndex((row) => row.id === before) + 1 : 0;
+  const page = before && start === 0 ? [] : all.slice(start, start + 21);
+  const snapshots = page
+    .slice(0, 20)
+    .map(
+      ({
+        id,
+        observed_at,
+        saved_at,
+        baseline_deployment_id,
+        target_deployment_id,
+        capture_source,
+        evidence_status,
+        rollout_stage_id,
+      }) => ({
+        id,
+        observed_at,
+        saved_at,
+        baseline_deployment_id,
+        target_deployment_id,
+        capture_source,
+        evidence_status,
+        rollout_stage_id,
+      })
+    );
+  return {
+    snapshots,
+    automatic_capture,
+    ...(page.length > 20 && { next_before: snapshots.at(-1)?.id }),
+  };
+});
+
+route('GET', '/v1/apps/{slug}/release-performance-snapshots/{id}', ({ params }) => {
+  const snapshot = releaseSnapshots.get(params.id);
+  if (!snapshot || snapshot.comparison.app_id !== app(params.slug).id)
+    throw new Problem(404, 'not_found', 'No performance snapshot matches this app.');
+  return snapshot;
 });
 
 // --- Jobs (spec 14.A) -------------------------------------------------------

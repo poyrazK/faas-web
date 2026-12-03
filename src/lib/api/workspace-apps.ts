@@ -48,6 +48,11 @@ export function useWorkspaceTarget(accountId?: string): WorkspaceTarget {
   return { org: active, label: listed?.name || active, ready };
 }
 
+/** A pinned workspace takes precedence over the switcher's request header. */
+export function workspaceHeaderOverride(org?: string | null) {
+  return org === undefined ? {} : { headers: { 'X-Active-Org': org ?? '' } };
+}
+
 export const orgAppsKey = (org: string) => ['orgs', org, 'apps'] as const;
 
 /** Creates through the workspace when one is chosen, so the app is attributed to it. */

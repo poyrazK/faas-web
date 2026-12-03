@@ -48,6 +48,188 @@ async function get(path: string) {
   const response = await fetch(`${origin}${path}`);
   return { response, body: await response.json() };
 }
+
+it('saves observed performance, deduplicates retries, and scopes snapshot reads to the app', async () => {
+  const app = '/v1/apps/image-resize';
+  const history = await get(`${app}/deployments`);
+  const [target, baseline] = history.body.items;
+  const post = (path: string, body: unknown) =>
+    fetch(`${origin}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const observed = await post(`${app}/debug/compare`, { source: baseline.id, mirror: target.id });
+  expect(observed.ok).toBe(true);
+  const comparison = await observed.json();
+  const path = `${app}/release-performance-snapshots`;
+  const first = await post(path, { comparison });
+  expect(first.ok).toBe(true);
+  const snapshot = await first.json();
+  const retry = await post(path, { comparison });
+  expect((await retry.json()).id).toBe(snapshot.id);
+  const recorded = await get(`${path}/${snapshot.id}`);
+  expect(recorded.body.comparison.routes).toEqual(comparison.routes);
+  expect(recorded.body.comparison).not.toHaveProperty('snapshot_proof');
+  const historyRead = await get(`${path}?deployment_id=${target.id}`);
+  expect(
+    historyRead.body.snapshots.filter(
+      (row: { capture_source: string }) => row.capture_source === 'manual'
+    )
+  ).toEqual([expect.objectContaining({ id: snapshot.id })]);
+  expect(
+    (await get(`/v1/apps/api-gateway/release-performance-snapshots/${snapshot.id}`)).response.status
+  ).toBe(404);
+  expect((await post(path, { comparison: { ...comparison, routes: [] } })).status).toBe(400);
+});
+
+it('serves cutover windows for the mock release pair and manual windows for other pairs', async () => {
+  const slug = 'image-resize';
+  const history = await get(`/v1/apps/${slug}/deployments`);
+  const live = history.body.items.find(
+    (row: { status: string; traffic_percent: number }) =>
+      row.status === 'live' && row.traffic_percent === 100
+  );
+  const diff = await get(`/v1/deployments/${live.id}/diff`);
+  const baseline = diff.body.from.deployment_id;
+  const target = diff.body.to.deployment_id;
+  const compare = (source: string, mirror: string, beforeAfter: Record<string, string>) =>
+    fetch(`${origin}/v1/apps/${slug}/debug/compare`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source, mirror, before_after: beforeAfter }),
+    });
+  const automatic = await compare(baseline, target, {});
+  expect(automatic.status).toBe(200);
+  const { before_after: paired } = await automatic.json();
+  expect(paired.source).toBe('recorded_handoff');
+  expect(paired.baseline_window.end).toBe(paired.cutover_at);
+  expect(paired.target_window.start).toBe(paired.cutover_at);
+  expect((await compare(target, baseline, {})).status).toBe(409);
+
+  const path = `/v1/apps/${slug}/release-performance-snapshots`;
+  const captured = await get(`${path}?deployment_id=${target}`);
+  const id = captured.body.automatic_capture.snapshot_id;
+  expect(captured.body.automatic_capture).toMatchObject({
+    status: 'captured',
+    evidence_status: 'insufficient_evidence',
+    handoff_at: paired.cutover_at,
+  });
+  expect((await get(`${path}?deployment_id=${target}`)).body.automatic_capture.snapshot_id).toBe(
+    id
+  );
+  expect((await get(`${path}/${id}`)).body).toMatchObject({
+    id,
+    capture_source: 'automatic_handoff',
+    baseline_deployment_id: baseline,
+    target_deployment_id: target,
+    minimum_requests: 100,
+    comparison: { before_after: paired },
+  });
+
+  const baselineUntil = paired.baseline_window.end;
+  const targetUntil = paired.target_window.end;
+  const manual = await compare(target, baseline, {
+    baseline_until: baselineUntil,
+    target_until: targetUntil,
+  });
+  expect(manual.status).toBe(200);
+  expect(await manual.json()).toMatchObject({
+    source: target,
+    mirror: baseline,
+    before_after: {
+      source: 'manual',
+      baseline_window: { end: baselineUntil },
+      target_window: { end: targetUntil },
+    },
+  });
+});
+
+it('lists the recorded mock canary stage for the exact release pair', async () => {
+  const slug = 'api-gateway';
+  const history = await get(`/v1/apps/${slug}/deployments`);
+  const rows = history.body.items as Array<{ id: string; status: string; traffic_percent: number }>;
+  const baseline = rows.find((row) => row.status === 'live' && row.traffic_percent === 90)!;
+  const canary = rows.find((row) => row.status === 'live' && row.traffic_percent === 10)!;
+  const compare = (
+    source: string,
+    rolloutStage: { list: true } | { id: string },
+    windows?: { baseline: { start: string; end: string } }
+  ) =>
+    fetch(`${origin}/v1/apps/${slug}/debug/compare`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source, mirror: canary.id, rollout_stage: rolloutStage, windows }),
+    });
+  const list = await compare(baseline.id, { list: true });
+  expect(list.status).toBe(200);
+  const { rollout_stage: stages, routes } = await list.json();
+  expect(routes).toEqual([]);
+  expect(stages.stages).toEqual([
+    expect.objectContaining({ target_traffic_percent: 10 }),
+    expect.objectContaining({ target_traffic_percent: 1 }),
+    expect.objectContaining({ target_traffic_percent: 1 }),
+  ]);
+  const stage = stages.stages[0];
+  const comparison = await compare(baseline.id, { id: stage.id });
+  const result = await comparison.json();
+  expect(result).toMatchObject({
+    source: baseline.id,
+    mirror: canary.id,
+    server_error_min_requests: 20,
+    rollout_stage: { status: 'available', stage: { id: stage.id }, minimum_requests: 100 },
+    routes: expect.arrayContaining([
+      expect.objectContaining({
+        route: '/health',
+        source_server_errors: 0,
+        mirror_server_errors: 0,
+      }),
+    ]),
+  });
+  const start = result.rollout_stage.window.start;
+  const end = new Date(Date.parse(start) + 60_000).toISOString();
+  const saved = await compare(baseline.id, { id: stage.id }, { baseline: { start, end } });
+  expect(await saved.json()).toMatchObject({
+    rollout_stage: { stage: { id: stage.id }, window: { start, end } },
+  });
+  const wrongPair = await compare('wrong-deployment', { list: true });
+  expect(await wrongPair.json()).toMatchObject({
+    rollout_stage: { status: 'history_unavailable' },
+  });
+
+  const path = `/v1/apps/${slug}/release-performance-snapshots`;
+  const view = `${path}?deployment_id=${canary.id}&view=rollout_stages`;
+  const page = await get(view);
+  expect(page.body.rollout_stages).toMatchObject([
+    {
+      stage: { id: stages.stages[2].id },
+      status: 'captured',
+      evidence_status: 'insufficient_evidence',
+    },
+    {
+      stage: { id: stages.stages[1].id },
+      status: 'captured',
+      evidence_status: 'no_complete_minutes',
+    },
+    { stage: { id: stage.id }, status: 'in_progress' },
+  ]);
+  const [long, short] = page.body.rollout_stages;
+  expect(long.snapshot_id).not.toBe(short.snapshot_id);
+  expect((await get(view)).body.rollout_stages).toEqual(page.body.rollout_stages);
+  expect((await get(`${view}&after=${long.stage.id}`)).body.rollout_stages).toEqual(
+    page.body.rollout_stages.slice(1)
+  );
+  expect((await get(`${path}/${short.snapshot_id}`)).body).toMatchObject({
+    rollout_stage_id: short.stage.id,
+    capture_source: 'automatic_rollout_stage',
+    comparison: { routes: [], rollout_stage: { status: 'no_complete_minutes' } },
+  });
+  expect(
+    (await get(`/v1/apps/image-resize/release-performance-snapshots/${short.snapshot_id}`)).response
+      .status
+  ).toBe(404);
+});
+
 it('serves worker consumer state and reviewed default push replacement without stage selectors', async () => {
   const slug = 'search-indexer';
   const list = await get(`/v1/apps/${slug}/queue-bindings`);

@@ -62,7 +62,7 @@ export function DebugBody({ slug, search, onSelect }: { slug: string } & DebugSe
       actions={<MaturityLabel capability={debug} />}
     >
       <div className="flex flex-col gap-4">
-        {previewOn && (
+        {previewOn && !search.debugRequestScope && (
           <DebugStatusPanel
             key={slug}
             slug={slug}
@@ -75,7 +75,13 @@ export function DebugBody({ slug, search, onSelect }: { slug: string } & DebugSe
           label="Debugger views"
           value={view ?? 'regressions'}
           options={views.map((id) => ({ key: id, label: DEBUG_VIEW_LABELS[id] }))}
-          onChange={(id) => onSelect({ debugView: id, request: undefined })}
+          onChange={(id) =>
+            onSelect({
+              debugView: id,
+              request: undefined,
+              ...(id !== 'requests' && { debugRequestScope: undefined }),
+            })
+          }
         />
         {settled && !previewOn && (
           <p
@@ -158,7 +164,12 @@ export function DebugBody({ slug, search, onSelect }: { slug: string } & DebugSe
             onOpenWake={(wake) => onSelect({ wake })}
             onClose={() => onSelect({ request: undefined })}
             onRegression={(regression) =>
-              onSelect({ debugView: 'regressions', regression, request: undefined })
+              onSelect({
+                debugView: 'regressions',
+                regression,
+                request: undefined,
+                debugRequestScope: undefined,
+              })
             }
             onCompare={(debugSource, debugMirror) =>
               onSelect({ debugView: 'compare', debugSource, debugMirror, request: undefined })

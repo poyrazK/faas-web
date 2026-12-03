@@ -5,6 +5,10 @@ import { ArrowUpRight } from 'iconoir-react';
 import { useAuth } from '@/lib/auth';
 import { useData } from '@/lib/store';
 import { useProject } from '@/lib/api/projects';
+import {
+  isLiveProjectReleaseChangeKind,
+  type PinnedProjectReleaseReview,
+} from '@/lib/api/project-release-activations';
 import { canonicalApprovalId } from '@/lib/api/environment-readiness';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/dashboard/primitives';
@@ -24,12 +28,13 @@ import {
 import { ProjectPreviews } from '@/components/dashboard/projects/preview-workload-set';
 import { ProjectSourceSettings } from '@/components/dashboard/projects/project-source-settings';
 import { ProjectDangerZone } from '@/components/dashboard/projects/project-danger-zone';
+import { ProjectReleaseHistory } from '@/components/dashboard/projects/project-release-history';
+import { isDeploymentId } from '@/components/dashboard/release-page/panels';
 import { Route as ProjectsRoute } from './dashboard.projects';
 
 /**
- * The project page is four pages of one project, chosen in the URL:
- * what it runs (Overview), each environment's releases and configuration,
- * pull-request previews, and its settings. A link from before the tabs
+ * Project tabs cover the workloads, environment configuration, release
+ * history, pull-request previews, and settings. A link from before the tabs
  * existed carries only the selection it was about, so the tab is read from
  * that: an environment or a promotion means Environments, a preview means
  * PR previews.
@@ -37,29 +42,97 @@ import { Route as ProjectsRoute } from './dashboard.projects';
 const TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'environments', label: 'Environments' },
+  { key: 'releases', label: 'Release history' },
   { key: 'previews', label: 'PR previews' },
   { key: 'settings', label: 'Settings' },
 ] as const;
 type ProjectTab = (typeof TABS)[number]['key'];
 const isTab = (value: unknown): value is ProjectTab => TABS.some((tab) => tab.key === value);
 
+type ProjectReviewSearch = {
+  projectReviewActivation?: string;
+  projectReviewThrough?: string;
+  projectReviewKind?: string;
+  projectReviewWorkspace?: string;
+};
+
+function readPinnedReview({
+  projectReviewActivation: activation,
+  projectReviewThrough: through,
+  projectReviewKind: kind,
+  projectReviewWorkspace: workspace,
+}: ProjectReviewSearch): PinnedProjectReleaseReview | null | undefined {
+  if ([activation, through, kind, workspace].every((value) => value === undefined)) {
+    return undefined;
+  }
+  if (
+    !isDeploymentId(activation) ||
+    !through ||
+    (kind !== undefined && !isLiveProjectReleaseChangeKind(kind))
+  ) {
+    return null;
+  }
+  // Retain sub-millisecond precision when normalizing the API's UTC timestamp.
+  const timestamp = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?Z$/.exec(through);
+  const time = Date.parse(through);
+  if (
+    !timestamp ||
+    !Number.isFinite(time) ||
+    new Date(time).toISOString().slice(0, 19) !== timestamp[1]
+  ) {
+    return null;
+  }
+  const org = /^org:([a-z0-9][a-z0-9-]{1,30}[a-z0-9])$/.exec(workspace ?? '')?.[1];
+  if (workspace !== 'personal' && !org) return null;
+  const fraction = timestamp[2]?.replace(/0+$/, '');
+  return {
+    activation,
+    through: `${timestamp[1]}${fraction ? `.${fraction}` : ''}Z`,
+    kind,
+    org: org ?? null,
+  };
+}
+
 export const Route = createFileRoute('/dashboard/projects/$projectSlug')({
   component: ProjectPage,
   validateSearch: (
     search: Record<string, unknown>
-  ): ReadinessSearch & {
-    tab?: ProjectTab;
-    environment?: string;
-    compare?: string;
-    preview?: string;
-    queueWorkload?: string;
-  } => {
+  ): ReadinessSearch &
+    ProjectReviewSearch & {
+      tab?: ProjectTab;
+      environment?: string;
+      compare?: string;
+      projectActivation?: string;
+      projectAgainstActivation?: string;
+      projectInterveningBefore?: string;
+      preview?: string;
+      queueWorkload?: string;
+    } => {
     const selection = (value: unknown) =>
       value === undefined ? undefined : typeof value === 'string' ? value : '__invalid__';
+    const projectActivation = isDeploymentId(search.projectActivation)
+      ? search.projectActivation
+      : undefined;
+    const projectAgainstActivation =
+      projectActivation && isDeploymentId(search.projectAgainstActivation)
+        ? search.projectAgainstActivation
+        : undefined;
     return {
       tab: isTab(search.tab) && search.tab !== 'overview' ? search.tab : undefined,
       environment: selection(search.environment),
       compare: selection(search.compare),
+      projectActivation,
+      projectAgainstActivation,
+      projectReviewActivation: selection(search.projectReviewActivation),
+      projectReviewThrough: selection(search.projectReviewThrough),
+      projectReviewKind: selection(search.projectReviewKind),
+      projectReviewWorkspace: selection(search.projectReviewWorkspace),
+      projectInterveningBefore:
+        projectAgainstActivation &&
+        typeof search.projectInterveningBefore === 'string' &&
+        search.projectInterveningBefore.length <= 4096
+          ? search.projectInterveningBefore
+          : undefined,
       preview: selection(search.preview),
       queueWorkload: selection(search.queueWorkload),
       promotion:
@@ -83,7 +156,6 @@ export const Route = createFileRoute('/dashboard/projects/$projectSlug')({
 function ProjectPage() {
   const { projectSlug } = Route.useParams();
   const { account } = useAuth();
-  const query = useProject(account?.id ?? '', projectSlug);
   const { workflows, deployments } = useData();
   const { q } = ProjectsRoute.useSearch();
   const search = Route.useSearch();
@@ -93,6 +165,18 @@ function ProjectPage() {
   // carried `?environment=`: move it to `?env=` once, replacing the entry.
   const environment = useEnvironmentScope().environment;
   const legacy = search.environment;
+  const pinnedReview = readPinnedReview(search);
+  const tab: ProjectTab =
+    search.tab ??
+    (search.projectActivation || pinnedReview !== undefined
+      ? 'releases'
+      : legacy || compare || search.promotion || search.approval
+        ? 'environments'
+        : preview
+          ? 'previews'
+          : 'overview');
+  const review = tab === 'releases' ? pinnedReview : undefined;
+  const query = useProject(account?.id ?? '', projectSlug, review?.org);
   useEffect(() => {
     if (legacy === undefined) return;
     void navigate({
@@ -117,13 +201,6 @@ function ProjectPage() {
         onRetry={() => void query.refetch()}
       />
     );
-  const tab: ProjectTab =
-    search.tab ??
-    (legacy || compare || search.promotion || search.approval
-      ? 'environments'
-      : preview
-        ? 'previews'
-        : 'overview');
   const apps = new Map(workflows.map((app) => [app.id, app]));
   const summary = projectSummary({ project, apps, deployments: deployments ?? [] });
   const repo = project.repo_full_name;
@@ -265,6 +342,34 @@ function ProjectPage() {
           />
         </div>
       )}
+
+      {tab === 'releases' &&
+        (review === null ? (
+          <p role="alert" className="text-sm text-destructive">
+            This release review link is incomplete or invalid.
+          </p>
+        ) : (
+          <ProjectReleaseHistory
+            key={`${project.id}:${environment}`}
+            accountId={account.id}
+            slug={projectSlug}
+            environment={environment}
+            activation={search.projectActivation}
+            against={search.projectAgainstActivation}
+            before={search.projectInterveningBefore}
+            review={review}
+            onAgainstChange={(id) =>
+              void navigate({
+                search: (current) => ({
+                  ...current,
+                  projectAgainstActivation: id,
+                  projectInterveningBefore: undefined,
+                }),
+                resetScroll: false,
+              })
+            }
+          />
+        ))}
 
       {tab === 'previews' && (
         <ProjectPreviews

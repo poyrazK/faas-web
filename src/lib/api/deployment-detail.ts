@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deploymentCachePromotionKey } from './cache-refresh';
 import { api, unwrap } from './client';
 import { ApiError } from './errors';
@@ -24,20 +24,40 @@ export type WorkerRolloutObservation = components['schemas']['WorkerRolloutObser
 export type RolloutDecision = components['schemas']['RolloutDecision'];
 export type ScheduledRelease = components['schemas']['ScheduledRelease'];
 
-/** What changed against the release before it, or against `against`. */
-export function useReleaseDiff(id: string, against?: string) {
+/** What changed for the default, explicit, or recorded graph comparison. */
+export function useReleaseDiff(id: string, against?: string, activation?: string) {
   return useQuery({
-    queryKey: ['deployments', id, 'diff', against ?? ''],
+    queryKey: ['deployments', id, 'diff', against ?? '', activation ?? ''],
     queryFn: ({ signal }) =>
       unwrap(
         api.GET('/v1/deployments/{id}/diff', {
-          params: { path: { id }, ...(against ? { query: { against } } : {}) },
+          params: {
+            path: { id },
+            ...(activation ? { query: { activation } } : against ? { query: { against } } : {}),
+          },
           signal,
         })
       ),
     enabled: Boolean(id),
     retry: retryPolicy,
     staleTime: 60_000,
+  });
+}
+
+export function useReleaseDiffActivations(id: string) {
+  return useInfiniteQuery({
+    queryKey: ['deployments', id, 'diff', 'activations'],
+    initialPageParam: '',
+    queryFn: ({ pageParam, signal }) =>
+      unwrap(
+        api.GET('/v1/deployments/{id}/diff/activations', {
+          params: { path: { id }, ...(pageParam ? { query: { after: pageParam } } : {}) },
+          signal,
+        })
+      ),
+    getNextPageParam: (page) => page.next_after,
+    retry: retryPolicy,
+    staleTime: 30_000,
   });
 }
 

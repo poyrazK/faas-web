@@ -644,7 +644,7 @@ function FunctionDetailPage() {
                   <DeploymentHistoryPanel
                     slug={fn.id}
                     buildTimings={buildTimings}
-                    onSelect={(id) => void navigate(releaseLink(id, { slug: fn.id }))}
+                    onSelect={(id, panel) => void navigate(releaseLink(id, { slug: fn.id, panel }))}
                     cleanup={<ClearObsoleteDeploymentsButton slug={fn.id} />}
                   />
                   <DeploymentAliasesPanel

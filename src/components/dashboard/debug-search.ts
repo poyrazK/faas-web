@@ -1,4 +1,6 @@
 import type { components } from '@/lib/api/schema';
+import { isDeploymentId } from './release-page/panels';
+import { parseUTCInterval } from './release-page/performance-search';
 
 export const WINDOWS = ['1h', '6h', '24h', '72h'] as const;
 export const DEBUG_VIEWS = [
@@ -39,6 +41,46 @@ export const WINDOW_LABELS: Record<(typeof WINDOWS)[number], string> = {
   '72h': 'Last 3 days',
 };
 export const SLOW_MS = 1000;
+export interface DebugRequestScope {
+  deploymentId: string;
+  route: string;
+  from: string;
+  until: string;
+  warmOnly?: true;
+  minLatencyMs?: number;
+}
+
+export function validateDebugRequestScope(value: unknown): DebugRequestScope | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+  const { deploymentId, route, from, until, warmOnly, minLatencyMs } = value as Record<
+    string,
+    unknown
+  >;
+  if (
+    !isDeploymentId(deploymentId) ||
+    typeof route !== 'string' ||
+    !route ||
+    Array.from(route).length > 256 ||
+    (warmOnly !== undefined && typeof warmOnly !== 'boolean')
+  )
+    return;
+  if (minLatencyMs !== undefined && !isDebugLatencyThreshold(minLatencyMs)) return;
+  const range = parseUTCInterval({ start: from, end: until });
+  if (!range) return;
+  return {
+    deploymentId,
+    route,
+    from: range.start,
+    until: range.end,
+    ...(warmOnly === true && { warmOnly: true }),
+    ...(minLatencyMs !== undefined && { minLatencyMs }),
+  };
+}
+
+export function isDebugLatencyThreshold(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 86_400_001;
+}
+
 export interface DebugSearch extends Record<string, unknown> {
   app?: string;
   debugView?: DebugView;
@@ -51,6 +93,7 @@ export interface DebugSearch extends Record<string, unknown> {
   debugMirror?: string;
   debugRoute?: string;
   debugQuery?: string;
+  debugRequestScope?: DebugRequestScope;
 }
 export function validateDebugSearch(raw: Record<string, unknown>): DebugSearch {
   const search = { ...raw } as DebugSearch;
@@ -66,6 +109,8 @@ export function validateDebugSearch(raw: Record<string, unknown>): DebugSearch {
     if (typeof raw[key] !== 'string' || !raw[key].trim()) search[key] = undefined;
   }
   if (!DEBUG_VIEWS.includes(raw.debugView as never)) search.debugView = undefined;
+  search.debugRequestScope =
+    search.debugView === 'requests' ? validateDebugRequestScope(raw.debugRequestScope) : undefined;
   if (!QUICK_FILTERS.some(([value]) => value === raw.debugFilter)) search.debugFilter = undefined;
   if (!WINDOWS.includes(raw.debugWindow as never)) search.debugWindow = undefined;
   try {
