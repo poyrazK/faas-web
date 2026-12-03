@@ -1459,4 +1459,43 @@ describe('articles', () => {
     expect(whatsapp).toContain(`restores it from a snapshot in ${restoreRange}`);
     expect(whatsapp).toContain('a 4-second call made after the response finished');
   });
+
+  it('quotes Gregale idle timeouts and restore times in the scale-to-zero platforms page as published', () => {
+    const plans = PLAN_CATALOG.plans;
+    const [free, hobby, pro, scale] = plans;
+    const minutes = (limit: string) => {
+      const match = /^(\d+)m$/.exec(limit);
+      if (!match) throw new Error(`unexpected idle timeout ${limit}`);
+      return Number(match[1]);
+    };
+    const spell = (n: number) => `${n} minute${n === 1 ? '' : 's'}`;
+    expect(free.idleTimeout).toBe(hobby.idleTimeout);
+    const idle = plans.map((plan) => minutes(plan.idleTimeout));
+
+    const cold = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const restores = [
+      ...cold.matchAll(/\| [^|]+? \| [\d,]+ ms \| (\d+) ms \| \d+ ms \| \d+ ms \|/g),
+    ].map(([, ms]) => Number(ms));
+    expect(restores).toHaveLength(5);
+    const restoreRange = `${Math.min(...restores)} to ${Math.max(...restores)} ms`;
+
+    const page = body('which-hosting-platforms-scale-to-zero').replace(/\s+/g, ' ');
+    expect(page).toContain(
+      `parks after ${Math.min(...idle)} to ${Math.max(...idle)} minutes, by plan`
+    );
+    expect(page).toContain(
+      `Resumes from a pause in about a millisecond; restores in ${restoreRange}`
+    );
+    expect(page).toContain(
+      `after ${spell(minutes(free.idleTimeout))} on Free and Hobby, ` +
+        `${spell(minutes(pro.idleTimeout))} on Pro and ${spell(minutes(scale.idleTimeout))} on Scale`
+    );
+    expect(page).toContain(`restores it from the snapshot in ${restoreRange}`);
+    // The pause claim must match the scale-to-zero docs.
+    const docs = sources['../../content/docs/scale-to-zero.md'].replace(/\s+/g, ' ');
+    expect(docs).toContain(
+      'About a second after its last request, with nothing in flight, Gregale pauses its VM in memory'
+    );
+    expect(docs).toContain('resumes it in about a millisecond');
+  });
 });

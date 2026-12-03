@@ -590,6 +590,42 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'which-hosting-platforms-scale-to-zero',
+    title:
+      'Which hosting platforms scale to zero? Cloud Run, Azure, Fly.io, Railway, Render, App Runner and more',
+    summary:
+      'Cloud Run, Azure Container Apps, Fly.io, Koyeb and Modal scale to zero; Render and Heroku only on free tiers; App Runner never. When each stops, and wakes.',
+    publishedOn: '2026-12-03',
+    updatedOn: '2026-12-03',
+    faq: [
+      {
+        question: 'Does Google Cloud Run scale to zero?',
+        answer:
+          'Yes. Minimum instances default to 0, so a service with no requests scales to zero. Cloud Run may keep an idle instance for up to 15 minutes, but with request-based billing, the default, you pay only while requests are in flight, plus startup and shutdown.',
+      },
+      {
+        question: 'Does AWS App Runner scale to zero?',
+        answer:
+          'No. A service always keeps at least its minimum number of provisioned instances and pays for their memory. App Runner is also closed to new customers; AWS points them to Amazon ECS Express Mode.',
+      },
+      {
+        question: 'Does Railway scale to zero?',
+        answer:
+          'Yes, once you enable Serverless on a service. Railway puts it to sleep after 5 minutes without outbound traffic, checked on an interval, and the next request wakes it after a short delay.',
+      },
+      {
+        question: 'Does Render scale to zero?',
+        answer:
+          'Only Free web services: they spin down after 15 minutes without inbound traffic and take about a minute to start again. Paid instances never spin down.',
+      },
+      {
+        question: 'Does DigitalOcean App Platform scale to zero?',
+        answer:
+          'In a private preview you request from DigitalOcean. Web services sleep after an inactivity period from 10 minutes to 24 hours and are billed at 10% of the standard price while asleep.',
+      },
+    ],
+  },
+  {
     slug: 'does-render-free-tier-sleep',
     title: 'Does Render sleep? Free-tier spin-down, how long the wake takes, and how to avoid it',
     summary:
@@ -4572,6 +4608,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     slugs: [
       'render-vs-railway-vs-flyio',
       S2Z_PRICING_SLUG,
+      'which-hosting-platforms-scale-to-zero',
       FREE_TIERS_SLUG,
       PG_PRICING_SLUG,
       WS_PLATFORMS_SLUG,
