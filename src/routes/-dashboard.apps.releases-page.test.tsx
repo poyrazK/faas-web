@@ -181,7 +181,7 @@ describe('Release page', () => {
     const answer = get.getMockImplementation()!;
     get.mockImplementation(async (path, init) => {
       if (path !== '/v1/orgs/{slug}/activity') return answer(path, init);
-      const query = init?.params?.query as {
+      const query = (init as { params: { query: unknown } }).params.query as {
         before?: string;
         kind_prefix?: string;
         app_id?: string;
