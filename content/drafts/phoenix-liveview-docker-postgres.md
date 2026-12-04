@@ -12,40 +12,30 @@ Set `PHX_HOST` to your exact test hostname, without a scheme, path, or port. The
 
 ## Create a disposable app and database
 
-Run these commands from the starter directory against a disposable workspace. Managed PostgreSQL and WebSocket upgrades require a plan that includes them; check the [database plan limits](/docs/postgres#plans) and [WebSocket setup](/docs/networking). The demo is public and has no user authentication. It only writes one synthetic counter. Do not attach it to an existing database or put user data in it.
+Run from the starter directory with Python 3.10+, the Gregale CLI, and a scoped `GREGALE_TOKEN` for a disposable workspace. Managed PostgreSQL and WebSocket upgrades require a plan that includes them; see [database plan limits](/docs/postgres#plans) and [WebSocket setup](/docs/networking). The demo becomes public only when you explicitly deploy it. Do not connect it to existing resources or put user data in it.
 
 ```sh
-APP=phoenix-counter-your-unique-name
-DB="${APP}-db"
-gregale deploy --create-only --name "$APP"
-gregale app "$APP" --websocket-enabled --max-concurrency 1 --yes
-gregale postgres create "$DB" --class development --scale-to-zero
+demo_dir="$(mktemp -d)"
+receipt="$demo_dir/phoenix-test.json"
+python3 demo.py prepare "$receipt"
 ```
 
-Wait for the database to be ready, then attach the two credentials:
+The helper generates a new random slug and accepts only an HTTP 201 create response with that exact slug and a resource ID. It never falls back to an existing app. It enables WebSocket forwarding on the new app, caps it at one replica, and creates a separate disposable database. Save the printed receipt path if setup stops partway through; the receipt contains resource IDs, not database URLs or tokens.
 
-```sh
-gregale postgres attach "$DB" "$APP" --env DATABASE_URL --access read_write
-gregale postgres attach "$DB" "$APP" --env MIGRATION_DATABASE_URL --access migration
-```
+The helper waits for the database and for **both** exact credential bindings:
 
-The runtime connection uses unnamed queries and a pool of two. The [migration binding](/docs/postgres#connect-from-your-laptop) connects directly and only reaches the release task. It should not be copied into the running app. Non-loopback database connections verify the server's certificate and hostname. If your database uses a custom CA, supply a trusted bundle in the image rather than disabling verification.
+- `DATABASE_URL` has `read_write` access for serving requests, with unnamed queries and a pool of two.
+- `MIGRATION_DATABASE_URL` has `migration` access. This [direct credential](/docs/postgres#connect-from-your-laptop) is only delivered to the release task, not serving instances.
+
+An accepted binding can still be pending. The helper checks the binding UUID, app, database, scope, key, access mode and `ready` state. Do not copy the migration credential into the app. Non-loopback connections verify the database hostname and certificate.
 
 ## Migrate before serving requests
 
-Set `PHX_HOST` to the hostname Gregale shows for the app. Keep the generated `SECRET_KEY_BASE` in a private secrets file, outside the checkout. Reuse that secret for the same app so a redeploy does not invalidate sessions.
-
 ```sh
-PHX_HOST=your-test-app.gregale.dev  # replace with the exact app hostname
-umask 077
-secrets_file="$(mktemp)"
-trap 'rm -f "$secrets_file"' EXIT
-{
-  printf 'PHX_HOST=%s\n' "$PHX_HOST"
-  printf 'SECRET_KEY_BASE=%s\n' "$(openssl rand -hex 64)"
-} > "$secrets_file"
-gregale deploy --name "$APP" --secrets-file "$secrets_file" --no-require-authn --yes --wait
+python3 demo.py deploy "$receipt"
 ```
+
+This rechecks the app and both bindings, derives `PHX_HOST` from the app's platform URL, and gives the first release a random `SECRET_KEY_BASE` using a temporary private file. It uploads only the starter files, not your checkout or secrets file. The command intentionally opens only the verified disposable app to anonymous traffic. It is a first-deploy demo, not a procedure for rotating an existing app's session key.
 
 The [release command](/docs/releases#releases-that-change-the-database) runs `/app/migrate.sh`, which refuses to migrate without `MIGRATION_DATABASE_URL`. It creates the counter table and seeds one row before the new release serves. `GET /ready` verifies the row exists before answering `200 {"ready":true}`. A failed migration blocks the new release; a code rollback does not undo schema changes.
 
@@ -58,3 +48,14 @@ The [release command](/docs/releases#releases-that-change-the-database) runs `/a
 The included `verify-liveview.cjs` uses two browser contexts and requires an incoming frame on tab B's `/live/websocket` connection. A page load alone is not a passing test.
 
 This example deliberately uses one replica. Phoenix PubSub sends the notification inside that instance, and both tabs read from the same database. It does not demonstrate BEAM clustering, cross-replica broadcasts, preserved sockets across deployments or zero-downtime reconnects. If you need distributed PubSub, configure and test it separately using [Phoenix's clustering guidance](https://phoenix.hexdocs.pm/releases.html#clustering).
+
+
+## Clean up the test resources
+
+Run this when you finish, even if setup stopped after the app was created:
+
+```sh
+python3 demo.py cleanup "$receipt" --yes
+```
+
+The helper checks the recorded resource IDs again, removes the confirmed test app, and schedules deletion of only the confirmed test database. It never purges a database. If a create acknowledgement was lost and the ID is missing, inspect the saved test name in the workspace and confirm ownership before deleting anything. Do not free capacity by deleting an unrelated database.

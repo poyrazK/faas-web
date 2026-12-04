@@ -20,6 +20,19 @@ Open `http://localhost:8080` in two tabs. Wait until both Increment buttons are 
 
 ## Hosted configuration
 
-Use a test app and a disposable managed PostgreSQL database. Bind the normal runtime URL as `DATABASE_URL` with read/write access, and attach a second binding named `MIGRATION_DATABASE_URL` with migration access. Gregale's release hook runs `/app/migrate.sh` before serving the new release. The running app uses only `DATABASE_URL`. Non-loopback database connections verify the hostname and certificate using the container's CA store; use `DB_CA_CERT_FILE` only for a trusted CA bundle already present inside the container.
+Use Python 3.10+, the Gregale CLI and a scoped `GREGALE_TOKEN` for a disposable workspace. Run from this folder:
 
-Configure `PHX_HOST` as the exact public hostname (no scheme or slash), keep `SECRET_KEY_BASE` in Gregale secrets, and enable WebSocket upgrades. Limit the app to one replica for this fixture. The manifest makes this toy counter public; do not put user data in it or use it as an authentication example. This fixture does not verify clustering, distributed PubSub, socket handoff across deployments or zero-downtime reconnects.
+```sh
+demo_dir="$(mktemp -d)"
+receipt="$demo_dir/phoenix-test.json"
+python3 demo.py prepare "$receipt"
+python3 demo.py deploy "$receipt"
+```
+
+The helper creates only a fresh random test app and database, waits for both exact credential bindings, rechecks the app before changing access, and prints the app URL. The app is bearer-protected until the explicit deploy opens this synthetic counter. It never binds to an existing database. The migration binding is release-only; the runtime uses the separate read/write binding. Non-loopback database connections verify the hostname and certificate.
+
+Use the two-tab check above on the printed URL. This is deliberately a one-replica demo, not evidence for clustering, cross-replica PubSub, socket handoff or zero-downtime reconnects.
+
+When finished, or if setup stops partway through, run `python3 demo.py cleanup "$receipt" --yes`. It deletes only the verified test app and schedules normal deletion of the verified test database. It does not purge. If a create response was lost and an ID is missing, inspect the receipt and confirm the resource before deleting it manually.
+
+The guard and cleanup behavior can be checked without a live workspace: `python3 -m unittest -v test_demo`.
