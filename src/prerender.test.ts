@@ -736,6 +736,25 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
+  it('publishes the no-polling job progress guide and synthetic starter', () => {
+    const route = '/docs/background-job-progress-without-polling';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    const zip = '/examples/background-job-progress.zip';
+    expect(html).toContain('Show background job progress without polling');
+    expect(html).toContain(`href="${zip}"`);
+    expect(readFileSync(`dist${zip}`).subarray(0, 2).toString()).toBe('PK');
+    const md = readFileSync(`dist${route}.md`, 'utf8');
+    expect(md).toContain('commits each update before publishing');
+    expect(md).toContain('synthetic');
+    expect(readFileSync('dist/features/realtime-scale-to-zero/index.html', 'utf8')).toContain(
+      `href="${route}"`
+    );
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+  });
+
   it('publishes all 6 new migration docs with markdown copies, sitemap and llms.txt', () => {
     const slugs = [
       'migrate-from-vercel',
