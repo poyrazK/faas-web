@@ -8,28 +8,30 @@ A passing JWT identifies the caller. Keep tenant, object and operation authoriza
 
 ## Set up a disposable issuer and app
 
-The [starter](/examples/api-edge-scenarios.zip) includes a tiny Node service that serves only synthetic data and a public JWKS. A local signing key is generated for the test; it is **not** uploaded. Run these commands from the starter's `edge-jwt` directory with Node 24 and a signed-in Gregale CLI:
+The [starter](/examples/api-edge-scenarios.zip) includes a tiny Node service that serves only synthetic data and a public JWKS. A local signing key is generated for the test; it is **not** uploaded. Run these commands from the starter’s `edge-jwt` directory with Node 24, `jq`, the Gregale CLI on your PATH, and an explicitly exported `GREGALE_TOKEN` permitted to create and deploy apps in a disposable workspace. Signing in to the CLI does not export that variable.
 
 ```bash
+export GREGALE_API_URL=https://api.gregale.dev
 scratch=$(mktemp -d)
 node demo.mjs stage "$scratch/app" "$scratch/keys"
 ```
 
-Deploy **only** `"$scratch/app"` to a new, unused app name in a disposable Gregale workspace. Leave `"$scratch/keys"` on your machine. Use an open public URL for this synthetic app so that the edge JWT rule is what controls `/api/report` and the gateway can read the JWKS without credentials. Never switch a real app to open for this exercise. The starter's `/api/report` contains no private data even before the rule is enabled.
+Deploy only the staged app. Keep the private keys on your machine. The provisioner chooses a new random slug, requires an HTTP 201 create receipt, and checks the exact app ID before opening the fixture or uploading code. It never adopts an existing app. The fixture contains no private data even before the JWT rule is enabled.
 
 ```bash
-APP="dot-edge-jwt-$(node -e "process.stdout.write(require('node:crypto').randomBytes(6).toString('hex'))")"
-# Reserve this exact new slug before uploading, and stop on any non-2xx response.
-curl --fail-with-body -sS https://api.gregale.dev/v1/apps \
-  -H "Authorization: Bearer $GREGALE_TOKEN" -H 'Content-Type: application/json' \
-  --data "{\"slug\":\"$APP\",\"type\":\"app\",\"visibility\":\"public\"}"
-# Continue only after confirming the returned slug and new app ID.
-gregale deploy --name "$APP" --path "$scratch/app" --source=worktree --wait
-gregale app update "$APP" --visibility public --public-auth open --no-require-authn
-ORIGIN="https://$APP.gregale.dev"
+# Stop here if provisioning fails. Do not reuse an existing app name.
+node provision.mjs "$scratch/app" >"$scratch/app-receipt.json"
 ```
 
-Use the exact canonical HTTPS origin printed for your app if it differs. Record the 100%-traffic deployment ID with `gregale --json release traffic status "$APP"`.
+After that command succeeds, load the verified slug and origin from the receipt:
+
+```bash
+APP=$(jq -er '.slug' "$scratch/app-receipt.json")
+ORIGIN=$(jq -er '.origin' "$scratch/app-receipt.json")
+gregale --json release traffic status "$APP"
+```
+
+Record the 100%-traffic deployment ID. The public JWKS must be readable without credentials; never open a real app to run the example.
 
 ## Require a JWT for one route
 

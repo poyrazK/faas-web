@@ -4,7 +4,7 @@ One browser frontend, two APIs, and two copies of the same CORS allowlist. The p
 
 ## Put two disposable APIs behind the same policy
 
-Deploy this fixture to two fresh, disposable Gregale apps. Each serves the same synthetic inventory on `GET /api/inventory` and has no CORS middleware. Use the named Gregale app host for each test. The path must be available without credentials for this fixture; never open an existing private API just to try this.
+Reserve two new, randomly named disposable apps with `POST /v1/apps`. Require a fresh create response and save each returned slug and app ID before deploying. Stop if a name already exists. Deploy this fixture to those two apps. Each serves the same synthetic inventory on `GET /api/inventory` and has no CORS middleware. Use the named Gregale app host for each test. The path must be available without credentials for this fixture; never open an existing private API just to try this.
 
 Run `node browser.mjs` locally to start three frontend origins. They are all `http://localhost`, but the ports make them different browser origins. At each origin, enter the two disposable HTTPS app URLs. The page adds a synthetic request header so the browser performs a preflight, then attempts to read the inventory JSON. It does not send cookies or keys.
 
@@ -46,7 +46,7 @@ Use a real browser for client behavior. A direct HTTP 200 does not prove a brows
 
 ## Run the checks and clean up
 
-`node --test server.test.mjs` checks the fixture origin's responses and confirms that the app itself supplies no CORS headers. With the fixture deployed on two fresh public disposable apps named `dot-cors-…`, the included `python verify-hosted.py APP_A APP_B` script checks preflights and response headers, compares before/after deployment history, and deletes the preset and rules it created. It reads the management key from `GREGALE_TOKEN` and never sends that key to either app hostname. Delete the two disposable apps when done.
+`node --test server.test.mjs` checks the fixture origin's responses and confirms that the app itself supplies no CORS headers. With the fixture deployed on two fresh public disposable apps named `dot-cors-…`, the included `python verify-hosted.py APP_A APP_A_ID APP_B APP_B_ID` script verifies both creation IDs, refuses hosts with existing active CORS rules (including wildcard covering rules), and checks preflights and response headers, compares before/after deployment history, and deletes the preset and rules it created. It reads the management key from `GREGALE_TOKEN` and never sends that key to either app hostname. Delete the two disposable apps when done.
 
 For manual testing, remove the two referencing rules first, then delete the preset. Do not delete a shared preset still used by real apps. See [edge rules](/docs/edge-rules#cors) and the [single-API CORS guide](/articles/fix-cors-errors-without-changing-backend-code) for other setups.
 

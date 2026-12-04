@@ -19,7 +19,7 @@ gregale edge rule create --app "$APP" --kind cache \
 node verify.mjs "https://$HOST"
 ```
 
-The runner uses a unique query on each run to avoid prior cache entries. All before, outage and recovery probes for the primary URL use the **same** query string. The origin uses the requested time window to return known catalog JSON, a tagged HTTP `503`, then changed catalog JSON. The application's `/healthz` keeps passing throughout. The runner requires an edge cache hit, waits past freshness, and checks the exact response bodies. Its credentialed control uses an inert fixture cookie to bypass caching on the same URL. A second query key is deliberately not warmed before the simulated outage. No real authentication cookies are needed.
+The runner uses a unique query on each run to avoid prior cache entries. All before, outage and recovery probes for the primary URL use the **same** query string. The origin uses the requested time window to return known catalog JSON, a tagged HTTP `503`, then changed catalog JSON. The synthetic failure is limited to `/catalog`; the hosted runner does not probe `/healthz`. The runner requires an edge cache hit, waits past freshness, and checks the exact response bodies. Its credentialed control uses an inert fixture cookie to bypass caching on the same URL. A second query key is deliberately not warmed before the simulated outage. No real authentication cookies are needed.
 
 If the request returns tagged `503` after expiry, the app's failure reached the client. If it returns `200` and old data, check the cache decision and don't infer stale-on-error from the body alone: a fresh hit, stale-while-revalidate, stale-while-waking, or an outer CDN may give that same result for different reasons. At recovery, verify the exact new catalog JSON on the public URL.
 
@@ -34,4 +34,4 @@ See [Gregale cache controls](https://gregale.dev/docs/cache). Delete the disposa
 
 ## What we verified on Gregale
 
-With CLI v0.1.18-rc.391, an anonymous request returned exact catalog-v1 JSON with `X-Faas-Cache: hit` while the entry was fresh. After expiry, the app’s tagged 503 reached the client for both the previously warmed URL and an uncached query. The origin remained healthy on its health endpoint. After recovery, the public URL returned exact catalog-v2 JSON. This run did not exercise a gateway wake failure. The disposable app was removed.
+With CLI v0.1.18-rc.391, an anonymous request returned exact catalog-v1 JSON with `X-Faas-Cache: hit` while the entry was fresh. After expiry, the app’s tagged 503 reached the client for both the previously warmed URL and an uncached query. After recovery, the public URL returned exact catalog-v2 JSON. This run did not exercise a gateway wake failure. The disposable app was removed.
