@@ -9,3 +9,7 @@ success on v2, app HTTP 404 after rolling back to v1, then success after changin
 only the cron path. Allow several minutes for deployment and scheduling. The script
 does no database work and does not run the cron manually. It disables the cron and
 verifies that the disposable app is removed on exit.
+
+If the create request was sent but its receipt is missing, the script reports
+cleanup as unverified and prints the generated slug. Inspect it in the test
+workspace before deciding what to do. The script never deletes by slug alone.

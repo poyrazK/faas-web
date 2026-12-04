@@ -9,6 +9,7 @@ tmp=$(mktemp -d)
 export XDG_STATE_HOME="$tmp/state"
 slug=dot-cron-rollback-$(openssl rand -hex 7)
 id=
+create_sent=0
 cron=
 uuid='strings | select(test("^[0-9a-f]{32}$|^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"))'
 g(){ gregale --non-interactive --json "$@"; }
@@ -28,6 +29,9 @@ cleanup(){
     elif jq -e '.status==404' "$tmp/err" >/dev/null; then gone=1; fi
     if [[ $gone == 1 ]]; then echo 'Cleanup verified: app gone'
     else echo "Cleanup unverified: $slug ($id)" >&2; [[ $rc != 0 ]] || rc=1; fi
+  elif [[ "$create_sent" == 1 ]]; then
+    printf 'Cleanup unverified: creation sent for %s but no confirmed app ID; no deletion attempted.\n' "$slug" >&2
+    [[ $rc != 0 ]] || rc=1
   fi
   rm -rf "$tmp"
   exit "$rc"
@@ -37,6 +41,7 @@ trap 'printf "Demo stopped near line %s.\n" "$LINENO" >&2' ERR
 trap 'exit 130' INT
 trap 'exit 143' TERM
 printf 'Reserving synthetic app candidate %s\n' "$slug"
+create_sent=1
 status=$(curl -q -sS --max-time 30 --config - --output "$tmp/create" --write-out '%{http_code}' \
   --json "$(jq -nc --arg slug "$slug" '{slug:$slug,type:"app",require_authn:true}')" "$GREGALE_API/v1/apps" <<AUTH
 header = "Authorization: Bearer $GREGALE_TOKEN"
@@ -103,7 +108,11 @@ wait_run(){
       invocation "$inv"
       if jq -e --arg id "$id" --arg inv "$inv" --arg path "$path" --arg state "$state" --arg version "$version" '
         .id==$inv and .app_id==$id and .source=="cron" and .method=="POST" and .path==$path and .state==$state and .completed_at!=null and
-        (if $state=="failed" then (.last_error // "" | contains("application returned HTTP 404"))
+        (if $state=="failed" then (
+           (.last_error // "" | split("application returned HTTP 404: ")) as $parts |
+           ($parts | length)==2 and
+           ($parts[1] | fromjson? | .fixture=="cron-rollback-404" and .release==$version and .path==$path)
+         )
          else .result.fixture=="cron-rollback-404" and .result.release==$version and .result.path==$path end)
       ' "$tmp/inv" >/dev/null; then
         jq -c --arg inv "$inv" '.occurrences[] | select(.invocation_id==$inv) | {id,scheduled_for,status,invocation_id}' "$tmp/occ"
