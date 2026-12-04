@@ -12,7 +12,6 @@ import { queryPhase } from '../primitives';
 import { CanaryHealth } from '../canary-health';
 import { DeploymentDiff } from '../deployment-diff';
 import { AUDIT_LABEL, DeploymentAudit } from '../deployment-insights';
-import { DeploymentReleaseSummary } from '../deployment-release-summary';
 import { DeploymentRuntime } from '../deployment-runtime';
 import { LogStreamRecovery } from '../log-stream-recovery';
 import { LogView } from '../log-view';
@@ -281,18 +280,13 @@ export const RELEASE_TILES: ReleaseTileSpec[] = [
     width: 'max-w-5xl',
     Tile: ChangesTile,
     Popup: ({ ctx }) => (
-      <div className="flex flex-col gap-5">
-        <DeploymentReleaseSummary
-          appSlug={ctx.slug}
-          deploymentId={ctx.deployment.id}
-          showRollback={false}
-        />
-        <DeploymentDiff
-          deploymentId={ctx.deployment.id}
-          slug={ctx.slug}
-          deployment={ctx.deployment}
-        />
-      </div>
+      <DeploymentDiff
+        deploymentId={ctx.deployment.id}
+        slug={ctx.slug}
+        deployment={ctx.deployment}
+        selection={ctx.comparison}
+        canChooseActivation={Boolean(ctx.projectId)}
+      />
     ),
   },
   {

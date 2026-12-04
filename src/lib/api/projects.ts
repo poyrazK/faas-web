@@ -2,7 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { api, unwrap } from './client';
 import { retryPolicy } from './queries';
 import type { components } from './schema';
-import { useWorkspaceTarget } from './workspace-apps';
+import { useWorkspaceTarget, workspaceHeaderOverride } from './workspace-apps';
 export type ProjectSummary = components['schemas']['ProjectSummaryResponse'];
 export type ProjectDetail = components['schemas']['ProjectResponse'];
 export type ProjectEnvironment = components['schemas']['ProjectEnvironmentResponse'];
@@ -124,24 +124,32 @@ export function useEnvironmentDiff(
   });
 }
 /** One project's detail, under the organization in a company workspace (same shape). */
-function readProject(org: string | null, slug: string, signal?: AbortSignal) {
+function readProject(
+  org: string | null,
+  slug: string,
+  signal?: AbortSignal,
+  selectedOrg?: string | null
+) {
+  const options = { signal, ...workspaceHeaderOverride(selectedOrg) };
   return org
     ? unwrap(
         api.GET('/v1/orgs/{organization}/projects/{slug}', {
           params: { path: { organization: org, slug } },
-          signal,
+          ...options,
         })
       )
-    : unwrap(api.GET('/v1/projects/{slug}', { params: { path: { slug } }, signal }));
+    : unwrap(api.GET('/v1/projects/{slug}', { params: { path: { slug } }, ...options }));
 }
 
-export function useProject(accountId: string, slug: string) {
-  const { org, ready } = useWorkspaceTarget();
+export function useProject(accountId: string, slug: string, selectedOrg?: string | null) {
+  const workspace = useWorkspaceTarget();
+  const org = selectedOrg === undefined ? workspace.org : selectedOrg;
+  const ready = selectedOrg !== undefined || workspace.ready;
   return useQuery({
     queryKey: org
       ? [...projectKeys.detail(accountId, slug), 'org', org]
       : projectKeys.detail(accountId, slug),
-    queryFn: ({ signal }) => readProject(org, slug, signal),
+    queryFn: ({ signal }) => readProject(org, slug, signal, selectedOrg),
     enabled: Boolean(accountId && slug) && ready,
     retry: retryPolicy,
     staleTime: 30_000,

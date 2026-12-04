@@ -104,6 +104,37 @@ export function releaseDiff(
   const fromSide = side(from);
   const toSide = side(to);
   const keyCount = variables.length + secrets.length;
+  const contract: S['ReleaseDiffAPIContract'] = {
+    status: 'complete',
+    request_status: 'complete',
+    baseline: { source: 'deployment_document', document_source: 'cold_boot' },
+    target: { source: 'deployment_document', document_source: 'cold_boot' },
+    breaking_count: 1,
+    addition_count: 1,
+    unknown_count: 0,
+    unknowns: [],
+    breaking: [
+      {
+        kind: 'property_required',
+        path: '/orders',
+        method: 'POST',
+        location: '/requestBody/content/application~1json/schema/required/currency',
+        before: false,
+        after: true,
+      },
+    ],
+    additions: [{ kind: 'path_added', path: '/status' }],
+  };
+  const checkoutRule: S['ReleaseDiffRouteRule'] = {
+    kind: 'throttle',
+    match_path: '/checkout',
+    match_methods: ['POST'],
+    host_scoped: false,
+    header_condition_count: 0,
+    priority: 10,
+    enabled: true,
+    requests_per_second: 2,
+  };
   return {
     app: to.app_id,
     from: fromSide,
@@ -113,6 +144,9 @@ export function releaseDiff(
       `${keyCount} config ${keyCount === 1 ? 'key' : 'keys'}`,
       sbom ? `${changed.length} ${changed.length === 1 ? 'package' : 'packages'}` : '',
       database ? 'new release command' : '',
+      '1 breaking API change',
+      '1 gateway policy change',
+      '1 feature flag change',
     ]
       .filter(Boolean)
       .join(', '),
@@ -134,6 +168,44 @@ export function releaseDiff(
           changed: [],
         },
     runtime,
+    api_contract: contract,
+    route_policy: {
+      status: 'complete',
+      baseline: { captured_at: fromSide.created_at },
+      target: { captured_at: toSide.created_at },
+      change_count: 1,
+      unknown_count: 0,
+      changes: [
+        {
+          rule_id: 'demo-checkout-rate-limit',
+          change: 'changed',
+          changed_fields: ['action'],
+          before: checkoutRule,
+          after: { ...checkoutRule, requests_per_second: 1 },
+        },
+      ],
+    },
+    feature_flags: {
+      status: 'complete',
+      baseline: { version: 1, captured_at: fromSide.created_at },
+      target: { version: 2, captured_at: toSide.created_at },
+      change_count: 1,
+      changes: [
+        {
+          key: 'new_checkout',
+          change: 'changed',
+          changed_fields: ['rollout'],
+          rollouts: [
+            {
+              baseline_rule: 1,
+              target_rule: 1,
+              baseline_basis_points: 1000,
+              target_basis_points: 5000,
+            },
+          ],
+        },
+      ],
+    },
     database: {
       changed: database,
       from_release_command: 'npm run migrate',

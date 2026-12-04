@@ -120,6 +120,18 @@ describe('Deployment history', () => {
     expect(recoverAct).toHaveBeenCalledWith('abort');
   });
 
+  it('opens the comparison for a failed attempt and for the current rollout', async () => {
+    const onSelect = renderPanel();
+    await userEvent.click(screen.getByRole('button', { name: 'Compare bad' }));
+    expect(onSelect).toHaveBeenLastCalledWith('bad', 'changes');
+    await userEvent.click(screen.getByRole('button', { name: 'Compare v43' }));
+    expect(onSelect).toHaveBeenLastCalledWith('canary', 'changes');
+    await userEvent.click(screen.getByRole('button', { name: 'Snapshots bad' }));
+    expect(onSelect).toHaveBeenLastCalledWith('bad', 'performance-history');
+    await userEvent.click(screen.getByRole('button', { name: 'Performance snapshots v43' }));
+    expect(onSelect).toHaveBeenLastCalledWith('canary', 'performance-history');
+  });
+
   it('opens the rollout’s details from the quiet source line', async () => {
     const onSelect = renderPanel();
     const now = screen.getByRole('region', { name: "What's happening now" });

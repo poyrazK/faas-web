@@ -21,6 +21,19 @@ const row = (kind: string, deployment_id: string) => ({
 afterEach(() => vi.restoreAllMocks());
 
 describe('useReleaseTask', () => {
+  it('reads the exact release task when the comparison provides its ID', async () => {
+    const task = row('release', DEP);
+    const get = spyApi('GET').mockResolvedValueOnce(ok(task));
+    const { result } = renderHook(() => useReleaseTask('api', DEP, { taskId: task.id }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.data).toEqual({ task, searched: 1, complete: true }));
+    expect(get).toHaveBeenCalledExactlyOnceWith(
+      '/v1/apps/{slug}/tasks/{id}',
+      expect.objectContaining({ params: { path: { slug: 'api', id: task.id } } })
+    );
+  });
+
   it('pages the app tasks until it finds the deployment’s release task', async () => {
     const get = spyApi('GET')
       .mockResolvedValueOnce(

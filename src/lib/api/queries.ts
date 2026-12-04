@@ -1907,6 +1907,32 @@ export function useDebugRequests(slug: string, since: string, route?: string) {
   });
 }
 
+type DebugRequestQuery = NonNullable<
+  paths['/v1/apps/{slug}/debug/requests']['get']['parameters']['query']
+>;
+
+export function useScopedDebugRequests(slug: string, query: DebugRequestQuery | undefined) {
+  return useInfiniteQuery({
+    queryKey: ['apps', slug, 'debug', 'requests', query],
+    enabled: Boolean(slug && query),
+    initialPageParam: '',
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/v1/apps/{slug}/debug/requests', {
+          params: {
+            path: { slug },
+            query: {
+              ...query,
+              limit: DEBUG_REQUEST_SAMPLE_LIMIT,
+              ...(pageParam && { cursor: pageParam }),
+            },
+          },
+        })
+      ),
+    getNextPageParam: (page) => page.next_cursor || undefined,
+  });
+}
+
 export function useDebugRegressions(slug: string, since: string) {
   return useQuery({
     queryKey: ['apps', slug, 'debug', 'regressions', since],
@@ -1920,6 +1946,12 @@ export function useDebugRegressions(slug: string, since: string) {
   });
 }
 
+type DebugCompareRequest = components['schemas']['DebugCompareRequest'];
+
+function compareDeployments(slug: string, body: DebugCompareRequest) {
+  return unwrap(api.POST('/v1/apps/{slug}/debug/compare', { params: { path: { slug } }, body }));
+}
+
 /**
  * Per-route latency for two deployments over one window.
  *
@@ -1929,9 +1961,87 @@ export function useDebugRegressions(slug: string, since: string) {
  * makes it answer "did the last deploy make this route slower?".
  */
 export function useCompareDeployments(slug: string) {
+  return useMutation({ mutationFn: (body: DebugCompareRequest) => compareDeployments(slug, body) });
+}
+
+export function useSavedPerformanceComparison(slug: string, body: DebugCompareRequest | undefined) {
+  return useQuery({
+    queryKey: ['saved-release-performance', slug, body],
+    enabled: Boolean(body),
+    queryFn: () => compareDeployments(slug, body!),
+  });
+}
+
+const performanceHistoryKey = (slug: string, deploymentId: string) =>
+  ['release-performance-snapshots', slug, deploymentId] as const;
+const performanceSnapshotKey = (slug: string, id: string) =>
+  ['release-performance-snapshot', slug, id] as const;
+
+export function useReleasePerformanceSnapshots(
+  slug: string,
+  deploymentId: string,
+  view?: 'rollout_stages'
+) {
+  const key = performanceHistoryKey(slug, deploymentId);
+  return useInfiniteQuery({
+    queryKey: view ? [...key, view] : key,
+    initialPageParam: '',
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/v1/apps/{slug}/release-performance-snapshots', {
+          params: {
+            path: { slug },
+            query: view
+              ? { deployment_id: deploymentId, view, ...(pageParam && { after: pageParam }) }
+              : { deployment_id: deploymentId, ...(pageParam && { before: pageParam }) },
+          },
+        })
+      ),
+    getNextPageParam: (page) => (view ? page.next_after : page.next_before) || undefined,
+    refetchInterval: (query) => {
+      if (view) {
+        const active = query.state.data?.pages.some((page) =>
+          [...(page.rollout_stages ?? []), ...(page.promotions ?? [])].some(
+            ({ status }) =>
+              status === 'in_progress' ||
+              status === 'waiting_for_telemetry' ||
+              status === 'pending_capture'
+          )
+        );
+        return active ? 30_000 : false;
+      }
+      const status = query.state.data?.pages[0]?.automatic_capture?.status;
+      return status === 'waiting_for_telemetry' || status === 'pending_capture' ? 30_000 : false;
+    },
+  });
+}
+
+export function useReleasePerformanceSnapshot(slug: string, id: string) {
+  return useQuery({
+    queryKey: performanceSnapshotKey(slug, id),
+    queryFn: () =>
+      unwrap(
+        api.GET('/v1/apps/{slug}/release-performance-snapshots/{id}', {
+          params: { path: { slug, id } },
+        })
+      ),
+  });
+}
+
+export function useSaveReleasePerformanceSnapshot(slug: string, deploymentId: string) {
+  const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: components['schemas']['DebugCompareRequest']) =>
-      unwrap(api.POST('/v1/apps/{slug}/debug/compare', { params: { path: { slug } }, body })),
+    mutationFn: (body: components['schemas']['SaveReleasePerformanceSnapshotRequest']) =>
+      unwrap(
+        api.POST('/v1/apps/{slug}/release-performance-snapshots', {
+          params: { path: { slug } },
+          body,
+        })
+      ),
+    onSuccess: (snapshot) => {
+      client.setQueryData(performanceSnapshotKey(slug, snapshot.id), snapshot);
+      void client.invalidateQueries({ queryKey: performanceHistoryKey(slug, deploymentId) });
+    },
   });
 }
 

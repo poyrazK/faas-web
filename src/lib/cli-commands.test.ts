@@ -15,6 +15,7 @@ import {
   cliJobRunCommand,
   cliPostgresLiveCommand,
   cliPostgresRestoreCommand,
+  cliProjectReleaseReviewCommand,
   cliRealtimeDrainCommand,
   cliSloCreateCommand,
   cliSyntheticCheckCreateCommand,
@@ -38,6 +39,16 @@ describe('cli commands handed out by the console', () => {
   it('scaffolds a template with the required --path and deploys it to the created app', () => {
     expect(cliInitDeployCommand('hello-python', 'my-api')).toBe(
       'gregale init --template hello-python --path my-api --deploy --name my-api'
+    );
+  });
+
+  it('reopens every change type in a personal workspace review at its exact cutoff', () => {
+    const activation = '00000000-0000-4000-8000-000000000141';
+    const through = '2026-12-02T09:00:00.123456Z';
+    expect(
+      cliProjectReleaseReviewCommand('shop', 'production', { activation, through, org: null })
+    ).toBe(
+      `gregale environment release-sets diff shop production --since-activation --activation ${activation} --change-through ${through} --json`
     );
   });
 });
