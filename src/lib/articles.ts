@@ -4552,6 +4552,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'cron-404-after-rollback',
+    title: 'Why your cron job returns 404 after a rollback',
+    summary:
+      'Find a cron that still points to a newer route after rollback and verify the next scheduled run without deploying again.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Why does my cron endpoint return 404 after rolling back?',
+        answer:
+          'Gregale restores the selected application release and keeps the current cron settings. The older release may not have a POST handler for the configured path.',
+      },
+      {
+        question: 'Do I need to redeploy to fix a cron path after rollback?',
+        answer:
+          'No, if the restored release has a compatible handler. Update the existing cron to point at that route and verify the next scheduled run on the restored release.',
+      },
+      {
+        question: 'Can retrying fix a cron that points to a missing route?',
+        answer:
+          'No. Correct the path or run a version that serves it. Retries are useful for temporary failures, not for a missing handler.',
+      },
+    ],
+  },
+  {
     slug: 'private-cron-endpoint',
     title: 'Run a private cron endpoint without exposing it to the internet',
     summary:
@@ -4885,7 +4910,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
   'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `[Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  crons: `[Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${OBJECT_STORAGE_LINK}`,
@@ -5102,6 +5127,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CORS_SLUG,
       'undo-bad-redirect-without-redeploying',
       'per-route-upload-size-limits',
+      'cron-404-after-rollback',
       'private-cron-endpoint',
       'deploy-fastapi-sse-streaming',
       'deploy-react-fastapi-same-domain',
