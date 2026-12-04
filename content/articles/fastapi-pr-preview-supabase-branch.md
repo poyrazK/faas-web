@@ -57,3 +57,27 @@ Test wrong bindings only against your disposable branches. Restore the map, rebu
 **What was tested:** FastAPI's local test ran the migration in three independent Postgres instances using PGlite, including a stand-in for main. Both intended writes succeeded. Misrouted writes were rejected and the destination rows were unchanged. The HTTP gateway and user session were simulated; hosted provisioning, user authentication and Gregale preview lifecycle were not verified.
 
 For sign-in and row-level data access in a regular backend, see [FastAPI with Supabase Auth and Postgres](/articles/host-python-fastapi-with-supabase).
+
+## Bind a staging project to one preview
+
+When the dashboard exposes **Connect a Supabase staging project** in
+an open PR preview's details, you can save a staging ref and its
+publishable key to that preview only. A separate disposable Supabase
+Cloud project works for the fixture without paid Branching. Gregale
+compares the ref with the parent app's readable, canonical
+`SUPABASE_URL` before saving. If it cannot identify production, it
+refuses the save. It does not deploy, copy data, or create a project.
+
+[Download the two-user staging fixture](/examples/supabase-preview-binding.zip).
+This is a separate example from the PR-map sample above. The fixture
+reads the preview-local binding and refuses a missing or mismatched PR
+number. Follow its README to create two synthetic users, grant
+`authenticated` only SELECT on the fixture table, and check that each
+user sees only their own row. The verifier distinguishes a wrong
+project, missing table access, and a cross-user leak. A green config
+save does not prove runtime access: rebuild the preview, then run the
+check.
+
+The fixture's SQL and HTTP behavior were exercised with real local
+Postgres and a simulated Supabase gateway. A hosted Supabase run is a
+separate verification step.
