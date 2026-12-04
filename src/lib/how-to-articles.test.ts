@@ -209,8 +209,34 @@ describe('how-to guides', () => {
         'who-triggered-my-deployment',
         'validate-api-requests-with-json-schema-at-the-edge',
         'send-signed-deployment-webhooks-with-retries',
+        'public-api-cache-origin-503',
+        'shared-cors-allowlist-multiple-apis',
+        'validate-jwt-at-the-edge',
       ].sort()
     );
+  });
+
+  it('publishes only the three hosted API edge scenarios', () => {
+    for (const slug of [
+      'public-api-cache-origin-503',
+      'shared-cors-allowlist-multiple-apis',
+      'validate-jwt-at-the-edge',
+    ]) {
+      expect(body(slug)).toContain('/examples/api-edge-scenarios.zip');
+      expect(body(slug)).toContain('What we verified on Gregale');
+    }
+    for (const slug of [
+      'async-api-202-accepted-status-polling',
+      'rotate-customer-api-keys-without-downtime',
+    ]) {
+      expect(ARTICLES.some((article) => article.slug === slug)).toBe(false);
+      expect(bodies[`../../content/articles/${slug}.md`]).toBeUndefined();
+    }
+    expect(body('public-api-cache-origin-503')).toContain(
+      'did not exercise a gateway wake failure'
+    );
+    expect(body('shared-cors-allowlist-multiple-apis')).toContain('hosted HTTP preflight');
+    expect(body('validate-jwt-at-the-edge')).toContain('throwaway signing keys');
   });
 
   it('looks up the exact requester separately from traffic actions', () => {

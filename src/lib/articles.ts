@@ -124,6 +124,51 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'public-api-cache-origin-503',
+    title: 'What happens to a cached API response when the origin returns 503?',
+    summary:
+      'Test when a public API cache can return an older response, when the app’s 503 reaches clients, and how to verify recovery.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Does stale-if-error replace every application 503?',
+        answer:
+          'No. An application returning an HTTP 503 is different from a gateway being unable to wake it. Verify the actual cache decision and keep a separate uncached control.',
+      },
+    ],
+  },
+  {
+    slug: 'validate-jwt-at-the-edge',
+    title: 'Validate JWTs at the edge without changing your API',
+    summary:
+      'Protect one API route by verifying a bearer access token’s signature, issuer, audience and expiry before it reaches the app.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Does edge JWT verification replace backend authorization?',
+        answer:
+          'No. The edge verifies the token. Keep tenant, record and action authorization in your application.',
+      },
+    ],
+  },
+  {
+    slug: 'shared-cors-allowlist-multiple-apis',
+    title: 'Manage CORS for multiple APIs from one allowlist',
+    summary:
+      'Reference one CORS preset from two APIs and change the allowed browser origin without redeploying either.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Does a shared CORS preset apply to every API?',
+        answer:
+          'No. It only applies to edge rules referencing the preset. It does not replace authorization.',
+      },
+    ],
+  },
+  {
     slug: 'who-triggered-my-deployment',
     title: 'Who triggered this deployment? Trace it in Gregale',
     summary:
@@ -5349,6 +5394,9 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Task-first answers with commands: deploy a Docker Compose app, fix CORS errors, add security headers, rate-limit an API per IP, show a waking-up page during a cold start, find why an app isn’t scaling to zero, fix a custom domain stuck on pending, undo a bad environment variable change, find what drives the bill, run one-off production commands, deploy from CI without a stored key get alerted when a cron job stops running and test that a Docker image boots before you deploy it.',
     slugs: [
+      'public-api-cache-origin-503',
+      'validate-jwt-at-the-edge',
+      'shared-cors-allowlist-multiple-apis',
       'per-tenant-api-rate-limiting-without-redis',
       'why-cron-job-did-not-run',
       'spring-boot-docker-memory',
