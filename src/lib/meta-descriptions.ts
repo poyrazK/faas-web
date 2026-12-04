@@ -103,6 +103,8 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'A hard spending limit that actually stops the charges: every paid Gregale plan has an overage cap that halts compute with HTTP 402 instead of just alerting.',
   '/articles/heroku-alternatives':
     'Heroku alternatives: Render, Railway, Fly.io, Northflank, Cloud Run, DigitalOcean and Gregale compared on free plans, prices, idle billing and releases.',
+  '/articles/heroku-postgres-15-end-of-life':
+    'Heroku Postgres 15 reaches end of life on February 28, 2027. Upgrade in place with pg:upgrade, or move to Gregale’s managed PostgreSQL from a PGBackups dump.',
   '/articles/host-go-api-scale-to-zero':
     'Host a Go API on Gregale: built from go.mod into a small binary, billing paused about a second after idle, with canary rollbacks and bundled Postgres.',
   '/articles/host-nextjs-postgres-outside-vercel':

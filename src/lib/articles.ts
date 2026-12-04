@@ -93,6 +93,7 @@ const CORS_SLUG = 'fix-cors-errors-without-changing-backend-code';
 const SECURITY_HEADERS_SLUG = 'add-security-headers-hsts-csp-without-code';
 const RATE_LIMIT_SLUG = 'rate-limit-api-per-ip-without-code';
 const RAILWAY_CONFIG_SLUG = 'railway-json-config-as-code-deprecated';
+const HEROKU_PG15_SLUG = 'heroku-postgres-15-end-of-life';
 const RUST_AXUM_SLUG = 'host-rust-axum-postgres-scale-to-zero';
 const TS_MCP_OAUTH_SLUG = 'host-typescript-mcp-server-oauth-scale-to-zero';
 const DIRECT_UPLOADS_SLUG = 'direct-browser-uploads-resumable-multipart-storage';
@@ -4387,6 +4388,36 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: HEROKU_PG15_SLUG,
+    title: 'Heroku Postgres 15 end of life on February 28, 2027: upgrade or move',
+    summary:
+      'Heroku Postgres 15 reaches end of life on February 28, 2027, with forced upgrades from January 28. Upgrade in place with pg:upgrade, or restore a PGBackups dump into managed PostgreSQL on Gregale from a release command.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'When does Heroku Postgres 15 reach end of life?',
+        answer:
+          'On February 28, 2027. From that date Heroku starts restricting access to Postgres 15 databases and deleting them. Forced upgrades start on January 28, 2027, and no new Postgres 15 databases can be created since November 11, 2026; forks and followers of existing ones are still allowed.',
+      },
+      {
+        question: 'Which Postgres version should I upgrade to on Heroku?',
+        answer:
+          'Postgres 18, Heroku’s default, which Heroku supports until Q3 2029. Postgres 16 reaches end of life on Heroku in Q3 2027 and Postgres 17 in Q3 2028, so upgrading to 16 buys months, not years.',
+      },
+      {
+        question: 'How long does a Heroku Postgres upgrade take?',
+        answer:
+          'Heroku quotes about 10 minutes of downtime for a direct pg:upgrade on most databases. On Standard and higher plans, pg:upgrade:prepare can take up to a day first while the database keeps serving. A follower failover takes about 20 to 30 minutes, and pg:copy about 3 minutes per GB.',
+      },
+      {
+        question: 'Can I move a Heroku Postgres 15 database to Gregale?',
+        answer:
+          'Yes, if Heroku PGBackups can back it up (up to 20 GB) and it fits your plan’s pooled PostgreSQL storage. Capture a backup with heroku pg:backups:capture, pass the signed URL from heroku pg:backups:url to the app as DUMP_URL, and let a release command run pg_restore into an empty managed PostgreSQL database. We tested this with a 241 MB stand-in database, not a real Heroku one.',
+      },
+    ],
+  },
+  {
     slug: RUST_AXUM_SLUG,
     title: 'Host a Rust Axum API with PostgreSQL on scale-to-zero microVMs',
     summary:
@@ -5140,6 +5171,7 @@ const VAL_TOWN_MIGRATION_LINK =
   '[Migrate a stateless Val Town HTTP endpoint](/articles/migrate-val-town-http-to-gregale) shows how to port a Hono handler to Bun and compare both origins before changing callers.';
 const N8N_PYTHON_LINK =
   '[Use Python packages from n8n Cloud](/articles/n8n-cloud-python-libraries-fastapi) shows how to call FastAPI from an n8n workflow and verify the returned PDF.';
+const HEROKU_PG15_LINK = `[Heroku Postgres 15 end of life](/articles/${HEROKU_PG15_SLUG}) gives the February 28, 2027 dates, the upgrade options, and a tested restore of a Heroku backup into managed PostgreSQL.`;
 const IS_HEROKU_FREE_LINK =
   '[Is Heroku free?](/articles/is-heroku-free) covers what the cheapest Heroku plans cost now that there is no free plan.';
 const RENDER_SLEEP_LINK =
@@ -5243,7 +5275,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'getting-started': NO_DEVOPS_LINK,
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
   'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
-  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK}`,
+  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${HEROKU_PG15_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK}`,
   'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK}`,
   'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${RAILWAY_ALTERNATIVES_LINK}`,
   'migrate-from-fly': FLY_ALTERNATIVES_LINK,
@@ -5477,6 +5509,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       SCHEDULED_SCRIPTS_SLUG,
       'heroku-alternatives',
       'is-heroku-free',
+      HEROKU_PG15_SLUG,
       'render-alternatives',
       'does-render-free-tier-sleep',
       'railway-alternatives',
