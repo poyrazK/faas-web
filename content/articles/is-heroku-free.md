@@ -68,6 +68,8 @@ or service, and existing enterprise contracts continue, but Heroku no longer
 offers enterprise contracts to new customers. It’s still a supported,
 production-ready platform. For a new project it’s worth knowing the platform
 isn’t expected to change much.
+[Is Heroku shutting down?](/articles/is-heroku-shutting-down) covers the
+change and the Heroku-22 build deadlines.
 
 ## Free alternatives to Heroku in 2026
 

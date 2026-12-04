@@ -560,6 +560,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'is-heroku-shutting-down',
+    title: 'Is Heroku shutting down? What sustaining engineering means for your app',
+    summary:
+      'Heroku isn’t shutting down. What its February 2026 move to sustaining engineering changed, the Heroku-22 build deadlines, and how to decide whether to move.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Is Heroku shutting down?',
+        answer:
+          'No. On February 6, 2026 Heroku moved to a sustaining engineering model focused on stability, security, reliability and support rather than new features. It has announced no end date for the platform, and card customers kept the same prices and service.',
+      },
+      {
+        question: 'What does Heroku’s sustaining engineering model mean?',
+        answer:
+          'Heroku keeps the platform running, patched and supported, but no longer focuses on new features. Existing enterprise contracts are honored, and new customers can no longer sign an enterprise contract.',
+      },
+      {
+        question: 'When does Heroku-22 stop working?',
+        answer:
+          'Running apps keep running. Since November 1, 2026 the first build of each Heroku-22 app in every 30 days fails, then every 7 days from February 1, 2027 and every 24 hours from April 1, 2027. From May 1, 2027 Heroku-22 apps can’t be built or deployed.',
+      },
+      {
+        question: 'Did Heroku raise its prices in 2026?',
+        answer:
+          'No. Heroku said customers who pay by card see no changes to pricing or billing. A Basic dyno is still $7 a month, Standard-1X $25, and Heroku Postgres Essential-0 $5.',
+      },
+      {
+        question: 'Can I move a Heroku app without changing its code?',
+        answer:
+          'Often, yes. Gregale reads the same Procfile and builds Node, Python and Go from source. We deployed Heroku’s own Node.js sample app to Gregale unchanged. Settings that check Heroku’s DYNO variable need a variable of your own instead.',
+      },
+    ],
+  },
+  {
     slug: 'is-heroku-free',
     title: 'Is Heroku free in 2026? What the cheapest plans cost, and free alternatives',
     summary:
@@ -5090,6 +5125,8 @@ const VAL_TOWN_MIGRATION_LINK =
   '[Migrate a stateless Val Town HTTP endpoint](/articles/migrate-val-town-http-to-gregale) shows how to port a Hono handler to Bun and compare both origins before changing callers.';
 const N8N_PYTHON_LINK =
   '[Use Python packages from n8n Cloud](/articles/n8n-cloud-python-libraries-fastapi) shows how to call FastAPI from an n8n workflow and verify the returned PDF.';
+const HEROKU_SHUTDOWN_LINK =
+  '[Is Heroku shutting down?](/articles/is-heroku-shutting-down) covers what Heroku’s 2026 move to sustaining engineering changed and the Heroku-22 build deadlines.';
 const IS_HEROKU_FREE_LINK =
   '[Is Heroku free?](/articles/is-heroku-free) covers what the cheapest Heroku plans cost now that there is no free plan.';
 const RENDER_SLEEP_LINK =
@@ -5193,7 +5230,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'getting-started': NO_DEVOPS_LINK,
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
   'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
-  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK}`,
+  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${HEROKU_SHUTDOWN_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK}`,
   'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK}`,
   'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${RAILWAY_ALTERNATIVES_LINK}`,
   'migrate-from-fly': FLY_ALTERNATIVES_LINK,
@@ -5423,6 +5460,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CRON_SCRIPT_SLUG,
       SCHEDULED_SCRIPTS_SLUG,
       'heroku-alternatives',
+      'is-heroku-shutting-down',
       'is-heroku-free',
       'render-alternatives',
       'does-render-free-tier-sleep',

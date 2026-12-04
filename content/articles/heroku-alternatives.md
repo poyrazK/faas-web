@@ -18,7 +18,8 @@ own pricing page or docs, checked on November 24, 2026._
 - **Heroku is in sustaining mode.** In February 2026 Heroku moved to a
   sustaining engineering model focused on stability, security, reliability and
   support, so teams planning years ahead are weighing where new features will
-  come from.
+  come from. [Is Heroku shutting down?](/articles/is-heroku-shutting-down)
+  covers what changed and the Heroku-22 build deadlines.
 - **There is no free plan.** Heroku Eco dynos are $5 a month and sleep after
   30 minutes idle; a Basic dyno is $7 a month for 0.5 GB, always on.
   [Is Heroku free?](/articles/is-heroku-free) covers what the cheapest plans

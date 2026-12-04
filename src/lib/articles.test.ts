@@ -1260,6 +1260,60 @@ describe('articles', () => {
     expect(plans).toContain('| **Free** | — | — | — | — |');
     expect(plans).toContain('| **Hobby** | 1 | 1 GiB | 25 CU-hours | 1 GiB |');
   });
+  it('quotes Gregale plans, Heroku deadlines and the measured wakes in the Heroku shutdown page as published', () => {
+    const [, hobby] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+    const page = body('is-heroku-shutting-down').replace(/\s+/g, ' ');
+    expect(page).toContain(
+      `The Hobby plan is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each, ${hobby.includedGbHours} GB-RAM-hours, and 1 managed Postgres database ` +
+        'with 1 GiB of storage and 25 CU-hours of compute'
+    );
+    expect(page).toContain(`An app parks after ${spell(hobby.idleTimeout)} idle`);
+    expect(page).toContain(`takes most of the ${hobby.includedGbHours}`);
+    const plans = sources['../../content/docs/plans.md'];
+    expect(plans).toContain('| **Hobby** | 1 | 1 GiB | 25 CU-hours | 1 GiB |');
+
+    // The lead, the deadline table and the FAQ give the same Heroku dates and prices.
+    const faq = ARTICLES.find((a) => a.slug === 'is-heroku-shutting-down')!
+      .faq!.map((f) => f.answer)
+      .join(' ');
+    for (const date of ['November 1, 2026', 'May 1, 2027']) {
+      expect(page).toContain(date);
+      expect(faq).toContain(date);
+    }
+    expect(page).toContain('| February 1, 2027 | The first build in every 7 days fails |');
+    expect(faq).toContain('every 7 days from February 1, 2027');
+    expect(page).toContain('| April 1, 2027 | The first build in every 24 hours fails |');
+    expect(faq).toContain('every 24 hours from April 1, 2027');
+    expect(page).toContain('On February 6, 2026');
+    expect(faq).toContain('On February 6, 2026');
+    expect(page).toContain('Basic is $7 for 0.5 GB and stays up, Standard-1X is $25');
+    expect(page).toContain(
+      'Essential-0, is $5. A web dyno and a worker on Basic plus Essential-0 is $19 a month, and $55 on Standard-1X'
+    );
+    expect(faq).toContain(
+      'A Basic dyno is still $7 a month, Standard-1X $25, and Heroku Postgres Essential-0 $5'
+    );
+    expect(7 + 7 + 5).toBe(19);
+    expect(25 + 25 + 5).toBe(55);
+
+    // The measured test of Heroku's sample app.
+    expect(page).toContain('served the app 88 seconds after the deploy started');
+    expect(page).toContain('the snapshot restored in 56 to 83 ms');
+    expect(page).toContain('169 to 200 ms after the request reached Gregale');
+    expect(page).toContain('0.66 to 0.74 seconds from a fresh boot');
+    expect(page).toContain('(/docs/migrate-from-heroku)');
+    expect(page).toContain('(/vs/heroku)');
+    expect(body('is-heroku-free')).toContain('(/articles/is-heroku-shutting-down)');
+    expect(body('heroku-alternatives')).toContain('(/articles/is-heroku-shutting-down)');
+  });
+
   it('quotes Gregale plans and wake times in the Replit cost and Vercel cold start pages as published', () => {
     const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
     const spell = (limit: string) => {
