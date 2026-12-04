@@ -54,6 +54,7 @@ const CI_DEPLOY = 'deploy-from-github-actions-without-api-key';
 const CRON_MISSED = 'alert-when-cron-job-stops-running';
 const BOOT_CHECK = 'test-docker-image-boots-before-deploy';
 const CRON_HISTORY = 'why-cron-job-did-not-run';
+const TENANT_THROTTLE = 'per-tenant-api-rate-limiting-without-redis';
 const HOW_TO = [
   COMPOSE,
   WAKE_PAGE,
@@ -200,6 +201,7 @@ describe('how-to guides', () => {
         ...HOW_TO,
         ...DEPLOYMENT_GUIDES,
         CRON_HISTORY,
+        TENANT_THROTTLE,
         'mock-api-in-pr-preview',
         'host-frontend-and-api-on-same-domain',
         'find-which-deployment-caused-a-500',
@@ -563,5 +565,16 @@ describe('preview API mock', () => {
     expect(text).toContain('--respond-status 503');
     expect(text).toContain('--disable');
     expect(text).toContain('only accepts `respond` rules on preview apps');
+  });
+});
+
+describe('per-tenant rate-limit walkthrough', () => {
+  it('keys on verified tenant identity rather than a client header', () => {
+    const page = body(TENANT_THROTTLE);
+    expect(page).toContain('verified JWT');
+    expect(page).toContain('"key_by": "jwt_claim"');
+    expect(page).toContain('"missing_key_policy": "reject"');
+    expect(page).toContain('/examples/per-tenant-rate-limit.zip');
+    expect(body(RATE_LIMIT)).toContain(`/articles/${TENANT_THROTTLE}`);
   });
 });
