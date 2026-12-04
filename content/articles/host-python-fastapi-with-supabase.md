@@ -167,6 +167,43 @@ unset TOKEN_A TOKEN_B
 
 A healthy deploy by itself does not prove the database query worked. Both signed-in requests must return HTTP 200 with the expected JSON; user B must never see A’s note. The local sample can test routing against a mock upstream, but only this two-user test against an actual Supabase project proves the table’s live policies.
 
+### Verify a PR preview with the CLI
+
+On CLI versions with `gregale deploy check --supabase`, you can check
+the repo without deploying it, then verify the example against a staging
+project. The source check reports likely dependencies; it cannot see
+runtime configuration.
+
+```sh
+gregale deploy check --supabase --path .
+```
+
+For the preview check, deploy this exact `/my-notes` example to a
+[Gregale PR preview](/docs/preview-environments), using a disposable
+Supabase Cloud project or isolated branch. Start with an empty guide
+table. Seed **one** row for user A titled `Gregale fixture A` and **one**
+for user B titled `Gregale fixture B`. Use their short-lived access
+tokens, not the publishable key, refresh token, or a service-role key.
+
+```bash
+read -r -s -p 'Staging user A access token: ' GREGALE_SUPABASE_TEST_TOKEN_A; printf '\n'
+read -r -s -p 'Staging user B access token: ' GREGALE_SUPABASE_TEST_TOKEN_B; printf '\n'
+export GREGALE_SUPABASE_TEST_TOKEN_A GREGALE_SUPABASE_TEST_TOKEN_B
+# Copy the exact preview origin from the PR check, not the production URL.
+gregale deploy check --supabase \
+  --preview-url 'https://pr-42-example.gregale.app' \
+  --staging-ref 'your-staging-ref' --json
+unset GREGALE_SUPABASE_TEST_TOKEN_A GREGALE_SUPABASE_TEST_TOKEN_B
+```
+
+A pass means the preview refused an unauthenticated request, and each
+signed-in request returned exactly its own fixture row. The CLI checks
+that both test tokens claim the supplied Supabase issuer before sending
+them; the preview still has to authenticate them against Supabase. The
+check expects a standard Gregale PR preview hostname and the Supabase
+Cloud project domain. It doesn't provision resources, test every
+route or decide whether the app is safe to cut over.
+
 ## Troubleshooting
 
 - **401:** Send a current access token issued by this same Supabase project. A publishable key isn’t a user token.

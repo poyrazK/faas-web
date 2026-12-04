@@ -1104,7 +1104,21 @@ function CreateAppWizard({
         />
         {sourceLevelError && <FieldError id={`${uid}-source-error`}>{sourceLevelError}</FieldError>}
 
-        {!onboarding && <NewAppCapabilities />}
+        {!onboarding && (
+          <>
+            <p className="text-sm text-muted-foreground">
+              Already using Supabase?{' '}
+              <Link
+                to="/will-it-run"
+                search={{ intent: 'supabase' }}
+                className="text-brand underline underline-offset-4"
+              >
+                Plan a backend-only move
+              </Link>
+            </p>
+            <NewAppCapabilities />
+          </>
+        )}
       </div>
     );
   }
