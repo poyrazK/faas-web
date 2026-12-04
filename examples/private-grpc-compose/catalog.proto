@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package example.catalog.v1;
+
+import "google/protobuf/wrappers.proto";
+
+// The small Go fixture registers this descriptor by hand so the repository
+// does not need protoc at build time. grpc-go still uses protobuf on the wire.
+service Catalog {
+  rpc Lookup(google.protobuf.StringValue) returns (google.protobuf.StringValue);
+  rpc ListUpdates(google.protobuf.StringValue) returns (stream google.protobuf.StringValue);
+}
