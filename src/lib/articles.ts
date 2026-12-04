@@ -4067,7 +4067,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Railway stops reading railway.json and railway.toml on January 1, 2027. Migrate to Railway IaC or try one service on Gregale with a runnable example.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-02',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'When does Railway stop reading railway.json?',
