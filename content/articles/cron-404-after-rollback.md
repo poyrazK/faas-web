@@ -6,11 +6,11 @@ route introduced by the newer release can fire on time and still fail.
 [Download the runnable drill](/examples/cron-rollback-404.zip). It uses an
 internal-only test app, two releases and one cron. It does not need a database.
 
-| Phase | Serving release | The same cron calls | Expected result |
-| --- | --- | --- | --- |
-| Before rollback | v2 | `POST /jobs/v2` | The scheduled import succeeds. |
-| After rollback | v1 | `POST /jobs/v2` | The app returns HTTP 404. |
-| After updating the cron | v1 | `POST /jobs/v1` | The scheduled import succeeds again. |
+| Phase                   | Serving release | The same cron calls | Expected result                      |
+| ----------------------- | --------------- | ------------------- | ------------------------------------ |
+| Before rollback         | v2              | `POST /jobs/v2`     | The scheduled import succeeds.       |
+| After rollback          | v1              | `POST /jobs/v2`     | The app returns HTTP 404.            |
+| After updating the cron | v1              | `POST /jobs/v1`     | The scheduled import succeeds again. |
 
 ## 1. Check the route and the latest scheduled run
 
