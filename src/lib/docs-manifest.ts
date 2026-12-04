@@ -690,6 +690,14 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Store write-only credentials so private OCI images can be pulled at deploy time.',
       },
       {
+        slug: 'deploy-private-ghcr-image',
+        source: 'content/docs/deploy-private-ghcr-image.md',
+        local: true,
+        title: 'Deploy a private GitHub Container Registry (GHCR) image',
+        summary:
+          'Pull a private Docker image by digest, verify the exact release, and stage an update without shifting traffic.',
+      },
+      {
         slug: 'static-egress-ip',
         source: 'docs/static-egress-ip.md',
         title: 'Get a static egress IP',
