@@ -201,6 +201,7 @@ describe('how-to guides', () => {
       [
         ...HOW_TO,
         ...DEPLOYMENT_GUIDES,
+        'deploy-prebuilt-compose-images-github-actions',
         CRON_HISTORY,
         TENANT_THROTTLE,
         'mock-api-in-pr-preview',
@@ -210,6 +211,17 @@ describe('how-to guides', () => {
         'send-signed-deployment-webhooks-with-retries',
       ].sort()
     );
+  });
+
+  it('keeps the digest-pinned Compose drill gated on readiness and a baseline', () => {
+    const slug = 'deploy-prebuilt-compose-images-github-actions';
+    const guide = body(slug);
+    expect(guide).toContain('containerimage.digest');
+    expect(guide).toContain('active production release set');
+    expect(guide).toContain('--atomic --source=worktree');
+    expect(guide).toContain('A generic nonzero exit does not prove the safeguard worked.');
+    expect(guide).toContain('/examples/prebuilt-compose-ci.zip');
+    expect(body('deploy-docker-compose-app-to-production')).toContain('/articles/' + slug);
   });
 
   it('keeps Compose preview expectations separate from independently verified results', () => {

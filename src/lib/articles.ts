@@ -124,6 +124,31 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'deploy-prebuilt-compose-images-github-actions',
+    title: 'Deploy prebuilt Docker Compose images from GitHub Actions',
+    summary:
+      'Build two images in CI, pin the exact GHCR digests in Compose, and release both workloads together on Gregale.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Can I deploy Docker Compose images built in GitHub Actions?',
+        answer:
+          'Yes. Push your images to a registry, pin the resulting digests in the Compose file, and deploy that file. In an atomic image release, Gregale pulls the pinned images instead of building them from source.',
+      },
+      {
+        question: 'Why use a digest instead of a Docker image tag?',
+        answer:
+          'A tag can point to a different image later. A digest identifies the exact image artifact that CI pushed, so the deployment can use that same artifact.',
+      },
+      {
+        question: 'What if one image fails readiness in an atomic release?',
+        answer:
+          'Gregale keeps the previous production release set serving. The release result identifies the failing workload rather than switching the services independently.',
+      },
+    ],
+  },
+  {
     slug: 'per-tenant-api-rate-limiting-without-redis',
     title: 'Per-tenant API rate limiting without Redis',
     summary:
@@ -5172,6 +5197,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'docker-compose-pr-preview-environments',
       'lovable-python-backend-fastapi',
       COMPOSE_SLUG,
+      'deploy-prebuilt-compose-images-github-actions',
       CORS_SLUG,
       'undo-bad-redirect-without-redeploying',
       'per-route-upload-size-limits',
