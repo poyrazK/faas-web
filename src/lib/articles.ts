@@ -751,6 +751,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'pythonanywhere-free-tier-fastapi-always-on',
+    title: 'PythonAnywhere free tier in 2026: FastAPI, always-on tasks and what runs 24/7',
+    summary:
+      'PythonAnywhere’s free plan runs one Flask or Django app that expires after a month. FastAPI hosting is in beta, and always-on tasks need the $10 plan.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Does PythonAnywhere support FastAPI?',
+        answer:
+          'Only on its ASGI hosting, which is in beta: you create the site with the pa command-line tool and a uvicorn command, it has no static file mappings, and PythonAnywhere hasn’t settled its price. Regular PythonAnywhere web apps are WSGI, for Flask, Django and Bottle.',
+      },
+      {
+        question: 'Is PythonAnywhere’s free tier 24/7?',
+        answer:
+          'The free web app stays loaded between requests, with one worker, but it expires after a month. A process that must run all the time, such as a polling bot or a queue worker, needs an always-on task, and those are only on paid plans.',
+      },
+      {
+        question: 'Does PythonAnywhere support WebSockets?',
+        answer:
+          'PythonAnywhere documents WebSockets only for Flask-SocketIO, on the same beta hosting as its ASGI sites.',
+      },
+      {
+        question: 'Can I run scheduled tasks on PythonAnywhere for free?',
+        answer:
+          'Not on an account created since January 15, 2026 (January 8 on the EU system). Older free accounts keep one daily task that can run for up to two hours. The $10 Developer plan has 20 hourly or daily tasks.',
+      },
+      {
+        question: 'What is a free alternative to PythonAnywhere for FastAPI?',
+        answer:
+          'Gregale’s Free plan runs a FastAPI app deployed from source, with 256 MB, 20 GB-RAM-hours a month and requests up to 30 seconds, and its plans page sets no expiry. The app parks when idle; in our test a parked FastAPI app sent its first byte 184 to 210 ms after a request reached it. Render Free also runs FastAPI, but it spins down after 15 minutes idle and takes about a minute to wake.',
+      },
+    ],
+  },
+  {
     slug: 'free-telegram-bot-hosting-24-7',
     title: 'Free Telegram bot hosting 24/7: which free plans keep a bot online',
     summary:
@@ -4913,6 +4948,8 @@ const LAMBDA_TIMEOUT_LINK =
   '[AWS Lambda timeout](/articles/aws-lambda-timeout-limit) covers the 30-minute limit and what to do when a job needs longer.';
 const FREE_TELEGRAM_LINK =
   '[Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7) compares which free plans keep a webhook or polling bot online.';
+const PYTHONANYWHERE_LINK =
+  '[PythonAnywhere free tier](/articles/pythonanywhere-free-tier-fastapi-always-on) covers its FastAPI beta, the 1-month expiry and what runs 24/7.';
 const FREE_DISCORD_LINK =
   '[Free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7) compares which free plans answer slash commands in time or keep a Gateway bot online.';
 
@@ -4929,7 +4966,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
   networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK}`,
-  'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK}`,
+  'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK} ${PYTHONANYWHERE_LINK}`,
   'deploy-nestjs': NESTJS_LINK,
   'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK} ${FREE_DISCORD_LINK} ${GITHUB_REDELIVERY_LINK}`,
   cache: EDGE_CACHE_LINK,
@@ -4972,7 +5009,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   codex: CODEX_LINK,
   cursor: CURSOR_LINK,
   'gemini-cli': GEMINI_CLI_LINK,
-  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK} ${FASTAPI_POOL_LINK} ${FASTAPI_WS_RESUME_LINK}`,
+  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK} ${FASTAPI_POOL_LINK} ${FASTAPI_WS_RESUME_LINK} ${PYTHONANYWHERE_LINK}`,
   jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${LAMBDA_TIMEOUT_LINK}`,
   'deploy-express': NODE_WORKER_LINK,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
@@ -5227,6 +5264,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'does-vercel-have-cold-starts',
       'can-vercel-run-python-go-docker',
       'can-netlify-host-a-backend',
+      'pythonanywhere-free-tier-fastapi-always-on',
       'koyeb-alternatives',
       'northflank-alternatives',
       'coolify-alternatives',

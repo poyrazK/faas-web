@@ -1483,6 +1483,48 @@ describe('articles', () => {
     expect(whatsapp).not.toContain('deploy this bot for the page');
   });
 
+  it('quotes Gregale plans and the measured FastAPI wakes in the PythonAnywhere page as published', () => {
+    const [free, hobby, pro] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+    const page = body('pythonanywhere-free-tier-fastapi-always-on').replace(/\s+/g, ' ');
+    expect(page).toContain(
+      `Free plan gives you 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours ` +
+        `a month, and requests can take up to ${spell(free.maxRequestTimeout)}`
+    );
+    expect(page).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
+    expect(page).toContain(
+      `Gregale’s Hobby plan costs ${formatPlanPrice(hobby.monthly)} a month for ` +
+        `${hobby.deployedApps} apps with ${hobby.ramMb} MB each`
+    );
+    expect(page).toContain(
+      `requests up to ${spell(hobby.maxRequestTimeout)}. Pro allows ${spell(pro.maxRequestTimeout)}.`
+    );
+    expect(page).toContain(
+      'the first byte of the response left 184 to 210 ms after the request reached Gregale'
+    );
+
+    // The FAQ answer repeats the plan and the measurement from the page.
+    const faq = ARTICLES.find((a) => a.slug === 'pythonanywhere-free-tier-fastapi-always-on')!.faq;
+    const alternative = faq.find((f) => f.question.includes('alternative'))!.answer;
+    expect(alternative).toContain(
+      `with ${free.ramMb} MB, ${free.includedGbHours} GB-RAM-hours a month and requests up to ` +
+        spell(free.maxRequestTimeout)
+    );
+    expect(alternative).toContain('first byte 184 to 210 ms after a request reached it');
+
+    // Web apps don't spend PythonAnywhere's CPU-seconds, so the bot pages name the expiry instead.
+    for (const slug of ['free-telegram-bot-hosting-24-7', 'free-discord-bot-hosting-24-7']) {
+      const text = body(slug).replace(/\s+/g, ' ');
+      expect(text).toContain('The web app expires after 1 month');
+      expect(text).not.toContain('100 CPU-seconds');
+    }
+  });
+
   it('quotes Gregale plans and the measured wakes in the Discord hosting page as published', () => {
     const [free, hobby] = PLAN_CATALOG.plans;
     const spell = (limit: string) => {
