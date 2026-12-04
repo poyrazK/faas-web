@@ -206,10 +206,20 @@ describe('how-to guides', () => {
         'mock-api-in-pr-preview',
         'host-frontend-and-api-on-same-domain',
         'find-which-deployment-caused-a-500',
+        'who-triggered-my-deployment',
         'validate-api-requests-with-json-schema-at-the-edge',
         'send-signed-deployment-webhooks-with-retries',
       ].sort()
     );
+  });
+
+  it('looks up the exact requester separately from traffic actions', () => {
+    const guide = body('who-triggered-my-deployment');
+    expect(guide).toContain('deploy.requested');
+    expect(guide).toContain('Match both the app ID and the deployment ID');
+    expect(guide).toContain('/v1/deployments/{id}/audit');
+    expect(guide).toContain('/examples/deployment-requester.zip');
+    expect(guide).not.toContain('**Requested by**');
   });
 
   it('keeps Compose preview expectations separate from independently verified results', () => {
