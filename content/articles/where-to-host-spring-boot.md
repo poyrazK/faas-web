@@ -102,8 +102,7 @@ which cold boot in about 1.1 seconds.
 
 Gregale builds Spring Boot from a Dockerfile: Maven or Gradle builds the
 jar, and `jlink` makes a small Java runtime. Our sample deployed in 75
-seconds, including the Maven build. Every instance gets at least one vCPU,
-whatever its RAM.
+seconds, including the Maven build.
 
 The Free plan gives you 1 app with 256 MB and 20 GB-RAM-hours a month, and
 an app parks after 1 minute idle. Our
