@@ -120,3 +120,5 @@ can be; a throttle rule can only tighten the plan's limit:
 | Scale |     $99 |                    100 |                   500 |     2,000 |           10,000 |
 
 See [Edge rules](/docs/edge-rules#throttle) and [Gregale pricing](/pricing).
+
+For authenticated SaaS customers who share an IP, use [a separate rate-limit bucket for each tenant](/articles/per-tenant-api-rate-limiting-without-redis).
