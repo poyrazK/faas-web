@@ -3366,7 +3366,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Preflight multi-service projects with `gregale deploy check --project`, pin compatible frontend, API, worker and queue versions with `X-Gregale-Release` and `__Host-gregale_release`, and opt into progressive whole-graph canaries.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'How does Gregale stop API and client versions from drifting during deploys?',
@@ -3517,7 +3517,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Block `169.254.169.254` cloud metadata, RFC1918 private networks, IPv6 NAT64 bypasses, SMTP spam ports, SSH/RDP and mining pools automatically on every Gregale app without extra configuration.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Can an app allowlist bypass Gregale’s SSRF and metadata IP denylist?',
