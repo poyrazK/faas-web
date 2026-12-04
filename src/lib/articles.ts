@@ -1653,12 +1653,22 @@ export const ARTICLES: readonly Article[] = [
     slug: WS_PLATFORMS_SLUG,
     comparison: ['cloudflare-workers', 'aws', 'cloud-run', 'fly', 'vercel'],
     title:
-      'WebSockets on scale-to-zero platforms in 2026: Durable Objects vs API Gateway vs Cloud Run vs Fly.io vs Vercel',
+      'Where to host a WebSocket server in 2026: which platforms support it, the free options, and what an idle connection costs',
     summary:
-      'What an open WebSocket or SSE connection costs on Cloudflare, API Gateway, Cloud Run, Fly.io, Vercel, Railway and Gregale, and which ones let the app sleep.',
+      'Which hosts run a WebSocket server, from Render, Railway and Fly.io to Cloud Run, Vercel and Netlify, the free options, and what a quiet connection costs.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-04',
     faq: [
+      {
+        question: 'Where can I host a WebSocket server?',
+        answer:
+          "Render, Railway, Fly.io, Google Cloud Run, Heroku and Gregale's paid plans run an ordinary WebSocket server, such as ws, Socket.IO or a FastAPI endpoint, inside your container, and Vercel Functions do in a public beta on all plans. Netlify Functions can't hold a WebSocket; Netlify Server can, in Early Access. Cloudflare Durable Objects and Amazon API Gateway WebSocket APIs hold the connection for you and run your code when a message arrives.",
+      },
+      {
+        question: 'Can I host a WebSocket server for free?',
+        answer:
+          "Yes, with a catch on each host. Render Free spins a service down after 15 minutes without inbound traffic, WebSocket messages included. Railway Free includes $5 of usage a month. Cloud Run's instance-based free tier covers about 67 hours of one vCPU a month. Cloudflare Durable Objects on Workers Free allow 100,000 requests and 13,000 GB-s a day, and an object that can hibernate is not billed for duration. Gregale Free serves no WebSockets; Hobby, at $10 a month, does.",
+      },
       {
         question: 'Does an open WebSocket stop an app from scaling to zero?',
         answer:
@@ -4831,7 +4841,7 @@ const FREE_TIERS_LINK = `[Free backend hosting in 2026](/articles/${FREE_TIERS_S
 
 const PG_PRICING_LINK = `[Managed Postgres pricing in 2026](/articles/${PG_PRICING_SLUG}) compares what a small database costs on Neon, Supabase, Render, Railway, Fly.io, Heroku and DigitalOcean, idle or always on.`;
 
-const WS_PLATFORMS_LINK = `[WebSockets on scale-to-zero platforms in 2026](/articles/${WS_PLATFORMS_SLUG}) compares what an open WebSocket or SSE connection costs on Cloudflare Durable Objects, API Gateway, Cloud Run, Fly.io, Vercel and Railway.`;
+const WS_PLATFORMS_LINK = `[Where to host a WebSocket server in 2026](/articles/${WS_PLATFORMS_SLUG}) compares which hosts run one and what an open WebSocket or SSE connection costs on Cloudflare Durable Objects, API Gateway, Cloud Run, Fly.io, Vercel and Railway.`;
 
 const SCHEDULED_SCRIPTS_LINK = `[Cron job hosting compared](/articles/${SCHEDULED_SCRIPTS_SLUG}) shows how often and how punctually GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Gregale run scheduled jobs, and what they cost.`;
 
