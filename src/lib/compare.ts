@@ -348,7 +348,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Free plan',
           gregale: g.rows.free,
           them:
-            'Railway Free: $0 with $1 of usage a month. Services sleep after 5 to 10 minutes without outbound ' +
+            'Railway Free: $0 with $5 of usage a month. Services sleep after 5 to 10 minutes without outbound ' +
             'traffic. Up to 1 vCPU and 0.5 GB per service.',
         },
         {

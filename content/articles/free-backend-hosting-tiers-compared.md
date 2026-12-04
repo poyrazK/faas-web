@@ -6,7 +6,8 @@ whether your app can sleep, how long its first request may wait, and whether
 going over should cost money or switch the app off.
 
 _Gregale publishes this page. Every limit names its vendor and comes from that
-vendor's own pricing page or docs, checked on November 28, 2026._
+vendor's own pricing page or docs, checked on November 28, 2026. Railway's Free plan was rechecked on
+December 4, 2026._
 
 ## At a glance
 
@@ -18,7 +19,7 @@ vendor's own pricing page or docs, checked on November 28, 2026._
 | **Cloudflare Workers**       | 100,000 requests a day, 10 ms of CPU time per request, 128 MB per isolate                      | No server to keep running                                                   | Error 1027 until midnight UTC, or the route bypasses the Worker                                     |
 | **Oracle Cloud Always Free** | 2 AMD micro VMs (1/8 OCPU, 1 GB each) and 2 Arm OCPUs with 12 GB, plus 200 GB of block storage | Always on; Oracle may reclaim an instance idle for 7 days                   | Always Free resources stay free; anything more needs a paid account                                 |
 | **Render Free**              | 750 instance hours for web services in a workspace                                             | Spins down after 15 minutes without inbound traffic; about a minute to wake | Free web services are suspended until the next month                                                |
-| **Railway Free**             | $1 of usage, up to 3 services with 0.5 GB and 1 vCPU each                                      | Sleeps 5 to 10 minutes after its last outbound traffic                      | Services stop until the next billing cycle                                                          |
+| **Railway Free**             | $5 of usage, up to 3 services with 0.5 GB and 1 vCPU each                                      | Sleeps 5 to 10 minutes after its last outbound traffic                      | Services stop until the next billing cycle                                                          |
 | **Fly.io Free plan**         | $5 of usage a month once a card is added ($1 once, for 7 days, without one), up to 3 Machines  | Machines can stop when idle, or run all the time                            | The account moves to Pay As You Go and the whole month is billed                                    |
 | **Koyeb Free Instance**      | One web service with 512 MB and 0.1 vCPU, in Frankfurt or Washington, D.C.                     | Sleeps after an hour without traffic                                        | One per organization and meant for testing; anything more is a paid Instance                        |
 
@@ -28,7 +29,7 @@ vendor's own pricing page or docs, checked on November 28, 2026._
 | --------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | **Neon Free**               | 100 projects, 100 CU-hours and 1 GB of storage per project, no credit card | Scales to zero after 5 minutes idle                                |
 | **Render Free Postgres**    | 1 GB, one database per workspace                                           | Expires after 30 days, deleted 14 days later; no backups           |
-| **Railway Free**            | Postgres, Redis, MySQL or MongoDB with a 0.5 GB volume                     | Draws from the same $1 as your services; sleeps until a connection |
+| **Railway Free**            | Postgres, Redis, MySQL or MongoDB with a 0.5 GB volume                     | Draws from the same $5 as your services; sleeps until a connection |
 | **Fly.io Managed Postgres** | The $4 Developer plan, covered by the Free plan's $5                       | Leaves about $1 for Machines                                       |
 | **Gregale**                 | No managed Postgres on Free                                                | Gregale Hobby: $10 a month for 5 apps, with one managed database   |
 
@@ -48,8 +49,9 @@ vendor's own pricing page or docs, checked on November 28, 2026._
 - **A process that must stay connected.** A bot holding a WebSocket or a worker
   polling a queue never goes quiet. Oracle Cloud's Always Free VMs and Fly.io's
   Free plan (a 256 MB Machine running all month is $2.19) keep it running.
-  Railway Free also keeps a process awake while it sends traffic, but by
-  Railway's own figures its $1 covers only 100 MB of memory running all month.
+  Railway Free also keeps a process awake while it sends traffic, and by
+  Railway's own figures its $5 covers 500 MB of memory or 0.25 vCPU running
+  all month, not both.
   [Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7)
   compares these plans for a polling bot, and
   [free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7) for

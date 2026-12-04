@@ -756,7 +756,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'A webhook bot runs free on many hosts because Telegram wakes it per message. A polling bot needs a process running all month: which free plans give you one.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Can I host a Telegram bot for free 24/7?',
@@ -1611,7 +1611,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'When Fly.io, Cloud Run, Railway, Koyeb, Render and Gregale stop billing an idle app, what they charge while it sleeps, and three monthly bills worked out.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Which platform is cheapest for an app that scales to zero?',
@@ -1638,7 +1638,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Free tiers of Cloud Run, Lambda, Workers, Oracle Cloud, Render, Railway, Fly.io, Koyeb and Gregale: what each covers, when it sleeps and what happens past it.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is the best free tier for hosting a backend?',
@@ -1653,7 +1653,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Which free tier keeps a bot or worker running all the time?',
         answer:
-          "Oracle Cloud's Always Free VMs and Fly.io's Free plan, where a 256 MB Machine running all month is $2.19 of the $5. Render Free, Koyeb's Free Instance and Railway Free put idle apps to sleep. A Discord, Telegram or Slack bot can instead receive events over HTTPS, which works on tiers that sleep between requests.",
+          "Oracle Cloud's Always Free VMs and Fly.io's Free plan, where a 256 MB Machine running all month is $2.19 of the $5. Railway Free keeps a small one awake too, since it sleeps only services that stop sending traffic, and its $5 covers 500 MB of memory or 0.25 vCPU all month. Render Free and Koyeb's Free Instance put idle apps to sleep. A Discord, Telegram or Slack bot can instead receive events over HTTPS, which works on tiers that sleep between requests.",
       },
     ],
   },
@@ -1665,7 +1665,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'What a small managed Postgres database costs on Neon, Supabase, Render, Railway, Fly.io, Heroku, DigitalOcean and Gregale, idle or always on, worked out.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is the cheapest managed Postgres?',
@@ -2126,7 +2126,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'How Laravel Cloud, Forge, Railway, Fly.io, Render, Vercel and Gregale run a Laravel app with a queue worker, what each costs, and what idle apps do.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question:
@@ -2246,7 +2246,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Render, Railway, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale compared on free plans, prices, idle billing and releases, with where each one fits better than Heroku.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is the best Heroku alternative now that Heroku is in sustaining mode?',
@@ -2272,7 +2272,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Railway, Fly.io, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale compared on free plans, prices, idle billing and releases, with where each one fits better than Render.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is the best Render alternative?',
@@ -2298,7 +2298,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Render, Railway, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale compared on free plans, prices, idle billing and releases, with where each one fits better than Fly.io.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is the best Fly.io alternative?',
@@ -2349,7 +2349,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale, Fly.io, Render, Railway, Northflank, DigitalOcean App Platform and Heroku compared on free tiers, prices, idle billing, bundled Postgres and releases.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is the best Google Cloud Run alternative?',
@@ -2375,7 +2375,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale, Render, Railway, Fly.io, Google Cloud Run, Northflank and DigitalOcean App Platform compared on per-seat pricing, duration limits, bundled Postgres and releases.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is the best Vercel alternative for backend APIs and workers?',
@@ -2401,7 +2401,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale, Fly.io, Render, Railway, Northflank, Google Cloud Run and DigitalOcean App Platform compared on Firecracker scale-to-zero, managed Postgres pricing, volumes and canary rollbacks.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is the best Koyeb alternative?',
@@ -2427,7 +2427,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale, Railway, Render, Fly.io, Koyeb, Google Cloud Run and DigitalOcean App Platform compared on idle billing, Kubernetes complexity, BYOC, Postgres and automatic rollbacks.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is the best Northflank alternative?',
@@ -2453,7 +2453,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale, Dokploy, Railway, Render and Fly.io compared against self-hosted Coolify on maintenance, idle billing, Firecracker isolation, WAF and rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is the best managed alternative to Coolify?',
@@ -2525,7 +2525,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'AWS App Runner closed to new customers on April 30, 2026. Amazon ECS Express Mode, Gregale, Google Cloud Run, Render, Railway, Fly.io, DigitalOcean App Platform and Northflank compared on idle billing, bundled Postgres, previews and automatic rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Is AWS App Runner still available?',
@@ -2557,7 +2557,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale, Render, Railway, Fly.io, Heroku, Koyeb and Northflank compared against DigitalOcean App Platform on backend free tiers, ~1s idle pause, Postgres pricing and canary rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question:
@@ -2584,7 +2584,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean App Platform compared for moving Replit and AI-built backends into Git-owned production with spend caps and automatic rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is the best Replit alternative once my app moves to GitHub?',
@@ -3522,7 +3522,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Deploy Next.js 16 Server Components, Route Handlers and Server Actions with automatic standalone sizing (~40 MB), bundled managed PostgreSQL on Hobby ($10/mo), PR previews and 5xx canary rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Does Next.js 16 fit inside Gregale Free with standalone builds?',
@@ -3547,7 +3547,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Deploy Bun TypeScript APIs with automatic bun.lock detection, ~95 MB Free-plan footprint, bundled managed PostgreSQL and automatic 5xx canary rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'How does Gregale detect and build a Bun + Hono app?',
@@ -3597,7 +3597,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Compile Go services automatically from go.mod to a small binary under Free’s 256 MB limit, pause billing ~1s after idle, and deploy with canary rollbacks and bundled Postgres.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Do I need a Dockerfile to deploy a Go HTTP API on Gregale?',

@@ -97,8 +97,8 @@ queue:work`, a cron service that loops `schedule:run` every 60 seconds, and
 PostgreSQL, with `QUEUE_CONNECTION=database`. Each service is billed by the
 second for what it uses: about $10 per GB of memory and $20 per vCPU a month.
 Hobby is $5 a month with $5 of usage included; Pro is $20 a month per
-workspace with $20 included. The Free plan gives $1 of usage a month after a
-$5 trial credit.
+workspace with $20 included. The Free plan gives $5 of usage a month, after a
+30-day trial with a one-time $5 grant.
 
 Railway's pricing page says services on the Free plan sleep after 5 to 10
 minutes without outbound traffic, and that Hobby and above run always on.

@@ -64,7 +64,7 @@ gregale add postgres --app bun-api
 | Platform               | Native `bun.lock` detection           | Free backend tier              | Managed Postgres bundle    | Idle compute billing          |
 | ---------------------- | ------------------------------------- | ------------------------------ | -------------------------- | ----------------------------- |
 | **Gregale**            | Yes (`bun install --frozen-lockfile`) | Free: 1 app, 256 MB, 20 GB-hrs | Included on Hobby ($10/mo) | Pauses ~1s after last request |
-| **Railway**            | Yes (Railpack / Nixpacks)             | $1 monthly usage credit        | Separate metered service   | Serverless sleeps when idle   |
+| **Railway**            | Yes (Railpack / Nixpacks)             | $5 monthly usage credit        | Separate metered service   | Serverless sleeps when idle   |
 | **Render**             | Yes                                   | 750 hrs (spins down 15m idle)  | Separate ($6/mo Starter)   | Paid instances run 24/7       |
 | **Fly.io**             | Dockerfile                            | $5/mo allowance (up to 3 VMs)  | Separate Managed PG        | Auto-stop/start on requests   |
 | **Cloudflare Workers** | Bundle via Wrangler only              | 100k req/day (V8 isolates)     | External via Hyperdrive    | No idle charge (isolate only) |

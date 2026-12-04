@@ -72,7 +72,7 @@ gregale add postgres --app my-next-app
 | **Gregale** | Free: 1 app, 256 MB, 20 GB-RAM-hrs | Hobby $10/mo + PG included | Pauses ~1s after last request                   | Default 1%→10%→50%→100% 5xx canary + DB PITR    |
 | **Vercel**  | Hobby: non-commercial only         | Pro $20/seat/mo + PG addon | Fluid Compute scales functions between requests | Rolling releases & instant rollback (code only) |
 | **Render**  | 750 hrs (spins down 15m idle)      | Starter $7/mo + PG $6/mo   | Paid web services bill continuously             | Cached-build rollback + manual DB restore       |
-| **Railway** | $1 monthly usage credit            | Hobby $5/mo + metered DB   | Serverless sleeps after idle timeout            | Deployment rollback + sibling DB restore        |
+| **Railway** | $5 monthly usage credit            | Hobby $5/mo + metered DB   | Serverless sleeps after idle timeout            | Deployment rollback + sibling DB restore        |
 | **Fly.io**  | $5/mo allowance (up to 3 VMs)      | ~$2.19/mo VM + Managed PG  | Machines auto-stop/start on traffic             | Image redeploy + separate DB cluster restore    |
 
 Stay on **Vercel** when your workload is primarily static/ISR pages backed by
