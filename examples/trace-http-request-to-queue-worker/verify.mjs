@@ -181,21 +181,16 @@ export async function drill(config, { send = fetch, sleep = pause, timeoutMs = 1
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { PRODUCER_URL, PRODUCER_APP, QUEUE_APP, INGRESS_TOKEN, CONSUME_TOKEN, TRACE_TOKEN } =
     process.env;
-  const url = new URL(PRODUCER_URL);
-  if (
-    url.protocol !== 'https:' ||
-    url.username ||
-    url.password ||
-    url.port ||
-    url.search ||
-    url.hash ||
-    url.pathname !== '/' ||
-    !url.hostname.endsWith('.gregale.dev') ||
-    url.hostname.split('.')[0] !== PRODUCER_APP
-  ) {
-    throw new Error('Use the exact HTTPS Gregale hostname for the new producer');
-  }
   try {
+    // Match the literal origin, not a suffix or the URL parser's normalized hostname.
+    // This also rejects explicit ports, credentials, paths, and lookalike subdomains.
+    const origin = `https://${PRODUCER_APP}.gregale.app`;
+    if (!slug(PRODUCER_APP) || (PRODUCER_URL !== origin && PRODUCER_URL !== origin + '/')) {
+      throw new Error(
+        'Use the exact HTTPS <producer-slug>.gregale.app origin for the new producer'
+      );
+    }
+    const url = new URL(PRODUCER_URL);
     console.log(
       JSON.stringify(
         await drill({

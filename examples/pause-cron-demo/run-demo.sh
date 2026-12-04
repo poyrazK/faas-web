@@ -1,43 +1,33 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ "${1:-}" != --worker ]]; then
+  if [[ $# != 1 ]]; then
+    echo "Usage: bash run-demo.sh NEW_PRIVATE_RECEIPT_DIRECTORY" >&2
+    exit 2
+  fi
+  for cmd in gregale curl jq python3; do command -v "$cmd" >/dev/null; done
+  exec python3 resources.py run "$1"
+fi
+[[ $# == 3 ]]
+receipt=$2
+lock_fd=$3
+identity=$(python3 resources.py _worker_identity "$receipt" "$lock_fd")
+read -r slug id <<< "$identity"
+[[ "$slug" =~ ^dot-pause-cron-[a-f0-9]{14}$ ]]
+uuid='strings | select(test("^[0-9a-f]{32}$|^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"))'
+jq -en --arg id "$id" '$id|'"$uuid" >/dev/null
 : "${GREGALE_TOKEN:?Export a key for a disposable Gregale workspace}"
+[[ "$GREGALE_TOKEN" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "Invalid token format" >&2; exit 1; }
 export GREGALE_API_URL=https://api.gregale.dev
 GREGALE_API="$GREGALE_API_URL"
-[[ "$GREGALE_TOKEN" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "Invalid token format" >&2; exit 1; }
-for cmd in gregale curl jq openssl python3; do command -v "$cmd" >/dev/null; done
 umask 077
 tmp=$(mktemp -d)
 export XDG_STATE_HOME="$tmp/state" XDG_CONFIG_HOME="$tmp/config"
-slug=dot-pause-cron-$(openssl rand -hex 7)
-id=
-cron=
-uuid='strings | select(test("^[0-9a-f]{32}$|^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"))'
 g(){ gregale --non-interactive --json "$@"; }
 clock(){ python3 -c 'import time; print(time.time())'; }
 same_app(){ g app get "$slug" | jq -e --arg id "$id" --arg slug "$slug" '.id==$id and .slug==$slug' >/dev/null; }
-cleanup(){
-  local rc=$? gone=0
-  trap - EXIT
-  trap '' INT TERM
-  set +e
-  if [[ -n "$id" ]]; then
-    if g app get "$slug" >"$tmp/app" 2>"$tmp/err"; then
-      if jq -e --arg id "$id" --arg slug "$slug" '.id==$id and .slug==$slug' "$tmp/app" >/dev/null; then
-        if [[ -n "$cron" ]] && { cron_state true || cron_state false; }; then
-          g cron update "$cron" --disable >"$tmp/cron-stop" 2>"$tmp/cron-stop-err" || true
-        fi
-        g app delete "$slug" --yes >"$tmp/delete" 2>"$tmp/delete-err" || true
-        if ! g app get "$slug" >"$tmp/app" 2>"$tmp/err" && jq -e '.status==404' "$tmp/err" >/dev/null; then gone=1; fi
-      fi
-    elif jq -e '.status==404' "$tmp/err" >/dev/null; then gone=1; fi
-    if [[ $gone == 1 ]]; then echo 'Cleanup verified: app gone'
-    else echo "Cleanup unverified: $slug ($id)" >&2; [[ $rc != 0 ]] || rc=1; fi
-  fi
-  rm -rf "$tmp"
-  exit "$rc"
-}
-trap cleanup EXIT
+trap 'rm -rf -- "$tmp"' EXIT
 trap 'printf "Demo stopped near line %s.\n" "$LINENO" >&2' ERR
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -47,18 +37,7 @@ cron_state(){
     .schedule=="* * * * *" and .timezone=="UTC" and .enabled==$enabled
   ' >/dev/null
 }
-printf 'Reserving synthetic app candidate %s\n' "$slug"
-status=$(curl -q -sS --max-time 30 --config - --output "$tmp/create" --write-out '%{http_code}' \
-  --json "$(jq -nc --arg slug "$slug" '{slug:$slug,type:"app",require_authn:true}')" "$GREGALE_API/v1/apps" <<AUTH
-header = "Authorization: Bearer $GREGALE_TOKEN"
-AUTH
-)
-[[ "$status" == 201 ]] || { echo "No fresh app receipt, HTTP $status" >&2; exit 1; }
-id=$(jq -er --arg slug "$slug" 'select(.slug==$slug and .require_authn==true)|.id|'"$uuid" "$tmp/create")
 printf 'Verified disposable app %s (%s)\n' "$slug" "$id"
-
-
-
 private(){
   g app get "$slug" | jq -e --arg id "$id" --arg slug "$slug" \
     '.id==$id and .slug==$slug and .public_auth.mode=="internal_only"' >/dev/null
@@ -97,11 +76,8 @@ private
 # The quick cadence is for this synthetic drill, not a recommended nightly schedule.
 # Explicit, default-equivalent policy selects the scheduler path that records
 # the nominal tick even for a successful HTTP cron.
-g cron create --app "$slug" --schedule '* * * * *' --timezone UTC --path /reconcile \
-  --schedule-policy '{"version":1,"overlap":"allow","missed_runs":"coalesce_latest"}' >"$tmp/cron"
-cron=$(jq -er --arg id "$id" '
-  select(.app_id==$id and .kind=="http" and .schedule=="* * * * *" and .timezone=="UTC" and .path=="/reconcile" and .enabled==true)
-  |.id|'"$uuid" "$tmp/cron")
+cron=$(python3 resources.py _reserve_cron "$receipt" "$lock_fd")
+cron_state true
 history(){
   g cron runs "$cron" --limit 20 | jq -e 'select(.runs|type=="array")' >"$1"
 }

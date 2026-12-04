@@ -5,7 +5,7 @@ This demo uses a Node 24 HTTP function as producer and a short-lived terminal pr
 ## Local contract tests
 
 ```sh
-node --test verify.test.mjs
+npm test
 ```
 
 The HTTP requests and responses exercise the real producer and worker code against a fake gateway and control plane. Local tests do not exercise Gregale admission, routing, lease timing, or trace storage.
@@ -34,7 +34,7 @@ Use a disposable workspace. Before provisioning anything, check the workspace's 
 
 In the terminal's environment, set:
 
-- `PRODUCER_URL`: the exact Gregale-assigned HTTPS origin, no path
+- `PRODUCER_URL`: the exact Gregale-assigned `https://<producer-slug>.gregale.app` origin, no path
 - `PRODUCER_APP` and `QUEUE_APP`: the freshly created slugs
 - `INGRESS_TOKEN`: a temporary bearer credential valid at the producer
 - `CONSUME_TOKEN`: a temporary credential with `queues:consume`

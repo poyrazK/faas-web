@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test verify.test.mjs"
+    "test": "node --test verify.test.mjs verify-cli.test.mjs"
   }
 }

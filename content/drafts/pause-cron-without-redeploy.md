@@ -37,7 +37,16 @@ Wait for a **scheduled** run. For a 02:00 UTC nightly job re-enabled at 10:00 UT
 
 The companion example serves a synthetic reconciliation route on one disposable, internal-only app. A one-minute UTC schedule gives a short test window. The handler sleeps for 22 seconds after emitting an invocation-specific start marker; it does not modify anything. Do not copy the delay or one-minute cadence into a production worker.
 
-With an authorized disposable Hobby, Pro or Scale workspace, run `bash run-demo.sh` from the example directory. It needs the [Gregale CLI](/docs/install), Bash, Python 3, jq, curl and OpenSSL. Supply `GREGALE_TOKEN` through the environment and keep your clock synchronized. The script uploads only the fixture files. It does not use an existing app, create a database, or call `cron run`.
+With an authorized disposable Hobby, Pro or Scale workspace, run the following from the example directory. It needs the [Gregale CLI](/docs/install), Bash, Python 3, jq and curl. Supply `GREGALE_TOKEN` through the environment and keep your clock synchronized. The script uploads only the fixture files. It does not use an existing app, create a database, or call `cron run`.
+
+```sh
+receipt="$HOME/pause-cron-demo-$(date +%s)"
+bash run-demo.sh "$receipt"
+```
+
+Use a new path outside the upload source. The runner stores the candidate
+and accepted resource IDs privately, before moving to the next setup step.
+It does not store your access key.
 
 A passing drill requires all of these:
 
@@ -45,7 +54,18 @@ A passing drill requires all of these:
 - The rule stayed disabled for two scheduled ticks with no new runs in its history. After it was enabled, exactly one new invocation appeared in the observed window, from the first fresh scheduled minute.
 - The same deployment stayed at 100% in the before, paused and after checks. The public endpoint was denied before and after; the test only exercised a scheduler-owned invocation.
 
-The script disables the confirmed cron and deletes only the disposable app it created. If cleanup cannot be verified, check the printed app ID before deleting anything by hand.
+The runner removes the exact tracked cron and app on exit and verifies that
+they are gone. After an interruption or an incomplete cleanup, use the same
+directory and the original key, or one with the same access in that account:
+
+```sh
+python3 resources.py cleanup "$receipt"
+```
+
+A 404 alone does not prove deletion. Cleanup also requires its saved delete
+acknowledgement. If a create response was lost before the resource ID was
+saved, cleanup stops without guessing ownership. Reconcile that candidate in
+the workspace before any manual deletion.
 
 ## Frequently asked questions
 

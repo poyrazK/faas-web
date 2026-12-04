@@ -14,21 +14,25 @@ bash -n run-demo.sh
 ```
 
 Local tests exercise the handler and reject incomplete or misleading
-evidence. They do not run a real scheduler.
+evidence, including interruption during a simulated build and cleanup recovery.
+They do not run a real scheduler.
 
 ## Run on Gregale
 
 Use a Hobby, Pro or Scale workspace with HTTP crons enabled, free app/cron
 capacity, a scoped test key able to deploy and administer that test app,
 and a synchronized system clock. Install the Gregale CLI, Bash, curl,
-jq, OpenSSL and Python 3. Export the key securely as `GREGALE_TOKEN`.
+jq and Python 3. Export the key securely as `GREGALE_TOKEN`.
 
 ```sh
-bash run-demo.sh
+receipt="$HOME/pause-cron-demo-$(date +%s)"
+bash run-demo.sh "$receipt"
 ```
 
-The script reserves an app with a fresh create receipt and configures it
-internal-only before deploying only the two fixture files. It never
+Choose a new path outside the checkout. The script creates that directory
+privately and saves only the resource IDs and create phase, not your key. The
+script reserves a fresh app and makes it internal-only before deploying only
+the two fixture files. It never
 manually fires the cron. The explicit schedule policy records the nominal
 schedule time on the newer scheduler path. Its overlap and missed-run
 choices preserve the normal legacy behavior; missed ticks while manually
@@ -40,7 +44,22 @@ history. Multiple new run IDs fail the check. It also checks the exact
 serving release is unchanged. If the runtime start log arrives too late,
 or timestamps are ambiguous, the script fails instead of claiming success.
 
-The script stops and verifies deletion of the app on exit. If the initial
-create request did not return an ID, or cleanup did not verify, inspect
-the printed app candidate, verify ownership and remove only the verified
-disposable app. Never disable or delete a pre-existing rule to make room.
+## Recover cleanup after cancellation
+
+The runner tries to remove the exact tracked cron and app and verify both
+are gone, including after Ctrl-C. If the process was killed or cleanup
+couldn't finish, rerun cleanup with the same private directory and the
+original key, or an equivalent key with the same access in that account:
+
+```sh
+python3 resources.py cleanup "$receipt"
+```
+
+Cleanup refuses concurrent access and stops if any ownership evidence is
+missing or mismatched. A 404 alone does not prove deletion; the receipt
+must already contain the successful delete acknowledgement. If a
+create timed out before it returned an ID, the
+directory records the pending intent. Do not infer ownership from the
+candidate slug: reconcile the create in the workspace before manually
+deleting any newly proven disposable resource. Never remove a pre-existing
+rule to make room. Keep the directory until cleanup is verified.
