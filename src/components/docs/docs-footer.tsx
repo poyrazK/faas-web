@@ -38,7 +38,7 @@ export const DOCS_FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
         article: 'managed-postgres-pricing-compared',
       },
       {
-        label: 'WebSockets on scale to zero',
+        label: 'Where to host a WebSocket server',
         href: '/articles/websockets-scale-to-zero-platforms-compared',
         article: 'websockets-scale-to-zero-platforms-compared',
       },

@@ -271,6 +271,20 @@ describe('articles', () => {
     expect(flat).toContain('Beta features are on for every paid plan');
   });
 
+  it('states Gregale WebSocket limits in the WebSocket hosting answer as the networking doc does', () => {
+    // If the edge idle close, the 24-hour cap or Hobby's price change, this page goes stale.
+    const [, hobby] = PLAN_CATALOG.plans;
+    const text = body('websockets-scale-to-zero-platforms-compared').replace(/\s+/g, ' ');
+    const doc = readFileSync('content/docs/networking.md', 'utf8').replace(/\s+/g, ' ');
+    expect(doc).toContain('closes a WebSocket that carries no frames for about 100 seconds');
+    expect(doc).toContain('stays open for up to 24 hours while it carries traffic');
+    expect(text).toContain(
+      '24 hours while it carries traffic; closed after about 100 seconds without frames'
+    );
+    expect(text).toContain(`Hobby is ${formatPlanPrice(hobby.monthly)} a month`);
+    expect(text).toContain(`Hobby (${formatPlanPrice(hobby.monthly)} a month) does`);
+  });
+
   it('states Gregale Hobby in the Streamlit hosting comparison as the plan catalog does', () => {
     // If Hobby's price, memory, allowance, overage or idle timeout change, this page goes stale.
     const [free, hobby] = PLAN_CATALOG.plans;

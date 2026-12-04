@@ -70,6 +70,6 @@ Individual realtime nodes allow up to 512 open connections from one client IP ad
 
 See [Managed realtime](/docs/realtime), [How scaling to zero works](/docs/scale-to-zero), [Scale to zero without slow cold starts](/articles/scale-to-zero-without-cold-starts), and [Gregale pricing](/pricing) for the full configuration and limits.
 
-For how Cloudflare Durable Objects, Amazon API Gateway, Cloud Run, Fly.io, Vercel and Railway handle open connections, see [WebSockets on scale-to-zero platforms in 2026](/articles/websockets-scale-to-zero-platforms-compared).
+For how Cloudflare Durable Objects, Amazon API Gateway, Cloud Run, Fly.io, Vercel and Railway handle open connections, see [Where to host a WebSocket server in 2026](/articles/websockets-scale-to-zero-platforms-compared).
 
 If you serve WebSockets directly from FastAPI, [test reconnect and missed-event replay after a redeploy](/articles/fastapi-websocket-reconnect-after-redeploy).
