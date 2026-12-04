@@ -876,6 +876,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'free-docker-container-hosting',
+    title: 'Free Docker container hosting in 2026: where to run a container for $0',
+    summary:
+      'Free Docker hosting on Render, Koyeb, Cloud Run, Azure, Vercel, Railway, Fly.io, Oracle and Gregale: memory, idle behavior and a measured parked wake.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Where can I host a Docker container for free?',
+        answer:
+          'Render, Koyeb, Google Cloud Run, Azure Container Apps, Vercel (in beta), Railway, Fly.io, Oracle Cloud and Gregale all run a container on a free plan. They differ in memory and in what happens while it is idle: Render takes about a minute to start it after 15 idle minutes, Koyeb wakes it in 1 to 5 seconds after an idle hour, and Gregale parks it after a minute and wakes it in about 0.2 seconds.',
+      },
+      {
+        question: 'Is Render free for Docker?',
+        answer:
+          'Yes. A free Render web service can build from a Dockerfile or pull a prebuilt image from a registry, with 512 MB and 750 instance hours a month per workspace. It spins down after 15 minutes without inbound traffic, and the next request takes about a minute to wake it.',
+      },
+      {
+        question: 'Can I run a Docker Space on Hugging Face for free?',
+        answer:
+          'Not any more. The CPU Basic hardware still has no hourly cost, but creating a Docker or Gradio Space needs a paid plan: PRO, at $9 a month, for a personal account. Static Spaces stay free.',
+      },
+      {
+        question: 'Is Google Cloud Run free for containers?',
+        answer:
+          'Up to its free tier: 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month. Sign-up needs a card, and usage past the free tier is billed. Azure Container Apps has the same monthly free grant per subscription.',
+      },
+      {
+        question: 'Is there free Docker hosting that never sleeps?',
+        answer:
+          'Oracle Cloud’s Always Free VMs run all the time if you install Docker, a reverse proxy and TLS yourself, and Fly.io’s $5 monthly credit, with a card, covers a 256 MB Machine running all month.',
+      },
+    ],
+  },
+  {
     slug: 'pythonanywhere-free-tier-fastapi-always-on',
     title: 'PythonAnywhere free tier in 2026: FastAPI, always-on tasks and what runs 24/7',
     summary:
@@ -5083,6 +5118,8 @@ const PYTHONANYWHERE_LINK =
   '[PythonAnywhere free tier](/articles/pythonanywhere-free-tier-fastapi-always-on) covers its FastAPI beta, the 1-month expiry and what runs 24/7.';
 const FREE_DISCORD_LINK =
   '[Free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7) compares which free plans answer slash commands in time or keep a Gateway bot online.';
+const FREE_DOCKER_LINK =
+  '[Free Docker container hosting](/articles/free-docker-container-hosting) compares nine free plans for running a container and how long each takes to wake it.';
 
 const LARAVEL_RUST_DOC_LINK = `[Deploy Laravel Rust with PostgreSQL](/docs/deploy-laravel-rust) covers the Rust framework: a Docker starter with a release migration and a separate, narrower database role for the app.`;
 const FASTAPI_POOL_LINK = `[How to fix too many connections in FastAPI and PostgreSQL](/articles/fix-fastapi-postgres-too-many-connections) tells a pool timeout from the server's connection limit and budgets connections for replicas and deploys.`;
@@ -5173,7 +5210,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
   security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK}`,
   compliance: MICROVM_LINK,
-  'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK}`,
+  'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK}`,
   'registry-credentials': CONTAINER_COMPAT_LINK,
   auth: ACCESS_CONTROL_LINK,
 };
@@ -5397,6 +5434,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'does-vercel-have-cold-starts',
       'can-vercel-run-python-go-docker',
       'can-netlify-host-a-backend',
+      'free-docker-container-hosting',
       'pythonanywhere-free-tier-fastapi-always-on',
       'free-flask-hosting',
       'free-fastapi-hosting',
