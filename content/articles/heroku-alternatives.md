@@ -11,14 +11,16 @@ out gradually and roll back on their own.
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on November 24, 2026._
+own pricing page or docs, checked on November 24, 2026. Heroku’s 2026 update
+and its stack dates were checked again on December 4, 2026._
 
 ## Why teams look for a Heroku alternative
 
 - **Heroku is in sustaining mode.** In February 2026 Heroku moved to a
   sustaining engineering model focused on stability, security, reliability and
   support, so teams planning years ahead are weighing where new features will
-  come from.
+  come from. [It isn’t shutting down](#is-heroku-shutting-down), but apps on
+  the Heroku-22 stack face build deadlines.
 - **There is no free plan.** Heroku Eco dynos are $5 a month and sleep after
   30 minutes idle; a Basic dyno is $7 a month for 0.5 GB, always on.
   [Is Heroku free?](/articles/is-heroku-free) covers what the cheapest plans
@@ -28,6 +30,38 @@ own pricing page or docs, checked on November 24, 2026._
 - **Rolling back is manual.** Preboot (on Standard and Performance dynos)
   starts new dynos before stopping old ones, but there is no gradual
   percentage rollout, and `heroku releases:rollback` is a command you run.
+
+## Is Heroku shutting down?
+
+No. On February 6, 2026, Heroku said in
+[An Update on Heroku](https://www.heroku.com/blog/an-update-on-heroku/) that it
+is moving to a sustaining engineering model focused on “stability, security,
+reliability, and support.” Customers who pay by card, new and existing, kept
+the same pricing, billing and service. Existing enterprise contracts are
+honored, but new customers can no longer sign one. Heroku named no end date
+for the platform and hadn’t announced one by December 4, 2026, and it still
+ships updates: in November 2026 it made Node.js 26 and Python 3.15 the default
+versions.
+
+The deadline that does reach running apps is the Heroku-22 stack, built on
+Ubuntu 22.04. Heroku deprecated it on May 20, 2026 and is phasing out its
+builds:
+
+| Date             | What happens to an app on Heroku-22                                         |
+| ---------------- | --------------------------------------------------------------------------- |
+| November 1, 2026 | The first build of each app in every 30 days fails with a deprecation error |
+| February 1, 2027 | The first build in every 7 days fails                                       |
+| April 1, 2027    | The first build in every 24 hours fails                                     |
+| April 30, 2027   | End of life: no more security updates, and only limited support             |
+| May 1, 2027      | No more builds at all, including Review Apps and Heroku CI                  |
+
+An app already running on Heroku-22 keeps running, and config vars, scaling,
+restarts and one-off dynos keep working. What stops is deploying new code,
+and Heroku says the May 1 date has no exceptions. To stay on Heroku, move to
+Heroku-24, the default stack, supported through April 2029, or Heroku-26,
+supported through April 2031: `heroku stack:set heroku-24 -a your-app` sets
+the stack for the next build. Either way the app gets a rebuild you have to
+test, which makes it a natural point to compare hosts.
 
 ## At a glance
 
@@ -159,6 +193,17 @@ vars as environment variables and secrets, and builds from source. See
 [Migrate from Heroku](/docs/migrate-from-heroku) and the
 [Gregale vs Heroku comparison](/vs/heroku).
 
+On December 4, 2026 we deployed Heroku’s own sample app,
+[heroku/node-js-getting-started](https://github.com/heroku/node-js-getting-started),
+with `gregale deploy` and no changes. Gregale found the `web` command in the
+`Procfile`, picked Node.js 22 from the `engines` field in `package.json`, and
+served the app 88 seconds after the deploy started, build included. On a
+512 MB instance, a parked app restored in 56 to 83 ms and sent its first byte
+169 to 200 ms after the request reached Gregale (6 runs), and a cold boot
+took 0.66 to 0.74 seconds to the first passing readiness check (3 runs).
+Apps that switch production settings on Heroku’s `DYNO` variable, as Heroku’s
+Python sample app does, need a variable of your own instead.
+
 In commands, from the app's repository:
 
 ```bash
@@ -172,11 +217,16 @@ gregale app health my-api --errors
 
 ## Sources
 
-Checked against each vendor's own pages on November 24, 2026:
+Checked against each vendor's own pages on November 24, 2026, and the
+Heroku-22 FAQ, Heroku stacks page and Dev Center changelog on December 4,
+2026:
 [Heroku pricing](https://www.heroku.com/pricing/),
 [An update on Heroku](https://www.heroku.com/blog/an-update-on-heroku/),
 [Heroku preboot](https://devcenter.heroku.com/articles/preboot),
 [Heroku releases](https://devcenter.heroku.com/articles/releases),
+[Heroku-22 end-of-life FAQ](https://help.heroku.com/NQNCQTEJ/heroku-22-end-of-life-faq),
+[Heroku stacks](https://devcenter.heroku.com/articles/stack),
+[Heroku Dev Center changelog](https://devcenter.heroku.com/changelog),
 [Render pricing](https://render.com/pricing),
 [Render free instances](https://render.com/docs/free),
 [Railway pricing](https://railway.com/pricing),

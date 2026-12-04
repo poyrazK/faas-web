@@ -582,11 +582,6 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'GitHub Student Developer Pack members aged 18 or older get Heroku credits worth $13 a month for 24 months. A card is required, and usage beyond the credit is charged to it.',
       },
-      {
-        question: 'Is Heroku shutting down?',
-        answer:
-          'No. In February 2026 Heroku moved to a sustaining engineering model focused on stability and support rather than new features. Pricing for card customers did not change, but new customers can no longer get enterprise contracts.',
-      },
     ],
   },
   {
@@ -2457,6 +2452,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'Which Heroku alternative has a free plan?',
         answer:
           'Gregale, Render, Railway, Fly.io, Northflank and Google Cloud Run all have a free option. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month. Heroku itself has no free plan: its cheapest option is the $5 Eco plan, which sleeps after 30 minutes idle.',
+      },
+      {
+        question: 'Is Heroku shutting down?',
+        answer:
+          'No. On February 6, 2026 Heroku moved to a sustaining engineering model focused on stability, security, reliability and support rather than new features. It has named no end date, card customers kept the same prices and service, and new customers can no longer sign an enterprise contract.',
+      },
+      {
+        question: 'When does Heroku-22 stop working?',
+        answer:
+          'Running apps keep running. Since November 1, 2026 the first build of each Heroku-22 app in every 30 days fails, then every 7 days from February 1, 2027 and every 24 hours from April 1, 2027. From May 1, 2027 Heroku-22 apps can’t be built or deployed.',
       },
     ],
   },
