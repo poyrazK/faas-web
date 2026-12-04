@@ -27,6 +27,10 @@ class Unsafe(RuntimeError):
     pass
 
 
+class UnacknowledgedNotFound(Unsafe):
+    """A not-found response that cannot establish verified deletion."""
+
+
 def valid_id(value):
     return isinstance(value, str) and ID.fullmatch(value) is not None
 
@@ -115,10 +119,11 @@ def read(path):
         raise Unsafe("invalid cron ownership evidence")
     app_delete, cron_delete = data["app_delete_accepted"], data["cron_delete_accepted"]
     if (type(app_delete) is not bool or type(cron_delete) is not bool
-            or (app_delete and phase not in ("app_owned", "cron_owned", "closed"))
+            or (app_delete and phase == "app_pending")
             or (cron_delete and not valid_id(data["cron_id"]))
-            or (app_delete and data["cron_id"] is not None and not cron_delete)
-            or (phase == "closed" and not app_delete)):
+            or (phase == "closed" and (
+                not app_delete or (data["cron_id"] is not None and not cron_delete)
+            ))):
         raise Unsafe("unrecognized delete acknowledgement")
     return data
 
@@ -215,7 +220,9 @@ def current(call, route, matches, deletion_acknowledged):
     if status == 404 and data.get("code") == "not_found":
         if deletion_acknowledged:
             return None
-        raise Unsafe(f"{route} not visible without a saved delete acknowledgement; absence is inconclusive")
+        raise UnacknowledgedNotFound(
+            f"{route} not visible without a saved delete acknowledgement; absence is inconclusive"
+        )
     if status != 200:
         raise Unsafe(f"could not verify {route} (HTTP {status})")
     if not matches(data):
@@ -228,7 +235,11 @@ def remove(path, row, call, route, matches, field):
     if current(call, route, matches, row[field]) is None:
         return
     if not row[field]:
-        status, _ = call("DELETE", route, None)
+        status, data = call("DELETE", route, None)
+        if status == 404 and data.get("code") == "not_found":
+            raise UnacknowledgedNotFound(
+                f"{route} not visible during delete; absence is inconclusive"
+            )
         if status != 204:
             raise Unsafe(f"deletion of {route} returned HTTP {status}")
         row[field] = True
@@ -245,7 +256,7 @@ def clean(path, call):
     row = read(path)
     if row["phase"] == "closed":
         return
-    if row["phase"] in ("app_pending", "cron_pending"):
+    if row["phase"] == "app_pending":
         raise Unsafe(f"{row['phase']}: create outcome unconfirmed for {row['slug']}; no inferred deletion")
     account(call, row["account_id"])
     app = "/v1/apps/" + row["slug"]
@@ -255,11 +266,25 @@ def clean(path, call):
     check_cron = lambda value: cron_matches(row, value, cron_id)
     # Validate both identities before any mutation. A mismatch blocks all cleanup.
     current(call, app, check_app, row["app_delete_accepted"])
+    cron_uncertain = None
+    if row["phase"] == "cron_pending":
+        cron_uncertain = "cron create outcome is unconfirmed; no cron ID was inferred"
     if cron:
-        current(call, cron, check_cron, row["cron_delete_accepted"])
-        # Cancels planned work and removes only this exact UUID.
-        remove(path, row, call, cron, check_cron, "cron_delete_accepted")
+        try:
+            # Cancels planned work and removes only this exact UUID.
+            remove(path, row, call, cron, check_cron, "cron_delete_accepted")
+        except UnacknowledgedNotFound as error:
+            # Do not treat a masked or unacknowledged 404 as a deleted cron.
+            # The separately proven app can still be removed.
+            cron_uncertain = str(error)
     remove(path, row, call, app, check_app, "app_delete_accepted")
+    if cron_uncertain:
+        # App deletion suspends its schedules. Keep the original cron phase
+        # and delete evidence: suspension is not proof of cron deletion.
+        raise Unsafe(
+            f"Exact app removal verified; any remaining schedules on it are suspended. "
+            f"Cron deletion remains unverified: {cron_uncertain}"
+        )
     row["phase"] = "closed"
     save(path, row)
     print("Cleanup verified: exact disposable app and tracked cron are gone.", flush=True)

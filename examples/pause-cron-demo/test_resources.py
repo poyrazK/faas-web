@@ -95,7 +95,7 @@ class ResourceTests(unittest.TestCase):
             r.clean(self.path, api)
         self.assertEqual(api.calls, [])
 
-    def test_cron_intent_exists_before_create_and_lost_response_fails_closed(self):
+    def test_cron_create_response_lost_removes_only_the_confirmed_app(self):
         self.place("app_owned")
         original = API()
         def call(method, route, payload):
@@ -109,9 +109,26 @@ class ResourceTests(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             r.reserve_cron(self.path, call)
         api = API()
-        with self.assertRaisesRegex(r.Unsafe, "cron_pending"):
+        with self.assertRaisesRegex(r.Unsafe, "Exact app removal verified"):
             r.clean(self.path, api)
-        self.assertEqual(api.calls, [])
+        self.assertEqual(api.deletes(), [APP_ROUTE])
+        self.assertFalse(any(route.startswith("/v1/crons") for _, route in api.calls))
+        row = r.read(self.path)
+        self.assertTrue(row["app_delete_accepted"])
+        self.assertFalse(row["cron_delete_accepted"])
+        self.assertEqual(row["phase"], "cron_pending")
+        api.calls.clear()
+        with self.assertRaisesRegex(r.Unsafe, "Cron deletion remains unverified"):
+            r.clean(self.path, api)
+        self.assertEqual(api.deletes(), [])
+
+    def test_pending_cron_never_bypasses_app_identity_check(self):
+        self.place("cron_pending")
+        api = API()
+        api.app["id"] = OTHER
+        with self.assertRaisesRegex(r.Unsafe, "identity mismatch"):
+            r.clean(self.path, api)
+        self.assertEqual(api.deletes(), [])
 
     def test_matching_cron_ack_records_exact_id(self):
         self.place("app_owned")
@@ -158,14 +175,49 @@ class ResourceTests(unittest.TestCase):
             r.clean(self.path, api)
         self.assertEqual(api.deletes(), [])
 
-    def test_masked_same_account_404_does_not_prove_deletion(self):
+    def test_masked_app_404_blocks_all_deletes(self):
         self.place("cron_owned")
-        for route in (APP_ROUTE, CRON_ROUTE):
-            with self.subTest(route=route):
-                api = API(**{"GET " + route: [ABSENT]})
-                with self.assertRaisesRegex(r.Unsafe, "absence is inconclusive"):
+        api = API(**{"GET " + APP_ROUTE: [ABSENT]})
+        with self.assertRaisesRegex(r.Unsafe, "absence is inconclusive"):
+            r.clean(self.path, api)
+        self.assertEqual(api.deletes(), [])
+
+    def test_unacknowledged_cron_404_does_not_prevent_exact_app_removal(self):
+        for method in ("GET", "DELETE"):
+            with self.subTest(method=method):
+                self.place("cron_owned")
+                api = API(**{method + " " + CRON_ROUTE: [ABSENT]})
+                with self.assertRaisesRegex(r.Unsafe, "Cron deletion remains unverified"):
                     r.clean(self.path, api)
-                self.assertEqual(api.deletes(), [])
+                self.assertEqual(api.deletes(),
+                                 [APP_ROUTE] if method == "GET" else [CRON_ROUTE, APP_ROUTE])
+                row = r.read(self.path)
+                self.assertTrue(row["app_delete_accepted"])
+                self.assertFalse(row["cron_delete_accepted"])
+                self.assertEqual(row["phase"], "cron_owned")
+
+    def test_rerun_after_cron_delete_committed_but_response_was_lost(self):
+        self.place("cron_owned")
+        api = API()
+
+        def lost_ack(method, route, payload=None):
+            result = api(method, route, payload)
+            if (method, route) == ("DELETE", CRON_ROUTE):
+                raise r.Unsafe("response lost after delete committed")
+            return result
+
+        with self.assertRaisesRegex(r.Unsafe, "response lost"):
+            r.clean(self.path, lost_ack)
+        self.assertIsNone(api.cron)
+        self.assertIsNotNone(api.app)
+        with self.assertRaisesRegex(r.Unsafe, "Cron deletion remains unverified"):
+            r.clean(self.path, api)
+        self.assertIsNone(api.app)
+        self.assertEqual(api.deletes(), [CRON_ROUTE, APP_ROUTE])
+        api.calls.clear()
+        with self.assertRaisesRegex(r.Unsafe, "Cron deletion remains unverified"):
+            r.clean(self.path, api)
+        self.assertEqual(api.deletes(), [])
 
     def test_cleanup_retries_partial_resources(self):
         self.place("cron_owned")

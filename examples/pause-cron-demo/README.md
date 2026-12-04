@@ -55,11 +55,15 @@ original key, or an equivalent key with the same access in that account:
 python3 resources.py cleanup "$receipt"
 ```
 
-Cleanup refuses concurrent access and stops if any ownership evidence is
-missing or mismatched. A 404 alone does not prove deletion; the receipt
-must already contain the successful delete acknowledgement. If a
-create timed out before it returned an ID, the
-directory records the pending intent. Do not infer ownership from the
-candidate slug: reconcile the create in the workspace before manually
-deleting any newly proven disposable resource. Never remove a pre-existing
-rule to make room. Keep the directory until cleanup is verified.
+Cleanup refuses concurrent access and stops on identity mismatches. A 404
+alone does not prove deletion; the receipt must already contain the successful
+delete acknowledgement. If the cron create response was lost, or the cron
+returns an unacknowledged 404, cleanup still removes the independently verified
+app. That suspends any schedules on it, but does not prove the cron was deleted.
+The command reports this partial outcome, keeps the receipt, and exits nonzero.
+Do not restore the app until any remaining cron has been reconciled.
+
+If the app create response was lost, no app ownership is established. Reconcile
+that create in the workspace before manually deleting any newly proven test app.
+Never infer ownership from a candidate slug or remove a pre-existing rule to
+make room.

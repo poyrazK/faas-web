@@ -63,9 +63,12 @@ python3 resources.py cleanup "$receipt"
 ```
 
 A 404 alone does not prove deletion. Cleanup also requires its saved delete
-acknowledgement. If a create response was lost before the resource ID was
-saved, cleanup stops without guessing ownership. Reconcile that candidate in
-the workspace before any manual deletion.
+acknowledgement. If only the cron is uncertain, cleanup removes the separately
+verified app so its schedules are suspended. It reports that cron deletion
+remains unverified, preserves the receipt, and exits nonzero. Do not restore
+the app until any remaining cron has been reconciled. If the app's own create
+response was lost, cleanup stops without guessing ownership; reconcile the
+candidate in the workspace before any manual deletion.
 
 ## Frequently asked questions
 
