@@ -58,7 +58,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/antigravity-ide-mcp-server-deploy':
     'Connect Google Antigravity IDE to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own MCP server at $0 idle.',
   '/articles/atomic-multi-service-releases':
-    'Preflight multi-service projects, pin compatible frontend, API, worker and queue versions together, and roll out whole-graph canaries on Gregale.',
+    'Deploy several services as one Gregale project and roll them back with one command. Atomic release sets, which switch every service at once, are in preview.',
   '/articles/autoscale-from-zero-kafka-lag-custom-metrics':
     'Scale workers on queue backlog without KEDA: Gregale scales apps up from zero on Kafka, NATS or SQS lag, custom metrics or schedules, with no Kubernetes.',
   '/articles/aws-app-runner-alternatives':

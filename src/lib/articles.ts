@@ -3357,11 +3357,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: ATOMIC_RELEASES_SLUG,
-    title: 'Stop microservice version drift with atomic project releases and release graphs',
+    title: 'Deploy several services as one project and roll them back with one command',
     summary:
-      'Preflight multi-service projects with `gregale deploy check --project`, pin compatible frontend, API, worker and queue versions with `X-Gregale-Release` and `__Host-gregale_release`, and opt into progressive whole-graph canaries.',
+      'Deploy several services as one Gregale project, check the whole project in CI with `gregale deploy check --project`, and roll the services back with one command, `gregale project rollback`. Atomic release sets, which switch every service at once, are in preview.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'How does Gregale stop API and client versions from drifting during deploys?',
@@ -3512,7 +3512,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Block `169.254.169.254` cloud metadata, RFC1918 private networks, IPv6 NAT64 bypasses, SMTP spam ports, SSH/RDP and mining pools automatically on every Gregale app without extra configuration.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Can an app allowlist bypass Gregale’s SSRF and metadata IP denylist?',
@@ -5013,7 +5013,7 @@ const AUTOSCALE_LAG_LINK = `[Autoscale containers from zero on Kafka lag, custom
 const ENV_PROMOTION_LINK = `[Promote tested staging artifacts to production without rebuilding](/articles/${ENV_PROMOTION_SLUG}) explains immutable artifact promotion, secret isolation and verified dark cutovers.`;
 const SYNTHETIC_CHECKS_LINK = `[Synthetic uptime checks on scale-to-zero apps without accidental bills](/articles/${SYNTHETIC_CHECKS_SLUG}) explains external probe alerts, failure classes and exact per-plan wake costs.`;
 const STATIC_EGRESS_IP_LINK = `[Static egress IP on scale-to-zero without a NAT Gateway](/articles/${STATIC_EGRESS_IP_SLUG}) explains how to bind a dedicated outbound IP per app and region for partner allowlists.`;
-const ATOMIC_RELEASES_LINK = `[Stop microservice version drift with atomic project releases and release graphs](/articles/${ATOMIC_RELEASES_SLUG}) explains read-only CI project checks, release-set pinning and coordinated multi-service rollouts.`;
+const ATOMIC_RELEASES_LINK = `[Deploy several services as one project and roll them back with one command](/articles/${ATOMIC_RELEASES_SLUG}) explains read-only CI project checks, one-command project rollback, and release sets (preview).`;
 const BINDING_VERIFICATION_LINK = `[Pre-traffic service binding verification for Postgres, S3 and queues](/articles/${BINDING_VERIFICATION_SLUG}) explains candidate-pinned connectivity canaries, transaction-locked promotions and durable CI runs.`;
 const RELEASE_CONTROLS_LINK = `[Stop Friday-night outages with deploy freezes, approvals and scheduled rollouts](/articles/${RELEASE_CONTROLS_SLUG}) explains MFA human approvals, recurring/post-rollback freezes and scheduled deployments.`;
 const EDGE_RULES_TRACE_LINK = `[Programmable edge rules and replayable trace testing without Nginx or Cloudflare](/articles/${EDGE_RULES_TRACE_SLUG}) explains gateway rate limits, schema validation, log mode and JSON trace scenarios.`;
