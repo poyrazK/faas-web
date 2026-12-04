@@ -1,6 +1,8 @@
 import hashlib
 import importlib.util
 import io
+import json
+import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 import unittest
@@ -70,6 +72,79 @@ class RunDemoTests(unittest.TestCase):
     def test_late_start_gets_full_execution_budget(self):
         self.assertEqual(self.wait(
             lambda t: 'queued' if t < 70 else 'running' if t < 215 else 'succeeded'), 'succeeded')
+
+    def test_final_queue_read_observes_start_before_deadline(self):
+        self.assertEqual(self.wait(
+            lambda t: 'queued' if t < 72 else 'running' if t < 82 else 'succeeded'), 'succeeded')
+
+    def test_final_execution_read_observes_completion_before_deadline(self):
+        self.assertEqual(self.wait(lambda t: 'running' if t < 148 else 'succeeded'), 'succeeded')
+
+    def test_final_put_read_collects_already_finished_run(self):
+        self.assertEqual(self.wait(
+            lambda t: 'running' if t < 43 else 'succeeded', put_deadline=45), 'succeeded')
+
+    def test_lost_create_response_replays_original_key_and_body(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
+            journal = runner.CreateReceipt(Path(directory))
+            keys = []
+            writes = []
+            body = {'name': 'ours', 'test_secret': 'do-not-store'}
+            def api(method, path, request, *, idempotency_key, timeout):
+                saved = json.loads(journal.path.read_text())
+                self.assertEqual(saved['Job']['idempotency_key'], idempotency_key)
+                self.assertNotIn('do-not-store', journal.path.read_text())
+                keys.append(idempotency_key)
+                self.assertEqual(request, body)
+                if len(keys) == 1:
+                    writes.append(RUN)
+                    raise TimeoutError()
+                return 201, {'id': writes[0]}
+            with patch.object(runner, 'call', side_effect=api):
+                id_, _ = runner.create(journal,'Job','/v1/jobs',body,{'name':'ours'},
+                    lambda value: value['id'], replay=True)
+            self.assertEqual(id_, RUN)
+            self.assertEqual(keys, [keys[0], keys[0]])
+            self.assertEqual(writes, [RUN])
+            self.assertEqual(journal.operations['Job']['state'], 'confirmed')
+            self.assertEqual(journal.path.stat().st_mode & 0o777, 0o600)
+
+    def test_lost_job_create_reports_recovery_receipt_without_guessing_ownership(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()) as stdout:
+            path = Path(directory)/'create-receipt.json'
+            seen = []
+            def api(method, route, body=None, **kwargs):
+                seen.append((method, route, kwargs.get('idempotency_key')))
+                if method == 'GET':
+                    return 404, {}
+                self.assertTrue(path.exists(), 'Intent must be durable before POST.')
+                raise TimeoutError()
+            with patch.object(runner, 'token', 'mock-worker-credential'), patch.object(
+                runner, 'call', side_effect=api), patch.object(runner.tempfile, 'mkdtemp', return_value=directory):
+                with self.assertRaisesRegex(RuntimeError, 'Job create response was lost'):
+                    runner.main()
+            saved = json.loads(path.read_text())['Job']
+            self.assertEqual(saved['state'], 'unconfirmed')
+            self.assertEqual(saved['locator'], {'name': runner.job})
+            self.assertIn('create outcome unconfirmed', stdout.getvalue())
+            self.assertIn(str(path), stdout.getvalue())
+            self.assertEqual([x[0] for x in seen], ['GET','GET','POST','POST'])
+            self.assertEqual(seen[2][2], seen[3][2])
+            self.assertNotIn('mock-worker-credential', path.read_text())
+
+    def test_ambiguous_bucket_create_is_report_only(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()) as stdout:
+            journal = runner.CreateReceipt(Path(directory))
+            with patch.object(runner, 'call', side_effect=TimeoutError()) as api:
+                with self.assertRaisesRegex(RuntimeError, 'bucket create response was lost'):
+                    runner.create(journal,'bucket','/v1/apps/ours/buckets',{'name':'proof'},
+                        {'name':'proof','app_id':RUN},lambda value: value['id'])
+            api.assert_called_once()
+            journal.report_unconfirmed()
+            self.assertIn('create outcome unconfirmed', stdout.getvalue())
+            saved = json.loads(journal.path.read_text())['bucket']
+            self.assertEqual(saved['locator'], {'name':'proof','app_id':RUN})
+            self.assertNotIn('idempotency_key', saved)
 
     def test_queue_and_execution_expire_separately(self):
         with self.assertRaisesRegex(RuntimeError, 'queue deadline'):

@@ -1,4 +1,4 @@
-import os,json,subprocess,time,uuid,base64,hashlib,tempfile,urllib.request,urllib.error,pathlib
+import os,json,subprocess,time,uuid,base64,hashlib,tempfile,urllib.request,urllib.error,pathlib,http.client
 from urllib.parse import urlparse
 token=os.environ.get('GREGALE_TOKEN')
 base='https://api.gregale.dev'
@@ -12,15 +12,16 @@ QUEUE_SECONDS = 75
 TASK_SECONDS = 150
 PUT_SECONDS = 300
 PUT_RESERVE = 20
+FINAL_READ_SECONDS = 3
 TERMINAL_FAILURES = {'failed', 'cancelled', 'dead_letter', 'canceled'}
 def log(*msg): print(*msg,flush=True)
 class NoRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*a,**k): return None
 opener=urllib.request.build_opener(NoRedirect())
-def call(method,path,body=None,*,timeout=30):
+def call(method,path,body=None,*,timeout=30,idempotency_key=None):
  h={'Authorization':'Bearer '+token}
  if body is not None:h['Content-Type']='application/json'
- if method=='POST':h['Idempotency-Key']=uuid.uuid4().hex
+ if method=='POST':h['Idempotency-Key']=idempotency_key or uuid.uuid4().hex
  req=urllib.request.Request(base+path,headers=h,method=method,data=json.dumps(body).encode() if body is not None else None)
  try:
   with opener.open(req,timeout=timeout) as res:
@@ -51,27 +52,85 @@ def checked_id(value, label):
   raise RuntimeError(f'Invalid {label} UUID.') from None
  return value
 
+class CreateReceipt:
+ def __init__(self, directory):
+  self.path = directory/'create-receipt.json'
+  self.operations = {}
+
+ def save(self):
+  # Atomically replace within the private receipt directory. Only metadata
+  # is written here, never the credential, request body or signed PUT URL.
+  with tempfile.NamedTemporaryFile(mode='w', dir=self.path.parent, delete=False) as f:
+   tmp = pathlib.Path(f.name)
+   try:
+    json.dump(self.operations, f, indent=2)
+    f.flush()
+    os.fsync(f.fileno())
+    os.replace(tmp, self.path)
+   finally:
+    tmp.unlink(missing_ok=True)
+
+ def report_unconfirmed(self):
+  for label, operation in self.operations.items():
+   if operation['state'] == 'unconfirmed':
+    log('create outcome unconfirmed:', label, operation['locator'], 'see', self.path)
+
+def create(receipt, label, path, body, locator, validate, *, replay=False, now=time.monotonic):
+ key = uuid.uuid4().hex
+ entry = {'path': path, 'locator': locator, 'state': 'unconfirmed'}
+ if replay:
+  entry['idempotency_key'] = key
+ receipt.operations[label] = entry
+ receipt.save()
+ log('create intent', label, locator, 'receipt', receipt.path)
+ deadline = now() + 30
+ ambiguous = False
+ for attempt in range(2 if replay else 1):
+  remaining = deadline - now()
+  if remaining <= 0:
+   break
+  try:
+   code, result = call('POST', path, body, timeout=min(15 if replay and attempt == 0 else 30, remaining),
+                       idempotency_key=key)
+  except (OSError, http.client.HTTPException, ValueError):
+   ambiguous = True
+   continue
+  if code == 201:
+   resource_id = validate(result)
+   entry.update(state='confirmed', id=resource_id)
+   return resource_id, result
+  if code >= 500 or code == 408:
+   ambiguous = True
+   continue
+  if 400 <= code < 500 and not ambiguous:
+   entry.update(state='rejected', http_status=code)
+  raise RuntimeError(f'{label} create returned HTTP {code}; see {receipt.path}')
+ raise RuntimeError(f'{label} create response was lost or uncertain; see {receipt.path}')
+
 def wait_for_run(read_run, submitted_at, put_deadline, *, now=time.monotonic, sleep=time.sleep):
- # submitted_at is after acceptance. The absolute PUT deadline also covers
- # time spent signing and submitting, conservatively measured before signing.
+ # Use a final short read at the phase boundary so the last sleep cannot
+ # hide a transition. The PUT cutoff has a separate read-only grace window;
+ # it never grants extra time for a queued or running task.
  queue_deadline = submitted_at + QUEUE_SECONDS
  execution_deadline = None
  while True:
   stage_deadline = execution_deadline if execution_deadline is not None else queue_deadline
   deadline = min(stage_deadline, put_deadline)
   remaining = deadline - now()
-  if remaining <= 0:
-   if deadline == put_deadline:
-    raise RuntimeError('Signed upload window exhausted before completion.')
-   raise RuntimeError('Job execution deadline exceeded.' if execution_deadline is not None else 'Job queue deadline exceeded.')
-  run = read_run(min(remaining, 30))
+  at_boundary = remaining <= 0
+  timeout = min(remaining, 30) if not at_boundary else FINAL_READ_SECONDS
+  run = read_run(timeout)
   observed = now()
   status = run.get('aggregate_status')
   if status == 'succeeded' or status in TERMINAL_FAILURES:
    return status
   check(status in ('queued', 'running'), 'Unexpected Job run state.')
+  if observed >= put_deadline:
+   raise RuntimeError('Signed upload window exhausted before completion.')
   if status == 'running' and execution_deadline is None:
    execution_deadline = observed + TASK_SECONDS
+  elif at_boundary or observed >= deadline:
+   raise RuntimeError('Job execution deadline exceeded.' if execution_deadline is not None else 'Job queue deadline exceeded.')
   deadline = min(execution_deadline if execution_deadline is not None else queue_deadline, put_deadline)
   sleep(min(5, max(0, deadline - now())))
 
@@ -157,6 +216,8 @@ def main():
  if not token:
   raise SystemExit('Set GREGALE_TOKEN for the disposable test workspace.')
  app_id = bucket_id = job_id = run_id = None
+ tmp=pathlib.Path(tempfile.mkdtemp(prefix='gregale-playwright-receipt-'))
+ receipt=CreateReceipt(tmp)
  try:
   check(call('GET','/v1/jobs/'+job)[0]==404 and call('GET','/v1/apps/'+slug)[0]==404, 'Fresh names not confirmed.')
   blocks=[]
@@ -164,19 +225,27 @@ def main():
    encoded=base64.b64encode((root/name).read_bytes()).decode()
    blocks.append("printf %s '"+encoded+"' | base64 -d > "+name)
   command='set -eu; umask 077; cd "$(mktemp -d)"; '+ '; '.join(blocks) + '; export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1; npm ci --ignore-scripts --no-audit --no-fund --loglevel=error; exec node render.mjs'
-  j=require('POST','/v1/jobs',{'name':job,'kind':'batch','image_ref':ref,'command':['/bin/sh','-c',command],'ram_mb':1024,'task_timeout_sec':TASK_SECONDS,'max_parallelism':1},(201,))
-  check(j.get('name') == job, 'Created Job name mismatch.')
-  job_id=checked_id(j.get('id'), 'Job')
+  def identify(resource, name_field, expected_name, label):
+   check(isinstance(resource, dict) and resource.get(name_field) == expected_name,
+         f'Created {label} name mismatch.')
+   return checked_id(resource.get('id'), label)
+
+  job_id,j=create(receipt,'Job','/v1/jobs',
+      {'name':job,'kind':'batch','image_ref':ref,'command':['/bin/sh','-c',command],
+       'ram_mb':1024,'task_timeout_sec':TASK_SECONDS,'max_parallelism':1}, {'name':job},
+      lambda value: identify(value,'name',job,'Job'), replay=True)
+  receipt.save()
   log('created isolated Job',job,job_id,j.get('image_materialization_status'))
-  a=require('POST','/v1/apps',{'slug':slug,'type':'app','visibility':'internal'},(201,))
-  check(a.get('slug') == slug, 'Created app name mismatch.')
-  app_id=checked_id(a.get('id'), 'app')
+  app_id,_=create(receipt,'app','/v1/apps',{'slug':slug,'type':'app','visibility':'internal'},
+      {'slug':slug},lambda value: identify(value,'slug',slug,'app'), replay=True)
+  receipt.save()
   log('created internal storage owner',app_id)
-  b=require('POST',f'/v1/apps/{slug}/buckets',{'name':bucket,'public':False},(201,))
-  b=b.get('bucket',b)
-  check(b.get('name') == bucket, 'Created bucket name mismatch.')
-  bucket_id=checked_id(b.get('id'), 'bucket')
-  log('created private bucket',bucket_id,b.get('status'))
+  def identify_bucket(value):
+   return identify(value.get('bucket',value),'name',bucket,'bucket')
+  bucket_id,b=create(receipt,'bucket',f'/v1/apps/{slug}/buckets',{'name':bucket,'public':False},
+      {'app_slug':slug,'app_id':app_id,'name':bucket},identify_bucket)
+  receipt.save()
+  log('created private bucket',bucket_id,b.get('bucket',b).get('status'))
   for attempts in range(24):
    j=require('GET','/v1/jobs/'+job)
    check(j.get('id') == job_id, 'Image status did not belong to the created Job.')
@@ -204,9 +273,14 @@ def main():
   check(put_deadline-time.monotonic() >= QUEUE_SECONDS + TASK_SECONDS + 30 + 5,
         'Not enough signed upload time left to dispatch safely.')
   env={'OUTPUT_PUT_URL':url,'OUTPUT_PUT_HOST':parsed.netloc,'OUTPUT_PUT_HEADERS':json.dumps(headers),'OUTPUT_OBJECT_URI':f'obj://{app_id}/{bucket_id}/screenshot.png'}
-  r=require('POST','/v1/jobs/'+job+'/runs',{'tasks':1,'parallelism':1,'retry_max':0,'task_timeout_sec':TASK_SECONDS,'env_overrides':env},(201,))
-  run_id=checked_id(r.get('id'), 'run')
+  def identify_run(value):
+   check(isinstance(value, dict) and value.get('job_id') == job_id, 'Created run belongs to a different Job.')
+   return checked_id(value.get('id'),'run')
+  run_id,_=create(receipt,'run','/v1/jobs/'+job+'/runs',
+      {'tasks':1,'parallelism':1,'retry_max':0,'task_timeout_sec':TASK_SECONDS,'env_overrides':env},
+      {'job_name':job,'job_id':job_id},identify_run,replay=True)
   submitted_at=time.monotonic()
+  receipt.save()
   log('dispatched one run',run_id)
   run_path=f'/v1/jobs/{job}/runs/{run_id}'
 
@@ -224,14 +298,19 @@ def main():
    log('terminal task summary',[(t.get('status'),t.get('exit_code')) for t in tasks])
    raise RuntimeError('Job ended '+status)
   art=task_artifact(tasks,run_id,env['OUTPUT_OBJECT_URI'])
-  tmp=pathlib.Path(tempfile.mkdtemp(prefix='gregale-playwright-receipt-'))
   dest=tmp/'screenshot.png'
-  receipt=runcli('job','artifact','download',job,run_id,'0','screenshot.png','--out',str(dest),timeout=310)
+  download_receipt=runcli('job','artifact','download',job,run_id,'0','screenshot.png','--out',str(dest),timeout=310)
   data=dest.read_bytes()
-  actual=check_png(data,art,receipt,run_id)
+  actual=check_png(data,art,download_receipt,run_id)
   log('PASS exact job PNG',run_id,len(data),actual,'saved',dest)
  finally:
+  receipt.report_unconfirmed()
   failures=cleanup(job_id,run_id,app_id,bucket_id)
+  if receipt.operations:
+   try:
+    receipt.save()
+   except OSError:
+    log('could not update receipt:',receipt.path)
  if failures:
   raise SystemExit('PNG verified; some test resources could not be confirmed removed.')
 

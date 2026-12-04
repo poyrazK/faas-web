@@ -9,3 +9,5 @@ Launch pinned Chromium, render one trusted HTML fixture, and validate its 640 ×
 - The job records the manifest only after a successful upload; the CLI then checks the manifest and publishes the saved file only after verifying the byte count and checksum. A successful run without a downloadable artifact is not proof.
 
 Run `python3 -O -m unittest -v test_run_demo` for offline runner checks, including checksum and run identity, queue time versus execution time, signed PUT expiry, and cleanup after a network error. The runner stops waiting if the signed upload window is too short; it reports any test resource it cannot confirm was removed.
+
+At a queue or execution deadline, the runner makes one last read of the exact run before deciding it timed out. It saves a private create receipt before sending a mutation. If a response is lost, it retries Job, app, or run creation once with the same request and idempotency key. If the outcome remains uncertain, or a bucket create response is lost, it prints the receipt path and does not claim ownership based on a name alone. The receipt contains no operator token, request body, or signed upload URL.
