@@ -7,6 +7,7 @@ export interface FailureSummary {
   cause: string;
   nextStep: string;
   code?: string;
+  startupProbe?: components['schemas']['StartupProbeFailure'];
   evidence: NonNullable<Deployment['error_relevant_logs']>;
 }
 
@@ -26,7 +27,10 @@ export function failureSummary({
   deployment?: Deployment;
   build?: Build;
 }): FailureSummary {
+  const startupProbe =
+    deployment?.status === 'failed' ? deployment.startup_probe_failure : undefined;
   return {
+    ...(startupProbe ? { startupProbe } : {}),
     cause:
       present(deployment?.error_why) ??
       present(deployment?.error) ??
