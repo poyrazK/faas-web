@@ -69,7 +69,7 @@ gregale add postgres --app go-api
 | **Fly.io**           | Builder / Dockerfile            | $5/mo allowance (up to 3 VMs)    | Auto-stop/start on requests   | Image redeploy + manual PG cluster restore  |
 | **Google Cloud Run** | Buildpacks / Dockerfile         | 180k vCPU-s, 360k GiB-s/month    | Scales to zero per request    | Manual revisions + separate Cloud SQL       |
 | **Render**           | Native Go runtime               | 750 hrs (spins down 15m idle)    | Paid services bill 24/7       | Manual deploy rollback + DB restore         |
-| **Railway**          | Railpack                        | $1 monthly usage credit          | Serverless sleeps when idle   | Manual deploy rollback + sibling DB restore |
+| **Railway**          | Railpack                        | $5 monthly usage credit          | Serverless sleeps when idle   | Manual deploy rollback + sibling DB restore |
 
 Stay on **Fly.io** or **Google Cloud Run** if you need multi-region edge
 placement or tight GCP VPC/IAM coupling. Choose **Gregale** when you want Go

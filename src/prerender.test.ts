@@ -332,11 +332,13 @@ describeBuilt('prerendered pages', () => {
     const frameworkCases = [
       {
         slug: 'host-nextjs-postgres-outside-vercel',
+        date: '2026-12-04',
         doc: 'deploy-nextjs',
         repo: 'nextjs-postgres-starter',
       },
       {
         slug: 'host-bun-hono-postgres-api',
+        date: '2026-12-04',
         doc: 'deploy-bun',
         repo: 'bun-hono-postgres-starter',
       },
@@ -347,11 +349,12 @@ describeBuilt('prerendered pages', () => {
       },
       {
         slug: 'host-go-api-scale-to-zero',
+        date: '2026-12-04',
         doc: 'deploy-go',
         repo: 'mcp-server-go',
       },
     ];
-    for (const { slug, doc, repo } of frameworkCases) {
+    for (const { slug, doc, repo, date } of frameworkCases) {
       const route = `/articles/${slug}`;
       const html = readFileSync(`dist${route}/index.html`, 'utf8');
       const md = readFileSync(`dist${route}.md`, 'utf8');
@@ -359,7 +362,10 @@ describeBuilt('prerendered pages', () => {
       const graph = JSON.parse(json!)['@graph'];
       const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
-      expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-11-26' });
+      expect(graph[0]).toMatchObject({
+        '@type': 'TechArticle',
+        dateModified: date ?? '2026-11-26',
+      });
       expect(faq.mainEntity.length).toBeGreaterThanOrEqual(3);
       expect(JSON.stringify(faq)).not.toContain('`');
       expect(html).toContain(`/deploy?repo=https://github.com/gregale-dev/${repo}`);
@@ -495,34 +501,34 @@ describeBuilt('prerendered pages', () => {
         slug: 'heroku-alternatives',
         vs: 'heroku',
         doc: 'migrate-from-heroku',
-        date: '2026-11-28',
+        date: '2026-12-04',
       },
       {
         slug: 'render-alternatives',
         vs: 'render',
         doc: 'migrate-from-render',
-        date: '2026-11-28',
+        date: '2026-12-04',
       },
-      { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-11-28' },
+      { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-12-04' },
       {
         slug: 'cloud-run-alternatives',
         vs: 'cloud-run',
         doc: 'migrate-from-cloud-run',
-        date: '2026-11-26',
+        date: '2026-12-04',
       },
-      { slug: 'vercel-alternatives', vs: 'vercel', doc: 'migrate-from-vercel', date: '2026-11-26' },
-      { slug: 'koyeb-alternatives', vs: 'koyeb', doc: 'migrate-from-koyeb', date: '2026-11-26' },
+      { slug: 'vercel-alternatives', vs: 'vercel', doc: 'migrate-from-vercel', date: '2026-12-04' },
+      { slug: 'koyeb-alternatives', vs: 'koyeb', doc: 'migrate-from-koyeb', date: '2026-12-04' },
       {
         slug: 'northflank-alternatives',
         vs: 'northflank',
         doc: 'migrate-from-northflank',
-        date: '2026-11-26',
+        date: '2026-12-04',
       },
       {
         slug: 'coolify-alternatives',
         vs: 'coolify',
         doc: 'migrate-from-coolify',
-        date: '2026-11-26',
+        date: '2026-12-04',
       },
       {
         slug: 'cloudflare-workers-alternatives',
@@ -534,19 +540,19 @@ describeBuilt('prerendered pages', () => {
         slug: 'aws-app-runner-alternatives',
         vs: 'aws',
         doc: null,
-        date: '2026-12-03',
+        date: '2026-12-04',
       },
       {
         slug: 'digitalocean-app-platform-alternatives',
         vs: 'digitalocean',
         doc: 'migrate-from-digitalocean',
-        date: '2026-12-03',
+        date: '2026-12-04',
       },
       {
         slug: 'replit-alternatives',
         vs: 'replit',
         doc: 'migrate-from-replit',
-        date: '2026-11-26',
+        date: '2026-12-04',
       },
     ];
     for (const { slug, vs, doc, date } of cases) {
@@ -994,7 +1000,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-11-28' });
+    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-04' });
     expect(faq.mainEntity.length).toBe(3);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1020,7 +1026,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-11-28' });
+    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-04' });
     expect(faq.mainEntity.length).toBe(3);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1100,7 +1106,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-11-28' });
+    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-04' });
     expect(faq.mainEntity.length).toBe(3);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1151,7 +1157,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-01' });
+    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-04' });
     expect(faq.mainEntity.length).toBe(4);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(

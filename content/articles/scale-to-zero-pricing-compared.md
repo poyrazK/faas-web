@@ -7,7 +7,8 @@ minutes, Railway 5 to 10 minutes and Render Free 15 minutes. If requests arrive
 more often than that, the app never sleeps and you pay for the whole month.
 
 _Gregale publishes this page. Every price names its vendor and comes from that
-vendor's own pricing page or docs, checked on November 28, 2026._
+vendor's own pricing page or docs, checked on November 28, 2026. Railway's Free plan was rechecked on
+December 4, 2026._
 
 ## At a glance: what an idle app costs
 
@@ -16,7 +17,7 @@ vendor's own pricing page or docs, checked on November 28, 2026._
 | **Gregale**          | About a second after the last request, when the app pauses                       | Nothing                                                  | Gregale Free: $0 for 1 app; Gregale Hobby: $10 a month for 5 apps                 |
 | **Google Cloud Run** | At the end of the last request in flight (request-based billing)                 | Nothing, unless you keep minimum instances (idle rate)   | $0.000024 per vCPU-second and $0.0000025 per GiB-second after a monthly free tier |
 | **Fly.io**           | When Fly Proxy stops or suspends a Machine after several idle minutes            | Root filesystem at $0.15 per GB a month; volumes in full | $2.19 a month for a 256 MB shared-cpu-1x Machine, billed by the second            |
-| **Railway**          | 5 to 10 minutes after the last outbound traffic (Serverless)                     | No compute; a sleeping database keeps its data           | Railway Free: $1 of usage a month; Hobby: $5 a month including $5 of usage        |
+| **Railway**          | 5 to 10 minutes after the last outbound traffic (Serverless)                     | No compute; a sleeping database keeps its data           | Railway Free: $5 of usage a month; Hobby: $5 a month including $5 of usage        |
 | **Koyeb**            | After 5 idle minutes on Standard instances; 1 hour on the Free Instance          | No compute                                               | nano (0.25 vCPU, 256 MB): $0.0036 an hour, billed by the second                   |
 | **Render**           | Free web services after 15 minutes without inbound traffic; paid instances never | No compute on Free                                       | Render Free: 750 hours a month; Render Starter: $7 a month for 512 MB             |
 
@@ -29,7 +30,7 @@ personal organizations is left out.
 
 | Workload                                                     | Gregale         | Cloud Run | Fly.io | Railway         | Koyeb (nano) | Render            |
 | ------------------------------------------------------------ | --------------- | --------: | -----: | --------------- | -----------: | ----------------- |
-| **A.** 1 API, one request a minute, all day                  | $0 on Free      |     $0.00 |  $2.19 | $5.00 on Hobby  |        $2.59 | $0 on Free        |
+| **A.** 1 API, one request a minute, all day                  | $0 on Free      |     $0.00 |  $2.19 | $0 on Free      |        $2.59 | $0 on Free        |
 | **B.** 1 API, a request every second for 3 hours, then quiet | $10.00 on Hobby |     $0.00 |  $0.41 | $0 on Free      |        $0.33 | $0 on Free        |
 | **C.** 5 APIs, each with one request a minute, all day       | $10.00 on Hobby |     $0.00 | $10.95 | $17.45 on Hobby |       $12.95 | $35.00 on Starter |
 
@@ -39,8 +40,8 @@ What is behind each cell:
   seconds per request, 21 hours in the month, which is 5.41 of Gregale Free's
   20 GB-RAM-hours. Cloud Run bills 8,640 seconds of request time, inside its
   free tier. On Fly.io, Railway, Koyeb and Render the app is never quiet for 5
-  minutes, so it runs all 720 hours. Railway Free's $1 of monthly usage lasts
-  about 9 days, so the app needs Hobby. Render Free's 750 instance hours cover
+  minutes, so it runs all 720 hours. Railway Free's $5 of monthly usage covers
+  the app's $3.49, so it stays free. Render Free's 750 instance hours cover
   one service running all month.
 - **B, busy three hours a day.** Gregale runs the full 3 hours, 90 hours in the
   month. That is 23.2 GB-RAM-hours on Free, which stops at its 20 on about day
@@ -105,7 +106,7 @@ Services bill by the minute for the memory and CPU they use, at $10 per GB of
 memory and $20 per vCPU a month. With Serverless on, a
 service sleeps 5 to 10 minutes after its last outbound packet. Responses,
 database connections and private-network traffic all count, so a service that
-keeps a connection open stays awake. The Free plan is $0 with $1 of usage a
+keeps a connection open stays awake. The Free plan is $0 with $5 of usage a
 month and runs every service this way. Hobby is $5 a month with $5 of usage
 included.
 
