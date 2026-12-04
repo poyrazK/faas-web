@@ -124,6 +124,31 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'capture-runtime-logs-github-actions',
+    title: 'Capture runtime logs from one instance in GitHub Actions',
+    summary:
+      'Attach a bounded staging log receipt to a GitHub Actions smoke test without giving the job deployment access.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'How do I collect logs for one instance in GitHub Actions?',
+        answer:
+          'Record the serving instance ID and UTC start and end from the smoke test. Query that instance and window from CI, then save the log receipt as an artifact.',
+      },
+      {
+        question: 'Can GitHub Actions read staging logs without a deploy key?',
+        answer:
+          'In the operator-enabled Gregale pilot, an approved branch workflow can exchange a GitHub OIDC assertion for an app-scoped log-window token that cannot deploy.',
+      },
+      {
+        question: 'Does an empty log response mean the smoke test was clean?',
+        answer:
+          'No. Require a complete receipt and the expected marker. An incomplete window is missing evidence, not proof that nothing happened.',
+      },
+    ],
+  },
+  {
     slug: 'per-tenant-api-rate-limiting-without-redis',
     title: 'Per-tenant API rate limiting without Redis',
     summary:
@@ -4944,7 +4969,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   billing: BILL_DRIVER_LINK,
   apps: ONE_OFF_LINK,
   'deploy-from-github': CI_DEPLOY_LINK,
-  logs: '[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500)',
+  logs: '[Capture one instance’s runtime logs in GitHub Actions](/articles/capture-runtime-logs-github-actions) [Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500)',
   tracing: `${OTEL_TRACING_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   troubleshooting: `[Deployment health checks](/articles/deployment-health-checks) ${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   'scaling-policy': AUTOSCALE_LAG_LINK,
@@ -5192,6 +5217,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       BILL_DRIVER_SLUG,
       ONE_OFF_SLUG,
       CI_DEPLOY_SLUG,
+      'capture-runtime-logs-github-actions',
       CRON_MISSED_SLUG,
       BOOT_CHECK_SLUG,
       'verify-container-image-before-rollback',

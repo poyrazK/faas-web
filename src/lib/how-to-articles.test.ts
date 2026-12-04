@@ -51,6 +51,7 @@ const ENV_UNDO = 'undo-bad-environment-variable-change';
 const BILL_DRIVER = 'find-which-app-endpoint-drives-cloud-bill';
 const ONE_OFF = 'run-one-off-command-in-production';
 const CI_DEPLOY = 'deploy-from-github-actions-without-api-key';
+const CI_LOGS = 'capture-runtime-logs-github-actions';
 const CRON_MISSED = 'alert-when-cron-job-stops-running';
 const BOOT_CHECK = 'test-docker-image-boots-before-deploy';
 const CRON_HISTORY = 'why-cron-job-did-not-run';
@@ -195,6 +196,15 @@ describe('cache version guide', () => {
 });
 
 describe('how-to guides', () => {
+  it('documents the CI log pilot and exact receipt verification', () => {
+    const guide = body(CI_LOGS);
+    expect(guide).toContain('log-window-read');
+    expect(guide).toContain('default branch');
+    expect(guide).toContain('three seconds');
+    expect(guide).toContain('complete: false');
+    expect(guide).toContain('/examples/ci-instance-log-window.zip');
+  });
+
   it('groups the how-to guides under their own topic', () => {
     const topic = ARTICLE_TOPICS.find((entry) => entry.id === 'how-to');
     expect([...topic!.slugs].sort()).toEqual(
@@ -202,6 +212,7 @@ describe('how-to guides', () => {
         ...HOW_TO,
         ...DEPLOYMENT_GUIDES,
         CRON_HISTORY,
+        CI_LOGS,
         TENANT_THROTTLE,
         'mock-api-in-pr-preview',
         'host-frontend-and-api-on-same-domain',
