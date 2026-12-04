@@ -4413,7 +4413,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Can I move a Heroku Postgres 15 database to Gregale?',
         answer:
-          'Yes, if Heroku PGBackups can back it up (up to 20 GB) and it fits your plan’s pooled PostgreSQL storage. Capture a backup with heroku pg:backups:capture, pass the signed URL from heroku pg:backups:url to the app as DUMP_URL, and let a release command run pg_restore into an empty managed PostgreSQL database. We tested this with a 241 MB stand-in database, not a real Heroku one.',
+          'Yes, if Heroku PGBackups can back it up (up to 20 GB) and it fits your plan’s pooled PostgreSQL storage. Capture a backup with heroku pg:backups:capture, pass the URL from heroku pg:backups:url, which expires after 60 minutes, to the app as DUMP_URL, and let a release command run pg_restore into an empty managed PostgreSQL database. We tested this with a 241 MB stand-in database, not a real Heroku one.',
       },
     ],
   },
