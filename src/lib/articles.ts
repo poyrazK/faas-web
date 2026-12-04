@@ -781,6 +781,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'free-discord-bot-hosting-24-7',
+    title: 'Free Discord bot hosting 24/7: what actually stays online',
+    summary:
+      'A slash-command bot runs free on a host that wakes within Discord’s 3 seconds. A Gateway bot needs a process up all month: which free plans give you one.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Can I host a Discord bot for free 24/7?',
+        answer:
+          'Yes, if it only answers slash commands, buttons and modals: set an Interactions Endpoint URL and Discord sends each one as an HTTPS request, so a free plan that scales to zero can host it, as long as it answers within 3 seconds. A Gateway bot needs a process running all month, which Fly.io’s Free plan with a card, Railway Free for a small bot, and Oracle Cloud’s Always Free VMs give you.',
+      },
+      {
+        question: 'Why does my Discord bot say “The application did not respond”?',
+        answer:
+          'Its first response didn’t reach Discord within 3 seconds, and on a free host the usual cause is the time it takes to wake. Answer with a deferred response (type 5) as soon as the request arrives, and pick a host that wakes in well under a second or stays running.',
+      },
+      {
+        question: 'Can I run a discord.js or discord.py bot on Vercel or Cloudflare Workers?',
+        answer:
+          'Not as a Gateway bot: a function or Worker runs only while it handles a request, and a Vercel Daemon on Hobby uses up the plan’s provisioned memory in about a week. Both can host the same bot as an Interactions Endpoint that answers slash commands.',
+      },
+      {
+        question: 'Does Railway’s free plan keep a Discord bot online?',
+        answer:
+          'A small Gateway bot, yes. Railway puts a free service to sleep after 5 to 10 minutes without outbound traffic, and the bot’s Gateway connection is outbound traffic. The $5 a month covers 500 MB of memory or 0.25 vCPU running all month, and when it runs out the bot stops until the next billing cycle.',
+      },
+      {
+        question: 'Can I run a Discord bot on GitHub Actions?',
+        answer:
+          'No. A job on a GitHub-hosted runner stops after 6 hours, and GitHub’s terms rule out using hosted runners for anything unrelated to the repository’s software.',
+      },
+    ],
+  },
+  {
     slug: 'host-whatsapp-bot-cloud-api-webhook',
     title: 'How to host a WhatsApp bot for free with the Cloud API webhook',
     summary:
@@ -4878,6 +4913,8 @@ const LAMBDA_TIMEOUT_LINK =
   '[AWS Lambda timeout](/articles/aws-lambda-timeout-limit) covers the 30-minute limit and what to do when a job needs longer.';
 const FREE_TELEGRAM_LINK =
   '[Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7) compares which free plans keep a webhook or polling bot online.';
+const FREE_DISCORD_LINK =
+  '[Free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7) compares which free plans answer slash commands in time or keep a Gateway bot online.';
 
 const LARAVEL_RUST_DOC_LINK = `[Deploy Laravel Rust with PostgreSQL](/docs/deploy-laravel-rust) covers the Rust framework: a Docker starter with a release migration and a separate, narrower database role for the app.`;
 const FASTAPI_POOL_LINK = `[How to fix too many connections in FastAPI and PostgreSQL](/articles/fix-fastapi-postgres-too-many-connections) tells a pool timeout from the server's connection limit and budgets connections for replicas and deploys.`;
@@ -4894,7 +4931,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK}`,
   'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK}`,
   'deploy-nestjs': NESTJS_LINK,
-  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK} ${GITHUB_REDELIVERY_LINK}`,
+  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK} ${FREE_DISCORD_LINK} ${GITHUB_REDELIVERY_LINK}`,
   cache: EDGE_CACHE_LINK,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
   'api-hosting-openapi': OPENAPI_GATE_LINK,
@@ -5009,6 +5046,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       INBOUND_WEBHOOKS_SLUG,
       TELEGRAM_SLUG,
       'free-telegram-bot-hosting-24-7',
+      'free-discord-bot-hosting-24-7',
       'host-whatsapp-bot-cloud-api-webhook',
       DISCORD_SLUG,
       SLACK_SLUG,
