@@ -49,7 +49,6 @@ The included `verify-liveview.cjs` uses two browser contexts and requires an inc
 
 This example deliberately uses one replica. Phoenix PubSub sends the notification inside that instance, and both tabs read from the same database. It does not demonstrate BEAM clustering, cross-replica broadcasts, preserved sockets across deployments or zero-downtime reconnects. If you need distributed PubSub, configure and test it separately using [Phoenix's clustering guidance](https://phoenix.hexdocs.pm/releases.html#clustering).
 
-
 ## Clean up the test resources
 
 Run this when you finish, even if setup stopped after the app was created:
