@@ -1483,6 +1483,85 @@ describe('articles', () => {
     expect(whatsapp).not.toContain('deploy this bot for the page');
   });
 
+  it('quotes Gregale plans and the measured FastAPI wakes in the free FastAPI hosting page as published', () => {
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+    const page = body('free-fastapi-hosting').replace(/\s+/g, ' ');
+    expect(page).toContain(
+      `| **Gregale Free** | 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, ` +
+        `requests up to ${spell(free.maxRequestTimeout)} |`
+    );
+    expect(page).toContain(
+      `The Free plan gives you 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours ` +
+        `a month, and requests can take up to ${spell(free.maxRequestTimeout)}`
+    );
+    expect(page).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
+    expect(page).toContain(
+      `Hobby, at ${formatPlanPrice(hobby.monthly)} a month, adds ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each, crons, WebSockets, a managed Postgres database and requests up to ` +
+        spell(hobby.maxRequestTimeout)
+    );
+    // The lead, the table, the measurement list and the FAQ quote the same wakes.
+    expect(page).toContain('our parked FastAPI app sent its first byte in 184 to 210 ms');
+    expect(page).toContain(
+      'byte of the response left 184 to 210 ms after the request reached Gregale'
+    );
+    expect(page).toContain('sent its first byte about 0.2 seconds after a request reached it');
+    const faq = ARTICLES.find((a) => a.slug === 'free-fastapi-hosting')!.faq;
+    expect(
+      faq.find((f) => f.question === 'Where can I host a FastAPI app for free?')!.answer
+    ).toContain('wakes it in about 0.2 seconds');
+    expect(page).toContain('(/docs/deploy-fastapi)');
+  });
+
+  it('quotes Gregale plans and the measured Spring Boot boots in the Spring Boot hosting page as published', () => {
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+    const page = body('where-to-host-spring-boot').replace(/\s+/g, ' ');
+    // The table's "Parks after 1 minute" covers Free and Hobby alike.
+    expect(hobby.idleTimeout).toBe(free.idleTimeout);
+    expect(page).toContain(
+      `Free: 1 app with ${free.ramMb} MB; Hobby: ${formatPlanPrice(hobby.monthly)} a month for ` +
+        `${hobby.deployedApps} apps with ${hobby.ramMb} MB each`
+    );
+    expect(page).toContain(`Parks after ${spell(free.idleTimeout)} and wakes from a snapshot`);
+    expect(page).toContain(
+      `The Free plan gives you 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours ` +
+        `a month, and an app parks after ${spell(free.idleTimeout)} idle`
+    );
+    expect(page).toContain(
+      `Hobby, at ${formatPlanPrice(hobby.monthly)} a month, adds ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each, crons, WebSockets, a managed Postgres database and requests up to ` +
+        spell(hobby.maxRequestTimeout)
+    );
+    // The lead, the table, the measurement list and the FAQ quote the same runs.
+    expect(page).toContain(
+      'took 4.3 to 4.4 seconds to cold boot on Gregale, and 87 to 99 ms to restore'
+    );
+    expect(page).toContain('**Cold boot, 3 runs:** 4.3 to 4.4 seconds');
+    expect(page).toContain('**Snapshot restore, 6 runs:** 87 to 99 ms');
+    expect(page).toContain('first byte in 211 to 231 ms in our test');
+    expect(page).toContain('211 to 231 ms from the request reaching Gregale');
+    const faq = ARTICLES.find((a) => a.slug === 'where-to-host-spring-boot')!.faq;
+    const coldStart = faq.find(
+      (f) => f.question === 'How long does a Spring Boot cold start take?'
+    )!.answer;
+    expect(coldStart).toContain('4.3 to 4.4 seconds');
+    expect(coldStart).toContain('87 to 99 ms');
+    expect(page).toContain('(/docs/deploy-spring-boot)');
+    expect(page).toContain('(https://github.com/gregale-dev/spring-boot-postgres)');
+  });
+
   it('quotes Gregale plans and the measured Flask wakes in the free Flask hosting page as published', () => {
     const [free, hobby] = PLAN_CATALOG.plans;
     const spell = (limit: string) => {

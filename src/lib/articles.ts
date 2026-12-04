@@ -771,6 +771,76 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'where-to-host-spring-boot',
+    title: 'Where to host a Spring Boot app in 2026, and how long it takes to cold start',
+    summary:
+      'Spring Boot on Heroku, Render, Railway, Fly.io, Cloud Run, Lambda, Azure, Koyeb and Gregale, with a measured 4.3 s cold boot against an 87 ms snapshot restore.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Where can I host a Spring Boot app?',
+        answer:
+          'Heroku, Railway and Koyeb build it from your Maven or Gradle project. Render, Fly.io, Google Cloud Run, Azure Container Apps and Gregale run it from a Docker image, and AWS Lambda runs it through AWS’s Serverless Java Container wrapper.',
+      },
+      {
+        question: 'How long does a Spring Boot cold start take?',
+        answer:
+          'In our test a minimal Spring Boot 4 API on Java 21 took 4.3 to 4.4 seconds from a fresh boot to its first passing readiness check, and Spring itself logged a 3.2-second start. Restoring the same app from a snapshot took 87 to 99 ms.',
+      },
+      {
+        question: 'How do I avoid Spring Boot cold starts?',
+        answer:
+          'Resume from a snapshot, as Gregale, Lambda SnapStart and Fly.io’s suspend mode do; keep an instance running, as Heroku Basic, Render Starter or an always-on Fly.io Machine does; or start faster with Cloud Run’s startup CPU boost and class data sharing.',
+      },
+      {
+        question: 'Can I host Spring Boot for free?',
+        answer:
+          'Render Free runs it from a Docker image with 512 MB, but it spins down after 15 idle minutes and takes about a minute to wake. Koyeb’s Free Instance has 512 MB and 0.1 vCPU, and Railway Free gives $5 of usage a month. Gregale Free’s 256 MB fits a minimal API; most apps need Hobby’s 512 MB at $10 a month.',
+      },
+      {
+        question: 'Is Azure Spring Apps being retired?',
+        answer:
+          'Yes. Every plan entered a three-year retirement period on March 17, 2025 and retires on March 31, 2028, and the Basic and Standard plans take no new customers. Microsoft recommends Azure Container Apps or AKS instead.',
+      },
+    ],
+  },
+  {
+    slug: 'free-fastapi-hosting',
+    title: 'Free FastAPI hosting in 2026: where to host a FastAPI app for $0',
+    summary:
+      'Free FastAPI hosting on Render, Vercel, Koyeb, Railway, Cloud Run, Fly.io, Oracle, Gregale and PythonAnywhere’s beta: what each gives and how fast it wakes.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Where can I host a FastAPI app for free?',
+        answer:
+          'Render, Vercel, Koyeb, Railway, Google Cloud Run, Fly.io, Oracle Cloud and Gregale all have a free option that runs FastAPI, and PythonAnywhere runs it on beta ASGI hosting. They differ in what happens while nobody visits: Render takes about a minute to wake after 15 idle minutes, Koyeb wakes in 1 to 5 seconds after an idle hour, and Gregale parks the app after a minute and wakes it in about 0.2 seconds.',
+      },
+      {
+        question: 'Does PythonAnywhere host FastAPI for free?',
+        answer:
+          'Only on its ASGI hosting, which is in beta and set up with the pa command-line tool. PythonAnywhere hasn’t settled its price, and a free account reaches only allowlisted sites.',
+      },
+      {
+        question: 'Does Render’s free tier work for FastAPI?',
+        answer:
+          'Yes, with a wait: Render spins a free web service down after 15 minutes without inbound traffic, and the next request takes about a minute to wake it. A workspace gets 750 free instance hours a month, and local files are lost at every spin-down.',
+      },
+      {
+        question: 'Can I host FastAPI on Vercel for free?',
+        answer:
+          'Yes, as a Python function on the Hobby plan, which includes 4 hours of Active CPU and 1 million invocations a month. A request can run for up to 300 seconds, and the file system is read-only apart from /tmp.',
+      },
+      {
+        question: 'Is there free FastAPI hosting that never sleeps?',
+        answer:
+          'Oracle Cloud’s Always Free VMs run all the time if you set up uvicorn, a reverse proxy and TLS yourself, and Fly.io’s $5 monthly credit, with a card, covers a 256 MB Machine running all month.',
+      },
+    ],
+  },
+  {
     slug: 'free-flask-hosting',
     title: 'Free Flask hosting in 2026: where to host a Flask app for $0',
     summary:
@@ -5005,6 +5075,10 @@ const FREE_TELEGRAM_LINK =
   '[Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7) compares which free plans keep a webhook or polling bot online.';
 const FREE_FLASK_LINK =
   '[Free Flask hosting](/articles/free-flask-hosting) compares nine free plans for a Flask app and how long each takes to wake.';
+const FREE_FASTAPI_LINK =
+  '[Free FastAPI hosting](/articles/free-fastapi-hosting) compares nine free plans for a FastAPI app and how long each takes to wake.';
+const SPRING_HOSTING_LINK =
+  '[Where to host a Spring Boot app](/articles/where-to-host-spring-boot) compares nine hosts and measures a Spring Boot cold boot against a snapshot restore.';
 const PYTHONANYWHERE_LINK =
   '[PythonAnywhere free tier](/articles/pythonanywhere-free-tier-fastapi-always-on) covers its FastAPI beta, the 1-month expiry and what runs 24/7.';
 const FREE_DISCORD_LINK =
@@ -5023,7 +5097,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
   networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK}`,
-  'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FLASK_LINK}`,
+  'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FLASK_LINK} ${FREE_FASTAPI_LINK}`,
   'deploy-flask': FREE_FLASK_LINK,
   'deploy-nestjs': NESTJS_LINK,
   'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK} ${FREE_DISCORD_LINK} ${GITHUB_REDELIVERY_LINK}`,
@@ -5067,7 +5141,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   codex: CODEX_LINK,
   cursor: CURSOR_LINK,
   'gemini-cli': GEMINI_CLI_LINK,
-  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK} ${FASTAPI_POOL_LINK} ${FASTAPI_WS_RESUME_LINK} ${PYTHONANYWHERE_LINK}`,
+  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK} ${FASTAPI_POOL_LINK} ${FASTAPI_WS_RESUME_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FASTAPI_LINK}`,
   jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${LAMBDA_TIMEOUT_LINK}`,
   'deploy-express': NODE_WORKER_LINK,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
@@ -5077,7 +5151,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'deploy-rust': `${RUST_AXUM_LINK} ${LARAVEL_RUST_DOC_LINK}`,
   stacks: LARAVEL_RUST_DOC_LINK,
   'deploy-laravel': `${LARAVEL_HOSTING_LINK} ${LARAVEL_RUST_DOC_LINK}`,
-  'deploy-spring-boot': SPRING_MEMORY_LINK,
+  'deploy-spring-boot': `${SPRING_MEMORY_LINK} ${SPRING_HOSTING_LINK}`,
   'multi-service': `${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
   'getting-started': NO_DEVOPS_LINK,
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
@@ -5325,6 +5399,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'can-netlify-host-a-backend',
       'pythonanywhere-free-tier-fastapi-always-on',
       'free-flask-hosting',
+      'free-fastapi-hosting',
+      'where-to-host-spring-boot',
       'koyeb-alternatives',
       'northflank-alternatives',
       'coolify-alternatives',
