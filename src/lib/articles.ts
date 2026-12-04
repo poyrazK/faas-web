@@ -83,6 +83,7 @@ const PG_BRANCH_SLUG = 'test-migration-postgres-branch-ttl';
 const BATCH_JOBS_SLUG = 'batch-jobs-fan-out-retry-failed-inputs';
 const DEPLOY_GUARD_SLUG = 'block-insecure-deploys-security-policy';
 const STATELESS_SLUG = 'what-breaks-when-app-scales-to-zero';
+const REDEPLOY_DATA_LOSS_SLUG = 'sqlite-data-lost-after-redeploy';
 const TELEGRAM_SLUG = 'telegram-bot-webhook-scale-to-zero';
 const DISCORD_SLUG = 'discord-bot-interactions-endpoint-serverless';
 const SLACK_SLUG = 'slack-bolt-http-mode-scale-to-zero';
@@ -3987,7 +3988,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Local files, /tmp, in-memory sessions, background timers and startup connections do not survive a park. Gregale refuses stateful images and audits writes that will be lost.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-05',
     faq: [
       {
         question: 'What is lost when an app scales to zero?',
@@ -4018,6 +4019,41 @@ export const ARTICLES: readonly Article[] = [
         question: 'Do I pay while my app is idle?',
         answer:
           'Not while it is paused. About a second after the last request, with nothing in flight, Gregale pauses the VM in memory, and paused seconds are not billed. An app that keeps itself busy with timers keeps running and is billed while it works.',
+      },
+    ],
+  },
+  {
+    slug: REDEPLOY_DATA_LOSS_SLUG,
+    title: 'SQLite data or uploads lost after a redeploy on Railway, Render or Heroku',
+    summary:
+      'A redeploy on Railway, Render or Heroku starts from a fresh filesystem, so a SQLite file or uploads on local disk are gone for good. What each platform keeps, and how to keep the data next time.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Why did my SQLite database reset after a redeploy on Railway?',
+        answer:
+          'The file was on the container’s own filesystem, which Railway treats as ephemeral and wipes on every new deploy. Mount a Railway volume at the path the app writes to, for example /app/data for ./data, or move the records to a managed PostgreSQL database.',
+      },
+      {
+        question: 'Why does my SQLite database on Heroku reset every day?',
+        answer:
+          'Heroku restarts every dyno at least once a day, and on every deploy, config var change and add-on change, and deletes the dyno’s local file changes when it does. There is no disk to attach, so Heroku’s own advice is Heroku Postgres for records and S3 for files.',
+      },
+      {
+        question: 'Can I recover files lost in a redeploy?',
+        answer:
+          'Not from the old container. A Railway employee confirmed there is no snapshot or recovery window once a container is removed, and Heroku deletes local changes when a dyno restarts. A Render persistent disk has daily snapshots, but only of files under the disk’s mount path.',
+      },
+      {
+        question: 'Does a Render persistent disk stop the data loss?',
+        answer:
+          'For files under its mount path, yes, on a paid service. The service then runs a single instance, loses zero-downtime deploys, and can’t reach the disk from its build command, pre-deploy command or one-off jobs.',
+      },
+      {
+        question: 'Does Gregale keep local files across a redeploy?',
+        answer:
+          'No. Gregale has no persistent disk, and local files are lost on every redeploy and whenever an idle app parks. It refuses datastore images at deploy with `stateless_only_violation`, and records a `stateless.advisory` audit row when an app writes to a directory such as /data. Keep records in managed PostgreSQL, on Hobby and above, and files in object storage.',
       },
     ],
   },
@@ -5106,6 +5142,7 @@ const CORS_LINK = `[Fix CORS errors without changing your backend code](/article
 const SECURITY_HEADERS_LINK = `[Add security headers (HSTS, CSP) without changing your code](/articles/${SECURITY_HEADERS_SLUG}) shows the defaults, a safe CSP rollout and how other platforms compare.`;
 const RATE_LIMIT_LINK = `[Rate-limit an API per IP without writing code](/articles/${RATE_LIMIT_SLUG}) shows a per-IP limit, log mode, failed-login limits and plan limits.`;
 const STATELESS_LINK = `[What breaks when your app scales to zero, and how to catch it](/articles/${STATELESS_SLUG}) lists what does not survive a park, what to use instead, and the checks that catch it.`;
+const REDEPLOY_DATA_LOSS_LINK = `[SQLite data or uploads lost after a redeploy on Railway, Render or Heroku](/articles/${REDEPLOY_DATA_LOSS_SLUG}) explains why, what each platform keeps, and how to keep the data next time.`;
 const DIRECT_UPLOADS_LINK = `[Direct browser uploads and resumable multipart storage without waking your backend](/articles/${DIRECT_UPLOADS_SLUG}) covers zero-wake edge upload routes, signed PUT URLs, 24-hour multipart uploads and CORS presets.`;
 const DELAYED_TASKS_LINK = `[Schedule delayed tasks up to a year ahead without Redis or BullMQ](/articles/${DELAYED_TASKS_SLUG}) shows one-off 365-day delayed callbacks, atomic cancel semantics and plan limits.`;
 const DEPLOY_DIFF_LINK = `[Preview deploy diffs, SBOM changes and environment drift in CI](/articles/${DEPLOY_DIFF_SLUG}) covers \`gregale deploy --diff\`, \`blocking\` CI checks, release SBOM diffs and hashed \`env-diff\` matrices.`;
@@ -5221,7 +5258,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   crons: `[Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
-  storage: `${STATELESS_LINK} ${OBJECT_STORAGE_LINK}`,
+  storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK}`,
   alerts: CRON_MISSED_LINK,
   'egress-denylist': EGRESS_DENYLIST_LINK,
   'stored-workflows': STORED_WORKFLOW_RECOVERY_LINK,
@@ -5249,8 +5286,8 @@ const RELATED_ARTICLES: Record<string, string> = {
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
   'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
   'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK}`,
-  'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK}`,
-  'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${RAILWAY_ALTERNATIVES_LINK}`,
+  'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
+  'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${RAILWAY_ALTERNATIVES_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
   'migrate-from-fly': FLY_ALTERNATIVES_LINK,
   'migrate-from-vercel': `${VERCEL_ALTERNATIVES_LINK} ${VERCEL_PAYLOAD_LINK} ${VERCEL_TIMEOUT_LINK}`,
   'migrate-cloudflare-workers-static-site': `${WORKERS_FREE_TIER_LINK} ${CF_PROXY_FASTAPI_LINK}`,
@@ -5486,6 +5523,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'does-render-free-tier-sleep',
       'railway-alternatives',
       RAILWAY_CONFIG_SLUG,
+      REDEPLOY_DATA_LOSS_SLUG,
       'flyio-alternatives',
       'cloud-run-alternatives',
       'vercel-alternatives',
