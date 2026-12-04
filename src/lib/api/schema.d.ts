@@ -5085,6 +5085,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/buckets/{bucket}/upload-capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the available upload capacity for a bucket
+         * @description Requires storage write authority and a matching bucket write grant. Reads the admission ledger without reserving capacity or consuming an object transfer authorization. Capacity figures include reservations and are omitted when accounting is stale.
+         */
+        get: operations["getObjectBucketUploadCapacity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps/{slug}/buckets/{bucket}/objects": {
         parameters: {
             query?: never;
@@ -5600,6 +5623,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/buckets/{bucket}/lifecycle/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview expiration and incomplete multipart cleanup for draft bucket rules
+         * @description Requires storage manage scope and bucket read and write grants. Evaluates enabled expiration rules against a bounded provider listing and multipart abort rules against a bounded page of owned active uploads. Abort-only previews do not contact the provider. Changes no bucket data, uploads, reservations, policy, cleanup journals or version references. Observations may change before cleanup runs.
+         */
+        post: operations["previewObjectBucketLifecycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans": {
         parameters: {
             query?: never;
@@ -5612,7 +5658,11 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List recent lifecycle scans and cleanup outcomes
+         * @description Requires storage manage scope and the bucket write grant. Returns retained history newest first without contacting the storage provider. Discovery progress, object deletion outcomes, and verified multipart aborts update independently. Available while ingress is disabled.
+         */
+        get: operations["listObjectLifecycleScans"];
         put?: never;
         /**
          * Start or resume due lifecycle discovery
@@ -5644,6 +5694,30 @@ export interface paths {
          * @description Requires storage manage scope and the bucket write grant. Returns owned persisted progress without provider credentials, native identifiers, cursors or lease tokens. Available while ingress is disabled.
          */
         get: operations["getObjectLifecycleScan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans/{scan}/deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+                scan: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List recorded object and version deletions for a lifecycle scan
+         * @description Requires storage manage scope and both bucket read and write grants. Returns retained receipts in object key and receipt ID order without contacting the storage provider. Available while ingress is disabled.
+         */
+        get: operations["listObjectLifecycleDeletions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5813,9 +5887,10 @@ export interface paths {
          * Start or recover a resumable multipart upload
          * @description Requires storage:write or admin and a matching bucket grant. Gregale
          *     reserves the complete declared size before creating billable provider
-         *     parts. A retry with the same live bucket/key, size, and content type
-         *     returns the existing session; conflicting parameters return 409. The
-         *     provider upload ID remains private. Sessions expire after 24 hours.
+         *     parts. A retry with the same live bucket/key, size, content type and
+         *     optional resume fingerprint returns the existing session. A different
+         *     or missing fingerprint on a bound upload returns 409. The provider
+         *     upload ID remains private. Sessions expire after 24 hours.
          */
         post: operations["createObjectMultipartUpload"];
         delete?: never;
@@ -5938,9 +6013,10 @@ export interface paths {
          * Assemble all uploaded parts into the final object
          * @description Requires storage:write or admin and a matching bucket grant. Supply one
          *     ETag for every part in ascending order. Completion intent is persisted
-         *     before contacting the provider and recovered after crashes. An identical
-         *     retry after completion returns the completed session without repeating
-         *     the provider operation.
+         *     before contacting the provider and recovered after crashes. The same
+         *     destination condition supplied at initiation applies on every attempt.
+         *     An identical retry returns the stored receipt or the same terminal
+         *     failure without repeating the provider operation.
          */
         post: operations["completeObjectMultipartUpload"];
         delete?: never;
@@ -41884,6 +41960,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{organization}/apps/{slug}/buckets/{bucket}/upload-capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the available upload capacity for a bucket
+         * @description Requires storage write authority and a matching bucket write grant. Reads the admission ledger without reserving capacity or consuming an object transfer authorization. Capacity figures include reservations and are omitted when accounting is stale.
+         */
+        get: operations["getOrgObjectBucketUploadCapacity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{organization}/apps/{slug}/buckets/{bucket}/objects": {
         parameters: {
             query?: never;
@@ -57152,6 +57252,18 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             retry?: components["schemas"]["ObjectBucketRetry"];
+            /** @description Whether this bucket supports guarded management multipart uploads. */
+            conditional_multipart?: boolean;
+            /** @description Whether this bucket supports SHA-256 checksums on managed multipart uploads. */
+            multipart_checksum_sha256?: boolean;
+            /** @description Whether this bucket supports SHA-256 checksums on managed single-request uploads. */
+            signed_put_checksum_sha256?: boolean;
+            /** @description Whether this bucket supports verified downloads with full-object SHA-256. */
+            verified_download_sha256?: boolean;
+            /** @description Whether verified downloads also support composite SHA-256 from multipart uploads. */
+            verified_multipart_download_sha256?: boolean;
+            /** @description Whether verified multipart downloads can request signed retries from a verified part boundary. */
+            resumable_verified_downloads?: boolean;
         };
         /** @description Set while a bucket create or delete has failed and Gregale is retrying it. Reason is a bounded code, never a provider message. */
         ObjectBucketRetry: {
@@ -57430,6 +57542,70 @@ export interface components {
             /** Format: int64 */
             total_millicents: number;
         };
+        ObjectBucketUploadCapacity: {
+            fresh: boolean;
+            /** @enum {string} */
+            billing_scope: "account" | "organization";
+            /**
+             * Format: int64
+             * @description Remaining bucket capacity after reservations. Omitted when accounting is stale.
+             */
+            bucket_available_bytes?: number;
+            /**
+             * Format: int64
+             * @description Remaining account or organization capacity after reservations. Omitted when accounting is stale.
+             */
+            shared_available_bytes?: number;
+            /**
+             * Format: int64
+             * @description Live multipart uploads in the selected bucket.
+             */
+            unfinished_uploads: number;
+            /**
+             * Format: int64
+             * @description Bytes in the last completed bucket inventory. Omitted until an inventory is recorded.
+             */
+            inventory_bytes?: number;
+            /**
+             * Format: date-time
+             * @description When the last completed bucket inventory was recorded.
+             */
+            inventory_observed_at?: string;
+            /**
+             * Format: int64
+             * @description Bytes counted toward the bucket limit by upload admission including reservations. Omitted when accounting is stale.
+             */
+            bucket_capacity_bytes?: number;
+            /**
+             * Format: int64
+             * @description Bytes held in multipart part reservations in this bucket.
+             */
+            multipart_reserved_bytes?: number;
+            /**
+             * Format: int64
+             * @description Total declared bytes of unfinished fixed-size multipart uploads. Upload admission accounts for these within write reservations.
+             */
+            fixed_multipart_upload_bytes?: number;
+            version_inventory?: components["schemas"]["ObjectVersionInventoryBreakdown"];
+        };
+        /** @description Classified storage bytes from the same completed inventory as inventory_observed_at. Omitted when any data version could not be classified. */
+        ObjectVersionInventoryBreakdown: {
+            /**
+             * Format: int64
+             * @description Bytes in current object data versions.
+             */
+            current_bytes: number;
+            /**
+             * Format: int64
+             * @description Bytes in noncurrent object data versions.
+             */
+            retained_version_bytes: number;
+            /**
+             * Format: int64
+             * @description Delete marker overhead counted toward storage.
+             */
+            delete_marker_bytes: number;
+        };
         /** @description Current UTC-month accounting, customer charge estimate, billing rollout state, and operator safety policy. */
         ObjectStorageUsageResponse: {
             usage: components["schemas"]["ObjectStorageUsage"];
@@ -57509,6 +57685,19 @@ export interface components {
             /** @description Owned public version selector to resume with next_key_marker. */
             next_version_id_marker?: string;
         };
+        /** @description Retry the remaining bytes of a verified multipart GET. Requires checksum_mode ENABLED and verify_multipart true. Use the same exact ETag or immutable version as the original request. */
+        ObjectDownloadResumeRange: {
+            /**
+             * Format: int64
+             * @description Zero-based start of an original upload part.
+             */
+            offset: number;
+            /**
+             * Format: int64
+             * @description Total size of the selected object in bytes.
+             */
+            size_bytes: number;
+        };
         /** @description Exact object operation to authorize at the branded S3 gateway. PUT binds one durable receipt and supports an explicit owned encryption selection. */
         ObjectSignRequest: {
             /** @enum {string} */
@@ -57519,7 +57708,7 @@ export interface components {
              * @description GET/HEAD only. Exact owned immutable public version UUID. Mutable null and native provider selectors are rejected. Omit for the current object.
              */
             version_id?: string;
-            /** @description PUT only. Mutually exclusive with if_none_match. GCS accepts one strong quoted XML ETag or * and binds the observed content generation; a concurrent replacement is rejected even if it has the same ETag. Conditions are fixed in the signed capability. */
+            /** @description For GET with checksum_mode, one strong quoted ETag pins the current object. For PUT, mutually exclusive with if_none_match. GCS accepts one strong quoted XML ETag or * and binds the observed content generation; a concurrent replacement is rejected even if it has the same ETag. Conditions are fixed in the signed capability. */
             if_match?: string;
             /**
              * @description PUT only. Create only if no live object exists. Mutually exclusive with if_match.
@@ -57533,6 +57722,16 @@ export interface components {
              * @description Required for PUT; forbidden for GET.
              */
             size_bytes?: number;
+            /** @description Base64 SHA-256 of the entire body for an enrolled signed PUT. The returned request signs x-amz-checksum-sha256. */
+            checksum_sha256?: string;
+            /**
+             * @description GET only. Requires either an exact If-Match ETag for the current object or a public version ID.
+             * @enum {string}
+             */
+            checksum_mode?: "ENABLED";
+            /** @description Requires checksum_mode ENABLED and a backend with multipart verification. Return the part manifest when the object has composite SHA-256. */
+            verify_multipart?: boolean;
+            resume_range?: components["schemas"]["ObjectDownloadResumeRange"];
             /** @description PUT only. */
             content_type?: string;
             /** @description Cache-Control value for PUT. */
@@ -57570,6 +57769,19 @@ export interface components {
              * @description Durable write receipt for an object PUT URL. Omitted for reads and multipart part URLs.
              */
             upload_id?: string;
+            multipart_checksum?: components["schemas"]["ObjectMultipartDownloadChecksum"];
+        };
+        /** @description Ordered proof for one selected object revision with composite SHA-256. */
+        ObjectMultipartDownloadChecksum: {
+            /** @description Base64 composite SHA-256 with the part count suffix. */
+            checksum_sha256: string;
+            parts: components["schemas"]["ObjectMultipartDownloadPart"][];
+        };
+        ObjectMultipartDownloadPart: {
+            part_number: number;
+            /** Format: int64 */
+            size_bytes: number;
+            checksum_sha256: string;
         };
         /** @description Complete atomic replacement; an empty array clears notification intent. */
         ObjectBucketNotificationsRequest: {
@@ -57658,6 +57870,100 @@ export interface components {
             /** Format: int32 */
             newer_noncurrent_versions?: number;
         };
+        ObjectLifecyclePreview: {
+            /** Format: date-time */
+            evaluated_at: string;
+            /**
+             * Format: int32
+             * @description Current data objects evaluated within the bounded version listing.
+             */
+            scanned_objects: number;
+            /** @description Additional object entries */
+            partial: boolean;
+            matches: components["schemas"]["ObjectLifecyclePreviewMatch"][];
+            /**
+             * Format: int32
+             * @description Older data versions considered when enabled noncurrent expiration rules are present.
+             */
+            scanned_versions?: number;
+            older_versions?: components["schemas"]["ObjectLifecycleVersionPreview"][];
+            /**
+             * Format: int32
+             * @description Latest delete markers considered under applicable expiration rules.
+             */
+            scanned_delete_markers?: number;
+            delete_markers?: components["schemas"]["ObjectLifecycleDeleteMarkerPreview"][];
+            /**
+             * Format: int32
+             * @description Owned active multipart uploads checked when an enabled abort rule is present.
+             */
+            scanned_uploads?: number;
+            multipart_uploads?: components["schemas"]["ObjectLifecycleMultipartUploadPreview"][];
+        };
+        ObjectLifecycleMultipartUploadPreview: {
+            /**
+             * Format: uuid
+             * @description Gregale multipart session ID.
+             */
+            upload_id: string;
+            key: string;
+            /** Format: date-time */
+            created_at: string;
+            rule_id: string;
+            /**
+             * @description Busy means an active session lease would defer abort admission.
+             * @enum {string}
+             */
+            status: "eligible" | "busy";
+            /**
+             * Format: int64
+             * @description Tracked part reservations reclaimed after verified abort cleanup.
+             */
+            reserved_part_bytes: number;
+        };
+        ObjectLifecycleDeleteMarkerPreview: {
+            key: string;
+            /** Format: date-time */
+            last_modified: string;
+            /** @description Rule matching the marker age and key prefix. */
+            rule_id?: string;
+            /** @enum {string} */
+            status: "eligible" | "older_versions_remain" | "unverified";
+            /** @enum {string} */
+            reason?: "history_unavailable" | "protection_unavailable" | "deletion_unavailable";
+        };
+        ObjectLifecyclePreviewMatch: {
+            key: string;
+            rule_id: string;
+            /**
+             * @description Effect of current expiration under the observed versioning state. A null delete marker replaces any existing null version.
+             * @enum {string}
+             */
+            action: "permanently_delete" | "create_delete_marker" | "create_null_delete_marker" | "retain_noncurrent" | "remove_current";
+        };
+        ObjectLifecycleVersionPreview: {
+            key: string;
+            /** Format: date-time */
+            last_modified: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @description A confirmed matching rule ID when eligibility can be evaluated. */
+            rule_id?: string;
+            /**
+             * Format: date-time
+             * @description Noncurrent age basis from validated version history.
+             */
+            noncurrent_since?: string;
+            /** @enum {string} */
+            status: "eligible" | "protected" | "unverified";
+            /** @enum {string} */
+            reason?: "legal_hold" | "event_hold" | "retention" | "history_unavailable" | "metadata_unavailable" | "protection_unavailable" | "deletion_unavailable";
+            /**
+             * Format: date-time
+             * @description Observed deadline for active fixed retention.
+             */
+            retain_until?: string;
+        };
         /** @description Discovery progress; completed discovery does not imply admitted cleanup has completed. */
         ObjectLifecycleScan: {
             /** Format: uuid */
@@ -57680,6 +57986,118 @@ export interface components {
             updated_at: string;
             /** Format: date-time */
             finished_at?: string;
+        };
+        /** @description Recorded lifecycle attempt with a customer-facing key and rule identity. */
+        ObjectLifecycleDeletionEntry: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            rule_id: string;
+            /** @enum {string} */
+            rule_kind: "current" | "noncurrent" | "expired_marker";
+            /** @description Gregale version selector for an exact target when available. */
+            version_id?: string;
+            /** @enum {string} */
+            outcome: "pending" | "deferred" | "completed" | "failed";
+            /**
+             * @description Recorded effect of a completed attempt.
+             * @enum {string}
+             */
+            effect?: "permanent_delete" | "create_delete_marker" | "remove_expired_delete_marker" | "remove_noncurrent_delete_marker" | "expire_current_without_marker" | "remove_version_unknown_type";
+            /** @description The receipt records exact-version absence proof. */
+            verified: boolean;
+            /** @enum {string} */
+            reason?: "object_protected" | "provider_uncertain" | "configuration" | "preparation_failed" | "preparation_expired" | "provider_rejected";
+            /** Format: date-time */
+            updated_at: string;
+            protection_deferral?: components["schemas"]["ObjectLifecycleProtectionDeferral"];
+        };
+        /** @description Protection observed for the exact version when cleanup deferred a deletion. */
+        ObjectLifecycleProtectionDeferral: {
+            /** @enum {string} */
+            reason: "legal_hold" | "event_hold" | "retention";
+            /** Format: date-time */
+            observed_at: string;
+            /**
+             * Format: date-time
+             * @description Observed retain-until deadline for fixed retention.
+             */
+            retain_until?: string;
+        };
+        ObjectLifecycleDeletionList: {
+            items: components["schemas"]["ObjectLifecycleDeletionEntry"][];
+            /** Format: uuid */
+            next_cursor?: string;
+        };
+        /** @description Discovery progress and independent outcomes for lifecycle deletion and multipart cleanup. */
+        ObjectLifecycleScanSummary: {
+            scan: components["schemas"]["ObjectLifecycleScan"];
+            /**
+             * Format: int64
+             * @description Admitted aborts still awaiting verified settlement.
+             */
+            pending_multipart_aborts: number;
+            /**
+             * Format: int64
+             * @description Aborts that reached verified settlement.
+             */
+            verified_multipart_aborts: number;
+            /** @description Exact decimal total of tracked part reservations released by verified aborts. Omitted when any verified abort lacks a recorded release amount. */
+            released_part_bytes?: string;
+            object_outcomes?: components["schemas"]["ObjectLifecycleObjectOutcomes"];
+        };
+        /** @description Retained object deletion journal outcomes for this scan. Empty outcome groups are omitted from the parent summary. */
+        ObjectLifecycleObjectOutcomes: {
+            /**
+             * Format: int64
+             * @description Completed permanent deletions of data objects or versions.
+             */
+            permanent_deletions: number;
+            /**
+             * Format: int64
+             * @description Completed current-object expirations that created delete markers.
+             */
+            delete_markers_created: number;
+            /**
+             * Format: int64
+             * @description Completed removals of expired delete markers.
+             */
+            expired_delete_markers_removed: number;
+            /**
+             * Format: int64
+             * @description Completed removals of noncurrent delete markers.
+             */
+            noncurrent_delete_markers_removed: number;
+            /**
+             * Format: int64
+             * @description Current-object expirations completed using a native generation fence without creating a marker.
+             */
+            current_expirations_without_marker: number;
+            /**
+             * Format: int64
+             * @description Completed noncurrent version removals without a recorded target type.
+             */
+            unclassified_version_removals?: number;
+            /**
+             * Format: int64
+             * @description Subset of completed version and marker removals whose receipt records explicit proof of exact-version absence.
+             */
+            exact_version_absences_verified: number;
+            /**
+             * Format: int64
+             * @description Admitted deletions awaiting completion or confirmation.
+             */
+            pending: number;
+            /**
+             * Format: int64
+             * @description Deletion receipts deferred by Object Lock during this scan.
+             */
+            deferred_by_object_lock: number;
+        };
+        ObjectLifecycleScanList: {
+            items: components["schemas"]["ObjectLifecycleScanSummary"][];
+            /** Format: uuid */
+            next_cursor?: string;
         };
         /** @description A non-empty enrolled default policy without per-object context. */
         ObjectBucketEncryptionRequest: {
@@ -57929,6 +58347,8 @@ export interface components {
             content_type: string;
             /** @description Confirmed ETag; empty until completion. */
             etag: string;
+            /** @description Provider-verified SHA-256 for the completed signed PUT. */
+            checksum_sha256?: string;
             /** @enum {string} */
             status: "pending" | "completed" | "failed";
             /** @enum {string} */
@@ -57953,6 +58373,19 @@ export interface components {
             part_size_bytes: number;
             part_count: number;
             content_type: string;
+            /** @description File fingerprint bound at session creation. */
+            resume_fingerprint?: string;
+            /** @description Checksum algorithm bound when the upload was created. */
+            checksum_algorithm?: string;
+            /** @description Provider-verified composite SHA-256 for a completed upload. */
+            checksum_sha256?: string;
+            /** @description Exact destination ETag bound when the upload was created. */
+            if_match?: string;
+            /**
+             * @description Create-only condition bound when the upload was created.
+             * @enum {string}
+             */
+            if_none_match?: "*";
             /** @enum {string} */
             state: "initiating" | "active" | "completing" | "completing_conditional" | "aborting" | "completed" | "aborted";
             /** @description Persisted conditional completion rejection; retries retain the outcome. */
@@ -57979,6 +58412,20 @@ export interface components {
             /** Format: int64 */
             size_bytes: number;
             content_type?: string;
+            /** @description Optional client file fingerprint. Retries must supply the same fingerprint to reuse an active upload. */
+            resume_fingerprint?: string;
+            /**
+             * @description Require SHA-256 for every part on a supported bucket.
+             * @enum {string}
+             */
+            checksum_algorithm?: "SHA256";
+            /** @description A single strong quoted ETag. The provider must match it at completion. Mutually exclusive with if_none_match. */
+            if_match?: string;
+            /**
+             * @description The provider must find no current object at completion. Mutually exclusive with if_match.
+             * @enum {string}
+             */
+            if_none_match?: "*";
             protection?: components["schemas"]["ObjectWriteProtection"];
             encryption?: components["schemas"]["ObjectEncryption"];
         };
@@ -57986,11 +58433,15 @@ export interface components {
         ObjectMultipartPartSignRequest: {
             /** @default 300 */
             expires_in?: number;
+            /** @description Base64 SHA-256 of the part. Required for SHA-256 sessions and signed into the returned request. */
+            checksum_sha256?: string;
         };
         /** @description Provider ETag returned after uploading one numbered part. */
         ObjectMultipartCompletedPart: {
             part_number: number;
             etag: string;
+            /** @description Expected base64 SHA-256 of the part. Required for SHA-256 sessions. */
+            checksum_sha256?: string;
         };
         /** @description A part confirmed by the upstream object storage provider. */
         ObjectMultipartPart: {
@@ -58000,6 +58451,8 @@ export interface components {
             size_bytes: number;
             /** Format: date-time */
             last_modified: string;
+            /** @description Provider-confirmed base64 SHA-256 of the part */
+            checksum_sha256?: string;
         };
         /** @description A page of provider-confirmed parts for an active upload. */
         ObjectMultipartPartList: {
@@ -88666,6 +89119,8 @@ export interface components {
             detail?: string;
             limit?: number | null;
             observed?: number | null;
+            /** @description Machine-readable quota identifier for the limit and observed fields. */
+            limit_kind?: string;
             /** @description Explicit byte limit for request-body and other byte-oriented errors. */
             limit_bytes?: number | null;
             /** @description Observed byte count for request-body and other byte-oriented errors. */
@@ -114963,6 +115418,38 @@ export interface operations {
             };
         };
     };
+    getObjectBucketUploadCapacity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload capacity snapshot with Cache-Control no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectBucketUploadCapacity"];
+                };
+            };
+            /** @description Bucket unavailable or access denied */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listBucketObjects: {
         parameters: {
             query?: {
@@ -114997,6 +115484,7 @@ export interface operations {
                             size_bytes: number;
                             /** Format: date-time */
                             last_modified: string;
+                            etag?: string;
                         }[];
                         next_cursor?: string;
                     };
@@ -116229,6 +116717,80 @@ export interface operations {
             };
         };
     };
+    previewObjectBucketLifecycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectBucketLifecycleRequest"];
+            };
+        };
+        responses: {
+            /** @description Object expiration and multipart abort eligibility and preview completeness */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectLifecyclePreview"];
+                };
+            };
+            /** @description Invalid draft, denied access, unavailable provider metadata or unsettled versioning */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listObjectLifecycleScans: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Use next_cursor from this bucket's previous page. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App requesting lifecycle discovery. */
+                slug: string;
+                /** @description Bucket requesting due lifecycle discovery. */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lifecycle scan history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectLifecycleScanList"];
+                };
+            };
+            /** @description History access denied or invalid pagination */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     createObjectLifecycleScan: {
         parameters: {
             query?: never;
@@ -116289,6 +116851,46 @@ export interface operations {
                 };
             };
             /** @description Scan access denied or owned scan not found */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listObjectLifecycleDeletions: {
+        parameters: {
+            query?: {
+                /** @description Literal key prefix of at most 1024 UTF-8 bytes. */
+                prefix?: string;
+                outcome?: "pending" | "deferred" | "completed" | "failed";
+                limit?: number;
+                /** @description Use next_cursor from the previous page with the same scan and filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+                scan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded lifecycle deletion receipts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectLifecycleDeletionList"];
+                };
+            };
+            /** @description Scan access denied, scan not found, or invalid pagination or filters */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -184360,6 +184962,39 @@ export interface operations {
             };
         };
     };
+    getOrgObjectBucketUploadCapacity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload capacity snapshot with Cache-Control no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectBucketUploadCapacity"];
+                };
+            };
+            /** @description Bucket unavailable or access denied */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listOrgBucketObjects: {
         parameters: {
             query?: {
@@ -184396,6 +185031,7 @@ export interface operations {
                             size_bytes: number;
                             /** Format: date-time */
                             last_modified: string;
+                            etag?: string;
                         }[];
                         next_cursor?: string;
                     };
