@@ -1,6 +1,6 @@
 # Deploy a private gRPC service with Docker Compose
 
-> **Draft. Not for publication.** The starter's Go tests passed over real loopback TCP. Publish only after the exact Compose project proves the same calls and private ingress on Gregale.
+> **Draft. Not for publication.** The starter's Go tests passed over real loopback TCP. The hosted plan found the expected two services, but the private catalog did not finish building within the wait window, so the native RPCs were not verified on Gregale. Keep unpublished until the exact Compose project proves both calls and private ingress.
 
 To host gRPC between containers on Gregale, keep the gRPC service private and set its Compose protocol to `grpc`. Expose a separate HTTP gateway for browsers or other external clients. The example uses a Go gateway and a catalog that speaks native gRPC over cleartext HTTP/2 (H2C) on the private service mesh. You do not need a public gRPC port or private raw TCP for this setup.
 

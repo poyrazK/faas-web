@@ -29,7 +29,10 @@ bash run-demo.sh
 
 The script reserves an app with a fresh create receipt and configures it
 internal-only before deploying only the two fixture files. It never
-manually fires the cron. After the handler is proved active, the script
+manually fires the cron. The explicit schedule policy records the nominal
+schedule time on the newer scheduler path. Its overlap and missed-run
+choices preserve the normal legacy behavior; missed ticks while manually
+disabled still do not backfill. After the handler is proved active, the script
 disables the cron and observes two five-field schedule ticks while
 disabled. It then enables the same rule and checks the nominal time and
 completed app-owned outcome of the first fresh tick against the paused

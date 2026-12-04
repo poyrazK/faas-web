@@ -95,7 +95,10 @@ denied(){
 denied
 private
 # The quick cadence is for this synthetic drill, not a recommended nightly schedule.
-g cron create --app "$slug" --schedule '* * * * *' --timezone UTC --path /reconcile >"$tmp/cron"
+# Explicit, default-equivalent policy selects the scheduler path that records
+# the nominal tick even for a successful HTTP cron.
+g cron create --app "$slug" --schedule '* * * * *' --timezone UTC --path /reconcile \
+  --schedule-policy '{"version":1,"overlap":"allow","missed_runs":"coalesce_latest"}' >"$tmp/cron"
 cron=$(jq -er --arg id "$id" '
   select(.app_id==$id and .kind=="http" and .schedule=="* * * * *" and .timezone=="UTC" and .path=="/reconcile" and .enabled==true)
   |.id|'"$uuid" "$tmp/cron")
@@ -182,7 +185,7 @@ if ! jq -e '.scheduled_at|type=="string"' "$tmp/after" >/dev/null; then
   nominal=$(jq -er --arg id "${new//-/}" '
     [.occurrences[]|select((.invocation_id // ""|gsub("-";""))==$id) | .scheduled_for]
     | select(length==1) | .[0]
-  ' "$tmp/occurrences")
+  ' "$tmp/occurrences") || { echo "No nominal schedule evidence for resumed invocation; not verified." >&2; exit 1; }
   jq --arg nominal "$nominal" '.scheduled_at=$nominal' "$tmp/after" >"$tmp/after-expanded"
   mv "$tmp/after-expanded" "$tmp/after"
 fi
