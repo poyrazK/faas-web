@@ -107,3 +107,5 @@ internal services scale to zero when idle, so you pay for the time they run;
 a background worker runs, and is billed, all the time. See
 [Gregale pricing](/pricing), [Deploy a multi-service app](/docs/multi-service)
 and [container compatibility](/docs/container-compatibility).
+
+Already building your images in CI? See [Deploy prebuilt Docker Compose images from GitHub Actions](/articles/deploy-prebuilt-compose-images-github-actions) for the digest-pinned release workflow.
