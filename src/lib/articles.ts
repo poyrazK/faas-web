@@ -3987,7 +3987,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Local files, /tmp, in-memory sessions, background timers and startup connections do not survive a park. Gregale refuses stateful images and audits writes that will be lost.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'What is lost when an app scales to zero?',
@@ -3997,7 +3997,12 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How does Gregale warn me that my app writes data it will lose?',
         answer:
-          'It rejects stateful base images such as postgres:16 and VOLUME directives at deploy with `stateless_only_violation`, and records a `stateless.advisory` audit row the first time an app writes to a database-shaped directory such as /data or /var/lib/postgresql.',
+          'It refuses datastore images such as postgres:16, and VOLUME directives outside scratch paths such as /tmp, at deploy with `stateless_only_violation`, and records a `stateless.advisory` audit row the first time an app writes to a database-shaped directory such as /data or /var/lib/postgresql.',
+      },
+      {
+        question: 'Do files my app writes survive a redeploy on Railway, Render or Heroku?',
+        answer:
+          'No. Railway, Render, Heroku, DigitalOcean App Platform, Laravel Cloud and Scalingo all reset the local filesystem on a redeploy, and Railway and Render keep only a path you mount a volume or disk on. Gregale loses them too, at a park or a redeploy, but refuses datastore images at deploy and records an audit row when an app writes to a database-shaped directory.',
       },
       {
         question: 'How do I reconnect to my database after a snapshot restore?',
