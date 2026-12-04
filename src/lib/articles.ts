@@ -124,6 +124,26 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'who-triggered-my-deployment',
+    title: 'Who triggered this deployment? Trace it in Gregale',
+    summary:
+      'Find the original deployment request in workspace Activity and distinguish the requester from later traffic changes.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'How do I find who triggered a deployment?',
+        answer:
+          'Find the deploy.requested event in workspace Activity and match both the app ID and deployment ID. The recorded actor is the original requester, not necessarily the person who promoted it.',
+      },
+      {
+        question: 'Can I tell which person used a deployment API key?',
+        answer:
+          'The event can identify the recorded API key by label, but it does not prove which person held it. Match it to a CI run or another independent record if you need that detail.',
+      },
+    ],
+  },
+  {
     slug: 'per-tenant-api-rate-limiting-without-redis',
     title: 'Per-tenant API rate limiting without Redis',
     summary:
@@ -5153,6 +5173,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'host-frontend-and-api-on-same-domain',
       'verify-production-deployment',
       'find-which-deployment-caused-a-500',
+      'who-triggered-my-deployment',
       'prisma-migrate-deploy-before-traffic',
       'deploy-aspnet-core-docker',
       'deploy-fastapi-backend-nextjs-vercel',
