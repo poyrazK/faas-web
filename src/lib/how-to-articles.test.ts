@@ -101,6 +101,7 @@ const DEPLOYMENT_GUIDES = [
   'host-python-fastapi-with-supabase',
   'verify-cdn-cache-refresh-after-deploy',
   'per-route-upload-size-limits',
+  'cron-404-after-rollback',
   'private-cron-endpoint',
   'deploy-fastapi-sse-streaming',
   'deploy-react-fastapi-same-domain',
@@ -507,6 +508,16 @@ describe('per-route request timeout guide', () => {
     expect(guide).toContain('--budget-ms 1000');
     expect(guide).toContain('--budget-ms 4000');
     expect(guide).toContain('/examples/route-request-budgets.zip');
+  });
+});
+
+describe('cron 404 after rollback', () => {
+  it('checks a fresh scheduler run and fixes the same cron without redeploying', () => {
+    const guide = body('cron-404-after-rollback');
+    expect(guide).toContain('/examples/cron-rollback-404.zip');
+    expect(guide).toContain('scheduled after the rollback took effect');
+    expect(guide).toContain('cron update CRON_ID --path /jobs/v1');
+    expect(guide).toContain('no manual run and no');
   });
 });
 
