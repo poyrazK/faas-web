@@ -59,15 +59,15 @@ synthetic data only, and verifies app removal on exit.
 
 ## How other platforms compare
 
-| Platform            | Setting a request time limit for one route                                                                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gregale**         | A `budget` edge rule sets a time budget for a route and method and can be changed without a new deployment; a request past it gets `503 request_budget_exceeded`, and the plan's maximum still applies             |
-| **Heroku**          | The router ends a request after 30 seconds, and the timeout can't be configured; a streaming response gets 30 seconds for its first byte, then a rolling 55-second window                                          |
-| **Render**          | Web services let an HTTP response take up to 100 minutes                                                                                                                                                           |
-| **Vercel**          | `maxDuration` can be set per function in `vercel.json` or in code, up to 300 seconds on Hobby and 800 on Pro and Enterprise (1,800 in beta); past it the function returns `504 FUNCTION_INVOCATION_TIMEOUT`        |
-| **AWS API Gateway** | REST APIs take an integration timeout from 50 milliseconds to 29 seconds, which can be raised for Regional and private APIs at the cost of a lower Region-level throttle quota; HTTP APIs allow at most 30 seconds |
-| **Cloudflare**      | The proxy waits 125 seconds for the origin before answering `524`; only Enterprise zones can change that                                                                                                           |
-| **Netlify**         | Synchronous functions run for at most 60 seconds, and the limit can't be configured                                                                                                                                |
+| Platform            | Setting a request time limit for one route                                                                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**         | A `budget` edge rule sets a time budget for a route and method and can be changed without a new deployment; a request past it gets `503 request_budget_exceeded`, and the plan's maximum still applies                 |
+| **Heroku**          | The router ends a request after 30 seconds, and the timeout can't be configured; a streaming response gets 30 seconds for its first byte, then a rolling 55-second window                                              |
+| **Render**          | Web services let an HTTP response take up to 100 minutes                                                                                                                                                               |
+| **Vercel**          | `maxDuration` can be set per function in `vercel.json` or in code, up to 300 seconds on Hobby and 800 on Pro and Enterprise (1,800 in beta); past it the function returns `504 FUNCTION_INVOCATION_TIMEOUT`            |
+| **AWS API Gateway** | REST APIs take an integration timeout from 50 milliseconds to 29 seconds; Regional and private APIs can raise it, which AWS says might require a lower Region-level throttle quota; HTTP APIs allow at most 30 seconds |
+| **Cloudflare**      | The proxy waits 125 seconds for the origin before answering `524`; only Enterprise zones can change that                                                                                                               |
+| **Netlify**         | Synchronous functions run for at most 60 seconds, and the limit can't be configured                                                                                                                                    |
 
 Checked against each vendor's public documentation on December 4, 2026:
 [Heroku request timeout](https://devcenter.heroku.com/articles/request-timeout),

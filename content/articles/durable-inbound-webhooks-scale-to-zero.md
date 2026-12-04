@@ -65,7 +65,7 @@ Because Stripe already received `202 Accepted`, Gregale owns delivery from that 
 | **Fly.io**   | With `auto_start_machines` on, Fly Proxy starts a stopped or suspended Machine and routes the request to it, though a request routed too early can fail; with it off and no Machine running, the request fails                                                     |
 | **Koyeb**    | Scale-to-zero (public preview) on Standard CPU and GPU Instances wakes a service on the next request, typically in 1 to 5 seconds from Deep Sleep, or about 200 ms from Light Sleep (also in preview) on the Starter plan and above; HTTP/2 requests can't wake it |
 | **Vercel**   | A function can send the event to Vercel Queues (beta on all plans), durable topics whose consumers get automatic retries and at-least-once delivery                                                                                                                |
-| **Hookdeck** | A separate event gateway gives each source its own URL, can verify the sender's signature, answers the sender itself and retries delivery automatically up to 50 times; the free Developer plan covers 10,000 events with 3-day retention                          |
+| **Hookdeck** | A separate event gateway gives each source its own URL, can verify the sender's signature, answers the sender itself and retries delivery automatically up to 50 times; the free Developer plan covers 10,000 events a month with 3-day retention                  |
 
 Checked against each vendor's public documentation on December 4, 2026:
 [Heroku Eco dyno hours](https://devcenter.heroku.com/articles/eco-dyno-hours),
