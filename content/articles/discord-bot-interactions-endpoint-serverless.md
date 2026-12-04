@@ -166,6 +166,9 @@ is a background worker, billed for every hour: a 256 MB worker running a
 30-day month uses about 180 GB-RAM-hours, inside the 200 that the Hobby plan
 includes. You can also split the two: the endpoint for commands, scaling to
 zero, and a small worker only for the Gateway events you need.
+[Free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7)
+compares the free plans that answer commands in time or keep a Gateway bot
+running.
 
 ## How other platforms handle it
 

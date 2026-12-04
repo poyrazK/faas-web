@@ -1483,6 +1483,50 @@ describe('articles', () => {
     expect(whatsapp).not.toContain('deploy this bot for the page');
   });
 
+  it('quotes Gregale plans and the measured wakes in the Discord hosting page as published', () => {
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+    const page = body('free-discord-bot-hosting-24-7').replace(/\s+/g, ' ');
+    const freeHours = free.includedGbHours / (free.ramMb / 1024);
+    const workerMonth = (free.ramMb / 1024) * 24 * 30;
+    expect(workerMonth).toBeLessThan(hobby.includedGbHours);
+
+    expect(page).toContain(
+      `No: ${free.includedGbHours} GB-RAM-hours run a ${free.ramMb} MB process for about ${freeHours} hours`
+    );
+    expect(page).toContain(
+      `1 app with ${free.ramMb} MB, HTTP only, requests up to ${spell(free.maxRequestTimeout)}`
+    );
+    expect(page).toContain(
+      `A slash-command bot fits the Free plan: 1 app with ${free.ramMb} MB and ` +
+        `${free.includedGbHours} GB-RAM-hours a month, and requests can take up to ` +
+        `${spell(free.maxRequestTimeout)}`
+    );
+    expect(page).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
+    expect(page).toContain(
+      `A ${free.ramMb} MB worker running a 30-day month uses about ${workerMonth} GB-RAM-hours, ` +
+        `inside the ${hobby.includedGbHours} that Hobby includes for ` +
+        `${formatPlanPrice(hobby.monthly)} a month`
+    );
+
+    // The table and the measurement list quote the same wakes.
+    expect(page).toContain('a parked bot answered 164 to 197 ms after a command reached it');
+    expect(page).toContain(
+      'the first byte of the `pong` 164 to 197 ms after the command reached Gregale'
+    );
+    // The memory figure is quoted from the endpoint guide.
+    expect(body('discord-bot-interactions-endpoint-serverless')).toContain(
+      '**Memory:** 68 MB while serving'
+    );
+    expect(page).toContain('The same bot used 68 MB of memory');
+    expect(page).toContain('(https://github.com/gregale-dev/discord-bot-interactions)');
+  });
+
   it('quotes Gregale idle timeouts and restore times in the scale-to-zero platforms page as published', () => {
     const plans = PLAN_CATALOG.plans;
     const [free, hobby, pro, scale] = plans;
