@@ -58,9 +58,9 @@ function targetOrigin(input) {
   return url.origin;
 }
 
-function rule(origin) {
+export function rule(origin) {
   return {
-    kind: 'jwt', match_host: new URL(origin).hostname, match_path: '/api/report', match_methods: ['GET'],
+    kind: 'jwt', match_host: '@app', match_path: '/api/report', match_methods: ['GET'],
     action: { issuer: origin, jwks_url: origin + JWKS_PATH, algorithms: ['RS256'], audience: [AUDIENCE], require_exp: true },
   };
 }

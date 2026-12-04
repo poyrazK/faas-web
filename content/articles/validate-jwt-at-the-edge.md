@@ -1,10 +1,10 @@
-An API gateway can validate a JWT before your backend sees the request. On Gregale, put a JWT rule on the exact hostname, method and path you want to protect. The rule verifies the signature with the issuer's public keys, matches the issuer and audience, and rejects expired tokens. Add it on Hobby or above. [JWT rule reference](/docs/edge-rules#jwt)
+An API gateway can validate a JWT before your backend sees the request. On Gregale, put a JWT rule on the exact method and path you want to protect, and use `@app` to cover all of the app’s public hostnames. The rule verifies the signature with the issuer's public keys, matches the issuer and audience, and rejects expired tokens. Add it on Hobby or above. [JWT rule reference](/docs/edge-rules#jwt)
 
 ## Decide what the edge checks
 
 Use the issuer URI your identity provider puts in `iss`, its HTTPS JWKS URL, the provider's signing algorithm, and an audience issued for your API. Use **access tokens** meant for this API, not ID tokens meant for a browser client. Require expiration. A shared issuer alone does not tell you the token belongs to your application.
 
-A passing JWT identifies the caller. Keep tenant, object and operation authorization in the backend. Protect any alternate ingress path too. Don't remove another authentication layer from a real app just because the demo is intentionally narrow.
+A passing JWT identifies the caller. Keep tenant, object and operation authorization in the backend. Keep auth on alternate paths that do not use the public edge, such as internal service calls. Don't remove another authentication layer from a real app just because the demo is intentionally narrow.
 
 ## Set up a disposable issuer and app
 
@@ -16,7 +16,7 @@ scratch=$(mktemp -d)
 node demo.mjs stage "$scratch/app" "$scratch/keys"
 ```
 
-Deploy only the staged app. Keep the private keys on your machine. The provisioner chooses a new random slug, requires an HTTP 201 create receipt, and checks the exact app ID before opening the fixture or uploading code. It never adopts an existing app. The fixture contains no private data even before the JWT rule is enabled.
+Deploy only the staged app. Keep the private keys on your machine. The provisioner rejects extra files, links, changed fixture code and any non-public key material before requesting an app. It builds a separate temporary upload directory from the three checked files. It then chooses a new random slug, requires an HTTP 201 create receipt, and checks the exact app ID before opening the fixture or uploading code. It never adopts an existing app. The fixture contains no private data even before the JWT rule is enabled.
 
 ```bash
 # Stop here if provisioning fails. Do not reuse an existing app name.
@@ -35,11 +35,11 @@ Record the 100%-traffic deployment ID. The public JWKS must be readable without 
 
 ## Require a JWT for one route
 
-Add the rule only to `GET /api/report`. Keep the exact JWKS path reachable without a token, or the gateway cannot read the public key.
+Add the rule only to `GET /api/report`. The `@app` matcher covers that route on the platform and custom public hosts; it does not cover internal service calls. Keep the exact JWKS path reachable without a token, or the gateway cannot read the public key.
 
 ```bash
 gregale edge rule create --app "$APP" --kind jwt \
-  --match-host "${ORIGIN#https://}" --match-path /api/report --match-method GET \
+  --match-host @app --match-path /api/report --match-method GET \
   --jwt-issuer "$ORIGIN" --jwt-jwks-url "$ORIGIN/.well-known/jwks.json" \
   --jwt-algorithm RS256 --jwt-audience gregale-report-demo --jwt-require-exp
 ```

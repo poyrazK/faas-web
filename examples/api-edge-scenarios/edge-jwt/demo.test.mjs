@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verify } from 'node:crypto';
 import { once } from 'node:events';
-import { generate, tokens, REPORT, JWKS_PATH, AUDIENCE } from './demo.mjs';
+import { generate, tokens, rule, REPORT, JWKS_PATH, AUDIENCE } from './demo.mjs';
 import { serve } from './server.mjs';
 
 test('public JWKS contains no signing key and the synthetic origin serves the exact report', async () => {
@@ -58,4 +58,14 @@ test('staging uploads only public keys and refuses an overlapping private direct
     assert.notEqual(refused.status, 0);
     assert.match(refused.stderr, /outside the build context/);
   } finally { rmSync(root, { force: true, recursive: true }); }
+});
+
+test('JWT example protects every app host at the report path only', () => {
+  const origin = 'https://fixture.gregale.dev';
+  const policy = rule(origin);
+  assert.equal(policy.match_host, '@app');
+  assert.equal(policy.match_path, '/api/report');
+  assert.deepEqual(policy.match_methods, ['GET']);
+  assert.equal(policy.action.issuer, origin);
+  assert.equal(policy.action.jwks_url, origin + JWKS_PATH);
 });
