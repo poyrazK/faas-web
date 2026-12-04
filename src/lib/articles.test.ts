@@ -1483,6 +1483,38 @@ describe('articles', () => {
     expect(whatsapp).not.toContain('deploy this bot for the page');
   });
 
+  it('quotes Gregale plans and the measured Flask wakes in the free Flask hosting page as published', () => {
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const spell = (limit: string) => {
+      const match = /^(\d+)(s|m)$/.exec(limit);
+      if (!match) throw new Error(`unexpected limit ${limit}`);
+      const n = Number(match[1]);
+      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
+    };
+    const page = body('free-flask-hosting').replace(/\s+/g, ' ');
+    expect(page).toContain(
+      `| **Gregale Free** | 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, ` +
+        `requests up to ${spell(free.maxRequestTimeout)} |`
+    );
+    expect(page).toContain(
+      `The Free plan gives you 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours ` +
+        `a month, and requests can take up to ${spell(free.maxRequestTimeout)}`
+    );
+    expect(page).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
+    expect(page).toContain(
+      `Hobby, at ${formatPlanPrice(hobby.monthly)} a month, adds ${hobby.deployedApps} apps with ` +
+        `${hobby.ramMb} MB each, crons, WebSockets, a managed Postgres database and requests up to ` +
+        spell(hobby.maxRequestTimeout)
+    );
+    // The table and the measurement list quote the same wakes.
+    expect(page).toContain('our parked Flask app sent its first byte in 450 to 510 ms');
+    expect(page).toContain(
+      'the first byte of the response left 450 to 510 ms after the request reached Gregale'
+    );
+    expect(page).toContain('(https://github.com/gregale-dev/flask-postgres)');
+    expect(page).toContain('(/docs/deploy-flask)');
+  });
+
   it('quotes Gregale plans and the measured FastAPI wakes in the PythonAnywhere page as published', () => {
     const [free, hobby, pro] = PLAN_CATALOG.plans;
     const spell = (limit: string) => {

@@ -771,6 +771,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'free-flask-hosting',
+    title: 'Free Flask hosting in 2026: where to host a Flask app for $0',
+    summary:
+      'Free Flask hosting on PythonAnywhere, Render, Vercel, Koyeb, Railway, Cloud Run, Fly.io, Oracle and Gregale: what each gives and how fast a sleeping app wakes.',
+    publishedOn: '2026-12-04',
+    updatedOn: '2026-12-04',
+    faq: [
+      {
+        question: 'Where can I host a Flask app for free?',
+        answer:
+          'PythonAnywhere, Render, Vercel, Koyeb, Railway, Google Cloud Run, Fly.io, Oracle Cloud and Gregale all have a free option that runs Flask. They differ in what happens while nobody visits: PythonAnywhere keeps the app loaded but expires it after a month, Render takes about a minute to wake after 15 idle minutes, and Gregale parks it after a minute and wakes it in about half a second.',
+      },
+      {
+        question: 'Is PythonAnywhere free for Flask?',
+        answer:
+          'Yes. The free Beginner plan runs one web app at your-username.pythonanywhere.com with one worker. It expires after a month, it can reach only allowlisted sites, and a custom domain needs a paid plan.',
+      },
+      {
+        question: 'Does Render’s free tier work for Flask?',
+        answer:
+          'Yes, with a wait: Render spins a free web service down after 15 minutes without inbound traffic, and the next request takes about a minute to wake it. A workspace gets 750 free instance hours a month, and local files are lost at every spin-down.',
+      },
+      {
+        question: 'Can I host Flask on Vercel for free?',
+        answer:
+          'Yes, as a Python function on the Hobby plan, which includes 4 hours of Active CPU and 1 million invocations a month. A request can run for up to 300 seconds, and the file system is read-only apart from /tmp.',
+      },
+      {
+        question: 'Is there free Flask hosting that never sleeps?',
+        answer:
+          'PythonAnywhere keeps a free web app loaded, but it expires after a month. Oracle Cloud’s Always Free VMs run all the time if you set up the server yourself, and Fly.io’s $5 monthly credit, with a card, covers a 256 MB Machine running all month.',
+      },
+    ],
+  },
+  {
     slug: 'pythonanywhere-free-tier-fastapi-always-on',
     title: 'PythonAnywhere free tier in 2026: FastAPI, always-on tasks and what runs 24/7',
     summary:
@@ -4968,6 +5003,8 @@ const LAMBDA_TIMEOUT_LINK =
   '[AWS Lambda timeout](/articles/aws-lambda-timeout-limit) covers the 30-minute limit and what to do when a job needs longer.';
 const FREE_TELEGRAM_LINK =
   '[Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7) compares which free plans keep a webhook or polling bot online.';
+const FREE_FLASK_LINK =
+  '[Free Flask hosting](/articles/free-flask-hosting) compares nine free plans for a Flask app and how long each takes to wake.';
 const PYTHONANYWHERE_LINK =
   '[PythonAnywhere free tier](/articles/pythonanywhere-free-tier-fastapi-always-on) covers its FastAPI beta, the 1-month expiry and what runs 24/7.';
 const FREE_DISCORD_LINK =
@@ -4986,7 +5023,8 @@ const RELATED_ARTICLES: Record<string, string> = {
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
   networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK}`,
-  'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK} ${PYTHONANYWHERE_LINK}`,
+  'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FLASK_LINK}`,
+  'deploy-flask': FREE_FLASK_LINK,
   'deploy-nestjs': NESTJS_LINK,
   'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK} ${FREE_DISCORD_LINK} ${GITHUB_REDELIVERY_LINK}`,
   cache: EDGE_CACHE_LINK,
@@ -5286,6 +5324,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'can-vercel-run-python-go-docker',
       'can-netlify-host-a-backend',
       'pythonanywhere-free-tier-fastapi-always-on',
+      'free-flask-hosting',
       'koyeb-alternatives',
       'northflank-alternatives',
       'coolify-alternatives',
