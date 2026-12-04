@@ -1260,6 +1260,41 @@ describe('articles', () => {
     expect(plans).toContain('| **Free** | — | — | — | — |');
     expect(plans).toContain('| **Hobby** | 1 | 1 GiB | 25 CU-hours | 1 GiB |');
   });
+  it('gives the same Heroku-22 dates and measured sample-app move across the Heroku alternatives page', () => {
+    const page = body('heroku-alternatives').replace(/\s+/g, ' ');
+    const faq = ARTICLES.find((a) => a.slug === 'heroku-alternatives')!
+      .faq!.map((f) => f.answer)
+      .join(' ');
+    expect(page).toContain('## Is Heroku shutting down? No. On February 6, 2026');
+    expect(faq).toContain('No. On February 6, 2026');
+    expect(page).toContain('(#is-heroku-shutting-down)');
+    expect(page).toContain(
+      '| November 1, 2026 | The first build of each app in every 30 days fails with a deprecation error |'
+    );
+    expect(faq).toContain(
+      'Since November 1, 2026 the first build of each Heroku-22 app in every 30 days fails'
+    );
+    expect(page).toContain('| February 1, 2027 | The first build in every 7 days fails |');
+    expect(faq).toContain('every 7 days from February 1, 2027');
+    expect(page).toContain('| April 1, 2027 | The first build in every 24 hours fails |');
+    expect(faq).toContain('every 24 hours from April 1, 2027');
+    expect(page).toContain('| May 1, 2027 | No more builds at all');
+    expect(faq).toContain('From May 1, 2027 Heroku-22 apps can’t be built or deployed');
+
+    // The measured move of Heroku's own sample app.
+    expect(page).toContain('served the app 88 seconds after the deploy started');
+    expect(page).toContain('restored in 56 to 83 ms');
+    expect(page).toContain('169 to 200 ms after the request reached Gregale (6 runs)');
+    expect(page).toContain('0.66 to 0.74 seconds to the first passing readiness check (3 runs)');
+
+    // One page answers "Is Heroku shutting down?"; the Heroku free page links to it.
+    const free = ARTICLES.find((a) => a.slug === 'is-heroku-free')!;
+    expect(free.faq!.some((f) => /shutting down/i.test(f.question))).toBe(false);
+    expect(body('is-heroku-free')).toContain(
+      '(/articles/heroku-alternatives#is-heroku-shutting-down)'
+    );
+  });
+
   it('quotes Gregale plans and wake times in the Replit cost and Vercel cold start pages as published', () => {
     const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
     const spell = (limit: string) => {
