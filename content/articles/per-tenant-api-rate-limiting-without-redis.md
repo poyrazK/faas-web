@@ -47,6 +47,27 @@ On an existing app, list its rules first. Gregale evaluates the lowest priority 
 
 Watch bucket cardinality. If a rule reaches its bucket cap, callers beyond the cap share an overflow bucket. The tenant buckets do not reserve independent app capacity or override shared platform limits.
 
+## How other platforms compare
+
+| Platform                 | Rate-limiting by tenant or user instead of by IP                                                                                                                                                                                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**              | A `jwt` edge rule verifies the token and a `throttle` rule keyed on a claim such as `tenant_id` gives each tenant one bucket, answering `429` when it's empty; the JWT rule requires Hobby or above                                                                                                   |
+| **Cloudflare**           | Rate limiting rules count by IP on Free and Pro, and also by IP with NAT support on Business; counting by header, cookie or JSON field needs Enterprise with Advanced Rate Limiting, and counting by a JWT claim such as `sub` needs JWT validation, part of the paid API Shield add-on on Enterprise |
+| **Vercel**               | WAF rate limiting counts by IP or JA4 digest on Hobby and Pro; counting by a request header needs Enterprise or a Priority project on Pro, and Hobby projects get one rate-limiting rule                                                                                                              |
+| **AWS API Gateway**      | REST API usage plans throttle and cap requests per API key on a best-effort basis, and AWS says not to use API keys for authentication; HTTP APIs have no per-client rate limiting                                                                                                                    |
+| **Kong**                 | The Rate Limiting plugin counts per Consumer when an authentication plugin is configured, otherwise per client IP, and answers `429`; counters live in each node's memory, in Kong's data store or in Redis                                                                                           |
+| **Azure API Management** | The `rate-limit-by-key` policy counts by any key, usually built with a policy expression, and answers `429`; it is not available in the Consumption tier, and Microsoft notes rate limiting is never completely accurate                                                                              |
+
+Checked against each vendor's public documentation on December 4, 2026:
+[Cloudflare rate limiting rules](https://developers.cloudflare.com/waf/rate-limiting-rules/),
+[Cloudflare JWT validation](https://developers.cloudflare.com/api-shield/security/jwt-validation/),
+[Vercel WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting),
+[API Gateway usage plans](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html),
+[API Gateway HTTP and REST APIs compared](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html),
+[Kong Rate Limiting plugin](https://developer.konghq.com/plugins/rate-limiting/),
+[Azure API Management rate-limit-by-key](https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy).
+Gregale: [Throttle rules](/docs/edge-rules#throttle).
+
 ## Run it against a disposable Gregale app
 
 [Download the stateless Python starter](/examples/per-tenant-rate-limit.zip). The JWT rule requires Gregale Hobby or above. You need Bash, curl, jq, OpenSSL, Python 3 and the [Gregale CLI](/docs/install), logged in to an isolated test workspace with `gregale login`. Then run:
