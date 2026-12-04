@@ -1,3 +1,5 @@
+import { resourceId } from '@/lib/resource-id';
+
 export type JobsSection = 'workloads' | 'scheduled' | 'triggers' | 'automations';
 
 export interface JobsSearch extends Record<string, unknown> {
@@ -7,6 +9,8 @@ export interface JobsSearch extends Record<string, unknown> {
   task?: number;
   schedule?: string;
   execution?: string;
+  cronOccurrence?: string;
+  cronRequest?: string;
   trigger?: string;
   triggerView?: 'records' | 'dlq';
   app?: string;
@@ -42,6 +46,14 @@ export function validateJobsSearch(raw: Record<string, unknown>): JobsSearch {
     'automationRun',
   ] as const) {
     if (typeof raw[key] !== 'string' || !raw[key].trim()) search[key] = undefined;
+  }
+  // New receipt selectors use wire IDs; legacy execution bookmarks are unchanged.
+  for (const key of ['cronOccurrence', 'cronRequest'] as const) {
+    search[key] = search.schedule ? resourceId(raw[key]) : undefined;
+  }
+  if (search.cronOccurrence && search.cronRequest) {
+    search.cronOccurrence = undefined;
+    search.cronRequest = undefined;
   }
   const task = typeof raw.task === 'string' && /^\d+$/.test(raw.task) ? Number(raw.task) : raw.task;
   if (typeof task === 'number' && Number.isSafeInteger(task) && task >= 0) search.task = task;
