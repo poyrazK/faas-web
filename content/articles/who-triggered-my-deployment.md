@@ -16,7 +16,7 @@ run, a release candidate and the revision currently serving traffic.
 | Question                     | What to check                                 |
 | ---------------------------- | --------------------------------------------- |
 | Who requested this release?  | Workspace Activity, exact `deploy.requested`  |
-| Who changed traffic later?   | The same deployment's audit timeline          |
+| Who changed traffic later?   | A later traffic event, if recorded            |
 | What version served traffic? | Release traffic status or the serving receipt |
 
 ## 2. Identify the original requester
@@ -46,11 +46,15 @@ commit and workflow run if you need that distinction.
 ## 3. Check promotion separately
 
 Use the deployment's audit view, or read
-`GET /v1/deployments/{id}/audit` for the exact candidate ID. Check the traffic
-event and its timestamp separately from the Activity request. In an
-incident, report them separately: “CI requested the candidate at 09:02 UTC.
-A later action moved traffic at 09:08 UTC.” Do not assign both actions to
-the same person or key unless each event supports it.
+`GET /v1/deployments/{id}/audit` for the exact candidate ID. If there is a traffic event, compare its
+timestamp with the Activity request. If the audit is empty, the promotion receipt or
+release traffic status can show a traffic change, but does not establish
+who performed it.
+
+In a disposable Gregale test, the read-only starter found the candidate's
+exact API-key request. After we promoted the candidate, the
+original Activity event still showed the same ID and actor. The deployment audit
+returned no rows, so the test did not establish a separate promoter identity.
 
 If Activity is inaccessible, outside the lookup window, or missing the exact
 event, report the requester as unknown. Proximity in time and the name on a
