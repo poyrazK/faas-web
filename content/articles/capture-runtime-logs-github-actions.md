@@ -23,9 +23,10 @@ from a list or use an instance value captured at startup: another replica or a
 restored instance may have handled the request. The starter returns the ID and
 writes its marker on both the successful and deliberate HTTP 500 paths.
 
-Record UTC `start` before the request and `end` after it. Query an interval
-that has already ended, no longer than one hour. `start` is inclusive and
-`end` is exclusive.
+Record UTC `start` before the request. After the response, allow three seconds
+before setting `end`: the host can timestamp stdout after the HTTP response.
+This short allowance is not a delivery guarantee. Query an interval that has
+already ended, no longer than one hour. `start` is inclusive and `end` is exclusive.
 
 ## 2. Give the workflow log access, not deploy access
 
@@ -33,13 +34,17 @@ Bind your staging app to the repository first. Ask a Gregale operator to verify
 pilot rollout and set `required_claims.gregale_log_window_workflow_ref` on an
 existing GitHub trust policy to the exact workflow and branch, for example
 `owner/repo/.github/workflows/acceptance.yml@refs/heads/main`. Don't change the
-base policy's `workflow_ref` or add the log audience to the base policy.
+base policy's `workflow_ref` or add the log audience to the base policy. If the
+base policy already pins `workflow_ref`, that existing pin and the log pin must
+match the same exact workflow and branch.
 The selected branch must already be a deploy branch for the staging app; the
 log bearer itself still cannot deploy.
 
 Copy the starter into the staging app's repository. Set repository variables
 `GREGALE_STAGING_APP` and `GREGALE_STAGING_ORIGIN` to your disposable app's
-slug and HTTPS origin. Dispatch the included workflow from the permitted branch.
+slug and HTTPS origin. GitHub only makes a manual workflow available if its file exists on the
+default branch. The starter expects `main` to be the default and permitted
+deploy branch. Dispatch the included workflow from that branch.
 The job requests `id-token: write` to mint a GitHub assertion with audience
 `gregale-ci-logs`; it does not require a saved Gregale deployment secret. The
 collector sends the assertion to `POST /v1/auth/oidc/exchange` with provider
