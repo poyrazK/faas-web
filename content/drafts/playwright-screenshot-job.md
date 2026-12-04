@@ -46,4 +46,4 @@ sha256sum ./screenshot.png
 
 Use a new destination and compare its digest with the artifact manifest for task 0 of that run. The CLI verifies name, size and checksum before saving the file. See [Job results and artifacts](/docs/cli-job-results) for run-level downloads and resuming interrupted transfers.
 
-The automated runner downloads and verifies the file **before** removing the test resources, so the command above is for a manually retained run. Delete your own disposable job, object, bucket, and internal app when finished. Save the downloaded PNG somewhere outside the test workspace before cleanup.
+The automated runner cleans up after verifying the file, or after a confirmed failure with no successful run to recover. If dispatch is uncertain, a status read fails, or the download cannot be verified, it keeps the Job and its private storage and prints the recovery receipt path. Use the exact run UUID to recover the result rather than submitting another run. Save and verify the PNG before manually deleting the disposable Job, object, bucket, and internal app listed in the receipt.

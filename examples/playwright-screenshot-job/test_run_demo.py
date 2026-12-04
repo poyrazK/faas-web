@@ -158,6 +158,99 @@ class RunDemoTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'Signed upload window'):
                     self.wait(lambda t: status, put_deadline=45)
 
+    def run_fixture(self, scenario):
+        job_id = '00000000-0000-4000-8000-000000000001'
+        app_id = '00000000-0000-4000-8000-000000000002'
+        bucket_id = '00000000-0000-4000-8000-000000000003'
+        job_path = '/v1/jobs/'+runner.job
+        app_path = '/v1/apps/'+runner.slug
+        bucket_path = app_path+'/buckets/'+bucket_id
+        run_path = job_path+'/runs/'+RUN
+        data, manifest, download_receipt = self.png_proof()
+        art = {**manifest, 'name':'screenshot.png', 'size_bytes':65536,
+               'uri':f'obj://{app_id}/{bucket_id}/screenshot.png'}
+        state, deleted, post_paths = {}, [], []
+        def api(method, path, body=None, **kwargs):
+            if method == 'GET':
+                if path == run_path+'/tasks':
+                    return 200, {'tasks':[{'run_id':RUN,'status':'succeeded','task_index':0,
+                                            'output_manifest':{'artifacts':[art]}}]}
+                if path == run_path and scenario == 'status-lost':
+                    raise TimeoutError()
+                return (200, state[path]) if path in state else (404, {})
+            if method == 'DELETE':
+                state.pop(path, None)
+                deleted.append(path)
+                return 204, {}
+            if method == 'POST':
+                post_paths.append(path)
+                if path == '/v1/jobs':
+                    state[job_path] = {'id':job_id,'name':runner.job,'image_materialization_status':'ready'}
+                    return 201, state[job_path]
+                if path == '/v1/apps':
+                    state[app_path] = {'id':app_id,'slug':runner.slug}
+                    return 201, state[app_path]
+                if path == app_path+'/buckets':
+                    state[bucket_path] = {'id':bucket_id,'name':runner.bucket}
+                    return 201, state[bucket_path]
+                if path == job_path+'/runs':
+                    if scenario == 'dispatch-rejected':
+                        return 403, {}
+                    status = ('running' if scenario in ('dispatch-lost','status-lost') else
+                              'failed' if scenario == 'terminal-failure' else 'succeeded')
+                    state[run_path] = {'id':RUN,'job_id':job_id,'aggregate_status':status}
+                    if scenario == 'dispatch-lost':
+                        raise TimeoutError()
+                    return 201,state[run_path]
+            self.fail(f'unexpected request: {method} {path}')
+        def cli(*args, **kwargs):
+            if args[:2] == ('bucket','sign'):
+                return {'url':'https://fixture.invalid/object?signature=must-not-persist'}
+            self.assertEqual(args[:6], ('job','artifact','download',runner.job,RUN,'0'))
+            if scenario == 'download-lost':
+                raise TimeoutError()
+            Path(args[-1]).write_bytes(data if scenario != 'wrong-bytes' else b'bad')
+            return download_receipt
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()) as output:
+            with patch.object(runner,'token','mock'), patch.object(
+                runner,'call',side_effect=api), patch.object(runner,'runcli',side_effect=cli), patch.object(
+                runner.tempfile,'mkdtemp',return_value=directory):
+                if scenario == 'success':
+                    runner.main()
+                else:
+                    with self.assertRaises((RuntimeError, TimeoutError)):
+                        runner.main()
+            raw = (Path(directory)/'create-receipt.json').read_text()
+            self.assertNotIn('must-not-persist', raw)
+            journal = json.loads(raw)
+        return journal, deleted, post_paths, output.getvalue()
+
+    def test_main_preserves_resources_after_ambiguous_dispatch(self):
+        journal, deleted, posts, output = self.run_fixture('dispatch-lost')
+        self.assertEqual(deleted, [])
+        self.assertEqual(posts.count('/v1/jobs/'+runner.job+'/runs'), 2)
+        self.assertEqual(journal['run']['state'], 'unconfirmed')
+        self.assertEqual(journal['run']['cleanup']['state'], 'retained')
+        self.assertIn('inspect runs for test Job', output)
+
+    def test_main_preserves_confirmed_run_after_read_or_verification_failure(self):
+        for scenario in ('status-lost','download-lost','wrong-bytes'):
+            with self.subTest(scenario=scenario):
+                journal, deleted, _, output = self.run_fixture(scenario)
+                self.assertEqual(deleted, [])
+                self.assertEqual(journal['run']['id'], RUN)
+                self.assertEqual(journal['run']['cleanup']['state'], 'retained')
+                self.assertIn('recover exact run:', output)
+                self.assertNotIn('PASS exact job PNG', output)
+
+    def test_main_cleans_up_only_after_proof_or_definite_no_artifact(self):
+        for scenario in ('success','terminal-failure','dispatch-rejected'):
+            with self.subTest(scenario=scenario):
+                journal, deleted, _, output = self.run_fixture(scenario)
+                self.assertEqual(len(deleted), 4)
+                self.assertNotIn('cleanup', journal['run'])
+                self.assertEqual('PASS exact job PNG' in output, scenario == 'success')
+
     def test_cleanup_continues_after_losing_job_and_object_responses(self):
         app_path = '/v1/apps/'+runner.slug
         job_path = '/v1/jobs/'+runner.job

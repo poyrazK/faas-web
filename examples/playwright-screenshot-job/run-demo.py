@@ -216,6 +216,8 @@ def main():
  if not token:
   raise SystemExit('Set GREGALE_TOKEN for the disposable test workspace.')
  app_id = bucket_id = job_id = run_id = None
+ run_status = None
+ png_verified = False
  tmp=pathlib.Path(tempfile.mkdtemp(prefix='gregale-playwright-receipt-'))
  receipt=CreateReceipt(tmp)
  try:
@@ -289,23 +291,45 @@ def main():
    check(run.get('id') == run_id and run.get('job_id') == job_id, 'Polled run identity mismatch.')
    return run
 
-  status=wait_for_run(read_run, submitted_at, put_deadline)
+  run_status=wait_for_run(read_run, submitted_at, put_deadline)
   tasks=require('GET',run_path+'/tasks')
-  if status != 'succeeded':
+  if run_status != 'succeeded':
    if isinstance(tasks,dict):
     tasks=tasks.get('items') or tasks.get('tasks') or []
    # Structured status and exit code only; never include arbitrary task stderr.
    log('terminal task summary',[(t.get('status'),t.get('exit_code')) for t in tasks])
-   raise RuntimeError('Job ended '+status)
+   raise RuntimeError('Job ended '+run_status)
   art=task_artifact(tasks,run_id,env['OUTPUT_OBJECT_URI'])
   dest=tmp/'screenshot.png'
   download_receipt=runcli('job','artifact','download',job,run_id,'0','screenshot.png','--out',str(dest),timeout=310)
   data=dest.read_bytes()
   actual=check_png(data,art,download_receipt,run_id)
+  png_verified = True
   log('PASS exact job PNG',run_id,len(data),actual,'saved',dest)
  finally:
   receipt.report_unconfirmed()
-  failures=cleanup(job_id,run_id,app_id,bucket_id)
+  run_intent = receipt.operations.get('run')
+  # After possible dispatch, keep the exact Job and its storage together
+  # until we know there is no active work and no successful PNG to recover.
+  # A read/upload/download error is not proof that either condition holds.
+  retain = (run_intent is not None and run_intent['state'] != 'rejected'
+            and not png_verified and run_status not in TERMINAL_FAILURES)
+  failures = []
+  if retain:
+   if run_status == 'succeeded':
+    reason = 'successful run; PNG download not verified'
+   elif run_id is None:
+    reason = 'run dispatch outcome unconfirmed'
+   else:
+    reason = 'run terminal outcome unconfirmed'
+   run_intent['cleanup'] = {'state':'retained', 'reason':reason}
+   log('retained test Job and storage:', reason, 'see', receipt.path)
+   if run_id:
+    log('recover exact run:', job, run_id)
+   else:
+    log('inspect runs for test Job before resubmitting or deleting:', job)
+  else:
+   failures=cleanup(job_id,run_id,app_id,bucket_id)
   if receipt.operations:
    try:
     receipt.save()

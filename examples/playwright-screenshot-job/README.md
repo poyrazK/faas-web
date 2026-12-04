@@ -11,3 +11,11 @@ Launch pinned Chromium, render one trusted HTML fixture, and validate its 640 ×
 Run `python3 -O -m unittest -v test_run_demo` for offline runner checks, including checksum and run identity, queue time versus execution time, signed PUT expiry, and cleanup after a network error. The runner stops waiting if the signed upload window is too short; it reports any test resource it cannot confirm was removed.
 
 At a queue or execution deadline, the runner makes one last read of the exact run before deciding it timed out. It saves a private create receipt before sending a mutation. If a response is lost, it retries Job, app, or run creation once with the same request and idempotency key. If the outcome remains uncertain, or a bucket create response is lost, it prints the receipt path and does not claim ownership based on a name alone. The receipt contains no operator token, request body, or signed upload URL.
+
+## Recover after an interrupted run
+
+If dispatch or terminal status is uncertain, or a successful PNG could not be verified locally, the runner keeps the disposable Job and its private storage. It prints the private receipt path and does not submit a replacement run. Do not rerun the demo to recover the old result.
+
+- If the receipt has no run UUID, use `gregale job runs "$JOB"` to inspect only the new Job named in that receipt. Confirm the exact UUID before proceeding. Don't choose `latest` or assume that a missing listing immediately after a timeout means dispatch failed.
+- With the exact UUID, use `gregale job status "$JOB" "$RUN_ID"`. After success, retry `gregale job artifact download "$JOB" "$RUN_ID" 0 screenshot.png --out ./recovered.png`. The CLI verifies the manifest size and SHA-256. Check that the recovered file is a 640 × 360 PNG before treating it as proof.
+- Once the run is resolved and any successful artifact is saved and verified, remove only the receipt's disposable Job, object, bucket and app. If abandoning an active run, cancel the exact UUID and confirm it is terminal before deleting storage. The retained bucket and Job are not automatically cleaned up later.
