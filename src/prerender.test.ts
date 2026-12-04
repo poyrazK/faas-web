@@ -425,6 +425,33 @@ describeBuilt('prerendered pages', () => {
     }
   });
 
+  it('publishes the redeploy data-loss article and links it from the Railway, Render and storage docs', () => {
+    const route = '/articles/sqlite-data-lost-after-redeploy';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+    const graph = JSON.parse(json!)['@graph'];
+    const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
+    expect(graph[0]).toMatchObject({
+      '@type': 'TechArticle',
+      datePublished: '2026-12-05',
+      dateModified: '2026-12-05',
+    });
+    expect(JSON.stringify(faq)).not.toContain('`');
+    expect(html).toContain(
+      'href="/articles/what-breaks-when-app-scales-to-zero#hosted-test-results"'
+    );
+    for (const doc of ['migrate-from-railway', 'migrate-from-render', 'storage'])
+      expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8'), doc).toContain(`href="${route}"`);
+    expect(
+      readFileSync('dist/articles/what-breaks-when-app-scales-to-zero/index.html', 'utf8')
+    ).toContain(`href="${route}"`);
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+  });
+
   it('publishes the /features hub and all 8 flagship feature pages with schema and Markdown', () => {
     const slugs = [
       'database-rollbacks',

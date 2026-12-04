@@ -214,6 +214,11 @@ outside one. What Gregale adds is catching it: at deploy for the clear
 cases, and with an audit row the first time a running app writes where it
 looks like it expects data to last.
 
+If an app has already lost a SQLite file or uploads in a redeploy on
+Railway, Render or Heroku,
+[SQLite data or uploads lost after a redeploy](/articles/sqlite-data-lost-after-redeploy)
+covers what each platform keeps and how to keep the data next time.
+
 Sources, checked 2026-12-04:
 [Railway Metal](https://docs.railway.com/platform/railway-metal),
 [Railway employee answer on recovery](https://station.railway.com/questions/lost-n8n-workflows-after-railway-redeplo-07e49b11),
