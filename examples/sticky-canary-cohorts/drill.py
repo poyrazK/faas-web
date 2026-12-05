@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API = "https://api.gregale.dev"
@@ -55,6 +55,18 @@ def http(url, method="GET", data=None, token=None, key=None):
         raw = response.read(1_000_001)
         require(len(raw) <= 1_000_000, "Response exceeded the fixture limit")
         return response.code, json.loads(raw) if raw else None
+
+
+
+def sample_response(url, key):
+    # Retry transport failures once. A successful response, including an
+    # unexpected revision or status, is never discarded and retried.
+    for attempt in range(2):
+        try:
+            return http(url, key=key)
+        except (TimeoutError, URLError) as error:
+            if attempt:
+                raise Inconclusive("A cohort request did not return a response after one reconnect") from error
 
 
 def verify_cohorts(first, second):
@@ -179,7 +191,7 @@ class Drill:
 
     def sample(self, url, uid, old, new, percent, keys, revision):
         def GET(key):
-            status, body = http(url + "/checkout", key=key)
+            status, body = sample_response(url + "/checkout", key)
             require(status == 200 and body.get("revision") in {"v1", "v2"}, "Unexpected app-owned response")
             return body["revision"]
         def check_split():

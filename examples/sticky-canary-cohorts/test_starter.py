@@ -72,6 +72,22 @@ class StarterTests(unittest.TestCase):
             self.assertEqual(subject.split("app", "old", "new", 25), 8)
         self.assertTrue((self.state / "convergence-25.json").is_file())
 
+    def test_sample_retries_only_a_missing_response(self):
+        from urllib.error import URLError
+        probe = self.ns["sample_response"]
+        with patch.dict(probe.__globals__, {"http": unittest.mock.Mock(side_effect=[
+            URLError("timeout"), (200, {"revision": "v2"})
+        ])}):
+            self.assertEqual(probe("https://fixture.invalid/checkout", "test-key"), (200, {"revision": "v2"}))
+            self.assertEqual(probe.__globals__["http"].call_count, 2)
+        with patch.dict(probe.__globals__, {"http": unittest.mock.Mock(return_value=(503, {}))}):
+            self.assertEqual(probe("https://fixture.invalid/checkout", "test-key"), (503, {}))
+            self.assertEqual(probe.__globals__["http"].call_count, 1)
+        with patch.dict(probe.__globals__, {"http": unittest.mock.Mock(side_effect=URLError("timeout"))}):
+            with self.assertRaises(self.ns["Inconclusive"]):
+                probe("https://fixture.invalid/checkout", "test-key")
+            self.assertEqual(probe.__globals__["http"].call_count, 2)
+
     def test_token_is_not_sent_to_the_public_fixture(self):
         with self.assertRaisesRegex(RuntimeError, "outside Gregale"):
             self.ns["http"]("https://demo-cohort-1234567890abcd.gregale.app/checkout", token="fake")
