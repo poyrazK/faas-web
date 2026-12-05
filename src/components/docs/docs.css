@@ -484,6 +484,13 @@
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   column-gap: 24px;
 }
+.docs-footer nav[aria-label='Latest articles'] {
+  grid-column: 1 / -1;
+}
+.docs-footer nav[aria-label='Latest articles'] ul {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 24px;
+}
 .docs-header :is(a, button):focus-visible,
 .docs-shell :is(a, button, summary):focus-visible,
 .docs-footer a:focus-visible {

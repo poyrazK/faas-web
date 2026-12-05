@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { latestArticles } from './lib/articles';
 import { COMPARISON_SLUGS, comparisons } from './lib/compare';
 import { parsePlanCatalog } from './lib/plan-catalog-parser';
 import { SOLUTIONS } from './lib/solutions';
@@ -1866,6 +1867,31 @@ describeBuilt('prerendered pages', () => {
     expect(pages.length).toBeGreaterThan(100);
     const missing = pages.flatMap((page) => {
       const html = readFileSync(`dist/docs/${page}`, 'utf8');
+      return targets
+        .filter((route) => !html.includes(`href="${route}"`))
+        .map((route) => `${page} ${route}`);
+    });
+    expect(missing).toEqual([]);
+  });
+
+  it('links the newest articles from the home page, every docs page and each /vs page', () => {
+    // Search engines revisit these pages far more often than a new article's
+    // own URL, so these links are how they reach a new article quickly.
+    const targets = latestArticles().map(({ slug }) => `/articles/${slug}`);
+    for (const route of targets) {
+      expect(existsSync(`dist${route}/index.html`), route).toBe(true);
+    }
+    const docs = readdirSync('dist/docs', { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith('index.html'))
+      .map((name) => `dist/docs/${name}`);
+    expect(docs.length).toBeGreaterThan(100);
+    const pages = [
+      'dist/index.html',
+      ...COMPARISON_SLUGS.map((slug) => `dist/vs/${slug}/index.html`),
+      ...docs,
+    ];
+    const missing = pages.flatMap((page) => {
+      const html = readFileSync(page, 'utf8');
       return targets
         .filter((route) => !html.includes(`href="${route}"`))
         .map((route) => `${page} ${route}`);

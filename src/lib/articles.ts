@@ -6049,6 +6049,24 @@ export function withRelatedArticles(slug: string, source: string): string {
   return related ? `${source.trimEnd()}\n\n## Related articles\n\n${related}\n` : source;
 }
 
+/** How many of the newest articles the site and docs footers link. */
+export const LATEST_ARTICLE_COUNT = 12;
+
+/**
+ * The newest articles by publish date. Articles published on the same day keep
+ * their registry order, so every build of one commit links the same ones.
+ */
+export function latestArticles(
+  count = LATEST_ARTICLE_COUNT,
+  articles: readonly Article[] = ARTICLES
+): Article[] {
+  return articles
+    .map((article, index) => ({ article, index }))
+    .sort((a, b) => b.article.publishedOn.localeCompare(a.article.publishedOn) || a.index - b.index)
+    .slice(0, count)
+    .map(({ article }) => article);
+}
+
 export function articleDate(date: string): string {
   return new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(
     new Date(date)
