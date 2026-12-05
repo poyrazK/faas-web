@@ -1,7 +1,13 @@
 # Change a live app's CPU limit
 
-This is a synthetic, disposable API for the Gregale CPU-limit guide.
-`/ready` reports a process marker. The bearer-protected `/measure` endpoint
-does approximately 250 ms of CPU work with a four-second wall limit.
-Use a random `MEASURE_TOKEN`; never send a Gregale API key to the app.
-Do not attach this fixture to an existing service.
+Extract this ZIP into a new directory. Use Python 3.9+, the Gregale CLI, and
+`FAAS_TOKEN` set to an account-level token for a disposable workspace. Run
+`python3 drill.py`. It creates one public synthetic app with one warm
+instance, tests 500 → 250 → 500 millicores, and deletes the app.
+The tool creates a separate random bearer for its bounded measurement endpoint.
+
+If interrupted, use the same workspace token and run
+`python3 drill.py cleanup /path/to/receipts` using the printed directory.
+Cleanup checks both workspace and newly created app ID and confirms absence.
+If creation was never confirmed, inspect the recorded intent before deleting
+anything. Never run this example against an existing app.

@@ -7,6 +7,10 @@ import time
 import uuid
 
 INSTANCE = uuid.uuid4().hex
+TOKEN = os.environ.get("MEASURE_TOKEN", "")
+if not TOKEN or not TOKEN.isascii() or any(not 33 <= ord(c) <= 126 for c in TOKEN):
+    raise SystemExit("Set MEASURE_TOKEN to a nonempty printable ASCII token before starting")
+EXPECTED_AUTH = ("Bearer " + TOKEN).encode("ascii")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -15,8 +19,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/ready", "/healthz"):
             data = {"process_marker": INSTANCE}
         elif self.path == "/measure":
-            if not hmac.compare_digest(self.headers.get("Authorization", ""),
-                                       "Bearer " + os.environ["MEASURE_TOKEN"]):
+            supplied = self.headers.get("Authorization", "").encode("latin-1")
+            if not hmac.compare_digest(supplied, EXPECTED_AUTH):
                 status, data = 401, {"error": "unauthorized"}
             else:
                 cpu_start, wall_start = time.thread_time(), time.monotonic()

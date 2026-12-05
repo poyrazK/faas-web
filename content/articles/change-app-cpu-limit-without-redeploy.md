@@ -2,70 +2,25 @@ On Gregale, you can change a running app's CPU cap without rebuilding or redeplo
 
 A CPU cap limits how much CPU time the process can consume. It does not change the number of virtual CPUs the guest sees. This guide does **not** test changing RAM, changing the guest vCPU count, or moving an instance to another machine.
 
-## Deploy a small test app
+## Run the drill on a disposable app
 
-Download the [CPU cap starter](/examples/change-live-cpu-limit.zip) into a clean directory. Use a disposable Pro or Scale workspace for this example because it keeps one instance warm. A warm instance uses compute allowance; remove it after the drill. Set `FAAS_TOKEN` to a token for that workspace. Never reuse an existing app.
-
-The starter exposes a process marker at `/ready` and a token-protected measurement at `/measure`. The measurement is bounded and processes no user data. These commands use Bash, curl, jq, and OpenSSL.
+Download the [CPU cap starter](/examples/change-live-cpu-limit.zip) and extract it into a clean directory. Use Python 3.9+, the Gregale CLI, and an account-level `FAAS_TOKEN` from a disposable Pro or Scale workspace. The fixture keeps one instance warm, which uses compute allowance while it runs. Never reuse an existing app.
 
 ```bash
-export GREGALE_TOKEN="${FAAS_TOKEN:?Set a disposable workspace token}"
-export GREGALE_API_URL=https://api.gregale.dev FAAS_API=https://api.gregale.dev
-g() { gregale --non-interactive --json "$@"; }
-api() {
-  curl --disable -fsS --max-time 25 \
-    -H "Authorization: Bearer $FAAS_TOKEN" "$FAAS_API$1"
-}
-RECEIPTS="$(mktemp -d /tmp/gregale-cpu-cap.XXXXXXXX)"
-APP="demo-livecpu-$(openssl rand -hex 7)"
-HTTP="$(jq -cn --arg app "$APP" '{slug:$app,type:"app",visibility:"public"}' |
-  curl --disable -sS --max-time 25 -o "$RECEIPTS/app.json" -w '%{http_code}' \
-    -H "Authorization: Bearer $FAAS_TOKEN" -H 'Content-Type: application/json' \
-    --data-binary @- "$FAAS_API/v1/apps")"
+python3 drill.py
 ```
 
-Stop unless the create request returned **HTTP 201**. It must be a newly created app. Keep the receipt, and recheck its app ID before every settings change or cleanup:
-
-```bash
-[[ "$HTTP" == 201 ]] || exit 1
-APP_ID="$(jq -er --arg slug "$APP" 'select(.slug==$slug and .visibility=="public")|.id' "$RECEIPTS/app.json")"
-owned() {
-  api "/v1/apps/$APP" |
-    jq -e --arg app "$APP" --arg id "$APP_ID" '.slug==$app and .id==$id' >/dev/null
-}
-owned || exit 1
-MEASURE_TOKEN="$(openssl rand -hex 32)"
-printf 'MEASURE_TOKEN=%s\n' "$MEASURE_TOKEN" | g env set --app "$APP" --from-stdin
-g app update "$APP" --visibility public --public-auth open --no-require-authn \
-  --ram 256 --min 1 --max-concurrency 1 --cpu-millicores 500
-g deploy --name "$APP" --source=worktree --no-wait --yes > "$RECEIPTS/deploy.json"
-DEPLOYMENT="$(jq -er --arg app "$APP_ID" 'select(.app_id==$app)|.id' "$RECEIPTS/deploy.json")"
-URL="$(g release wait "$DEPLOYMENT" --app "$APP" --timeout 4m |
-  jq -er --arg id "$DEPLOYMENT" 'select(.id==$id and .status=="live" and .traffic_percent==100)|.hosting_receipt.app_url')"
-[[ "$URL" == "https://$APP.gregale.app" || "$URL" == "https://$APP.gregale.dev" ]] || exit 1
-```
+The script creates a new public synthetic app with 256 MB RAM and a separate random demo bearer. It saves baseline receipts at **500m**, sets **250m**, then restores **500m** with `gregale app update "$APP" --cpu-millicores 500` (where `$APP` is the disposable app slug). The Gregale credential goes only to the Gregale API and CLI, never to the deployed fixture.
 
 ## Prove the new cap reached the running process
 
-Take a baseline before changing anything. Use only the random demo token on the public fixture, not your Gregale API token.
+The saved CPU setting tells you what the control plane was asked to apply. The drill uses `/v1/apps/{slug}/policy/status` to check what reached the serving node. At baseline and after each change it requires:
 
-```bash
-curl --disable -fsS "$URL/ready"
-curl --disable -fsS -H "Authorization: Bearer $MEASURE_TOKEN" "$URL/measure"
-api "/v1/apps/$APP/deployments?limit=10" | jq '[.items[].id]'
-api "/v1/apps/$APP/policy/status" | jq '.cpu_limit'
-```
+- An active CPU policy with at least one serving node, all serving nodes applied, and zero pending or stale nodes. Each change must advance the policy revision.
+- The same app ID and sole deployment, with that deployment still live at **100% traffic** before and after sampling.
+- The same process marker from `/ready` and all three measurements. Each measurement must finish approximately 250 ms of CPU work, not merely hit the wall-time cutoff.
 
-The demo spends about 250 ms of CPU time and reports how long that took in wall time. Record the process marker, deployment ID and current CPU-policy revision. Lower the cap:
-
-```bash
-owned || exit 1
-g app update "$APP" --cpu-millicores 250
-api "/v1/apps/$APP" | jq '.cpu_millicores'
-api "/v1/apps/$APP/policy/status?wait=10s" | jq '.cpu_limit'
-```
-
-The first read shows the saved setting. The second tells you whether the live compute node applied it. Wait for a newer `desired_revision`, an `active` state, and all serving nodes counted as applied. If the status stays pending or unverified, don't treat the saved value as proof. Repeat the baseline reads and confirm the deployment list and process marker did not change. Then restore 500 millicores and repeat the same checks.
+The drill saves `baseline.json`, `lowered.json`, and `restored.json` in the printed receipts directory. If any condition fails, the drill stops without reporting a pass. The timing is a sanity check from a tiny fixture, not the test for whether the cap was applied.
 
 ## What we verified on Gregale
 
@@ -79,4 +34,12 @@ We ran this fixture on a single warm production test instance with 256 MB RAM. E
 
 Both changes reported a new active CPU-policy revision with one serving node applied. The deployment ID, deployment list and process marker stayed unchanged. No RAM change or application redeploy was used to apply either cap.
 
-When you're done, verify the app's saved identity again and delete only the disposable app. Remove the local receipts when you no longer need them.
+## Clean up or recover after an interruption
+
+The drill deletes the disposable app and confirms it is absent even if verification fails. If the run was interrupted before cleanup finished, use the same workspace token and the printed directory:
+
+```bash
+python3 drill.py cleanup /path/to/receipts
+```
+
+Cleanup checks the workspace and the exact app ID saved at creation. It refuses to delete by slug alone. If only `intent.json` exists, creation was not confirmed: inspect that recorded slug in the recorded workspace before deciding whether anything needs removal.
