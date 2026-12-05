@@ -86,15 +86,15 @@ For a fixed split between two live revisions, the same key selects the same revi
 
 ### Verify the split with a disposable app
 
-Download the [sticky canary starter](/examples/sticky-canary-cohorts.zip). From an extracted copy, with Python 3.9+, the Gregale CLI and a deploy-capable `FAAS_TOKEN` for a disposable workspace, run:
+Download the [sticky canary starter](/examples/sticky-canary-cohorts.zip). From an extracted copy, with Python 3.9+, the Gregale CLI and an account-level `FAAS_TOKEN` with deploy access for a disposable workspace, run:
 
 ```bash
 python3 drill.py
 ```
 
-The script creates a synthetic public app and checks the creation receipt before changing access. It deploys v1 and stages v2 at zero traffic, then sets two **manual** test splits, 25% and 60% to v2. At each split it reads the exact traffic weights and sends three requests for each of 32 synthetic keys. The app returns its own version marker at `/checkout`. The test fails if a key switches versions at a fixed split, if either split fails to demonstrate both versions, or if a v2 key moves back to v1 as the split widens.
+The script creates a synthetic public app and checks the creation receipt before changing access. It deploys v1 and stages v2 at zero traffic, then sets two **manual** test splits, 25% and 60% to v2. At each split it checks the exact traffic weights and waits for a newer traffic-policy revision to be applied by the serving gateways. It then sends three requests for each of 32 synthetic keys and checks that the policy revision did not change. The app returns its own version marker at `/checkout`. The test fails if a key switches versions at a fixed, verified split or if a v2 key moves back to v1 as the split widens. It reports an inconclusive result if it cannot confirm policy convergence, either split does not show both versions, or no additional sampled key moves to v2.
 
-This checks routing affinity, not the automatic health gates, timings, or expected percentage in a small sample. It does not cover browser cookies or routing across multiple apps. The script prints a private receipt directory and removes the disposable app. To retry cleanup after interruption, use the same test token and `python3 drill.py cleanup /path/to/receipts`.
+This checks routing affinity, not the automatic health gates, timings, or expected percentage in a small sample. It does not cover browser cookies or routing across multiple apps. The script prints a private receipt directory and removes the disposable app. To retry cleanup after interruption, use an account-level token for the same test workspace and run `python3 drill.py cleanup /path/to/receipts`. Cleanup checks the saved workspace identity before treating a not-found response as evidence.
 
 In our hosted drill, no sampled key switched at a fixed split. Every key already on v2 stayed on v2 as its traffic weight widened, and additional keys moved from v1 to v2.
 

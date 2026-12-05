@@ -336,6 +336,8 @@ describeBuilt('prerendered pages', () => {
     expect(html).toContain('keep-users-on-the-same-version-during-a-canary-deploy');
     expect(html).toContain('25% and 60%');
     expect(html).toContain('no sampled key switched at a fixed split');
+    expect(html).toContain('traffic-policy revision');
+    expect(html).toContain('saved workspace identity');
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
     expect(html).toContain(`href="${zip}"`);
     expect(readFileSync(`dist${zip}`)).toEqual(readFileSync(`public${zip}`));

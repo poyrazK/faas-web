@@ -34,13 +34,43 @@ class StarterTests(unittest.TestCase):
             self.ns["verify_cohorts"](first, {"a": "v1", "b": "v2", "c": "v2"})
         with self.assertRaisesRegex(RuntimeError, "changed revision"):
             self.ns["stable_cohort"]([first, widened])
+        with self.assertRaisesRegex(self.ns["Inconclusive"], "No additional"):
+            self.ns["verify_cohorts"](first, first)
+        with self.assertRaisesRegex(self.ns["Inconclusive"], "both revisions"):
+            self.ns["verify_cohorts"]({k: "v1" for k in first}, widened)
 
     def test_no_cleanup_of_app_without_exact_creation_receipt(self):
         subject = self.ns["Drill"](self.state, "fake", "demo-cohort-1234567890abcd")
-        with patch.object(subject, "api", return_value=(200, {"id": "foreign"})) as api:
+        subject.save("account", {"account_id": "11111111-1111-1111-1111-111111111111"})
+        with patch.object(subject, "account", return_value="11111111-1111-1111-1111-111111111111"), \
+                patch.object(subject, "api", return_value=(200, {"id": "foreign"})) as api:
             with self.assertRaisesRegex(RuntimeError, "nothing was deleted"):
                 subject.cleanup()
             self.assertEqual([c.args[0] for c in api.call_args_list], ["GET"])
+
+    def test_wrong_account_cannot_turn_a_404_into_verified_cleanup(self):
+        subject = self.ns["Drill"](self.state, "fake", "demo-cohort-1234567890abcd")
+        subject.save("account", {"account_id": "11111111-1111-1111-1111-111111111111"})
+        with patch.object(subject, "account", return_value="22222222-2222-2222-2222-222222222222"), \
+                patch.object(subject, "api", return_value=(404, {})) as api:
+            with self.assertRaisesRegex(RuntimeError, "different workspace"):
+                subject.cleanup()
+            api.assert_not_called()
+
+    def test_split_waits_for_a_new_fully_applied_traffic_revision(self):
+        subject = self.ns["Drill"](self.state, "fake", "demo-cohort-1234567890abcd")
+        active = {"state": "active", "serving_gateways": 2, "applied_gateways": 2,
+                  "pending_gateways": 0, "stale_gateways": 0, "desired_revision": 7}
+        waiting = {**active, "desired_revision": 8, "state": "pending",
+                   "applied_gateways": 1, "pending_gateways": 1}
+        final = {**active, "desired_revision": 8}
+        with patch.object(subject, "owned"), patch.object(subject, "g"), \
+                patch.object(subject, "deployment", return_value={"status": "live"}), \
+                patch.object(subject, "weights", return_value=(75, 25)), \
+                patch.object(subject, "policy", side_effect=[active, active, waiting, final]), \
+                patch("time.sleep"):
+            self.assertEqual(subject.split("app", "old", "new", 25), 8)
+        self.assertTrue((self.state / "convergence-25.json").is_file())
 
     def test_token_is_not_sent_to_the_public_fixture(self):
         with self.assertRaisesRegex(RuntimeError, "outside Gregale"):

@@ -29,6 +29,10 @@ def identifier(value):
     return value
 
 
+class Inconclusive(Exception):
+    """The drill could not collect enough evidence to judge affinity."""
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
@@ -55,11 +59,13 @@ def http(url, method="GET", data=None, token=None, key=None):
 
 def verify_cohorts(first, second):
     require(first.keys() == second.keys(), "Both phases must sample the same keys")
-    require(set(first.values()) == set(second.values()) == {"v1", "v2"},
-            "Each phase must observe both revisions")
+    if set(first.values()) != {"v1", "v2"} or set(second.values()) != {"v1", "v2"}:
+        raise Inconclusive("The sample did not observe both revisions in both phases")
     initial = {key for key, rev in first.items() if rev == "v2"}
     widened = {key for key, rev in second.items() if rev == "v2"}
-    require(initial < widened, "Candidate cohort regressed or this sample showed no expansion")
+    require(initial <= widened, "Candidate cohort regressed: a v2 key moved back to v1")
+    if initial == widened:
+        raise Inconclusive("No additional sampled key moved to v2; no regression was observed")
     return len(initial), len(widened)
 
 
@@ -88,6 +94,35 @@ class Drill:
         description = row.get("code", "") if isinstance(row, dict) else ""
         require(code in expected, f"{method} {path}: HTTP {code} {description}")
         return code, row
+
+    def account(self):
+        _, row = self.api("GET", "/v1/account", {200})
+        require(not any(row.get(k) for k in ("key_app", "key_org", "key_projects")),
+                "Use an account-level token for the disposable workspace")
+        return identifier(row["id"])
+
+    def saved_account(self):
+        receipt = self.state / "account.json"
+        require(receipt.is_file(), "No workspace receipt; refusing cleanup")
+        expected = identifier(json.loads(receipt.read_text(encoding="utf-8"))["account_id"])
+        require(self.account() == expected, "Token belongs to a different workspace; nothing was deleted")
+        return expected
+
+    def policy(self, uid):
+        code, row = http(API + self.route + "/policy/status", token=self.token)
+        if code in {403, 404, 501}:
+            raise Inconclusive(f"Serving-policy convergence is unavailable (HTTP {code})")
+        require(code == 200 and row["app_id"] == uid, "Unexpected serving-policy response")
+        if "deployment_traffic" not in row.get("coverage", []):
+            raise Inconclusive("Serving-policy response does not cover deployment traffic")
+        require(type(row.get("desired_revision")) is int, "Missing serving-policy revision")
+        return row
+
+    @staticmethod
+    def active_policy(row):
+        return (row["state"] == "active" and row["serving_gateways"] > 0
+                and row["applied_gateways"] == row["serving_gateways"]
+                and row["pending_gateways"] == row["stale_gateways"] == 0)
 
     def owned(self, uid):
         _, row = self.api("GET", self.route, {200})
@@ -126,34 +161,44 @@ class Drill:
         self.owned(uid)
         require(self.deployment(old, uid)["status"] == "live" and
                 self.deployment(new, uid)["status"] == "live", "Both fixture revisions must be live")
+        before = self.policy(uid)["desired_revision"]
         self.g("release", "traffic", "set", "--app", self.slug, "--deployment", new,
                "--percent", str(percent))
-        for _ in range(10):
+        for _ in range(15):
             if self.weights(uid, old, new) == (100 - percent, percent):
-                return
-            time.sleep(2)
-        raise RuntimeError("The exact two deployment weights did not match the intended split")
+                row = self.policy(uid)
+                if row["desired_revision"] > before and self.active_policy(row):
+                    self.save(f"convergence-{percent}", row)
+                    return row["desired_revision"]
+            time.sleep(3)
+        raise Inconclusive("The new traffic split did not reach verified gateway policy convergence")
 
     def weights(self, uid, old, new):
         return (self.deployment(old, uid)["traffic_percent"],
                 self.deployment(new, uid)["traffic_percent"])
 
-    def sample(self, url, uid, old, new, percent, keys):
+    def sample(self, url, uid, old, new, percent, keys, revision):
         def GET(key):
             status, body = http(url + "/checkout", key=key)
             require(status == 200 and body.get("revision") in {"v1", "v2"}, "Unexpected app-owned response")
             return body["revision"]
+        def check_split():
+            row = self.policy(uid)
+            if (row["desired_revision"] != revision or not self.active_policy(row)
+                    or self.weights(uid, old, new) != (100 - percent, percent)):
+                raise Inconclusive("The verified split or serving-policy revision changed during sampling")
+
         rounds = []
         with ThreadPoolExecutor(max_workers=4) as pool:
             for _ in range(3):
-                require(self.weights(uid, old, new) == (100 - percent, percent),
-                        "Traffic weights changed during sampling")
+                check_split()
                 rounds.append(dict(zip(keys, pool.map(GET, keys))))
-        require(self.weights(uid, old, new) == (100 - percent, percent), "Traffic weights changed after sampling")
+        check_split()
         self.save(f"sample-{percent}", rounds)
         return stable_cohort(rounds)
 
     def run(self):
+        self.save("account", {"account_id": self.account()})
         shutil.copytree(HERE / "app", self.state / "app")
         _, row = self.api("POST", "/v1/apps", {201},
                           {"slug": self.slug, "type": "app", "visibility": "public"})
@@ -173,19 +218,20 @@ class Drill:
         keys = [f"demo-user-{i:02}" for i in range(1, 33)]
         phases = []
         for percent in (25, 60):
-            self.split(uid, old, new, percent)
-            # Allow a short propagation interval before taking the recorded sample.
-            time.sleep(5)
-            phases.append(self.sample(url, uid, old, new, percent, keys))
+            revision = self.split(uid, old, new, percent)
+            phase = self.sample(url, uid, old, new, percent, keys, revision)
+            phases.append(phase)
+            print(f"Observed stable assignments at the {percent}% split.", flush=True)
         a, b = verify_cohorts(*phases)
         print(f"Verified {len(keys)} synthetic keys, three requests each per split: "
               f"v2 cohort grew from {a} to {b}, with no members lost.", flush=True)
 
     def cleanup(self):
+        self.saved_account()
         file = self.state / "app.json"
         code, _ = self.api("GET", self.route, {200, 404})
         if code == 404:
-            print("Disposable app absent.", flush=True)
+            print("Disposable app not found in the recorded workspace.", flush=True)
             return
         require(file.exists(), "No HTTP 201 app receipt. Retain the printed name; nothing was deleted.")
         row = json.loads(file.read_text(encoding="utf-8"))
@@ -214,11 +260,15 @@ def main(args):
     try:
         drill.run()
     finally:
-        drill.cleanup()
+        if (state / "account.json").is_file():
+            drill.cleanup()
 
 
 if __name__ == "__main__":
     try:
         main(sys.argv[1:])
+    except Inconclusive as error:
+        print(f"Inconclusive: {error}", file=sys.stderr)
+        sys.exit(2)
     except (RuntimeError, ValueError, KeyError, OSError, subprocess.TimeoutExpired) as error:
         sys.exit(str(error))
