@@ -277,7 +277,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'canary-deploys',
         doc: 'rollouts',
         answer: 'every production release is a canary',
-        modified: '2026-12-01',
+        modified: '2026-12-05',
       },
       { slug: 'microvm-isolation', doc: 'security', answer: 'in its own Firecracker microVM' },
       {
@@ -327,6 +327,18 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync(`dist${route}.md`, 'utf8')).toContain(questions[0]);
     }
     expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/articles"');
+  });
+
+  it('adds the hosted cohort test to the canonical canary guide', () => {
+    const route = '/articles/canary-deploys';
+    const zip = '/examples/sticky-canary-cohorts.zip';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('keep-users-on-the-same-version-during-a-canary-deploy');
+    expect(html).toContain('25% and 60%');
+    expect(html).toContain('no sampled key switched at a fixed split');
+    expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
+    expect(html).toContain(`href="${zip}"`);
+    expect(readFileSync(`dist${zip}`)).toEqual(readFileSync(`public${zip}`));
   });
 
   it('adds the tested replay walkthrough to the canonical batch jobs guide', () => {
