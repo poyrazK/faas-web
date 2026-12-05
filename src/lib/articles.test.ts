@@ -445,6 +445,21 @@ describe('articles', () => {
     );
   });
 
+  it('ties the request analytics article to the plan catalog, the DPA and its own run', () => {
+    const text = body('request-analytics-route-country-referrer-no-script').replace(/\s+/g, ' ');
+    const [, hobby] = PLAN_CATALOG.plans;
+    expect(text).toContain(`Hobby costs ${formatPlanPrice(hobby.monthly)} a month`);
+    expect(readFileSync('content/docs/dpa.md', 'utf8')).toContain('Customer request analytics');
+    for (const step of [
+      '| `GET /api/orders/{id}` | 3 | 0 | 5 ms |',
+      '`news.ycombinator.com` 6, `www.google.com` 4 and `chatgpt.com` 3',
+      '`chrome` 14, `bot` 8',
+      'The test sent 21 requests',
+    ]) {
+      expect(text).toContain(step);
+    }
+  });
+
   it('quotes Hobby in the API and worker pages exactly as the plan catalog states it', () => {
     const [, hobby] = PLAN_CATALOG.plans;
     const usd = formatPlanPrice;
@@ -515,6 +530,39 @@ describe('articles', () => {
     expect(text).toContain('{"item_id":42,"q":"koyeb"}');
     expect(text).toContain('gregale app egress-ports add 5432');
     expect(text).toContain('`x-faas-wake: restored`');
+  });
+
+  it('ties the Postgres undo-a-DELETE article to the plans, the Postgres doc and its own run', () => {
+    const text = body('undo-bad-delete-postgres-point-in-time-restore').replace(/ +/g, ' ');
+    const plans = readFileSync('content/docs/plans.md', 'utf8');
+    const postgres = sources['../../content/docs/postgres.md'].replace(/\s+/g, ' ');
+    const [, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const branches = /short-lived branches at once: Hobby (\d+), Pro (\d+), Scale (\d+)\./.exec(
+      postgres
+    )!;
+    [hobby, pro, scale].forEach((plan, i) => {
+      const [, dbs, history] = new RegExp(
+        `\\| \\*\\*${plan.name}\\*\\* \\| (\\d+) \\| [\\d.]+ GiB \\| \\d+ CU-hours \\| ([\\d.]+) GiB \\|`
+      ).exec(plans)!;
+      expect(text, `${plan.name} row`).toContain(
+        `| ${plan.name} | ${formatPlanPrice(plan.monthly)} a month | ${dbs} | ${history} GiB | ${branches[i + 1]} |`
+      );
+    });
+    expect(postgres).toMatch(/^.*\| Hobby \| 1 \|.*\| 7 days \|/);
+    expect(postgres).toContain(
+      'A restore creates a new database from any moment inside the restore window.'
+    );
+    expect(postgres).toContain(
+      'A branch with a TTL of 7 days or less does not count toward your plan'
+    );
+    expect(postgres).toContain('billed at $0.21 per GB-month for restore history');
+    const flat = text.replace(/\s+/g, ' ');
+    expect(flat).toContain('costs $0.21 per GB-month');
+    expect(flat).toContain('`restored 500 rows; now 1001`');
+    expect(flat).toContain('`{"orders":1001,"total_cents":4989111}`');
+    // 4,984,869 cents restored plus the 4,242-cent order placed after the mistake.
+    expect(4984869 + 4242).toBe(4989111);
+    expect(flat).not.toContain('--switch');
   });
 
   it('ties the Redis cache article to the plan catalog, the cache VM formula and its own run', () => {
