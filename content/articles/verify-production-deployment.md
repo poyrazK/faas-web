@@ -83,4 +83,6 @@ For a browser regression a 200 alone won’t reveal, see [how to test a Vite tab
 
 If a past request failed, [use its request ID to identify the deployment that served it](/articles/find-which-deployment-caused-a-500) rather than assuming the current revision was responsible.
 
+If the CI connection dropped after an accepted deploy, [resume the same deployment by ID](/articles/resume-deployment-after-cli-timeout) instead of rebuilding it.
+
 If the commit you need was never built, [deploy that specific Git commit by SHA](/articles/deploy-specific-git-commit) before verifying its new deployment ID.

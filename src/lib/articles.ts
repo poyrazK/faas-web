@@ -2094,6 +2094,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'resume-deployment-after-cli-timeout',
+    title: 'Deploy command timed out? Resume it without deploying twice',
+    summary:
+      'Tell a local wait timeout from a failed deployment, then resume the original Gregale deployment by ID from a fresh terminal.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Does a CLI deploy timeout mean the deployment failed?',
+        answer:
+          'No. A timeout may only have stopped your local wait. If Gregale accepted the deployment, inspect its own state with release get before deciding whether to start another attempt.',
+      },
+      {
+        question: 'Can I resume a Gregale deployment from another terminal?',
+        answer:
+          'Yes. Authenticate to the same workspace and run gregale release wait with the original deployment ID. This observes the existing deployment without submitting another build or needing the source checkout.',
+      },
+      {
+        question: 'What if the deploy command did not return a deployment ID?',
+        answer:
+          'Use release resume with a saved session ID if you have it. Otherwise inspect the correct app and environment history and match available evidence before resubmitting.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-specific-git-commit',
     title: 'How to deploy a specific Git commit without changing your branch',
     summary:
@@ -5482,6 +5507,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'per-route-request-timeout',
       'mock-api-in-pr-preview',
       'host-frontend-and-api-on-same-domain',
+      'resume-deployment-after-cli-timeout',
       'deploy-specific-git-commit',
       'verify-production-deployment',
       'find-which-deployment-caused-a-500',
