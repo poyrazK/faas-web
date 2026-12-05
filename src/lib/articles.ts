@@ -96,6 +96,7 @@ const RATE_LIMIT_SLUG = 'rate-limit-api-per-ip-without-code';
 const RAILWAY_CONFIG_SLUG = 'railway-json-config-as-code-deprecated';
 const KOYEB_MISTRAL_SLUG = 'koyeb-mistral-starter-plan-removed';
 const REDIS_CACHE_SLUG = 'redis-compatible-cache-scale-to-zero';
+const PG_UNDO_DELETE_SLUG = 'undo-bad-delete-postgres-point-in-time-restore';
 const NIXPACKS_SLUG = 'nixpacks-deprecated-move-to-railpack';
 const RUST_AXUM_SLUG = 'host-rust-axum-postgres-scale-to-zero';
 const TS_MCP_OAUTH_SLUG = 'host-typescript-mcp-server-oauth-scale-to-zero';
@@ -4546,6 +4547,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: PG_UNDO_DELETE_SLUG,
+    title: 'Undo a bad DELETE in Postgres without losing later writes',
+    summary:
+      'Branch the database from before the mistake and copy the missing rows back while the app keeps serving. Tested on Gregale, with how other hosts restore.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I recover rows deleted by mistake in managed Postgres?',
+        answer:
+          'Make a copy of the database as it was before the DELETE, then insert the rows the live database is missing. On Gregale: gregale postgres branch orders orders-before-delete --from <time> --ttl 2h, attach the branch to the app as RESTORED_DATABASE_URL, and run a script with gregale app exec that inserts each row with ON CONFLICT DO NOTHING.',
+      },
+      {
+        question: 'Why not just restore the whole database to before the mistake?',
+        answer:
+          'Because everything written after that moment would disappear from what the app sees: new orders, sign-ups and job updates. Copying back only the missing rows keeps those writes. Restore the whole database when the mistake ruined everything after it, such as a migration that rewrote a table.',
+      },
+      {
+        question: 'How far back can Gregale restore a Postgres database?',
+        answer:
+          'Any moment in the last 7 days, on Hobby, Pro and Scale. gregale postgres get shows the range you can restore from. Hobby includes 1 GiB of restore history, Pro 5 GiB and Scale 20 GiB; history grows with how much the database writes, not with its size.',
+      },
+      {
+        question: 'Does a Postgres branch count toward my database limit?',
+        answer:
+          'Not if its TTL is 7 days or less. Hobby can have 2 such branches at once, Pro 5 and Scale 20, and each is purged at its TTL with no undo. A branch with a longer TTL, or a gregale postgres restore, is an ordinary database and counts toward the limit.',
+      },
+      {
+        question: 'How long does a point-in-time restore take on Gregale?',
+        answer:
+          'In a production run on December 5, 2026, the branch command returned in 3 seconds and its connection was ready within about 15 seconds; a restore to a new database was ready 15 seconds after the command started. Copying 1,000 rows back with gregale app exec took 3 seconds, VM start included.',
+      },
+    ],
+  },
+  {
     slug: REDIS_CACHE_SLUG,
     title: 'A Redis-compatible cache that scales to zero and keeps its keys',
     summary:
@@ -5248,6 +5284,7 @@ const VERCEL_ALTERNATIVES_LINK =
 const CLOUD_RUN_ALTERNATIVES_LINK =
   '[Google Cloud Run alternatives in 2026](/articles/cloud-run-alternatives) compares the main platforms people move to from Cloud Run.';
 const KOYEB_MISTRAL_LINK = `[Koyeb after Mistral: no Starter plan for new users](/articles/${KOYEB_MISTRAL_SLUG}) explains what changed for new and existing Koyeb users and moves Koyeb's own FastAPI example to Gregale unchanged.`;
+const PG_UNDO_DELETE_LINK = `[Undo a bad DELETE in Postgres without losing later writes](/articles/${PG_UNDO_DELETE_SLUG}) branches the database from before the mistake and copies the missing rows back while the app keeps serving.`;
 const REDIS_CACHE_LINK = `[A Redis-compatible cache that scales to zero and keeps its keys](/articles/${REDIS_CACHE_SLUG}) adds a Valkey cache to an app with \`gregale add redis\`, then measures it parking and waking with its keys.`;
 const KOYEB_ALTERNATIVES_LINK =
   '[Koyeb alternatives in 2026](/articles/koyeb-alternatives) compares the main platforms people move to from Koyeb.';
@@ -5412,7 +5449,7 @@ const GITHUB_REDELIVERY_LINK = `[Handle GitHub webhook redeliveries without runn
 
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
-  postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK}`,
+  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
@@ -5514,6 +5551,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CRASH_SNAPSHOTS_SLUG,
       DATABASE_ROLLBACK_SLUG,
       PG_BRANCH_SLUG,
+      PG_UNDO_DELETE_SLUG,
       RELEASE_CONTROLS_SLUG,
       BINDING_VERIFICATION_SLUG,
       ENV_PROMOTION_SLUG,
