@@ -45,6 +45,26 @@ If your app requires authentication, use its normal credentials for each owned U
 
 If the mapping is wrong, fix the rule or remove that exact rule with `gregale edge rule delete RULE_ID --app "$APP"`. That stops it at the edge, but a previously cached permanent redirect can outlive the rule. On a real site move, also update internal links, canonicals and the sitemap to use the final URLs.
 
+## How other platforms compare
+
+| Platform                          | Adding a permanent redirect                                                                                                                                                                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**                       | An edge rule matches the old hostname and path and answers `301` with a `Location` header before the request reaches the app; adding or changing it needs no redeploy                                                                  |
+| **Vercel**                        | Bulk redirects can be changed at runtime without redeploying; a change is saved to a staging version and takes effect once you publish or promote it to production; bulk redirects need the Pro or Enterprise plan                     |
+| **Cloudflare**                    | Redirect rules (Single Redirects) are created in the Cloudflare dashboard or with the Rulesets API, so changing one needs no redeploy of your site; they are on every plan and need the hostname's traffic to be proxied by Cloudflare |
+| **Netlify**                       | Redirects are written in a `_redirects` file in the site's publish directory or in `netlify.toml`; Netlify processes the rules, and the deploy can fail if the processed output is too large                                           |
+| **Render**                        | Static sites can have redirect and rewrite rules added in the Render Dashboard; a redirect rule answers `301`, and a rule doesn't apply to a path where a file exists                                                                  |
+| **AWS Application Load Balancer** | A listener rule's redirect action answers with a temporary (`302`) or permanent (`301`) redirect instead of forwarding the request to a target                                                                                         |
+
+Checked against each vendor's public documentation on December 4, 2026:
+[Vercel bulk redirects](https://vercel.com/docs/routing/redirects/bulk-redirects),
+[Cloudflare redirects](https://developers.cloudflare.com/rules/url-forwarding/),
+[Cloudflare redirect rules via API](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/create-api/),
+[Netlify redirects and rewrites](https://docs.netlify.com/manage/routing/redirects/overview/),
+[Render redirects and rewrites](https://render.com/docs/redirects-rewrites),
+[AWS listener rule actions](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-action-types.html).
+Gregale: [Redirect rules](/docs/edge-rules#redirect).
+
 ## Hosted test results
 
 We deployed the sample once to a disposable private Gregale app on Scale. Authenticated GETs produced these results:

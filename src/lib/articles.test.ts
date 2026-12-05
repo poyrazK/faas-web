@@ -57,6 +57,7 @@ const sources = import.meta.glob<string>(
     '../../content/docs/auth.md',
     '../../content/docs/deploy-from-github.md',
     '../../content/docs/migrate-from-railway.md',
+    '../../content/docs/migrate-from-render.md',
     '../../content/docs/frameworks.md',
     '../../content/docs/deploy-rust.md',
     '../../content/docs/mcp-hosting.md',
@@ -1042,6 +1043,67 @@ describe('articles', () => {
     expect(text('shadow-test-release-traffic-mirroring')).toContain(
       'One mirror rule per app on Pro and three on Scale'
     );
+  });
+
+  it('dates the redeploy data-loss vendor facts and claims only the Gregale checks that were tested', () => {
+    const page = body('sqlite-data-lost-after-redeploy').replace(/\s+/g, ' ');
+    const faq = ARTICLES.find((a) => a.slug === 'sqlite-data-lost-after-redeploy')!
+      .faq.map((f) => f.answer)
+      .join(' ');
+    // Every vendor claim links its source, under the date it was checked.
+    expect(page).toContain('Sources, checked on December 5, 2026:');
+    for (const url of [
+      'https://docs.railway.com/volumes',
+      'https://docs.railway.com/volumes/reference',
+      'https://docs.railway.com/platform/railway-metal',
+      'https://station.railway.com/questions/lost-n8n-workflows-after-railway-redeplo-07e49b11',
+      'https://render.com/docs/disks',
+      'https://devcenter.heroku.com/articles/dynos',
+      'https://devcenter.heroku.com/articles/dyno-restarts',
+      'https://devcenter.heroku.com/articles/sqlite3',
+      'https://devcenter.heroku.com/articles/s3',
+    ])
+      expect(page).toContain(`(${url})`);
+
+    // Gregale plans and the missing disk, as the docs state them.
+    expect(sources['../../content/docs/postgres.md']).toContain(
+      'The Free plan includes no managed PostgreSQL'
+    );
+    expect(sources['../../content/docs/object-storage.md']).toContain(
+      'Object storage is available on every plan.'
+    );
+    for (const doc of ['migrate-from-railway', 'migrate-from-render'])
+      expect(sources[`../../content/docs/${doc}.md`]).toContain('No persistent disk');
+    expect(page).toContain('Managed PostgreSQL starts on the Hobby plan');
+    expect(page).toContain('Object storage is on every plan.');
+    expect(page).toContain('gregale add postgres --app my-api');
+    expect(page).toContain('gregale add bucket uploads --app my-api');
+    expect(faq).toContain('Gregale has no persistent disk');
+
+    // The two checks run on production on 2026-12-04, and the gap that run found.
+    expect(page).toContain('HTTP 422 and `stateless_only_violation`');
+    expect(page).toContain('`stateless.advisory` audit row with severity `high`');
+    expect(page).toContain('gregale audit list --kind-prefix stateless --app my-api');
+    expect(page).toContain(
+      'A Dockerfile that only creates an empty `/data` directory deploys without a warning'
+    );
+
+    // The evidence stays on the scale-to-zero page, which links back.
+    const stateless = body('what-breaks-when-app-scales-to-zero');
+    expect(stateless).toContain('\n## Hosted test results\n');
+    expect(stateless).toContain('\n## How Gregale catches it\n');
+    expect(page).toContain('(/articles/what-breaks-when-app-scales-to-zero#hosted-test-results)');
+    expect(page).toContain(
+      '(/articles/what-breaks-when-app-scales-to-zero#how-gregale-catches-it)'
+    );
+    expect(stateless).toContain('(/articles/sqlite-data-lost-after-redeploy)');
+
+    for (const text of [page, faq]) {
+      expect(text).not.toMatch(/only Gregale/i);
+      expect(text).not.toContain('app health');
+      expect(text).not.toContain('/dashboard/stateless');
+      expect(text).not.toMatch(/add redis|managed Redis/i);
+    }
   });
 
   it('quotes API specs and docs limits in the 4 untapped capability articles accurately', () => {

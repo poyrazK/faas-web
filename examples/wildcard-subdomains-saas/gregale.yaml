@@ -1,0 +1,3 @@
+hosting:
+  start: node server.mjs
+  health: /healthz

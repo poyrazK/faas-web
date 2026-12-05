@@ -157,6 +157,8 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Gregale pauses idle apps in memory about a second after the last request and resumes them in about a millisecond; parked apps wake from a snapshot.',
   '/articles/sidecar-companions-without-kubernetes':
     'Run OpenTelemetry, Sentry or Datadog sidecars, or your own pinned images, next to your app on Gregale, declared in gregale.yaml with no Kubernetes.',
+  '/articles/sqlite-data-lost-after-redeploy':
+    'SQLite data or uploads lost after a redeploy on Railway, Render or Heroku? Why it happens, what each platform keeps, and how to keep the data next time.',
   '/articles/ssrf-protection-egress-denylist-paas':
     'Every Gregale app blocks cloud metadata endpoints, private networks, NAT64 bypasses, SMTP spam ports, SSH/RDP and mining pools by default.',
   '/articles/static-egress-ip-scale-to-zero':
