@@ -79,6 +79,7 @@ const DEPLOYMENT_GUIDES = [
   'fix-fastapi-postgres-too-many-connections',
   'deployment-health-checks',
   'per-route-request-timeout',
+  'resume-deployment-after-cli-timeout',
   'deploy-specific-git-commit',
   'verify-production-deployment',
   '301-redirects-without-redeploying',
@@ -647,5 +648,17 @@ describe('exact commit deploy and stacked PR previews', () => {
     expect(guide).toContain('feature-b → feature-a');
     expect(guide).toContain('You do not need to bind');
     expect(guide).toContain('check the preview');
+  });
+});
+
+describe('deployment timeout recovery', () => {
+  it('tells the reader how to recover without a second submission', () => {
+    const slug = 'resume-deployment-after-cli-timeout';
+    const guide = body(slug);
+    expect(guide).toContain('release resume SESSION_ID');
+    expect(guide).toContain('without uploading code or starting a second build');
+    expect(guide).toContain('release list "$APP" --all');
+    expect(guide).toContain('Neither an ID nor a saved session');
+    expect(faq(slug)).toContain('same workspace');
   });
 });
