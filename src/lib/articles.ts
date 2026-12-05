@@ -2094,6 +2094,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'cancel-stuck-deployment',
+    title: 'How to cancel a stuck deployment without taking your app offline',
+    summary:
+      'Cancel an in-flight Gregale deployment by ID, verify the previous release still has traffic, and know when to abort or roll back instead.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Can I cancel a deployment without stopping my app?',
+        answer:
+          'Use gregale release cancel with the exact pending, building, imaging, or snapshotting deployment ID. Check that the previous release still holds its traffic allocation after cancellation.',
+      },
+      {
+        question: 'Can I cancel a live deployment at 0% traffic?',
+        answer:
+          'No. Live means the release is ready, not necessarily receiving normal requests. Leave a staged release at 0%, abort an active canary, or roll back a completed rollout.',
+      },
+      {
+        question: 'Does cancelling a deployment undo database migrations?',
+        answer:
+          'No. Cancellation or traffic rollback does not undo changes already committed to a database or external service. Check those effects separately before retrying.',
+      },
+    ],
+  },
+  {
     slug: 'resume-deployment-after-cli-timeout',
     title: 'Deploy command timed out? Resume it without deploying twice',
     summary:
@@ -5507,6 +5532,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'per-route-request-timeout',
       'mock-api-in-pr-preview',
       'host-frontend-and-api-on-same-domain',
+      'cancel-stuck-deployment',
       'resume-deployment-after-cli-timeout',
       'deploy-specific-git-commit',
       'verify-production-deployment',

@@ -20,6 +20,8 @@ A fresh shell does not need the source checkout or the original local session wh
 
 Use the separate [saved-session command](/docs/deploy-from-github#waiting-and-resuming) when you saved a session ID instead. Resume from the same local state directory and use the original endpoint, profile and credential. Keep the session on private storage. A new CI runner will not find files that existed only on the runner that lost its connection. A timeout before a receipt is ambiguous: do not assume the request failed just because the response never arrived.
 
+If you actually want to stop a build rather than resume watching it, [cancel the specific deployment ID](/articles/cancel-stuck-deployment). Closing a terminal does not cancel it.
+
 ## Reproduce the interruption on a test app
 
 [Download the Docker starter](/examples/resume-deployment-after-cli-timeout.zip). The included guard creates a **fresh internal test app** and refuses an existing slug. It needs Bash, `curl`, `jq`, OpenSSL, the Gregale CLI and an exported `FAAS_TOKEN` with app-create and deploy access in a test workspace. The starter has a `/version` route with a fixed JSON marker.

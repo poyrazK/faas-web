@@ -79,6 +79,7 @@ const DEPLOYMENT_GUIDES = [
   'fix-fastapi-postgres-too-many-connections',
   'deployment-health-checks',
   'per-route-request-timeout',
+  'cancel-stuck-deployment',
   'resume-deployment-after-cli-timeout',
   'deploy-specific-git-commit',
   'verify-production-deployment',
