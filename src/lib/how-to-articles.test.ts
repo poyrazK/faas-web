@@ -72,6 +72,7 @@ const HOW_TO = [
 ];
 
 const DEPLOYMENT_GUIDES = [
+  'prevent-overlapping-cron-jobs',
   'spring-boot-docker-memory',
   'fastapi-websocket-reconnect-after-redeploy',
   'vercel-cron-timeout-background-export',

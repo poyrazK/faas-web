@@ -218,6 +218,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'prevent-overlapping-cron-jobs',
+    title: 'How to stop cron jobs from overlapping without Redis',
+    summary:
+      'Skip a scheduled run when the previous one is still active, then verify the skipped tick and the next successful run in Gregale.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I stop scheduled cron jobs from overlapping?',
+        answer:
+          'Set the schedule policy for the Gregale cron to overlap: skip. If an earlier scheduled run is still active, Gregale skips the new tick and records skipped_overlap in occurrence history.',
+      },
+      {
+        question: 'Does skipping an overlapping cron run stop the current run?',
+        answer:
+          'No. Skip leaves the current run alone. It drops the overlapping scheduled tick and does not replay that tick later.',
+      },
+      {
+        question: 'Do I still need idempotency if cron overlap is disabled?',
+        answer:
+          'Yes. The policy applies to scheduled occurrences of one cron, not all paths that can trigger the work. Retries, manual runs or another scheduler can still cause repeated work.',
+      },
+    ],
+  },
+  {
     slug: 'why-cron-job-did-not-run',
     title: 'Why didn’t my cron job run? Trace a scheduled job on Gregale',
     summary:
@@ -5446,7 +5471,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
   'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `[Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK} ${REDIS_CACHE_LINK}`,
@@ -5633,6 +5658,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'validate-jwt-at-the-edge',
       'shared-cors-allowlist-multiple-apis',
       'per-tenant-api-rate-limiting-without-redis',
+      'prevent-overlapping-cron-jobs',
       'why-cron-job-did-not-run',
       'spring-boot-docker-memory',
       'vercel-cron-timeout-background-export',

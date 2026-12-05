@@ -329,6 +329,26 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/articles"');
   });
 
+  it('publishes the cron overlap guide and its runnable starter', () => {
+    const route = '/articles/prevent-overlapping-cron-jobs';
+    const zip = '/examples/prevent-overlapping-cron-jobs.zip';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('skipped_overlap');
+    expect(html).toContain('plan-window.py');
+    expect(html).toContain('not automatic expiry');
+    expect(html).toContain('already dispatched HTTP cron');
+    expect(html).toContain('independent producer');
+    expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
+    expect(html).toContain('FAQPage');
+    expect(html).toContain(`href="${zip}"`);
+    expect(readFileSync(`dist${zip}`)).toEqual(readFileSync(`public${zip}`));
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/docs/crons/index.html', 'utf8')).toContain(`href="${route}"`);
+  });
+
   it('publishes the deployment cancellation answer and runnable starter', () => {
     const route = '/articles/cancel-stuck-deployment';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
