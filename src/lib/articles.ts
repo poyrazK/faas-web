@@ -218,6 +218,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'deploy-only-changed-monorepo-services',
+    title: 'How to deploy only changed services in a monorepo',
+    summary:
+      'Use separate Docker Compose build contexts so a frontend change can ship without redeploying the API. Rebuild both when they share build inputs.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I deploy only changed services in a monorepo?',
+        answer:
+          'For Gregale production Docker Compose projects, give each independent service its own Docker build context. Run a dry run to see which services would deploy before applying the source.',
+      },
+      {
+        question: 'What happens when both services use a shared package?',
+        answer:
+          'Include the shared package in the build contexts of the services that copy it. Changes in a shared repository-root context can rebuild both services; Gregale does not infer the dependency graph from imports.',
+      },
+      {
+        question: 'How can I tell whether the API was skipped?',
+        answer:
+          'Compare the API’s deployment history before and after applying the frontend change. The existing API deployment ID should stay the same; a fast build alone is not evidence.',
+      },
+    ],
+  },
+  {
     slug: 'alert-on-application-error-logs',
     title: 'How to get alerted when your app starts logging errors',
     summary:
@@ -5522,7 +5547,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   stacks: LARAVEL_RUST_DOC_LINK,
   'deploy-laravel': `${LARAVEL_HOSTING_LINK} ${LARAVEL_RUST_DOC_LINK}`,
   'deploy-spring-boot': `${SPRING_MEMORY_LINK} ${SPRING_HOSTING_LINK}`,
-  'multi-service': `${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
+  'multi-service': `[Deploy only changed monorepo services](/articles/deploy-only-changed-monorepo-services) ${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
   'getting-started': NO_DEVOPS_LINK,
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
   'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
@@ -5683,6 +5708,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'validate-jwt-at-the-edge',
       'shared-cors-allowlist-multiple-apis',
       'per-tenant-api-rate-limiting-without-redis',
+      'deploy-only-changed-monorepo-services',
       'alert-on-application-error-logs',
       'prevent-overlapping-cron-jobs',
       'why-cron-job-did-not-run',
