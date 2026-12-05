@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
 import { pageHead } from '@/lib/seo';
 import { metaDescriptionFor } from '@/lib/meta-descriptions';
+import { pageTitleFor } from '@/lib/page-titles';
 
 export const Route = createFileRoute('/solutions/$slug')({
   loader: ({ params }) => {
@@ -29,7 +30,7 @@ export const Route = createFileRoute('/solutions/$slug')({
   head: ({ loaderData }) => {
     const solution = loaderData?.solution;
     return pageHead({
-      title: solution?.title,
+      title: pageTitleFor(`/solutions/${solution?.slug}`, solution?.title),
       description: metaDescriptionFor(`/solutions/${solution?.slug}`, solution?.summary),
     });
   },

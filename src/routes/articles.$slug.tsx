@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
 import { pageHead } from '@/lib/seo';
 import { metaDescriptionFor } from '@/lib/meta-descriptions';
+import { pageTitleFor } from '@/lib/page-titles';
 
 const bodies = import.meta.glob<string>('../../content/articles/*.md', {
   query: '?raw',
@@ -23,7 +24,7 @@ export const Route = createFileRoute('/articles/$slug')({
   head: ({ loaderData }) => {
     const article = loaderData?.article;
     return pageHead({
-      title: article?.title,
+      title: pageTitleFor(`/articles/${article?.slug}`, article?.title),
       description: metaDescriptionFor(`/articles/${article?.slug}`, article?.summary),
     });
   },

@@ -4,6 +4,7 @@ import { Markdown } from '@/components/docs/markdown';
 import { RESEARCH_PUBLICATIONS, RESEARCH_TITLE, researchDate } from '@/lib/research';
 import { pageHead } from '@/lib/seo';
 import { metaDescriptionFor } from '@/lib/meta-descriptions';
+import { pageTitleFor } from '@/lib/page-titles';
 
 const reports = import.meta.glob<string>('../../content/research/*.md', {
   query: '?raw',
@@ -20,7 +21,7 @@ export const Route = createFileRoute('/research/$slug')({
   head: ({ loaderData }) => {
     const publication = loaderData?.publication;
     return pageHead({
-      title: publication?.title,
+      title: pageTitleFor(`/research/${publication?.slug}`, publication?.title),
       description: metaDescriptionFor(`/research/${publication?.slug}`, publication?.summary),
     });
   },
