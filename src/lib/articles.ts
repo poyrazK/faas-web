@@ -4088,7 +4088,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Run one microVM task per named input from the CLI or a checksummed manifest, classify failures by exit or outcome code, and replay only the inputs that failed.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-05',
     faq: [
       {
         question: 'How do I run one task per input in a Gregale job?',

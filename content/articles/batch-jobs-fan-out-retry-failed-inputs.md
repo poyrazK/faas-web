@@ -8,6 +8,8 @@ Failed tasks retry within their budget under rules you set, and
 `gregale job replay` starts a new run that contains only the inputs that
 failed. Jobs are in beta, on the Hobby, Pro and Scale plans.
 
+For a runnable example, [try the three-input replay drill](#try-it-replay-one-failed-input).
+
 ## The trouble with numbered tasks
 
 When tasks only have numbers, task 7 of 400 handles "the seventh slice", and
@@ -113,6 +115,83 @@ ship a fixed image and start a new run.
 Whatever the platform does, the tasks themselves should be safe to run twice.
 A lost completion receipt cannot tell anyone whether the write it was about
 to report actually committed.
+
+## Try it: Replay one failed input
+
+### Prepare three synthetic inputs
+
+Use a disposable Gregale workspace with Jobs enabled. Download the [batch replay starter](/examples/replay-failed-batch-tasks.zip), extract it, and run from its root. Set `FAAS_TOKEN` for the disposable workspace and authenticate the CLI to that same workspace. Have Bash, curl, jq, and OpenSSL available. The input server is public, serves only synthetic data, and has no credentials or customer data.
+
+Create a unique app name. Before applying a deploy, confirm it doesn't already belong to an existing app. Deploy the `input-server` directory. For the demo only, make the new app public with anonymous request access, then take its public URL from the deployment receipt:
+
+```bash
+NAME="demo-replay-$(openssl rand -hex 7)"
+gregale deploy --name "$NAME" --path input-server --source=worktree --yes
+gregale app update "$NAME" --visibility public --public-auth open --no-require-authn
+SOURCE_URL="https://<the-exact-app-hostname-from-the-deploy-receipt>"
+curl -fsS "$SOURCE_URL/ready"
+```
+
+The response must say `"mode":"blocked"`. Check that `/inputs/alpha` and `/inputs/charlie` return 200 and `/inputs/bravo` returns the expected synthetic 503.
+
+### Run the original batch
+
+Create a Job with one task per input. The driver is short enough to pass to a stock Python container as its command. It prints one outcome per input and doesn't write to an external database.
+
+```bash
+COMMAND="$(jq -cn --rawfile task task.py '["/usr/local/bin/python3","-c",$task]')"
+gregale job create "$NAME" --image docker.io/library/python:3.12-alpine \
+  --command "$COMMAND" --ram 256 --timeout 60 --parallelism 1
+gregale job get "$NAME" --wait-ready --timeout 5m
+```
+
+This example uses a run-specific variable for the input source. Submit the original run once with retry budget zero so the intentional failure is easy to inspect. Save the returned run ID instead of looking up `latest` later. Only send the Gregale credential to the API, never to the input server.
+
+```bash
+jq -cn --arg url "$SOURCE_URL" '{
+  parallelism: 1,
+  retry_max: 0,
+  task_timeout_sec: 60,
+  env_overrides: {DEMO_SOURCE: $url},
+  inputs: (["alpha","bravo","charlie"] | map({input_id: ., input_ref: .}))
+}' | curl --disable --fail-with-body --silent --show-error --max-time 30 \
+  -H "Authorization: Bearer $FAAS_TOKEN" -H 'Content-Type: application/json' \
+  --data-binary @- "https://api.gregale.dev/v1/jobs/$NAME/runs"
+```
+
+Wait for that exact run to finish. A nonzero exit from the wait is expected for the deliberately failed batch; inspect the task states instead of resubmitting. `alpha` and `charlie` should be succeeded, and only `bravo` should be unsuccessful.
+
+```bash
+SOURCE_RUN="<original-run-id>"
+gregale job wait "$NAME" "$SOURCE_RUN" --timeout 5m
+gregale job tasks "$NAME" "$SOURCE_RUN" --all
+```
+
+### Make the input available and replay
+
+Change only the input server. Leave the Job image, command, and original input references alone. In this disposable demo, an immediate rollout changes the input server at its existing URL; don't use it to bypass the release policy on a production service.
+
+```bash
+printf 'available\n' > input-server/mode.txt
+gregale deploy --name "$NAME" --path input-server --source=worktree --rollout immediate --yes
+curl -fsS "$SOURCE_URL/inputs/bravo"
+gregale job replay "$NAME" "$SOURCE_RUN" --dry-run
+```
+
+The dry run should report one unsuccessful task. Confirm that the source task list identifies it as `bravo`; the preview shows a count, not the input name. Submit a single replay and wait on the recovery run, not the failed source run:
+
+```bash
+gregale job replay "$NAME" "$SOURCE_RUN" --wait --wait-timeout 5m
+gregale job tasks "$NAME" "<recovery-run-id>" --all
+```
+
+A passing drill has one succeeded recovery task. Its input ID is `bravo`, and its source task index is `1` even though its new task index is `0`. The original three task outcomes are still visible under the original run. Compare the source and recovery run image digests in the [Jobs API](/docs/api/jobs) if you need to verify both used the same image.
+
+### What we verified on Gregale
+
+The original run finished with two successful inputs. Only `bravo` failed, after the input server returned a deliberate 503. After we made it available, the linked recovery run contained exactly one successful task: `bravo`, at new index `0` with original index `1`. The two successful inputs did not appear in the recovery run. The original outcomes and the image digest stayed unchanged. We removed the test Job and app.
+
+If a submission response is lost, inspect the Job's run history for a linked recovery run before sending another request. A wait timeout isn't proof that submission failed. When finished, verify the Job and app identities against the resources you created, then delete the disposable Job and input app. Do not delete an existing workload to make room.
 
 ## Collect results
 
