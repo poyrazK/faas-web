@@ -99,6 +99,7 @@ const DEPLOYMENT_GUIDES = [
   'n8n-cloud-python-libraries-fastapi',
   'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
+  'deploy-express-mongodb-atlas-static-ip',
   'verify-cdn-cache-refresh-after-deploy',
   'per-route-upload-size-limits',
   'cron-404-after-rollback',
@@ -180,6 +181,19 @@ describe('edge redirect guide', () => {
     expect(guide).toContain('release traffic status');
     expect(guide).toContain('/privacy');
     expect(guide).not.toContain('HOSTED_PROOF');
+  });
+});
+
+describe('Express Atlas deployment guide', () => {
+  it('keeps the pin, port, secret and app-level result separate', () => {
+    const guide = body('deploy-express-mongodb-atlas-static-ip');
+    expect(guide).toContain('static-egress-ip show');
+    expect(guide).toContain('egress-ports add "$APP" 27017');
+    expect(guide).toContain('as a single `/32`');
+    expect(guide).toContain('--from-stdin --restart');
+    expect(guide).toContain('/db-check');
+    expect(guide).toContain('not staging or PR previews');
+    expect(guide).toContain('/examples/express-mongodb-atlas-static-ip.zip');
   });
 });
 
