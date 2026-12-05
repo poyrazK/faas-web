@@ -79,6 +79,8 @@ const DEPLOYMENT_GUIDES = [
   'fix-fastapi-postgres-too-many-connections',
   'deployment-health-checks',
   'per-route-request-timeout',
+  'resume-deployment-after-cli-timeout',
+  'deploy-specific-git-commit',
   'verify-production-deployment',
   '301-redirects-without-redeploying',
   'undo-bad-redirect-without-redeploying',
@@ -623,5 +625,44 @@ describe('per-tenant rate-limit walkthrough', () => {
     expect(page).toContain('"missing_key_policy": "reject"');
     expect(page).toContain('/examples/per-tenant-rate-limit.zip');
     expect(body(RATE_LIMIT)).toContain(`/articles/${TENANT_THROTTLE}`);
+  });
+});
+
+describe('exact commit deploy and stacked PR previews', () => {
+  it('distinguishes a new build from rollback and verifies before promotion', () => {
+    const guide = body('deploy-specific-git-commit');
+    expect(guide).toContain('40-character commit SHA');
+    expect(guide).toContain('**Review first**');
+    expect(guide).toContain('**Stage at 0%**');
+    expect(guide).toContain('bash create-app.sh');
+    expect(guide).toContain('**new internal app**');
+    expect(guide).toContain('triggers, workflows, operations, or release command');
+    expect(guide).toContain('--source=head --no-traffic');
+    expect(guide).toContain('--if-serving "$CURRENT"');
+    expect(guide).toContain('/examples/deploy-specific-git-commit.zip');
+    expect(faq('deploy-specific-git-commit')).toContain('Future eligible pushes');
+  });
+
+  it('describes opening stacked PRs without promising retarget reconciliation', () => {
+    const guide = body('preview-environments');
+    expect(guide).toContain('feature-b → feature-a');
+    expect(guide).toContain('You do not need to bind');
+    expect(guide).toContain('check the preview');
+  });
+});
+
+describe('deployment timeout recovery', () => {
+  it('tells the reader how to recover without a second submission', () => {
+    const slug = 'resume-deployment-after-cli-timeout';
+    const guide = body(slug);
+    expect(guide).toContain('release resume SESSION_ID');
+    expect(guide).toContain('without uploading code or starting a second build');
+    expect(guide).toContain('release list "$APP" --all');
+    expect(guide).toContain('Neither an ID nor a saved session');
+    expect(guide).toContain('keep `--rollout`');
+    expect(guide).toContain('bash create-app.sh');
+    expect(guide).toContain('recovery.submission_outcome');
+    expect(guide).toContain('printed `retry_flag`');
+    expect(faq(slug)).toContain('same workspace');
   });
 });

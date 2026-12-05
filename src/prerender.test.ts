@@ -283,7 +283,8 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'preview-environments',
         doc: 'preview-environments',
-        answer: 'creates a preview environment for every pull request',
+        answer: 'automatically creates preview environments for eligible pull requests',
+        modified: '2026-12-05',
       },
       {
         slug: 'mcp-server-hosting',
@@ -326,6 +327,21 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync(`dist${route}.md`, 'utf8')).toContain(questions[0]);
     }
     expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/articles"');
+  });
+
+  it('publishes the deployment recovery answer and runnable starter', () => {
+    const route = '/articles/resume-deployment-after-cli-timeout';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toMatch(/If your <strong\b[^>]*>deploy command timed out<\/strong>/);
+    expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
+    expect(html).toContain('Does a CLI deploy timeout mean the deployment failed?');
+    const zip = '/examples/resume-deployment-after-cli-timeout.zip';
+    expect(html).toContain(`href="${zip}"`);
+    expect(readFileSync(`dist${zip}`)).toEqual(readFileSync(`public${zip}`));
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
   it('publishes the 4 framework + Postgres answer articles with doc cross-links and /deploy links', () => {

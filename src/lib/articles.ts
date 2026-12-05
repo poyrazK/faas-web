@@ -1374,14 +1374,19 @@ export const ARTICLES: readonly Article[] = [
     slug: 'preview-environments',
     title: 'Preview environments for every pull request',
     summary:
-      'Gregale gives every pull request its own live copy of the app, rebuilt on every push and torn down after the pull request closes, with no CI workflow to write. On every plan, including Free.',
+      'Gregale gives eligible pull requests their own live copy of the app, including same-repository PRs into an unbound feature branch. No CI workflow required.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-11-24',
+    updatedOn: '2026-12-05',
     faq: [
       {
         question: 'Do I need a CI workflow for Gregale preview environments?',
         answer:
-          'No. Connect the repository through the Gregale GitHub App and every pull request into the production branch gets a preview at `pr-<number>-<app>.gregale.dev`, with a status comment and a `gregale-preview` check on the pull request.',
+          'No. Connect the repository through the Gregale GitHub App and eligible same-repository pull requests get a preview at `pr-<number>-<app>.gregale.dev`, with a status comment and a `gregale-preview` check on the pull request.',
+      },
+      {
+        question: 'Can Gregale preview a stacked pull request that targets another feature branch?',
+        answer:
+          'Yes. An eligible same-repository PR gets a preview using the target branch binding if one exists, or the production app binding otherwise. Check the reported commit again after a PR is retargeted.',
       },
       {
         question: 'Do previews get production secrets or databases?',
@@ -2086,6 +2091,56 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does an HTTP 500 automatically have an application log?',
         answer:
           'No. The request may have failed before entering the app, or the app may not have logged the request ID. Use the HTTP row as evidence and avoid inventing an application cause.',
+      },
+    ],
+  },
+  {
+    slug: 'resume-deployment-after-cli-timeout',
+    title: 'Deploy command timed out? Resume it without deploying twice',
+    summary:
+      'Tell a local wait timeout from a failed deployment, then resume the original Gregale deployment by ID from a fresh terminal.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Does a CLI deploy timeout mean the deployment failed?',
+        answer:
+          'No. A timeout may only have stopped your local wait. If Gregale accepted the deployment, inspect its own state with release get before deciding whether to start another attempt.',
+      },
+      {
+        question: 'Can I resume a Gregale deployment from another terminal?',
+        answer:
+          'Yes. Authenticate to the same workspace and run gregale release wait with the original deployment ID. This observes the existing deployment without submitting another build or needing the source checkout.',
+      },
+      {
+        question: 'What if the deploy command did not return a deployment ID?',
+        answer:
+          'Use release resume with a saved session ID if you have it. Otherwise inspect the correct app and environment history and match available evidence before resubmitting.',
+      },
+    ],
+  },
+  {
+    slug: 'deploy-specific-git-commit',
+    title: 'How to deploy a specific Git commit without changing your branch',
+    summary:
+      'Build an exact Git commit by SHA on Gregale, stage it before serving traffic, and know when to roll back an existing release instead.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Can I deploy a Git commit that was never deployed before?',
+        answer:
+          'Yes. Select the repository and paste its full 40-character SHA into Ref for an existing Gregale app. This builds a new deployment, unlike a rollback to a retained revision.',
+      },
+      {
+        question: 'Does deploying by SHA change the production branch?',
+        answer:
+          'No. A reviewed deployment of an exact SHA does not move your Git branch or change an existing Gregale branch binding. Future eligible pushes still follow your normal deployment policy.',
+      },
+      {
+        question: 'How can I verify a pinned commit before it serves traffic?',
+        answer:
+          'For an eligible request-mode app, stage the reviewed commit at 0% or deploy a detached checkout with --source=head --no-traffic. Verify the candidate by deployment ID and check the traffic table before promoting it.',
       },
     ],
   },
@@ -5490,6 +5545,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'per-route-request-timeout',
       'mock-api-in-pr-preview',
       'host-frontend-and-api-on-same-domain',
+      'resume-deployment-after-cli-timeout',
+      'deploy-specific-git-commit',
       'verify-production-deployment',
       'find-which-deployment-caused-a-500',
       'who-triggered-my-deployment',

@@ -1,5 +1,5 @@
-**Gregale creates a preview environment for every pull request on its own.**
-Connect a GitHub repository and each pull request gets a live copy of the app
+**Gregale automatically creates preview environments for eligible pull requests.**
+Connect a GitHub repository and eligible pull requests get a live copy of the app
 at `https://pr-<number>-<app>.gregale.dev`, rebuilt on every push and torn down
 after the pull request closes. There is no CI workflow to write and no DNS or
 certificate to set up. When the app depends on other services in the project,
@@ -88,8 +88,20 @@ gregale github connect                          # install the Gregale GitHub App
 gregale github link shop-api --repo acme/shop-api
 ```
 
-Pushes to the production branch now deploy the app, and pull requests into it
-get previews: they are on by default. The project's GitHub deployment policy
+Pushes to the production branch now deploy the app. Pull-request previews are
+on by default. The project's GitHub deployment policy
 sets how long previews live and which paths, such as `docs/**`, skip a
 rebuild. See [Deploy from GitHub](/docs/deploy-from-github) and
 [PR preview environments](/docs/preview-environments).
+
+## Preview a stacked pull request
+
+An eligible same-repository PR can get its own preview even when its target
+is another feature branch. For example, with only `main` bound, opening
+`feature-b → feature-a` uses the production app's binding and builds
+`feature-b`'s PR head. You do not need to bind `feature-a` to production. If
+the target already has its own binding, Gregale uses that one instead.
+
+This describes what happens when you open the PR. After retargeting a PR or
+merging a lower PR in a stack, check the preview's reported commit before
+reusing its URL. See [how Gregale picks the preview's parent app](/docs/preview-environments).

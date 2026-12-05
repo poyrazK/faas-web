@@ -127,8 +127,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Catch breaking API changes before they deploy: Gregale diffs your OpenAPI spec, blocks promotion on a break and probes routes on the new version first.',
   '/articles/pre-traffic-service-binding-verification':
     'Check internal services, managed Postgres, object storage and queue consumers from the exact candidate release before it takes traffic, with gated promotion.',
-  '/articles/preview-environments':
-    'Gregale gives every pull request its own live copy of the app, rebuilt on each push and removed when it closes. No CI workflow, on every plan.',
   '/articles/private-microservice-networking-no-vpc':
     'Let your services talk privately with no VPC or Kubernetes: Gregale apps call each other by name, and caller allowlists decide who may call what.',
   '/articles/private-object-storage-without-s3-iam':
