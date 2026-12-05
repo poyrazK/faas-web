@@ -97,6 +97,7 @@ const RAILWAY_CONFIG_SLUG = 'railway-json-config-as-code-deprecated';
 const KOYEB_MISTRAL_SLUG = 'koyeb-mistral-starter-plan-removed';
 const REDIS_CACHE_SLUG = 'redis-compatible-cache-scale-to-zero';
 const NIXPACKS_SLUG = 'nixpacks-deprecated-move-to-railpack';
+const DATA_API_SLUG = 'postgres-rest-api-row-level-security';
 const RUST_AXUM_SLUG = 'host-rust-axum-postgres-scale-to-zero';
 const TS_MCP_OAUTH_SLUG = 'host-typescript-mcp-server-oauth-scale-to-zero';
 const DIRECT_UPLOADS_SLUG = 'direct-browser-uploads-resumable-multipart-storage';
@@ -4606,6 +4607,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: DATA_API_SLUG,
+    title: 'Turn a Postgres schema into a REST API with row-level security',
+    summary:
+      'gregale data-api create serves your tables as a PostgREST-style API, checks tokens from your own identity provider and lets RLS decide every row. Tested.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I get a REST API from my Postgres tables on Gregale?',
+        answer:
+          'Put the tables in the api schema with row-level security on, then run gregale data-api create NAME --database DB with your identity provider’s issuer, JWKS URL and audience. The API follows PostgREST’s URL format, for example /rest/v1/products?select=name&price_cents=lt.2000.',
+      },
+      {
+        question: 'Can visitors read data without signing in?',
+        answer:
+          'Yes, for tables you list with gregale data-api configure NAME --public-read api.products. Only GET and HEAD are anonymous, and each listed table must have row-level security on: a policy that checks gregale_access = anonymous decides which rows visitors see. Every other request without a token answers 401 token_required.',
+      },
+      {
+        question: 'Which login provider does the Gregale Data API work with?',
+        answer:
+          'Any identity provider that signs RS256 or ES256 tokens carrying sub, exp and your audience, and publishes its keys at a JWKS URL. Policies read the token’s claims through current_setting(request.jwt.claims), so a row can be kept to the user whose sub it holds.',
+      },
+      {
+        question: 'How much does the Data API cost?',
+        answer:
+          'It is billed like any Gregale app: its memory plus 8 MB per running second, and nothing while it is parked. There is no per-request or per-row price. The database is billed as managed PostgreSQL; Hobby costs $10 a month and includes one database and 200 GB-RAM-hours.',
+      },
+      {
+        question: 'What happens if I turn on public reads before the table exists?',
+        answer:
+          'The API refuses to start and logs data_api_public_read_unsafe, because it checks at startup that every public relation has row-level security on. In the production run, creating the API without --public-read, running the migration, then running gregale data-api configure --public-read worked.',
+      },
+    ],
+  },
+  {
     slug: KOYEB_MISTRAL_SLUG,
     title: 'Koyeb after Mistral: no Starter plan for new users',
     summary:
@@ -5349,6 +5385,7 @@ const DEPLOY_GUARD_LINK = `[Block deploys of vulnerable or unsigned images with 
 const BOTS_LINK = `[Telegram bots by webhook](/articles/${TELEGRAM_SLUG}), [Discord interactions endpoints](/articles/${DISCORD_SLUG}) and [Slack Bolt apps in HTTP mode](/articles/${SLACK_SLUG}) show chat bots that answer within each platform's deadline and cost nothing between messages.`;
 const RAILS_LINK = `[Deploy Rails 8 with PostgreSQL and migrations that run before traffic](/articles/${RAILS_SLUG}) shows the changes a generated Rails app needs, the release script that migrates with the migration credential, and measured memory and image size.`;
 const RAILWAY_CONFIG_LINK = `[railway.json is deprecated: what to do before Railway's 2027 cutoff](/articles/${RAILWAY_CONFIG_SLUG}) shows the migration to .railway/railway.ts, the steps that can go wrong, and the same settings in gregale.yaml.`;
+const DATA_API_LINK = `[Turn a Postgres schema into a REST API with row-level security](/articles/${DATA_API_SLUG}) creates a PostgREST-style API with public reads for chosen tables and tokens from your own identity provider.`;
 const NIXPACKS_LINK = `[Nixpacks is deprecated: move nixpacks.toml to Railpack](/articles/${NIXPACKS_SLUG}) maps each nixpacks.toml setting to railpack.json and shows what Railpack silently drops.`;
 const RUST_AXUM_LINK = `[Host a Rust Axum API with PostgreSQL on scale-to-zero microVMs](/articles/${RUST_AXUM_SLUG}) shows the two-stage Dockerfile, sqlx migrations with their own credential and measured wake times.`;
 const TS_MCP_OAUTH_LINK = `[Host a TypeScript MCP server with OAuth 2.1](/articles/${TS_MCP_OAUTH_SLUG}) shows the protected resource metadata, audience checks and 401 and 403 answers the MCP spec asks for, tested on Gregale.`;
@@ -5437,7 +5474,7 @@ const GITHUB_REDELIVERY_LINK = `[Handle GitHub webhook redeliveries without runn
 
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
-  postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK}`,
+  postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${DATA_API_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
@@ -5639,6 +5676,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       NODE_WORKER_SLUG,
       'preview-environments',
       'remote-dev-environment-without-docker-desktop',
+      DATA_API_SLUG,
       OBJECT_STORAGE_SLUG,
       DIRECT_UPLOADS_SLUG,
       UPLOAD_TRIGGER_SLUG,

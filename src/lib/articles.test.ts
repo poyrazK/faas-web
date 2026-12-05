@@ -544,6 +544,26 @@ describe('articles', () => {
     expect(text).toContain('`x-faas-wake: restored`');
   });
 
+  it('ties the Data API article to the plan catalog and its own run', () => {
+    const text = body('postgres-rest-api-row-level-security').replace(/\s+/g, ' ');
+    const [, hobby] = PLAN_CATALOG.plans;
+    expect(text).toContain(
+      `Gregale Hobby costs ${formatPlanPrice(hobby.monthly)} a month and includes ${hobby.includedGbHours} GB-RAM-hours`
+    );
+    // The Data API docs page is unpublished, so the article must not link to it.
+    expect(text).not.toContain('](/docs/data-api');
+    expect(text).not.toContain('WAKE_RESULT');
+    for (const code of [
+      'data_api_public_read_unsafe',
+      '401 token_required',
+      '401 token_invalid',
+      '503 data_api_overloaded',
+    ]) {
+      expect(text).toContain(code);
+    }
+    expect(text).toContain('/rest/v1/products?select=name,price_cents&price_cents=lt.2000');
+  });
+
   it('ties the Nixpacks article to the Railway migration doc and its own dry run', () => {
     const text = body('nixpacks-deprecated-move-to-railpack').replace(/\s+/g, ' ');
     const railwayDoc = sources['../../content/docs/migrate-from-railway.md'].replace(/\s+/g, ' ');
