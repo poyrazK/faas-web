@@ -26,7 +26,7 @@ class StarterTests(unittest.TestCase):
         with ZipFile(ZIP) as zip_file:
             self.assertEqual(
                 sorted(zip_file.namelist()),
-                ["README.md", "input-server/Dockerfile", "input-server/mode.txt",
+                ["README.md", "drill.py", "input-server/Dockerfile", "input-server/mode.txt",
                  "input-server/server.py", "task.py"],
             )
             for name in zip_file.namelist():
@@ -87,6 +87,45 @@ class StarterTests(unittest.TestCase):
                     self.assertEqual(err.exception.code, code)
                     self.assertEqual(json.loads(output.getvalue())["input"], "bravo")
                     client.return_value.request.assert_called_once_with("GET", "/inputs/bravo")
+
+    def test_no_replay_for_unexpected_failure_or_wrong_receipt(self):
+        import runpy
+        ns = runpy.run_path(str(self.root / "drill.py"))
+        source_guard = ns["expect_run_source"]
+        receipt_guard = ns["expect_recovery"]
+        source = {"id": "old", "job_id": "job", "aggregate_status": "dead_letter",
+                  "image_resolved_digest_snapshot": "sha256:x"}
+        tasks = [{"input_id": name, "status": status, "task_index": index}
+                 for index, (name, status) in enumerate([
+                     ("alpha", "succeeded"), ("bravo", "failed"), ("charlie", "succeeded")])]
+        source_guard(source, tasks, "job", "sha256:x")
+        with self.assertRaisesRegex(RuntimeError, "terminal"):
+            source_guard({**source, "aggregate_status": "running"}, tasks, "job", "sha256:x")
+        report = ns["saw_bravo_503"]
+        self.assertFalse(report({"log_content": '{"input":"bravo","status":404}'}))
+        self.assertTrue(report({"log_content": 'prefix\n{"input":"bravo","status":503}\n'}))
+        final = {**source, "id": "new", "source_run_id": "old", "aggregate_status": "succeeded"}
+        selected = [{"input_id": "bravo", "status": "succeeded", "task_index": 0, "source_task_index": 1}]
+        receipt_guard(source, final, selected, "sha256:x")
+        with self.assertRaisesRegex(RuntimeError, "image digest"):
+            receipt_guard(source, {**final, "image_resolved_digest_snapshot": "other"}, selected,
+                          "sha256:x")
+        with self.assertRaisesRegex(RuntimeError, "exactly the failed"):
+            receipt_guard(source, final, [{**selected[0], "source_task_index": 2}], "sha256:x")
+
+    def test_conflicting_create_leaves_no_ownership_receipt(self):
+        import runpy
+        ns = runpy.run_path(str(self.root / "drill.py"))
+        drill = ns["Drill"](self.root, "fake-token", "demo-replay-1234567890abcd")
+        with patch.object(drill, "api", side_effect=RuntimeError("HTTP 409")):
+            with self.assertRaisesRegex(RuntimeError, "HTTP 409"):
+                drill.create("app", "/v1/apps", "slug", {})
+        self.assertFalse((self.root / "app.json").exists())
+        self.assertTrue((self.root / "app-intent.json").exists())
+        with patch.object(drill, "api", return_value=(200, {"id": "foreign"})) as api:
+            with self.assertRaisesRegex(RuntimeError, "Cleanup incomplete"):
+                drill.cleanup()
+            self.assertEqual([args[0][0] for args in api.call_args_list], ["GET"])
 
 
 if __name__ == "__main__":
