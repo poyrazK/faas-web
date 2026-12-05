@@ -72,6 +72,7 @@ const HOW_TO = [
 ];
 
 const DEPLOYMENT_GUIDES = [
+  'change-app-cpu-limit-without-redeploy',
   'deploy-only-changed-monorepo-services',
   'alert-on-application-error-logs',
   'prevent-overlapping-cron-jobs',
