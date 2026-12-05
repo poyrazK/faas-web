@@ -329,6 +329,29 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/articles"');
   });
 
+  it('publishes the selective monorepo deploy guide and exact starter', () => {
+    const route = '/articles/deploy-only-changed-monorepo-services';
+    const zip = '/examples/deploy-only-changed-monorepo-services.zip';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('shared-v2');
+    expect(html).toContain('deployment history stayed unchanged');
+    expect(html).toContain('second, fresh copy');
+    expect(html).toContain('outside the uploaded worktree');
+    expect(html).toContain('not a fourth hosted test');
+    expect(html).toMatch(
+      /<tr>(?:(?!<\/tr>)[\s\S])*Both services, even if only the frontend Dockerfile copies it<\/td><\/tr>/
+    );
+    expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
+    expect(html).toContain('FAQPage');
+    expect(html).toContain(`href="${zip}"`);
+    expect(readFileSync(`dist${zip}`)).toEqual(readFileSync(`public${zip}`));
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/docs/multi-service/index.html', 'utf8')).toContain(`href="${route}"`);
+  });
+
   it('publishes the error-log alert guide and its runnable starter', () => {
     const route = '/articles/alert-on-application-error-logs';
     const zip = '/examples/alert-on-application-error-logs.zip';
