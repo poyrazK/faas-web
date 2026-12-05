@@ -329,6 +329,21 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/articles"');
   });
 
+  it('adds the tested replay walkthrough to the canonical batch jobs guide', () => {
+    const route = '/articles/batch-jobs-fan-out-retry-failed-inputs';
+    const zip = '/examples/replay-failed-batch-tasks.zip';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('try-it-replay-one-failed-input');
+    expect(html).toContain('The two successful inputs did not appear in the recovery run');
+    expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
+    expect(html).toContain('FAQPage');
+    expect(html).toContain(`href="${zip}"`);
+    expect(readFileSync(`dist${zip}`)).toEqual(readFileSync(`public${zip}`));
+    const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+    expect(sitemap).toContain(`<loc>https://gregale.dev${route}</loc>`);
+    expect(sitemap).not.toContain('/articles/replay-failed-batch-tasks');
+  });
+
   it('publishes the selective monorepo deploy guide and exact starter', () => {
     const route = '/articles/deploy-only-changed-monorepo-services';
     const zip = '/examples/deploy-only-changed-monorepo-services.zip';
