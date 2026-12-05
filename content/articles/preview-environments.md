@@ -44,7 +44,7 @@ Read the preview URL from the **Gregale GitHub App's comment on the pull request
 
 ### Verify what the preview is serving
 
-Use this read-only example with a public, synthetic preview. First, add an app-owned GET route that returns only the PR number and the serving commit. For Express, register this before any catch-all route. Prefer the [serving deployment's FAAS_COMMIT_SHA](/docs/trace-propagation#deployment-identity) to the PR's moving head:
+Use this read-only example with a public, synthetic preview whose code you trust. First, add an app-owned GET route that returns only the PR number and the serving commit. For Express, register this before any catch-all route. Prefer the [serving deployment's FAAS_COMMIT_SHA](/docs/trace-propagation#deployment-identity) to the PR's moving head:
 
 ```js
 app.get('/__preview', (_req, res) => {
@@ -59,7 +59,7 @@ app.get('/__preview', (_req, res) => {
 });
 ```
 
-The example uses an authenticated GitHub CLI with read access to the PR and checks. For a public repository, the same GitHub REST reads can also be made without a token. Replace the example values with the expected repo, PR, parent app slug, and the URL from the trusted PR comment for that app. Set CHECK_APP to the installed GitHub App's slug from the trusted check details or your repository owner, not from arbitrary PR text. The GitHub credential goes only to GitHub. The preview request sends no credentials and does not follow redirects.
+The example uses an authenticated GitHub CLI with read access to the PR and checks. For a public repository, the same GitHub REST reads can also be made without a token. Set the expected repo, PR, and base branch. Set the parent app slug from the [binding for that base branch](/docs/preview-environments#which-app-a-pull-request-previews) and copy the URL from the trusted PR comment for that app. After a retarget, confirm the new base and its app binding before reusing the URL. Set `CHECK_APP` to the installed GitHub App's slug from the trusted check details or your repository owner, not from arbitrary PR text. The GitHub credential goes only to GitHub. The preview request sends no credentials and does not follow redirects.
 
 ```bash
 #!/usr/bin/env bash
@@ -67,6 +67,7 @@ set -euo pipefail
 
 REPO=acme/shop-api
 PR=42
+BASE=main
 APP=shop-api
 CHECK_APP=replace-with-trusted-github-app-slug
 PREVIEW_URL=https://pr-42-shop-api.gregale.dev
@@ -81,13 +82,13 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 
 head_sha() {
   gh api --hostname github.com "repos/$REPO/pulls/$PR" |
-    jq -er --arg repo "$REPO" '
-      select(.state == "open" and .base.repo.full_name == $repo
+    jq -er --arg repo "$REPO" --arg base "$BASE" '
+      select(.state == "open" and .base.repo.full_name == $repo and .base.ref == $base
         and .head.repo.full_name == $repo)
       | .head.sha | select(type == "string" and test("^[0-9a-f]{40}$"))'
 }
 
-SHA="$(head_sha)" || fail "Could not read an open PR in the same repository"
+SHA="$(head_sha)" || fail "Could not read an open same-repository PR targeting $BASE"
 gh api --hostname github.com "repos/$REPO/commits/$SHA/check-runs?filter=latest&check_name=gregale-preview" |
   jq -e --arg sha "$SHA" --arg app "$CHECK_APP" '
     any(.check_runs[];
@@ -101,16 +102,20 @@ STATUS="$(curl -q --proto '=https' -sS --max-time 15 \
   -o "$BODY" -w '%{http_code}' "$PREVIEW_URL/__preview")" ||
   fail "The preview could not be reached"
 [[ "$STATUS" == 200 ]] || fail "The preview route did not return HTTP 200"
-jq -e --arg pr "$PR" --arg sha "$SHA" \
-  '.pr_number == $pr and .commit_sha == $sha' "$BODY" >/dev/null ||
+jq -es --arg pr "$PR" --arg sha "$SHA" '
+  length == 1 and (.[0] | type == "object" and .pr_number == $pr and .commit_sha == $sha)
+' "$BODY" >/dev/null ||
   fail "The preview is serving a different PR or commit"
-[[ "$(head_sha)" == "$SHA" ]] || fail "The PR changed while checking the preview"
+[[ "$(head_sha)" == "$SHA" ]] || fail "The PR head, base, or open status changed while checking the preview"
 
-jq -cn --arg url "$PREVIEW_URL" --arg pr "$PR" --arg sha "$SHA" \
-  '{preview_url:$url, pr_number:$pr, commit_sha:$sha, verified:true}'
+jq -cn --arg url "$PREVIEW_URL" --arg pr "$PR" --arg base "$BASE" --arg sha "$SHA" \
+  '{preview_url:$url, pr_number:$pr, base_ref:$base, commit_sha:$sha,
+    github_preview_check:"success", app_report_matches:true, platform_preview_receipt_checked:false}'
 ```
 
-Report the **preview URL, PR number, and full SHA** together. This records what the endpoint served at verification time, not a pin: the URL can move after another push. Do not use the check to authorize a write. If an agent needs to make a test write, keep production data out of the preview and [check the expected PR and SHA in the same request as the write](/articles/connect-vercel-preview-to-backend-pr).
+Report the **preview URL, PR number, base branch, and full SHA** together. Say that the trusted GitHub check passed and the app reported a matching SHA. The route runs the PR's code, so the response is app-reported evidence, not independent proof when that code is untrusted. For platform-confirmed per-PR status, use the [Gregale preview environment receipt](/docs/preview-environments#read-the-status-from-automation) with an authorized preview-read credential and compare its head SHA and readiness. If you can't read the receipt, report that limitation rather than calling the deployment platform-confirmed.
+
+This is a point-in-time check, not a pin: the URL can move after another push. Do not use it to authorize a write. If an agent needs to make a test write, keep production data out of the preview and [check the expected PR and SHA in the same request as the write](/articles/connect-vercel-preview-to-backend-pr).
 
 If the check is missing, neutral, or failed, read the trusted PR check or comment for the reason. If the URL responds on a different SHA, call it stale and stop; never fall back to the production URL. For private previews, preserve their access gates. For [CI without a stored deployment key](/docs/preview-environments#wait-for-the-preview-in-ci), GitHub OIDC can obtain a preview-read bearer for status. That bearer is not an application credential.
 
