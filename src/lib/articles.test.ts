@@ -565,6 +565,43 @@ describe('articles', () => {
     expect(flat).not.toContain('--switch');
   });
 
+  it('ties the gRPC hosting article to the plan catalog, the docs and its own run', () => {
+    const text = body('where-to-host-grpc-api').replace(/\s+/g, ' ');
+    const [, hobby] = PLAN_CATALOG.plans;
+    expect(text).toContain(`Hobby costs ${formatPlanPrice(hobby.monthly)} a month`);
+    const networking = readFileSync('content/docs/networking.md', 'utf8').replace(/\s+/g, ' ');
+    expect(networking).toContain('gRPC server, client and bidirectional streams');
+    expect(networking).toContain('about 15 minutes (900 seconds)');
+    expect(networking).toContain('gRPC-Web requests are not translated.');
+    expect(networking).toContain('http://APP_SLUG.svc.gregale:10081');
+    expect(readFileSync('content/docs/error-codes.md', 'utf8')).toContain(
+      '### `plan_app_protocol_grpc_not_allowed`'
+    );
+    expect(readFileSync('content/docs/container-compatibility.md', 'utf8')).toContain(
+      '--healthcheck-grpc'
+    );
+    const plans = readFileSync('content/docs/plans.md', 'utf8');
+    for (const [plan, timeout] of [
+      ['Hobby', '1m'],
+      ['Pro', '5m'],
+      ['Scale', '15m'],
+    ]) {
+      expect(plans, plan).toMatch(
+        new RegExp(`\\| \\*\\*${plan}\\*\\* \\|.*\\| ${timeout} \\|\\s*$`, 'm')
+      );
+    }
+    for (const step of [
+      '`INVALID_ARGUMENT`, `name is required`',
+      '`UNIMPLEMENTED`, `Method not found!`',
+      '162, 1,162, 2,163, 3,163 and 4,164 ms',
+      'gregale deploy --name my-grpc-api --app-protocol grpc --healthcheck-grpc',
+      '`grpc-greeter.svc.gregale:10081`',
+      'returned `OK` in 1,063 ms',
+    ]) {
+      expect(text).toContain(step);
+    }
+  });
+
   it('ties the Redis cache article to the plan catalog, the cache VM formula and its own run', () => {
     const text = body('redis-compatible-cache-scale-to-zero').replace(/\s+/g, ' ');
     const [, hobby] = PLAN_CATALOG.plans;
