@@ -283,7 +283,8 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'preview-environments',
         doc: 'preview-environments',
-        answer: 'creates a preview environment for every pull request',
+        answer: 'automatically creates preview environments for eligible pull requests',
+        modified: '2026-12-05',
       },
       {
         slug: 'mcp-server-hosting',
