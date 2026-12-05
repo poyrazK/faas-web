@@ -119,6 +119,7 @@ const FREE_TIERS_SLUG = 'free-backend-hosting-tiers-compared';
 const PG_PRICING_SLUG = 'managed-postgres-pricing-compared';
 const WS_PLATFORMS_SLUG = 'websockets-scale-to-zero-platforms-compared';
 const GRPC_PLATFORMS_SLUG = 'where-to-host-grpc-api';
+const LEAVE_GREGALE_SLUG = 'leave-gregale-export-data';
 const STREAMLIT_SLUG = 'host-streamlit-app-without-sleeping';
 const LARAVEL_HOSTING_SLUG = 'host-laravel-app-queue-worker-database';
 const CRON_SCRIPT_SLUG = 'run-python-script-on-schedule-without-server';
@@ -2076,6 +2077,42 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can I call a gRPC service from another service on Gregale?',
         answer:
           'Yes. Other apps in the account reach it at APP.svc.gregale:10081 with a plaintext channel. In the production run, a health check over that address took 39 ms and a unary call 8 ms.',
+      },
+    ],
+  },
+  {
+    slug: LEAVE_GREGALE_SLUG,
+    comparison: ['heroku'],
+    title: 'Leaving Gregale: export your database, files and settings',
+    summary:
+      'Take everything out of Gregale: pg_dump your Postgres, sync buckets with any S3 tool, export Compose and account records. Tested, with what stays behind.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Can I export my Postgres database from Gregale?',
+        answer:
+          'Yes. Run pg_dump inside the app with gregale app exec, where DATABASE_URL is already set, and stream the dump to your machine. In a production run on December 5, 2026, a 292 KB dump took 4.1 seconds and restored into another PostgreSQL with every row count matching.',
+      },
+      {
+        question: 'Can I get my secret values back from Gregale?',
+        answer:
+          'No. Sealed values are never returned or logged once set, and gregale env pull writes secret names with blank values. Keep the source of truth in your own password manager or secrets store. Fly.io and Railway sealed variables work the same way; Heroku shows config var values.',
+      },
+      {
+        question: 'How do I copy files out of Gregale object storage?',
+        answer:
+          'Buckets speak the S3 API at https://s3.gregale.dev, so aws s3 sync or rclone copy a whole bucket with its S3 credentials. For one object, gregale bucket download needs no S3 credentials. In our run, a 2 MB file downloaded in 2.6 seconds with a matching SHA-256.',
+      },
+      {
+        question: 'Can I download the container image Gregale built?',
+        answer:
+          'No. Gregale does not offer image downloads, and the account export lists image digests only. An app with a Dockerfile rebuilds anywhere; for one deployed without a Dockerfile, gregale deploy --preview shows the detected runtime, port and health path to write one from.',
+      },
+      {
+        question: 'What happens to my data when I delete my Gregale account?',
+        answer:
+          'Deletion waits 30 days, and gregale account restore cancels it until then. The Data Processing Addendum keeps the account export available until that grace period ends, and personal data is deleted within 30 days after it.',
       },
     ],
   },
@@ -5547,6 +5584,7 @@ const PG_PRICING_LINK = `[Managed Postgres pricing in 2026](/articles/${PG_PRICI
 
 const WS_PLATFORMS_LINK = `[Where to host a WebSocket server in 2026](/articles/${WS_PLATFORMS_SLUG}) compares which hosts run one and what an open WebSocket or SSE connection costs on Cloudflare Durable Objects, API Gateway, Cloud Run, Fly.io, Vercel and Railway.`;
 const GRPC_PLATFORMS_LINK = `[Where to host a gRPC API in 2026](/articles/${GRPC_PLATFORMS_SLUG}) compares gRPC on Cloud Run, Fly.io, Render, Railway, Heroku and Koyeb, and measures a parked gRPC server waking on Gregale.`;
+const LEAVE_GREGALE_LINK = `[Leaving Gregale](/articles/${LEAVE_GREGALE_SLUG}) shows how to export your Postgres, buckets, settings and account records, tested in production, and compares Heroku, Render, Railway and Fly.io.`;
 
 const SCHEDULED_SCRIPTS_LINK = `[Cron job hosting compared](/articles/${SCHEDULED_SCRIPTS_SLUG}) shows how often and how punctually GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Gregale run scheduled jobs, and what they cost.`;
 
@@ -5685,7 +5723,8 @@ const RELATED_ARTICLES: Record<string, string> = {
   env: `${ENV_UNDO_LINK} ${DEPLOY_DIFF_LINK}`,
   'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
   security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK}`,
-  compliance: MICROVM_LINK,
+  compliance: `${MICROVM_LINK} ${LEAVE_GREGALE_LINK}`,
+  account: LEAVE_GREGALE_LINK,
   'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK}`,
   'registry-credentials': CONTAINER_COMPAT_LINK,
   auth: ACCESS_CONTROL_LINK,
@@ -5906,6 +5945,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       PG_PRICING_SLUG,
       WS_PLATFORMS_SLUG,
       GRPC_PLATFORMS_SLUG,
+      LEAVE_GREGALE_SLUG,
       STREAMLIT_SLUG,
       GRADIO_SLUG,
       LARAVEL_HOSTING_SLUG,

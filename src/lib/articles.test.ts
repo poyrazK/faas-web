@@ -67,6 +67,9 @@ const sources = import.meta.glob<string>(
     '../../content/docs/plans.md',
     '../../content/docs/multi-service.md',
     '../../content/docs/cli-command-tree.md',
+    '../../content/docs/account.md',
+    '../../content/docs/env.md',
+    '../../content/docs/dpa.md',
     '../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json',
   ],
   { query: '?raw', import: 'default', eager: true }
@@ -1972,6 +1975,28 @@ describe('articles', () => {
     );
     expect(page).toContain('The same bot used 68 MB of memory');
     expect(page).toContain('(https://github.com/gregale-dev/discord-bot-interactions)');
+  });
+
+  it('ties the leaving-Gregale guide to the account, env, storage and DPA docs and its own run', () => {
+    const page = body('leave-gregale-export-data').replace(/\s+/g, ' ');
+    const account = sources['../../content/docs/account.md'].replace(/\s+/g, ' ');
+    const env = sources['../../content/docs/env.md'].replace(/\s+/g, ' ');
+    const storage = sources['../../content/docs/object-storage.md'];
+    const dpa = sources['../../content/docs/dpa.md'].replace(/\s+/g, ' ');
+
+    expect(account).toContain('gregale account export -o export.json');
+    expect(account).toContain('Deletion waits 30 days');
+    expect(page).toContain('Deletion waits 30 days, and `gregale account restore` cancels it');
+    expect(env).toContain('pull never returns sealed secret values');
+    expect(page).toContain("`gregale env pull` wrote the app's 9 secret names with blank values");
+    expect(storage).toContain('endpoint: `https://s3.gregale.dev`');
+    expect(page).toContain('Any S3 tool against `https://s3.gregale.dev`');
+    expect(dpa).toContain('until the deletion grace expires');
+    expect(dpa).toContain('within 30 days');
+
+    expect(page).toContain('streamed a 292 KB SQL dump to a laptop in Turkey in 4.1 seconds');
+    expect(page).toContain('the same 24,662,500 cents in total');
+    expect(page).toContain('`aws s3 sync` copied all three objects, 2,000,261 bytes');
   });
 
   it('keeps the replay window and the commands-only install in the Discord endpoint guide', () => {
