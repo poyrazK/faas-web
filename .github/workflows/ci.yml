@@ -58,6 +58,7 @@ jobs:
             examples/alert-on-application-error-logs/server.test.mjs \
             examples/wildcard-subdomains-saas/server.test.mjs \
             examples/trace-http-request-to-queue-worker/*.test.mjs
+          python3 examples/alert-on-application-error-logs/test_drill.py
 
       - name: Test cron evidence, queue replay, and wildcard reservations
         run: |
