@@ -1974,6 +1974,18 @@ describe('articles', () => {
     expect(page).toContain('(https://github.com/gregale-dev/discord-bot-interactions)');
   });
 
+  it('keeps the replay window and the commands-only install in the Discord endpoint guide', () => {
+    const page = body('discord-bot-interactions-endpoint-serverless');
+    expect(page).toContain('const MAX_AGE_SECONDS = 300;');
+    expect(page).toContain('if (!Number.isFinite(age) || age > MAX_AGE_SECONDS) return false;');
+    const prose = page.replace(/\s+/g, ' ');
+    expect(prose).toContain(
+      "refuses a request whose timestamp is more than 5 minutes from the server's clock"
+    );
+    expect(prose).toContain('give **Guild Install** that scope alone');
+    expect(prose).toContain('a fresh `PING` woke the app from its snapshot and got `PONG`');
+  });
+
   it('quotes Gregale idle timeouts and restore times in the scale-to-zero platforms page as published', () => {
     const plans = PLAN_CATALOG.plans;
     const [free, hobby, pro, scale] = plans;

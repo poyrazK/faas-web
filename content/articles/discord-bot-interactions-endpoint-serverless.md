@@ -54,10 +54,15 @@ const publicKey = createPublicKey({
   format: 'jwk',
 });
 
+const MAX_AGE_SECONDS = 300;
+
 function signed(req, body) {
   const signature = req.headers['x-signature-ed25519'];
   const timestamp = req.headers['x-signature-timestamp'];
   if (!signature || !timestamp) return false;
+  // Unix seconds. Refusing stale ones stops a captured request being replayed.
+  const age = Math.abs(Date.now() / 1000 - Number(timestamp));
+  if (!Number.isFinite(age) || age > MAX_AGE_SECONDS) return false;
   try {
     const message = Buffer.concat([Buffer.from(timestamp), body]);
     return verify(null, message, publicKey, Buffer.from(signature, 'hex'));
@@ -102,6 +107,13 @@ What Discord requires, and where the code does it:
 - **Respond within 3 seconds.** Type `4` answers with a message right away.
   If the first response is late, Discord invalidates the interaction's token.
 
+The code also refuses a request whose timestamp is more than 5 minutes from
+the server's clock, which Discord doesn't require. The signature stops
+anyone changing the timestamp, so without this check a request someone
+captured could be sent again later and still pass. A replay inside the
+5 minutes still passes, so a command with side effects should also skip an
+interaction `id` it has already handled.
+
 ## Deploy it and connect Discord
 
 Gregale runs the app with `npm run start` and listens where `PORT` says. Make
@@ -132,6 +144,11 @@ curl -X POST "https://discord.com/api/v10/applications/$APPLICATION_ID/commands"
 The bot token is only for registering commands from your machine; the
 endpoint itself needs only the public key.
 
+Install the app with only the `applications.commands` scope: on the app's
+**Installation** page, under **Default Install Settings**, give **Guild
+Install** that scope alone. Slash commands don't need a bot user in the
+server, so there are no bot permissions to grant.
+
 ## Commands that take longer than 3 seconds
 
 Answer with type `5`, which shows the user a loading state, and finish the
@@ -146,14 +163,20 @@ response finished in 4.3 seconds, without waiting for another request.
 
 ## What we measured
 
-We deployed this code on Gregale on 2026-11-27 and sent it interactions
-signed with our own key pair, after letting it park:
+We deployed this code, before the timestamp check was added, on Gregale on
+2026-11-27 and sent it interactions signed with our own key pair, after
+letting it park:
 
 - **Memory:** 68 MB while serving, inside the Free plan's 256 MB.
 - **Wake from a parked snapshot:** Gregale's wake timeline showed the
   instance running 155 ms into the wake and the first byte of the `PONG` at
   227 ms, far inside Discord's 3 seconds.
 - **A request with a bad signature** got `401`.
+- **Replays**, tested on 2026-12-05 with the timestamp check: a correctly
+  signed `PING` timestamped 10 minutes earlier or later got `401`, and one
+  signed a minute earlier got `PONG`. After 13 minutes idle, a fresh `PING`
+  woke the app from its snapshot and got `PONG`, so the restored instance's
+  clock, which the check depends on, was right.
 
 About a second after each interaction, with nothing in flight, Gregale
 pauses the instance, and paused seconds are not billed. If no one runs a
