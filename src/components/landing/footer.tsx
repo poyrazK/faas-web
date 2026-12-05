@@ -1,5 +1,5 @@
 import { START_FREE_CTA } from '@/lib/platform-claims';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { ArrowRight, ArrowUpRight, Check } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
@@ -282,6 +282,10 @@ export function FooterAnchor({ link }: { link: FooterLink }) {
 }
 
 export function Footer() {
+  // An article page leaves itself out of the list rather than linking to itself.
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const current = pathname.replace(/\/$/, '');
+  const latest = LATEST_ARTICLE_LINKS.filter((link) => link.href !== current);
   return (
     <footer className="relative overflow-hidden border-t border-border">
       {/* The floor glow — Dia's footer gradient in the mint ramp. Anchored to
@@ -394,7 +398,7 @@ export function Footer() {
         <nav aria-label="Latest articles" className="border-t border-border py-12">
           <h3 className="text-sm font-medium text-foreground">Latest articles</h3>
           <ul className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {LATEST_ARTICLE_LINKS.map((link) => (
+            {latest.map((link) => (
               <li key={link.href}>
                 <FooterAnchor link={link} />
               </li>

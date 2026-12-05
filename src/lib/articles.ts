@@ -6051,20 +6051,29 @@ export function withRelatedArticles(slug: string, source: string): string {
 
 /** How many of the newest articles the site and docs footers link. */
 export const LATEST_ARTICLE_COUNT = 12;
+/** The most they link when a busy publish day runs past the count. */
+export const LATEST_ARTICLE_MAX = 24;
 
 /**
- * The newest articles by publish date. Articles published on the same day keep
- * their registry order, so every build of one commit links the same ones.
+ * The newest articles by publish date: at least `count`, plus every other
+ * article from the same day as the last one, up to `max`. Cutting inside a day
+ * would drop articles by registry position, and the next day's articles push
+ * the rest of that day out, so some would never be listed. Articles from one
+ * day keep their registry order, so every build of one commit lists the same.
  */
 export function latestArticles(
   count = LATEST_ARTICLE_COUNT,
-  articles: readonly Article[] = ARTICLES
+  articles: readonly Article[] = ARTICLES,
+  max = LATEST_ARTICLE_MAX
 ): Article[] {
-  return articles
+  const newest = articles
     .map((article, index) => ({ article, index }))
     .sort((a, b) => b.article.publishedOn.localeCompare(a.article.publishedOn) || a.index - b.index)
-    .slice(0, count)
     .map(({ article }) => article);
+  const lastDay = newest[Math.min(count, newest.length) - 1]?.publishedOn;
+  return newest
+    .filter((article, index) => index < count || article.publishedOn === lastDay)
+    .slice(0, max);
 }
 
 export function articleDate(date: string): string {

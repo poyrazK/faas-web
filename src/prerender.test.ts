@@ -1874,7 +1874,7 @@ describeBuilt('prerendered pages', () => {
     expect(missing).toEqual([]);
   });
 
-  it('links the newest articles from the home page, every docs page and each /vs page', () => {
+  it('links the newest articles from every page with the site or docs footer', () => {
     // Search engines revisit these pages far more often than a new article's
     // own URL, so these links are how they reach a new article quickly.
     const targets = latestArticles().map(({ slug }) => `/articles/${slug}`);
@@ -1885,8 +1885,18 @@ describeBuilt('prerendered pages', () => {
       .filter((name) => name.endsWith('index.html'))
       .map((name) => `dist/docs/${name}`);
     expect(docs.length).toBeGreaterThan(100);
+    const landing = [
+      '',
+      'pricing',
+      'features',
+      'solutions',
+      'templates',
+      'research',
+      'deploy',
+      'articles',
+    ].map((route) => `dist/${route ? `${route}/` : ''}index.html`);
     const pages = [
-      'dist/index.html',
+      ...landing,
       ...COMPARISON_SLUGS.map((slug) => `dist/vs/${slug}/index.html`),
       ...docs,
     ];
@@ -1897,6 +1907,15 @@ describeBuilt('prerendered pages', () => {
         .map((route) => `${page} ${route}`);
     });
     expect(missing).toEqual([]);
+
+    // An article's own page lists the others but not itself.
+    const [own, ...others] = targets;
+    const footer = /<nav aria-label="Latest articles"[\s\S]*?<\/nav>/.exec(
+      readFileSync(`dist${own}/index.html`, 'utf8')
+    )?.[0];
+    expect(footer).toBeDefined();
+    expect(footer).not.toContain(`href="${own}"`);
+    for (const route of others) expect(footer, route).toContain(`href="${route}"`);
   });
 
   it('publishes and links JSON pricing derived from the published plan table', () => {
