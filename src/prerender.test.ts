@@ -344,6 +344,24 @@ describeBuilt('prerendered pages', () => {
     expect(sitemap).not.toContain('/articles/replay-failed-batch-tasks');
   });
 
+  it('publishes the live CPU cap guide and exact starter', () => {
+    const route = '/articles/change-app-cpu-limit-without-redeploy';
+    const zip = '/examples/change-live-cpu-limit.zip';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(html).toContain('0.948 s');
+    expect(html).toContain('process marker stayed unchanged');
+    expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
+    expect(html).toContain('FAQPage');
+    expect(html).toContain(`href="${zip}"`);
+    expect(readFileSync(`dist${zip}`)).toEqual(readFileSync(`public${zip}`));
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/docs/scaling-policy/index.html', 'utf8')).toContain(
+      `href="${route}"`
+    );
+  });
+
   it('publishes the selective monorepo deploy guide and exact starter', () => {
     const route = '/articles/deploy-only-changed-monorepo-services';
     const zip = '/examples/deploy-only-changed-monorepo-services.zip';

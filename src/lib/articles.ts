@@ -221,6 +221,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'change-app-cpu-limit-without-redeploy',
+    title: 'How to change an app’s CPU limit without redeploying',
+    summary:
+      'Change a Gregale app’s host CPU cap, verify the compute node applied it, and confirm the same deployment and process keep serving.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Can I change an app’s CPU limit without redeploying?',
+        answer:
+          'Gregale can apply a CPU cap to a live instance. Update cpu-millicores and check the CPU policy status. In the documented test, the node applied 500m to 250m and back without a new deployment or process.',
+      },
+      {
+        question: 'How do I tell whether the CPU limit took effect?',
+        answer:
+          'Read the cpu_limit policy status and require a newer active revision with all serving nodes applied. The saved app setting alone is not a runtime confirmation.',
+      },
+      {
+        question: 'Does changing a CPU cap change RAM or the guest vCPU count?',
+        answer:
+          'No. A CPU cap controls available CPU time. The walkthrough does not cover changing the memory size or the number of virtual CPUs assigned to the guest.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-only-changed-monorepo-services',
     title: 'How to deploy only changed services in a monorepo',
     summary:
@@ -5623,7 +5648,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   logs: `[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500) ${REQUEST_ANALYTICS_LINK}`,
   tracing: `${OTEL_TRACING_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   troubleshooting: `[Deployment health checks](/articles/deployment-health-checks) ${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
-  'scaling-policy': AUTOSCALE_LAG_LINK,
+  'scaling-policy': `[Change a live CPU cap without redeploying](/articles/change-app-cpu-limit-without-redeploy) ${AUTOSCALE_LAG_LINK}`,
   'environment-promotion': ENV_PROMOTION_LINK,
   'synthetic-checks': SYNTHETIC_CHECKS_LINK,
   'static-egress-ip': STATIC_EGRESS_IP_LINK,
@@ -5822,6 +5847,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'validate-jwt-at-the-edge',
       'shared-cors-allowlist-multiple-apis',
       'per-tenant-api-rate-limiting-without-redis',
+      'change-app-cpu-limit-without-redeploy',
       'deploy-only-changed-monorepo-services',
       'alert-on-application-error-logs',
       'prevent-overlapping-cron-jobs',

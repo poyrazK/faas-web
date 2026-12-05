@@ -66,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           bash -n examples/pause-cron-demo/run-demo.sh
-          for starter in pause-cron-demo prevent-overlapping-cron-jobs replay-one-dead-letter-message wildcard-subdomains-saas; do
+          for starter in pause-cron-demo prevent-overlapping-cron-jobs replay-one-dead-letter-message wildcard-subdomains-saas change-live-cpu-limit; do
             (cd "examples/$starter" && python3 -m unittest discover && python3 -O -m unittest discover)
           done
 
