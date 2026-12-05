@@ -4253,7 +4253,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Give a Discord app an Interactions Endpoint URL, verify each Ed25519 signature, and answer slash commands within 3 seconds from an app that scales to zero.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-05',
     faq: [
       {
         question: 'Does a Discord bot need to run all the time?',
@@ -4264,6 +4264,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Why does Discord reject my interactions endpoint URL?',
         answer:
           'When you save the URL, Discord sends a PING and also checks that the endpoint verifies signatures. The endpoint must answer the PING with {"type": 1} and answer a request with a bad X-Signature-Ed25519 signature with 401.',
+      },
+      {
+        question: 'How do I stop replayed Discord interactions?',
+        answer:
+          'Check X-Signature-Timestamp as well as the signature, and refuse a request whose timestamp is more than a few minutes from your server’s clock. Discord signs the timestamp with the body, so it can’t be changed, and a captured request stops working once the window passes. For commands with side effects, also skip an interaction id you have already handled.',
       },
       {
         question: 'What if a command takes longer than 3 seconds?',
