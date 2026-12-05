@@ -334,6 +334,10 @@ describeBuilt('prerendered pages', () => {
     const zip = '/examples/prevent-overlapping-cron-jobs.zip';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
     expect(html).toContain('skipped_overlap');
+    expect(html).toContain('plan-window.py');
+    expect(html).toContain('not automatic expiry');
+    expect(html).toContain('already dispatched HTTP cron');
+    expect(html).toContain('independent producer');
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
     expect(html).toContain('FAQPage');
     expect(html).toContain(`href="${zip}"`);

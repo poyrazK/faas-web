@@ -204,8 +204,9 @@ secrets, not in the sample, a committed environment file, or CI logs.
 
 Before you move, check what does not carry over. Gregale has no persistent
 volumes, so state goes in [managed PostgreSQL](/docs/postgres) or
-[object storage](/docs/object-storage), and it has no managed Redis, MySQL or
-MongoDB. The [Railway migration guide](/docs/migrate-from-railway) covers the
+[object storage](/docs/object-storage). It runs
+[Redis-compatible caches](/articles/redis-compatible-cache-scale-to-zero) but
+no managed MySQL or MongoDB. The [Railway migration guide](/docs/migrate-from-railway) covers the
 database, several services and switching your domain.
 
 ## Config files compared

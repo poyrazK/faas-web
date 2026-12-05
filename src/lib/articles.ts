@@ -95,6 +95,7 @@ const SECURITY_HEADERS_SLUG = 'add-security-headers-hsts-csp-without-code';
 const RATE_LIMIT_SLUG = 'rate-limit-api-per-ip-without-code';
 const RAILWAY_CONFIG_SLUG = 'railway-json-config-as-code-deprecated';
 const KOYEB_MISTRAL_SLUG = 'koyeb-mistral-starter-plan-removed';
+const REDIS_CACHE_SLUG = 'redis-compatible-cache-scale-to-zero';
 const NIXPACKS_SLUG = 'nixpacks-deprecated-move-to-railpack';
 const RUST_AXUM_SLUG = 'host-rust-axum-postgres-scale-to-zero';
 const TS_MCP_OAUTH_SLUG = 'host-typescript-mcp-server-oauth-scale-to-zero';
@@ -4570,6 +4571,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: REDIS_CACHE_SLUG,
+    title: 'A Redis-compatible cache that scales to zero and keeps its keys',
+    summary:
+      'Add a Valkey cache to an app with two commands: private address, REDIS_URL set before the first start, keys kept when it parks. Tested on Gregale, with costs.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Is a Gregale cache real Redis?',
+        answer:
+          'It is Valkey, the BSD-licensed fork of Redis, so Redis client libraries and Redis commands work unchanged. Lua scripts, pub/sub, streams and transactions work; commands that change the server, such as CONFIG, SAVE and REPLICAOF, are refused.',
+      },
+      {
+        question: 'Does the cache keep its data when it scales to zero?',
+        answer:
+          'Yes. A cache that parks saves its memory with it, and the keys are back when the next command wakes it. A restart, a resize and a Valkey update keep the data too. A crash or a machine failure loses it, because a cache has no disk persistence or replica.',
+      },
+      {
+        question: 'How much does a Redis cache cost on Gregale?',
+        answer:
+          'A running cache is billed like an app, by its VM memory plus 8 MB per running second, against your plan’s GB-RAM-hours. A 128 MB cache runs in a 208 MB VM, about 154 GB-RAM-hours a month if it never parks; Hobby includes 200 for $10 a month. A parked cache costs only snapshot storage.',
+      },
+      {
+        question: 'Can I connect to the cache from my laptop?',
+        answer:
+          'Not directly: a cache has no public address, only a private one your bound apps reach. gregale redis exec sends one command from a short task inside a bound app and prints the reply, for example gregale redis exec my-cache GET hits.',
+      },
+      {
+        question: 'Which Gregale plans include a cache?',
+        answer:
+          'Hobby includes one cache of up to 384 MB, Pro three and Scale ten of up to 512 MB each. Free has none. Caches have their own limit and do not use any of the plan’s app slots.',
+      },
+    ],
+  },
+  {
     slug: KOYEB_MISTRAL_SLUG,
     title: 'Koyeb after Mistral: no Starter plan for new users',
     summary:
@@ -5237,6 +5273,7 @@ const VERCEL_ALTERNATIVES_LINK =
 const CLOUD_RUN_ALTERNATIVES_LINK =
   '[Google Cloud Run alternatives in 2026](/articles/cloud-run-alternatives) compares the main platforms people move to from Cloud Run.';
 const KOYEB_MISTRAL_LINK = `[Koyeb after Mistral: no Starter plan for new users](/articles/${KOYEB_MISTRAL_SLUG}) explains what changed for new and existing Koyeb users and moves Koyeb's own FastAPI example to Gregale unchanged.`;
+const REDIS_CACHE_LINK = `[A Redis-compatible cache that scales to zero and keeps its keys](/articles/${REDIS_CACHE_SLUG}) adds a Valkey cache to an app with \`gregale add redis\`, then measures it parking and waking with its keys.`;
 const KOYEB_ALTERNATIVES_LINK =
   '[Koyeb alternatives in 2026](/articles/koyeb-alternatives) compares the main platforms people move to from Koyeb.';
 const NORTHFLANK_ALTERNATIVES_LINK =
@@ -5437,7 +5474,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
-  storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK}`,
+  storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK} ${REDIS_CACHE_LINK}`,
   alerts: CRON_MISSED_LINK,
   'egress-denylist': EGRESS_DENYLIST_LINK,
   'stored-workflows': STORED_WORKFLOW_RECOVERY_LINK,
@@ -5464,9 +5501,9 @@ const RELATED_ARTICLES: Record<string, string> = {
   'getting-started': NO_DEVOPS_LINK,
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
   'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
-  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK}`,
+  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK} ${REDIS_CACHE_LINK}`,
   'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
-  'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${NIXPACKS_LINK} ${RAILWAY_ALTERNATIVES_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
+  'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${NIXPACKS_LINK} ${RAILWAY_ALTERNATIVES_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${REDIS_CACHE_LINK}`,
   'migrate-from-coolify': NIXPACKS_LINK,
   'migrate-from-fly': FLY_ALTERNATIVES_LINK,
   'migrate-from-vercel': `${VERCEL_ALTERNATIVES_LINK} ${VERCEL_PAYLOAD_LINK} ${VERCEL_TIMEOUT_LINK}`,
@@ -5605,6 +5642,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       OBJECT_STORAGE_SLUG,
       DIRECT_UPLOADS_SLUG,
       UPLOAD_TRIGGER_SLUG,
+      REDIS_CACHE_SLUG,
       OTEL_TRACING_SLUG,
       COMPANIONS_SLUG,
       CONTAINER_COMPAT_SLUG,

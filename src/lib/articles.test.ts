@@ -517,6 +517,33 @@ describe('articles', () => {
     expect(text).toContain('`x-faas-wake: restored`');
   });
 
+  it('ties the Redis cache article to the plan catalog, the cache VM formula and its own run', () => {
+    const text = body('redis-compatible-cache-scale-to-zero').replace(/\s+/g, ' ');
+    const [, hobby] = PLAN_CATALOG.plans;
+    expect(text).toContain(
+      `Hobby costs ${formatPlanPrice(hobby.monthly)} a month and includes ${hobby.includedGbHours} GB-RAM-hours`
+    );
+    expect(text).toContain(
+      `Usage past the allowance costs $${PLAN_CATALOG.overagePerGbHour.toFixed(2)} per GB-RAM-hour`
+    );
+    // The cache VM is size + 64 MB + size/8, billed with 8 MB per running
+    // second over an average month of 730 hours (pkg/api/managed_valkey.go).
+    for (const size of [32, 128, 256]) {
+      const vm = size + 64 + Math.floor(size / 8);
+      const gbHours = Math.round(((vm + 8) * 730) / 1024);
+      expect(text, `${size} MB row`).toContain(`| ${size} MB | ${vm} MB | about ${gbHours} |`);
+    }
+    expect(text).toContain(
+      'Billed: 208 MB VM while running (about 154 GB-h a month if it never parks)'
+    );
+    expect(text).toContain(
+      'redis: redis-cache-test-redis as REDIS_URL (created at 128 MB if missing)'
+    );
+    expect(text).toContain('gregale add redis --app my-api');
+    expect(text).toContain('retry=Retry(ExponentialBackoff(), 3)');
+    expect(text).toContain('`x-faas-wake: restored`');
+  });
+
   it('ties the Nixpacks article to the Railway migration doc and its own dry run', () => {
     const text = body('nixpacks-deprecated-move-to-railpack').replace(/\s+/g, ' ');
     const railwayDoc = sources['../../content/docs/migrate-from-railway.md'].replace(/\s+/g, ' ');

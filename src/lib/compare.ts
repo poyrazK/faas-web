@@ -387,7 +387,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       theyFit: [
         'Your app runs all day: Railway charges less per GB of memory for a process that never stops.',
-        'You want Redis, MySQL or MongoDB alongside Postgres in one click.',
+        'You want MySQL or MongoDB alongside Postgres in one click.',
         'You need a volume for files that survive restarts.',
       ],
       gregaleFits: [
