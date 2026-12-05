@@ -59,6 +59,7 @@ const SECRET_ROTATION_SLUG = 'zero-restart-secret-rotation';
 const INTERNAL_SERVICES_SLUG = 'private-microservice-networking-no-vpc';
 const COMPANIONS_SLUG = 'sidecar-companions-without-kubernetes';
 const PULL_QUEUE_WORKERS_SLUG = 'pull-queue-workers-workload-identity';
+const DLQ_REPLAY_SLUG = 'retry-failed-queue-jobs-dead-letter-replay';
 const SPEND_CAPS_SLUG = 'hard-cloud-spend-caps';
 const OTEL_TRACING_SLUG = 'zero-code-otel-sql-regression-tracing';
 const AUTOSCALE_LAG_SLUG = 'autoscale-from-zero-kafka-lag-custom-metrics';
@@ -3336,6 +3337,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: DLQ_REPLAY_SLUG,
+    title: 'Retry failed queue jobs after a fix with dead-letter replay',
+    summary:
+      'Failed jobs land in the app’s dead-letter ledger with their payload and last error for 30 days; after a fix, gregale dlq replay runs them again. Tested.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I retry a failed queue job after fixing the bug on Gregale?',
+        answer:
+          'Deploy the fix, find the entry with gregale dlq list APP, read it with gregale dlq get APP EVENT_ID, then run gregale dlq replay APP EVENT_ID, or --all for every pending entry. The replay sends the original payload with its original identity. In the production run, the replayed message completed on its first attempt.',
+      },
+      {
+        question: 'When does a queue message become a dead letter?',
+        answer:
+          'When its handler answers with a 5xx, a 408 or a 429, or raises an exception, on every attempt until the binding runs out of attempts, or at once when it answers with any other 4xx. In the production run, a message the handler could not read was dead-lettered after 5 attempts in 16 seconds.',
+      },
+      {
+        question: 'How long does Gregale keep dead letters?',
+        answer:
+          '30 days, then they are deleted. Queue messages, async invocations, inbound webhook deliveries, delayed tasks, event deliveries, stream trigger records and outbound webhook deliveries all land in the same ledger.',
+      },
+      {
+        question: 'Can I change how many times a queue message is retried?',
+        answer:
+          'Yes. gregale queue setup APP --max-attempts N --retry-base-seconds N sets the attempts and the backoff on the queue binding.',
+      },
+      {
+        question: 'Does a replay run on the fixed release?',
+        answer:
+          'It runs on whatever serves the app at that moment. Replay once the fix serves all traffic, or deploy the fix with --rollout immediate, because a redeploy starts as a canary on a small share of traffic.',
+      },
+    ],
+  },
+  {
     slug: SPEND_CAPS_SLUG,
     title: 'Hard cloud spend caps that actually stop runaway bills',
     summary:
@@ -5313,6 +5349,7 @@ const SECRET_ROTATION_LINK = `[Rotate and revoke secrets without restarting cont
 const INTERNAL_SERVICES_LINK = `[Private service-to-service networking with caller allowlists and no VPC](/articles/${INTERNAL_SERVICES_SLUG}) explains zero-VPC discovery, caller scopes, private HTTPS and PR preview isolation.`;
 const COMPANIONS_LINK = `[Run OpenTelemetry, Datadog and proxy sidecars on a PaaS without Kubernetes](/articles/${COMPANIONS_SLUG}) explains presets, custom digest-pinned companions, probes and secret grants.`;
 const PULL_QUEUE_WORKERS_LINK = `[Run SQS-style pull queue workers with zero-secret workload identity](/articles/${PULL_QUEUE_WORKERS_SLUG}) explains pull leases, SDK heartbeating, scale-in safety and production isolation.`;
+const DLQ_REPLAY_LINK = `[Retry failed queue jobs after a fix with dead-letter replay](/articles/${DLQ_REPLAY_SLUG}) shows a job dead-lettered after 5 attempts and replayed after the fix.`;
 const SPEND_CAPS_LINK = `[Hard cloud spend caps that actually stop runaway bills](/articles/${SPEND_CAPS_SLUG}) explains day-one overage caps, MFA enforcement, HTTP 402 freezing and preview-only shutoffs.`;
 const OTEL_TRACING_LINK = `[One-line OpenTelemetry tracing with deploy-to-deploy SQL regression detection](/articles/${OTEL_TRACING_SLUG}) explains zero-code instrumentation, SQL normalization, PII redaction and OTLP forwarding.`;
 const AUTOSCALE_LAG_LINK = `[Autoscale containers from zero on Kafka lag, custom metrics and schedules](/articles/${AUTOSCALE_LAG_SLUG}) explains queue_lag vs queue_depth, pushed backlog metrics and cron warm windows.`;
@@ -5453,7 +5490,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   secrets: SECRET_ROTATION_LINK,
   'internal-services': INTERNAL_SERVICES_LINK,
   companions: COMPANIONS_LINK,
-  'queue-pull-leases': PULL_QUEUE_WORKERS_LINK,
+  'queue-pull-leases': `${PULL_QUEUE_WORKERS_LINK} ${DLQ_REPLAY_LINK}`,
   'cost-controls': `${BILL_DRIVER_LINK} ${SPEND_CAPS_LINK} ${BOT_BILL_SHOCK_LINK}`,
   billing: BILL_DRIVER_LINK,
   apps: ONE_OFF_LINK,
@@ -5614,6 +5651,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       EDGE_RULES_TRACE_SLUG,
       ACCESS_CONTROL_SLUG,
       PULL_QUEUE_WORKERS_SLUG,
+      DLQ_REPLAY_SLUG,
       AUTOSCALE_LAG_SLUG,
       CODE_WORKFLOWS_SLUG,
       STORED_WORKFLOW_RECOVERY_SLUG,

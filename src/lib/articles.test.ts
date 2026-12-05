@@ -560,6 +560,28 @@ describe('articles', () => {
     expect(text).toContain('{"ok":true,"node":"v22.23.5","started_by":"railpack"}');
   });
 
+  it('ties the dead-letter replay article to its own run and the API rate limits', () => {
+    const text = body('retry-failed-queue-jobs-dead-letter-replay').replace(/\s+/g, ' ');
+    const errors = readFileSync('content/docs/errors.md', 'utf8');
+    const limits = /Hobby ([\d,]+), Pro ([\d,]+), Scale ([\d,]+) a minute\)/.exec(errors);
+    if (!limits) throw new Error('errors.md has no api_rate_limited plan limits');
+    const [, hobby, pro, scale] = limits;
+    expect(text).toContain(
+      `at most ${hobby} a minute on Hobby, ${pro} on Pro and ${scale} on Scale`
+    );
+    // The dead letters docs page is unpublished, so the article must not link to it.
+    expect(text).not.toContain('](/docs/dead-letters');
+    for (const step of [
+      'State: dead_letter',
+      'Attempts: 5',
+      'gregale dlq replay dlq-demo-charge-order',
+      'State: completed',
+      'charged order 2 1250',
+    ]) {
+      expect(text).toContain(step);
+    }
+  });
+
   it('quotes the snapshot restore benchmark as its published summary rounds it', () => {
     const summary = JSON.parse(
       sources['../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json']
