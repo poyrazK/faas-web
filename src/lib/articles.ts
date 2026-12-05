@@ -5253,7 +5253,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: REQUEST_ANALYTICS_SLUG,
-    title: 'See which routes, countries and referrers send your app traffic, without a script',
+    title: 'See which routes, countries and referrers send your traffic',
     summary:
       'gregale metric requests breaks traffic down by route, country, referrer, client type or status, with errors and p95 per group, counted at the gateway. Tested.',
     publishedOn: '2026-12-05',
