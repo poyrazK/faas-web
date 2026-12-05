@@ -498,6 +498,22 @@ describe('articles', () => {
     expect(text).not.toContain('railway variables --kv');
   });
 
+  it('ties the Nixpacks article to the Railway migration doc and its own dry run', () => {
+    const text = body('nixpacks-deprecated-move-to-railpack').replace(/\s+/g, ' ');
+    const railwayDoc = sources['../../content/docs/migrate-from-railway.md'].replace(/\s+/g, ' ');
+    for (const claim of [
+      "`deploy.startCommand` becomes the app's start command",
+      '`packages` pin',
+    ]) {
+      expect(railwayDoc, claim).toContain(claim);
+    }
+    expect(text).toContain("`deploy.startCommand` becomes the app's start command");
+    expect(text).toContain('`packages` pins the Node and Python versions');
+    expect(text).toContain('gregale deploy --dry-run --name nixpacks-move-demo');
+    expect(text).toContain('"startCommand": "node src/server.js --from=railpack"');
+    expect(text).toContain('{"ok":true,"node":"v22.23.5","started_by":"railpack"}');
+  });
+
   it('quotes the snapshot restore benchmark as its published summary rounds it', () => {
     const summary = JSON.parse(
       sources['../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json']
@@ -946,6 +962,14 @@ describe('articles', () => {
         new RegExp(`${free.includedGbHours} (included )?GB-RAM-hours`)
       );
     }
+    const nixpacks = text('nixpacks-deprecated-move-to-railpack');
+    expect(nixpacks).toContain(
+      `Gregale Free covers ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
+    );
+    expect(nixpacks).toContain(
+      `Hobby costs ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
+    );
+    expect(nixpacks).toContain('includes one managed PostgreSQL database');
     const railwayConfig = text('railway-json-config-as-code-deprecated');
     expect(railwayConfig).toContain(
       `Gregale Free covers ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
