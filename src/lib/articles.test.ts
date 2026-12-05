@@ -22,6 +22,8 @@ const body = (slug: string) => bodies[`../../content/articles/${slug}.md`];
 const sources = import.meta.glob<string>(
   [
     '../../content/docs/postgres.md',
+    '../../content/docs/migrate-from-koyeb.md',
+    '../../content/docs/networking.md',
     '../../content/docs/realtime.md',
     '../../content/docs/inbound-webhooks.md',
     '../../content/docs/outbound-integrations.md',
@@ -498,6 +500,23 @@ describe('articles', () => {
     expect(text).not.toContain('railway variables --kv');
   });
 
+  it('ties the Koyeb article to the migration guide and its own production run', () => {
+    const text = body('koyeb-mistral-starter-plan-removed').replace(/\s+/g, ' ');
+    const koyebDoc = sources['../../content/docs/migrate-from-koyeb.md'].replace(/\s+/g, ' ');
+    const networking = sources['../../content/docs/networking.md'].replace(/\s+/g, ' ');
+    expect(koyebDoc).toContain('koyeb service describe');
+    expect(koyebDoc).toContain('--access migration --env MIGRATION_DATABASE_URL');
+    expect(networking).toContain(
+      'An app can open TCP connections to public hosts on ports 80 and 443. Pro and Scale apps can add'
+    );
+    expect(text).toContain('gregale deploy --dry-run --name koyeb-move-demo');
+    expect(text).toContain('gregale deploy --name koyeb-move-demo --secrets-file koyeb.env');
+    expect(text).toContain('inferred start: uvicorn main:app --port ${PORT:-8000} --host 0.0.0.0');
+    expect(text).toContain('{"item_id":42,"q":"koyeb"}');
+    expect(text).toContain('gregale app egress-ports add 5432');
+    expect(text).toContain('`x-faas-wake: restored`');
+  });
+
   it('quotes the snapshot restore benchmark as its published summary rounds it', () => {
     const summary = JSON.parse(
       sources['../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json']
@@ -946,6 +965,16 @@ describe('articles', () => {
         new RegExp(`${free.includedGbHours} (included )?GB-RAM-hours`)
       );
     }
+    const koyebMistral = text('koyeb-mistral-starter-plan-removed');
+    expect(koyebMistral).toContain(
+      `Gregale Free covers ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
+    );
+    expect(koyebMistral).toContain(
+      `Hobby costs ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
+    );
+    expect(koyebMistral).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each, ${hobby.includedGbHours} GB-RAM-hours`
+    );
     const railwayConfig = text('railway-json-config-as-code-deprecated');
     expect(railwayConfig).toContain(
       `Gregale Free covers ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
