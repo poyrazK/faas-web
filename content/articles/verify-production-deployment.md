@@ -82,3 +82,5 @@ For a follow-up check before a real rollout, see [shadow test a release with tra
 For a browser regression a 200 alone won’t reveal, see [how to test a Vite tab opened before the deploy](/articles/vite-failed-to-fetch-dynamically-imported-module-after-deploy).
 
 If a past request failed, [use its request ID to identify the deployment that served it](/articles/find-which-deployment-caused-a-500) rather than assuming the current revision was responsible.
+
+If the commit you need was never built, [deploy that specific Git commit by SHA](/articles/deploy-specific-git-commit) before verifying its new deployment ID.
