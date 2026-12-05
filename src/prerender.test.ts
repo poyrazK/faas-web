@@ -335,6 +335,12 @@ describeBuilt('prerendered pages', () => {
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
     expect(html).toContain('shared-v2');
     expect(html).toContain('deployment history stayed unchanged');
+    expect(html).toContain('second, fresh copy');
+    expect(html).toContain('outside the uploaded worktree');
+    expect(html).toContain('not a fourth hosted test');
+    expect(html).toMatch(
+      /<tr>(?:(?!<\/tr>)[\s\S])*Both services, even if only the frontend Dockerfile copies it<\/td><\/tr>/
+    );
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
     expect(html).toContain('FAQPage');
     expect(html).toContain(`href="${zip}"`);
