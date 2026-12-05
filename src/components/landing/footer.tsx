@@ -1,5 +1,5 @@
 import { START_FREE_CTA } from '@/lib/platform-claims';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { ArrowRight, ArrowUpRight, Check } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
@@ -7,6 +7,7 @@ import { Reveal } from './reveal';
 import { TextReveal } from './text-reveal';
 import { FloorGlow } from './floor-glow';
 import { FooterStatusLink } from './footer-status';
+import { latestArticles } from '@/lib/articles';
 
 // The directory uses landing anchors, public routes, and published docs.
 export interface FooterLink {
@@ -62,6 +63,17 @@ export const COMPARE_LINKS: FooterLink[] = [
   },
   { label: 'Gregale vs Replit', href: '/vs/replit', compare: 'replit' },
 ];
+
+/**
+ * The newest articles. This footer and the docs footer both list them, so a
+ * new article is one link away from the pages search engines revisit most: the
+ * home page, the docs and each /vs page.
+ */
+export const LATEST_ARTICLE_LINKS: FooterLink[] = latestArticles().map(({ slug, title }) => ({
+  label: title,
+  href: `/articles/${slug}`,
+  article: slug,
+}));
 
 const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
   {
@@ -270,6 +282,10 @@ export function FooterAnchor({ link }: { link: FooterLink }) {
 }
 
 export function Footer() {
+  // An article page leaves itself out of the list rather than linking to itself.
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const current = pathname.replace(/\/$/, '');
+  const latest = LATEST_ARTICLE_LINKS.filter((link) => link.href !== current);
   return (
     <footer className="relative overflow-hidden border-t border-border">
       {/* The floor glow — Dia's footer gradient in the mint ramp. Anchored to
@@ -378,6 +394,18 @@ export function Footer() {
           band of headings rather than a brand block and some lists. No rules
           between columns: the whitespace does that work. */}
       <div className="relative mx-auto max-w-[88rem] px-4 sm:px-8">
+        {/* Full titles need more room than a directory column gives them. */}
+        <nav aria-label="Latest articles" className="border-t border-border py-12">
+          <h3 className="text-sm font-medium text-foreground">Latest articles</h3>
+          <ul className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {latest.map((link) => (
+              <li key={link.href}>
+                <FooterAnchor link={link} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 border-t border-border py-16 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-10 xl:grid-cols-[15rem_repeat(7,minmax(0,1fr))]">
           {/* Brand mark. Spans the full row on small screens so the columns
               below it start clean. */}

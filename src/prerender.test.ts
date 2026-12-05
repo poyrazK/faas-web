@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { latestArticles } from './lib/articles';
 import { COMPARISON_SLUGS, comparisons } from './lib/compare';
 import { parsePlanCatalog } from './lib/plan-catalog-parser';
 import { SOLUTIONS } from './lib/solutions';
@@ -1871,6 +1872,50 @@ describeBuilt('prerendered pages', () => {
         .map((route) => `${page} ${route}`);
     });
     expect(missing).toEqual([]);
+  });
+
+  it('links the newest articles from every page with the site or docs footer', () => {
+    // Search engines revisit these pages far more often than a new article's
+    // own URL, so these links are how they reach a new article quickly.
+    const targets = latestArticles().map(({ slug }) => `/articles/${slug}`);
+    for (const route of targets) {
+      expect(existsSync(`dist${route}/index.html`), route).toBe(true);
+    }
+    const docs = readdirSync('dist/docs', { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith('index.html'))
+      .map((name) => `dist/docs/${name}`);
+    expect(docs.length).toBeGreaterThan(100);
+    const landing = [
+      '',
+      'pricing',
+      'features',
+      'solutions',
+      'templates',
+      'research',
+      'deploy',
+      'articles',
+    ].map((route) => `dist/${route ? `${route}/` : ''}index.html`);
+    const pages = [
+      ...landing,
+      ...COMPARISON_SLUGS.map((slug) => `dist/vs/${slug}/index.html`),
+      ...docs,
+    ];
+    const missing = pages.flatMap((page) => {
+      const html = readFileSync(page, 'utf8');
+      return targets
+        .filter((route) => !html.includes(`href="${route}"`))
+        .map((route) => `${page} ${route}`);
+    });
+    expect(missing).toEqual([]);
+
+    // An article's own page lists the others but not itself.
+    const [own, ...others] = targets;
+    const footer = /<nav aria-label="Latest articles"[\s\S]*?<\/nav>/.exec(
+      readFileSync(`dist${own}/index.html`, 'utf8')
+    )?.[0];
+    expect(footer).toBeDefined();
+    expect(footer).not.toContain(`href="${own}"`);
+    for (const route of others) expect(footer, route).toContain(`href="${route}"`);
   });
 
   it('publishes and links JSON pricing derived from the published plan table', () => {
