@@ -69,6 +69,7 @@ const ATOMIC_RELEASES_SLUG = 'atomic-multi-service-releases';
 const BINDING_VERIFICATION_SLUG = 'pre-traffic-service-binding-verification';
 const RELEASE_CONTROLS_SLUG = 'deploy-freezes-release-approvals-schedules';
 const EDGE_RULES_TRACE_SLUG = 'edge-rules-rate-limiting-trace-testing';
+const AI_CRAWLERS_SLUG = 'block-ai-training-crawlers-keep-ai-search';
 const CRONS_EVENTS_SLUG = 'scale-to-zero-cron-jobs-event-triggers';
 const OBJECT_STORAGE_SLUG = 'private-object-storage-without-s3-iam';
 const EGRESS_DENYLIST_SLUG = 'ssrf-protection-egress-denylist-paas';
@@ -3616,6 +3617,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: AI_CRAWLERS_SLUG,
+    title: 'Block AI training crawlers but keep AI search and assistants',
+    summary:
+      'One Gregale edge rule refuses GPTBot, ClaudeBot and CCBot at the gateway while AI search, assistants and people get the page. Tested, with spoof checks.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I block AI training crawlers on Gregale without blocking AI search?',
+        answer:
+          'Run gregale edge rule recipe apply control-ai-crawlers --app APP. It adds a rule in log mode that matches training crawlers such as GPTBot, ClaudeBot and CCBot and leaves AI search, assistants, search engines and people alone. Check what it would block with gregale edge rule stats, then switch it on with gregale edge rule update RULE_ID --mode enforce.',
+      },
+      {
+        question: 'Is robots.txt enough to stop AI crawlers?',
+        answer:
+          'Only for crawlers that honor it. robots.txt asks a crawler to stay away; an edge rule refuses the request with a 403 before it reaches your app, whether the crawler reads robots.txt or not.',
+      },
+      {
+        question: 'Can a scraper get past the rule by pretending to be an allowed AI crawler?',
+        answer:
+          'Not if you also test verified_ai_crawler, which is set only when the request comes from the IP ranges the crawler’s operator publishes. In the production run, a request claiming to be OAI-SearchBot from outside OpenAI’s ranges got 403. ClaudeBot and CCBot publish no ranges, so they are never verified.',
+      },
+      {
+        question: 'Do blocked crawler requests cost anything on Gregale?',
+        answer:
+          'No. The gateway refuses them before your app runs. In the production run, five blocked crawler requests to a parked app got 403 in under half a second and the app stayed parked, so they used no compute.',
+      },
+      {
+        question: 'How do I see which AI crawlers visit my app?',
+        answer:
+          'gregale edge rule summary --app APP lists the requests of each AI crawler with its operator and purpose, such as gptbot (OpenAI, training) or oai-searchbot (OpenAI, search), whatever your rules did with them. In the run, requests showed up about a minute after they were made.',
+      },
+    ],
+  },
+  {
     slug: CRONS_EVENTS_SLUG,
     title: 'Scale-to-zero cron jobs, delayed tasks and event queues without an always-on server',
     summary:
@@ -5323,6 +5359,7 @@ const ATOMIC_RELEASES_LINK = `[Stop microservice version drift with atomic proje
 const BINDING_VERIFICATION_LINK = `[Pre-traffic service binding verification for Postgres, S3 and queues](/articles/${BINDING_VERIFICATION_SLUG}) explains candidate-pinned connectivity canaries, transaction-locked promotions and durable CI runs.`;
 const RELEASE_CONTROLS_LINK = `[Stop Friday-night outages with deploy freezes, approvals and scheduled rollouts](/articles/${RELEASE_CONTROLS_SLUG}) explains MFA human approvals, recurring/post-rollback freezes and scheduled deployments.`;
 const EDGE_RULES_TRACE_LINK = `[Programmable edge rules and replayable trace testing without Nginx or Cloudflare](/articles/${EDGE_RULES_TRACE_SLUG}) explains gateway rate limits, schema validation, log mode and JSON trace scenarios.`;
+const AI_CRAWLERS_LINK = `[Block AI training crawlers but keep AI search and assistants](/articles/${AI_CRAWLERS_SLUG}) blocks GPTBot, ClaudeBot and CCBot at the gateway and refuses fake search bots.`;
 const CRONS_EVENTS_LINK = `[Scale-to-zero cron jobs, delayed tasks and event queues without an always-on server](/articles/${CRONS_EVENTS_SLUG}) explains DST-safe crons, 365-day delayed tasks, app inboxes and dead-letter recovery.`;
 const OBJECT_STORAGE_LINK = `[Private app object storage and direct browser uploads without S3 IAM boilerplate](/articles/${OBJECT_STORAGE_SLUG}) explains one-command S3 buckets, zero-wake upload routes and plan pricing.`;
 const EGRESS_DENYLIST_LINK = `[Default SSRF protection with platform egress denylists across every plan](/articles/${EGRESS_DENYLIST_SLUG}) explains blocked RFC1918/metadata/NAT64 ranges, closed ports and registry SSRF guards.`;
@@ -5517,7 +5554,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   releases: `${ROLLBACK_PROOF_LINK} ${CANARY_LINK} ${DEPLOY_DIFF_LINK}`,
   env: `${ENV_UNDO_LINK} ${DEPLOY_DIFF_LINK}`,
   'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
-  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK}`,
+  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${AI_CRAWLERS_LINK}`,
   compliance: MICROVM_LINK,
   'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK}`,
   'registry-credentials': CONTAINER_COMPAT_LINK,
@@ -5607,6 +5644,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       ATOMIC_RELEASES_SLUG,
       MICROVM_SLUG,
       DEPLOY_GUARD_SLUG,
+      AI_CRAWLERS_SLUG,
       INTERNAL_SERVICES_SLUG,
       STATIC_EGRESS_IP_SLUG,
       EGRESS_DENYLIST_SLUG,

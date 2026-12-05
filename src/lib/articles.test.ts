@@ -473,6 +473,29 @@ describe('articles', () => {
       expect(text(slug), slug).toContain(overage);
   });
 
+  it('ties the AI crawler article to the security docs, the edge rule limits and its own run', () => {
+    const text = body('block-ai-training-crawlers-keep-ai-search').replace(/\s+/g, ' ');
+    const edgeRules = readFileSync('content/docs/edge-rules.md', 'utf8');
+    const row = /^\| Rules per app \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|/m.exec(edgeRules);
+    if (!row) throw new Error('edge-rules.md has no rules-per-app row');
+    const [, free, hobby, pro, scale] = row;
+    expect(text).toContain(
+      `room for ${free} edge rules on Free, ${hobby} on Hobby, ${pro} on Pro and ${scale} on Scale`
+    );
+    expect(readFileSync('content/docs/security.md', 'utf8')).toContain('\n## AI crawlers\n');
+    expect(text).toContain('](/docs/security#ai-crawlers)');
+    for (const step of [
+      'gregale edge rule recipe apply control-ai-crawlers --app storefront',
+      '| GPTBot | training | `403` |',
+      '| OAI-SearchBot | search | `200` |',
+      '| ChatGPT-User | assistant | `200` |',
+      'code `ip_denied`',
+      'still showed no running instance',
+    ]) {
+      expect(text).toContain(step);
+    }
+  });
+
   it('quotes managed PostgreSQL limits in the rollback article as the Postgres docs state them', () => {
     const doc = sources['../../content/docs/postgres.md'];
     const row = (plan: string) => {
