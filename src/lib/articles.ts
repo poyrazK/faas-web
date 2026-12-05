@@ -118,6 +118,7 @@ const S2Z_PRICING_SLUG = 'scale-to-zero-pricing-compared';
 const FREE_TIERS_SLUG = 'free-backend-hosting-tiers-compared';
 const PG_PRICING_SLUG = 'managed-postgres-pricing-compared';
 const WS_PLATFORMS_SLUG = 'websockets-scale-to-zero-platforms-compared';
+const GRPC_PLATFORMS_SLUG = 'where-to-host-grpc-api';
 const STREAMLIT_SLUG = 'host-streamlit-app-without-sleeping';
 const LARAVEL_HOSTING_SLUG = 'host-laravel-app-queue-worker-database';
 const CRON_SCRIPT_SLUG = 'run-python-script-on-schedule-without-server';
@@ -2039,6 +2040,42 @@ export const ARTICLES: readonly Article[] = [
         question: 'What does an idle WebSocket cost on Cloudflare Durable Objects?',
         answer:
           'With the WebSocket Hibernation API, almost nothing. An object that can hibernate is not billed for duration, protocol pings are answered without waking it, connecting is one request, and incoming messages are billed as requests at a 20:1 ratio. Accepting the socket with accept() instead bills duration for the whole time it is connected.',
+      },
+    ],
+  },
+  {
+    slug: GRPC_PLATFORMS_SLUG,
+    comparison: ['cloud-run', 'heroku', 'koyeb'],
+    title: 'Where to host a gRPC API in 2026, and which hosts scale it to zero',
+    summary:
+      'Which hosts pass gRPC through to your server, from Cloud Run and Fly.io to Render, Railway, Heroku and Koyeb, and which wake on a gRPC call. Tested on Gregale.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Which hosting platforms support gRPC?',
+        answer:
+          "Google Cloud Run, Fly.io and Gregale serve gRPC on an app's public URL. Fly.io needs h2_backend = true and Gregale needs --app-protocol grpc; Cloud Run needs its HTTP/2 end-to-end setting for streaming calls. Render's docs say it doesn't yet support gRPC over external connections, and Heroku ends HTTP/2 at its router and sends HTTP/1.1 to the app.",
+      },
+      {
+        question: 'Can a gRPC server scale to zero?',
+        answer:
+          'On Cloud Run, Fly.io and Gregale, yes. Koyeb can scale a service to zero, but its docs say an HTTP/2 request cannot wake a sleeping service. On Gregale the first gRPC call wakes a parked app: in a production run on December 5, 2026, it returned OK in about a second.',
+      },
+      {
+        question: 'Does my gRPC server need TLS?',
+        answer:
+          'No. Cloud Run, Fly.io and Gregale end TLS at their edge and talk to your server over HTTP/2 without TLS (h2c), so the server listens in plaintext on its port and clients connect with TLS on port 443.',
+      },
+      {
+        question: 'How long can a gRPC stream stay open?',
+        answer:
+          'On Gregale, about 15 minutes on every plan; clients should open a new stream and resume where they left off. Cloud Run ends a call at its request timeout, 5 minutes by default and up to 60. Railway keeps a request for up to 15 minutes while data flows.',
+      },
+      {
+        question: 'Can I call a gRPC service from another service on Gregale?',
+        answer:
+          'Yes. Other apps in the account reach it at APP.svc.gregale:10081 with a plaintext channel. In the production run, a health check over that address took 39 ms and a unary call 8 ms.',
       },
     ],
   },
@@ -5504,6 +5541,7 @@ const FREE_TIERS_LINK = `[Free backend hosting in 2026](/articles/${FREE_TIERS_S
 const PG_PRICING_LINK = `[Managed Postgres pricing in 2026](/articles/${PG_PRICING_SLUG}) compares what a small database costs on Neon, Supabase, Render, Railway, Fly.io, Heroku and DigitalOcean, idle or always on.`;
 
 const WS_PLATFORMS_LINK = `[Where to host a WebSocket server in 2026](/articles/${WS_PLATFORMS_SLUG}) compares which hosts run one and what an open WebSocket or SSE connection costs on Cloudflare Durable Objects, API Gateway, Cloud Run, Fly.io, Vercel and Railway.`;
+const GRPC_PLATFORMS_LINK = `[Where to host a gRPC API in 2026](/articles/${GRPC_PLATFORMS_SLUG}) compares gRPC on Cloud Run, Fly.io, Render, Railway, Heroku and Koyeb, and measures a parked gRPC server waking on Gregale.`;
 
 const SCHEDULED_SCRIPTS_LINK = `[Cron job hosting compared](/articles/${SCHEDULED_SCRIPTS_SLUG}) shows how often and how punctually GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Gregale run scheduled jobs, and what they cost.`;
 
@@ -5565,7 +5603,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
-  networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK}`,
+  networking: `${WS_PLATFORMS_LINK} ${GRPC_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK}`,
   'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FLASK_LINK} ${FREE_FASTAPI_LINK}`,
   'deploy-flask': FREE_FLASK_LINK,
   'deploy-nestjs': NESTJS_LINK,
@@ -5862,6 +5900,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       FREE_TIERS_SLUG,
       PG_PRICING_SLUG,
       WS_PLATFORMS_SLUG,
+      GRPC_PLATFORMS_SLUG,
       STREAMLIT_SLUG,
       GRADIO_SLUG,
       LARAVEL_HOSTING_SLUG,
