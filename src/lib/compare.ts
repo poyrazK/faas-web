@@ -400,6 +400,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       migrateLabel: 'Migrate from Railway',
       articles: [
         'railway-json-config-as-code-deprecated',
+        'nixpacks-deprecated-move-to-railpack',
         'rate-limit-api-per-ip-without-code',
         'hard-cloud-spend-caps',
         'nodejs-api-and-worker',
@@ -1134,6 +1135,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       migrateDoc: 'migrate-from-coolify',
       migrateLabel: 'Container compatibility',
       articles: [
+        'nixpacks-deprecated-move-to-railpack',
         'backend-without-devops',
         'password-protect-app-basic-auth-ip-allowlist',
         'block-insecure-deploys-security-policy',

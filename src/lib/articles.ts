@@ -95,6 +95,7 @@ const SECURITY_HEADERS_SLUG = 'add-security-headers-hsts-csp-without-code';
 const RATE_LIMIT_SLUG = 'rate-limit-api-per-ip-without-code';
 const RAILWAY_CONFIG_SLUG = 'railway-json-config-as-code-deprecated';
 const KOYEB_MISTRAL_SLUG = 'koyeb-mistral-starter-plan-removed';
+const NIXPACKS_SLUG = 'nixpacks-deprecated-move-to-railpack';
 const RUST_AXUM_SLUG = 'host-rust-axum-postgres-scale-to-zero';
 const TS_MCP_OAUTH_SLUG = 'host-typescript-mcp-server-oauth-scale-to-zero';
 const DIRECT_UPLOADS_SLUG = 'direct-browser-uploads-resumable-multipart-storage';
@@ -2091,6 +2092,31 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does an HTTP 500 automatically have an application log?',
         answer:
           'No. The request may have failed before entering the app, or the app may not have logged the request ID. Use the HTTP row as evidence and avoid inventing an application cause.',
+      },
+    ],
+  },
+  {
+    slug: 'resume-deployment-after-cli-timeout',
+    title: 'Deploy command timed out? Resume it without deploying twice',
+    summary:
+      'Tell a local wait timeout from a failed deployment, then resume the original Gregale deployment by ID from a fresh terminal.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Does a CLI deploy timeout mean the deployment failed?',
+        answer:
+          'No. A timeout may only have stopped your local wait. If Gregale accepted the deployment, inspect its own state with release get before deciding whether to start another attempt.',
+      },
+      {
+        question: 'Can I resume a Gregale deployment from another terminal?',
+        answer:
+          'Yes. Authenticate to the same workspace and run gregale release wait with the original deployment ID. This observes the existing deployment without submitting another build or needing the source checkout.',
+      },
+      {
+        question: 'What if the deploy command did not return a deployment ID?',
+        answer:
+          'Use release resume with a saved session ID if you have it. Otherwise inspect the correct app and environment history and match available evidence before resubmitting.',
       },
     ],
   },
@@ -4459,6 +4485,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: NIXPACKS_SLUG,
+    title: 'Nixpacks is deprecated: move nixpacks.toml to Railpack',
+    summary:
+      'Railpack ignores nixpacks.toml. Map each Nixpacks setting to railpack.json, see where Railway, Coolify and Dokploy stand, and test the app on Gregale.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Is Nixpacks deprecated?',
+        answer:
+          'Nixpacks is in maintenance mode and not under active development; its README recommends Railpack. Railway’s docs list Railpack (the default) and Dockerfile as builders. No end date has been announced, and Coolify and Dokploy still offer Nixpacks.',
+      },
+      {
+        question: 'Does Railpack read nixpacks.toml?',
+        answer:
+          'No. Railpack reads railpack.json, RAILPACK_ variables and Mise config files. A start command, build step or package that lives only in nixpacks.toml or a NIXPACKS_ variable is dropped on the first Railpack build.',
+      },
+      {
+        question: 'How do I convert nixpacks.toml to railpack.json?',
+        answer:
+          '[start] cmd becomes deploy.startCommand, [phases.build] cmds becomes steps.build.commands, [phases.install] cmds becomes steps.install.commands, nixPkgs becomes packages (Mise names) and aptPkgs becomes buildAptPackages or deploy.aptPackages. Each NIXPACKS_ variable has a RAILPACK_ counterpart, such as RAILPACK_START_CMD.',
+      },
+      {
+        question: 'Why does my app build but not start after switching to Railpack?',
+        answer:
+          'Its start command probably lived in nixpacks.toml. On Gregale, a Node app whose start was only there built in 28.6 seconds and then exited with status 0 before serving. Add deploy.startCommand to railpack.json or a start script to package.json.',
+      },
+      {
+        question: 'Can I move a Nixpacks app to Gregale?',
+        answer:
+          'Yes. Gregale’s source builds detect Node, Python and Go and read railpack.json’s deploy.startCommand and packages; anything else Railpack would install goes in a Dockerfile. In our test the same railpack.json deployed in 77 seconds.',
+      },
+    ],
+  },
+  {
     slug: KOYEB_MISTRAL_SLUG,
     title: 'Koyeb after Mistral: no Starter plan for new users',
     summary:
@@ -5201,6 +5262,7 @@ const DEPLOY_GUARD_LINK = `[Block deploys of vulnerable or unsigned images with 
 const BOTS_LINK = `[Telegram bots by webhook](/articles/${TELEGRAM_SLUG}), [Discord interactions endpoints](/articles/${DISCORD_SLUG}) and [Slack Bolt apps in HTTP mode](/articles/${SLACK_SLUG}) show chat bots that answer within each platform's deadline and cost nothing between messages.`;
 const RAILS_LINK = `[Deploy Rails 8 with PostgreSQL and migrations that run before traffic](/articles/${RAILS_SLUG}) shows the changes a generated Rails app needs, the release script that migrates with the migration credential, and measured memory and image size.`;
 const RAILWAY_CONFIG_LINK = `[railway.json is deprecated: what to do before Railway's 2027 cutoff](/articles/${RAILWAY_CONFIG_SLUG}) shows the migration to .railway/railway.ts, the steps that can go wrong, and the same settings in gregale.yaml.`;
+const NIXPACKS_LINK = `[Nixpacks is deprecated: move nixpacks.toml to Railpack](/articles/${NIXPACKS_SLUG}) maps each nixpacks.toml setting to railpack.json and shows what Railpack silently drops.`;
 const RUST_AXUM_LINK = `[Host a Rust Axum API with PostgreSQL on scale-to-zero microVMs](/articles/${RUST_AXUM_SLUG}) shows the two-stage Dockerfile, sqlx migrations with their own credential and measured wake times.`;
 const TS_MCP_OAUTH_LINK = `[Host a TypeScript MCP server with OAuth 2.1](/articles/${TS_MCP_OAUTH_SLUG}) shows the protected resource metadata, audience checks and 401 and 403 answers the MCP spec asks for, tested on Gregale.`;
 const COMPOSE_LINK = `[How to deploy a Docker Compose app to production](/articles/${COMPOSE_SLUG}) shows how each Compose key maps, how migrations run, and how other platforms handle a Compose file.`;
@@ -5354,7 +5416,8 @@ const RELATED_ARTICLES: Record<string, string> = {
   'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
   'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK}`,
   'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
-  'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${RAILWAY_ALTERNATIVES_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
+  'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${NIXPACKS_LINK} ${RAILWAY_ALTERNATIVES_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
+  'migrate-from-coolify': NIXPACKS_LINK,
   'migrate-from-fly': FLY_ALTERNATIVES_LINK,
   'migrate-from-vercel': `${VERCEL_ALTERNATIVES_LINK} ${VERCEL_PAYLOAD_LINK} ${VERCEL_TIMEOUT_LINK}`,
   'migrate-cloudflare-workers-static-site': `${WORKERS_FREE_TIER_LINK} ${CF_PROXY_FASTAPI_LINK}`,
@@ -5519,6 +5582,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'per-route-request-timeout',
       'mock-api-in-pr-preview',
       'host-frontend-and-api-on-same-domain',
+      'resume-deployment-after-cli-timeout',
       'deploy-specific-git-commit',
       'verify-production-deployment',
       'find-which-deployment-caused-a-500',
@@ -5591,6 +5655,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'does-render-free-tier-sleep',
       'railway-alternatives',
       RAILWAY_CONFIG_SLUG,
+      NIXPACKS_SLUG,
       REDEPLOY_DATA_LOSS_SLUG,
       'flyio-alternatives',
       'cloud-run-alternatives',
