@@ -875,7 +875,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'durable-inbound-webhooks-scale-to-zero',
         doc: 'inbound-webhooks',
-        modified: '2026-12-01',
+        modified: '2026-12-04',
       },
       { slug: 'declarative-edge-response-cache', doc: 'cache', modified: '2026-12-01' },
       { slug: 'zero-secret-outbound-api-relay', doc: 'outbound-integrations' },

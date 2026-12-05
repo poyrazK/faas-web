@@ -54,6 +54,31 @@ Because Stripe already received `202 Accepted`, Gregale owns delivery from that 
 - **Queue backpressure and rate limits:** If your app queue hits its pending message or backlog byte limit, Gregale answers `429 inbound_webhook_backlog_full` with `Retry-After: 60` before accepting the event so the provider keeps retrying upstream. Verified deliveries are capped at `1,200` per minute on Hobby, `3,000` on Pro, and `6,000` on Scale (and `60` on Free, while inbound webhook endpoints are available on Hobby, Pro, and Scale); invalid signatures are rate-limited separately by IP.
 - **Direct stored workflow triggers and callbacks:** Endpoints can start a stored workflow directly through `workflow-binding`, or complete a paused `wait_for_callback` step for a specific Stripe object (`PUT /v1/workflows/runs/RUN_ID/callbacks/CALLBACK_ID/webhook-binding`), without waking an extra relay handler.
 
+## How other platforms compare
+
+| Platform     | A webhook that arrives while the app is asleep                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Gregale**  | Verifies Stripe or HMAC-SHA256 signatures while the app is parked, writes the event to a durable queue and answers `202`, then wakes the app and delivers it with retries and dead letters; on the Hobby, Pro and Scale plans                                      |
+| **Heroku**   | An Eco web dyno sleeps after 30 minutes without web traffic and wakes after a short delay when a request arrives; once the account's Eco dyno hours run out, Eco dynos sleep for the rest of the month                                                             |
+| **Render**   | A Free web service spins down after 15 minutes without inbound traffic and spins back up on the next HTTP request, which takes about one minute                                                                                                                    |
+| **Railway**  | A serverless service sleeps 5 to 10 minutes after its last outbound traffic; the first request wakes it, and that request may get a `502 Bad Gateway`                                                                                                              |
+| **Fly.io**   | With `auto_start_machines` on, Fly Proxy starts a stopped or suspended Machine and routes the request to it, though a request routed too early can fail; with it off and no Machine running, the request fails                                                     |
+| **Koyeb**    | Scale-to-zero (public preview) on Standard CPU and GPU Instances wakes a service on the next request, typically in 1 to 5 seconds from Deep Sleep, or about 200 ms from Light Sleep (also in preview) on the Starter plan and above; HTTP/2 requests can't wake it |
+| **Vercel**   | A function can send the event to Vercel Queues (beta on all plans), durable topics whose consumers get automatic retries and at-least-once delivery                                                                                                                |
+| **Hookdeck** | A separate event gateway gives each source its own URL, can verify the sender's signature, answers the sender itself and retries delivery automatically up to 50 times; the free Developer plan covers 10,000 events a month with 3-day retention                  |
+
+Checked against each vendor's public documentation on December 4, 2026:
+[Heroku Eco dyno hours](https://devcenter.heroku.com/articles/eco-dyno-hours),
+[Render free instances](https://render.com/docs/free),
+[Railway serverless](https://docs.railway.com/deployments/serverless),
+[Fly.io autostop and autostart](https://docs.fly.io/reference/fly-proxy-autostop-autostart),
+[Koyeb scale-to-zero](https://www.koyeb.com/docs/run-and-scale/scale-to-zero),
+[Vercel Queues](https://vercel.com/docs/queues),
+[Hookdeck sources](https://hookdeck.com/docs/sources),
+[Hookdeck retries](https://hookdeck.com/docs/retries),
+[Hookdeck pricing](https://hookdeck.com/pricing).
+Gregale: [Receive webhooks](/docs/inbound-webhooks).
+
 ## When another option fits better
 
 - **Multi-cloud fan-out or complex payload transformations:** If one incoming webhook must branch into multiple external services outside Gregale, or be reshaped in flight before delivery, a dedicated webhook broker such as Hookdeck fits better.

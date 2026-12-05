@@ -56,3 +56,26 @@ To run the drill, install the [Gregale CLI](/docs/install), Bash, curl, jq
 and OpenSSL. Export a test workspace key as `GREGALE_TOKEN`, extract the ZIP
 and run `bash run-demo.sh`. It creates one disposable public test app, uses
 synthetic data only, and verifies app removal on exit.
+
+## How other platforms compare
+
+| Platform            | Setting a request time limit for one route                                                                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**         | A `budget` edge rule sets a time budget for a route and method and can be changed without a new deployment; a request past it gets `503 request_budget_exceeded`, and the plan's maximum still applies                 |
+| **Heroku**          | The router ends a request after 30 seconds, and the timeout can't be configured; a streaming response gets 30 seconds for its first byte, then a rolling 55-second window                                              |
+| **Render**          | Web services let an HTTP response take up to 100 minutes                                                                                                                                                               |
+| **Vercel**          | `maxDuration` can be set per function in `vercel.json` or in code, up to 300 seconds on Hobby and 800 on Pro and Enterprise (1,800 in beta); past it the function returns `504 FUNCTION_INVOCATION_TIMEOUT`            |
+| **AWS API Gateway** | REST APIs take an integration timeout from 50 milliseconds to 29 seconds; Regional and private APIs can raise it, which AWS says might require a lower Region-level throttle quota; HTTP APIs allow at most 30 seconds |
+| **Cloudflare**      | The proxy waits 125 seconds for the origin before answering `524`; only Enterprise zones can change that                                                                                                               |
+| **Netlify**         | Synchronous functions run for at most 60 seconds, and the limit can't be configured                                                                                                                                    |
+
+Checked against each vendor's public documentation on December 4, 2026:
+[Heroku request timeout](https://devcenter.heroku.com/articles/request-timeout),
+[Render on 30-second timeouts](https://render.com/articles/why-does-my-render-app-time-out-after-30-seconds),
+[Vercel Functions limits](https://vercel.com/docs/functions/limitations),
+[Vercel maximum duration](https://vercel.com/docs/functions/configuring-functions/duration),
+[API Gateway REST API quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html),
+[API Gateway HTTP API quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-quotas.html),
+[Cloudflare connection limits](https://developers.cloudflare.com/fundamentals/reference/connection-limits/),
+[Netlify Functions configuration](https://docs.netlify.com/build/functions/configuration/).
+Gregale: [Budget rules](/docs/edge-rules#budget).

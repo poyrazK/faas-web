@@ -295,7 +295,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Roll out API request validation in observe, warn and block modes. Test malformed and valid JSON against one route on Gregale.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'How do I add JSON Schema request validation without breaking existing clients?',
@@ -2044,7 +2044,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Move an old URL with a Gregale edge redirect, verify the exact Location in one hop, and confirm the serving deployment did not change.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Can I set up a 301 redirect without deploying new code?',
@@ -2185,7 +2185,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Pause a single checkout route with 503 and Retry-After, keep pricing and robots.txt online, and reopen without redeploying.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Can I enable maintenance mode for just one website route?',
@@ -2961,7 +2961,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale verifies Stripe and HMAC-SHA256 webhooks at the edge while your app is parked, persists them to a durable invocation queue, immediately responds `202 Accepted`, and delivers them with async retries and dead-letter replay on Hobby, Pro and Scale.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question:
@@ -4813,7 +4813,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Give API routes different Gregale edge budgets, verify request_budget_exceeded, and update a timeout without deploying again.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Can API routes have different request timeouts?',
@@ -4838,7 +4838,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Inspect a wrong redirect, restore a saved Gregale edge rule set, and verify the same deployment keeps serving.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'How can I fix a wrong redirect without redeploying?',
@@ -4863,7 +4863,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Set per-route request body limits at the Gregale edge and verify a 413 on one endpoint while the same file passes another.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-04',
     faq: [
       {
         question: 'Can two API routes have different upload size limits?',

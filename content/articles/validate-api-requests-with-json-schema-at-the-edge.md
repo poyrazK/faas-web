@@ -33,6 +33,24 @@ The starter deploys one public synthetic echo app, creates an observe rule, and 
 
 The [rule-write API](/docs/edge-rules#changing-rules) waits for serving gateways to adopt a change before it returns success. On a real API, review actual requests in observe mode, notify clients if you control them, and confirm valid clients still work before switching to block. If you need to stop rejecting a legitimate body, change that rule back to warn while you fix the schema or client.
 
+## How other platforms compare
+
+| Platform                 | Checking a request body against a schema at the gateway                                                                                                                                                                                                                                                                                |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**              | A `validate` edge rule checks one route's JSON body against a JSON Schema in `observe`, `warn` or `block` mode; `block` answers `422 request_validation_failed`                                                                                                                                                                        |
+| **Cloudflare**           | Schema Validation checks requests against an uploaded OpenAPI schema as a detection that doesn't block until you enforce it with a custom rule; it needs the API Security entitlement, or an invitation to the closed beta for Enterprise customers without it, and inspects bodies up to a plan-specific size (128 KiB on Enterprise) |
+| **AWS API Gateway**      | REST APIs can validate a body against the method's JSON schema model, answer `400` on failure and log the result to CloudWatch; a content type with no model isn't validated, and HTTP APIs don't validate requests                                                                                                                    |
+| **Azure API Management** | The `validate-content` policy, in every tier, checks JSON, XML or SOAP content against a schema and can block (`prevent`), only log (`detect`) or ignore failures                                                                                                                                                                      |
+| **Kong**                 | The Request Validator plugin, Enterprise only, checks bodies against Kong's own schema format or JSON Schema Draft 4 and answers `400` by default; from version 3.16 it can run in log-only mode                                                                                                                                       |
+
+Checked against each vendor's public documentation on December 4, 2026:
+[Cloudflare Schema Validation](https://developers.cloudflare.com/api-shield/security/schema-validation/),
+[API Gateway request validation](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-method-request-validation.html),
+[API Gateway HTTP and REST APIs compared](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html),
+[Azure API Management validate-content](https://learn.microsoft.com/en-us/azure/api-management/validate-content-policy),
+[Kong Request Validator plugin](https://developer.konghq.com/plugins/request-validator/).
+Gregale: [Validate rules](/docs/edge-rules#validate).
+
 ## Keep business validation in the app
 
 JSON Schema checks the shape of the request, not whether the caller can access an order, whether stock is available, or whether a price is up to date. Keep those checks and any non-edge entry points protected in the application. This guide is about runtime request validation, not checking whether a new OpenAPI document breaks existing clients; see [Gregale's OpenAPI deploy gate](/articles/openapi-breaking-change-deploy-gate) for that.
