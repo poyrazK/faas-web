@@ -157,7 +157,10 @@ reads the start command in a `railpack.json`, and takes configuration as
 environment variables and secrets. Deploy, then move the database to managed
 PostgreSQL. [Migrate from Railway](/docs/migrate-from-railway) maps each
 Railway setting step by step; see also the
-[Gregale vs Railway comparison](/vs/railway).
+[Gregale vs Railway comparison](/vs/railway). If the service has a
+`railway.json` or `railway.toml`, Railway stops reading it on January 1, 2027:
+[railway.json (Config as Code) is deprecated](/articles/railway-json-config-as-code-deprecated)
+shows where each field goes in `gregale.yaml`.
 
 In commands, from the app's repository:
 

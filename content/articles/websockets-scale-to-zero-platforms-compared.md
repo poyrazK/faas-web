@@ -119,7 +119,7 @@ other designs grows with the hours connected, not the messages sent.
 ## Server-Sent Events
 
 SSE is a long HTTP response, so on Cloud Run, Fly.io, Railway and Vercel it
-keeps an instance busy as a WebSocket does, and Cloud Run's request timeout and
+keeps an instance busy as a WebSocket does, and [Cloud Run's request timeout](/articles/cloud-run-timeout-limit) and
 Vercel's maximum duration end it the same way. Browsers reconnect an `EventSource` on their own and send
 `Last-Event-ID`, so the reconnects are easier than with WebSockets. Durable
 Objects hibernate only as WebSocket servers. Gregale's realtime edge holds
