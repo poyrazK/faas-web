@@ -107,6 +107,7 @@ const NOT_SCALING_SLUG = 'why-app-not-scaling-to-zero';
 const DOMAIN_PENDING_SLUG = 'custom-domain-stuck-pending-dns-ssl';
 const ENV_UNDO_SLUG = 'undo-bad-environment-variable-change';
 const BILL_DRIVER_SLUG = 'find-which-app-endpoint-drives-cloud-bill';
+const REQUEST_ANALYTICS_SLUG = 'request-analytics-route-country-referrer-no-script';
 const ONE_OFF_SLUG = 'run-one-off-command-in-production';
 const CI_DEPLOY_SLUG = 'deploy-from-github-actions-without-api-key';
 const ACCESS_CONTROL_SLUG = 'password-protect-app-basic-auth-ip-allowlist';
@@ -5250,6 +5251,41 @@ export const ARTICLES: readonly Article[] = [
       },
     ],
   },
+  {
+    slug: REQUEST_ANALYTICS_SLUG,
+    title: 'See which routes, countries and referrers send your app traffic, without a script',
+    summary:
+      'gregale metric requests breaks traffic down by route, country, referrer, client type or status, with errors and p95 per group, counted at the gateway. Tested.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I see which pages or API routes get the most traffic on Gregale?',
+        answer:
+          'Run gregale metric requests APP --since 24h --by route. The gateway counts every request that reaches the app through its public URL, so there is nothing to add to your code or pages, and IDs are folded into route templates such as GET /api/orders/{id}.',
+      },
+      {
+        question: 'Can I see where my traffic comes from without Google Analytics?',
+        answer:
+          'Yes. gregale metric requests APP --by referrer_host groups requests by the host of the Referer header, such as news.ycombinator.com or chatgpt.com, and --by country groups them by country. No script, cookie or IP address is involved.',
+      },
+      {
+        question: 'Does it separate bots from people?',
+        answer:
+          'Yes. --by ua_family groups requests into kinds of client such as chrome, safari, curl and bot. In the production run, 8 crawler requests were counted as bot, apart from the 16 browser requests.',
+      },
+      {
+        question: 'How long does Gregale keep request analytics?',
+        answer:
+          '3 days on Hobby, 7 on Pro and 14 on Scale. The Free plan keeps none. For months of history or visitor counts, use a script-based analytics tool alongside it.',
+      },
+      {
+        question: 'What does each breakdown show?',
+        answer:
+          'For each route, country, referrer, client type or status: the number of requests, the errors (status 400 and above) and the p50, p95 and p99 latency, plus the cold starts and latency of the whole window.',
+      },
+    ],
+  },
 ];
 
 /** FAQ answers as plain text, for structured data: no Markdown code spans. */
@@ -5370,6 +5406,7 @@ const NOT_SCALING_LINK = `[Why isn't my app scaling to zero?](/articles/${NOT_SC
 const DOMAIN_PENDING_LINK = `[Custom domain stuck on pending DNS or SSL](/articles/${DOMAIN_PENDING_SLUG}) maps each domain doctor check to the record to fix and compares other platforms.`;
 const ENV_UNDO_LINK = `[How to undo a bad environment variable change](/articles/${ENV_UNDO_SLUG}) shows the config guard restoring a breaking change, env history, and what env rollback can't restore.`;
 const BILL_DRIVER_LINK = `[Which app or endpoint is driving my cloud bill?](/articles/${BILL_DRIVER_SLUG}) shows how to rank apps by cost, split one by deployment and find the route behind memory peaks.`;
+const REQUEST_ANALYTICS_LINK = `[See which routes, countries and referrers send your app traffic](/articles/${REQUEST_ANALYTICS_SLUG}) breaks requests down by route, referrer, client type and status without a script.`;
 const ONE_OFF_LINK = `[Run a one-off command in production](/articles/${ONE_OFF_SLUG}) shows migrations and scripts in a fresh VM of the live deployment, exit codes and timeouts, compared with heroku run.`;
 const CI_DEPLOY_LINK = `[Deploy from GitHub Actions without storing an API key](/articles/${CI_DEPLOY_SLUG}) shows the OIDC workflow, per-app deploy tokens for other CI, and what a token can't do.`;
 
@@ -5458,7 +5495,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   billing: BILL_DRIVER_LINK,
   apps: ONE_OFF_LINK,
   'deploy-from-github': CI_DEPLOY_LINK,
-  logs: '[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500)',
+  logs: `[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500) ${REQUEST_ANALYTICS_LINK}`,
   tracing: `${OTEL_TRACING_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   troubleshooting: `[Deployment health checks](/articles/deployment-health-checks) ${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   'scaling-policy': AUTOSCALE_LAG_LINK,
@@ -5644,6 +5681,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       UPLOAD_TRIGGER_SLUG,
       REDIS_CACHE_SLUG,
       OTEL_TRACING_SLUG,
+      REQUEST_ANALYTICS_SLUG,
       COMPANIONS_SLUG,
       CONTAINER_COMPAT_SLUG,
     ],

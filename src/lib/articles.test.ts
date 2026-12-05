@@ -445,6 +445,21 @@ describe('articles', () => {
     );
   });
 
+  it('ties the request analytics article to the plan catalog, the DPA and its own run', () => {
+    const text = body('request-analytics-route-country-referrer-no-script').replace(/\s+/g, ' ');
+    const [, hobby] = PLAN_CATALOG.plans;
+    expect(text).toContain(`Hobby costs ${formatPlanPrice(hobby.monthly)} a month`);
+    expect(readFileSync('content/docs/dpa.md', 'utf8')).toContain('Customer request analytics');
+    for (const step of [
+      '| `GET /api/orders/{id}` | 3 | 0 | 5 ms |',
+      '`news.ycombinator.com` 6, `www.google.com` 4 and `chatgpt.com` 3',
+      '`chrome` 14, `bot` 8',
+      'The test sent 21 requests',
+    ]) {
+      expect(text).toContain(step);
+    }
+  });
+
   it('quotes Hobby in the API and worker pages exactly as the plan catalog states it', () => {
     const [, hobby] = PLAN_CATALOG.plans;
     const usd = formatPlanPrice;
