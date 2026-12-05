@@ -96,6 +96,7 @@ const RATE_LIMIT_SLUG = 'rate-limit-api-per-ip-without-code';
 const RAILWAY_CONFIG_SLUG = 'railway-json-config-as-code-deprecated';
 const KOYEB_MISTRAL_SLUG = 'koyeb-mistral-starter-plan-removed';
 const REDIS_CACHE_SLUG = 'redis-compatible-cache-scale-to-zero';
+const ERROR_TRACKING_SLUG = 'built-in-error-tracking-no-sdk';
 const NIXPACKS_SLUG = 'nixpacks-deprecated-move-to-railpack';
 const RUST_AXUM_SLUG = 'host-rust-axum-postgres-scale-to-zero';
 const TS_MCP_OAUTH_SLUG = 'host-typescript-mcp-server-oauth-scale-to-zero';
@@ -4546,6 +4547,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: ERROR_TRACKING_SLUG,
+    title: 'Error tracking without an SDK: every 5xx grouped by route and release',
+    summary:
+      'Gregale records each HTTP 5xx as a grouped issue with no SDK, follows it across deploys and reopens it when a release brings it back. Tested, with costs.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Does Gregale have built-in error tracking?',
+        answer:
+          'Yes. Every HTTP response from 500 to 599 becomes an event in an issue, grouped by method, route and status, with the deployment that served it and the request ID. No SDK, DSN or separate service is needed. gregale debug issue list and the app’s Issues page show them.',
+      },
+      {
+        question: 'Do I need to install Sentry or an SDK to see my app’s errors?',
+        answer:
+          'Not for server errors: the gateway records every 5xx automatically. To get the exception type, message and stack trace in the issue, report exceptions with the Gregale SDK reporter for Node, Python or Go, or send OTLP JSON. Without it, the traceback is in the runtime logs, found by the request ID on each event.',
+      },
+      {
+        question: 'How does Gregale detect a regression?',
+        answer:
+          'Resolve an issue in the deployment that fixed it with gregale debug issue resolve ISSUE_ID --release DEPLOYMENT_ID. If a later deployment fails the same way, the issue reopens as a regression with that deployment’s ID. In a production run it reopened 3 seconds after the first failure.',
+      },
+      {
+        question: 'How much does Gregale error tracking cost?',
+        answer:
+          'There is no per-event price. Hobby ($10 a month) includes 200 issues and 10,000 retained events per app with 7 days of history; Pro 1,000 and 50,000 with 30 days; Scale 5,000 and 200,000 with 90 days. Past a limit new events are refused, not billed. Free has no issues.',
+      },
+      {
+        question: 'When should I use Sentry instead?',
+        answer:
+          'When you need browser or mobile errors, session replays, history beyond 90 days, alerts relative to traffic, or one tool for apps hosted in several places. Gregale records what your server apps on Gregale return.',
+      },
+    ],
+  },
+  {
     slug: REDIS_CACHE_SLUG,
     title: 'A Redis-compatible cache that scales to zero and keeps its keys',
     summary:
@@ -5248,6 +5284,7 @@ const VERCEL_ALTERNATIVES_LINK =
 const CLOUD_RUN_ALTERNATIVES_LINK =
   '[Google Cloud Run alternatives in 2026](/articles/cloud-run-alternatives) compares the main platforms people move to from Cloud Run.';
 const KOYEB_MISTRAL_LINK = `[Koyeb after Mistral: no Starter plan for new users](/articles/${KOYEB_MISTRAL_SLUG}) explains what changed for new and existing Koyeb users and moves Koyeb's own FastAPI example to Gregale unchanged.`;
+const ERROR_TRACKING_LINK = `[Error tracking without an SDK](/articles/${ERROR_TRACKING_SLUG}) groups every 5xx into issues by route and release, and reopens an issue when a later deploy brings the failure back.`;
 const REDIS_CACHE_LINK = `[A Redis-compatible cache that scales to zero and keeps its keys](/articles/${REDIS_CACHE_SLUG}) adds a Valkey cache to an app with \`gregale add redis\`, then measures it parking and waking with its keys.`;
 const KOYEB_ALTERNATIVES_LINK =
   '[Koyeb alternatives in 2026](/articles/koyeb-alternatives) compares the main platforms people move to from Koyeb.';
@@ -5433,7 +5470,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   billing: BILL_DRIVER_LINK,
   apps: ONE_OFF_LINK,
   'deploy-from-github': CI_DEPLOY_LINK,
-  logs: '[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500)',
+  logs: `[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500) ${ERROR_TRACKING_LINK}`,
   tracing: `${OTEL_TRACING_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   troubleshooting: `[Deployment health checks](/articles/deployment-health-checks) ${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   'scaling-policy': AUTOSCALE_LAG_LINK,
@@ -5450,7 +5487,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK} ${REDIS_CACHE_LINK}`,
-  alerts: CRON_MISSED_LINK,
+  alerts: `${CRON_MISSED_LINK} ${ERROR_TRACKING_LINK}`,
   'egress-denylist': EGRESS_DENYLIST_LINK,
   'stored-workflows': STORED_WORKFLOW_RECOVERY_LINK,
   'stored-workflows-recovery': STORED_WORKFLOW_RECOVERY_LINK,
@@ -5512,6 +5549,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       MIRRORING_SLUG,
       DEPLOY_DIFF_SLUG,
       CRASH_SNAPSHOTS_SLUG,
+      ERROR_TRACKING_SLUG,
       DATABASE_ROLLBACK_SLUG,
       PG_BRANCH_SLUG,
       RELEASE_CONTROLS_SLUG,

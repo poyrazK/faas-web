@@ -517,6 +517,31 @@ describe('articles', () => {
     expect(text).toContain('`x-faas-wake: restored`');
   });
 
+  it('ties the error tracking article to the plan catalog, the issue limits and its own run', () => {
+    const text = body('built-in-error-tracking-no-sdk').replace(/ +/g, ' ');
+    const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
+    // pkg/api/limits.go IssueLimits: issues/app, retained events/app, events/minute/app, retention days.
+    const limits: [typeof hobby, string, string, string, string][] = [
+      [hobby, '200', '10,000', '120', '7'],
+      [pro, '1,000', '50,000', '600', '30'],
+      [scale, '5,000', '200,000', '2,400', '90'],
+    ];
+    for (const [plan, issues, events, perMinute, days] of limits) {
+      expect(text, `${plan.name} row`).toContain(
+        `| ${plan.name} | ${formatPlanPrice(plan.monthly)} a month | ${issues} | ${events} | ${perMinute} | ${days} days |`
+      );
+    }
+    expect(text).toContain(`Gregale ${free.name} has no issues.`);
+    // The issues docs page is unpublished, so the article must not link to it.
+    expect(text).not.toContain('](/docs/issues');
+    const flat = text.replace(/\s+/g, ' ');
+    expect(flat).toContain('`HTTP 500 Internal Server Error on GET /orders/{id}` with 3 events');
+    expect(flat).toContain(
+      '3 observed requests, 3 HTTP 5xx (100.00%); 3 issue events, 1 groups, 0 new, 1 regressed.'
+    );
+    expect(flat).toContain('returned two 200s and five 500s');
+  });
+
   it('ties the Redis cache article to the plan catalog, the cache VM formula and its own run', () => {
     const text = body('redis-compatible-cache-scale-to-zero').replace(/\s+/g, ' ');
     const [, hobby] = PLAN_CATALOG.plans;
