@@ -96,6 +96,7 @@ const RATE_LIMIT_SLUG = 'rate-limit-api-per-ip-without-code';
 const RAILWAY_CONFIG_SLUG = 'railway-json-config-as-code-deprecated';
 const KOYEB_MISTRAL_SLUG = 'koyeb-mistral-starter-plan-removed';
 const REDIS_CACHE_SLUG = 'redis-compatible-cache-scale-to-zero';
+const PG_UNDO_DELETE_SLUG = 'undo-bad-delete-postgres-point-in-time-restore';
 const NIXPACKS_SLUG = 'nixpacks-deprecated-move-to-railpack';
 const RUST_AXUM_SLUG = 'host-rust-axum-postgres-scale-to-zero';
 const TS_MCP_OAUTH_SLUG = 'host-typescript-mcp-server-oauth-scale-to-zero';
@@ -107,6 +108,7 @@ const NOT_SCALING_SLUG = 'why-app-not-scaling-to-zero';
 const DOMAIN_PENDING_SLUG = 'custom-domain-stuck-pending-dns-ssl';
 const ENV_UNDO_SLUG = 'undo-bad-environment-variable-change';
 const BILL_DRIVER_SLUG = 'find-which-app-endpoint-drives-cloud-bill';
+const REQUEST_ANALYTICS_SLUG = 'request-analytics-route-country-referrer-no-script';
 const ONE_OFF_SLUG = 'run-one-off-command-in-production';
 const CI_DEPLOY_SLUG = 'deploy-from-github-actions-without-api-key';
 const ACCESS_CONTROL_SLUG = 'password-protect-app-basic-auth-ip-allowlist';
@@ -4596,6 +4598,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: PG_UNDO_DELETE_SLUG,
+    title: 'Undo a bad DELETE in Postgres without losing later writes',
+    summary:
+      'Branch the database from before the mistake and copy the missing rows back while the app keeps serving. Tested on Gregale, with how other hosts restore.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I recover rows deleted by mistake in managed Postgres?',
+        answer:
+          'Make a copy of the database as it was before the DELETE, then insert the rows the live database is missing. On Gregale: gregale postgres branch orders orders-before-delete --from <time> --ttl 2h, attach the branch to the app as RESTORED_DATABASE_URL, and run a script with gregale app exec that inserts each row with ON CONFLICT DO NOTHING.',
+      },
+      {
+        question: 'Why not just restore the whole database to before the mistake?',
+        answer:
+          'Because everything written after that moment would disappear from what the app sees: new orders, sign-ups and job updates. Copying back only the missing rows keeps those writes. Restore the whole database when the mistake ruined everything after it, such as a migration that rewrote a table.',
+      },
+      {
+        question: 'How far back can Gregale restore a Postgres database?',
+        answer:
+          'Any moment in the last 7 days, on Hobby, Pro and Scale. gregale postgres get shows the range you can restore from. Hobby includes 1 GiB of restore history, Pro 5 GiB and Scale 20 GiB; history grows with how much the database writes, not with its size.',
+      },
+      {
+        question: 'Does a Postgres branch count toward my database limit?',
+        answer:
+          'Not if its TTL is 7 days or less. Hobby can have 2 such branches at once, Pro 5 and Scale 20, and each is purged at its TTL with no undo. A branch with a longer TTL, or a gregale postgres restore, is an ordinary database and counts toward the limit.',
+      },
+      {
+        question: 'How long does a point-in-time restore take on Gregale?',
+        answer:
+          'In a production run on December 5, 2026, the branch command returned in 3 seconds and its connection was ready within about 15 seconds; a restore to a new database was ready 15 seconds after the command started. Copying 1,000 rows back with gregale app exec took 3 seconds, VM start included.',
+      },
+    ],
+  },
+  {
     slug: REDIS_CACHE_SLUG,
     title: 'A Redis-compatible cache that scales to zero and keeps its keys',
     summary:
@@ -5275,6 +5312,41 @@ export const ARTICLES: readonly Article[] = [
       },
     ],
   },
+  {
+    slug: REQUEST_ANALYTICS_SLUG,
+    title: 'See which routes, countries and referrers send your traffic',
+    summary:
+      'gregale metric requests breaks traffic down by route, country, referrer, client type or status, with errors and p95 per group, counted at the gateway. Tested.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I see which pages or API routes get the most traffic on Gregale?',
+        answer:
+          'Run gregale metric requests APP --since 24h --by route. The gateway counts every request that reaches the app through its public URL, so there is nothing to add to your code or pages, and IDs are folded into route templates such as GET /api/orders/{id}.',
+      },
+      {
+        question: 'Can I see where my traffic comes from without Google Analytics?',
+        answer:
+          'Yes. gregale metric requests APP --by referrer_host groups requests by the host of the Referer header, such as news.ycombinator.com or chatgpt.com, and --by country groups them by country. No script, cookie or IP address is involved.',
+      },
+      {
+        question: 'Does it separate bots from people?',
+        answer:
+          'Yes. --by ua_family groups requests into kinds of client such as chrome, safari, curl and bot. In the production run, 8 crawler requests were counted as bot, apart from the 16 browser requests.',
+      },
+      {
+        question: 'How long does Gregale keep request analytics?',
+        answer:
+          '3 days on Hobby, 7 on Pro and 14 on Scale. The Free plan keeps none. For months of history or visitor counts, use a script-based analytics tool alongside it.',
+      },
+      {
+        question: 'What does each breakdown show?',
+        answer:
+          'For each route, country, referrer, client type or status: the number of requests, the errors (status 400 and above) and the p50, p95 and p99 latency, plus the cold starts and latency of the whole window.',
+      },
+    ],
+  },
 ];
 
 /** FAQ answers as plain text, for structured data: no Markdown code spans. */
@@ -5298,6 +5370,7 @@ const VERCEL_ALTERNATIVES_LINK =
 const CLOUD_RUN_ALTERNATIVES_LINK =
   '[Google Cloud Run alternatives in 2026](/articles/cloud-run-alternatives) compares the main platforms people move to from Cloud Run.';
 const KOYEB_MISTRAL_LINK = `[Koyeb after Mistral: no Starter plan for new users](/articles/${KOYEB_MISTRAL_SLUG}) explains what changed for new and existing Koyeb users and moves Koyeb's own FastAPI example to Gregale unchanged.`;
+const PG_UNDO_DELETE_LINK = `[Undo a bad DELETE in Postgres without losing later writes](/articles/${PG_UNDO_DELETE_SLUG}) branches the database from before the mistake and copies the missing rows back while the app keeps serving.`;
 const REDIS_CACHE_LINK = `[A Redis-compatible cache that scales to zero and keeps its keys](/articles/${REDIS_CACHE_SLUG}) adds a Valkey cache to an app with \`gregale add redis\`, then measures it parking and waking with its keys.`;
 const KOYEB_ALTERNATIVES_LINK =
   '[Koyeb alternatives in 2026](/articles/koyeb-alternatives) compares the main platforms people move to from Koyeb.';
@@ -5395,6 +5468,7 @@ const NOT_SCALING_LINK = `[Why isn't my app scaling to zero?](/articles/${NOT_SC
 const DOMAIN_PENDING_LINK = `[Custom domain stuck on pending DNS or SSL](/articles/${DOMAIN_PENDING_SLUG}) maps each domain doctor check to the record to fix and compares other platforms.`;
 const ENV_UNDO_LINK = `[How to undo a bad environment variable change](/articles/${ENV_UNDO_SLUG}) shows the config guard restoring a breaking change, env history, and what env rollback can't restore.`;
 const BILL_DRIVER_LINK = `[Which app or endpoint is driving my cloud bill?](/articles/${BILL_DRIVER_SLUG}) shows how to rank apps by cost, split one by deployment and find the route behind memory peaks.`;
+const REQUEST_ANALYTICS_LINK = `[See which routes, countries and referrers send your app traffic](/articles/${REQUEST_ANALYTICS_SLUG}) breaks requests down by route, referrer, client type and status without a script.`;
 const ONE_OFF_LINK = `[Run a one-off command in production](/articles/${ONE_OFF_SLUG}) shows migrations and scripts in a fresh VM of the live deployment, exit codes and timeouts, compared with heroku run.`;
 const CI_DEPLOY_LINK = `[Deploy from GitHub Actions without storing an API key](/articles/${CI_DEPLOY_SLUG}) shows the OIDC workflow, per-app deploy tokens for other CI, and what a token can't do.`;
 
@@ -5462,7 +5536,7 @@ const GITHUB_REDELIVERY_LINK = `[Handle GitHub webhook redeliveries without runn
 
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
-  postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK}`,
+  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
@@ -5483,7 +5557,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   billing: BILL_DRIVER_LINK,
   apps: ONE_OFF_LINK,
   'deploy-from-github': CI_DEPLOY_LINK,
-  logs: '[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500)',
+  logs: `[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500) ${REQUEST_ANALYTICS_LINK}`,
   tracing: `${OTEL_TRACING_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   troubleshooting: `[Deployment health checks](/articles/deployment-health-checks) ${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   'scaling-policy': AUTOSCALE_LAG_LINK,
@@ -5564,6 +5638,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CRASH_SNAPSHOTS_SLUG,
       DATABASE_ROLLBACK_SLUG,
       PG_BRANCH_SLUG,
+      PG_UNDO_DELETE_SLUG,
       RELEASE_CONTROLS_SLUG,
       BINDING_VERIFICATION_SLUG,
       ENV_PROMOTION_SLUG,
@@ -5669,6 +5744,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       UPLOAD_TRIGGER_SLUG,
       REDIS_CACHE_SLUG,
       OTEL_TRACING_SLUG,
+      REQUEST_ANALYTICS_SLUG,
       COMPANIONS_SLUG,
       CONTAINER_COMPAT_SLUG,
     ],
