@@ -3,7 +3,9 @@
 This fixture exposes `/ready` and `/version` on port 8080. Both return
 `{"fixture":"resume-original-deploy"}`.
 
-Use a fresh internal test app. Submit this directory once with the Gregale CLI
+Export `FAAS_TOKEN` for a test workspace and run `bash create-app.sh NEW-DEMO-NAME`.
+The helper requires a fresh internal app creation receipt and refuses an existing
+name. Only after it succeeds, submit this directory once with the Gregale CLI
 and `--source=worktree --no-wait`. Save the JSON receipt outside the source
 directory. Start a waiter on the returned deployment ID, interrupt only that
 local waiter, then run `gregale release wait` on the same ID from a second

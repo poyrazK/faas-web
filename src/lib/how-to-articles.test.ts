@@ -659,6 +659,10 @@ describe('deployment timeout recovery', () => {
     expect(guide).toContain('without uploading code or starting a second build');
     expect(guide).toContain('release list "$APP" --all');
     expect(guide).toContain('Neither an ID nor a saved session');
+    expect(guide).toContain('keep `--rollout`');
+    expect(guide).toContain('bash create-app.sh');
+    expect(guide).toContain('recovery.submission_outcome');
+    expect(guide).toContain('printed `retry_flag`');
     expect(faq(slug)).toContain('same workspace');
   });
 });
