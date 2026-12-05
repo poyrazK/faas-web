@@ -1354,7 +1354,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Every production release on Gregale goes to 1% of traffic first, moves up in stages on clean evidence, and rolls back on its own on 5xx errors, crash loops or a latency regression.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-05',
     faq: [
       {
         question:
@@ -1370,7 +1370,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What happens to users who hit the new version before a rollback?',
         answer:
-          'The new version keeps serving until the previous one is ready again, so there is no window with nothing serving. Send a `Gregale-Version-Key` header if a user must stay on one version for a whole session.',
+          'The new version keeps serving until the previous one is ready again, so there is no window with nothing serving. A Gregale-Version-Key keeps the user in a cohort at a fixed split. It does not keep an aborted candidate serving after rollback.',
       },
       {
         question: 'Can I turn it off for an urgent hotfix?',

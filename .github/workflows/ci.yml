@@ -61,6 +61,7 @@ jobs:
             examples/trace-http-request-to-queue-worker/*.test.mjs
           python3 examples/alert-on-application-error-logs/test_drill.py
           python3 examples/replay-failed-batch-tasks/test_starter.py
+          python3 examples/sticky-canary-cohorts/test_starter.py
 
       - name: Test cron evidence, queue replay, and wildcard reservations
         run: |
