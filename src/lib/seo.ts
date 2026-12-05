@@ -43,9 +43,22 @@ export function fitMetaDescription(text: string): string {
   return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[\s,;:(–—-]+$/, '')}…`;
 }
 
-/** Brand last, so the distinguishing half survives a truncated tab. */
-function withSiteName(title?: string): string {
-  return title ? `${title} · ${SITE_NAME}` : `${SITE_NAME} — ${SITE_TAGLINE}`;
+/**
+ * The longest `<title>` search engines show in full. Bing Webmaster Tools'
+ * Site Scan reports anything longer as "Title too long".
+ */
+export const TITLE_MAX = 70;
+
+/**
+ * Brand last, so the distinguishing half survives a truncated tab. A title
+ * that would pass {@link TITLE_MAX} with the brand keeps only its own words;
+ * public pages whose own title is too long carry a shorter one in
+ * `page-titles.ts`.
+ */
+export function withSiteName(title?: string): string {
+  if (!title) return `${SITE_NAME} — ${SITE_TAGLINE}`;
+  const branded = `${title} · ${SITE_NAME}`;
+  return branded.length > TITLE_MAX ? title : branded;
 }
 
 /**
