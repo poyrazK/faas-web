@@ -19,20 +19,27 @@ Rebuilding an old SHA uses today's build inputs outside Git unless you pinned th
 3. If the action says **Stage at 0%**, you can build and verify the candidate before it receives normal traffic. If it says **Roll out reviewed commit**, the app is a service or worker and this path does not offer a 0% stage. Do not use that action just to inspect the old code.
 4. Once the candidate is ready, verify the exact deployment before promoting it. If Gregale says the release changed since review, run a new review rather than blindly retrying.
 
+**Review first** builds the selected code, not the full release configuration from that point in time. It does not import that commit's triggers, workflows, operations, or release command. Workflows and operations remain as configured on the serving release.
+
 Use **Review first** when you want to avoid changing setup on an unbound app. **Build and deploy** on an unbound app may also connect push-to-deploy to the repository's default branch.
 
 ## From a clean Git checkout
 
 No GitHub App installation is needed for this CLI path: Gregale builds the committed source you upload from your machine. [Download the fixture](/examples/deploy-specific-git-commit.zip) to practice on a disposable app. Its current commit returns `{"version":"main"}` at `/version`; the older commit returns `{"version":"older"}`.
 
-After extracting the ZIP, run this inside the fixture directory with Git, `jq`, and an authenticated [Gregale CLI](/docs/install):
+After extracting the ZIP, run this inside the fixture directory with Git, `curl`, `jq`, OpenSSL, and the [Gregale CLI](/docs/install). Export `FAAS_TOKEN` for a disposable workspace with permission to create and deploy apps. Use the same token for the guard and the CLI.
 
 ```bash
 set -euo pipefail
 bash init.sh example-repo
-cd example-repo
 
-APP='replace-with-a-new-demo-app'
+APP="demo-exact-sha-$(openssl rand -hex 8)"
+APP_ID="$(bash create-app.sh "$APP")"
+test -n "$APP_ID"
+
+cd example-repo
+export GREGALE_TOKEN="$FAAS_TOKEN"
+export GREGALE_API_URL=https://api.gregale.dev FAAS_API=https://api.gregale.dev
 g() { gregale --non-interactive --json "$@"; }
 
 MAIN="$(git rev-parse main)"
@@ -52,6 +59,8 @@ g release verify "$CANDIDATE" --app "$APP" --path /version |
 gregale release traffic status "$APP"
 ```
 
+`create-app.sh` requires a successful creation receipt for a **new internal app** before any deploy. If the name already exists or the response cannot be verified, stop rather than deploying to the name.
+
 `--source=head` uses the checked-out commit, not local edits. Detaching HEAD does not move `main`. On an existing repository, use a temporary detached Git worktree if you want to leave your current checkout alone.
 
 For this fixture, check that the baseline is still at 100% and the candidate is at 0%. To switch the disposable app, run the guarded promotion below. It refuses if the baseline you checked is no longer serving at 100%.
@@ -62,3 +71,5 @@ gregale release traffic status "$APP"
 ```
 
 Confirm the candidate gets 100%. If the app has a reachable stable URL, request `/version` through that URL using its normal access controls. An exact-deployment check and a stable URL request answer different questions. Clean up the disposable app when you are done.
+
+**What was tested:** The downloadable CLI fixture was run on a disposable Gregale app. The deployed commit IDs and returned version markers matched, and guarded promotion moved the older revision from 0% to 100%. The dashboard walkthrough describes the reviewed-source flow; the hosted fixture did not exercise a connected GitHub account.

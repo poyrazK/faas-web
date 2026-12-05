@@ -633,6 +633,9 @@ describe('exact commit deploy and stacked PR previews', () => {
     expect(guide).toContain('40-character commit SHA');
     expect(guide).toContain('**Review first**');
     expect(guide).toContain('**Stage at 0%**');
+    expect(guide).toContain('bash create-app.sh');
+    expect(guide).toContain('**new internal app**');
+    expect(guide).toContain('triggers, workflows, operations, or release command');
     expect(guide).toContain('--source=head --no-traffic');
     expect(guide).toContain('--if-serving "$CURRENT"');
     expect(guide).toContain('/examples/deploy-specific-git-commit.zip');
