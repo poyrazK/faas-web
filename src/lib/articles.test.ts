@@ -1357,6 +1357,53 @@ describe('articles', () => {
     );
   });
 
+  it('gives the Heroku Postgres 15 dates, storage limits and tested restore as their sources state them', () => {
+    const page = body('heroku-postgres-15-end-of-life').replace(/\s+/g, ' ');
+    const faq = ARTICLES.find((a) => a.slug === 'heroku-postgres-15-end-of-life')!
+      .faq.map((f) => f.answer)
+      .join(' ');
+    // Heroku's changelog item 3750, in the table and the FAQ.
+    expect(page).toContain('| November 11, 2026 | No new Postgres 15 databases.');
+    expect(page).toContain('| January 28, 2027 | Forced upgrades of Postgres 15 databases start |');
+    expect(page).toContain('| February 28, 2027 | End of life:');
+    expect(faq).toContain('On February 28, 2027.');
+    expect(faq).toContain('Forced upgrades start on January 28, 2027');
+    expect(faq).toContain('since November 11, 2026');
+    // Heroku's version support table.
+    expect(page).toContain('| 16 | Q3 2027 |');
+    expect(page).toContain('| 17 | Q3 2028 |');
+    expect(page).toContain('| 18, the default | Q3 2029 |');
+    expect(faq).toContain('Postgres 16 reaches end of life on Heroku in Q3 2027');
+
+    // Gregale storage per plan, as the Postgres doc's plan table states it.
+    const doc = sources['../../content/docs/postgres.md'];
+    const storage = (plan: string) => {
+      const cells = new RegExp(`^\\| ${plan} \\|(.+)\\|\\s*$`, 'm').exec(doc)?.[1].split('|');
+      if (!cells) throw new Error(`postgres.md has no ${plan} row`);
+      return cells[1].trim();
+    };
+    expect(page).toContain(
+      `${storage('Hobby')} on Hobby, ${storage('Pro')} on Pro and ${storage('Scale')} on Scale`
+    );
+    expect(doc).toContain('`--postgres-major N`: the PostgreSQL major version, 15 to 18.');
+    expect(doc).toContain('Add `--with-migrations`');
+    expect(page).toContain(
+      'gregale add postgres --app my-api --postgres-major 18 --with-migrations'
+    );
+
+    // The restore exactly as the production release task ran it, and what it did not test.
+    expect(page).toContain('curl -fsS -o /tmp/db.dump "$DUMP_URL"');
+    expect(page).toContain(
+      'pg_restore --no-owner --no-acl -d "$MIGRATION_DATABASE_URL" /tmp/db.dump'
+    );
+    expect(page).toContain('No Heroku database was used.');
+    expect(page).toContain('Only a 241 MB database was tested');
+    expect(faq).toContain('241 MB stand-in database, not a real Heroku one');
+    // A normal dump can't be restored through a laptop connection, so the page never sends readers there.
+    expect(page).not.toContain('connect-from-your-laptop');
+    expect(page).not.toContain('gregale postgres connect');
+  });
+
   it('quotes Gregale plans and wake times in the Replit cost and Vercel cold start pages as published', () => {
     const [free, hobby, pro, scale] = PLAN_CATALOG.plans;
     const spell = (limit: string) => {

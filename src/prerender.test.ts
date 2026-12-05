@@ -720,6 +720,34 @@ describeBuilt('prerendered pages', () => {
     ).toBe('PK');
   });
 
+  it('publishes the Heroku Postgres 15 article with both paths and a link from the Heroku migration guide', () => {
+    const route = '/articles/heroku-postgres-15-end-of-life';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+    const graph = JSON.parse(json!)['@graph'];
+    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-04' });
+    expect(html).toContain('Heroku Postgres 15 reaches end of life on February 28, 2027.');
+    for (const [label, target] of [
+      ['Upgrade in place', 'upgrade-on-heroku'],
+      ['Restore a Heroku backup in a release command', 'move-the-database-to-gregale'],
+    ]) {
+      const link = html.indexOf(`href="#${target}"`);
+      const heading = html.indexOf(`id="${target}"`);
+      expect(link, target).toBeGreaterThanOrEqual(0);
+      expect(html.slice(link, link + 240), target).toContain(label);
+      expect(heading, target).toBeGreaterThan(link);
+    }
+    expect(html).not.toContain('connect-from-your-laptop');
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/docs/migrate-from-heroku/index.html', 'utf8')).toContain(
+      `href="${route}"`
+    );
+  });
+
   it('publishes the Postgres branch per PR rehearsal and its starter', () => {
     const route = '/docs/postgres-branch-per-pr';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
