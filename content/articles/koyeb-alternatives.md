@@ -1,8 +1,9 @@
 **The main Koyeb alternatives in 2026 are Gregale, Fly.io, Render, Railway,
 Northflank, Google Cloud Run and DigitalOcean App Platform.** Koyeb is a strong
 choice when you want global edge regions, Firecracker microVMs, Light Sleep
-scale-to-zero, and GPU instances without a mandatory base subscription fee on
-Hobby. Teams look for a Koyeb alternative when they want bundled always-available
+scale-to-zero, and GPU instances. Since Koyeb announced in February 2026 that it
+is joining Mistral AI, new users must subscribe to Pro at $29 a month
+([what changed](/articles/koyeb-mistral-starter-plan-removed)). Teams look for a Koyeb alternative when they want bundled always-available
 managed PostgreSQL without sleeping after 5 minutes on the free tier, automatic
 percentage canary rollbacks on 5xx errors, built-in preview environments per pull
 request, or flat monthly team allowances. Gregale fits teams that want
@@ -11,12 +12,16 @@ point-in-time recovery, and automatic 1%→100% canary rollbacks in one CLI.
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on November 25, 2026._
+own pricing page or docs, checked on November 25, 2026. Koyeb's plans and
+Postgres limits were rechecked on December 5, 2026._
 
 ## Why teams look for a Koyeb alternative
 
+- **No free start for new users.** New organizations need a payment method
+  and a Pro, Scale or Enterprise subscription; Pro is $29 a month with $10 of
+  compute included. Organizations already on Starter keep it.
 - **Serverless Postgres sleep and entry jump.** Koyeb Free Postgres (0.25 vCPU,
-  1 GB) caps usage at 50 active compute hours a month and sleeps after 5 minutes
+  1 GB) caps usage at 5 compute hours a month and sleeps after 5 minutes
   of inactivity, while the smallest always-on paid Postgres tier starts at
   $29.76 a month (~$0.04/hour).
 - **Pro team upgrade for volumes and higher limits.** Features like NVMe

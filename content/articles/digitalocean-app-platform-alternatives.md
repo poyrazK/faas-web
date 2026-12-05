@@ -32,15 +32,15 @@ Zero preview was rechecked on December 3, 2026._
 
 ## At a glance
 
-| Platform       | Free option                                                                | Cheapest paid option                                        | How compute is billed                                         | Idle apps                                                            |
-| -------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| **Gregale**    | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                | Gregale Hobby: $10 a month for 5 apps                       | By memory and time, CPU included, only while an instance runs | Pauses about a second after its last request and stops billing       |
-| **Render**     | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle  | Render Starter: $7 a month for 512 MB, 0.5 CPU              | Monthly price per instance, prorated by the second            | Free spins down after 15 minutes; paid instances run all the time    |
-| **Railway**    | Railway Free: $5 of usage a month                                          | Railway Hobby: $5 a month, including $5 of usage            | By the second: $10 per GB of memory and $20 per vCPU a month  | Free services sleep; Serverless sleeps when quiet                    |
-| **Fly.io**     | Fly.io Free plan: $5 of usage a month, up to 3 Machines                    | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB     | By the second while a Machine runs                            | Machines can stop or suspend when idle and start on the next request |
-| **Heroku**     | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle      | Heroku Basic dyno: $7 a month, 0.5 GB, always on            | Monthly price per dyno                                        | Eco dynos sleep; Basic and larger dynos run all the time             |
-| **Koyeb**      | Koyeb Free: 1 Micro service (512 MB, sleeps after 1h) + 50h Postgres/month | Koyeb Eco Micro: $2.68 a month (512 MB); Small PG $29.76/mo | By the second while instances run                             | Scale-to-zero Light Sleep stops billing after inactivity timeouts    |
-| **Northflank** | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on           | Northflank 0.5 vCPU / 1 GB plan: ~$12 a month               | By the second: $0.01667 per vCPU-hr, $0.00833 per GB-hr       | Sandbox is always on; paid containers bill until scaled to zero      |
+| Platform       | Free option                                                                              | Cheapest paid option                                                | How compute is billed                                         | Idle apps                                                            |
+| -------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Gregale**    | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                              | Gregale Hobby: $10 a month for 5 apps                               | By memory and time, CPU included, only while an instance runs | Pauses about a second after its last request and stops billing       |
+| **Render**     | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle                | Render Starter: $7 a month for 512 MB, 0.5 CPU                      | Monthly price per instance, prorated by the second            | Free spins down after 15 minutes; paid instances run all the time    |
+| **Railway**    | Railway Free: $5 of usage a month                                                        | Railway Hobby: $5 a month, including $5 of usage                    | By the second: $10 per GB of memory and $20 per vCPU a month  | Free services sleep; Serverless sleeps when quiet                    |
+| **Fly.io**     | Fly.io Free plan: $5 of usage a month, up to 3 Machines                                  | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB             | By the second while a Machine runs                            | Machines can stop or suspend when idle and start on the next request |
+| **Heroku**     | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle                    | Heroku Basic dyno: $7 a month, 0.5 GB, always on                    | Monthly price per dyno                                        | Eco dynos sleep; Basic and larger dynos run all the time             |
+| **Koyeb**      | New accounts need Pro; then 1 Free service (512 MB, sleeps after 1h) + 5h Postgres/month | Koyeb Pro: $29 a month, $10 of compute included; Small PG $29.76/mo | By the second while instances run                             | Scale-to-zero Light Sleep stops billing after inactivity timeouts    |
+| **Northflank** | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on                         | Northflank 0.5 vCPU / 1 GB plan: ~$12 a month                       | By the second: $0.01667 per vCPU-hr, $0.00833 per GB-hr       | Sandbox is always on; paid containers bill until scaled to zero      |
 
 ## The alternatives
 
@@ -102,7 +102,8 @@ moved to a sustaining engineering model.
 ### Koyeb
 
 MicroVM hosting across US, European and Asian regions with Light Sleep
-scale-to-zero and serverless GPU support.
+scale-to-zero and serverless GPU support. New accounts must subscribe to Pro
+at $29 a month ([what changed](/articles/koyeb-mistral-starter-plan-removed)).
 
 - **Better than DigitalOcean App Platform when:** you need Firecracker microVM
   isolation across global regions or GPU inference endpoints.

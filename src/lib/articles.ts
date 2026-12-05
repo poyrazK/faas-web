@@ -94,6 +94,7 @@ const CORS_SLUG = 'fix-cors-errors-without-changing-backend-code';
 const SECURITY_HEADERS_SLUG = 'add-security-headers-hsts-csp-without-code';
 const RATE_LIMIT_SLUG = 'rate-limit-api-per-ip-without-code';
 const RAILWAY_CONFIG_SLUG = 'railway-json-config-as-code-deprecated';
+const KOYEB_MISTRAL_SLUG = 'koyeb-mistral-starter-plan-removed';
 const NIXPACKS_SLUG = 'nixpacks-deprecated-move-to-railpack';
 const RUST_AXUM_SLUG = 'host-rust-axum-postgres-scale-to-zero';
 const TS_MCP_OAUTH_SLUG = 'host-typescript-mcp-server-oauth-scale-to-zero';
@@ -4544,6 +4545,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: KOYEB_MISTRAL_SLUG,
+    title: 'Koyeb after Mistral: no Starter plan for new users',
+    summary:
+      'Koyeb is joining Mistral AI, and new users must subscribe to Pro at $29 a month. What changed, who should stay, and a Koyeb app moved to Gregale.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Did Mistral AI buy Koyeb?',
+        answer:
+          'Koyeb announced a definitive agreement to join Mistral AI on February 17, 2026, subject to closing conditions. Koyeb expects the platform to become a core component of Mistral Compute. As of December 5, 2026, neither Koyeb’s blog nor its changelog had announced that the deal closed.',
+      },
+      {
+        question: 'Does Koyeb still have a free plan?',
+        answer:
+          'Not for new users. New organizations need a payment method and a Pro, Scale or Enterprise subscription; Pro is $29 a month with $10 of compute included. Each organization still gets one Free Instance (512 MB, 0.1 vCPU) and a free database type limited to 5 hours of compute a month.',
+      },
+      {
+        question: 'What happens to my Koyeb Starter plan?',
+        answer:
+          'Nothing, according to Koyeb: an organization already on Starter keeps it, Koyeb keeps billing it directly, and no Mistral account is needed. Koyeb has not announced an end date for Starter.',
+      },
+      {
+        question: 'Can I move a Koyeb app to Gregale without code changes?',
+        answer:
+          'Usually. Gregale reads a Procfile, detects Node, Python and Go, and builds a Dockerfile as is. Koyeb’s own example-fastapi repository deployed unchanged: the image built in 36.4 seconds and the deploy returned after 58 seconds.',
+      },
+      {
+        question: 'How do I move a Koyeb Postgres database?',
+        answer:
+          'Dump it with pg_dump from your machine, put the file at an HTTPS URL that expires, and restore it in a release command with a migration login. To keep the Koyeb database during the move instead, a Gregale app needs outbound port 5432, which Pro and Scale apps can open.',
+      },
+    ],
+  },
+  {
     slug: RUST_AXUM_SLUG,
     title: 'Host a Rust Axum API with PostgreSQL on scale-to-zero microVMs',
     summary:
@@ -5175,6 +5211,7 @@ const VERCEL_ALTERNATIVES_LINK =
   '[Vercel alternatives in 2026](/articles/vercel-alternatives) compares the main platforms people move to from Vercel for backends.';
 const CLOUD_RUN_ALTERNATIVES_LINK =
   '[Google Cloud Run alternatives in 2026](/articles/cloud-run-alternatives) compares the main platforms people move to from Cloud Run.';
+const KOYEB_MISTRAL_LINK = `[Koyeb after Mistral: no Starter plan for new users](/articles/${KOYEB_MISTRAL_SLUG}) explains what changed for new and existing Koyeb users and moves Koyeb's own FastAPI example to Gregale unchanged.`;
 const KOYEB_ALTERNATIVES_LINK =
   '[Koyeb alternatives in 2026](/articles/koyeb-alternatives) compares the main platforms people move to from Koyeb.';
 const NORTHFLANK_ALTERNATIVES_LINK =
@@ -5410,7 +5447,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'migrate-from-vercel': `${VERCEL_ALTERNATIVES_LINK} ${VERCEL_PAYLOAD_LINK} ${VERCEL_TIMEOUT_LINK}`,
   'migrate-cloudflare-workers-static-site': `${WORKERS_FREE_TIER_LINK} ${CF_PROXY_FASTAPI_LINK}`,
   'migrate-from-cloud-run': CLOUD_RUN_ALTERNATIVES_LINK,
-  'migrate-from-koyeb': KOYEB_ALTERNATIVES_LINK,
+  'migrate-from-koyeb': `${KOYEB_MISTRAL_LINK} ${KOYEB_ALTERNATIVES_LINK}`,
   'migrate-from-northflank': NORTHFLANK_ALTERNATIVES_LINK,
   'migrate-from-digitalocean': DIGITALOCEAN_ALTERNATIVES_LINK,
   'migrate-from-replit': REPLIT_ALTERNATIVES_LINK,
@@ -5658,6 +5695,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'free-fastapi-hosting',
       'where-to-host-spring-boot',
       'koyeb-alternatives',
+      KOYEB_MISTRAL_SLUG,
       'northflank-alternatives',
       'coolify-alternatives',
       'cloudflare-workers-alternatives',
