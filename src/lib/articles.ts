@@ -218,6 +218,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'alert-on-application-error-logs',
+    title: 'How to get alerted when your app starts logging errors',
+    summary:
+      'Send a signed webhook when runtime error logs cross a threshold, even if the API still returns HTTP 200.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How can I get an alert when an application logs errors?',
+        answer:
+          'On Gregale, create an app-scoped log_error_lines rule and choose a count and time window. Point it at a signed webhook receiver or a supported notification channel.',
+      },
+      {
+        question: 'Does a log alert require the API to return HTTP 500?',
+        answer:
+          'No. Runtime error log counts and HTTP status codes are separate signals. A background task can log an error while the API continues to return HTTP 200.',
+      },
+      {
+        question: 'Does the word error in an info log count?',
+        answer:
+          'No. Use an error-level runtime record, such as JSON with level set to error. An info record mentioning an error and build logs do not count for this metric.',
+      },
+    ],
+  },
+  {
     slug: 'prevent-overlapping-cron-jobs',
     title: 'How to stop cron jobs from overlapping without Redis',
     summary:
@@ -5475,7 +5500,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK} ${REDIS_CACHE_LINK}`,
-  alerts: CRON_MISSED_LINK,
+  alerts: `[Alert on application error logs](/articles/alert-on-application-error-logs) ${CRON_MISSED_LINK}`,
   'egress-denylist': EGRESS_DENYLIST_LINK,
   'stored-workflows': STORED_WORKFLOW_RECOVERY_LINK,
   'stored-workflows-recovery': STORED_WORKFLOW_RECOVERY_LINK,
@@ -5658,6 +5683,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'validate-jwt-at-the-edge',
       'shared-cors-allowlist-multiple-apis',
       'per-tenant-api-rate-limiting-without-redis',
+      'alert-on-application-error-logs',
       'prevent-overlapping-cron-jobs',
       'why-cron-job-did-not-run',
       'spring-boot-docker-memory',

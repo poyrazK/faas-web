@@ -52,9 +52,10 @@ jobs:
         with:
           node-version: 24
 
-      - name: Test wildcard routing and queue trace
+      - name: Test alert receipts, wildcard routing, and queue trace
         run: |
           node --test \
+            examples/alert-on-application-error-logs/server.test.mjs \
             examples/wildcard-subdomains-saas/server.test.mjs \
             examples/trace-http-request-to-queue-worker/*.test.mjs
 
