@@ -1,14 +1,21 @@
 # Cancel a build while the current revision keeps serving
 
-This fixture uses one disposable internal Gregale app. Export a deploy-capable
-`FAAS_TOKEN` for a test workspace and run `bash create-app.sh NEW-TEST-SLUG`
-before deploying. The helper refuses to reuse an app name.
+Follow the [step-by-step guide](https://gregale.dev/articles/cancel-stuck-deployment)
+from this directory. Use one disposable internal Gregale app in a test
+workspace. The guide pins the CLI and creation helper to the same API and
+credential. Run `bash create-app.sh "$APP"` first; it refuses to reuse a slug.
 
-Deploy `baseline/` first. It returns `{"revision":"baseline"}` at `/version`.
-Then deploy `candidate/` with `--no-wait`, save the exact candidate deployment
-ID, and cancel that ID while the deployment is still in progress. The
-candidate's build has one bounded 25-second delay to make the drill easier to
-repeat. Do not add that delay to an actual production Dockerfile.
+Deploy `baseline/` first and use its exact deployment ID for `BASELINE`.
+Wait for it to go live, verify `{"revision":"baseline"}` at `/version`, and
+require `bash verify-traffic.sh "$APP" "$BASELINE"` to pass before continuing.
 
-Check the candidate's terminal state and confirm the baseline still has 100%
-of traffic and returns the same response. Remove the disposable app when done.
+Submit `candidate/` with **both `--no-traffic` and `--no-wait`**. The former
+keeps it from taking traffic if the build finishes before cancellation; the
+latter gives you its ID without waiting for readiness. The bounded build delay
+helps with timing but does not guarantee a cancellation window.
+
+Cancel only the in-flight candidate's exact ID. If it has already gone live
+at 0%, leave it there and do not promote it. After a successful cancellation,
+check the candidate's terminal state, run the same traffic check again, and
+verify that the original revision still returns the baseline marker. Remove
+only the disposable app you created.

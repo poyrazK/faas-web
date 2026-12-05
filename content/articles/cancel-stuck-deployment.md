@@ -38,7 +38,13 @@ gregale rollouts recover "$APP" --action abort \
   --reason "stop candidate rollout"
 ```
 
-For a completed rollout, check that the known-good release is still available before running `gregale rollback "$APP" --to "$PREVIOUS"`. After either action, check traffic and exercise a meaningful route on the normal app URL if you can access it. A single successful response does not rule out split traffic.
+For a completed rollout, confirm the known-good release is still available and the bad candidate is the current serving release. Pin both IDs so a newer release cannot be rolled back by mistake:
+
+```bash
+gregale rollback "$APP" --to "$PREVIOUS" --expected-current "$CANDIDATE" --wait
+```
+
+If the current release has changed, stop and reassess traffic rather than automatically retrying against the new release. After either action, check traffic in the intended environment and exercise a meaningful route on the normal app URL if you can access it. A single successful response does not rule out split traffic.
 
 Neither cancellation nor traffic rollback reverses changes already committed to a database, queue, object store, or external API. If a release command or migration ran, check its effects separately before retrying.
 
@@ -68,10 +74,10 @@ verify_baseline() {
       and (.body | fromjson) == {revision: "baseline"}'
 }
 verify_baseline
-gregale release traffic status "$APP"
+bash verify-traffic.sh "$APP" "$BASELINE"
 ```
 
-Continue only after the traffic table shows the baseline at 100%. Submit and cancel the candidate in the same shell. The `--no-wait` flag returns a receipt without waiting for readiness; `--no-traffic` keeps a candidate from replacing the baseline if it happens to finish first.
+Continue only if the traffic check passes. Submit and cancel the candidate in the same shell. The `--no-wait` flag returns a receipt without waiting for readiness; `--no-traffic` keeps a candidate from replacing the baseline if it happens to finish first.
 
 ```bash
 CANDIDATE="$(cd candidate && g deploy --name "$APP" --source=worktree \
@@ -83,21 +89,21 @@ gregale release cancel "$CANDIDATE" --app "$APP"
 g release get "$CANDIDATE" | jq -e --arg id "$CANDIDATE" '
   .id == $id and .status == "cancelled"'
 
-gregale release traffic status "$APP"
+bash verify-traffic.sh "$APP" "$BASELINE"
 verify_baseline
 ```
 
-The two checks answer different questions: the traffic table should still point 100% at the original release, and the owner-authorized probe should return the original marker from that exact release. The probe does not test the public app URL, custom domains, or uninterrupted availability between samples. On a customer-facing app, [verify the stable URL separately](/articles/verify-production-deployment). Delete only the disposable app you created when you finish.
+The two checks answer different questions: the traffic check requires exactly 100% on the original release and no traffic on any other live release in this single-environment drill, and the owner-authorized probe should return the original marker from that exact release. The probe does not test the public app URL, custom domains, or uninterrupted availability between samples. On a customer-facing app, [verify the stable URL separately](/articles/verify-production-deployment). Delete only the disposable app you created when you finish.
 
 ## What we verified on Gregale
 
-We ran the downloadable fixture on one disposable internal app. The baseline
+We ran both Docker builds from this starter on one disposable internal app. The baseline
 owned 100% of traffic before the second deployment. We cancelled the exact
 candidate ID while it was building and observed its terminal `cancelled`
 state. The traffic listing still gave the baseline 100%, and an
 owner-authorized request to the exact baseline revision returned HTTP 200 and
 the same `{"revision":"baseline"}` response as before.
 
-The candidate was submitted with `--no-traffic` for this drill. This test
+The candidate was submitted with `--no-traffic` for this drill. The downloadable traffic assertion was added afterward and tested against representative CLI output. The hosted test
 did not measure continuous availability, probe a public hostname, or test a
 canary abort or rollback.
