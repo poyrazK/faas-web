@@ -109,7 +109,12 @@ needs a Gregale API key.
 the deploy command returned after 58 seconds with the profile
 `fastapi 3.12 (port 8000)`. Both variables from `koyeb.env` were delivered as
 secrets. `/` returned `{"Hello":"World"}` and `/items/42?q=koyeb` returned
-`{"item_id":42,"q":"koyeb"}`. With the idle timeout set to 60 seconds (`gregale app koyeb-move-demo --idle 60`), a request two minutes after the last one woke the app from its snapshot (`x-faas-wake: restored`). Measured from a laptop across the Atlantic, its first byte arrived after 0.59 seconds in one run and 0.80 seconds in another, against 0.48 to 0.49 seconds while the app was running. About a third of a second of each was TCP and TLS setup.
+`{"item_id":42,"q":"koyeb"}`. With the idle timeout set to 60 seconds
+(`gregale app koyeb-move-demo --idle 60`), a request two minutes after the
+last one woke the app from its snapshot (`x-faas-wake: restored`). Measured
+from a laptop across the Atlantic, its first byte arrived after 0.59 seconds
+in one run and 0.80 seconds in another, against 0.48 to 0.49 seconds while the
+app was running. About a third of a second of each was TCP and TLS setup.
 
 ## Move the database
 
