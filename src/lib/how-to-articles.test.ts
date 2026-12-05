@@ -625,3 +625,18 @@ describe('per-tenant rate-limit walkthrough', () => {
     expect(body(RATE_LIMIT)).toContain(`/articles/${TENANT_THROTTLE}`);
   });
 });
+
+describe('completed Job outputs guide', () => {
+  it('distinguishes verified bucket downloads from native artifact downloads and disk recovery', () => {
+    const slug = 'download-files-after-a-background-job-finishes';
+    const guide = body(slug);
+    expect(ARTICLES.some((article) => article.slug === slug)).toBe(true);
+    expect(guide).toContain('GREGALE_OUTPUT_MANIFEST_PATH');
+    expect(guide).toContain('gregale bucket download');
+    expect(guide).toContain('object_storage_unsupported');
+    expect(guide).toContain('not disk recovery');
+    expect(guide).toContain('exactly one run after collection');
+    expect(guide).toContain('/examples/completed-job-outputs.zip');
+    expect(body('batch-jobs-fan-out-retry-failed-inputs')).toContain('/articles/' + slug);
+  });
+});
