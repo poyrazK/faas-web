@@ -73,6 +73,46 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('AlertRuleForm', () => {
+  it('creates a cache wake alert for the selected route and notification channel', async () => {
+    api();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <AlertRuleForm
+        slug="api"
+        initial={{
+          name: 'Cache refresh wakes · /api/pricing',
+          metric: 'cache_refresh_wakes',
+          comparison: 'gte',
+          threshold: '3',
+          window: '1h',
+          cacheRule: { id: 'pricing-rule', path: '/api/pricing' },
+        }}
+      />
+    );
+    expect(metricSelect()).toHaveValue('cache_refresh_wakes');
+    expect(screen.getByText('/api/pricing')).toBeVisible();
+    const threshold = screen.getByRole('spinbutton', { name: 'Threshold' });
+    await user.clear(threshold);
+    await user.type(threshold, '1.5');
+    await user.click(await screen.findByRole('checkbox', { name: /ops-slack/ }));
+    await user.click(screen.getByRole('button', { name: 'Add rule' }));
+    expect(screen.getByText('Enter a positive whole number of wakes.')).toBeVisible();
+    expect(created).toHaveLength(0);
+
+    await user.clear(threshold);
+    await user.type(threshold, '3');
+    await user.click(screen.getByRole('button', { name: 'Add rule' }));
+    await waitFor(() => expect(created).toHaveLength(1));
+    expect(created[0]).toMatchObject({
+      metric: 'cache_refresh_wakes',
+      edge_rule_id: 'pricing-rule',
+      comparison: 'gte',
+      threshold: 3,
+      window_spec: '1h',
+      channel_ids: [CHANNEL.id],
+    });
+  });
+
   it('creates a channel-only rule without a webhook', async () => {
     api();
     renderWithProviders(<AlertRuleForm slug="api" />);
