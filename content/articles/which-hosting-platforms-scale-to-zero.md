@@ -130,7 +130,8 @@ No. A service always keeps at least its minimum number of provisioned
 instances; you pay for the memory of every provisioned instance and the CPU
 of the active ones. App Runner is also closed to new customers: AWS points
 new users to Amazon ECS Express Mode, and existing customers keep using it
-without new features.
+without new features. [AWS App Runner alternatives](/articles/aws-app-runner-alternatives)
+compares the replacements.
 
 ## Where Gregale fits
 

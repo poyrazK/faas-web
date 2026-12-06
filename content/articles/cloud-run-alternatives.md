@@ -23,6 +23,10 @@ own pricing page or docs, checked on November 25, 2026._
 - **No built-in progressive error rollback.** Cloud Run supports manual traffic
   splitting across revisions; automated percentage canaries with error-based
   rollback require adding Cloud Deploy.
+- **Requests end at 60 minutes.** Cloud Run's request timeout is 5 minutes by
+  default and 60 at most, WebSockets included; see
+  [Cloud Run timeout](/articles/cloud-run-timeout-limit) for what a 504 leaves
+  running and where longer jobs go.
 
 ## At a glance
 

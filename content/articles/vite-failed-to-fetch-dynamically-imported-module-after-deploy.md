@@ -1,5 +1,7 @@
 If Vite reports **“Failed to fetch dynamically imported module”** after a deploy, inspect the failed request before changing your cache settings. If an old tab is asking for a hashed JavaScript file that the new release no longer serves, keep the file available at its original URL. Serve HTML with `Cache-Control: no-cache` so new navigations revalidate it. Revalidating HTML alone does not update a page that is already open.
 
+The wording depends on the browser: Chrome and Edge say `Failed to fetch dynamically imported module`, Firefox says `error loading dynamically imported module`, and Safari says `Importing a module script failed`. Each is a `TypeError` from the same failed `import()`.
+
 [Download the runnable Vite example](/examples/vite-old-tab-deployment.zip)
 
 ## 1. Check which request actually failed
@@ -14,6 +16,22 @@ Open the browser’s Network panel and click the route that fails. Compare the f
 | The request never reaches the origin                                 | Check the browser’s CSP, CORS errors if the asset is on another origin, and the network. Do not assume a deploy mismatch from the error alone.           |
 
 Vite documents the old-tab case and its [`vite:preloadError` event](https://vite.dev/guide/build#load-error-handling). A full-page reload can recover when HTML revalidates, but it can lose unsaved work. If you offer a reload, give users a clear prompt or limit automatic recovery to one attempt. Retention avoids the reload for this failure.
+
+### Handle `vite:preloadError` once
+
+Vite dispatches `vite:preloadError` on `window` when a dynamic import fails. `event.payload` holds the original error, and `event.preventDefault()` stops Vite from throwing it. This handler reloads at most once a minute, so a chunk that is missing from the new build too shows the error instead of reloading in a loop:
+
+```js
+window.addEventListener('vite:preloadError', (event) => {
+  const last = Number(sessionStorage.getItem('vite-preload-reload') ?? 0);
+  if (Date.now() - last < 60_000) return; // reloaded recently: let the error surface
+  sessionStorage.setItem('vite-preload-reload', String(Date.now()));
+  event.preventDefault();
+  window.location.reload();
+});
+```
+
+Register it in your entry module, before the first lazy route loads. It recovers a tab only when the HTML it reloads is current, which is why the HTML needs `Cache-Control: no-cache`, and it still throws away unsaved form input. Keep it as the fallback behind retention, not instead of it.
 
 ## 2. Keep the old hashed URLs alive
 

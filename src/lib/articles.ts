@@ -2377,9 +2377,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
     title: 'How to fix Vite’s “Failed to fetch dynamically imported module” after a deploy',
     summary:
-      'Diagnose a missing lazy JavaScript chunk after a Vite deployment, retain the original hashed assets, and check both old and fresh browser tabs.',
+      'Fix “Failed to fetch dynamically imported module” after a Vite deploy: find the missing chunk, keep old hashed assets, and handle vite:preloadError once.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Why does Vite fail to fetch a dynamically imported module after a deploy?',
@@ -2390,6 +2390,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does Cache-Control: no-cache on index.html fix old tabs?',
         answer:
           'It makes new navigations revalidate HTML. It does not replace HTML and JavaScript in a tab that is already open. Retain the old hashed assets or provide a bounded recovery flow.',
+      },
+      {
+        question: 'What is vite:preloadError?',
+        answer:
+          'An event Vite dispatches on window when a dynamic import fails. event.payload holds the original error, and calling event.preventDefault() stops Vite from throwing it. A handler can reload the page once so the tab picks up the new build, but keep the old hashed assets too, because a reload can lose unsaved work.',
+      },
+      {
+        question: 'What does the error say in Safari and Firefox?',
+        answer:
+          'Chrome and Edge say “Failed to fetch dynamically imported module”, Firefox says “error loading dynamically imported module”, and Safari says “Importing a module script failed”. All three are a TypeError from the same failed import, so check the failed request in the Network panel the same way.',
       },
       {
         question: 'Does session affinity keep old Vite assets after the rollout?',
@@ -2850,11 +2860,11 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'cloud-run-alternatives',
     alternativesTo: 'cloud-run',
-    title: 'Google Cloud Run alternatives in 2026',
+    title: 'Google Cloud Run alternatives in 2026: 7 platforms compared',
     summary:
-      'Gregale, Fly.io, Render, Railway, Northflank, DigitalOcean App Platform and Heroku compared on free tiers, prices, idle billing, bundled Postgres and releases.',
+      'Cloud Run alternatives: Gregale, Fly.io, Render, Railway, Northflank, DigitalOcean and Heroku compared on free tiers, idle billing, Postgres and releases.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Google Cloud Run alternative?',
@@ -3026,16 +3036,21 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'aws-app-runner-alternatives',
     alternativesTo: 'aws',
-    title: 'AWS App Runner alternatives in 2026',
+    title: 'AWS App Runner alternatives and replacements in 2026',
     summary:
       'AWS App Runner closed to new customers on April 30, 2026. Amazon ECS Express Mode, Gregale, Google Cloud Run, Render, Railway, Fly.io, DigitalOcean App Platform and Northflank compared on idle billing, bundled Postgres, previews and automatic rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Is AWS App Runner still available?',
         answer:
           'Only to existing customers. AWS closed App Runner to new customers on April 30, 2026; existing customers can keep using it, including creating new services, but AWS plans no new features and recommends Amazon ECS Express Mode for new users.',
+      },
+      {
+        question: 'What replaces AWS App Runner?',
+        answer:
+          'Inside AWS, Amazon ECS Express Mode: one API call with a container image and two IAM roles sets up an ECS service on Fargate with a load balancer and auto scaling, and you pay for the resources it creates. Outside AWS, Gregale, Google Cloud Run, Render, Railway, Fly.io, DigitalOcean App Platform and Northflank run the same container.',
       },
       {
         question: 'What is the best AWS App Runner alternative with bundled PostgreSQL?',
@@ -4658,12 +4673,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: RAILWAY_CONFIG_SLUG,
-    title: "railway.json is deprecated: what to do before Railway's 2027 cutoff",
+    title: 'railway.json (Config as Code) is deprecated: migrate before 2027',
     summary:
-      'Railway stops reading railway.json and railway.toml on January 1, 2027. Migrate to Railway IaC or try one service on Gregale with a runnable example.',
+      'Railway stops reading railway.json and railway.toml on January 1, 2027. What breaks, how railway config migrate writes railway.ts, and where each field goes.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-02',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'What is Railway Config as Code?',
+        answer:
+          'Railway’s name for a railway.json or railway.toml file in the repository that sets one service’s build and deploy settings, such as the builder, start command, pre-deploy command and health check path. Railway has deprecated it in favor of Infrastructure as Code in .railway/railway.ts.',
+      },
       {
         question: 'When does Railway stop reading railway.json?',
         answer:
@@ -5575,7 +5595,7 @@ const BATCH_JOBS_LINK = `[Fan out a batch job, one task per input, and re-run on
 const DEPLOY_GUARD_LINK = `[Block deploys of vulnerable or unsigned images with a per-app policy](/articles/${DEPLOY_GUARD_SLUG}) explains the off, warn and enforce policies, quarantine and recovery.`;
 const BOTS_LINK = `[Telegram bots by webhook](/articles/${TELEGRAM_SLUG}), [Discord interactions endpoints](/articles/${DISCORD_SLUG}) and [Slack Bolt apps in HTTP mode](/articles/${SLACK_SLUG}) show chat bots that answer within each platform's deadline and cost nothing between messages.`;
 const RAILS_LINK = `[Deploy Rails 8 with PostgreSQL and migrations that run before traffic](/articles/${RAILS_SLUG}) shows the changes a generated Rails app needs, the release script that migrates with the migration credential, and measured memory and image size.`;
-const RAILWAY_CONFIG_LINK = `[railway.json is deprecated: what to do before Railway's 2027 cutoff](/articles/${RAILWAY_CONFIG_SLUG}) shows the migration to .railway/railway.ts, the steps that can go wrong, and the same settings in gregale.yaml.`;
+const RAILWAY_CONFIG_LINK = `[railway.json (Config as Code) is deprecated](/articles/${RAILWAY_CONFIG_SLUG}) shows the migration to .railway/railway.ts, the steps that can go wrong, and the same settings in gregale.yaml.`;
 const NIXPACKS_LINK = `[Nixpacks is deprecated: move nixpacks.toml to Railpack](/articles/${NIXPACKS_SLUG}) maps each nixpacks.toml setting to railpack.json and shows what Railpack silently drops.`;
 const RUST_AXUM_LINK = `[Host a Rust Axum API with PostgreSQL on scale-to-zero microVMs](/articles/${RUST_AXUM_SLUG}) shows the two-stage Dockerfile, sqlx migrations with their own credential and measured wake times.`;
 const TS_MCP_OAUTH_LINK = `[Host a TypeScript MCP server with OAuth 2.1](/articles/${TS_MCP_OAUTH_SLUG}) shows the protected resource metadata, audience checks and 401 and 403 answers the MCP spec asks for, tested on Gregale.`;
@@ -5644,6 +5664,10 @@ const VERCEL_TIMEOUT_LINK =
   '[Vercel function timeout](/articles/vercel-function-timeout-limit) lists the limit on each plan and where to run longer work.';
 const LAMBDA_TIMEOUT_LINK =
   '[AWS Lambda timeout](/articles/aws-lambda-timeout-limit) covers the 30-minute limit and what to do when a job needs longer.';
+const CLOUD_RUN_TIMEOUT_LINK =
+  '[Cloud Run timeout](/articles/cloud-run-timeout-limit) covers the 60-minute request limit, what a 504 leaves running, WebSockets and jobs that need longer.';
+const VITE_CHUNK_LINK =
+  '[Fix Vite’s “Failed to fetch dynamically imported module” after deploy](/articles/vite-failed-to-fetch-dynamically-imported-module-after-deploy) keeps the old hashed chunks for tabs opened before a release.';
 const FREE_TELEGRAM_LINK =
   '[Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7) compares which free plans keep a webhook or polling bot online.';
 const FREE_FLASK_LINK =
@@ -5717,9 +5741,11 @@ const RELATED_ARTICLES: Record<string, string> = {
   cursor: CURSOR_LINK,
   'gemini-cli': GEMINI_CLI_LINK,
   'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK} ${FASTAPI_POOL_LINK} ${FASTAPI_WS_RESUME_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FASTAPI_LINK}`,
-  jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${LAMBDA_TIMEOUT_LINK}`,
+  jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${LAMBDA_TIMEOUT_LINK} ${CLOUD_RUN_TIMEOUT_LINK}`,
   'deploy-express': NODE_WORKER_LINK,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
+  'deploy-nuxt': VITE_CHUNK_LINK,
+  'deploy-sveltekit': VITE_CHUNK_LINK,
   'deploy-bun': `${BUN_HONO_LINK} ${VAL_TOWN_MIGRATION_LINK}`,
   'deploy-django': DJANGO_POSTGRES_LINK,
   'deploy-go': GO_API_LINK,
@@ -5738,13 +5764,13 @@ const RELATED_ARTICLES: Record<string, string> = {
   'migrate-from-fly': FLY_ALTERNATIVES_LINK,
   'migrate-from-vercel': `${VERCEL_ALTERNATIVES_LINK} ${VERCEL_PAYLOAD_LINK} ${VERCEL_TIMEOUT_LINK}`,
   'migrate-cloudflare-workers-static-site': `${WORKERS_FREE_TIER_LINK} ${CF_PROXY_FASTAPI_LINK}`,
-  'migrate-from-cloud-run': CLOUD_RUN_ALTERNATIVES_LINK,
+  'migrate-from-cloud-run': `${CLOUD_RUN_ALTERNATIVES_LINK} ${CLOUD_RUN_TIMEOUT_LINK}`,
   'migrate-from-koyeb': `${KOYEB_MISTRAL_LINK} ${KOYEB_ALTERNATIVES_LINK}`,
   'migrate-from-northflank': NORTHFLANK_ALTERNATIVES_LINK,
   'migrate-from-digitalocean': DIGITALOCEAN_ALTERNATIVES_LINK,
   'migrate-from-replit': REPLIT_ALTERNATIVES_LINK,
   rollouts: `${MIRRORING_LINK} ${CANARY_LINK}`,
-  releases: `${ROLLBACK_PROOF_LINK} ${CANARY_LINK} ${DEPLOY_DIFF_LINK}`,
+  releases: `${ROLLBACK_PROOF_LINK} ${CANARY_LINK} ${DEPLOY_DIFF_LINK} ${VITE_CHUNK_LINK}`,
   env: `${ENV_UNDO_LINK} ${DEPLOY_DIFF_LINK}`,
   'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
   security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK}`,

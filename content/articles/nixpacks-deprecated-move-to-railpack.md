@@ -29,7 +29,8 @@ and switch a staging copy first.
   gives `RAILPACK` (default) and `DOCKERFILE`, and Railway's old Nixpacks
   docs page now serves the Railpack page. Railway's own published
   `railway.schema.json` still lists `NIXPACKS`, so an old `railway.json` can
-  still validate in your editor.
+  still validate in your editor. Railway stops reading `railway.json` itself
+  on January 1, 2027; see [railway.json (Config as Code) is deprecated](/articles/railway-json-config-as-code-deprecated).
 - **No end date has been announced** for Nixpacks itself. It still builds
   on platforms that bundle it, such as Coolify and Dokploy.
 

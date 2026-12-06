@@ -50,4 +50,4 @@ On a disposable Gregale Scale app, the first refresh ended in `failed` with reas
 
 We staged the corrected version at 0%, promoted it, and confirmed it was serving all traffic. The second refresh reached `active` for both paths. Anonymous GETs returned HTTP 200, `X-Content-Version: release-b`, and the matching page bodies. Both requests also returned `X-Faas-Cache: hit`. We restored the test app’s private access afterward. We did not test an external CDN, a second geography, or a browser cache.
 
-For cache eligibility and refresh limits, see [Gregale’s cache documentation](/docs/cache). For tabs still running an old JavaScript build, keep old hashed assets available; a cache refresh on its own cannot fix that problem.
+For cache eligibility and refresh limits, see [Gregale’s cache documentation](/docs/cache). For tabs still running an old JavaScript build, keep old hashed assets available; a cache refresh on its own cannot fix that problem. [Fix Vite’s “Failed to fetch dynamically imported module” after deploy](/articles/vite-failed-to-fetch-dynamically-imported-module-after-deploy) shows how.

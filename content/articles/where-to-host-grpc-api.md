@@ -125,7 +125,7 @@ Other services in the same account call it at
 
 **Choose something else when:**
 
-- **You need streams longer than 15 minutes.** Cloud Run's request timeout
+- **You need streams longer than 15 minutes.** [Cloud Run's request timeout](/articles/cloud-run-timeout-limit)
   goes up to 60 minutes.
 - **Your clients are browsers.** gRPC-Web or Connect needs a translating
   proxy on any of these platforms; a JSON API may be simpler.

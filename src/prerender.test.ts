@@ -681,7 +681,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'cloud-run-alternatives',
         vs: 'cloud-run',
         doc: 'migrate-from-cloud-run',
-        date: '2026-12-04',
+        date: '2026-12-06',
       },
       { slug: 'vercel-alternatives', vs: 'vercel', doc: 'migrate-from-vercel', date: '2026-12-04' },
       { slug: 'koyeb-alternatives', vs: 'koyeb', doc: 'migrate-from-koyeb', date: '2026-12-04' },
@@ -707,7 +707,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'aws-app-runner-alternatives',
         vs: 'aws',
         doc: null,
-        date: '2026-12-04',
+        date: '2026-12-06',
       },
       {
         slug: 'digitalocean-app-platform-alternatives',
