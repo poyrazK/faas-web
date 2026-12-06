@@ -1,5 +1,6 @@
 **The main DigitalOcean App Platform alternatives in 2026 are Gregale, Render,
-Railway, Fly.io, Heroku, Koyeb and Northflank.** DigitalOcean App Platform
+Railway, Fly.io, Heroku, Koyeb, Northflank and Google Cloud Run, or self-hosted
+Coolify on a Droplet.** DigitalOcean App Platform
 works well when your Droplets, Spaces buckets or Managed Databases already live
 on DigitalOcean and your services handle steady traffic on flat $5/$12/$25
 monthly tiers. Teams look for an alternative when they want a free backend tier,
@@ -12,7 +13,8 @@ after each request, managed PostgreSQL inside a $10 Hobby plan and automatic
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
 own pricing page or docs, checked on November 26, 2026. DigitalOcean's Scale to
-Zero preview was rechecked on December 3, 2026._
+Zero preview was rechecked on December 3, 2026. Google Cloud Run, Coolify and
+Fly.io's free plan were checked on December 6, 2026._
 
 ## Why teams look for a DigitalOcean App Platform alternative
 
@@ -32,15 +34,17 @@ Zero preview was rechecked on December 3, 2026._
 
 ## At a glance
 
-| Platform       | Free option                                                                              | Cheapest paid option                                                | How compute is billed                                         | Idle apps                                                            |
-| -------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| **Gregale**    | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                              | Gregale Hobby: $10 a month for 5 apps                               | By memory and time, CPU included, only while an instance runs | Pauses about a second after its last request and stops billing       |
-| **Render**     | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle                | Render Starter: $7 a month for 512 MB, 0.5 CPU                      | Monthly price per instance, prorated by the second            | Free spins down after 15 minutes; paid instances run all the time    |
-| **Railway**    | Railway Free: $5 of usage a month                                                        | Railway Hobby: $5 a month, including $5 of usage                    | By the second: $10 per GB of memory and $20 per vCPU a month  | Free services sleep; Serverless sleeps when quiet                    |
-| **Fly.io**     | Fly.io Free plan: $5 of usage a month, up to 3 Machines                                  | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB             | By the second while a Machine runs                            | Machines can stop or suspend when idle and start on the next request |
-| **Heroku**     | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle                    | Heroku Basic dyno: $7 a month, 0.5 GB, always on                    | Monthly price per dyno                                        | Eco dynos sleep; Basic and larger dynos run all the time             |
-| **Koyeb**      | New accounts need Pro; then 1 Free service (512 MB, sleeps after 1h) + 5h Postgres/month | Koyeb Pro: $29 a month, $10 of compute included; Small PG $29.76/mo | By the second while instances run                             | Scale-to-zero Light Sleep stops billing after inactivity timeouts    |
-| **Northflank** | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on                         | Northflank 0.5 vCPU / 1 GB plan: ~$12 a month                       | By the second: $0.01667 per vCPU-hr, $0.00833 per GB-hr       | Sandbox is always on; paid containers bill until scaled to zero      |
+| Platform                  | Free option                                                                              | Cheapest paid option                                                | How compute is billed                                                     | Idle apps                                                            |
+| ------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Gregale**               | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                              | Gregale Hobby: $10 a month for 5 apps                               | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing       |
+| **Render**                | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle                | Render Starter: $7 a month for 512 MB, 0.5 CPU                      | Monthly price per instance, prorated by the second                        | Free spins down after 15 minutes; paid instances run all the time    |
+| **Railway**               | Railway Free: $5 of usage a month                                                        | Railway Hobby: $5 a month, including $5 of usage                    | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; Serverless sleeps when quiet                    |
+| **Fly.io**                | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card              | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB             | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request |
+| **Heroku**                | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle                    | Heroku Basic dyno: $7 a month, 0.5 GB, always on                    | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time             |
+| **Koyeb**                 | New accounts need Pro; then 1 Free service (512 MB, sleeps after 1h) + 5h Postgres/month | Koyeb Pro: $29 a month, $10 of compute included; Small PG $29.76/mo | By the second while instances run                                         | Scale-to-zero Light Sleep stops billing after inactivity timeouts    |
+| **Northflank**            | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on                         | Northflank 0.5 vCPU / 1 GB plan: ~$12 a month                       | By the second: $0.01667 per vCPU-hr, $0.00833 per GB-hr                   | Sandbox is always on; paid containers bill until scaled to zero      |
+| **Google Cloud Run**      | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month                 | No plan: pay per use                                                | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle              |
+| **Coolify (self-hosted)** | Free and open source (you pay for your servers)                                          | Coolify Cloud: $5 a month for 2 servers, plus your Droplet bills    | Fixed monthly bill for each Droplet                                       | Always running on your Droplet                                       |
 
 ## The alternatives
 
@@ -116,6 +120,26 @@ your own AWS, GCP or Azure clusters.
 - **Better than DigitalOcean App Platform when:** you want Kubernetes-native
   pipelines, GPU jobs or BYOC portability.
 
+### Google Cloud Run
+
+Runs containers and bills only while an instance starts, handles requests or
+shuts down, rounded up to 100 ms, and scales to zero between requests. The
+monthly free tier covers 180,000 vCPU-seconds, 360,000 GiB-seconds and 2
+million requests.
+
+- **Better than DigitalOcean App Platform when:** your traffic comes in bursts
+  and you would rather pay per request than a monthly rate per service.
+
+### Coolify on a Droplet (self-hosted)
+
+Install the open-source Coolify dashboard on a Droplet you already pay for and
+deploy apps and databases there. Self-hosting is free; Coolify Cloud runs the
+dashboard for you at $5 a month for 2 servers, plus $3 for each additional
+server. You patch and back up the Droplet yourself.
+
+- **Better than DigitalOcean App Platform when:** you want several apps on one
+  Droplet for one fixed bill instead of a monthly rate per service.
+
 ## How to choose
 
 - **Already on DigitalOcean Droplets and Spaces with steady 24/7 traffic:**
@@ -123,6 +147,8 @@ your own AWS, GCP or Azure clusters.
 - **Flat PaaS pricing plus $6/mo entry Postgres:** Render.
 - **Multi-database canvas with Serverless idle sleep:** Railway.
 - **Global Firecracker Machines across regions:** Fly.io or Koyeb.
+- **Pay per request and scale to zero inside Google Cloud:** Google Cloud Run.
+- **Several apps on one Droplet you manage:** Coolify.
 - **Free backend tier, ~1s idle pause billing, bundled Postgres inside $10/mo and automatic canary rollbacks:** Gregale.
 
 ## Moving from DigitalOcean App Platform to Gregale
@@ -143,7 +169,8 @@ gregale deploy
 ## Sources
 
 Checked against each vendor's own pages on November 26, 2026; DigitalOcean
-Scale to Zero rechecked on December 3, 2026:
+Scale to Zero rechecked on December 3, 2026; Google Cloud Run, Coolify and the
+Fly.io free plan checked on December 6, 2026:
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
 [DigitalOcean Scale to Zero](https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/),
 [DigitalOcean Managed PostgreSQL pricing](https://docs.digitalocean.com/products/databases/postgresql/details/pricing/),
@@ -153,4 +180,6 @@ Scale to Zero rechecked on December 3, 2026:
 [Heroku pricing](https://www.heroku.com/pricing/),
 [Koyeb pricing](https://www.koyeb.com/pricing),
 [Northflank pricing](https://northflank.com/pricing),
+[Cloud Run pricing](https://cloud.google.com/run/pricing),
+[Coolify pricing](https://coolify.io/pricing),
 [Gregale pricing](/pricing).

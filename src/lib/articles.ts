@@ -2749,10 +2749,15 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'heroku',
     title: 'Heroku alternatives in 2026',
     summary:
-      'Render, Railway, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale compared on free plans, prices, idle billing and releases, with where each one fits better than Heroku.',
+      'Render, Railway, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale, AWS Elastic Beanstalk and self-hosted Dokku compared on free plans, prices, idle billing and releases, with where each one fits better than Heroku.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'Is there a self-hosted Heroku alternative?',
+        answer:
+          'Yes. Dokku is an open-source PaaS that calls itself an alternative to Heroku: you git push to your own server and it builds the app with Heroku buildpacks. Coolify does the same from a web dashboard. Both are free to self-host, but you rent, pay for and patch the server.',
+      },
       {
         question: 'What is the best Heroku alternative now that Heroku is in sustaining mode?',
         answer:
@@ -2785,9 +2790,9 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'render',
     title: 'Render alternatives in 2026',
     summary:
-      'Railway, Fly.io, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale compared on free plans, prices, idle billing and releases, with where each one fits better than Render.',
+      'Railway, Fly.io, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale and self-hosted Coolify and Dokploy compared on free plans, prices, idle billing and releases, with where each one fits better than Render.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Render alternative?',
@@ -2888,10 +2893,15 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'vercel',
     title: 'Vercel alternatives for backends and full-stack apps in 2026',
     summary:
-      'Gregale, Render, Railway, Fly.io, Google Cloud Run, Northflank and DigitalOcean App Platform compared on per-seat pricing, duration limits, bundled Postgres and releases.',
+      'Gregale, Render, Railway, Fly.io, Google Cloud Run, Northflank, DigitalOcean App Platform, Netlify and Cloudflare Workers compared on per-seat pricing, duration limits, bundled Postgres and releases.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'Is Netlify a good Vercel alternative?',
+        answer:
+          'For frontends, yes: Netlify has the same Git deploys, deploy previews and serverless functions. Its Free plan has a 300-credit monthly limit, after which a project pauses until the next month; Personal is $9 a month and Pro is $20 a month with unlimited team members. For backends with workers, crons and Postgres, look at Gregale, Render or Railway.',
+      },
       {
         question: 'What is the best Vercel alternative for backend APIs and workers?',
         answer:
@@ -2914,9 +2924,9 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'koyeb',
     title: 'Koyeb alternatives in 2026',
     summary:
-      'Gregale, Fly.io, Render, Railway, Northflank, Google Cloud Run and DigitalOcean App Platform compared on Firecracker scale-to-zero, managed Postgres pricing, volumes and canary rollbacks.',
+      'Gregale, Fly.io, Render, Railway, Northflank, Google Cloud Run, DigitalOcean App Platform, Cloudflare Containers and self-hosted Coolify compared on scale-to-zero, managed Postgres pricing, volumes and canary rollbacks.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Koyeb alternative?',
@@ -2992,10 +3002,15 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'cloudflare-workers',
     title: 'Cloudflare Workers alternatives in 2026',
     summary:
-      'Gregale, Google Cloud Run, Fly.io, Railway and Render compared against Cloudflare Workers when you need full CPython/Docker, bundled Postgres and automatic canary rollbacks.',
+      'Gregale, Google Cloud Run, Fly.io, Vercel, AWS Lambda, Railway and Render compared against Cloudflare Workers when you need full CPython/Docker, bundled Postgres and automatic canary rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'Is Deno Deploy still a Cloudflare Workers alternative?',
+        answer:
+          'Not for a new app. The Deno team announced on October 9, 2026 that it is joining Cloudflare, and Deno Deploy will be shut down in April 2027. Google Cloud Run, Fly.io, Vercel and AWS Lambda are the other common choices, and Gregale runs full Python, Node and Go apps that pause billing about a second after each request.',
+      },
       {
         question: 'What is the best Cloudflare Workers alternative for Python and Docker APIs?',
         answer:
@@ -3075,9 +3090,9 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'digitalocean',
     title: 'DigitalOcean App Platform alternatives in 2026',
     summary:
-      'Gregale, Render, Railway, Fly.io, Heroku, Koyeb and Northflank compared against DigitalOcean App Platform on backend free tiers, ~1s idle pause, Postgres pricing and canary rollbacks.',
+      'Gregale, Render, Railway, Fly.io, Heroku, Koyeb, Northflank, Google Cloud Run and self-hosted Coolify compared against DigitalOcean App Platform on backend free tiers, ~1s idle pause, Postgres pricing and canary rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question:
@@ -3104,7 +3119,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean App Platform compared for moving Replit and AI-built backends into Git-owned production with spend caps and automatic rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Replit alternative once my app moves to GitHub?',
