@@ -3404,6 +3404,261 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'temporal-alternatives',
+    title: 'Temporal alternatives in 2026: durable workflows without Workers',
+    summary:
+      'Temporal, Inngest, Trigger.dev, Hatchet, Restate, DBOS, Cloudflare, AWS and Gregale compared by where your code runs, what they bill and how long a run sleeps.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'Do I have to run my own servers with Temporal Cloud?',
+        answer:
+          'Temporal Cloud runs the Temporal Service, but you run the Workers that execute your workflow and activity code. Serverless Workers, which Temporal starts on AWS Lambda or Google Cloud Run when a task queue has work, were in public preview on December 6, 2026.',
+      },
+      {
+        question: 'What is a Temporal alternative that does not need Workers?',
+        answer:
+          'Inngest, Hatchet and Upstash Workflow call code you host over HTTP; Trigger.dev runs your TypeScript tasks on its own machines; Cloudflare Workflows and AWS Lambda durable functions run the code on their serverless platforms; DBOS is a library on your Postgres. On Gregale, workflows run inside your Node, Python or Go app, which scales to zero between calls.',
+      },
+      {
+        question: 'How does Temporal Cloud bill a workflow that sleeps?',
+        answer:
+          'It bills Actions, from $50 per million: a workflow start, each activity started or retried, and each timer started. A run with three activities and one sleep is 5 Actions. Storage is billed separately.',
+      },
+      {
+        question: 'Can a Gregale workflow sleep as long as a Temporal workflow?',
+        answer:
+          'A Gregale sleep or wait can last 30 days on Hobby, 90 on Pro and 365 on Scale. Temporal’s pricing pages do not state a maximum.',
+      },
+    ],
+  },
+  {
+    slug: 'inngest-alternatives',
+    title: 'Inngest alternatives in 2026: compared by what each one bills',
+    summary:
+      'Inngest bills executions; Trigger.dev, Hatchet, Upstash, Cloudflare, Vercel, Temporal and Gregale bill seconds, runs, steps, events or Actions, compared.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'What counts as an Inngest execution?',
+        answer:
+          'Inngest says an execution is one function run or one step execution, so a run with five steps uses six. The Free plan includes 50,000 a month; Pro is $99 a month for 1 million, then $50 per million.',
+      },
+      {
+        question: 'Which Inngest alternative bills least for many-step runs?',
+        answer:
+          'Engines that do not bill per step: Trigger.dev bills compute seconds plus $0.000025 a run, and Gregale bills the seconds the app is awake. Hatchet bills runs, but its pricing page does not say how a multi-step workflow counts.',
+      },
+      {
+        question: 'Is there an Inngest alternative for Python and Go apps?',
+        answer:
+          'Yes. Temporal, DBOS and Gregale support Python and Go; Inngest itself links Python and Go SDKs too. Trigger.dev tasks are TypeScript.',
+      },
+    ],
+  },
+  {
+    slug: 'trigger-dev-alternatives',
+    title: 'Trigger.dev alternatives in 2026 for Python, Go and in-app workflows',
+    summary:
+      'Trigger.dev runs TypeScript tasks on its machines. For Python, Go or code in your own app: Inngest, Hatchet, Temporal, DBOS, Cloudflare, AWS Lambda, Gregale.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'Does Trigger.dev bill for waits?',
+        answer:
+          'No. Trigger.dev says a wait longer than 5 seconds does not count towards compute usage at all, and runs have no maximum duration.',
+      },
+      {
+        question: 'Can Trigger.dev run Python?',
+        answer:
+          'Tasks are TypeScript; Trigger.dev supports running Python scripts from inside a TypeScript task. For workflows written in Python, look at Inngest, DBOS, Temporal or Gregale.',
+      },
+      {
+        question: 'What is a Trigger.dev alternative that runs inside my own app?',
+        answer:
+          'Inngest calls functions in your app over HTTP, DBOS is a library on your Postgres, and on Gregale the workflow is a handler in your own Node, Python or Go app that scales to zero between calls.',
+      },
+    ],
+  },
+  {
+    slug: 'workflow-sleep-3-days-cost-compared',
+    title: 'What a workflow that sleeps for 3 days costs on 10 engines',
+    summary:
+      'A run with 3 steps and a 3-day sleep, priced on Temporal, Inngest, Trigger.dev, Cloudflare, Vercel, AWS, Upstash and Gregale at 1,000 and 10,000 runs a month.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'Do workflow engines bill compute while a workflow sleeps?',
+        answer:
+          'None of the engines compared does. Some bill the sleep as a unit: an Upstash sleep is one billed step, a Vercel sleep is 2 events, a Temporal timer is one Action, and a Step Functions Wait state is one state transition. Cloudflare counts a sleeping instance’s state as storage.',
+      },
+      {
+        question: 'What does a workflow with a 3-day sleep cost at 10,000 runs a month?',
+        answer:
+          'At list prices on December 6, 2026, the engine fee is $0 on the free tiers of Inngest, Trigger.dev, Hatchet and Cloudflare Workers, $0.40 on Upstash or Lambda durable functions, $1.40 on Step Functions, $2.50 on Temporal Cloud and $2.80 on Vercel Workflow. Hosting for the step code is extra on most of them.',
+      },
+      {
+        question: 'What does a sleeping workflow cost on Gregale?',
+        answer:
+          'Nothing while it sleeps: the app pauses about a second after its last call and is not billed. A 4-step run with a 90-second sleep was billed 0.0010 GB-hours, about 7 seconds of a 520 MB instance. Workflows need Hobby ($10 a month); one Hobby app holds 100 sleeping runs, Pro 1,000.',
+      },
+    ],
+  },
+  {
+    slug: 'workflow-human-approval-step',
+    title: 'Add a human approval step to a workflow that waits for days',
+    summary:
+      'Pause a workflow until a person approves with waitForEvent: the run parks with no server for up to 365 days and resumes on an event. Node, Python, Go.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I make a workflow wait for a human approval on Gregale?',
+        answer:
+          'Call wf.waitForEvent with an event name and a timeout (wait_for_event in Python, faas.WorkflowWaitForEvent in Go). The run parks with no instance held. gregale workflow events RUN_ID approved --payload JSON resumes it with that payload; on timeout the wait returns null.',
+      },
+      {
+        question: 'How long can a workflow wait for approval?',
+        answer:
+          'Up to 30 days on Hobby, 90 on Pro and 365 on Scale. Without a timeout, the wait lasts the plan maximum.',
+      },
+      {
+        question: 'What happens if the approval arrives before the workflow reaches the wait?',
+        answer:
+          'The event is kept for the wait that asks for it. In the December 6, 2026 test the event was sent during a sleep, and the wait took it the moment the sleep ended.',
+      },
+    ],
+  },
+  {
+    slug: 'retry-failed-workflow-step',
+    title: 'Retry one failed workflow step without re-running the others',
+    summary:
+      'Retry a failed step in place with gregale workflow retry, or catch WorkflowStepError in a code-first workflow. Earlier steps don’t run again. Tested.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I retry only the failed step of a workflow on Gregale?',
+        answer:
+          'For a workflow declared as a step list, run gregale workflow retry RUN_ID STEP --wait. It keeps the run ID, input and attempt history, adds one attempt, and reopens the steps that depend on it. The API is POST /v1/workflows/runs/{id}/steps/{step}/retry.',
+      },
+      {
+        question: 'Can I retry a step of a code-first workflow?',
+        answer:
+          'Not with gregale workflow retry, which only accepts steps that call an HTTP handler. Catch WorkflowStepError in the workflow and run the step again under a new name, after a sleep or an operator event, or start a new run.',
+      },
+      {
+        question: 'Does a retried step run the earlier steps again?',
+        answer:
+          'No. Their results are recorded, so a retry runs the failed step and the steps after it. In the December 6, 2026 test the extract step did not run again when load was retried.',
+      },
+    ],
+  },
+  {
+    slug: 'workflow-sleep-days-without-idle-server',
+    title: 'Sleep a workflow for days without paying for an idle server',
+    summary:
+      'Use a durable sleep instead of setTimeout or a polling cron: the run parks, the app scales to zero, and the code resumes after the sleep. Tested on Gregale.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I wait 3 days between two steps without a server running?',
+        answer:
+          "Put the wait in a durable workflow: await wf.sleep('reminder', '3d') on Gregale. The call records a timer and returns, the app pauses and later parks, and Gregale calls the workflow again when the timer fires.",
+      },
+      {
+        question: 'Is a sleeping workflow billed on Gregale?',
+        answer:
+          'No. The app pauses about a second after its last call and parks after its idle timeout; neither state is billed. A run with a 90-second sleep was billed about 7 seconds of compute in total.',
+      },
+      {
+        question: 'How many workflows can sleep at once on Gregale?',
+        answer:
+          'Per app, Hobby holds 100 runs that are sleeping or waiting for an event beyond the 10 it runs at once, Pro 1,000 beyond 50, and Scale 10,000 beyond 200.',
+      },
+    ],
+  },
+  {
+    slug: 'durable-workflows-python-fastapi',
+    title: 'Durable workflows in Python with FastAPI, without Celery or Temporal',
+    summary:
+      'Write retries, multi-day sleeps and approval waits as one async function in FastAPI: the full app, deploy, production run and local test with the Python SDK.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I install the Gregale Python SDK?',
+        answer:
+          'Install gregale-sdk from GitHub pinned to a commit (gregale-sdk @ git+https://github.com/gregale-dev/gregale-python@COMMIT) and import faas_sdk. Do not pip install faas-sdk or faas_sdk: that PyPI name belongs to an unrelated package.',
+      },
+      {
+        question: 'How do I serve a workflow from a FastAPI app?',
+        answer:
+          'serve_workflows([...]) returns an ASGI app. Route POST /WORKFLOW_NAME to it and everything else to FastAPI, and declare the workflow in gregale.yaml with code: run: WORKFLOW_NAME.',
+      },
+      {
+        question: 'Can I test a Python workflow without deploying it?',
+        answer:
+          'Yes. run_workflow_locally(definition, input, events={...}) runs it in-process: sleeps finish at once and waits take the events you pass or time out.',
+      },
+    ],
+  },
+  {
+    slug: 'durable-workflows-go',
+    title: 'Durable workflows in Go without a Temporal cluster',
+    summary:
+      'A complete Go net/http program with parallel steps, a sleep, retries and an operator-approved retry, deployed and run on Gregale. No Workers to operate.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do durable workflows work in Go without suspendable functions?',
+        answer:
+          'The Gregale Go SDK unwinds the workflow function at its first new step, sleep or wait, and Gregale calls it again when the next piece is due. Recorded steps return their saved results, so code outside steps must be deterministic.',
+      },
+      {
+        question: 'How do I run steps in parallel in a Go workflow?',
+        answer:
+          'faas.WorkflowParallel(wf, steps...) runs them concurrently in one call and returns their results in order; decode each with faas.WorkflowDecode.',
+      },
+      {
+        question: 'How do I install the Gregale Go SDK?',
+        answer:
+          'go get github.com/gregale-dev/gregale-go@latest. The v0.1.0 release has DefineWorkflow, WorkflowStep, WorkflowParallel, Sleep, WorkflowWaitForEvent and ServeWorkflows.',
+      },
+    ],
+  },
+  {
+    slug: 'scheduled-workflow-retries-overlap',
+    title: 'Scheduled multi-step workflows with retries and overlap protection',
+    summary:
+      'Put a schedule on a multi-step workflow: steps retry on their own, overlap: skip records skipped_overlap, and schedule replay runs a skipped occurrence later.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'What happens when a scheduled workflow is still running at its next fire?',
+        answer:
+          'With overlap: skip, the default, Gregale skips that minute and records it as skipped_overlap in gregale workflow schedule history. overlap: allow lets runs overlap up to the app’s concurrent-run limit.',
+      },
+      {
+        question: 'Can I run a skipped scheduled occurrence later?',
+        answer:
+          'Yes. gregale workflow schedule replay --app APP --occurrence-id ID starts it with the current workflow; add --dry-run to check first. While the overlapping run is still going, the dry run answers overlap_active.',
+      },
+      {
+        question: 'Are missed schedules caught up after downtime?',
+        answer:
+          'No. Minutes missed while the scheduler was down are discarded rather than queued; replay a skipped occurrence explicitly if it must run.',
+      },
+    ],
+  },
+  {
     slug: SECRET_ROTATION_SLUG,
     title: 'Rotate your database password and secrets without restarting your app',
     summary:
@@ -5745,7 +6000,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   cache: `${EDGE_CACHE_LINK} ${ORIGIN_503_LINK}`,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
   'api-hosting-openapi': OPENAPI_GATE_LINK,
-  'code-workflows': CODE_WORKFLOWS_LINK,
+  'code-workflows': `${CODE_WORKFLOWS_LINK} [Durable workflows in Python with FastAPI](/articles/durable-workflows-python-fastapi) [Durable workflows in Go](/articles/durable-workflows-go) [Add a human approval step](/articles/workflow-human-approval-step) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Sleep a workflow for days](/articles/workflow-sleep-days-without-idle-server)`,
   secrets: SECRET_ROTATION_LINK,
   'internal-services': INTERNAL_SERVICES_LINK,
   companions: COMPANIONS_LINK,
@@ -5768,7 +6023,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
-  'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
+  'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} [Scheduled multi-step workflows with retries and overlap protection](/articles/scheduled-workflow-retries-overlap) [Retry one failed workflow step](/articles/retry-failed-workflow-step)`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK} ${REDIS_CACHE_LINK}`,
   alerts: `[Alert on application error logs](/articles/alert-on-application-error-logs) ${CRON_MISSED_LINK}`,
@@ -5915,9 +6170,27 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       ACCESS_CONTROL_SLUG,
       PULL_QUEUE_WORKERS_SLUG,
       AUTOSCALE_LAG_SLUG,
-      CODE_WORKFLOWS_SLUG,
       STORED_WORKFLOW_RECOVERY_SLUG,
       BATCH_JOBS_SLUG,
+    ],
+  },
+  {
+    id: 'durable-workflows',
+    title: 'Durable workflows',
+    description:
+      'Temporal, Inngest and Trigger.dev alternatives, what a sleeping workflow costs, approval steps, step retries, multi-day sleeps, Python and Go workflows, and scheduled workflows with overlap protection.',
+    slugs: [
+      CODE_WORKFLOWS_SLUG,
+      'temporal-alternatives',
+      'inngest-alternatives',
+      'trigger-dev-alternatives',
+      'workflow-sleep-3-days-cost-compared',
+      'workflow-human-approval-step',
+      'retry-failed-workflow-step',
+      'workflow-sleep-days-without-idle-server',
+      'durable-workflows-python-fastapi',
+      'durable-workflows-go',
+      'scheduled-workflow-retries-overlap',
     ],
   },
   {

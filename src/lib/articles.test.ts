@@ -163,6 +163,40 @@ describe('articles', () => {
     }
   });
 
+  it('states Gregale plan prices and workflow wait limits on the workflow pages as the catalog and docs do', () => {
+    // If a plan price or the per-plan workflow wait changes, these pages go stale.
+    const [, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const docs = sources['../../content/docs/code-workflows.md'];
+    expect(docs).toContain('30 days on Hobby, 90 on Pro, 365 on Scale');
+    const slugs = [
+      'temporal-alternatives',
+      'inngest-alternatives',
+      'trigger-dev-alternatives',
+      'workflow-sleep-3-days-cost-compared',
+      'workflow-human-approval-step',
+      'retry-failed-workflow-step',
+      'workflow-sleep-days-without-idle-server',
+      'durable-workflows-python-fastapi',
+      'durable-workflows-go',
+      'scheduled-workflow-retries-overlap',
+    ];
+    // Gregale plans are written as "Hobby ($10 a month)"; vendor plans never in parentheses.
+    const prices = { Hobby: hobby.monthly, Pro: pro.monthly, Scale: scale.monthly };
+    for (const slug of slugs) {
+      const text = body(slug).replace(/\s+/g, ' ');
+      for (const [plan, monthly] of Object.entries(prices)) {
+        for (const match of text.matchAll(new RegExp(`${plan} \\((\\$\\d+)`, 'g'))) {
+          expect(match[1], `${slug}: ${match[0]}`).toBe(formatPlanPrice(monthly));
+        }
+      }
+      for (const match of text.matchAll(
+        /(\d+) days on Hobby, (\d+) on Pro,? and (\d+) on Scale/g
+      )) {
+        expect(match.slice(1), `${slug}: ${match[0]}`).toEqual(['30', '90', '365']);
+      }
+    }
+  });
+
   it('works out the Gregale bills in the scale-to-zero pricing comparison from the plan catalog', () => {
     // If a plan's memory or allowance changes, these worked examples go stale.
     const [free, hobby] = PLAN_CATALOG.plans;
