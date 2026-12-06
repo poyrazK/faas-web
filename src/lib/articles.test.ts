@@ -179,6 +179,13 @@ describe('articles', () => {
       'durable-workflows-python-fastapi',
       'durable-workflows-go',
       'scheduled-workflow-retries-overlap',
+      'durable-workflows-nodejs',
+      'ai-agent-workflow-human-approval',
+      'workflow-wait-for-webhook',
+      'poll-api-until-job-done-workflow',
+      'vercel-workflow-cloudflare-workflows-alternatives',
+      'change-workflow-code-while-runs-in-flight',
+      'celery-bullmq-to-durable-workflows',
     ];
     // Gregale plans are written as "Hobby ($10 a month)"; vendor plans never in parentheses.
     const prices = { Hobby: hobby.monthly, Pro: pro.monthly, Scale: scale.monthly };
