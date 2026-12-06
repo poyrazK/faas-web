@@ -673,7 +673,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'railway-alternatives',
         vs: 'railway',
         doc: 'migrate-from-railway',
-        date: '2026-11-28',
+        date: '2026-12-06',
       },
       {
         slug: 'heroku-alternatives',
@@ -687,7 +687,7 @@ describeBuilt('prerendered pages', () => {
         doc: 'migrate-from-render',
         date: '2026-12-04',
       },
-      { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-12-04' },
+      { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-12-06' },
       {
         slug: 'cloud-run-alternatives',
         vs: 'cloud-run',
@@ -700,13 +700,13 @@ describeBuilt('prerendered pages', () => {
         slug: 'northflank-alternatives',
         vs: 'northflank',
         doc: 'migrate-from-northflank',
-        date: '2026-12-04',
+        date: '2026-12-06',
       },
       {
         slug: 'coolify-alternatives',
         vs: 'coolify',
         doc: 'migrate-from-coolify',
-        date: '2026-12-04',
+        date: '2026-12-06',
       },
       {
         slug: 'cloudflare-workers-alternatives',

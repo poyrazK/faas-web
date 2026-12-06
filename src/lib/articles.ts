@@ -2723,9 +2723,9 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'railway',
     title: 'Railway alternatives in 2026',
     summary:
-      'Render, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform, Heroku and Gregale compared on free plans, prices, idle billing and releases, with where each one fits better than Railway.',
+      'Render, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform, Heroku, Gregale and self-hosted Coolify compared on free plans, prices, idle billing and releases, with where each one fits better than Railway.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Railway alternative?',
@@ -2811,9 +2811,9 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'fly',
     title: 'Fly.io alternatives in 2026',
     summary:
-      'Render, Railway, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale compared on free plans, prices, idle billing and releases, with where each one fits better than Fly.io.',
+      'Render, Railway, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale and self-hosted Coolify compared on free plans, prices, idle billing and releases, with where each one fits better than Fly.io.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Fly.io alternative?',
@@ -2940,9 +2940,9 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'northflank',
     title: 'Northflank alternatives in 2026',
     summary:
-      'Gregale, Railway, Render, Fly.io, Koyeb, Google Cloud Run and DigitalOcean App Platform compared on idle billing, Kubernetes complexity, BYOC, Postgres and automatic rollbacks.',
+      'Gregale, Railway, Render, Fly.io, Koyeb, Google Cloud Run, DigitalOcean App Platform, Porter and Qovery compared on idle billing, Kubernetes complexity, BYOC, Postgres and automatic rollbacks.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Northflank alternative?',
@@ -2957,19 +2957,29 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Do these alternatives support Bring-Your-Own-Cloud (BYOC)?',
         answer:
-          'Most managed PaaS options run on their own cloud rather than inside your AWS or GCP account. Stay on Northflank if BYOC inside EKS, GKE or AKS is a hard requirement.',
+          'Most managed PaaS options run on their own cloud rather than inside your AWS or GCP account. Porter and Qovery both deploy into your own cloud account: Porter charges $13 per vCPU and $6 per GB of RAM a month for the resources you request, and Qovery is free on a Kubernetes cluster you already run. Stay on Northflank if you want BYOC and a managed cloud in one tool.',
       },
     ],
   },
   {
     slug: 'coolify-alternatives',
     alternativesTo: 'coolify',
-    title: 'Coolify alternatives in 2026',
+    title: 'Coolify alternatives in 2026: self-hosted and managed',
     summary:
-      'Gregale, Dokploy, Railway, Render and Fly.io compared against self-hosted Coolify on maintenance, idle billing, Firecracker isolation, WAF and rollbacks.',
+      'Self-hosted Dokploy, Dokku, CapRover and Kamal, and managed Gregale, Railway, Render, Fly.io and Northflank, compared with Coolify on cost and server upkeep.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'How much does Coolify cost?',
+        answer:
+          'Self-hosted Coolify is free, with every feature included. Coolify Cloud costs $5 a month for up to 2 connected servers plus $3 a month for each additional server, or 20% less billed yearly. Either way, you also pay for the servers your apps run on.',
+      },
+      {
+        question: 'What is the best self-hosted alternative to Coolify?',
+        answer:
+          'Dokploy is the closest match: an open-source dashboard for Docker and Compose apps on your own servers, with a managed Dokploy Cloud from $19.99 a month, server included. Dokku suits git push deploys on one server from the command line, CapRover adds Docker Swarm clustering with a small footprint, and Kamal deploys containers over SSH from a config file with no control plane.',
+      },
       {
         question: 'What is the best managed alternative to Coolify?',
         answer:
