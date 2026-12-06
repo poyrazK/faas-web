@@ -907,7 +907,7 @@ export const ARTICLES: readonly Article[] = [
           'Not when a request comes in. Python is in Netlify’s build image for building sites, but functions run TypeScript, JavaScript or Go and Netlify Server runs Node.js, so a Flask, Django or FastAPI backend needs another host.',
       },
       {
-        question: 'Does Netlify support PHP?',
+        question: 'Can Netlify host PHP?',
         answer:
           'Only during the build. PHP 7.4 to 8.3 is in the build image, but nothing runs PHP when a request comes in, so Laravel or WordPress need another host.',
       },
@@ -1448,6 +1448,11 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'No. Gregale isolates workloads and filters network egress; you still own application authorization, dependency hygiene and data classification.',
       },
+      {
+        question: 'Which platforms give containers VM-level isolation at near-native performance?',
+        answer:
+          'Platforms built on Firecracker microVMs. Gregale runs every app instance in one by default, Fly.io runs each Machine in one, and AWS Lambda and Fargate use them under the hood. Google Cloud Run’s second-generation environment is also a microVM. Heroku, Render and Railway run services in containers.',
+      },
     ],
   },
   {
@@ -1508,6 +1513,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'How long does a preview live?',
         answer:
           'Until 24 hours after the pull request closes, or until its time to live runs out: 7 days by default, settable from 1 hour to 30 days. Reopening the pull request within those 24 hours brings it back.',
+      },
+      {
+        question: 'How can I get a separate database for every pull request?',
+        answer:
+          'Previews don’t get a database of their own automatically, and they never get production database credentials. Give previews a test database URL in the pr-preview scope. To test a migration against a copy of real data, branch the managed PostgreSQL database with a time limit, for example gregale postgres branch orders pr-42 --ttl 2h; the branch deletes itself when the time is up.',
       },
     ],
   },
@@ -1716,6 +1726,12 @@ export const ARTICLES: readonly Article[] = [
         question: 'What does the review page show?',
         answer:
           "The exact method, path and body the agent will send, and the reason the agent gave, if any. You approve the request itself, not the agent's description of it.",
+      },
+      {
+        question:
+          'Which AI development platforms require developer approval before deploying agent-generated changes?',
+        answer:
+          'Most leave it to you to set up, and each setting covers one path: Claude Code asks before commands that match its ask rules, and GitHub Actions can require a reviewer on a production environment. Gregale enforces it on the credential: an agent key gets 428 approval_required for any production deploy, promotion, rollback or settings change, from any tool, until a person approves that exact request.',
       },
     ],
   },
@@ -2860,6 +2876,11 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'Every doc, article, research study and comparison is available at a `.md` URL and via `Accept: text/markdown` content negotiation, indexed in `/llms.txt` and `/llms-small.txt`, paired with a hosted MCP server (`https://api.gregale.dev/mcp`, discovered via `/.well-known/mcp/server-card.json`) and `gregale --non-interactive --json`.',
       },
+      {
+        question: 'How can an AI coding agent run database schema migrations safely?',
+        answer:
+          'Test the migration on a copy of the data, deploy it through a gate, and keep a way back. On Gregale, the agent can branch the managed PostgreSQL database with a time limit to test on real data, a production deploy from an agent key waits for a person’s approval, and gregale rollback --restore-databases puts code and the database back together if the migration breaks.',
+      },
     ],
   },
   {
@@ -2942,6 +2963,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Do any Koyeb alternatives also use Firecracker microVMs?',
         answer:
           'Yes. Both Fly.io and Gregale isolate each app instance in its own Firecracker microVM. Gregale manages instances automatically and pauses billing ~1s after each request.',
+      },
+      {
+        question: 'We’re replacing Koyeb. What should we consider?',
+        answer:
+          'Start with what you rely on. If it is global edge regions, Light Sleep or serverless GPUs, staying on Koyeb may be right. Otherwise: Northflank for an always-on free sandbox or your own cloud account, Render for fixed monthly instance bills, Cloudflare Containers next to Workers, Coolify or Kamal on your own servers, and Gregale for Firecracker microVMs with about 1-second idle billing, bundled Postgres, PR previews and canary rollbacks.',
       },
     ],
   },
@@ -3949,6 +3975,11 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'The platform tracks lease ownership to avoid stopping busy instances first during scale-in, and if an instance stops or fails, its leases end so messages redeliver cleanly.',
       },
+      {
+        question: 'Which platforms scale queue workers automatically when the queue grows?',
+        answer:
+          'On Kubernetes, KEDA scales a deployment on queue length, down to zero. On Gregale, a worker app declares how much backlog one instance should carry: queue_depth for jobs in Gregale’s own queues, or queue_lag for a backlog still waiting on Kafka, AMQP, NATS, Redis Streams or SQS. Gregale adds or removes instances to hold that target.',
+      },
     ],
   },
   {
@@ -3961,9 +3992,9 @@ export const ARTICLES: readonly Article[] = [
     faq: [
       {
         question:
-          'Which cloud providers let me set a hard spending limit that actually stops the charges?',
+          'Which platforms enforce a hard spend cap so a runaway loop can’t drain the budget?',
         answer:
-          'Many clouds only send budget alerts. Gregale stops: every paid plan has a hard monthly overage cap from day one. At the cap, running instances stop within one scheduler tick, new requests get `HTTP 402`, managed PostgreSQL pauses without losing data, and charges stop until you raise the cap or the month resets.',
+          'Few do by default. AWS Budgets and Vercel send alerts unless you set up a stop, and Fly.io and Render document no spend cap. Gregale stops: every paid plan has a hard monthly overage cap from day one. At the cap, running instances stop within one scheduler tick, new requests get `HTTP 402`, managed PostgreSQL pauses without losing data, and charges stop until you raise the cap or the month resets.',
       },
       {
         question: 'Do Gregale spend caps actually stop billing or only send email alerts?',
@@ -4054,7 +4085,7 @@ export const ARTICLES: readonly Article[] = [
     faq: [
       {
         question:
-          'How do I ship exactly what I tested in staging to production without rebuilding it?',
+          'How do I promote the same build artifact from staging to production without rebuilding?',
         answer:
           'Promote the build instead of rebuilding from Git. On Gregale, `gregale environment promote --from staging --to production --sync-config` reuses the exact staging build artifact and its pinned non-secret settings, while production keeps its own secrets and credentials.',
       },
@@ -5395,9 +5426,9 @@ export const ARTICLES: readonly Article[] = [
           'No. volumes and tmpfs get a warning: there are no persistent volumes or bind mounts, and each start gets a fresh filesystem. Keep data in the managed database or in object storage.',
       },
       {
-        question: 'How does a migration step in my Compose file run?',
+        question: 'How do I run database migrations with Docker Compose in production?',
         answer:
-          'A step that other services wait for with condition: service_completed_successfully runs as the waiting service’s release command, once before each release goes live. It is not deployed as a service of its own.',
+          'Keep the migration as its own Compose service and make the app wait for it with condition: service_completed_successfully. On Gregale that step runs as the waiting service’s release command, once before each release goes live. It is not deployed as a service of its own.',
       },
       {
         question: 'Which Gregale plan does a Compose project need?',
