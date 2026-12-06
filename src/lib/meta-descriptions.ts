@@ -145,8 +145,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Render vs Railway vs Fly.io for a production API: price, regions, managed Postgres and releases, where each fits, and where Gregale fits as a fourth option.',
   '/articles/replit-alternatives':
     'Replit alternatives for production: Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean compared for Git-owned AI-built backends with spend caps.',
-  '/articles/rollback-code-and-database':
-    'Rolling back code after a migration runs old code on the new schema. Prevent it with expand and contract migrations, or restore Postgres with the code.',
   '/articles/scale-to-zero-cron-jobs-event-triggers':
     'Run DST-safe HTTP crons, delayed tasks up to 365 days and CloudEvents inboxes with zero idle compute and 30+ days of dead-letter retention on Gregale.',
   '/articles/scale-to-zero-without-cold-starts':
