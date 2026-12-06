@@ -3779,6 +3779,56 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'change-workflow-code-while-runs-in-flight',
+    title: 'Change workflow code safely while runs are in flight',
+    summary:
+      'A deploy that renames workflow steps leaves sleeping runs on the old code. What still breaks replay, the nondeterministic workflow error, and how to ship.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'What happens to running workflows when I deploy new code on Gregale?',
+        answer:
+          'Each run stays pinned to the deployment that started it, so a sleeping or waiting run resumes on its old code and finishes there. Runs started after the deploy use the new code.',
+      },
+      {
+        question: 'What is a nondeterministic workflow error?',
+        answer:
+          'The workflow function replayed and asked for a different operation than the one recorded at that position, for example because it branched on Math.random() outside a step. Gregale stops the run as dead instead of returning a wrong result.',
+      },
+      {
+        question: 'How do I move a waiting run onto fixed workflow code?',
+        answer:
+          'Pinned runs keep their code, bugs included. Cancel the run with gregale workflow cancel RUN_ID and start a new one; it gets a new run ID and new idempotency keys, so check its steps are safe to repeat.',
+      },
+    ],
+  },
+  {
+    slug: 'celery-bullmq-to-durable-workflows',
+    title: 'Move from Celery or BullMQ to durable workflows',
+    summary:
+      'Port a Celery chain or a BullMQ flow to one workflow function: tasks become steps, groups become gather, countdowns become sleeps. Both ports tested.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'What replaces a Celery chord in a durable workflow?',
+        answer:
+          'Run the header tasks as steps inside asyncio.gather, then put the chord body after the gather. The gathered results are what the body received.',
+      },
+      {
+        question: 'Why not use a long Celery countdown for a 3-day delay?',
+        answer:
+          'Celery’s docs say ETA and countdown tasks wait in the worker’s memory and are not recommended for the distant future. With Redis, a countdown longer than the 1-hour visibility timeout is delivered again. A workflow sleep holds no worker and no message.',
+      },
+      {
+        question: 'What replaces a BullMQ FlowProducer parent and getChildrenValues?',
+        answer:
+          'Run the children as steps inside Promise.all; the array it returns is what getChildrenValues gave the parent. The parent’s work is the code after it.',
+      },
+    ],
+  },
+  {
     slug: SECRET_ROTATION_SLUG,
     title: 'Rotate your database password and secrets without restarting your app',
     summary:
@@ -6120,7 +6170,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   cache: `${EDGE_CACHE_LINK} ${ORIGIN_503_LINK}`,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
   'api-hosting-openapi': OPENAPI_GATE_LINK,
-  'code-workflows': `${CODE_WORKFLOWS_LINK} [Durable workflows in Python with FastAPI](/articles/durable-workflows-python-fastapi) [Durable workflows in Go](/articles/durable-workflows-go) [Add a human approval step](/articles/workflow-human-approval-step) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Sleep a workflow for days](/articles/workflow-sleep-days-without-idle-server) [Durable workflows in Node.js](/articles/durable-workflows-nodejs) [AI agent workflow with human approval](/articles/ai-agent-workflow-human-approval) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow)`,
+  'code-workflows': `${CODE_WORKFLOWS_LINK} [Durable workflows in Python with FastAPI](/articles/durable-workflows-python-fastapi) [Durable workflows in Go](/articles/durable-workflows-go) [Add a human approval step](/articles/workflow-human-approval-step) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Sleep a workflow for days](/articles/workflow-sleep-days-without-idle-server) [Durable workflows in Node.js](/articles/durable-workflows-nodejs) [AI agent workflow with human approval](/articles/ai-agent-workflow-human-approval) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow) [Change workflow code while runs are in flight](/articles/change-workflow-code-while-runs-in-flight) [Move from Celery or BullMQ](/articles/celery-bullmq-to-durable-workflows)`,
   secrets: SECRET_ROTATION_LINK,
   'internal-services': INTERNAL_SERVICES_LINK,
   companions: COMPANIONS_LINK,
@@ -6298,7 +6348,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'durable-workflows',
     title: 'Durable workflows',
     description:
-      'Temporal, Inngest, Trigger.dev, Vercel Workflow and Cloudflare Workflows alternatives, what a sleeping workflow costs, approval steps, AI agent approvals, webhook waits, polling, step retries, multi-day sleeps, Node, Python and Go workflows, and scheduled workflows.',
+      'Temporal, Inngest, Trigger.dev, Vercel Workflow and Cloudflare Workflows alternatives, what a sleeping workflow costs, approval steps, AI agent approvals, webhook waits, polling, step retries, multi-day sleeps, Node, Python and Go workflows, moving from Celery or BullMQ, changing code while runs are in flight, and scheduled workflows.',
     slugs: [
       CODE_WORKFLOWS_SLUG,
       'temporal-alternatives',
@@ -6316,6 +6366,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'workflow-wait-for-webhook',
       'poll-api-until-job-done-workflow',
       'vercel-workflow-cloudflare-workflows-alternatives',
+      'change-workflow-code-while-runs-in-flight',
+      'celery-bullmq-to-durable-workflows',
     ],
   },
   {

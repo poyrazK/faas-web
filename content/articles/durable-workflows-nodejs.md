@@ -204,9 +204,13 @@ recorded steps return their saved results. So outside steps:
   network. Do it inside a step, so the value is recorded.
 - Don't `await` anything except `wf.step`, `wf.sleep`, `wf.waitForEvent` and
   `Promise.all` over them.
-- Don't rename or reorder operations while runs are in flight. A run that
-  replays into a different operation stops as `dead` with a `nondeterministic
-workflow` error instead of returning the wrong result.
+- Make the same choices on every replay. A run that replays into a different
+  operation stops as `dead` with a `nondeterministic workflow` error instead
+  of returning the wrong result.
+
+A deploy doesn't break runs in flight: each run stays on the deployment that
+started it. See
+[Change workflow code safely while runs are in flight](/articles/change-workflow-code-while-runs-in-flight).
 
 A step or wait inside a loop can reuse its name: Gregale records `check`,
 `check#2`, `check#3`, as in [polling an API until a job is
