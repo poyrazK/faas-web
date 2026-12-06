@@ -46,7 +46,7 @@ export interface DocSection {
 
 /** The docs index page's meta description, which its Markdown copy also opens with. */
 export const DOCS_DESCRIPTION =
-  'Deploy your first Gregale app, connect a repository, and learn how to run, observe, and scale your backend.';
+  'Deploy your first Gregale app, connect a repository, and learn how to run, observe and scale your backend, with a guide for every stack.';
 
 export const DOC_SECTIONS: DocSection[] = [
   {
@@ -452,7 +452,7 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         slug: 'apps',
         source: 'docs/apps.md',
-        title: 'Apps',
+        title: 'Manage apps',
         summary:
           'Create, configure, scale, rename and restore apps, and open a shell in a fresh VM.',
       },
@@ -922,8 +922,9 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         slug: 'sdks',
         source: 'docs/sdks.md',
-        title: 'SDKs',
-        summary: 'Install the Node, Python and Go SDKs.',
+        title: 'Install the SDKs',
+        summary:
+          'Install the Gregale SDKs for Node, Python and Go, authenticate with an API key, and verify the installation with a first request.',
       },
     ],
   },

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { buildApiReference, curlFor, groupSlug, groupTitle, summarize } from './build';
+import { GROUP_COPY } from './group-copy';
 
 const spec = {
   tags: [
@@ -149,6 +150,18 @@ describe('the vendored spec', () => {
     expect(groups.map((g) => g.id)).not.toContain('admin');
     expect(groups.map((g) => g.id)).not.toContain('operator');
     expect(groups.map((g) => g.id)).not.toContain('other');
+  });
+
+  it('gives every group a customer-facing title and a snippet-length description', () => {
+    expect(groups.map((g) => g.id).filter((id) => !GROUP_COPY[id])).toEqual([]);
+    for (const group of groups) {
+      expect(group.title, group.id).not.toMatch(/^(Mfa|Cors|Openapi|Deploydiff|Env|Dev)\b/);
+      expect(group.description!.length, group.id).toBeGreaterThanOrEqual(110);
+      expect(group.description!.length, group.id).toBeLessThanOrEqual(160);
+      // Implementation notes from the spec's tag descriptions stay out.
+      expect(group.description, group.id).not.toMatch(/EPIC|pg_notify|FAAS_|\bPG\b|\n/);
+    }
+    expect(Object.keys(GROUP_COPY).filter((id) => !groups.some((g) => g.id === id))).toEqual([]);
   });
 
   it('gives every operation on a page its own anchor', () => {
