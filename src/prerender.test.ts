@@ -39,7 +39,7 @@ describeBuilt('prerendered pages', () => {
   it('preserves literal replacement tokens in rendered Bash snippets', () => {
     const html = readFileSync('dist/articles/preview-environments/index.html', 'utf8');
     const code = [...html.matchAll(/<pre\b[^>]*>[\s\S]*?<\/pre>/g)].find(([block]) =>
-      block.includes('app_report_matches'),
+      block.includes('app_report_matches')
     )?.[0];
     expect(code).toBeDefined();
     expect(code).toContain('^[0-9a-f]{40}$&quot;');
