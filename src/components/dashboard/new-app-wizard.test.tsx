@@ -1322,6 +1322,22 @@ describe('NewAppWizard one-click starter', () => {
     });
   });
 
+  it('keeps the CLI step for a function runtime the console does not know', async () => {
+    mocks.templates = [
+      {
+        ...pythonFunction,
+        name: 'function-node99',
+        deploy: { type: 'function', runtime: 'node99', handler: 'handler.handler' },
+      },
+    ];
+    const user = userEvent.setup();
+    render(<Journey template="function-node99" />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(screen.queryByText('Your starter')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Review' }));
+    expect(await screen.findByText('Later, from the CLI')).toBeInTheDocument();
+  });
+
   it('keeps the CLI step for a starter that needs setup', async () => {
     mocks.templates = [{ name: 'ai-chat', category: 'ai', description: 'streaming chat' }];
     const user = userEvent.setup();

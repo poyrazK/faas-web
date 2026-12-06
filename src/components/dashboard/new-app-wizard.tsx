@@ -254,7 +254,10 @@ function CreateAppWizard({
   // A starter the API marks as needing no setup deploys when the app is
   // created, from the archive `gregale deploy --template` uploads
   // (ADR-20261206162856). Its type and runtime are the starter's, not a choice.
-  const starterDeploy = source === 'template' && !template ? catalogTemplate?.deploy : undefined;
+  // A function runtime this console does not know keeps the CLI step: the
+  // app would be created with another runtime than the one deployed.
+  const hint = source === 'template' && !template ? catalogTemplate?.deploy : undefined;
+  const starterDeploy = hint && (hint.type === 'app' || isRuntime(hint.runtime)) ? hint : undefined;
   const starterRuntime =
     starterDeploy?.type === 'function' && isRuntime(starterDeploy.runtime)
       ? starterDeploy.runtime
