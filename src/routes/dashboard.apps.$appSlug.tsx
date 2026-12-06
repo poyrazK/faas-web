@@ -226,6 +226,7 @@ export const Route = createFileRoute('/dashboard/apps/$appSlug')({
       releaseSection?: ReleaseSection;
       webhookDirection?: 'inbound' | 'outbound';
       workflowRun?: string;
+      cacheRule?: string;
     } => ({
     ...validateDebugSearch(search),
     ...validateProfileCaptureSearch(search),
@@ -234,6 +235,11 @@ export const Route = createFileRoute('/dashboard/apps/$appSlug')({
     ...validateIssueSearch(search),
     ...validateAppAnalyticsSearch(search),
     tab: resolveAppTab(search.tab),
+    cacheRule:
+      typeof search.cacheRule === 'string' &&
+      /^(?:[\da-f]{32}|[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/iu.test(search.cacheRule)
+        ? search.cacheRule
+        : undefined,
     invoke:
       search.invoke === true ||
       search.invoke === 1 ||
@@ -622,6 +628,17 @@ function FunctionDetailPage() {
                         key={`${account.id}:${fn.id}`}
                         slug={fn.id}
                         accountId={account.id}
+                        alertsEnabled={
+                          capabilityAccess(registry.query.data, 'alerts', registry.phase) === 'on'
+                        }
+                        refreshRuleId={search.cacheRule}
+                        onCloseRefreshRule={() =>
+                          void navigate({
+                            search: (current) => ({ ...current, cacheRule: undefined }),
+                            replace: true,
+                            resetScroll: false,
+                          })
+                        }
                       />
                     )}
                     <WakeTimelinePanel
