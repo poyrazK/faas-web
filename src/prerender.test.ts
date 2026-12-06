@@ -1491,6 +1491,24 @@ describeBuilt('prerendered pages', () => {
     ).toHaveLength(3);
   });
 
+  it('links every indexable page from at least two other pages', () => {
+    const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+    const routes = [...sitemap.matchAll(/<loc>https:\/\/gregale\.dev(\/[^<]*)<\/loc>/g)].map(
+      (match) => match[1]
+    );
+    const incoming = new Map(routes.map((route) => [route, new Set<string>()]));
+    for (const route of routes) {
+      const html = readFileSync(`dist${route === '/' ? '' : route}/index.html`, 'utf8');
+      const body = html.slice(html.indexOf('<div id="root">'));
+      for (const [, href] of body.matchAll(/href="(\/[^"#?]*)/g)) {
+        const target = href.replace(/(.)\/$/, '$1');
+        if (target !== route) incoming.get(target)?.add(route);
+      }
+    }
+    const single = routes.filter((route) => incoming.get(route)!.size < 2);
+    expect(single).toEqual([]);
+  });
+
   it('dates the API reference pages from the spec in their structured data and the sitemap', () => {
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     for (const [route, headline, crumbs] of [

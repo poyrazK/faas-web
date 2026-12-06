@@ -1,4 +1,5 @@
 import { withRelatedArticles } from './articles';
+import { withPlatformLinks } from './docs-related';
 import { withRelatedResearch } from './research';
 
 /**
@@ -47,7 +48,10 @@ export function docSource(slug: string): string | undefined {
   const source = FILES[`/content/docs/${slug}.md`];
   return source === undefined
     ? undefined
-    : withRelatedArticles(slug, withRelatedResearch(slug, source.replace(/\r\n/g, '\n')));
+    : withPlatformLinks(
+        slug,
+        withRelatedArticles(slug, withRelatedResearch(slug, source.replace(/\r\n/g, '\n')))
+      );
 }
 
 /**
