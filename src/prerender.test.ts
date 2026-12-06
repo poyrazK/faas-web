@@ -495,6 +495,7 @@ describeBuilt('prerendered pages', () => {
       },
       {
         slug: 'host-django-postgres-migrations-rollback',
+        date: '2026-12-06',
         doc: 'deploy-django',
         repo: 'postgres-migration-rollback-demo',
       },
@@ -1151,7 +1152,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'deploy-docker-compose-app-to-production',
         doc: 'container-compatibility',
-        modified: '2026-11-28',
+        modified: '2026-12-06',
       },
       { slug: 'show-waking-up-page-during-cold-start', doc: 'scale-to-zero' },
       { slug: 'fix-cors-errors-without-changing-backend-code', doc: 'edge-rules' },

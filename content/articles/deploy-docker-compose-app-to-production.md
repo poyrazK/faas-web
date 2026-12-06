@@ -2,7 +2,8 @@
 in the folder that holds your `compose.yaml`. Gregale reads the file, shows
 every service it will create, and asks before it creates anything.** Each
 service becomes its own app, a `postgres` container becomes a managed
-PostgreSQL database, and a migration step runs before each release. You don't
+PostgreSQL database, and a migration service that the app waits for runs
+before each release. You don't
 rewrite the file into another config format. Any Compose key Gregale can't
 apply is named in the plan with the reason, instead of being dropped silently.
 
@@ -47,26 +48,68 @@ an Express API, a private worker, a migration step and PostgreSQL in one
 
 Keep data in the managed database or in object storage, not in a volume.
 
-## Run migrations before each release
+## Run database migrations with Docker Compose
 
-A migration step that other services wait for keeps working:
+Run migrations as a one-off service that the app waits for. Compose starts
+the database, waits until it accepts connections, runs the migration to
+completion, and only then starts the app:
 
 ```yaml
 services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: app
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      retries: 10
   migrate:
     build: ./api
     command: npm run migrate
+    environment:
+      DATABASE_URL: postgres://app:secret@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
   api:
     build: ./api
     ports: ['3000:3000']
+    environment:
+      DATABASE_URL: postgres://app:secret@db:5432/app
     depends_on:
       migrate:
         condition: service_completed_successfully
 ```
 
-`npm run migrate` runs once before each `api` release goes live, in the `api`
-image with its variables and secrets, and `migrate` is not deployed as a
-service of its own.
+- `condition: service_healthy` waits for the `pg_isready` healthcheck, not
+  just for the `db` container to start.
+- `condition: service_completed_successfully` starts `api` only if `migrate`
+  exits with status 0; otherwise `docker compose up` stops with an error.
+- `docker compose up -d` runs `migrate` on every start. Migration tools skip
+  migrations that already ran, so a run with nothing new is quick.
+- To run it by hand, without restarting anything:
+  `docker compose run --rm migrate`.
+
+Sources, checked December 6, 2026:
+[Docker: control startup order](https://docs.docker.com/compose/how-tos/startup-order/),
+[`depends_on` reference](https://docs.docker.com/reference/compose-file/workload-spec/#depends_on),
+[init containers in Compose](https://docs.docker.com/compose/how-tos/init-containers/).
+
+### The same file on Gregale
+
+Gregale deploys this file as it is. `npm run migrate` runs once before each
+`api` release goes live, in the `api` image with its variables and secrets,
+and `migrate` is not deployed as a service of its own. If the migration
+fails, the release doesn't go live and the previous one keeps serving. `db`
+becomes managed PostgreSQL, and the `DATABASE_URL` values that point at it
+are bound to the managed database. The managed database isn't a container
+that starts, so the plan turns the `service_healthy` gate on `db` into a
+plain dependency and says so; make the migration retry its connection until
+the database answers. To undo a migration, see
+[rollback commands for 12 tools](/articles/rollback-code-and-database).
 
 ## Set the values Compose kept in `.env`
 
