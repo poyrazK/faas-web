@@ -1859,12 +1859,22 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DATABASE_ROLLBACK_SLUG,
-    title: 'Roll back a bad migration: code and database together',
+    title: 'Undo a database migration: rollback commands for 12 tools',
     summary:
-      'Rolling back code after a migration runs old code on the new schema. On Gregale, `gregale rollback --restore-databases` restores the managed PostgreSQL database to the moment before the migration as a new database and switches the app to it with the earlier code, keeping the original and its writes. Expand and contract migrations keep most rollbacks from needing it.',
+      'The undo command for Rails, Django, Laravel, Sequelize, Knex, Alembic, Prisma and 5 more, why the data does not come back, and rolling back the code with it.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'How do I undo the last database migration?',
+        answer:
+          'Run your migration tool’s down command: bin/rails db:rollback in Rails, python manage.py migrate <app> <previous migration> in Django, php artisan migrate:rollback in Laravel, npx sequelize-cli db:migrate:undo in Sequelize, knex migrate:rollback in Knex, alembic downgrade -1 in Alembic. Prisma Migrate has no down command; you generate a down script with prisma migrate diff and run it with prisma db execute.',
+      },
+      {
+        question: 'Does a down migration restore deleted data?',
+        answer:
+          'No. It changes the schema back, so a dropped column or table can come back, but not the values that were in it. Lost rows come back only from a backup or a point-in-time restore of the database.',
+      },
       {
         question: 'How do I roll back a bad database migration in production?',
         answer:
@@ -4579,12 +4589,22 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DJANGO_POSTGRES_SLUG,
-    title: 'Host Django and Postgres with safe pre-traffic migrations and rollback',
+    title: 'Roll back a Django migration: the command, the data and the code',
     summary:
-      'Run Gunicorn, separate read/write DATABASE_URL from pre-traffic MIGRATION_DATABASE_URL, and recover code plus PostgreSQL state together on Gregale.',
+      'Undo a Django migration with manage.py migrate app 0002, what happens to the data, and hosting Django on Postgres so code and database roll back together.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'How do I roll back a Django migration?',
+        answer:
+          'Run python manage.py migrate with the app and the last migration to keep: python manage.py migrate shop 0002 unapplies every shop migration after 0002, and python manage.py migrate shop zero unapplies all of them. python manage.py showmigrations shop shows which are applied.',
+      },
+      {
+        question: 'Why does a Django migration rollback raise IrreversibleError?',
+        answer:
+          'The migration has an operation Django can’t reverse, such as a RunPython step without a reverse function. Add a second function that undoes it, even one that does nothing, and run the rollback again.',
+      },
       {
         question: 'How does Gregale separate Django runtime and migration database credentials?',
         answer:
@@ -5421,9 +5441,9 @@ export const ARTICLES: readonly Article[] = [
     slug: COMPOSE_SLUG,
     title: 'How to deploy a Docker Compose app to production',
     summary:
-      'Deploy a docker-compose.yml to production as it is: each service becomes an app and postgres becomes managed PostgreSQL. Compared with Railway, Fly.io, Render.',
+      'Deploy a docker-compose.yml to production as it is, with database migrations that run before the app starts. Compared with Railway, Fly.io and Render.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Can I deploy a docker-compose.yml to production as it is?',
@@ -5443,7 +5463,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I run database migrations with Docker Compose in production?',
         answer:
-          'Keep the migration as its own Compose service and make the app wait for it with condition: service_completed_successfully. On Gregale that step runs as the waiting service’s release command, once before each release goes live. It is not deployed as a service of its own.',
+          'Run the migration as its own Compose service that waits for the database with condition: service_healthy, and make the app wait for it with condition: service_completed_successfully. Compose then starts the app only if the migration exits with status 0. On Gregale that step runs as the waiting service’s release command, once before each release goes live, and a failed migration leaves the previous release serving.',
       },
       {
         question: 'Which Gregale plan does a Compose project need?',
@@ -5611,9 +5631,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DOMAIN_PENDING_SLUG,
     title: 'Custom domain stuck on pending DNS or SSL: how to find the missing record',
     summary:
-      'Find why a custom domain is stuck on pending: one command checks DNS, ownership and the certificate and prints the record to fix. Compared with Vercel, Fly.io.',
+      'Why a custom domain is stuck on pending DNS or SSL: the dig commands that show the missing record, the usual causes, and a one-command check on Gregale.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Why is my custom domain stuck on pending?',
@@ -5629,6 +5649,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'How long does custom domain verification take?',
         answer:
           'Gregale checks a pending domain automatically, and gregale domain verify checks at once, at most every fifteen seconds. Once ownership and routing check out, the certificate is issued on the first HTTPS connection, usually within a minute.',
+      },
+      {
+        question: 'How do I check the DNS records for a custom domain?',
+        answer:
+          'Ask a public resolver with dig: dig +short CNAME api.example.com @1.1.1.1 shows where the name points, dig +short TXT _faas-verify.api.example.com @1.1.1.1 shows Gregale’s ownership record, and dig +short CAA example.com @1.1.1.1 shows which certificate authorities may issue. Empty output means public DNS doesn’t have the record yet.',
+      },
+      {
+        question: 'Why does dig return SERVFAIL for my domain?',
+        answer:
+          'If dig +cd returns an answer for the same name, DNSSEC validation is failing, usually because a DS record from your previous DNS provider is still at the registrar. Update the DS record for the new provider or remove it.',
       },
       {
         question: 'Which Gregale plans include custom domains?',
