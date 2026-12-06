@@ -55786,9 +55786,35 @@ export interface components {
         };
         /**
          * @description The assessed result for one source tree: a headline level, the findings
-         *     behind it, and the run contract that was inferred.
+         *     behind it, and the run contract that was inferred. A repository that
+         *     declares several services (Compose, a Procfile, workspace apps) or
+         *     keeps its one service below the root is answered per service:
+         *     `services` carries each one's verdict, `level` is the worst of them,
+         *     `findings` holds only repository-wide observations, and `profile`
+         *     still describes the repository root.
          */
         PreflightVerdict: {
+            level: components["schemas"]["PreflightLevel"];
+            findings?: components["schemas"]["PreflightFinding"][];
+            profile: components["schemas"]["PreflightProfile"];
+            services?: components["schemas"]["PreflightService"][];
+        };
+        /** @description One service of a multi-service repository, assessed on its own. */
+        PreflightService: {
+            name: string;
+            /**
+             * @description How the service would reach Gregale: `build` is built from the
+             *     repository's source, `image` runs a published image as it is,
+             *     `proxy` is a reverse proxy Gregale's edge replaces (not deployed),
+             *     and `datastore` is a database or broker the app binds as a managed
+             *     or hosted service instead.
+             * @enum {string}
+             */
+            kind: "build" | "image" | "proxy" | "datastore";
+            /** @description Repository-relative directory the service builds from; absent for the root and for services that build nothing. */
+            path?: string;
+            /** @description Where the repository declares the service, e.g. "compose.yml: api". */
+            source?: string;
             level: components["schemas"]["PreflightLevel"];
             findings?: components["schemas"]["PreflightFinding"][];
             profile: components["schemas"]["PreflightProfile"];
