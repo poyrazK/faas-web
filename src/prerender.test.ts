@@ -301,8 +301,8 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'mcp-server-hosting',
         doc: 'mcp-hosting',
-        answer: 'Host a remote MCP server',
-        modified: '2026-12-01',
+        answer: 'To host an MCP server, run it as a web service',
+        modified: '2026-12-06',
       },
       {
         slug: 'backend-without-devops',

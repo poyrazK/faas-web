@@ -1523,16 +1523,26 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'mcp-server-hosting',
-    title: 'Where to host an MCP server',
+    title: 'MCP server hosting: 8 platforms to host a remote MCP server compared',
     summary:
-      'Gregale hosts remote MCP servers over Streamable HTTP, checks every new version as an MCP client before it takes traffic, supports OAuth with per-tool scopes, and parks idle servers. In beta on Hobby, Pro and Scale.',
+      'MCP server hosting compared: Cloudflare Workers, Vercel, Cloud Run, Azure Functions, AgentCore, Fly.io, Render and Gregale on deploy, auth and idle cost.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Where should I host a remote MCP server?',
         answer:
-          'On a platform that serves Streamable HTTP over HTTPS, lets you require OAuth access tokens, and allows long tool calls. Gregale does all three and checks each new version as an MCP client before it takes traffic. Cloudflare Workers, Vercel, Google Cloud Run and AWS Bedrock AgentCore Runtime also host remote MCP servers.',
+          'On a platform that serves Streamable HTTP over HTTPS, lets you require OAuth access tokens, and allows long tool calls. Gregale does all three and checks each new version as an MCP client before it takes traffic. Cloudflare Workers, Vercel, Google Cloud Run, Azure Functions, AWS Bedrock AgentCore Runtime, Fly.io and Render also document hosting remote MCP servers.',
+      },
+      {
+        question: 'What is MCP server hosting?',
+        answer:
+          'Running an MCP server as a web service that clients reach over HTTPS with the Streamable HTTP transport, instead of as a local process the client starts over stdio. The host gives the server a URL and TLS, and you add a way to check access tokens and enough request time for long tool calls.',
+      },
+      {
+        question: 'Can I host a stdio MCP server remotely?',
+        answer:
+          'Not as it is: a stdio server is a local process. Wrap it in a gateway that serves Streamable HTTP, such as supergateway, as Fly.io’s guide shows, or move the server to Streamable HTTP. Google Cloud Run, for example, does not support stdio servers.',
       },
       {
         question: 'Can an MCP server scale to zero on Gregale?',
@@ -4913,8 +4923,13 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Deploy Rails 8 from its own Dockerfile, migrate with a separate credential despite Rails’ DATABASE_URL precedence, and fit 512 MB. Measured on Gregale.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-29',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'How do I deploy a Rails 8 app with PostgreSQL?',
+        answer:
+          'Build the production Dockerfile Rails generates, give the app a PostgreSQL DATABASE_URL and its RAILS_MASTER_KEY, and run bin/rails db:migrate before the new version serves traffic. With Kamal, Rails’ default, bin/kamal setup and bin/kamal deploy ship the image to your own servers and the entrypoint runs db:prepare when the server starts; Heroku, Render, Railway, Fly.io and Gregale run the migration as a step before each release.',
+      },
       {
         question: 'How much memory does a Rails 8 app need on Gregale?',
         answer:
