@@ -295,7 +295,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/migrate-from-railway.md',
         title: 'Migrate from Railway',
         summary:
-          'Map Railway services, railpack.json, variables, cron services and Postgres to Gregale, step by step.',
+          'Move a Railway service to Gregale, usually without code changes: map railway.json, railpack.json, variables, cron services and Postgres, then switch traffic.',
       },
       {
         slug: 'migrate-django-sqlite-to-postgres',
@@ -358,7 +358,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Koyeb',
         summary:
-          'Map Koyeb services, scaling settings, secrets, Postgres and internal meshes to Gregale.',
+          'Move a Koyeb app to Gregale, usually without code changes: map services, Light and Deep Sleep, secrets, Postgres and workers, then switch traffic.',
       },
       {
         slug: 'migrate-from-northflank',
@@ -366,7 +366,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Northflank',
         summary:
-          'Translate Northflank services, OCI images, Secret Groups, addons and jobs to Gregale step by step.',
+          'Move a Northflank service to Gregale, usually without code changes: map services, OCI images, Secret Groups, addons and jobs, then switch traffic.',
       },
       {
         slug: 'migrate-from-digitalocean',

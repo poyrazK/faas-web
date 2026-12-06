@@ -1957,7 +1957,7 @@ export const ARTICLES: readonly Article[] = [
     comparison: ['fly', 'cloud-run', 'railway', 'koyeb', 'render'],
     title: 'Scale-to-zero pricing in 2026: Fly.io vs Cloud Run vs Railway vs Koyeb vs Render',
     summary:
-      'When Fly.io, Cloud Run, Railway, Koyeb, Render and Gregale stop billing an idle app, what they charge while it sleeps, and three monthly bills worked out.',
+      'Cloud Run stops billing when a request ends, Gregale about a second later, Koyeb after 5 minutes, Railway 5 to 10, Render Free 15. Three bills worked out.',
     publishedOn: '2026-11-28',
     updatedOn: '2026-12-04',
     faq: [
@@ -2011,7 +2011,7 @@ export const ARTICLES: readonly Article[] = [
     title:
       'Managed Postgres pricing in 2026: Neon vs Supabase vs Render vs Railway vs Fly.io vs Heroku vs DigitalOcean',
     summary:
-      'What a small managed Postgres database costs on Neon, Supabase, Render, Railway, Fly.io, Heroku, DigitalOcean and Gregale, idle or always on, worked out.',
+      'Always-on managed Postgres starts at $4 a month on Fly.io, $5 on Heroku and $6.30 on Render; Neon, Railway and Gregale stop idle compute. Two bills worked out.',
     publishedOn: '2026-11-28',
     updatedOn: '2026-12-04',
     faq: [
@@ -2661,7 +2661,7 @@ export const ARTICLES: readonly Article[] = [
     title:
       'Where to host a Streamlit app in 2026 so it does not sleep: Community Cloud vs Hugging Face Spaces vs Render vs Modal',
     summary:
-      'When Streamlit Community Cloud, Hugging Face Spaces, Render, Modal and Gregale put an idle app to sleep, how each wakes it, and why an open tab keeps it awake.',
+      'Streamlit Community Cloud sleeps an idle app after 12 hours, Hugging Face Spaces after 48, Render Free after 15 minutes. How each host wakes it, and how fast.',
     publishedOn: '2026-11-28',
     updatedOn: '2026-11-28',
     faq: [
@@ -2721,7 +2721,7 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'railway-alternatives',
     alternativesTo: 'railway',
-    title: 'Railway alternatives in 2026',
+    title: 'Railway alternatives in 2026: 8 options compared on price',
     summary:
       'Render, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform, Heroku, Gregale and self-hosted Coolify compared on free plans, prices, idle billing and releases, with where each one fits better than Railway.',
     publishedOn: '2026-11-24',
@@ -2788,7 +2788,7 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'render-alternatives',
     alternativesTo: 'render',
-    title: 'Render alternatives in 2026',
+    title: 'Render alternatives in 2026: 8 options compared on price',
     summary:
       'Railway, Fly.io, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale and self-hosted Coolify and Dokploy compared on free plans, prices, idle billing and releases, with where each one fits better than Render.',
     publishedOn: '2026-11-24',
@@ -2922,7 +2922,7 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'koyeb-alternatives',
     alternativesTo: 'koyeb',
-    title: 'Koyeb alternatives in 2026',
+    title: 'Koyeb alternatives in 2026: 9 options compared on price',
     summary:
       'Gregale, Fly.io, Render, Railway, Northflank, Google Cloud Run, DigitalOcean App Platform, Cloudflare Containers and self-hosted Coolify compared on scale-to-zero, managed Postgres pricing, volumes and canary rollbacks.',
     publishedOn: '2026-11-25',
@@ -3953,7 +3953,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: SPEND_CAPS_SLUG,
-    title: 'Hard cloud spend caps that actually stop runaway bills',
+    title: 'Which clouds have a hard spending cap that stops the bill?',
     summary:
       'Every paid Gregale plan enforces a hard monthly overage cap from day one (Hobby $10 default, Pro $50, Scale $150), stopping compute at the ceiling with HTTP 402 instead of alerting after a runaway loop or DDoS spike racks up charges.',
     publishedOn: '2026-11-26',
