@@ -153,6 +153,9 @@ export function DeployFromGitModal({
     mode: DeployMode;
   } | null>(null);
   const [prefilledFrom, setPrefilledFrom] = useState<string | null>(null);
+  // The repository field has lost focus once: until then a half-typed
+  // owner/name is not called invalid.
+  const [repoLeft, setRepoLeft] = useState(false);
   // A production release refused by a deploy freeze (release_frozen), and the
   // deploy to resend with an audited override_freeze reason.
   const [frozen, setFrozen] = useState<{
@@ -207,8 +210,10 @@ export function DeployFromGitModal({
   // homepage compatibility check accepts it.
   const parsedRepo = parseDeployRepo(repo);
   const validSource = Boolean(parsedRepo) && Boolean(ref.trim());
-  // Without a hint a malformed repository only greys out the button.
-  const repoInvalid = Boolean(repo.trim()) && !parsedRepo;
+  // Without a hint a malformed repository only greys out the button. It waits
+  // for the field to lose focus, except for a pasted link, which is whole.
+  const repoInvalid =
+    Boolean(repo.trim()) && !parsedRepo && (repoLeft || /github\.com/i.test(repo));
   const repoHint = repoInvalid
     ? 'Enter owner/name, or paste the repository’s github.com link.'
     : parsedRepo && parsedRepo !== repo.trim()
@@ -566,14 +571,16 @@ export function DeployFromGitModal({
             {error}
           </p>
         )}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5" onBlur={() => setRepoLeft(true)}>
           <label htmlFor="deploy-git-repository" className="label-mono text-muted-foreground">
             Repository
           </label>
           <RepoPicker
             id="deploy-git-repository"
             value={repo}
-            unlistedNote={repo && repo === bound?.repo_full_name ? 'bound repository' : undefined}
+            unlistedNote={
+              parsedRepo && parsedRepo === bound?.repo_full_name ? 'bound repository' : undefined
+            }
             aria-describedby={repoHint ? 'deploy-git-repository-hint' : undefined}
             aria-invalid={repoInvalid || undefined}
             onChange={(next, defaultBranch) => {

@@ -525,6 +525,28 @@ describe('repository field', () => {
     expect(onAccepted).toHaveBeenCalledWith({ id: 'dep-1', repo: 'acme/api', ref: 'main' });
   });
 
+  it('keeps the bound-repository label for a pasted link to it', async () => {
+    const user = userEvent.setup();
+    mocks.binding = { state: 'bound', repo_full_name: 'acme/api', production_branch: 'prod' };
+    open();
+    const field = screen.getByLabelText('Repository');
+    await user.clear(field);
+    await user.type(field, 'https://github.com/acme/api');
+    expect(field).toHaveAttribute('data-unlisted-note', 'bound repository');
+  });
+
+  it('waits for the field to lose focus before calling a half-typed name invalid', async () => {
+    const user = userEvent.setup();
+    open();
+    const field = screen.getByLabelText('Repository');
+    await user.type(field, 'acme');
+    expect(field).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByText(/enter owner\/name/i)).toBeNull();
+    await user.tab();
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription(/enter owner\/name/i);
+  });
+
   it('says what it wants instead of only greying out Deploy', async () => {
     const user = userEvent.setup();
     open();
