@@ -90,6 +90,8 @@ describe('markdownPage', () => {
         'Attach [a domain](https://gregale.dev/docs/deploy-from-github.md).',
         '## Related articles',
         '[Custom domain stuck on pending DNS or SSL](https://gregale.dev/articles/custom-domain-stuck-pending-dns-ssl) maps each domain doctor check to the record to fix and compares other platforms.',
+        '## Related pages',
+        '- API reference: [Domains API](https://gregale.dev/docs/api/domains)\n- API reference: [Tenant surfaces API](https://gregale.dev/docs/api/tenant-surfaces)',
         'Source: https://gregale.dev/docs/custom-domains',
       ].join('\n\n') + '\n'
     );
