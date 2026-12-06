@@ -219,7 +219,7 @@ for (const route of ROUTES) {
   const tags = renderTags(dedupe(meta));
 
   let doc = stripStaticHead(template);
-  doc = doc.replace('</head>', `  ${tags}\n  </head>`);
+  doc = doc.replace('</head>', () => `  ${tags}\n  </head>`);
 
   // Canonical and og:url can only be written here — the router knows the
   // route, but not the host it will be served from.
@@ -573,7 +573,7 @@ for (const route of ROUTES) {
     );
   }
   if (perRoute.length) {
-    doc = doc.replace('</head>', `  ${perRoute.join('\n    ')}\n  </head>`);
+    doc = doc.replace('</head>', () => `  ${perRoute.join('\n    ')}\n  </head>`);
   }
 
   // `HeadContent` renders its tags as real elements wherever it sits in the
@@ -599,9 +599,10 @@ for (const route of ROUTES) {
   // already resolved into <head> above, from the router's own state.
   const hoisted = html.match(bodyHead)?.[0] ?? '';
   const links = hoisted.match(/<link\b[^>]*?\/?>/g)?.join('\n    ') ?? '';
-  if (links) doc = doc.replace('</head>', `  ${links}\n  </head>`);
+  if (links) doc = doc.replace('</head>', () => `  ${links}\n  </head>`);
 
-  doc = doc.replace(rootDiv, `<div id="root">${html.replace(bodyHead, '')}</div>`);
+  // Use a callback so dollar tokens in rendered snippets (e.g. $&quot;) stay literal.
+  doc = doc.replace(rootDiv, () => `<div id="root">${html.replace(bodyHead, '')}</div>`);
 
   const outFile =
     route === '/'
