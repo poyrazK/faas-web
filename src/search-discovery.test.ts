@@ -119,6 +119,18 @@ it('dates guides from Git and omits dates beyond a shallow checkout boundary', (
   expect(datedXml).toContain('<loc>https://example.test/status</loc>\n  </url>');
 });
 
+it('dates a single source file from Git, but not past a shallow boundary or with local edits', () => {
+  const { source, shallow } = guideHistory();
+  const code = (path: string) =>
+    `process.stdout.write(String(script.fileLastModified(${JSON.stringify(path)})));`;
+  expect(runScript('sitemap.mjs', code('content/docs/recent.md'), source)).toBe('2026-01-03');
+  expect(runScript('sitemap.mjs', code('content/docs/older.md'), source)).toBe('2026-01-01');
+  // In the two-commit clone, older.md was last touched by the boundary commit.
+  expect(runScript('sitemap.mjs', code('content/docs/older.md'), shallow)).toBe('undefined');
+  writeFileSync(join(source, 'content', 'docs', 'recent.md'), 'Edited, not committed');
+  expect(runScript('sitemap.mjs', code('content/docs/recent.md'), source)).toBe('undefined');
+});
+
 it('fetches the whole history on a production build, so older guides keep their dates', () => {
   const { shallow } = guideHistory();
   const { stdout, stderr } = runProductionScript('sitemap.mjs', GUIDES_CODE, shallow);

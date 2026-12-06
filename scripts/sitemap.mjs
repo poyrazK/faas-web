@@ -93,6 +93,37 @@ export function docsLastModified() {
 }
 
 /**
+ * The date of the last commit that touched `path`, or undefined when the file
+ * has uncommitted edits, Git is unavailable, or the commit is a shallow
+ * boundary (which looks like it added every file). Call it after
+ * `docsLastModified`, which deepens a shallow production checkout first.
+ */
+export function fileLastModified(path) {
+  try {
+    if (git(['diff', '--name-only', 'HEAD', '--', path])) return undefined;
+    const shallowFile = git(['rev-parse', '--git-path', 'shallow']);
+    const shallowCommits = new Set(
+      existsSync(shallowFile) ? readFileSync(shallowFile, 'utf8').trim().split('\n') : []
+    );
+    const [sha, date] = git([
+      'log',
+      '-1',
+      '--first-parent',
+      '--no-show-signature',
+      '--format=%H%x09%cs',
+      '--',
+      path,
+    ]).split('\t');
+    if (!sha || shallowCommits.has(sha) || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) {
+      return undefined;
+    }
+    return date;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * `dates` gives routes outside the docs the date their registry states.
  * `datedLike` dates a route by a docs page it renders, e.g. /pricing by the
  * plan catalog in /docs/plans. A docs date from Git always wins.
