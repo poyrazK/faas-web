@@ -545,6 +545,11 @@ describe('repository field', () => {
     await user.tab();
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(field).toHaveAccessibleDescription(/enter owner\/name/i);
+    // Emptied and typed again, it waits for the next blur.
+    await user.clear(field);
+    await user.type(field, 'b');
+    expect(field).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByText(/enter owner\/name/i)).toBeNull();
   });
 
   it('says what it wants instead of only greying out Deploy', async () => {

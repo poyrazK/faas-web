@@ -153,8 +153,8 @@ export function DeployFromGitModal({
     mode: DeployMode;
   } | null>(null);
   const [prefilledFrom, setPrefilledFrom] = useState<string | null>(null);
-  // The repository field has lost focus once: until then a half-typed
-  // owner/name is not called invalid.
+  // The repository field has lost focus since it was last empty: until then a
+  // half-typed owner/name is not called invalid.
   const [repoLeft, setRepoLeft] = useState(false);
   // A production release refused by a deploy freeze (release_frozen), and the
   // deploy to resend with an audited override_freeze reason.
@@ -585,6 +585,7 @@ export function DeployFromGitModal({
             aria-invalid={repoInvalid || undefined}
             onChange={(next, defaultBranch) => {
               setRepo(next);
+              if (!next.trim()) setRepoLeft(false);
               if (defaultBranch) setRef(defaultBranch);
               setAccess(null);
               dropReview();
