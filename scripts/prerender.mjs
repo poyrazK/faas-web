@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { atomFeed } from './feed.mjs';
 import { contentHash } from './indexnow-content.mjs';
 import { writeIndexNowKey } from './indexnow-key.mjs';
-import { docsLastModified, sitemapXml } from './sitemap.mjs';
+import { docsLastModified, fileLastModified, sitemapXml } from './sitemap.mjs';
 
 /**
  * Writes a real HTML document for each public route.
@@ -56,10 +56,13 @@ const OPENAPI_YAML = readFileSync('api/openapi.yaml', 'utf8');
 const OPENAPI_DOC = parseYaml(OPENAPI_YAML);
 // The API reference is derived from the vendored spec the same way: one page
 // per group, so a group the spec gains is prerendered and in the sitemap.
-const API_ROUTES = [
-  '/docs/api',
-  ...buildApiReference(OPENAPI_DOC).map((group) => `/docs/api/${group.id}`),
-];
+const API_GROUP_BY_ROUTE = new Map(
+  buildApiReference(OPENAPI_DOC).map((group) => [`/docs/api/${group.id}`, group])
+);
+const API_ROUTES = ['/docs/api', ...API_GROUP_BY_ROUTE.keys()];
+// Every API reference page is generated from the vendored spec, so the spec's
+// last commit is the date the pages last changed.
+const API_MODIFIED = fileLastModified('api/openapi.yaml');
 const { parsePlanCatalog } = await import('../src/lib/plan-catalog-parser.ts');
 const { LANDING_FAQ, faqJsonLd, pricingDescription, pricingFaq, pricingJsonLd } =
   await import('../src/lib/faq.ts');
@@ -275,6 +278,58 @@ for (const route of ROUTES) {
       `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
     );
   }
+  // API reference: dated like the guides, from the spec the pages are built from.
+  if (API_ROUTES.includes(route) && SITE_URL) {
+    const group = API_GROUP_BY_ROUTE.get(route);
+    const headline = group ? `${group.title} API` : 'API reference';
+    const description = dedupe(meta).find((tag) => tag.name === 'description')?.content;
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'TechArticle',
+          '@id': `${absolute(route)}#article`,
+          headline,
+          ...(description ? { description } : {}),
+          mainEntityOfPage: absolute(route),
+          ...(API_MODIFIED ? { dateModified: API_MODIFIED } : {}),
+          author: { '@type': 'Organization', name: 'Gregale', url: `${SITE_URL}/` },
+          publisher: { '@id': `${SITE_URL}/#org` },
+          isPartOf: {
+            '@type': 'WebSite',
+            name: 'Gregale Documentation',
+            url: absolute('/docs'),
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+            { '@type': 'ListItem', position: 2, name: 'Documentation', item: absolute('/docs') },
+            ...(group
+              ? [
+                  {
+                    '@type': 'ListItem',
+                    position: 3,
+                    name: 'API reference',
+                    item: absolute('/docs/api'),
+                  },
+                ]
+              : []),
+            {
+              '@type': 'ListItem',
+              position: group ? 4 : 3,
+              name: headline,
+              item: absolute(route),
+            },
+          ],
+        },
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
   const publication = RESEARCH_BY_ROUTE.get(route);
   if (publication) {
     perRoute.push(`<link rel="alternate" type="text/markdown" href="${attr(route)}.md" />`);
@@ -335,7 +390,7 @@ for (const route of ROUTES) {
         '@context': 'https://schema.org',
         '@graph': [
           {
-            '@type': 'TechArticle',
+            '@type': 'Article',
             '@id': `${absolute(route)}#article`,
             headline: article.title,
             description: article.summary,
@@ -362,7 +417,7 @@ for (const route of ROUTES) {
         '@context': 'https://schema.org',
         '@graph': [
           {
-            '@type': 'TechArticle',
+            '@type': 'Article',
             '@id': `${absolute(route)}#article`,
             headline: feature.title,
             description: feature.summary,
@@ -389,7 +444,7 @@ for (const route of ROUTES) {
         '@context': 'https://schema.org',
         '@graph': [
           {
-            '@type': 'TechArticle',
+            '@type': 'Article',
             '@id': `${absolute(route)}#article`,
             headline: solution.title,
             description: solution.summary,
@@ -563,10 +618,23 @@ for (const route of ROUTES) {
   // Comparison pages: their questions, from the same module the page renders.
   const comparison = COMPARISONS.get(route);
   if (comparison && SITE_URL) {
+    const description = dedupe(meta).find((tag) => tag.name === 'description')?.content;
     const ld = {
       '@context': 'https://schema.org',
-      ...faqJsonLd(comparison.faq),
-      '@id': `${SITE_URL}${route}#faq`,
+      '@graph': [
+        {
+          '@type': 'Article',
+          '@id': `${absolute(route)}#article`,
+          headline: `Gregale vs ${comparison.competitor}`,
+          description: description ?? comparison.summary,
+          // Every comparison row is re-checked against the vendor's docs on this date.
+          dateModified: COMPARISONS_CHECKED,
+          mainEntityOfPage: absolute(route),
+          author: { '@id': `${SITE_URL}/#org` },
+          publisher: { '@id': `${SITE_URL}/#org` },
+        },
+        { ...faqJsonLd(comparison.faq), '@id': `${SITE_URL}${route}#faq` },
+      ],
     };
     perRoute.push(
       `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
@@ -601,7 +669,14 @@ for (const route of ROUTES) {
   const links = hoisted.match(/<link\b[^>]*?\/?>/g)?.join('\n    ') ?? '';
   if (links) doc = doc.replace('</head>', `  ${links}\n  </head>`);
 
-  doc = doc.replace(rootDiv, `<div id="root">${html.replace(bodyHead, '')}</div>`);
+  // Cloudflare's Email Address Obfuscation rewrites every address in served
+  // HTML into a /cdn-cgi/l/email-protection link, which crawlers see as a 404
+  // (136 docs pages in the 2026-12-06 Ahrefs audit). The addresses on this site
+  // are public support and security contacts, so the page body opts out.
+  doc = doc.replace(
+    rootDiv,
+    `<!--email_off--><div id="root">${html.replace(bodyHead, '')}</div><!--/email_off-->`
+  );
 
   const outFile =
     route === '/'
@@ -677,6 +752,7 @@ const PAGE_DATES = new Map([
   ...[...RESEARCH_BY_ROUTE].map(([route, publication]) => [route, publication.publishedOn]),
   ['/research', latest(RESEARCH_PUBLICATIONS.map((publication) => publication.publishedOn))],
   ...COMPARE_ROUTES.map((route) => [route, COMPARISONS_CHECKED]),
+  ...(API_MODIFIED ? API_ROUTES.map((route) => [route, API_MODIFIED]) : []),
 ]);
 
 if (SITE_URL) {
