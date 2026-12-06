@@ -35,7 +35,7 @@ export interface Solution {
 
 export const SOLUTIONS_TITLE = 'Solutions';
 export const SOLUTIONS_DESCRIPTION =
-  'Concrete backend, deployment, cost-control and AI-agent problems Gregale solves out of the box.';
+  'Backend, deployment, cost-control and AI-agent problems Gregale solves out of the box, each with how it works and where to start.';
 
 export const SOLUTIONS: readonly Solution[] = [
   {

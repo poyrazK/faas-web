@@ -32,4 +32,21 @@ The fixture checks that an unsigned control request is refused. For the signed e
 
 Deliveries are at least once: a receiver can commit a write successfully even if the sender never gets its response. After verifying the signature, record the delivery ID durably and apply the side effect in the same transaction where possible. Return a 2xx for a verified duplicate you've already processed. For side effects outside that transaction, use a durable business idempotency key or an outbox of your own. The starter intentionally performs no business writes and does not demonstrate durable deduplication.
 
+## How other platforms compare
+
+| Platform    | Deployment webhooks: signing and retries                                                                                                                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale** | `deployment.live` deliveries are signed with HMAC-SHA256 over the timestamp, delivery ID and raw body, retried on temporary failures, and each attempt is recorded under one delivery ID |
+| **Vercel**  | Each request carries `x-vercel-signature`, an HMAC-SHA1 of the body; a delivery without a 2xx is retried with exponential backoff for up to 24 hours                                     |
+| **Render**  | Webhooks need a Pro plan or higher; each notification carries a `webhook-signature` (Standard Webhooks) and is tried up to 8 times if the endpoint doesn't answer 2xx within 15 seconds  |
+| **Heroku**  | App webhooks for `api:release` are signed in `Heroku-Webhook-Hmac-SHA256`; `sync` subscriptions are retried until they succeed or reach a limit, `notify` ones aren't retried            |
+| **Railway** | Deployment status webhooks aren't cryptographically signed, so you add a secret header yourself; a failed delivery is retried up to 3 times                                              |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Vercel webhooks](https://vercel.com/docs/webhooks/webhooks-api),
+[Render webhooks](https://render.com/docs/webhooks),
+[Heroku app webhooks](https://devcenter.heroku.com/articles/app-webhooks),
+[Railway webhooks](https://docs.railway.com/observability/webhooks).
+Gregale: [Application outbox](/docs/event-driven#application-outbox).
+
 See the [application outbox](/docs/event-driven#application-outbox) for retry behavior and limits.

@@ -133,3 +133,22 @@ Do not rerun blindly or run `prisma migrate dev` against production.
 Sources: [Prisma v7 migrate deploy](https://www.prisma.io/docs/cli/v7/migrate/deploy),
 [Prisma v7 config](https://www.prisma.io/docs/orm/v7/reference/prisma-config-reference),
 [Gregale release commands](/docs/releases), and [Managed PostgreSQL](/docs/postgres).
+
+## How other platforms compare
+
+| Platform    | Running migrations before the new version takes traffic                                                                                                                                                                    |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale** | A release command runs `prisma migrate deploy` with its own migration credentials before the new revision takes traffic; if it exits non-zero, the revision gets 0% and the last good one keeps serving                    |
+| **Heroku**  | The release phase runs a command before a release is deployed; if it fails, the new release isn't deployed and the current one is unaffected                                                                               |
+| **Render**  | A pre-deploy command runs after the build and before the deploy on paid web services, private services and background workers, with a 30-minute timeout; if it fails, the service keeps running its last successful deploy |
+| **Railway** | A pre-deploy command runs in a separate container before the deployment; a failure stops the deployment and isn't retried, and there is no time limit unless you set one (1 to 3,600 seconds)                              |
+| **Fly.io**  | `release_command` runs once per deploy attempt in a temporary Machine with the new image, before any Machines are created or updated; if it fails, the deploy stops                                                        |
+| **Vercel**  | There is no separate pre-deploy step; Prisma's Vercel guide runs `prisma migrate deploy` inside a custom `vercel-build` script, so migrations run during the build                                                         |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Heroku release phase](https://devcenter.heroku.com/articles/release-phase),
+[Render deploy steps](https://render.com/docs/deploys),
+[Railway pre-deploy command](https://docs.railway.com/deployments/pre-deploy-command),
+[Fly.io release command](https://fly.io/docs/reference/configuration/),
+[Prisma on Vercel](https://www.prisma.io/docs/orm/prisma-client/deployment/serverless/deploy-to-vercel).
+Gregale: [Release commands](/docs/releases).

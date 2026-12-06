@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { latestArticles } from './lib/articles';
-import { COMPARISON_SLUGS, comparisons } from './lib/compare';
+import { COMPARISON_SLUGS, COMPARISONS_CHECKED, comparisons } from './lib/compare';
 import { parsePlanCatalog } from './lib/plan-catalog-parser';
 import { SOLUTIONS } from './lib/solutions';
 
@@ -323,7 +323,7 @@ describeBuilt('prerendered pages', () => {
       expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
       expect(html).toContain(`type="text/markdown" href="${route}.md"`);
       expect(graph[0]).toMatchObject({
-        '@type': 'TechArticle',
+        '@type': 'Article',
         dateModified: modified ?? '2026-11-24',
       });
       expect(questions.length).toBeGreaterThan(0);
@@ -514,7 +514,7 @@ describeBuilt('prerendered pages', () => {
       const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
       expect(graph[0]).toMatchObject({
-        '@type': 'TechArticle',
+        '@type': 'Article',
         dateModified: date ?? '2026-11-26',
       });
       expect(faq.mainEntity.length).toBeGreaterThanOrEqual(3);
@@ -558,7 +558,7 @@ describeBuilt('prerendered pages', () => {
       const graph = JSON.parse(json!)['@graph'];
       const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
-      expect(graph[0]).toMatchObject({ '@type': 'TechArticle', datePublished: '2026-11-27' });
+      expect(graph[0]).toMatchObject({ '@type': 'Article', datePublished: '2026-11-27' });
       expect(faq.mainEntity.length).toBeGreaterThanOrEqual(3);
       expect(JSON.stringify(faq)).not.toContain('`');
       expect(md).toContain(`Canonical URL: https://gregale.dev${route}`);
@@ -583,7 +583,7 @@ describeBuilt('prerendered pages', () => {
     const graph = JSON.parse(json!)['@graph'];
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
     expect(graph[0]).toMatchObject({
-      '@type': 'TechArticle',
+      '@type': 'Article',
       datePublished: '2026-12-05',
       dateModified: '2026-12-05',
     });
@@ -635,7 +635,7 @@ describeBuilt('prerendered pages', () => {
       expect(hub).toContain(`href="${route}"`);
       expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
       expect(html).toContain(`type="text/markdown" href="${route}.md"`);
-      expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-11-26' });
+      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-11-26' });
       expect(faq.mainEntity.length).toBeGreaterThan(0);
       expect(JSON.stringify(faq)).not.toContain('`');
       expect(md).toContain(`Canonical URL: https://gregale.dev${route}`);
@@ -742,7 +742,7 @@ describeBuilt('prerendered pages', () => {
 
       expect(html).toContain('alternatives in 2026');
       expect(html).toContain('Gregale publishes this page');
-      expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: date });
+      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: date });
       expect(faq.mainEntity.length).toBeGreaterThan(0);
       for (const page of ['articles', `vs/${vs}`, ...(doc ? [`docs/${doc}`] : [])]) {
         expect(readFileSync(`dist/${page}/index.html`, 'utf8')).toContain(`href="${route}"`);
@@ -805,7 +805,7 @@ describeBuilt('prerendered pages', () => {
       const graph = JSON.parse(json!)['@graph'];
       const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
-      expect(graph[0]).toMatchObject({ '@type': 'TechArticle', datePublished: '2026-11-27' });
+      expect(graph[0]).toMatchObject({ '@type': 'Article', datePublished: '2026-11-27' });
       expect(faq.mainEntity.length).toBeGreaterThanOrEqual(3);
       expect(JSON.stringify(faq)).not.toContain('`');
       expect(md).toContain(`Canonical URL: https://gregale.dev${route}`);
@@ -996,7 +996,7 @@ describeBuilt('prerendered pages', () => {
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
     const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
     const graph = JSON.parse(json!)['@graph'];
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-11-26' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-11-26' });
     expect(readFileSync('dist/docs/agents/index.html', 'utf8')).toContain(`href="${route}"`);
     expect(readFileSync('dist/docs/agents.md', 'utf8')).toContain(`https://gregale.dev${route}`);
     expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
@@ -1012,7 +1012,7 @@ describeBuilt('prerendered pages', () => {
         agentHtml
       )?.[1];
       const agentGraph = JSON.parse(agentJson!)['@graph'];
-      expect(agentGraph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-11-25' });
+      expect(agentGraph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-11-25' });
       expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${agentRoute}"`);
       expect(readFileSync('dist/llms.txt', 'utf8')).toContain(
         `https://gregale.dev${agentRoute}.md`
@@ -1075,7 +1075,11 @@ describeBuilt('prerendered pages', () => {
         doc: 'project-releases',
         modified: '2026-12-04',
       },
-      { slug: 'pre-traffic-service-binding-verification', doc: 'service-bindings' },
+      {
+        slug: 'pre-traffic-service-binding-verification',
+        doc: 'service-bindings',
+        modified: '2026-12-06',
+      },
       { slug: 'deploy-freezes-release-approvals-schedules', doc: 'release-controls' },
       { slug: 'edge-rules-rate-limiting-trace-testing', doc: 'edge-rules' },
       { slug: 'scale-to-zero-cron-jobs-event-triggers', doc: 'crons' },
@@ -1119,7 +1123,7 @@ describeBuilt('prerendered pages', () => {
       expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
       expect(html).toContain(`type="text/markdown" href="${route}.md"`);
       expect(graph[0]).toMatchObject({
-        '@type': 'TechArticle',
+        '@type': 'Article',
         dateModified: modified ?? '2026-11-26',
       });
       expect(faq.mainEntity.length).toBeGreaterThan(0);
@@ -1165,7 +1169,7 @@ describeBuilt('prerendered pages', () => {
 
       expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
       expect(html).toContain(`type="text/markdown" href="${route}.md"`);
-      expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: modified });
+      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: modified });
       expect(faq.mainEntity.length).toBeGreaterThan(0);
       expect(JSON.stringify(faq)).not.toContain('`');
       expect(existsSync(`dist${route}.md`)).toBe(true);
@@ -1186,7 +1190,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-04' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-04' });
     expect(faq.mainEntity.length).toBe(3);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1212,7 +1216,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-04' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-04' });
     expect(faq.mainEntity.length).toBe(3);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1292,7 +1296,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-04' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-04' });
     expect(faq.mainEntity.length).toBe(3);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1316,7 +1320,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-04' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-04' });
     expect(faq.mainEntity.length).toBe(5);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1343,7 +1347,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-04' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-04' });
     expect(faq.mainEntity.length).toBe(4);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1364,7 +1368,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-11-28' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-11-28' });
     expect(faq.mainEntity.length).toBe(4);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1389,7 +1393,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-01' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-01' });
     expect(faq.mainEntity.length).toBe(4);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1410,7 +1414,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-12-01' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-01' });
     expect(faq.mainEntity.length).toBe(4);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1431,7 +1435,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: '2026-11-30' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-11-30' });
     expect(faq.mainEntity.length).toBe(4);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1469,7 +1473,7 @@ describeBuilt('prerendered pages', () => {
       expect(html).toContain(solution.title);
       expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
       expect(html).toContain(`type="text/markdown" href="${route}.md"`);
-      expect(graph[0]).toMatchObject({ '@type': 'TechArticle', dateModified: solution.updatedOn });
+      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: solution.updatedOn });
       expect(faq.mainEntity.length).toBeGreaterThan(0);
       expect(JSON.stringify(faq)).not.toContain('`');
       expect(existsSync(`dist${route}.md`)).toBe(true);
@@ -1500,6 +1504,79 @@ describeBuilt('prerendered pages', () => {
     expect(
       graph.find((n: { '@type': string }) => n['@type'] === 'BreadcrumbList')?.itemListElement
     ).toHaveLength(3);
+  });
+
+  it('links every indexable page from at least two other pages', () => {
+    const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+    const routes = [...sitemap.matchAll(/<loc>https:\/\/gregale\.dev(\/[^<]*)<\/loc>/g)].map(
+      (match) => match[1]
+    );
+    const incoming = new Map(routes.map((route) => [route, new Set<string>()]));
+    for (const route of routes) {
+      const html = readFileSync(`dist${route === '/' ? '' : route}/index.html`, 'utf8');
+      const body = html.slice(html.indexOf('<div id="root">'));
+      for (const [, href] of body.matchAll(/href="(\/[^"#?]*)/g)) {
+        const target = href.replace(/(.)\/$/, '$1');
+        if (target !== route) incoming.get(target)?.add(route);
+      }
+    }
+    const single = routes.filter((route) => incoming.get(route)!.size < 2);
+    expect(single).toEqual([]);
+  });
+
+  it('dates the API reference pages from the spec in their structured data and the sitemap', () => {
+    const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+    for (const [route, headline, crumbs] of [
+      ['/docs/api', 'API reference', 3],
+      ['/docs/api/consumers', 'Consumers API', 4],
+    ] as const) {
+      const html = readFileSync(`dist${route}/index.html`, 'utf8');
+      const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+      const graph = JSON.parse(json!)['@graph'];
+      const article = graph.find((n: { '@type': string }) => n['@type'] === 'TechArticle');
+      expect(article).toMatchObject({
+        '@id': `https://gregale.dev${route}#article`,
+        headline,
+        mainEntityOfPage: `https://gregale.dev${route}`,
+      });
+      expect(article.description.length).toBeGreaterThan(50);
+      expect(
+        graph.find((n: { '@type': string }) => n['@type'] === 'BreadcrumbList')?.itemListElement
+      ).toHaveLength(crumbs);
+      // A shallow CI checkout may not reach the spec's last commit; then neither
+      // the page nor the sitemap claims a date.
+      const lastmod = new RegExp(
+        `<loc>https://gregale\\.dev${route}</loc>\\n    <lastmod>([0-9-]+)</lastmod>`
+      ).exec(sitemap)?.[1];
+      expect(article.dateModified).toBe(lastmod);
+    }
+  });
+
+  it('marks each comparison page as a dated Article alongside its questions', () => {
+    for (const slug of COMPARISON_SLUGS) {
+      const html = readFileSync(`dist/vs/${slug}/index.html`, 'utf8');
+      const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+      const graph = JSON.parse(json!)['@graph'];
+      expect(graph.map((n: { '@type': string }) => n['@type'])).toEqual(['Article', 'FAQPage']);
+      expect(graph[0]).toMatchObject({
+        '@id': `https://gregale.dev/vs/${slug}#article`,
+        dateModified: COMPARISONS_CHECKED,
+      });
+      expect(graph[0].headline).toMatch(/^Gregale vs /);
+    }
+  });
+
+  it('opts every page body out of Cloudflare email obfuscation', () => {
+    for (const route of ['/', '/docs/troubleshooting', '/docs/responsible-disclosure']) {
+      const html = readFileSync(`dist${route === '/' ? '' : route}/index.html`, 'utf8');
+      expect(html).toContain('<!--email_off--><div id="root">');
+      expect(html).toContain('</div><!--/email_off-->');
+      const outside = html.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->/g, '');
+      expect(outside).not.toMatch(/[\w.+-]+@gregale\.dev/);
+    }
+    expect(readFileSync('dist/docs/troubleshooting/index.html', 'utf8')).toContain(
+      'support@gregale.dev'
+    );
   });
 
   it('publishes an Atom feed of articles and research and links it from their pages', () => {
