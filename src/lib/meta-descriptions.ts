@@ -72,7 +72,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/claude-code-deploy-production-safely':
     'Let Claude Code deploy without breaking things: ask and deny permission rules, a reviewed deploy path, canary rollback, and its own narrow credentials.',
   '/articles/cloudflare-workers-alternatives':
-    'Cloudflare Workers alternatives for full CPython and Docker: Gregale, Cloud Run, Fly.io, Railway and Render compared on Postgres and canary rollbacks.',
+    'Cloudflare Workers alternatives for full CPython and Docker: Gregale, Cloud Run, Fly.io, Vercel, AWS Lambda, Railway and Render on Postgres and rollbacks.',
   '/articles/codex-deploy-production-safely':
     'Set up OpenAI Codex to deploy to Gregale with a scoped agent token, sandbox network access and AGENTS.md rules that Gregale’s API enforces.',
   '/articles/cursor-deploy-production-safely':
@@ -86,7 +86,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/deploy-vibe-coded-app-to-production':
     'Take an AI-built backend from localhost to production with default spend caps, scoped agent tokens, secret and CVE scans, and 1% canary rollbacks.',
   '/articles/digitalocean-app-platform-alternatives':
-    'DigitalOcean App Platform alternatives: Gregale, Render, Railway, Fly.io, Heroku, Koyeb and Northflank on free tiers, idle pause, Postgres and rollbacks.',
+    'DigitalOcean App Platform alternatives: Gregale, Render, Railway, Fly.io, Heroku, Koyeb, Northflank, Cloud Run and Coolify on free tiers and idle pause.',
   '/articles/durable-code-workflows-scale-to-zero':
     'Multi-step workflows with retries, simpler than Temporal: write them as plain async functions in Node, Python or Go that use no running VM while they wait.',
   '/articles/durable-inbound-webhooks-scale-to-zero':
@@ -102,7 +102,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/hard-cloud-spend-caps':
     'A hard spending limit that actually stops the charges: every paid Gregale plan has an overage cap that halts compute with HTTP 402 instead of just alerting.',
   '/articles/heroku-alternatives':
-    'Heroku alternatives: Render, Railway, Fly.io, Northflank, Cloud Run, DigitalOcean and Gregale compared on free plans, prices, idle billing and releases.',
+    'Heroku alternatives: Render, Railway, Fly.io, Northflank, Cloud Run, DigitalOcean, Gregale, Elastic Beanstalk and Dokku compared on prices and idle billing.',
   '/articles/host-go-api-scale-to-zero':
     'Host a Go API on Gregale: built from go.mod into a small binary, billing paused about a second after idle, with canary rollbacks and bundled Postgres.',
   '/articles/host-nextjs-postgres-outside-vercel':
@@ -112,7 +112,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Gregale, Vercel and Dokploy ship MCP servers that can deploy, read logs and roll back; Render, Railway, Fly.io and 4 more each lack one of those tools.',
   '/articles/koyeb-alternatives':
-    'Koyeb alternatives: Gregale, Fly.io, Render, Railway, Northflank, Cloud Run and DigitalOcean compared on scale-to-zero, Postgres pricing and rollbacks.',
+    'Koyeb alternatives: Gregale, Fly.io, Render, Railway, Northflank, Cloud Run, DigitalOcean, Cloudflare Containers and Coolify on scale-to-zero and Postgres.',
   '/articles/mcp-server-hosting':
     'Host a remote MCP server on Gregale: Streamable HTTP, each version checked by an MCP client before traffic, OAuth with per-tool scopes, idle servers parked.',
   '/articles/mcp-server-hosting-cost':
@@ -140,7 +140,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/remote-dev-environment-without-docker-desktop':
     'Run gregale dev for an isolated, auto-expiring cloud dev environment with hot reload, managed Postgres and production routing. No local Docker needed.',
   '/articles/render-alternatives':
-    'Render alternatives: Railway, Fly.io, Heroku, Northflank, Cloud Run, DigitalOcean and Gregale compared on free plans, prices, idle billing and releases.',
+    'Render alternatives: Railway, Fly.io, Heroku, Northflank, Cloud Run, DigitalOcean, Gregale, Coolify and Dokploy compared on free plans, prices and idle billing.',
   '/articles/render-vs-railway-vs-flyio':
     'Render vs Railway vs Fly.io for a production API: price, regions, managed Postgres and releases, where each fits, and where Gregale fits as a fourth option.',
   '/articles/replit-alternatives':
@@ -170,7 +170,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/undo-ai-agent-changes':
     'Undo what an AI agent changed in production: the deploy, config, crons and database. What Heroku, Vercel, Prisma and Gregale each put back.',
   '/articles/vercel-alternatives':
-    'Vercel alternatives for backends: Gregale, Render, Railway, Fly.io, Cloud Run, Northflank and DigitalOcean on seat pricing, duration limits and Postgres.',
+    'Vercel alternatives: Gregale, Render, Railway, Fly.io, Cloud Run, Northflank, DigitalOcean, Netlify and Cloudflare Workers on seat pricing, limits and Postgres.',
   '/articles/websockets-sse-scale-to-zero':
     'Host a WebSocket or SSE app that scales to zero without dropping clients: Gregale holds connections at the edge and wakes your app only for messages.',
   '/articles/what-breaks-when-app-scales-to-zero':

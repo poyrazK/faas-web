@@ -679,13 +679,13 @@ describeBuilt('prerendered pages', () => {
         slug: 'heroku-alternatives',
         vs: 'heroku',
         doc: 'migrate-from-heroku',
-        date: '2026-12-04',
+        date: '2026-12-06',
       },
       {
         slug: 'render-alternatives',
         vs: 'render',
         doc: 'migrate-from-render',
-        date: '2026-12-04',
+        date: '2026-12-06',
       },
       { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-12-06' },
       {
@@ -694,8 +694,8 @@ describeBuilt('prerendered pages', () => {
         doc: 'migrate-from-cloud-run',
         date: '2026-12-06',
       },
-      { slug: 'vercel-alternatives', vs: 'vercel', doc: 'migrate-from-vercel', date: '2026-12-04' },
-      { slug: 'koyeb-alternatives', vs: 'koyeb', doc: 'migrate-from-koyeb', date: '2026-12-04' },
+      { slug: 'vercel-alternatives', vs: 'vercel', doc: 'migrate-from-vercel', date: '2026-12-06' },
+      { slug: 'koyeb-alternatives', vs: 'koyeb', doc: 'migrate-from-koyeb', date: '2026-12-06' },
       {
         slug: 'northflank-alternatives',
         vs: 'northflank',
@@ -712,7 +712,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'cloudflare-workers-alternatives',
         vs: 'cloudflare-workers',
         doc: null,
-        date: '2026-11-26',
+        date: '2026-12-06',
       },
       {
         slug: 'aws-app-runner-alternatives',
@@ -724,13 +724,13 @@ describeBuilt('prerendered pages', () => {
         slug: 'digitalocean-app-platform-alternatives',
         vs: 'digitalocean',
         doc: 'migrate-from-digitalocean',
-        date: '2026-12-04',
+        date: '2026-12-06',
       },
       {
         slug: 'replit-alternatives',
         vs: 'replit',
         doc: 'migrate-from-replit',
-        date: '2026-12-04',
+        date: '2026-12-06',
       },
     ];
     for (const { slug, vs, doc, date } of cases) {
