@@ -70,6 +70,22 @@ Policies exceeding your plan's ceiling are rejected with `400 validation_failed`
 | Pro   |       10,000,000 |             100 |   500 |       250 |   120 s |                     600 |
 | Scale |      100,000,000 |             500 | 2,000 |     1,000 |   300 s |                   3,000 |
 
+## How other platforms compare
+
+| Platform                  | Calling a third-party API without its key in the app                                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Gregale**               | The app calls `$GREGALE_OUTBOUND_URL`; Gregale adds the sealed key outside the microVM and enforces method and path allowlists, rate limits and daily budgets                                                      |
+| **Vercel Connect**        | Stores OAuth and API-key credentials for the team and hands a token to your code when it asks at runtime, authenticated by a Vercel OIDC or access token; an API-key connector returns the stored key to your code |
+| **Vercel AI Gateway**     | Bring-your-own-key provider credentials are stored with the team; the app authenticates to the gateway with an API key or OIDC token, for AI model providers                                                       |
+| **Cloudflare AI Gateway** | Stored keys live in Secrets Store, and the gateway adds the provider key when a request carries no provider authorization header, for the AI providers it supports                                                 |
+| **Cloudflare Workers**    | Secrets are encrypted bindings that the Worker reads from `env` at runtime, so the key is inside the Worker                                                                                                        |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Vercel Connect](https://vercel.com/docs/connect),
+[Vercel AI Gateway BYOK](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok),
+[Cloudflare AI Gateway BYOK](https://developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/),
+[Cloudflare Workers secrets](https://developers.cloudflare.com/workers/configuration/secrets/).
+
 ## Tradeoffs and when another option fits better
 
 - **Preview availability:** Outbound integrations are currently released per account in Preview on Hobby, Pro, and Scale, and limits or API details can evolve before general availability.
