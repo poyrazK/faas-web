@@ -36,6 +36,17 @@ const built = existsSync('dist/index.html');
 const describeBuilt = built ? describe : describe.skip;
 
 describeBuilt('prerendered pages', () => {
+  it('preserves literal replacement tokens in rendered Bash snippets', () => {
+    const html = readFileSync('dist/articles/preview-environments/index.html', 'utf8');
+    const code = [...html.matchAll(/<pre\b[^>]*>[\s\S]*?<\/pre>/g)].find(([block]) =>
+      block.includes('app_report_matches')
+    )?.[0];
+    expect(code).toBeDefined();
+    expect(code).toContain('^[0-9a-f]{40}$&quot;');
+    expect(code).not.toContain('<div id="root"></div>');
+    expect(html.match(/id="root"/g)).toHaveLength(1);
+  });
+
   it('gives /pricing one Offer per plan and its FAQ as structured data', () => {
     const html = readFileSync('dist/pricing/index.html', 'utf8');
     const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];

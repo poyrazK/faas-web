@@ -222,7 +222,7 @@ for (const route of ROUTES) {
   const tags = renderTags(dedupe(meta));
 
   let doc = stripStaticHead(template);
-  doc = doc.replace('</head>', `  ${tags}\n  </head>`);
+  doc = doc.replace('</head>', () => `  ${tags}\n  </head>`);
 
   // Canonical and og:url can only be written here — the router knows the
   // route, but not the host it will be served from.
@@ -641,7 +641,7 @@ for (const route of ROUTES) {
     );
   }
   if (perRoute.length) {
-    doc = doc.replace('</head>', `  ${perRoute.join('\n    ')}\n  </head>`);
+    doc = doc.replace('</head>', () => `  ${perRoute.join('\n    ')}\n  </head>`);
   }
 
   // `HeadContent` renders its tags as real elements wherever it sits in the
@@ -667,15 +667,16 @@ for (const route of ROUTES) {
   // already resolved into <head> above, from the router's own state.
   const hoisted = html.match(bodyHead)?.[0] ?? '';
   const links = hoisted.match(/<link\b[^>]*?\/?>/g)?.join('\n    ') ?? '';
-  if (links) doc = doc.replace('</head>', `  ${links}\n  </head>`);
+  if (links) doc = doc.replace('</head>', () => `  ${links}\n  </head>`);
 
   // Cloudflare's Email Address Obfuscation rewrites every address in served
   // HTML into a /cdn-cgi/l/email-protection link, which crawlers see as a 404
   // (136 docs pages in the 2026-12-06 Ahrefs audit). The addresses on this site
   // are public support and security contacts, so the page body opts out.
+  // Use a callback so dollar tokens in rendered snippets stay literal.
   doc = doc.replace(
     rootDiv,
-    `<!--email_off--><div id="root">${html.replace(bodyHead, '')}</div><!--/email_off-->`
+    () => `<!--email_off--><div id="root">${html.replace(bodyHead, '')}</div><!--/email_off-->`
   );
 
   const outFile =
