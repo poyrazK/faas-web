@@ -5,8 +5,10 @@ import { CopyableId } from '@/components/ui/copyable-id';
 import { Modal } from '@/components/ui/modal';
 import { useConfirm } from '@/components/ui/confirm';
 import { useToast } from '@/components/ui/toast';
+import { GitHubConnectForm } from '@/components/dashboard/github-connect-form';
 import { RepoPicker } from '@/components/dashboard/repo-picker';
 import { SegmentedControl } from '@/components/dashboard/tabs';
+import { parseDeployRepo } from '@/lib/deploy-link';
 import {
   useApp,
   useAppRepoBinding,
@@ -60,6 +62,33 @@ const ROLLOUT_COPY: Record<ReviewedRollout, { action: string; after: string }> =
     after: 'Once it is live, it activates as the newest worker generation; there is no 0% stage.',
   },
 };
+
+/**
+ * The two refusals that mean GitHub access, not the source, stopped the read.
+ * A build reads a public repository without an installation (faas
+ * ADR-20261126164847) and answers these only when that read fails too; a review
+ * always reads through an installation. apid's prose for them is written for
+ * CI ("complete `gregale connect` once before retrying"), so the modal words
+ * them itself.
+ */
+type GitHubAccess = 'not_connected' | 'not_visible';
+
+function githubAccess(err: unknown): GitHubAccess | null {
+  if (!(err instanceof ApiError)) return null;
+  if (err.code === 'github_install_not_found') return 'not_connected';
+  if (err.code === 'github_repo_not_accessible') return 'not_visible';
+  return null;
+}
+
+function githubAccessCopy(access: GitHubAccess, repo: string, mode: DeployMode): string {
+  if (mode === 'review')
+    return access === 'not_connected'
+      ? 'Review first reads the repository through your GitHub connection. Connect GitHub, or use Build and deploy for a public repository.'
+      : `Your GitHub installation cannot see ${repo}. Give it access on GitHub, or use Build and deploy for a public repository.`;
+  return access === 'not_connected'
+    ? `Gregale could not read ${repo} as a public repository, and your account is not connected to GitHub. Check owner/name, or connect GitHub to deploy a private repository.`
+    : `Neither your GitHub installation nor a public read can reach ${repo}. Check owner/name, or give the installation access to it on GitHub.`;
+}
 
 /**
  * The one deploy the console can start itself: a Git ref, built server-side.
@@ -117,6 +146,12 @@ export function DeployFromGitModal({
   const [error, setError] = useState<string | null>(null);
   // The repository the last deploy was refused for as ambiguous.
   const [ambiguous, setAmbiguous] = useState<string | null>(null);
+  // The last build or review refused for GitHub access, and for which source.
+  const [access, setAccess] = useState<{
+    kind: GitHubAccess;
+    repo: string;
+    mode: DeployMode;
+  } | null>(null);
   const [prefilledFrom, setPrefilledFrom] = useState<string | null>(null);
   // A production release refused by a deploy freeze (release_frozen), and the
   // deploy to resend with an audited override_freeze reason.
@@ -168,7 +203,17 @@ export function DeployFromGitModal({
       ? `the ${binding.data.github_login} installation`
       : 'your connected installation';
 
-  const validSource = /^[^/\s]+\/[^/\s]+$/.test(repo.trim()) && Boolean(ref.trim());
+  // A pasted github.com link deploys the owner/name it points at, as the
+  // homepage compatibility check accepts it.
+  const parsedRepo = parseDeployRepo(repo);
+  const validSource = Boolean(parsedRepo) && Boolean(ref.trim());
+  // Without a hint a malformed repository only greys out the button.
+  const repoInvalid = Boolean(repo.trim()) && !parsedRepo;
+  const repoHint = repoInvalid
+    ? 'Enter owner/name, or paste the repository’s github.com link.'
+    : parsedRepo && parsedRepo !== repo.trim()
+      ? `Deploys ${parsedRepo}.`
+      : null;
   const appPhase = queryPhase({ error: app.error, loading: app.isPending });
   const executionMode = app.data?.manifest?.execution_mode;
   const rollout = app.data ? reviewedRollout(executionMode) : null;
@@ -178,7 +223,7 @@ export function DeployFromGitModal({
     justBound = false,
     override,
   }: { justBound?: boolean; override?: string } = {}) => {
-    const source = { repo: repo.trim(), ref: ref.trim() };
+    const source = { repo: parsedRepo ?? repo.trim(), ref: ref.trim() };
     if (releaseAtError) {
       setError(releaseAtError);
       return;
@@ -188,6 +233,7 @@ export function DeployFromGitModal({
       : {};
     setError(null);
     setAmbiguous(null);
+    setAccess(null);
     setFrozen(null);
     onSubmissionError(null);
     // Read before the build is accepted: a failed or pending binding read
@@ -249,6 +295,14 @@ export function DeployFromGitModal({
           });
           return;
         }
+        const kind = githubAccess(err);
+        if (kind) {
+          const message = githubAccessCopy(kind, source.repo, 'deploy');
+          setAccess({ kind, repo: source.repo, mode: 'deploy' });
+          onSubmissionError(message);
+          toast({ kind: 'error', title: 'Could not start the deploy', description: message });
+          return;
+        }
         const message = errorMessage(err);
         setError(message);
         onSubmissionError(message);
@@ -257,9 +311,10 @@ export function DeployFromGitModal({
   };
 
   const runReview = () => {
-    const source = { repo: repo.trim(), ref: ref.trim() };
+    const source = { repo: parsedRepo ?? repo.trim(), ref: ref.trim() };
     dropReview();
     setError(null);
+    setAccess(null);
     const seq = reviewSeq.current;
     void reviewSource
       .mutateAsync(source)
@@ -267,7 +322,10 @@ export function DeployFromGitModal({
         if (reviewSeq.current === seq) setReview(result);
       })
       .catch((err: unknown) => {
-        if (reviewSeq.current === seq) setError(errorMessage(err));
+        if (reviewSeq.current !== seq) return;
+        const kind = githubAccess(err);
+        if (kind) setAccess({ kind, repo: source.repo, mode: 'review' });
+        else setError(errorMessage(err));
       });
   };
 
@@ -484,6 +542,25 @@ export function DeployFromGitModal({
             </Button>
           </div>
         )}
+        {access && access.mode === mode && (
+          <div role="alert" className="flex flex-col gap-2 text-xs">
+            <p className="text-[color:var(--status-critical)]">
+              {githubAccessCopy(access.kind, access.repo, access.mode)}
+            </p>
+            {access.kind === 'not_connected' ? (
+              <GitHubConnectForm returnTo={`/dashboard/apps/${appSlug}`} />
+            ) : (
+              <a
+                className="self-start text-brand underline"
+                href="https://github.com/settings/installations"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Repository access on GitHub
+              </a>
+            )}
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-xs text-[color:var(--status-critical)]">
             {error}
@@ -497,12 +574,37 @@ export function DeployFromGitModal({
             id="deploy-git-repository"
             value={repo}
             unlistedNote={repo && repo === bound?.repo_full_name ? 'bound repository' : undefined}
+            aria-describedby={repoHint ? 'deploy-git-repository-hint' : undefined}
+            aria-invalid={repoInvalid || undefined}
             onChange={(next, defaultBranch) => {
               setRepo(next);
               if (defaultBranch) setRef(defaultBranch);
+              setAccess(null);
               dropReview();
             }}
           />
+          {repoHint && (
+            <p
+              id="deploy-git-repository-hint"
+              className={
+                repoInvalid
+                  ? 'text-xs text-[color:var(--status-critical)]'
+                  : 'text-xs text-muted-foreground'
+              }
+            >
+              {repoHint}
+            </p>
+          )}
+          {account && installationId === 0 && mode === 'deploy' && !access && (
+            <div className="flex flex-col items-start gap-2 text-xs text-muted-foreground">
+              <p>
+                Without a GitHub connection, Gregale deploys public repositories as they are now,
+                and pushes do not redeploy. Connect GitHub to deploy a private repository or to
+                deploy on every push.
+              </p>
+              <GitHubConnectForm returnTo={`/dashboard/apps/${appSlug}`} />
+            </div>
+          )}
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="flex flex-col gap-1.5">
