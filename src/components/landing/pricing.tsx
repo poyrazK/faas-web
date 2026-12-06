@@ -41,6 +41,8 @@ function PlanColumn({ plan, index }: { plan: CatalogPlan; index: number }) {
           'Concurrent instances / app': plan.concurrentInstances,
           'RAM / app': `${plan.ramMb} MB`,
           'Included GB-RAM-hours': plan.includedGbHours,
+          'Postgres databases': plan.postgres?.databases ?? '—',
+          'Postgres storage': plan.postgres ? `${plan.postgres.storageGib} GiB` : '—',
           'App layer': `${plan.appLayerMb} MB`,
           'Idle timeout': plan.idleTimeout,
           'Max request timeout': plan.maxRequestTimeout,

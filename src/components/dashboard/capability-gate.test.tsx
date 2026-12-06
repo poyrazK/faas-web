@@ -5,11 +5,17 @@ import { CapabilityGate, withCapability } from './capability-gate';
 const access = vi.hoisted(() => ({
   value: 'on' as string,
   maturity: undefined as string | undefined,
+  plans: undefined as string[] | undefined,
+  plan: undefined as string | undefined,
 }));
 vi.mock('@/lib/api/capabilities', () => ({
   useCapabilityAccess: () => ({
     access: access.value,
-    capability: access.maturity ? { maturity: access.maturity } : undefined,
+    capability:
+      access.maturity || access.plans
+        ? { maturity: access.maturity, plans: access.plans }
+        : undefined,
+    plan: access.plan,
     refresh: vi.fn(),
   }),
 }));
@@ -49,6 +55,38 @@ describe('CapabilityGate', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/not enabled for this account/i);
     expect(screen.queryByRole('link', { name: /previews/i })).toBeNull();
     access.maturity = undefined;
+  });
+  it('names the cheapest plan that includes a locked capability, and its price', () => {
+    access.value = 'plan-not-entitled';
+    access.plans = ['hobby', 'pro', 'scale'];
+    access.plan = 'free';
+    render(
+      <CapabilityGate capability="managed-postgres" title="Postgres">
+        <p>body</p>
+      </CapabilityGate>
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Not included in your plan. Postgres is included from Hobby ($10/month).'
+    );
+    expect(screen.getByRole('link', { name: 'View plans' })).toHaveAttribute(
+      'href',
+      '/dashboard/plans'
+    );
+    access.plans = undefined;
+    access.plan = undefined;
+  });
+  it('names no plan when the account’s own plan already lists the capability', () => {
+    access.value = 'plan-not-entitled';
+    access.plans = ['hobby', 'pro', 'scale'];
+    access.plan = 'hobby';
+    render(
+      <CapabilityGate capability="managed-postgres" title="Postgres">
+        <p>body</p>
+      </CapabilityGate>
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/^Not included in your planView plans$/);
+    access.plans = undefined;
+    access.plan = undefined;
   });
   it('shows a spinner-free checking state while loading', () => {
     access.value = 'loading';
