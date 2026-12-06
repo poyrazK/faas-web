@@ -1064,7 +1064,11 @@ describeBuilt('prerendered pages', () => {
         doc: 'project-releases',
         modified: '2026-12-04',
       },
-      { slug: 'pre-traffic-service-binding-verification', doc: 'service-bindings' },
+      {
+        slug: 'pre-traffic-service-binding-verification',
+        doc: 'service-bindings',
+        modified: '2026-12-06',
+      },
       { slug: 'deploy-freezes-release-approvals-schedules', doc: 'release-controls' },
       { slug: 'edge-rules-rate-limiting-trace-testing', doc: 'edge-rules' },
       { slug: 'scale-to-zero-cron-jobs-event-triggers', doc: 'crons' },

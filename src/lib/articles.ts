@@ -182,7 +182,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Find the original deployment request in workspace Activity and distinguish the requester from later traffic changes.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I find who triggered a deployment?',
@@ -377,7 +377,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Subscribe to a Gregale deployment event, verify its signature, and follow a failed attempt and successful retry under the same delivery ID.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I tell whether an outbound webhook was delivered?',
@@ -478,7 +478,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Deploy a FastAPI app on Gregale, reject a revision that returns 503 on readiness, and verify a fixed candidate before it gets traffic.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What does a deployment health check do?',
@@ -503,7 +503,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Use Prisma ORM v7 with a pooled runtime URL and a direct migration URL. Apply committed PostgreSQL migrations as a release step before the new container serves.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Where should I run prisma migrate deploy in production?',
@@ -2253,7 +2253,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Use a failed request ID to find its exact deployment and runtime log on Gregale, even after a newer revision goes live.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I find the logs for one HTTP request?',
@@ -2353,7 +2353,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Verify the exact deployment in CI, then check production traffic separately. Follow a real Gregale release from 0% traffic to a guarded promotion.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I check which Git commit is deployed to production?',
@@ -2434,7 +2434,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Verify the exact Docker image and checksum a file without starting the container, then confirm the stable app URL serves the expected deployment after rollback.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How can I verify a file in a Docker image without SSH?',
@@ -2539,7 +2539,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Catch a localhost bind, a wrong port, a missing env var, an out-of-memory crash or a failing health check locally, before the deploy fails.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Why does my container work with docker run but fail to deploy?',
@@ -3712,7 +3712,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Probe `.internal` service routes, managed PostgreSQL (`SELECT 1`), object storage (`ListObjectsV2`) and push-queue consumers on your exact candidate release with `gregale app binding verify` and enforce gates inside promotion transactions.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What does gregale app binding verify test before production traffic shifts?',

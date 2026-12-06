@@ -36,4 +36,23 @@ Adding `--require-application-ack` (or `POST /v1/deployments/{id}/promote-with-a
 
 Point-in-time binding verification proves connectivity, authorization, and freshness at promotion rather than full business-logic or SQL schema compatibility (for example, Postgres probes run `SELECT 1`, and object-storage probes perform read-only `ListObjectsV2` unless `--object-storage-write` is reviewed and consented). Push-queue completion canaries (`handler_completion`) apply to push consumers rather than external pull workers.
 
+## How other platforms compare
+
+| Platform             | Checking a release's dependencies before it takes traffic                                                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**          | Binding verification runs on the candidate deployment (managed Postgres `SELECT 1`, a signed object-storage list, private service routes, queue consumers), and `--require-bindings` repeats the check when traffic is promoted |
+| **Fly.io**           | Machine checks run a command you write in a temporary Machine during rolling and canary deploys, and a failure stops the deploy                                                                                                 |
+| **Heroku**           | The release phase runs a command before the release is deployed; a non-zero exit keeps the current release                                                                                                                      |
+| **Render**           | The health check path you choose must answer 2xx or 3xx before a new deploy gets traffic; what it checks is up to your code                                                                                                     |
+| **Railway**          | The healthcheck endpoint must return 2xx before the new deployment goes active; Railway doesn't check it after that                                                                                                             |
+| **Google Cloud Run** | A startup probe decides when a new container is ready for traffic                                                                                                                                                               |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Fly.io machine checks](https://fly.io/docs/reference/health-checks/),
+[Heroku release phase](https://devcenter.heroku.com/articles/release-phase),
+[Render health checks](https://render.com/docs/health-checks),
+[Railway healthchecks](https://docs.railway.com/deployments/healthchecks),
+[Cloud Run health checks](https://cloud.google.com/run/docs/configuring/healthchecks).
+Gregale: [Service bindings](/docs/service-bindings).
+
 See [Service bindings](/docs/service-bindings), [Binding verification runs](/docs/binding-verification-runs), [Internal services](/docs/internal-services), [Rotate and revoke secrets without restarting containers or leaking snapshots](/articles/zero-restart-secret-rotation), and [Canary deploys with automatic rollback](/articles/canary-deploys).

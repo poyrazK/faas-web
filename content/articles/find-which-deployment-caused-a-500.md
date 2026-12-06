@@ -41,4 +41,22 @@ The script uses one public, disposable app with synthetic responses. It captures
 
 We ran the starter against a disposable Gregale app with CLI `v0.1.18-rc.390` on December 4, 2026. After v2 took all traffic, the old request ID returned v1's deployment, the 500 status and the route, and v1's archived lines held the matching `synthetic_report_failure` line. The script then deleted the app and confirmed it was gone.
 
+## How other platforms compare
+
+| Platform    | Tracing one failed request to the release that served it                                                                                                                               |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale** | HTTP logs record the deployment and instance for each `X-Faas-Request-Id`, so `gregale logs --source http --request ID` names the deployment even after a newer one replaced it        |
+| **Heroku**  | The router sets `X-Request-ID` and logs it as `request_id` with the dyno name; to tie it to a release, the app logs `HEROKU_RELEASE_VERSION` from dyno metadata, a Heroku Labs feature |
+| **Render**  | Each HTTP request log has a `requestID`, also sent as the `Rndr-Id` header, and app log lines carry the instance ID                                                                    |
+| **Railway** | HTTP logs can be filtered by `@requestId`, and each deployment's logs open from that deployment in the dashboard                                                                       |
+| **Vercel**  | Runtime logs show a request ID for each function invocation                                                                                                                            |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Heroku HTTP request IDs](https://devcenter.heroku.com/articles/http-request-id),
+[Heroku dyno metadata](https://devcenter.heroku.com/articles/dyno-metadata),
+[Render logging](https://render.com/docs/logging),
+[Railway logs](https://docs.railway.com/observability/logs),
+[Vercel runtime logs](https://vercel.com/docs/logs/runtime).
+Gregale: [Logs](/docs/logs).
+
 For related workflows, see [reading logs](/docs/logs), [request and trace propagation](/docs/trace-propagation), and [verifying which version is running in production](/articles/verify-production-deployment).
