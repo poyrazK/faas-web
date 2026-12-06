@@ -65,4 +65,22 @@ On a disposable Gregale Scale project, the dry-run classified the pricing servic
 
 The local process harness returned the exact three expected prices and produced HTTP 502 when one configured pricing service stopped, while the other two kept serving. That exercises the sample's HTTP behavior, not Gregale's preview isolation. The Scale test account had no Gregale GitHub App installation, so we did not verify the GitHub PR routing or teardown end to end.
 
+## How other platforms compare
+
+| Platform       | Previewing several services from one pull request                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Gregale**    | Reads the Compose file: `depends_on` under the `declared` service policy decides which services join a PR preview, and preview-to-production service calls stay `deny`                                 |
+| **Shipyard**   | Builds an ephemeral copy of the app for each pull request, starting from a Docker Compose file                                                                                                         |
+| **Coolify**    | Preview deployments run a pull request's code apart from production; Docker Compose previews can give each service its own domain, with preview variables kept separate                                |
+| **Render**     | Preview environments copy the services in a `render.yaml` Blueprint for each pull request, update on every commit and are deleted when it's merged or closed; they need a Pro workspace plan or higher |
+| **Railway**    | PR environments are created when a pull request opens and deleted when it's merged or closed; Focused PR environments, in beta, deploy only the services the changed files affect                      |
+| **Northflank** | Preview blueprints are templates that create an environment with its own services, databases and URLs for each pull request or push                                                                    |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Shipyard docs](https://docs.shipyard.build/),
+[Coolify preview deployments](https://coolify.io/docs/applications/ci-cd/github/preview-deploy),
+[Render preview environments](https://render.com/docs/preview-environments),
+[Railway environments](https://docs.railway.com/guides/environments),
+[Northflank preview blueprints](https://northflank.com/docs/v1/application/release/set-up-preview-blueprints).
+
 For scope, setup, and troubleshooting, see the [PR preview docs](/docs/preview-environments) and [multi-service apps guide](/docs/multi-service).

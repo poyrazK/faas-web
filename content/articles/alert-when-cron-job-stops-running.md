@@ -169,6 +169,25 @@ day old. Your account gets an email and `gregale cron get CRON_ID` shows
 live deployment is suspended with `no_live_deployment` and resumes on the next
 successful deploy.
 
+## How other platforms compare
+
+| Platform    | Noticing a scheduled job that stopped running                                                                                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale** | The `cron_missed_runs` alert counts scheduled times since the last success; the `cron_missed` preset fires after 3, whether runs fail, never start or the app has no live deployment, with no code in the job |
+| **Render**  | Email and Slack notifications include a failed cron job execution; the next scheduled run waits while an earlier run is still active                                                                          |
+| **Railway** | A scheduled run is skipped while the previous execution is still `Active`, for example a process that never exits                                                                                             |
+| **Heroku**  | Scheduler gives no guarantee that a job runs at its scheduled time, or at all; in rare cases a job is skipped or runs twice                                                                                   |
+| **Vercel**  | Cron Jobs don't retry a failed invocation, and a run that never reaches the function leaves no runtime log; Vercel says jobs should tolerate missed and duplicate runs                                        |
+| **Fly.io**  | Scheduled Machines start on an approximate hourly, daily, weekly or monthly cycle and aren't meant for precise timing; Cron Manager keeps job history in a separate app                                       |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Render cron jobs](https://render.com/docs/cronjobs),
+[Render notifications](https://render.com/docs/notifications),
+[Railway cron jobs](https://docs.railway.com/reference/cron-jobs),
+[Heroku Scheduler](https://devcenter.heroku.com/articles/scheduler),
+[Vercel: managing cron jobs](https://vercel.com/docs/cron-jobs/manage-cron-jobs),
+[Fly.io task scheduling](https://fly.io/docs/blueprints/task-scheduling/).
+
 ## Plans
 
 Crons and alerts need Hobby or above. Hobby ($10 a month) allows 5 crons per

@@ -42,6 +42,25 @@ The script creates a new private app with a randomized name, deploys the starter
 
 A manual run is useful for testing a fix, but treat it as a real invocation. A timed-out CLI wait does not tell you the job never ran. Check run history before retrying a job that emails customers, imports data, or charges a card. Give the job a durable business key for the period or batch it processes so that backfills don't repeat work.
 
+## How other platforms compare
+
+| Platform                   | Overlaps, skipped runs and run history                                                                                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**                | Occurrence history records the scheduler's decision for each scheduled time, including `skipped_overlap` with the blocking occurrence; run history records what the app returned               |
+| **Render**                 | At most one run of a cron job is active: the next scheduled run waits for it, an active run is stopped after 12 hours, and the Runs page keeps history and logs per run                        |
+| **Railway**                | The next run is skipped while the previous execution is still `Active`; runs must be at least 5 minutes apart and can start a few minutes late                                                 |
+| **Vercel**                 | Cron Jobs can start a second run while the first is still going and don't retry a failed one; Schedules, in beta, add per-schedule history and skip a run they can't deliver before it expires |
+| **Heroku**                 | Scheduler may rarely skip a job or run it twice; each run appears in the logs as a `scheduler.X` dyno                                                                                          |
+| **Google Cloud Scheduler** | Retry attempts default to 0, so a failed attempt waits for the next scheduled time; retries that run past the next time can cause it to be skipped                                             |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Render cron jobs](https://render.com/docs/cronjobs),
+[Railway cron jobs](https://docs.railway.com/reference/cron-jobs),
+[Vercel: managing cron jobs](https://vercel.com/docs/cron-jobs/manage-cron-jobs),
+[Vercel Schedules concepts](https://vercel.com/docs/schedules/concepts),
+[Heroku Scheduler](https://devcenter.heroku.com/articles/scheduler),
+[Cloud Scheduler: retry jobs](https://cloud.google.com/scheduler/docs/configuring/retry-jobs).
+
 ## Monitor what's missing, not just what's failing
 
 A failure alert catches executions that return errors. A [missed-cron alert](/articles/alert-when-cron-job-stops-running) tells you when scheduled times pass without a success, including times when there is no new execution error. Pair them for jobs where missing output is as serious as a failed run.

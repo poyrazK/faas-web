@@ -327,7 +327,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Find whether a cron was skipped, queued, or failed in the app. Use Gregale occurrence history, run outcomes, and a manual check after a fix.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Why did my cron job not run?',
@@ -1456,7 +1456,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Set up GitHub PR previews for a Docker Compose API and its private service, then verify each preview gets the right data without calling production.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I create Docker Compose preview environments for GitHub pull requests?',
@@ -2178,7 +2178,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Failure alerts miss a cron job that stops running. Alert on scheduled times since the last success instead, with no ping code in the job.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Why did my cron job stop running without any error?',
@@ -3297,7 +3297,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale outbound integrations (in preview per account on Hobby, Pro and Scale) inject sealed `Authorization` credentials outside your microVM at `$GREGALE_OUTBOUND_URL`, enforcing method/path allowlists, circuit breakers and daily request budgets.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question:
@@ -3384,7 +3384,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Every secret mutation on Gregale invalidates memory snapshots so restored VMs never serve stale keys, `--restart` performs a draining rolling replacement, and images with `com.gregale.secret-reload-signal` hot-reload in-process with verifiable acknowledgements.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I rotate my database password without restarting or taking down my app?',
@@ -3862,7 +3862,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Inspect failed DAG blockers with `gregale workflow diagnose`, resume mid-run preserving completed steps (`expected_resume_count`, up to 16 resumptions), opt into `catch_up: latest` schedules and run rate-limited recovery batches.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Does resuming a failed stored workflow re-run already completed steps?',
@@ -5337,7 +5337,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Schedule an HTTP task on an internal-only Gregale worker and verify that public requests are denied while the internal scheduled run succeeds.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I keep a cron endpoint private on Gregale?',
@@ -5412,7 +5412,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Check whether the edge is serving old content, require matching version headers on a group of public pages, and verify the cache receipt and response bodies.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How can I tell if a CDN is still serving old content after a deployment?',

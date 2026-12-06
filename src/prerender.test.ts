@@ -1018,7 +1018,11 @@ describeBuilt('prerendered pages', () => {
         modified: '2026-12-04',
       },
       { slug: 'declarative-edge-response-cache', doc: 'cache', modified: '2026-12-01' },
-      { slug: 'zero-secret-outbound-api-relay', doc: 'outbound-integrations' },
+      {
+        slug: 'zero-secret-outbound-api-relay',
+        doc: 'outbound-integrations',
+        modified: '2026-12-06',
+      },
       {
         slug: 'openapi-breaking-change-deploy-gate',
         doc: 'api-hosting-openapi',
@@ -1029,7 +1033,7 @@ describeBuilt('prerendered pages', () => {
         doc: 'code-workflows',
         modified: '2026-12-01',
       },
-      { slug: 'zero-restart-secret-rotation', doc: 'secrets', modified: '2026-12-01' },
+      { slug: 'zero-restart-secret-rotation', doc: 'secrets', modified: '2026-12-06' },
       {
         slug: 'private-microservice-networking-no-vpc',
         doc: 'internal-services',
@@ -1078,7 +1082,11 @@ describeBuilt('prerendered pages', () => {
         doc: 'egress-denylist',
         modified: '2026-12-04',
       },
-      { slug: 'stored-workflow-recovery-missed-schedules', doc: 'stored-workflows-recovery' },
+      {
+        slug: 'stored-workflow-recovery-missed-schedules',
+        doc: 'stored-workflows-recovery',
+        modified: '2026-12-06',
+      },
       { slug: 'deploy-docker-container-scale-to-zero-no-rewrite', doc: 'container-compatibility' },
       { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity' },
       { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security' },

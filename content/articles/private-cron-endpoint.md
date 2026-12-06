@@ -61,5 +61,24 @@ test workspace key as `GREGALE_TOKEN`, extract the starter and run
 `bash run-demo.sh`. The script creates one disposable app and disables the
 demo schedule during cleanup. No changes to your own API or DNS are needed.
 
+## How other platforms compare
+
+| Platform                   | Keeping a scheduled endpoint off the public internet                                                                                                                                                |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**                | An app set to `internal_only` refuses callers on its public URL, while Gregale's own scheduler can still POST to its handler                                                                        |
+| **Vercel**                 | Cron Jobs send a GET to a public path on the production deployment, with `CRON_SECRET` in the `Authorization` header; Schedules, in beta, can also invoke a private function that has no public URL |
+| **Google Cloud Scheduler** | Calls an HTTP target with an OIDC or OAuth token for a service account, so the target can require authentication                                                                                    |
+| **Render**                 | A cron job runs a command in its own service on the schedule, so there is no endpoint to expose                                                                                                     |
+| **Railway**                | A cron service runs its start command on the schedule and exits; no HTTP endpoint is involved                                                                                                       |
+| **Heroku**                 | Scheduler runs each job as a one-off dyno, not as an HTTP request                                                                                                                                   |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Vercel: managing cron jobs](https://vercel.com/docs/cron-jobs/manage-cron-jobs),
+[Vercel Schedules](https://vercel.com/docs/schedules),
+[Cloud Scheduler: authentication with HTTP targets](https://cloud.google.com/scheduler/docs/http-target-auth),
+[Render cron jobs](https://render.com/docs/cronjobs),
+[Railway cron jobs](https://docs.railway.com/reference/cron-jobs),
+[Heroku Scheduler](https://devcenter.heroku.com/articles/scheduler).
+
 See [scheduled HTTP crons](/docs/crons) for schedules and timezones, or
 [Jobs](/docs/jobs) if your task is a batch process rather than an HTTP handler.
