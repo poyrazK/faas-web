@@ -6,6 +6,7 @@ import {
   type DocSection,
 } from './docs-manifest.ts';
 import { resolveDocHref } from './docs-links.ts';
+import { withPlatformLinks } from './docs-related.ts';
 import { ARTICLES, ARTICLES_DESCRIPTION, ARTICLES_TITLE, withRelatedArticles } from './articles.ts';
 import {
   FASTAPI_COST_SLUG,
@@ -86,9 +87,12 @@ export const markdownUrl = (siteUrl: string, slug: string): string => `${siteUrl
 
 /** One docs page as Markdown, with the manifest's title and summary. */
 export function markdownPage(entry: DocEntry, source: string, siteUrl: string): string {
-  const body = withRelatedArticles(
+  const body = withPlatformLinks(
     entry.slug,
-    withRelatedResearch(entry.slug, source.replace(/\r\n/g, '\n').replace(/^#\s+.+?\n+/, ''))
+    withRelatedArticles(
+      entry.slug,
+      withRelatedResearch(entry.slug, source.replace(/\r\n/g, '\n').replace(/^#\s+.+?\n+/, ''))
+    )
   );
   return (
     [
