@@ -49,6 +49,7 @@ import { CopyIconButton } from '@/components/ui/copy-button';
 import { DEPLOY_STEP, templateBySlug } from '@/lib/templates';
 import { cliDeployCommand, cliInitDeployCommand } from '@/lib/cli-commands';
 import { type Runtime } from '@/lib/mock-data';
+import { isRuntime, oneClickDeploy } from '@/lib/starter-deploy';
 import { ApiError, errorMessage } from '@/lib/api/errors';
 import { useData } from '@/lib/store';
 import { useProjects } from '@/lib/api/projects';
@@ -87,9 +88,6 @@ const RUNTIMES: { id: Runtime; label: string }[] = [
   { id: 'go124', label: 'Go 1.24' },
   { id: 'go124-alpine', label: 'Go 1.24 (Alpine)' },
 ];
-
-const isRuntime = (value: string | undefined): value is Runtime =>
-  RUNTIMES.some((r) => r.id === value);
 
 const APP_TYPES = [
   {
@@ -254,10 +252,9 @@ function CreateAppWizard({
   // A starter the API marks as needing no setup deploys when the app is
   // created, from the archive `gregale deploy --template` uploads
   // (ADR-20261206162856). Its type and runtime are the starter's, not a choice.
-  // A function runtime this console does not know keeps the CLI step: the
-  // app would be created with another runtime than the one deployed.
-  const hint = source === 'template' && !template ? catalogTemplate?.deploy : undefined;
-  const starterDeploy = hint && (hint.type === 'app' || isRuntime(hint.runtime)) ? hint : undefined;
+  // oneClickDeploy keeps the CLI step for a runtime this console does not know.
+  const starterDeploy =
+    source === 'template' && !template ? oneClickDeploy(catalogTemplate?.deploy) : undefined;
   const starterRuntime =
     starterDeploy?.type === 'function' && isRuntime(starterDeploy.runtime)
       ? starterDeploy.runtime
@@ -1766,7 +1763,7 @@ function CreateAppWizard({
         },
         template: {
           title: 'Pick a starter',
-          description: (catalog.data ?? []).some((t) => t.deploy)
+          description: (catalog.data ?? []).some((t) => oneClickDeploy(t.deploy))
             ? 'Choose starter code for your app. Some deploy as soon as the app is created; the rest download through the CLI.'
             : 'Choose starter code for your app. After creation, use the CLI to download and deploy it.',
         },

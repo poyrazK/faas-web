@@ -6,6 +6,7 @@ import { EmptyState, InlinePhase, queryPhase } from '@/components/dashboard/prim
 import { useTemplates, type TemplateView } from '@/lib/api/queries';
 import { cn } from '@/lib/utils';
 import { cliInitCommand } from '@/lib/cli-commands';
+import { oneClickDeploy } from '@/lib/starter-deploy';
 
 /**
  * The starter catalog, from `GET /v1/templates` — the same 13-entry list the
@@ -84,7 +85,7 @@ export function TemplateCatalog({
   // The bar names the chosen starter; with an `action`, the caller vouches for
   // a selection the list may not hold (a template link outside the catalog).
   const chosen = list.find((t) => t.name === selected)?.name ?? (action ? selected : undefined);
-  const oneClick = Boolean(list.find((t) => t.name === chosen)?.deploy);
+  const oneClick = Boolean(oneClickDeploy(list.find((t) => t.name === chosen)?.deploy));
 
   // One starter: a row in its category's list, laid out like New app's
   // source list (mark, name, one line), with a check once it is chosen.

@@ -15,6 +15,12 @@ vi.mock('@/lib/api/queries', () => ({
       },
       { name: 'function-go', category: 'function', description: 'the Go function contract' },
       {
+        name: 'function-node99',
+        category: 'function',
+        description: 'a runtime this console does not know',
+        deploy: { type: 'function', runtime: 'node99', handler: 'handler.handler' },
+      },
+      {
         name: 'webhook-receiver',
         category: 'stateless-contract',
         description: 'verify, ack, queue',
@@ -86,6 +92,18 @@ describe('TemplateCatalog', () => {
     ).toBeInTheDocument();
     expect(within(next).getByRole('button', { name: 'Continue' })).toBeInTheDocument();
     expect(screen.getAllByText(/gregale init --template/)).toHaveLength(1);
+  });
+
+  it('does not promise a deploy for a function runtime the console does not know', () => {
+    render(
+      <TemplateCatalog
+        selected="function-node99"
+        onSelect={vi.fn()}
+        action={<button type="button">Continue</button>}
+      />
+    );
+    expect(screen.getByText(/Create the app, then write the scaffold/)).toBeInTheDocument();
+    expect(screen.queryByText(/Deploys as soon as you create the app/)).not.toBeInTheDocument();
   });
 
   // ADR-20261206162856: a starter that needs no setup deploys on create; the
