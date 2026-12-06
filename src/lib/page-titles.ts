@@ -21,7 +21,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/checkout-maintenance-without-taking-website-offline':
     'Put checkout in maintenance mode without taking your site offline',
   '/articles/cloud-run-timeout-limit':
-    'Cloud Run timeout: the 60-minute limit, WebSockets and longer jobs',
+    'Cloud Run request timeout limit: 5 min default, 60 max, longer jobs',
   '/articles/cloudflare-workers-free-tier-limits':
     'Cloudflare Workers free tier: 100,000 requests a day, 10 ms of CPU',
   '/articles/custom-domain-stuck-pending-dns-ssl':
@@ -59,12 +59,12 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/host-python-fastmcp-server':
     'Host a Python FastMCP remote MCP server with auth and scale to zero',
   '/articles/host-streamlit-app-without-sleeping':
-    'Where to host a Streamlit app in 2026 so it does not sleep',
+    'Streamlit app keeps sleeping? 5 hosts compared on sleep and wake time',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Hosting platforms whose MCP server deploys, reads logs and rolls back',
   '/articles/is-heroku-free': 'Is Heroku free in 2026? Cheapest plans and free alternatives',
   '/articles/managed-postgres-pricing-compared':
-    'Managed Postgres pricing in 2026: Neon vs Supabase vs Render & more',
+    'Managed Postgres pricing in 2026: what a small database really costs',
   '/articles/mcp-server-hosting-cost':
     'How much does it cost to host an MCP server? 5 platforms compared',
   '/articles/migrate-val-town-mcp-server-to-gregale':
@@ -74,7 +74,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/private-object-storage-without-s3-iam':
     'Private object storage and browser uploads without S3 IAM',
   '/articles/promote-staging-to-production-without-rebuilding':
-    'Ship exactly what you tested in staging, without rebuilding',
+    'Promote staging to production without rebuilding the image',
   '/articles/pythonanywhere-free-tier-fastapi-always-on':
     'PythonAnywhere free tier in 2026: FastAPI and always-on tasks',
   '/articles/run-python-script-on-schedule-without-server':
