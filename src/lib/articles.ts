@@ -3659,6 +3659,126 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'durable-workflows-nodejs',
+    title: 'Durable workflows in Node.js with Hono or Express',
+    summary:
+      'A Node.js workflow with steps, parallel calls, a sleep and an event, served from Hono or Express, deployed on Gregale and tested with node --test.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I add durable workflows to an Express app?',
+        answer:
+          'Wrap serveWorkflows([...]) with toNodeListener and mount it on POST /WORKFLOW_NAME before express.json(). If the JSON parser runs first, it consumes the request body and the workflow call hangs.',
+      },
+      {
+        question: 'How do I install the Gregale Node SDK?',
+        answer:
+          'It is not on npm yet. Clone gregale-dev/gregale-js, build packages/sdk-node, npm pack it, commit the tarball as packages/gregale-sdk.tgz and npm install it. The SDK needs Node 22.10 or newer.',
+      },
+      {
+        question: 'Can I test a Node workflow without deploying it?',
+        answer:
+          'Yes. runWorkflowLocally(definition, input, { events }) runs it in-process: sleeps finish at once and waits take the events you pass or time out. It works with node --test.',
+      },
+    ],
+  },
+  {
+    slug: 'ai-agent-workflow-human-approval',
+    title: 'AI agent workflow with human approval and retried tool calls',
+    summary:
+      "Run an AI agent as a durable workflow: model and tool calls are recorded steps, risky actions wait for approval, and a crash doesn't repeat a refund.",
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I stop an AI agent from repeating actions after a crash?',
+        answer:
+          'Put each model call and each tool call in a workflow step. A finished step returns its recorded result when the run resumes, so the model is not called again for the same plan. Pass the step idempotency key to payment and email APIs, because a step can run more than once.',
+      },
+      {
+        question: 'How does an AI agent wait for a person to approve an action?',
+        answer:
+          'Call waitForEvent with an event name such as decision and a timeout. The reviewer’s button sends that event to the run through the events API; each wait takes the next decision in arrival order, and null means the timeout passed.',
+      },
+      {
+        question: 'What happens when the model API rate-limits a workflow step?',
+        answer:
+          'The step throws and is retried with exponential back-off. In our test the model answered 429 twice and the third attempt succeeded, with the step set to 4 attempts.',
+      },
+    ],
+  },
+  {
+    slug: 'workflow-wait-for-webhook',
+    title: 'Pause a workflow until a webhook arrives (Stripe, GitHub, any API)',
+    summary:
+      'Start the payment in a step, pass the run ID as metadata, wait for an event, and let your verified webhook handler send it. Timeout path included.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How does a webhook find the right workflow run?',
+        answer:
+          'Give the provider the run ID as metadata, for example metadata.run_id on a Stripe PaymentIntent. The webhook handler verifies the signature, reads the run ID back and sends the event to /v1/workflows/runs/RUN_ID/events.',
+      },
+      {
+        question: 'What if the webhook arrives before the workflow starts waiting?',
+        answer:
+          'Gregale keeps an event sent before the wait starts, and the wait returns it as soon as it begins.',
+      },
+      {
+        question: 'How do I keep a resent webhook from counting twice?',
+        answer:
+          'Send the event with the provider’s event ID as the Idempotency-Key header. A repeat with the same key and body is the same event.',
+      },
+    ],
+  },
+  {
+    slug: 'poll-api-until-job-done-workflow',
+    title: 'Poll an API until a job finishes, without a cron or a worker',
+    summary:
+      'A durable workflow loop that checks an export in a step, sleeps between checks and stops when it is done or after a set number of checks.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I poll an API from a durable workflow?',
+        answer:
+          'Loop: check the status in a step, return when it is done, otherwise sleep and check again. Names repeat in a loop, so Gregale records check, check#2, check#3, and earlier checks are not repeated on replay.',
+      },
+      {
+        question: 'How many times can one workflow run poll?',
+        answer:
+          'A run records at most 1,000 operations and each loop turn uses 2, a check and a sleep, so just under 500 checks. Every 5 minutes for a day fits; every minute for a day does not.',
+      },
+    ],
+  },
+  {
+    slug: 'vercel-workflow-cloudflare-workflows-alternatives',
+    title: 'Vercel Workflow and Cloudflare Workflows alternatives in 2026',
+    summary:
+      'Where the workflow code runs, how it bills, steps per run and the longest sleep for Vercel Workflow, Cloudflare Workflows, Inngest, Trigger.dev and Gregale.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'Can Vercel Workflow run outside Vercel?',
+        answer:
+          'Yes, through another World. The Workflow SDK uses the Vercel World on Vercel; elsewhere you pick one such as the Postgres World and run it yourself.',
+      },
+      {
+        question: 'Does Cloudflare Workflows charge while a workflow sleeps?',
+        answer:
+          'A sleeping or waiting workflow uses no CPU time. Steps and storage are billed: Workers Paid includes 500,000 steps a month, then $0.80 per 100,000.',
+      },
+      {
+        question: 'Is there a Vercel Workflow alternative for Python or Go?',
+        answer:
+          'Vercel’s Python support is in beta. Gregale runs code-first workflows inside Node, Python and Go apps, and Inngest has TypeScript, Python, Go and Kotlin SDKs.',
+      },
+    ],
+  },
+  {
     slug: SECRET_ROTATION_SLUG,
     title: 'Rotate your database password and secrets without restarting your app',
     summary:
@@ -6000,7 +6120,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   cache: `${EDGE_CACHE_LINK} ${ORIGIN_503_LINK}`,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
   'api-hosting-openapi': OPENAPI_GATE_LINK,
-  'code-workflows': `${CODE_WORKFLOWS_LINK} [Durable workflows in Python with FastAPI](/articles/durable-workflows-python-fastapi) [Durable workflows in Go](/articles/durable-workflows-go) [Add a human approval step](/articles/workflow-human-approval-step) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Sleep a workflow for days](/articles/workflow-sleep-days-without-idle-server)`,
+  'code-workflows': `${CODE_WORKFLOWS_LINK} [Durable workflows in Python with FastAPI](/articles/durable-workflows-python-fastapi) [Durable workflows in Go](/articles/durable-workflows-go) [Add a human approval step](/articles/workflow-human-approval-step) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Sleep a workflow for days](/articles/workflow-sleep-days-without-idle-server) [Durable workflows in Node.js](/articles/durable-workflows-nodejs) [AI agent workflow with human approval](/articles/ai-agent-workflow-human-approval) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow)`,
   secrets: SECRET_ROTATION_LINK,
   'internal-services': INTERNAL_SERVICES_LINK,
   companions: COMPANIONS_LINK,
@@ -6023,7 +6143,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
-  'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} [Scheduled multi-step workflows with retries and overlap protection](/articles/scheduled-workflow-retries-overlap) [Retry one failed workflow step](/articles/retry-failed-workflow-step)`,
+  'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} [Scheduled multi-step workflows with retries and overlap protection](/articles/scheduled-workflow-retries-overlap) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow)`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK} ${REDIS_CACHE_LINK}`,
   alerts: `[Alert on application error logs](/articles/alert-on-application-error-logs) ${CRON_MISSED_LINK}`,
@@ -6178,7 +6298,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'durable-workflows',
     title: 'Durable workflows',
     description:
-      'Temporal, Inngest and Trigger.dev alternatives, what a sleeping workflow costs, approval steps, step retries, multi-day sleeps, Python and Go workflows, and scheduled workflows with overlap protection.',
+      'Temporal, Inngest, Trigger.dev, Vercel Workflow and Cloudflare Workflows alternatives, what a sleeping workflow costs, approval steps, AI agent approvals, webhook waits, polling, step retries, multi-day sleeps, Node, Python and Go workflows, and scheduled workflows.',
     slugs: [
       CODE_WORKFLOWS_SLUG,
       'temporal-alternatives',
@@ -6191,6 +6311,11 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'durable-workflows-python-fastapi',
       'durable-workflows-go',
       'scheduled-workflow-retries-overlap',
+      'durable-workflows-nodejs',
+      'ai-agent-workflow-human-approval',
+      'workflow-wait-for-webhook',
+      'poll-api-until-job-done-workflow',
+      'vercel-workflow-cloudflare-workflows-alternatives',
     ],
   },
   {
