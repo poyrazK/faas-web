@@ -489,8 +489,12 @@ function ServiceList({ services }: { services: Service[] }) {
         Each service is checked on its own. The answer above is the worst of them.
       </p>
       <ul className="mt-3 flex flex-col gap-3">
-        {services.map((service) => (
-          <ServiceCard key={service.name} service={service} />
+        {services.map((service, index) => (
+          // Names repeat across directories (apps/web, services/web).
+          <ServiceCard
+            key={`${service.kind}:${service.path ?? ''}:${service.name}:${index}`}
+            service={service}
+          />
         ))}
       </ul>
     </div>
