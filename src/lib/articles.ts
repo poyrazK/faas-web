@@ -31,7 +31,7 @@ export interface ArticleTopic {
 
 export const ARTICLES_TITLE = 'Articles';
 export const ARTICLES_DESCRIPTION =
-  'Plain answers about how Gregale works, with how other platforms compare.';
+  'Plain answers about deploying and running backends on Gregale: errors, migrations, costs and scaling, with how other platforms compare.';
 
 const CANARY_SLUG = 'canary-deploys';
 const MICROVM_SLUG = 'microvm-isolation';

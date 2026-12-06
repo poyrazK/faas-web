@@ -21,7 +21,8 @@ export const Route = createFileRoute('/deploy')({
   head: () =>
     pageHead({
       title: 'Deploy on Gregale',
-      description: 'Deploy any public GitHub repository or Gregale starter template in one click.',
+      description:
+        'Deploy any public GitHub repository or a Gregale starter template in one click. Node, Python, Go, Rust and Dockerfile apps get a live URL.',
     }),
   validateSearch: (search: Record<string, unknown>): { repo?: string; ref?: string } => {
     const rawRepo =

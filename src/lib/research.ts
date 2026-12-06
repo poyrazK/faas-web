@@ -15,7 +15,7 @@ interface ResearchPublication {
 
 export const RESEARCH_TITLE = 'Research & Benchmarks';
 export const RESEARCH_DESCRIPTION =
-  'Measurements from Gregale infrastructure, with test conditions, downloadable data, and analysis scripts.';
+  'Measurements from Gregale infrastructure, such as snapshot restore timing and hosting costs, with test conditions, raw data and analysis scripts.';
 
 export const ROLLBACK_RECOVERY_SLUG = 'paas-rollback-and-migration-recovery-matrix-2026-11-26';
 export const AGENT_GUARDRAILS_SLUG = 'agent-ops-guardrails-matrix-2026-11-25';
