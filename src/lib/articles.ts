@@ -5412,6 +5412,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'deploy-express-mongodb-atlas-static-ip',
+    title: 'Deploy Express with MongoDB Atlas without allowing every IP',
+    summary:
+      'Keep your MongoDB Atlas database and deploy just the Express API. Diagnose Atlas connection timeouts, allow one Gregale egress IP, and verify a live database ping.',
+    publishedOn: '2026-12-01',
+    updatedOn: '2026-12-01',
+    faq: [
+      {
+        question: 'Why does MongoDB Atlas connect locally but not after I deploy Express?',
+        answer:
+          'The deployed app has a different outbound IP from your laptop. Check the Atlas IP access list, the destination TCP port, DNS resolution and the database user credentials.',
+      },
+      {
+        question: 'Can I use MongoDB Atlas without allowing 0.0.0.0/0?',
+        answer:
+          'Yes. Configure a fixed outbound IPv4 for the production app, then add only that address as a /32 in the Atlas project IP access list. Gregale static egress requires Scale and an assigned IPv4.',
+      },
+      {
+        question: 'Does a Gregale production static IP apply to PR previews?',
+        answer:
+          'No. Gregale documentation specifies that staging and preview deployments continue to use shared egress, so do not expect the production IP access entry to cover them.',
+      },
+    ],
+  },
+  {
     slug: BILL_DRIVER_SLUG,
     title: 'Which app or endpoint is driving my cloud bill? How to find it',
     summary:
@@ -5949,6 +5974,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'verify-cdn-cache-refresh-after-deploy',
       ENV_UNDO_SLUG,
       'checkout-maintenance-without-taking-website-offline',
+      'deploy-express-mongodb-atlas-static-ip',
       BILL_DRIVER_SLUG,
       ONE_OFF_SLUG,
       CI_DEPLOY_SLUG,
