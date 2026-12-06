@@ -96,7 +96,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/fastapi-background-jobs-postgres':
     'Where FastAPI background work belongs (BackgroundTasks, crons, jobs or a worker) and a Compose setup running the API, worker and Postgres on Gregale.',
   '/articles/flyio-alternatives':
-    'Fly.io alternatives: Render, Railway, Heroku, Northflank, Cloud Run, DigitalOcean and Gregale compared on free plans, prices, idle billing and releases.',
+    'Fly.io alternatives: Render, Railway, Heroku, Northflank, Cloud Run, DigitalOcean, Gregale and Coolify compared on free plans, prices and idle billing.',
   '/articles/gemini-cli-deploy-production-safely':
     'Connect Gemini CLI to Gregale with a scoped agent key and AGENTS.md, while Gregale enforces approvals, budget previews, undo and canary rollbacks.',
   '/articles/hard-cloud-spend-caps':
@@ -122,7 +122,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/nodejs-api-and-worker':
     'How to run a Node.js API and worker on one version with Compose on Gregale, and what two small always-on processes cost on six platforms.',
   '/articles/northflank-alternatives':
-    'Northflank alternatives: Gregale, Railway, Render, Fly.io, Koyeb, Cloud Run and DigitalOcean compared on idle billing, Kubernetes complexity and rollbacks.',
+    'Northflank alternatives: Gregale, Railway, Render, Fly.io, Koyeb, Cloud Run, DigitalOcean, Porter and Qovery compared on idle billing, BYOC and rollbacks.',
   '/articles/openapi-breaking-change-deploy-gate':
     'Catch breaking API changes before they deploy: Gregale diffs your OpenAPI spec, blocks promotion on a break and probes routes on the new version first.',
   '/articles/pre-traffic-service-binding-verification':
@@ -136,7 +136,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/pull-queue-workers-workload-identity':
     'Run queue workers in production without managing RabbitMQ or SQS: Gregale workers lease and ack messages from a managed queue and autoscale on its depth.',
   '/articles/railway-alternatives':
-    'Railway alternatives: Render, Fly.io, Northflank, Cloud Run, DigitalOcean, Heroku and Gregale compared on free plans, prices, idle billing and releases.',
+    'Railway alternatives: Render, Fly.io, Northflank, Cloud Run, DigitalOcean, Heroku, Gregale and Coolify compared on free plans, prices and idle billing.',
   '/articles/remote-dev-environment-without-docker-desktop':
     'Run gregale dev for an isolated, auto-expiring cloud dev environment with hot reload, managed Postgres and production routing. No local Docker needed.',
   '/articles/render-alternatives':
