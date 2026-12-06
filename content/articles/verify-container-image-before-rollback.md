@@ -82,3 +82,22 @@ Compare the response bytes with the first fixture and require a successful HTTP 
 ## What this example verifies
 
 We built and inspected two Linux/amd64 images, rejected the wrong file checksum, and confirmed the first image returned the exact fixture bytes from a local HTTP request. The Scale test account rejected local image archive uploads before a release was created. We did not verify registry-backed deployment or hosted rollback for this example. The example checks one file and one route; it does not prove every file or behavior in the release.
+
+## How other platforms compare
+
+| Platform    | Rolling back to an earlier image                                                                                                                                                                                           |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale** | `gregale rollback APP --to DEPLOYMENT_ID` returns traffic to that exact earlier deployment; it covers code and container files, not the database or other external state                                                   |
+| **Render**  | A rollback redeploys the target deploy's build artifact if the plan still retains it; a registry image is pulled again by the same tag or digest, so a tag can now point to a different image; disks aren't rolled back    |
+| **Railway** | A rollback restores the earlier deployment's Docker image and custom variables; deployments older than the plan's retention can't be rolled back                                                                           |
+| **Heroku**  | `heroku rollback` creates a new release with the earlier slug or OCI image and config vars, and doesn't roll back add-on provisioning; artifacts of releases older than 30 days and outside the 20 most recent are deleted |
+| **Fly.io**  | There is no rollback command: find an earlier image with `fly releases --image` and deploy it again, and handle database migrations separately                                                                             |
+| **Vercel**  | Instant Rollback serves an earlier production deployment with the environment variables it was built with; Hobby can go back only to the previous deployment, Pro and Enterprise to any eligible one                       |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Render rollbacks](https://render.com/docs/rollbacks),
+[Railway deployment actions](https://docs.railway.com/deployments/deployment-actions),
+[Heroku releases](https://devcenter.heroku.com/articles/releases),
+[Fly.io rollback guide](https://fly.io/docs/blueprints/rollback-guide/),
+[Vercel Instant Rollback](https://vercel.com/docs/instant-rollback).
+Gregale: [Releases and rollback](/docs/releases).

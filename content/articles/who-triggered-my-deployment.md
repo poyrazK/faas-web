@@ -59,3 +59,19 @@ returned no rows, so the test did not establish a separate promoter identity.
 If Activity is inaccessible, outside the lookup window, or missing the exact
 event, report the requester as unknown. Proximity in time and the name on a
 Git commit are not substitutes for authenticated request evidence.
+
+## How other platforms compare
+
+| Platform    | Finding who started a deployment                                                                                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale** | Workspace Activity records the original `deploy.requested` event and its actor, matched by app ID and deployment ID; later rollouts, promotions and rollbacks are separate events |
+| **Heroku**  | `heroku releases` lists each release with the user who made it                                                                                                                    |
+| **Fly.io**  | `fly releases` lists the 25 most recent releases with the user who made each one                                                                                                  |
+| **Vercel**  | Each deployment records its creator (a user, app, integration, project or system) in the REST API                                                                                 |
+| **Railway** | Audit logs record deployment changes for workspace admins, kept 48 hours on Free, Trial and Hobby, 30 days on Pro and 18 months on Enterprise                                     |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Heroku releases](https://devcenter.heroku.com/articles/releases),
+[fly releases](https://fly.io/docs/flyctl/releases/),
+[Vercel REST API: get a deployment](https://vercel.com/docs/rest-api/reference/endpoints/deployments/get-a-deployment-by-id-or-url),
+[Railway audit logs](https://docs.railway.com/enterprise/audit-logs).
