@@ -16,6 +16,8 @@ export interface SummaryInput {
   repo: string;
   ref: string;
   templateName?: string;
+  /** A starter the wizard deploys on create (ADR-20261206162856). */
+  starterDeploys?: boolean;
   /** A function written in the console: the file its first deploy carries. */
   handlerFile?: string;
   name: string;
@@ -91,7 +93,14 @@ export function summaryRows(i: SummaryInput): SummaryRow[] {
               value: `${i.handlerFile}, right after create`,
               mono: true,
             }
-          : { key: 'first-deploy', label: 'First deploy', value: 'Later, from the CLI' }
+          : i.source === 'template' && i.starterDeploys && i.templateName
+            ? {
+                key: 'first-deploy',
+                label: 'First deploy',
+                value: `${i.templateName} starter, right after create`,
+                mono: true,
+              }
+            : { key: 'first-deploy', label: 'First deploy', value: 'Later, from the CLI' }
     );
     rows.push(
       i.visibility === 'internal'

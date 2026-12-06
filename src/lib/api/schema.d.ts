@@ -34460,6 +34460,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/templates/{name}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Archive of a one-click starter, for the console to deploy.
+         * @description Cookie-session-authenticated (NOT API-key), like the catalog
+         *     (ADR-20261206162856). Returns the tar.gz that `gregale deploy
+         *     --template NAME` uploads. The console uploads it through
+         *     `POST /v1/uploads` when a starter's catalog row carries `deploy`.
+         *
+         *     Only a listed starter with a `deploy` hint is served, and only while
+         *     the `one_click_starters` platform flag is on for the account. Any
+         *     other name answers 404 `not_found`.
+         */
+        get: operations["getTemplateArchive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/usage": {
         parameters: {
             query?: never;
@@ -75668,6 +75695,28 @@ export interface components {
              * @example minimal Node.js HTTP server — first-touch smoke test
              */
             description: string;
+            deploy?: components["schemas"]["TemplateDeploy"];
+        };
+        /**
+         * @description How the console deploys a starter that needs no setup (ADR-20261206162856):
+         *     upload GET /v1/templates/{name}/archive, setting runtime and handler
+         *     for a function starter. Present only on such starters, and only while
+         *     the one_click_starters platform flag is on; absent, the starter keeps
+         *     the CLI step.
+         */
+        TemplateDeploy: {
+            /** @enum {string} */
+            type: "app" | "function";
+            /**
+             * @description The function runtime, e.g. node22. Function starters only.
+             * @example node22
+             */
+            runtime?: string;
+            /**
+             * @description The function handler. Function starters only.
+             * @example handler.handler
+             */
+            handler?: string;
         };
         /** @description A tenant surface: a multi-hostname SAN bundle attached to one app. managed_by_platform_tenant is true only when created by a platform-tenant bundle apply. */
         TenantSurfaceResponse: {
@@ -169757,6 +169806,30 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    getTemplateArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The starter's source archive, one top-level directory named after the starter. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/gzip": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     getUsage: {

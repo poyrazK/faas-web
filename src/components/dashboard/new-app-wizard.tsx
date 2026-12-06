@@ -57,6 +57,7 @@ import {
   useBindRepoFor,
   useDeployFromRefFor,
   useDeployFunctionSourceFor,
+  useDeployStarterFor,
   useApps,
   useSourceRefScan,
   useTemplates,
@@ -86,6 +87,9 @@ const RUNTIMES: { id: Runtime; label: string }[] = [
   { id: 'go124', label: 'Go 1.24' },
   { id: 'go124-alpine', label: 'Go 1.24 (Alpine)' },
 ];
+
+const isRuntime = (value: string | undefined): value is Runtime =>
+  RUNTIMES.some((r) => r.id === value);
 
 const APP_TYPES = [
   {
@@ -247,6 +251,14 @@ function CreateAppWizard({
   // customer chooses, rather than the wizard guessing.
   const catalog = useTemplates();
   const catalogTemplate = (catalog.data ?? []).find((t) => t.name === templateSlug);
+  // A starter the API marks as needing no setup deploys when the app is
+  // created, from the archive `gregale deploy --template` uploads
+  // (ADR-20261206162856). Its type and runtime are the starter's, not a choice.
+  const starterDeploy = source === 'template' && !template ? catalogTemplate?.deploy : undefined;
+  const starterRuntime =
+    starterDeploy?.type === 'function' && isRuntime(starterDeploy.runtime)
+      ? starterDeploy.runtime
+      : null;
   const picked = Boolean(template || catalogTemplate);
   const initialName = template?.slug ?? catalogTemplate?.name ?? suggestedName ?? '';
   const catalogRuntime: Runtime | null = /-node$/.test(templateSlug ?? '')
@@ -277,6 +289,7 @@ function CreateAppWizard({
   const bindRepo = useBindRepoFor();
   const deployFromRef = useDeployFromRefFor();
   const deployFunctionSource = useDeployFunctionSourceFor();
+  const deployStarterSource = useDeployStarterFor();
   const updateApp = useUpdateAppFor();
   const [appTypeDraft, setAppType] = useState<'function' | 'app' | null>(null);
   const [visibility, setVisibility] = useState<'public' | 'internal'>('public');
@@ -298,7 +311,11 @@ function CreateAppWizard({
       ? runtimeDraft && languageOf(runtimeDraft) === fnLanguage
         ? runtimeDraft
         : fnStarter.runtime
-      : (runtimeDraft ?? template?.runtime ?? (picked ? catalogRuntime : null) ?? 'node22');
+      : (starterRuntime ??
+        runtimeDraft ??
+        template?.runtime ??
+        (picked ? catalogRuntime : null) ??
+        'node22');
   // Start at the platform floor. The previous 512 MB default guaranteed a
   // failed Free-plan submission before the customer had seen the limit.
   const [memoryDraft, setMemoryMb] = useState<number | null>(null);
@@ -436,7 +453,9 @@ function CreateAppWizard({
   const appType =
     source === 'function'
       ? 'function'
-      : (appTypeDraft ?? detectedType ?? (source === 'git' ? 'app' : 'function'));
+      : starterDeploy
+        ? starterDeploy.type
+        : (appTypeDraft ?? detectedType ?? (source === 'git' ? 'app' : 'function'));
   const detectedFrom = scan.plan ? SCAN_SOURCE_LABEL[scan.plan.scan_source] : '';
   const scannedRootDir =
     scannedService && !['', '.', './'].includes(scannedService.root_dir.trim())
@@ -602,6 +621,7 @@ function CreateAppWizard({
     repo,
     ref,
     templateName: template?.name ?? catalogTemplate?.name,
+    starterDeploys: Boolean(starterDeploy),
     handlerFile: source === 'function' ? fnStarter.filename : undefined,
     name,
     workspaceLabel: workspace.label,
@@ -663,6 +683,18 @@ function CreateAppWizard({
     return deployFunctionSource.mutateAsync({ slug, archive, runtime });
   }
 
+  async function submitStarterSource(slug: string) {
+    if (!starterDeploy || !catalogTemplate) return null;
+    if (quickstart && !mounted.current)
+      throw new Error('The account changed before source submission.');
+    sourceRequested.current = true;
+    return deployStarterSource.mutateAsync({
+      slug,
+      template: catalogTemplate.name,
+      deploy: starterDeploy,
+    });
+  }
+
   async function createFunction() {
     if (quickstart && creationLock.current) return;
     if (deployBlocked || !nameValid || !sourceValid) {
@@ -718,7 +750,9 @@ function CreateAppWizard({
           ? submitGitSource(created.id)
           : source === 'function'
             ? submitFunctionSource(created.id)
-            : Promise.resolve(null);
+            : starterDeploy
+              ? submitStarterSource(created.id)
+              : Promise.resolve(null);
 
       const [scaleResult, deploymentResult] = await Promise.allSettled([
         scalePromise,
@@ -751,7 +785,9 @@ function CreateAppWizard({
           description:
             source === 'function'
               ? `${fnStarter.filename} is queued for build.`
-              : `${repo.trim()}@${normalizedRef} is queued for build.`,
+              : starterDeploy && catalogTemplate
+                ? `The ${catalogTemplate.name} starter is queued for build.`
+                : `${repo.trim()}@${normalizedRef} is queued for build.`,
         });
       } else if (deploymentResult.status === 'rejected') {
         if (quickstart && !mounted.current) return;
@@ -829,7 +865,7 @@ function CreateAppWizard({
       );
     // Git and functions deploy right away, so their progress is the page;
     // Template and Empty end at the app, with the command that deploys it.
-    const tracked = source === 'git' || source === 'function';
+    const tracked = source === 'git' || source === 'function' || Boolean(starterDeploy);
     const command = (text: string, label: string) => (
       <div className="flex min-w-0 items-center gap-1 rounded-md bg-muted py-1 pl-3 pr-1">
         <span aria-hidden className="select-none font-mono text-xs text-muted-foreground">
@@ -850,7 +886,9 @@ function CreateAppWizard({
             source={
               source === 'function'
                 ? { kind: 'upload', label: `${fnStarter.filename}, written here` }
-                : undefined
+                : starterDeploy && catalogTemplate
+                  ? { kind: 'upload', label: `the ${catalogTemplate.name} starter` }
+                  : undefined
             }
             onLive={onDeploymentLive}
             appCreated={Boolean(createdId)}
@@ -1412,7 +1450,20 @@ function CreateAppWizard({
               </pre>
             </details>
           )}
-          {source !== 'function' && (
+          {starterDeploy && catalogTemplate && (
+            <SettingRow
+              label="Your starter"
+              hint="Gregale deploys it as soon as the app is created. No CLI needed."
+            >
+              <p className="text-sm">
+                <code className="font-mono">{catalogTemplate.name}</code> ·{' '}
+                {starterDeploy.type === 'function'
+                  ? `${RUNTIMES.find((r) => r.id === runtime)?.label ?? runtime} function`
+                  : 'Web app'}
+              </p>
+            </SettingRow>
+          )}
+          {source !== 'function' && !starterDeploy && (
             <SettingRow
               label="How does your code run?"
               labelId={`${uid}-type-label`}
@@ -1430,7 +1481,7 @@ function CreateAppWizard({
               />
             </SettingRow>
           )}
-          {appType === 'function' && source !== 'function' && (
+          {appType === 'function' && source !== 'function' && !starterDeploy && (
             <SettingRow
               label="Language"
               htmlFor={`${uid}-language`}
@@ -1497,7 +1548,7 @@ function CreateAppWizard({
             </>
           }
         >
-          {appType === 'function' && (
+          {appType === 'function' && !starterDeploy && (
             <SettingRow
               label="Runtime version"
               htmlFor={`${uid}-runtime`}
@@ -1664,9 +1715,9 @@ function CreateAppWizard({
             onClick={() => void createFunction()}
             className="h-10 gap-2 rounded-lg px-6"
           >
-            {source === 'git'
+            {source === 'git' || starterDeploy?.type === 'app'
               ? 'Deploy app'
-              : source === 'function'
+              : source === 'function' || starterDeploy?.type === 'function'
                 ? 'Deploy function'
                 : 'Create app'}
             <ArrowRight className="h-4 w-4" />
@@ -1712,8 +1763,9 @@ function CreateAppWizard({
         },
         template: {
           title: 'Pick a starter',
-          description:
-            'Choose starter code for your app. After creation, use the CLI to download and deploy it.',
+          description: (catalog.data ?? []).some((t) => t.deploy)
+            ? 'Choose starter code for your app. Some deploy as soon as the app is created; the rest download through the CLI.'
+            : 'Choose starter code for your app. After creation, use the CLI to download and deploy it.',
         },
         empty: { title: 'Empty app', description: '' },
         container: {
@@ -1757,7 +1809,7 @@ function CreateAppWizard({
       step: of(3),
       title: 'Review',
       description:
-        source === 'git' || source === 'function'
+        source === 'git' || source === 'function' || starterDeploy
           ? 'Check what will be created and deployed.'
           : 'Create the app now. Deploy its code later with the CLI.',
       back: { label: 'Configure', onBack: () => setStep(1) },
