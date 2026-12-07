@@ -22,6 +22,7 @@ export interface FooterLink {
     | '/status'
     | '/docs/api'
     | '/contact'
+    | '/about'
     | '/features'
     | '/templates'
     | '/will-it-run'
@@ -87,6 +88,7 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       { label: 'Will it run?', href: '/will-it-run', publicRoute: '/will-it-run' },
       { label: 'FAQ', href: '/#questions' },
       { label: 'Talk to a founder', href: '/contact', publicRoute: '/contact' },
+      { label: 'About', href: '/about', publicRoute: '/about' },
     ],
   },
   { title: 'Compare', links: COMPARE_LINKS },
