@@ -104,9 +104,10 @@ function WebhookTesterPage() {
               {L.maxBodyMb} MB are refused with 413.
             </li>
             <li>
-              Every header the sender set, except <code className="font-mono">Cookie</code>, which
-              is never stored. Headers our own proxies add are left out, and the sender’s address is
-              shown on its own.
+              The sender’s headers, except <code className="font-mono">Cookie</code>, which is never
+              stored. Forwarding and trace headers our proxies add, such as{' '}
+              <code className="font-mono">X-Forwarded-For</code>, are left out, and the sender’s
+              address is shown on its own.
             </li>
             <li>
               Up to {L.requestsPerMinute} requests a minute per URL; more get 429. One address can

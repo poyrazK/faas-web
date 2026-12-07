@@ -51,6 +51,8 @@ test('captures a webhook with its headers and body, minus cookies and proxy head
       cookie: 'session=secret',
       'x-forwarded-for': '203.0.113.9, 10.0.0.1',
       'x-faas-request-id': 'internal',
+      traceparent: '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01',
+      'x-gregale-trace-id': 'trace',
     },
     body: '{"type":"invoice.paid"}',
   });
@@ -75,7 +77,13 @@ test('captures a webhook with its headers and body, minus cookies and proxy head
   assert.equal(entry.size, 23);
   const names = entry.headers.map(([name]) => name.toLowerCase());
   assert.ok(names.includes('stripe-signature'));
-  for (const dropped of ['cookie', 'x-forwarded-for', 'x-faas-request-id']) {
+  for (const dropped of [
+    'cookie',
+    'x-forwarded-for',
+    'x-faas-request-id',
+    'traceparent',
+    'x-gregale-trace-id',
+  ]) {
     assert.ok(!names.includes(dropped), `${dropped} must not be stored`);
   }
   assert.equal(page.bin.received, 1);

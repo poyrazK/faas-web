@@ -18,8 +18,8 @@ CORS headers on them; webhook URLs allow any origin.
 
 Limits are in `DEFAULTS` in `server.mjs`; the page's copy reads them from
 `src/lib/webhook-tester.ts`, and a test keeps the two equal. Captured `Cookie`
-headers and the headers Gregale's proxies add are never stored, and the
-response body never contains anything from the request.
+headers and the forwarding and trace headers Gregale's proxies add are never
+stored, and the response body never contains anything from the request.
 
 Run the tests with `node --test`. It runs as one always-on instance
 (`gregale.yaml`), because the bins live in that process:

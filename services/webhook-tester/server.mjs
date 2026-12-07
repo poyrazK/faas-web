@@ -38,10 +38,11 @@ const MAX_PATH_CHARS = 2048;
 
 // Cookies are never stored: a page could make a visitor's browser send its
 // cookies for another site under the same parent domain to a bin.
-// Headers the platform adds in front of the app are not the sender's, so they
-// are dropped too; the sender's address is reported separately as `ip`.
+// Forwarding and trace headers the platform adds in front of the app are not
+// the sender's, so they are dropped too (the gateway rewrites any incoming
+// traceparent); the sender's address is reported separately as `ip`.
 const DROPPED_HEADER =
-  /^(cookie|x-forwarded-[a-z-]+|forwarded|x-real-ip|true-client-ip|cf-[a-z-]+|cdn-loop|x-faas-[a-z-]+)$/i;
+  /^(cookie|x-forwarded-[a-z-]+|forwarded|x-real-ip|true-client-ip|cf-[a-z-]+|cdn-loop|x-faas-[a-z-]+|x-gregale-trace-id|traceparent|tracestate)$/i;
 
 const SECURITY_HEADERS = Object.freeze({
   'Cache-Control': 'no-store',
