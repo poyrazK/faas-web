@@ -1,5 +1,6 @@
 import { Select } from '@/components/ui/field';
-import { DomainAddForm, isDomainName } from '@/components/dashboard/domain-add-form';
+import { DomainAddForm } from '@/components/dashboard/domain-add-form';
+import { isDomainName } from '@/lib/domain-name';
 import { DomainDetailButton } from '@/components/dashboard/domain-detail';
 import { DomainDoctor } from '@/components/dashboard/domain-doctor';
 import { DnsRecordList, Reveal, StatusWord } from '@/components/dashboard/domain-records';

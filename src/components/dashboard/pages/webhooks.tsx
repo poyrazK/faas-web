@@ -31,15 +31,7 @@ import {
 import { Plus, Refresh, Trash } from 'iconoir-react';
 import { useMemo, useState } from 'react';
 
-export function validateWebhookSearch(search: Record<string, unknown>): {
-  direction?: 'inbound' | 'outbound';
-  scope?: 'account';
-} {
-  return {
-    direction: search.direction === 'inbound' ? 'inbound' : undefined,
-    scope: search.scope === 'account' ? 'account' : undefined,
-  };
-}
+export { validateWebhookSearch } from './webhooks-search';
 
 export function WebhooksHub({
   accountId,

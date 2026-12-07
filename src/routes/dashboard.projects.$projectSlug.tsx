@@ -5,7 +5,7 @@ import { ArrowUpRight } from 'iconoir-react';
 import { useAuth } from '@/lib/auth';
 import { useData } from '@/lib/store';
 import { useProject } from '@/lib/api/projects';
-import { canonicalApprovalId } from '@/lib/api/environment-readiness';
+import { canonicalApprovalId } from '@/lib/approval-id';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/dashboard/primitives';
 import { TabNav, tabClassName } from '@/components/dashboard/tabs';
@@ -17,10 +17,7 @@ import { projectSummary } from '@/components/dashboard/projects/project-words';
 import { ProjectStatus } from '@/components/dashboard/projects/project-status';
 import { isPaidPlan } from '@/lib/plan';
 import { ProjectEnvironments } from '@/components/dashboard/projects/environment-selector';
-import {
-  validApprovalId,
-  type ReadinessSearch,
-} from '@/components/dashboard/projects/environment-readiness';
+import type { ReadinessSearch } from '@/components/dashboard/projects/environment-readiness';
 import { ProjectPreviews } from '@/components/dashboard/projects/preview-workload-set';
 import { ProjectSourceSettings } from '@/components/dashboard/projects/project-source-settings';
 import { ProjectDangerZone } from '@/components/dashboard/projects/project-danger-zone';
@@ -67,9 +64,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectSlug')({
           ? search.promotion
           : undefined,
       approval:
-        typeof search.approval === 'string' && validApprovalId(search.approval)
-          ? canonicalApprovalId(search.approval)
-          : undefined,
+        typeof search.approval === 'string' ? canonicalApprovalId(search.approval) : undefined,
       promotionBefore:
         typeof search.promotionBefore === 'string' && search.promotionBefore.length <= 4096
           ? search.promotionBefore

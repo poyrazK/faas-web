@@ -4,7 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { Link } from '@tanstack/react-router';
 import { CopyButton } from '@/components/docs/copy-button';
 import { resolveDocHref } from '@/lib/docs-links';
-import { slugifyHeading } from '@/lib/docs-content';
+import { slugifyHeading } from '@/lib/doc-markdown';
 import { rehypeHighlightCode } from '@/lib/syntax-highlight';
 import { remarkDropHtmlComments } from '@/lib/remark-drop-html-comments';
 

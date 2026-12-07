@@ -29,7 +29,7 @@ export const Route = createFileRoute('/dashboard/releases_/$deploymentId_/approv
   head: () => pageHead({ title: 'Release approval' }),
 });
 
-export function ReleaseApprovalPage() {
+function ReleaseApprovalPage() {
   const { deploymentId } = Route.useParams();
   const { intent } = Route.useSearch();
   return (
