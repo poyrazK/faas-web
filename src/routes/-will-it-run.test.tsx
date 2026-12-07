@@ -120,6 +120,61 @@ describe('will-it-run', () => {
     expect(get).not.toHaveBeenCalled();
   });
 
+  it('offers a read-only Supabase planning entry', async () => {
+    const get = spyApi('GET');
+    await renderPage('?intent=supabase');
+    expect(screen.getByRole('heading', { name: 'Connect Supabase' })).toBeInTheDocument();
+    expect(screen.getByText(/No database password or Supabase key/)).toBeInTheDocument();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('separates the Supabase signals from runtime proof and deployment blockers', async () => {
+    mockReport(
+      reportWith({
+        level: 'red',
+        profile: { framework: 'oci' },
+        findings: [
+          {
+            code: 'supabase_auth',
+            level: 'green',
+            title: 'Supabase Auth',
+            detail: 'Auth usage was found.',
+            remedy: 'Keep Supabase Auth and check the access policies.',
+            sources: ['src/auth.ts'],
+          },
+          {
+            code: 'durable_disk',
+            level: 'red',
+            title: 'Durable volume required',
+            detail: 'Dockerfile declares a volume.',
+          },
+        ],
+      })
+    );
+    await renderPage('?intent=supabase&source=gregale/api');
+    await waitFor(() => {
+      expect(screen.getByText('Runtime verification: not run')).toBeInTheDocument();
+    }, settleTimeout);
+    expect(screen.getAllByText('Supabase Auth')).toHaveLength(1);
+    expect(screen.getByText('src/auth.ts')).toBeInTheDocument();
+    expect(screen.getByText('Durable volume required')).toBeInTheDocument();
+    expect(screen.queryByText('Deploy this commit')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Run the two-user access check' })).toHaveAttribute(
+      'href',
+      '/articles/host-python-fastapi-with-supabase#4-verify-that-two-users-see-different-results'
+    );
+  });
+
+  it('does not infer Supabase support from an empty result', async () => {
+    mockReport(reportWith({ level: 'green', profile: { framework: 'express' } }));
+    await renderPage('?intent=supabase&source=gregale/api');
+    await waitFor(() => {
+      expect(screen.getByText(/No Supabase signals were returned/)).toBeInTheDocument();
+    }, settleTimeout);
+    expect(screen.getByText('Runtime verification: not run')).toBeInTheDocument();
+    expect(screen.queryByText('Deploy this commit')).not.toBeInTheDocument();
+  });
+
   // The honest "no" is the feature: a blocker must name what stops the app and
   // what to do about it, not just refuse.
   it('names the blocker and its remedy when the app cannot run', async () => {
