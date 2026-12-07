@@ -52,9 +52,10 @@ jobs:
         with:
           node-version: 24
 
-      - name: Test alert receipts, monorepo starter, wildcard routing, and queue trace
+      - name: Test alert receipts, monorepo starter, wildcard routing, queue trace, and webhook tester
         run: |
           node --test \
+            services/webhook-tester/server.test.mjs \
             examples/alert-on-application-error-logs/server.test.mjs \
             examples/deploy-only-changed-monorepo-services/starter.test.mjs \
             examples/wildcard-subdomains-saas/server.test.mjs \

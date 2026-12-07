@@ -1,0 +1,11 @@
+hosting:
+  start: node server.mjs
+  health: /healthz
+# Anyone can send to a webhook URL; reading one needs its bin key.
+access: public
+# Bins live in this process's memory, so exactly one instance runs at all
+# times: a second instance would not see the first one's bins, and parking
+# would drop them.
+scaling:
+  min_instances: 1
+  max_instances: 1
