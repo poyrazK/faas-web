@@ -90,6 +90,7 @@ import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as StatusIndexRouteImport } from './routes/status.index'
 import { Route as TemplatesIndexRouteImport } from './routes/templates.index'
 import { Route as ToolsCronRouteImport } from './routes/tools.cron'
+import { Route as ToolsWebhookTesterRouteImport } from './routes/tools.webhook-tester'
 import { Route as VsSlugRouteImport } from './routes/vs.$slug'
 import { Route as DashboardAgentsIndexRouteImport } from './routes/dashboard.agents.index'
 import { Route as DashboardAgentsAgentIdRouteImport } from './routes/dashboard.agents.$agentId'
@@ -521,6 +522,11 @@ const ToolsCronRoute = ToolsCronRouteImport.update({
   path: '/tools/cron',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsWebhookTesterRoute = ToolsWebhookTesterRouteImport.update({
+  id: '/tools/webhook-tester',
+  path: '/tools/webhook-tester',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VsSlugRoute = VsSlugRouteImport.update({
   id: '/vs/$slug',
   path: '/vs/$slug',
@@ -728,6 +734,7 @@ export interface FileRoutesByFullPath {
   '/research/$slug': typeof ResearchSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/tools/cron': typeof ToolsCronRouteWithChildren
+  '/tools/webhook-tester': typeof ToolsWebhookTesterRoute
   '/vs/$slug': typeof VsSlugRoute
   '/articles/': typeof ArticlesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -826,6 +833,7 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/tools/webhook-tester': typeof ToolsWebhookTesterRoute
   '/vs/$slug': typeof VsSlugRoute
   '/articles': typeof ArticlesIndexRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -935,6 +943,7 @@ export interface FileRoutesById {
   '/research/$slug': typeof ResearchSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/tools/cron': typeof ToolsCronRouteWithChildren
+  '/tools/webhook-tester': typeof ToolsWebhookTesterRoute
   '/vs/$slug': typeof VsSlugRoute
   '/articles/': typeof ArticlesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -1045,6 +1054,7 @@ export interface FileRouteTypes {
     | '/research/$slug'
     | '/solutions/$slug'
     | '/tools/cron'
+    | '/tools/webhook-tester'
     | '/vs/$slug'
     | '/articles/'
     | '/dashboard/'
@@ -1143,6 +1153,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/research/$slug'
     | '/solutions/$slug'
+    | '/tools/webhook-tester'
     | '/vs/$slug'
     | '/articles'
     | '/dashboard'
@@ -1251,6 +1262,7 @@ export interface FileRouteTypes {
     | '/research/$slug'
     | '/solutions/$slug'
     | '/tools/cron'
+    | '/tools/webhook-tester'
     | '/vs/$slug'
     | '/articles/'
     | '/dashboard/'
@@ -1306,6 +1318,7 @@ export interface RootRouteChildren {
   WillItRunRoute: typeof WillItRunRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ToolsCronRoute: typeof ToolsCronRouteWithChildren
+  ToolsWebhookTesterRoute: typeof ToolsWebhookTesterRoute
   VsSlugRoute: typeof VsSlugRoute
 }
 
@@ -1878,6 +1891,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsCronRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/webhook-tester': {
+      id: '/tools/webhook-tester'
+      path: '/tools/webhook-tester'
+      fullPath: '/tools/webhook-tester'
+      preLoaderRoute: typeof ToolsWebhookTesterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vs/$slug': {
       id: '/vs/$slug'
       path: '/vs/$slug'
@@ -2355,6 +2375,7 @@ const rootRouteChildren: RootRouteChildren = {
   WillItRunRoute: WillItRunRoute,
   InviteTokenRoute: InviteTokenRoute,
   ToolsCronRoute: ToolsCronRouteWithChildren,
+  ToolsWebhookTesterRoute: ToolsWebhookTesterRoute,
   VsSlugRoute: VsSlugRoute,
 }
 export const routeTree = rootRouteImport

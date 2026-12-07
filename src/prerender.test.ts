@@ -1601,6 +1601,27 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/docs/crons/index.html', 'utf8')).toContain('href="/tools/cron"');
   });
 
+  it('publishes the webhook tester with FAQ data and links to it', () => {
+    const route = '/tools/webhook-tester';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(html).toContain(
+      '<title>Webhook tester: free URL to inspect webhook requests · Gregale</title>'
+    );
+    expect(html).toContain(`<link rel="canonical" href="https://gregale.dev${route}"`);
+    expect(html).toContain('Get a webhook URL');
+    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+    const ld = JSON.parse(json!);
+    expect(ld).toMatchObject({ '@type': 'FAQPage', '@id': `https://gregale.dev${route}#faq` });
+    for (const entry of ld.mainEntity) expect(html).toContain(entry.name.replaceAll("'", '&#x27;'));
+    expect(readFileSync('dist/docs/inbound-webhooks/index.html', 'utf8')).toContain(
+      `href="${route}"`
+    );
+    expect(readFileSync('dist/index.html', 'utf8')).toContain(`href="${route}"`);
+  });
+
   it('opts every page body out of Cloudflare email obfuscation', () => {
     for (const route of ['/', '/docs/troubleshooting', '/docs/responsible-disclosure']) {
       const html = readFileSync(`dist${route === '/' ? '' : route}/index.html`, 'utf8');

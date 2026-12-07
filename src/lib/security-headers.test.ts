@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contentSecurityPolicy, securityHeaders, type HeaderMode } from './security-headers';
+import { WEBHOOK_TESTER_API } from './webhook-tester';
 
 const MODES: HeaderMode[] = ['production', 'preview', 'dev'];
 
@@ -26,11 +27,13 @@ describe('production policy', () => {
     }
   );
 
-  it('connect-src allows exactly one third party: the S3 gateway signed uploads PUT to', () => {
+  it('connect-src allows exactly two other origins: the S3 gateway and the webhook tester', () => {
     // `uploadSignedObject` (lib/api/object-storage.ts) PUTs the file straight to
-    // the signed URL, which the API issues on the branded S3 gateway. Every
-    // other request the console makes is same-origin.
-    expect(directive(csp, 'connect-src')).toBe("'self' https://s3.gregale.dev");
+    // the signed URL, which the API issues on the branded S3 gateway, and the
+    // webhook tester polls its backend app. Every other request is same-origin.
+    expect(directive(csp, 'connect-src')).toBe(
+      `'self' https://s3.gregale.dev ${WEBHOOK_TESTER_API}`
+    );
   });
 
   it.each(['default-src', 'script-src', 'connect-src', 'font-src', 'img-src'])(
@@ -73,11 +76,11 @@ describe('modes', () => {
     const preview = directives(contentSecurityPolicy('preview'));
     expect(dev.filter((d) => !preview.includes(d))).toEqual([
       "script-src 'self' 'unsafe-inline'",
-      "connect-src 'self' https://s3.gregale.dev ws:",
+      `connect-src 'self' https://s3.gregale.dev ${WEBHOOK_TESTER_API} ws:`,
     ]);
     expect(preview.filter((d) => !dev.includes(d))).toEqual([
       "script-src 'self'",
-      "connect-src 'self' https://s3.gregale.dev",
+      `connect-src 'self' https://s3.gregale.dev ${WEBHOOK_TESTER_API}`,
     ]);
   });
 
