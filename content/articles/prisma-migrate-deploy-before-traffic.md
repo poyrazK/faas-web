@@ -2,7 +2,9 @@
 revision takes traffic.** Serve requests using the pooled `DATABASE_URL`.
 Give the release command a separate, direct `MIGRATION_DATABASE_URL` with
 schema permissions. In Prisma ORM v7, the CLI reads that URL from
-`prisma.config.ts`, not from a `directUrl` entry in the schema.
+`prisma.config.ts`, not from a `directUrl` entry in the schema. For why the
+serving app should not hold schema permissions, see
+[run Postgres migrations without giving your app schema permissions](/docs/postgres-migration-role-vs-app-role).
 
 [View the source on GitHub](https://github.com/gregale-dev/prisma-release-migrations)
 or [download the runnable Prisma v7 example](/examples/prisma-release-migrations.zip).

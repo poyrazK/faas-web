@@ -111,3 +111,7 @@ plans page on December 3, its restore times from
 the bot’s memory and reply time from our
 [webhook bot guide](/articles/telegram-bot-webhook-scale-to-zero), measured
 on November 27, 2026.
+
+For a Discord bot, [free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7)
+compares which free plans answer slash commands in time or keep a Gateway bot
+online.

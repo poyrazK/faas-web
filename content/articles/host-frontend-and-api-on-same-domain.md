@@ -35,4 +35,6 @@ For routed requests, Gregale applies the **target app's** `@app` rules, not the 
 
 This example uses two releases, not one coordinated rollout. Keep API changes compatible with the frontend that is already live. If the two versions must change together, see [atomic project releases](/docs/project-releases).
 
+For a React and FastAPI walkthrough with a Vite dev proxy, see [deploy React and FastAPI on one domain without CORS](/articles/deploy-react-fastapi-same-domain).
+
 See [edge routing](/docs/edge-rules#route), [CORS for APIs that intentionally use separate origins](/articles/fix-cors-errors-without-changing-backend-code), and [how to verify the exact serving deployment](/articles/verify-production-deployment).

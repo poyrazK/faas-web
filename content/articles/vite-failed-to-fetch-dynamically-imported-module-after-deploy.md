@@ -63,4 +63,6 @@ We opened two tabs on build A in Chromium, then advanced a private Gregale Scale
 | Untouched A tab, B serving with old assets retained | The same URL returned 200 with the original JavaScript bytes. The tab showed Pricing from A without reloading. |
 | Fresh tab, B serving with old assets retained       | The tab loaded Shell B and showed Pricing from B.                                                              |
 
+If the HTML or assets come through a CDN, [check that the CDN is serving the new version after a deploy](/articles/verify-cdn-cache-refresh-after-deploy) before you debug the browser.
+
 We reproduced the same outcomes with the included local Chromium test. This proves one lazy JavaScript import on the fixture, not anonymous ingress, a production CDN, or every in-flight user session.
