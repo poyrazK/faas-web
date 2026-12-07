@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { latestArticles } from './lib/articles';
+import { ARTICLES, ARTICLES_TITLE, latestArticles } from './lib/articles';
 import { COMPARISON_SLUGS, COMPARISONS_CHECKED, comparisons } from './lib/compare';
 import { parsePlanCatalog } from './lib/plan-catalog-parser';
-import { SOLUTIONS } from './lib/solutions';
+import { FEATURES, FEATURES_TITLE } from './lib/features';
+import { RESEARCH_PUBLICATIONS, RESEARCH_TITLE } from './lib/research';
+import { SOLUTIONS, SOLUTIONS_TITLE } from './lib/solutions';
 
 /**
  * Guards the prerendered output.
@@ -1566,7 +1568,11 @@ describeBuilt('prerendered pages', () => {
       const html = readFileSync(`dist/vs/${slug}/index.html`, 'utf8');
       const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
       const graph = JSON.parse(json!)['@graph'];
-      expect(graph.map((n: { '@type': string }) => n['@type'])).toEqual(['Article', 'FAQPage']);
+      expect(graph.map((n: { '@type': string }) => n['@type'])).toEqual([
+        'Article',
+        'FAQPage',
+        'BreadcrumbList',
+      ]);
       expect(graph[0]).toMatchObject({
         '@id': `https://gregale.dev/vs/${slug}#article`,
         dateModified: COMPARISONS_CHECKED,
@@ -2126,6 +2132,63 @@ describeBuilt('structured data', () => {
     const software = graph.find((node) => node['@type'] === 'SoftwareApplication');
     expect(software?.offers).toMatchObject({ '@type': 'AggregateOffer', lowPrice: 0 });
     expect(software?.featureList?.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('gives every article, feature, solution, report and comparison a breadcrumb trail', () => {
+    const trailOf = (route: string) => {
+      const html = readFileSync(`dist${route}/index.html`, 'utf8');
+      const lists = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+        .map((match) => JSON.parse(match[1]))
+        .flatMap((block) => block['@graph'] ?? [block])
+        .filter((node: { '@type': string }) => node['@type'] === 'BreadcrumbList');
+      expect(lists, route).toHaveLength(1);
+      expect(lists[0]['@id'], route).toBe(`https://gregale.dev${route}#breadcrumbs`);
+      return lists[0].itemListElement as { position: number; name: string; item: string }[];
+    };
+    const sections = [
+      [ARTICLES_TITLE, '/articles', ARTICLES],
+      [FEATURES_TITLE, '/features', FEATURES],
+      [SOLUTIONS_TITLE, '/solutions', SOLUTIONS],
+      [RESEARCH_TITLE, '/research', RESEARCH_PUBLICATIONS],
+    ] as const;
+    const trails: [string, [string, string][]][] = [
+      ...sections.flatMap(([hub, hubPath, entries]) =>
+        entries.map(({ slug, title }): [string, [string, string][]] => [
+          `${hubPath}/${slug}`,
+          [
+            ['Home', ''],
+            [hub, hubPath],
+            [title, `${hubPath}/${slug}`],
+          ],
+        ])
+      ),
+      ...comparisons(parsePlanCatalog(readFileSync('content/docs/plans.md', 'utf8'))).map(
+        ({ slug, competitor }): [string, [string, string][]] => [
+          `/vs/${slug}`,
+          [
+            ['Home', ''],
+            [`Gregale vs ${competitor}`, `/vs/${slug}`],
+          ],
+        ]
+      ),
+    ];
+    expect(trails.length).toBeGreaterThan(100);
+    for (const [route, expected] of trails) {
+      const trail = trailOf(route);
+      expect(
+        trail.map(({ position, name, item }) => [position, name, item]),
+        route
+      ).toEqual(
+        expected.map(([name, path], index) => [
+          index + 1,
+          name,
+          path ? `https://gregale.dev${path}` : 'https://gregale.dev/',
+        ])
+      );
+      // Every crumb is a page that exists, not a guessed hub URL.
+      for (const [, path] of expected)
+        expect(existsSync(`dist${path}/index.html`), path).toBe(true);
+    }
   });
 
   it('names the founders on the About page, the organisation and every article byline', () => {

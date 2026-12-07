@@ -176,6 +176,24 @@ const OG_IMAGE = 'og.png';
 // so the home page canonicalises to `https://host/` rather than the bare host.
 const absolute = (path) => SITE_URL + path;
 
+/**
+ * Home › section › page for a route, as schema.org BreadcrumbList.
+ *
+ * Search results can show this trail in place of the bare URL, and it tells
+ * crawlers which hub a page belongs to. `trail` is `[name, path]` pairs after
+ * Home, ending with the page itself; every path must be a real page.
+ */
+const breadcrumbs = (route, trail) => ({
+  '@type': 'BreadcrumbList',
+  '@id': `${absolute(route)}#breadcrumbs`,
+  itemListElement: [['Home', '/'], ...trail].map(([name, path], index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name,
+    item: path === '/' ? `${SITE_URL}/` : absolute(path),
+  })),
+});
+
 const { render } = await import('../dist-ssr/prerender.js');
 
 const template = readFileSync(TEMPLATE, 'utf8');
@@ -268,14 +286,10 @@ for (const route of ROUTES) {
             url: absolute('/docs'),
           },
         },
-        {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-            { '@type': 'ListItem', position: 2, name: 'Documentation', item: absolute('/docs') },
-            { '@type': 'ListItem', position: 3, name: docMeta.entry.title, item: absolute(route) },
-          ],
-        },
+        breadcrumbs(route, [
+          ['Documentation', '/docs'],
+          [docMeta.entry.title, route],
+        ]),
       ],
     };
     perRoute.push(
@@ -305,29 +319,11 @@ for (const route of ROUTES) {
             url: absolute('/docs'),
           },
         },
-        {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-            { '@type': 'ListItem', position: 2, name: 'Documentation', item: absolute('/docs') },
-            ...(group
-              ? [
-                  {
-                    '@type': 'ListItem',
-                    position: 3,
-                    name: 'API reference',
-                    item: absolute('/docs/api'),
-                  },
-                ]
-              : []),
-            {
-              '@type': 'ListItem',
-              position: group ? 4 : 3,
-              name: headline,
-              item: absolute(route),
-            },
-          ],
-        },
+        breadcrumbs(route, [
+          ['Documentation', '/docs'],
+          ...(group ? [['API reference', '/docs/api']] : []),
+          [headline, route],
+        ]),
       ],
     };
     perRoute.push(
@@ -382,6 +378,16 @@ for (const route of ROUTES) {
       perRoute.push(
         `<script type="application/ld+json">${JSON.stringify(datasetLd).replaceAll('<', '\\u003c')}</script>`
       );
+      const trailLd = {
+        '@context': 'https://schema.org',
+        ...breadcrumbs(route, [
+          [RESEARCH_TITLE, '/research'],
+          [publication.title, route],
+        ]),
+      };
+      perRoute.push(
+        `<script type="application/ld+json">${JSON.stringify(trailLd).replaceAll('<', '\\u003c')}</script>`
+      );
     }
   }
   // Articles: the article itself and its questions, from the same registry
@@ -406,6 +412,10 @@ for (const route of ROUTES) {
             isPartOf: { '@type': 'WebSite', name: ARTICLES_TITLE, url: absolute('/articles') },
           },
           { ...faqJsonLd(plainFaq(article.faq)), '@id': `${absolute(route)}#faq` },
+          breadcrumbs(route, [
+            [ARTICLES_TITLE, '/articles'],
+            [article.title, route],
+          ]),
         ],
       };
       perRoute.push(
@@ -432,6 +442,10 @@ for (const route of ROUTES) {
             isPartOf: { '@type': 'WebSite', name: FEATURES_TITLE, url: absolute('/features') },
           },
           { ...faqJsonLd(plainFaq(feature.faq)), '@id': `${absolute(route)}#faq` },
+          breadcrumbs(route, [
+            [FEATURES_TITLE, '/features'],
+            [feature.title, route],
+          ]),
         ],
       };
       perRoute.push(
@@ -460,6 +474,10 @@ for (const route of ROUTES) {
             isPartOf: { '@type': 'WebSite', name: SOLUTIONS_TITLE, url: absolute('/solutions') },
           },
           { ...faqJsonLd(plainFaq(solution.faq)), '@id': `${absolute(route)}#faq` },
+          breadcrumbs(route, [
+            [SOLUTIONS_TITLE, '/solutions'],
+            [solution.title, route],
+          ]),
         ],
       };
       perRoute.push(
@@ -662,6 +680,8 @@ for (const route of ROUTES) {
           publisher: { '@id': `${SITE_URL}/#org` },
         },
         { ...faqJsonLd(comparison.faq), '@id': `${SITE_URL}${route}#faq` },
+        // There is no /vs hub page, so the trail is Home › this comparison.
+        breadcrumbs(route, [[`Gregale vs ${comparison.competitor}`, route]]),
       ],
     };
     perRoute.push(
