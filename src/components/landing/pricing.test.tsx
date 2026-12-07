@@ -33,7 +33,7 @@ describe('pricing', () => {
     expect(pricing).toHaveTextContent('$0.05 per GB-RAM-hour');
   });
 
-  it('shows catalog prices and all nine plan limits in the accessibility tree', async () => {
+  it('shows catalog prices and every plan limit in the accessibility tree', async () => {
     renderPricing();
     const pricing = await screen.findByRole('region', { name: 'Plans and pricing' });
     const cards = within(pricing).getAllByRole('article');
@@ -44,6 +44,8 @@ describe('pricing', () => {
       'Concurrent instances / app',
       'RAM / app',
       'Included GB-RAM-hours',
+      'Postgres databases',
+      'Postgres storage',
       'App layer',
       'Idle timeout',
       'Max request timeout',
@@ -52,22 +54,34 @@ describe('pricing', () => {
       {
         name: 'Free',
         price: '$0',
-        limits: ['1', '1', '1', '1', '256 MB', '20', '256 MB', '1m', '30s'],
+        limits: ['1', '1', '1', '1', '256 MB', '20', '—', '—', '256 MB', '1m', '30s'],
       },
       {
         name: 'Hobby',
         price: '$10',
-        limits: ['5', '2', '2', '2', '512 MB', '200', '512 MB', '1m', '1m'],
+        limits: ['5', '2', '2', '2', '512 MB', '200', '1', '1 GiB', '512 MB', '1m', '1m'],
       },
       {
         name: 'Pro',
         price: '$30',
-        limits: ['25', '5', '5', '5', '1024 MB', '1000', '1024 MB', '5m', '5m'],
+        limits: ['25', '5', '5', '5', '1024 MB', '1000', '3', '5 GiB', '1024 MB', '5m', '5m'],
       },
       {
         name: 'Scale',
         price: '$99',
-        limits: ['100', '20', '10', '20', '2048 MB', '3000', '2048 MB', '10m', '15m'],
+        limits: [
+          '100',
+          '20',
+          '10',
+          '20',
+          '2048 MB',
+          '3000',
+          '10',
+          '20 GiB',
+          '2048 MB',
+          '10m',
+          '15m',
+        ],
       },
     ];
     expect(cards).toHaveLength(4);
