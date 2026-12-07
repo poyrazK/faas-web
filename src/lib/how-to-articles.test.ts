@@ -100,6 +100,7 @@ const DEPLOYMENT_GUIDES = [
   'vercel-function-timeout-limit',
   'aws-lambda-timeout-limit',
   'cloud-run-timeout-limit',
+  '504-gateway-timeout',
   'migrate-val-town-http-to-gregale',
   'migrate-val-town-mcp-server-to-gregale',
   'migrate-aws-app-runner-service',
