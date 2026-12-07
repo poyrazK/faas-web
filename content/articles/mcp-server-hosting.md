@@ -6,6 +6,8 @@ Runtime, Fly.io, Render and Gregale all document hosting one; the table
 below compares them. A server that only speaks stdio runs on the user's
 machine. To host it, wrap it in a gateway that serves HTTP, as Fly.io's guide
 does with supergateway, or move it to Streamable HTTP.
+New to MCP? [What is an MCP server?](/articles/what-is-an-mcp-server) explains
+the protocol, its transports and what changed in the 2026-07-28 specification.
 
 On Gregale, `gregale mcp server init` creates a working server in
 Node, Go or Python, and `gregale mcp server deploy` puts it at

@@ -1522,6 +1522,46 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'what-is-an-mcp-server',
+    title: 'What is an MCP server? How MCP works, with examples',
+    summary:
+      'An MCP server gives Claude, ChatGPT, Cursor and other AI apps tools and data over the Model Context Protocol. How it works, local vs remote, and 2026 changes.',
+    publishedOn: '2026-12-07',
+    updatedOn: '2026-12-07',
+    faq: [
+      {
+        question: 'What is an MCP server?',
+        answer:
+          'A program that gives AI applications such as Claude, ChatGPT, Cursor and VS Code tools to call, data to read and prompts to use, through the Model Context Protocol. The application connects to the server, lists what it offers, and lets the model call its tools.',
+      },
+      {
+        question: 'What does MCP stand for?',
+        answer:
+          'Model Context Protocol: an open protocol, released by Anthropic in November 2024 and now part of the Agentic AI Foundation under the Linux Foundation, for connecting AI applications to tools and data.',
+      },
+      {
+        question: 'Is an MCP server the same as an API?',
+        answer:
+          'No. An MCP server often wraps an API, but it describes each tool with a JSON Schema in a standard format, so any MCP application can find the tools and call them without integration code written for that API.',
+      },
+      {
+        question: 'Do MCP servers run locally or in the cloud?',
+        answer:
+          'Either. A local server runs on the user’s machine and talks to the application over stdio. A remote server runs as a web service over Streamable HTTP, usually behind OAuth, so many users and cloud agents can reach it.',
+      },
+      {
+        question: 'What changed in MCP in 2026?',
+        answer:
+          'The 2026-07-28 specification made MCP stateless: no initialize handshake and no protocol sessions. Every request carries its protocol version, servers implement server/discover, and roots, sampling, logging and the HTTP+SSE transport are deprecated.',
+      },
+      {
+        question: 'Are MCP servers safe to use?',
+        answer:
+          'Only as safe as the server you connect. The specification treats tools as arbitrary code execution: applications must ask before running a tool, and a tool’s description is untrusted unless the server is. Connect servers you trust, and give remote servers only the access they need.',
+      },
+    ],
+  },
+  {
     slug: 'mcp-server-hosting',
     title: 'MCP server hosting: 8 platforms to host a remote MCP server compared',
     summary:
@@ -6394,6 +6434,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       BUDGET_SLUG,
       UNDO_SLUG,
       MCP_OPERATIONS_SLUG,
+      'what-is-an-mcp-server',
       'mcp-server-hosting',
       MCP_COST_SLUG,
       TS_MCP_OAUTH_SLUG,
