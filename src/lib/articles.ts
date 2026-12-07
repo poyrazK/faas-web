@@ -828,6 +828,46 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: '504-gateway-timeout',
+    title: '504 Gateway Timeout: what it means and how to fix it',
+    summary:
+      'A 504 means a proxy, load balancer or CDN gave up waiting for your app. Find the hop that timed out, its limit, and how to fix or raise it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 504 Gateway Timeout mean?',
+        answer:
+          'A server in front of the app, such as a proxy, load balancer or CDN, waited for the app to respond and gave up when its time limit ran out. The app may still be working on the request.',
+      },
+      {
+        question: 'What is the difference between a 502 and a 504?',
+        answer:
+          'A 502 means the proxy got no valid response: the app crashed, refused the connection or sent a broken reply. A 504 means the proxy waited and the app took longer than the proxy’s limit.',
+      },
+      {
+        question: 'What is the difference between Cloudflare 504 and 524?',
+        answer:
+          'A Cloudflare 524 means Cloudflare reached your server but got no HTTP response within 125 seconds. A Cloudflare 502 or 504 means it couldn’t reach your server, or your server itself returned that status.',
+      },
+      {
+        question: 'How do I fix a 504 in nginx?',
+        answer:
+          'Find why the upstream is slow first. If the request really needs longer, raise proxy_read_timeout, or fastcgi_read_timeout for PHP-FPM; both default to 60 seconds between two reads. Keep any proxy in front of nginx on a longer limit.',
+      },
+      {
+        question: 'Does a 504 stop the request on the server?',
+        answer:
+          'Usually not. The proxy stops waiting, but the app can finish the work after the client got the 504. Make writes that clients may retry idempotent, and move long work to a background job.',
+      },
+      {
+        question: 'Is a 504 error my fault as a visitor?',
+        answer:
+          'No. A 504 comes from the site’s servers, not your browser or connection. Reloading later may work; if it keeps happening, the site’s owner has to fix the slow request or raise the limit.',
+      },
+    ],
+  },
+  {
     slug: 'cloudflare-workers-free-tier-limits',
     title:
       'Cloudflare Workers free tier limits: 100,000 requests a day, 10 ms of CPU, and what happens past them',
@@ -6517,6 +6557,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'vercel-function-timeout-limit',
       'aws-lambda-timeout-limit',
       'cloud-run-timeout-limit',
+      '504-gateway-timeout',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',

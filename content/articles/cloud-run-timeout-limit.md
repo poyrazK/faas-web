@@ -55,6 +55,8 @@ running, and the handler may go on working on the abandoned request while it
 serves others. Google suggests setting the timeout above the longest request
 you expect, or tracking the time left in your handler so it can clean up and
 return early.
+[504 Gateway Timeout](/articles/504-gateway-timeout) covers the same error
+behind nginx, load balancers and CDNs, and how to tell which one timed out.
 
 For timeouts over 15 minutes, Google recommends retries and handlers that are
 safe to repeat: the longer a request runs, the more likely the connection is

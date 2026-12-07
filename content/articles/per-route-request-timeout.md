@@ -30,6 +30,8 @@ Request each endpoint and inspect the response body as well as the status.
 On the tested path, the expired Gregale budget returns HTTP 503 with
 `request_budget_exceeded`. A generic 504 does not establish that this rule
 fired; check your proxy, the app, and [Gregale's error reference](/docs/errors).
+[504 Gateway Timeout](/articles/504-gateway-timeout) shows how to find which
+hop timed out and lists the limit at each common proxy and platform.
 
 The drill proves the distinction with a baseline: both endpoints return the
 app's own JSON before the rules are set. With a one-second search budget,
