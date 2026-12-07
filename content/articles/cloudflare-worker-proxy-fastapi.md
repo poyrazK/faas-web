@@ -53,4 +53,21 @@ A Worker `502` means the sample refused to return what it got from upstream or c
 
 The shared secret authenticates the **Worker to FastAPI**, not your users. The sample deliberately makes the synthetic PDF public through the Worker. For private data, enforce real user authorization before forwarding and rate-limit the public route. Keep private results out of edge caches. The sample sets `Cache-Control: private, no-store`, but check that any custom cache rules respect it.
 
+## How other platforms compare
+
+| Option                        | Where the Python code runs                                                                                                                                           |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cloudflare Python Workers** | Inside the Worker. Pure-Python PyPI packages and packages included in Pyodide work, and FastAPI is supported; some packages with compiled code are not yet available |
+| **Cloudflare Containers**     | In a container that a Worker calls, so any language or package; available on the Workers Paid plan                                                                   |
+| **Cloudflare Tunnel**         | On your own server, which connects to Cloudflare through an outbound-only `cloudflared` daemon instead of a publicly routable IP                                     |
+| **Gregale (this guide)**      | In a separate FastAPI app reached over HTTPS; the Worker forwards one path with a shared secret and keeps serving everything else                                    |
+
+If your packages are pure Python or ship with Pyodide, try a Python Worker first. Use a separate origin when a library needs compiled code that Workers can't load yet, or when you want to deploy the Python service on its own.
+
+Checked against each vendor's public documentation on December 7, 2026:
+[Python Workers](https://developers.cloudflare.com/workers/languages/python/),
+[Python Workers packages](https://developers.cloudflare.com/workers/languages/python/packages/),
+[Cloudflare Containers](https://developers.cloudflare.com/containers/),
+[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/).
+
 **What was tested:** We ran the smoke test against local workerd (the Cloudflare Workers runtime) and FastAPI. It checked Worker routing, the exact PDF text, and origin credential rejection. Hosted Cloudflare-to-Gregale setup is not verified by that test. If your workload already fits comfortably inside Workers, keep it there rather than add another origin. For a broader platform decision, see [Cloudflare Workers alternatives](/articles/cloudflare-workers-alternatives).
