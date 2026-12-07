@@ -27,3 +27,7 @@ Run the tests with `node --test`. It runs as one always-on instance
 ```sh
 gregale deploy --path services/webhook-tester --name webhook-tester --size small
 ```
+
+The app's release policy is `immediate` (`gregale app webhook-tester
+--release-policy immediate`): a canary would run two versions side by side,
+each with its own bins.

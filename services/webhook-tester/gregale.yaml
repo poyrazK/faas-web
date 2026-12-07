@@ -5,7 +5,8 @@ hosting:
 access: public
 # Bins live in this process's memory, so exactly one instance runs at all
 # times: a second instance would not see the first one's bins, and parking
-# would drop them.
+# would drop them. The app's release policy is `immediate` for the same
+# reason: a canary would run two versions with separate bins side by side.
 scaling:
   min_instances: 1
   max_instances: 1
