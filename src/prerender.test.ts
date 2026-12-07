@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { latestArticles } from './lib/articles';
 import { COMPARISON_SLUGS, COMPARISONS_CHECKED, comparisons } from './lib/compare';
+import { CRON_PAGES } from './lib/cron-pages';
 import { parsePlanCatalog } from './lib/plan-catalog-parser';
 import { SOLUTIONS } from './lib/solutions';
 
@@ -1573,6 +1574,25 @@ describeBuilt('prerendered pages', () => {
       });
       expect(graph[0].headline).toMatch(/^Gregale vs /);
     }
+  });
+
+  it('publishes the cron tool and one page per common expression with FAQ data', () => {
+    const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+    const routes = ['/tools/cron', ...CRON_PAGES.map((page) => `/tools/cron/${page.slug}`)];
+    for (const route of routes) {
+      const html = readFileSync(`dist${route}/index.html`, 'utf8');
+      expect(sitemap).toContain(`<loc>https://gregale.dev${route}</loc>`);
+      expect(html).toContain(`<link rel="canonical" href="https://gregale.dev${route}"`);
+      const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+      expect(JSON.parse(json!)).toMatchObject({
+        '@type': 'FAQPage',
+        '@id': `https://gregale.dev${route}#faq`,
+      });
+    }
+    const page = readFileSync('dist/tools/cron/every-5-minutes/index.html', 'utf8');
+    expect(page).toContain('<title>*/5 * * * * cron: every 5 minutes, explained · Gregale</title>');
+    expect(page).toContain('Polling an API that has no webhooks');
+    expect(readFileSync('dist/docs/crons/index.html', 'utf8')).toContain('href="/tools/cron"');
   });
 
   it('opts every page body out of Cloudflare email obfuscation', () => {

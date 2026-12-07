@@ -89,6 +89,7 @@ import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as StatusIndexRouteImport } from './routes/status.index'
 import { Route as TemplatesIndexRouteImport } from './routes/templates.index'
+import { Route as ToolsCronRouteImport } from './routes/tools.cron'
 import { Route as VsSlugRouteImport } from './routes/vs.$slug'
 import { Route as DashboardAgentsIndexRouteImport } from './routes/dashboard.agents.index'
 import { Route as DashboardAgentsAgentIdRouteImport } from './routes/dashboard.agents.$agentId'
@@ -108,6 +109,8 @@ import { Route as DashboardWorkflowsSplatRouteImport } from './routes/dashboard.
 import { Route as DocsApiIndexRouteImport } from './routes/docs.api.index'
 import { Route as DocsApiGroupRouteImport } from './routes/docs.api.$group'
 import { Route as StatusIncidentsIdRouteImport } from './routes/status.incidents.$id'
+import { Route as ToolsCronIndexRouteImport } from './routes/tools.cron.index'
+import { Route as ToolsCronSlugRouteImport } from './routes/tools.cron.$slug'
 import { Route as DashboardReleasesDeploymentIdApprovalRouteImport } from './routes/dashboard.releases_.$deploymentId_.approval'
 import { Route as DashboardAppsAppSlugReleasesDeploymentIdRouteImport } from './routes/dashboard.apps.$appSlug_.releases.$deploymentId'
 import { Route as DashboardOrgsOrgSupportIndexRouteImport } from './routes/dashboard.orgs.$org.support.index'
@@ -513,6 +516,11 @@ const TemplatesIndexRoute = TemplatesIndexRouteImport.update({
   path: '/',
   getParentRoute: () => TemplatesRoute,
 } as any)
+const ToolsCronRoute = ToolsCronRouteImport.update({
+  id: '/tools/cron',
+  path: '/tools/cron',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VsSlugRoute = VsSlugRouteImport.update({
   id: '/vs/$slug',
   path: '/vs/$slug',
@@ -610,6 +618,16 @@ const StatusIncidentsIdRoute = StatusIncidentsIdRouteImport.update({
   id: '/incidents/$id',
   path: '/incidents/$id',
   getParentRoute: () => StatusRoute,
+} as any)
+const ToolsCronIndexRoute = ToolsCronIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ToolsCronRoute,
+} as any)
+const ToolsCronSlugRoute = ToolsCronSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ToolsCronRoute,
 } as any)
 const DashboardReleasesDeploymentIdApprovalRoute =
   DashboardReleasesDeploymentIdApprovalRouteImport.update({
@@ -709,6 +727,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/tools/cron': typeof ToolsCronRouteWithChildren
   '/vs/$slug': typeof VsSlugRoute
   '/articles/': typeof ArticlesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -730,12 +749,14 @@ export interface FileRoutesByFullPath {
   '/dashboard/workflows/$': typeof DashboardWorkflowsSplatRoute
   '/docs/api/$group': typeof DocsApiGroupRoute
   '/status/incidents/$id': typeof StatusIncidentsIdRoute
+  '/tools/cron/$slug': typeof ToolsCronSlugRoute
   '/dashboard/agents/': typeof DashboardAgentsIndexRoute
   '/dashboard/apps/': typeof DashboardAppsIndexRoute
   '/dashboard/projects/': typeof DashboardProjectsIndexRoute
   '/dashboard/support/': typeof DashboardSupportIndexRoute
   '/dashboard/workflows/': typeof DashboardWorkflowsIndexRoute
   '/docs/api/': typeof DocsApiIndexRoute
+  '/tools/cron/': typeof ToolsCronIndexRoute
   '/dashboard/releases/$deploymentId/approval': typeof DashboardReleasesDeploymentIdApprovalRoute
   '/dashboard/apps/$appSlug/releases/$deploymentId': typeof DashboardAppsAppSlugReleasesDeploymentIdRoute
   '/dashboard/orgs/$org/support/$ticket': typeof DashboardOrgsOrgSupportTicketRoute
@@ -826,12 +847,14 @@ export interface FileRoutesByTo {
   '/dashboard/workflows/$': typeof DashboardWorkflowsSplatRoute
   '/docs/api/$group': typeof DocsApiGroupRoute
   '/status/incidents/$id': typeof StatusIncidentsIdRoute
+  '/tools/cron/$slug': typeof ToolsCronSlugRoute
   '/dashboard/agents': typeof DashboardAgentsIndexRoute
   '/dashboard/apps': typeof DashboardAppsIndexRoute
   '/dashboard/projects': typeof DashboardProjectsIndexRoute
   '/dashboard/support': typeof DashboardSupportIndexRoute
   '/dashboard/workflows': typeof DashboardWorkflowsIndexRoute
   '/docs/api': typeof DocsApiIndexRoute
+  '/tools/cron': typeof ToolsCronIndexRoute
   '/dashboard/releases/$deploymentId/approval': typeof DashboardReleasesDeploymentIdApprovalRoute
   '/dashboard/apps/$appSlug/releases/$deploymentId': typeof DashboardAppsAppSlugReleasesDeploymentIdRoute
   '/dashboard/orgs/$org/support/$ticket': typeof DashboardOrgsOrgSupportTicketRoute
@@ -911,6 +934,7 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/tools/cron': typeof ToolsCronRouteWithChildren
   '/vs/$slug': typeof VsSlugRoute
   '/articles/': typeof ArticlesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -932,12 +956,14 @@ export interface FileRoutesById {
   '/dashboard/workflows/$': typeof DashboardWorkflowsSplatRoute
   '/docs/api/$group': typeof DocsApiGroupRoute
   '/status/incidents/$id': typeof StatusIncidentsIdRoute
+  '/tools/cron/$slug': typeof ToolsCronSlugRoute
   '/dashboard/agents/': typeof DashboardAgentsIndexRoute
   '/dashboard/apps/': typeof DashboardAppsIndexRoute
   '/dashboard/projects/': typeof DashboardProjectsIndexRoute
   '/dashboard/support/': typeof DashboardSupportIndexRoute
   '/dashboard/workflows/': typeof DashboardWorkflowsIndexRoute
   '/docs/api/': typeof DocsApiIndexRoute
+  '/tools/cron/': typeof ToolsCronIndexRoute
   '/dashboard/releases_/$deploymentId_/approval': typeof DashboardReleasesDeploymentIdApprovalRoute
   '/dashboard/apps/$appSlug_/releases/$deploymentId': typeof DashboardAppsAppSlugReleasesDeploymentIdRoute
   '/dashboard/orgs/$org/support/$ticket': typeof DashboardOrgsOrgSupportTicketRoute
@@ -1018,6 +1044,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/research/$slug'
     | '/solutions/$slug'
+    | '/tools/cron'
     | '/vs/$slug'
     | '/articles/'
     | '/dashboard/'
@@ -1039,12 +1066,14 @@ export interface FileRouteTypes {
     | '/dashboard/workflows/$'
     | '/docs/api/$group'
     | '/status/incidents/$id'
+    | '/tools/cron/$slug'
     | '/dashboard/agents/'
     | '/dashboard/apps/'
     | '/dashboard/projects/'
     | '/dashboard/support/'
     | '/dashboard/workflows/'
     | '/docs/api/'
+    | '/tools/cron/'
     | '/dashboard/releases/$deploymentId/approval'
     | '/dashboard/apps/$appSlug/releases/$deploymentId'
     | '/dashboard/orgs/$org/support/$ticket'
@@ -1135,12 +1164,14 @@ export interface FileRouteTypes {
     | '/dashboard/workflows/$'
     | '/docs/api/$group'
     | '/status/incidents/$id'
+    | '/tools/cron/$slug'
     | '/dashboard/agents'
     | '/dashboard/apps'
     | '/dashboard/projects'
     | '/dashboard/support'
     | '/dashboard/workflows'
     | '/docs/api'
+    | '/tools/cron'
     | '/dashboard/releases/$deploymentId/approval'
     | '/dashboard/apps/$appSlug/releases/$deploymentId'
     | '/dashboard/orgs/$org/support/$ticket'
@@ -1219,6 +1250,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/research/$slug'
     | '/solutions/$slug'
+    | '/tools/cron'
     | '/vs/$slug'
     | '/articles/'
     | '/dashboard/'
@@ -1240,12 +1272,14 @@ export interface FileRouteTypes {
     | '/dashboard/workflows/$'
     | '/docs/api/$group'
     | '/status/incidents/$id'
+    | '/tools/cron/$slug'
     | '/dashboard/agents/'
     | '/dashboard/apps/'
     | '/dashboard/projects/'
     | '/dashboard/support/'
     | '/dashboard/workflows/'
     | '/docs/api/'
+    | '/tools/cron/'
     | '/dashboard/releases_/$deploymentId_/approval'
     | '/dashboard/apps/$appSlug_/releases/$deploymentId'
     | '/dashboard/orgs/$org/support/$ticket'
@@ -1271,6 +1305,7 @@ export interface RootRouteChildren {
   TemplatesRoute: typeof TemplatesRouteWithChildren
   WillItRunRoute: typeof WillItRunRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  ToolsCronRoute: typeof ToolsCronRouteWithChildren
   VsSlugRoute: typeof VsSlugRoute
 }
 
@@ -1836,6 +1871,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TemplatesIndexRouteImport
       parentRoute: typeof TemplatesRoute
     }
+    '/tools/cron': {
+      id: '/tools/cron'
+      path: '/tools/cron'
+      fullPath: '/tools/cron'
+      preLoaderRoute: typeof ToolsCronRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vs/$slug': {
       id: '/vs/$slug'
       path: '/vs/$slug'
@@ -1968,6 +2010,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/status/incidents/$id'
       preLoaderRoute: typeof StatusIncidentsIdRouteImport
       parentRoute: typeof StatusRoute
+    }
+    '/tools/cron/': {
+      id: '/tools/cron/'
+      path: '/'
+      fullPath: '/tools/cron/'
+      preLoaderRoute: typeof ToolsCronIndexRouteImport
+      parentRoute: typeof ToolsCronRoute
+    }
+    '/tools/cron/$slug': {
+      id: '/tools/cron/$slug'
+      path: '/$slug'
+      fullPath: '/tools/cron/$slug'
+      preLoaderRoute: typeof ToolsCronSlugRouteImport
+      parentRoute: typeof ToolsCronRoute
     }
     '/dashboard/releases_/$deploymentId_/approval': {
       id: '/dashboard/releases_/$deploymentId_/approval'
@@ -2265,6 +2321,20 @@ const TemplatesRouteWithChildren = TemplatesRoute._addFileChildren(
   TemplatesRouteChildren,
 )
 
+interface ToolsCronRouteChildren {
+  ToolsCronSlugRoute: typeof ToolsCronSlugRoute
+  ToolsCronIndexRoute: typeof ToolsCronIndexRoute
+}
+
+const ToolsCronRouteChildren: ToolsCronRouteChildren = {
+  ToolsCronSlugRoute: ToolsCronSlugRoute,
+  ToolsCronIndexRoute: ToolsCronIndexRoute,
+}
+
+const ToolsCronRouteWithChildren = ToolsCronRoute._addFileChildren(
+  ToolsCronRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -2284,6 +2354,7 @@ const rootRouteChildren: RootRouteChildren = {
   TemplatesRoute: TemplatesRouteWithChildren,
   WillItRunRoute: WillItRunRoute,
   InviteTokenRoute: InviteTokenRoute,
+  ToolsCronRoute: ToolsCronRouteWithChildren,
   VsSlugRoute: VsSlugRoute,
 }
 export const routeTree = rootRouteImport
