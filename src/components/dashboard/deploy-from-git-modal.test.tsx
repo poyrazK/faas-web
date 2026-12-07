@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   executionMode: undefined as string | undefined,
   confirm: vi.fn(),
   scheduleAccess: 'off' as string,
+  account: { id: 'account', github_install_id: '42' } as { id: string; github_install_id?: string },
 }));
 
 vi.mock('@/components/ui/confirm', () => ({ useConfirm: () => mocks.confirm }));
@@ -49,7 +50,7 @@ vi.mock('@tanstack/react-router', () => ({
   }) => <a href={`${to}${search ? '?' + new URLSearchParams(search) : ''}`}>{children}</a>,
 }));
 vi.mock('@/lib/auth', () => ({
-  useAuth: () => ({ account: { id: 'account', github_install_id: '42' } }),
+  useAuth: () => ({ account: mocks.account }),
 }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
 vi.mock('@/components/dashboard/repo-picker', () => ({
@@ -58,17 +59,21 @@ vi.mock('@/components/dashboard/repo-picker', () => ({
     value,
     onChange,
     unlistedNote,
+    ...aria
   }: {
     id?: string;
     value: string;
     onChange: (repo: string) => void;
     unlistedNote?: string;
+    'aria-describedby'?: string;
+    'aria-invalid'?: boolean;
   }) => (
     <input
       id={id}
       value={value}
       data-unlisted-note={unlistedNote}
       onChange={(e) => onChange(e.target.value)}
+      {...aria}
     />
   ),
 }));
@@ -154,6 +159,7 @@ beforeEach(() => {
   mocks.executionMode = undefined;
   mocks.confirm.mockReset().mockResolvedValue(true);
   mocks.scheduleAccess = 'off';
+  mocks.account = { id: 'account', github_install_id: '42' };
 });
 
 describe('Deploy from Git', () => {
@@ -501,5 +507,134 @@ describe('Deploy from Git', () => {
         })
       );
     });
+  });
+});
+
+describe('repository field', () => {
+  it('deploys the owner/name a pasted github.com link points at', async () => {
+    const user = userEvent.setup();
+    const onAccepted = open();
+    await user.type(screen.getByLabelText('Repository'), 'https://github.com/acme/api.git');
+    expect(screen.getByText('Deploys acme/api.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Deploy' }));
+    await waitFor(() =>
+      expect(mocks.deploy).toHaveBeenCalledWith(
+        expect.objectContaining({ repo: 'acme/api', ref: 'main' })
+      )
+    );
+    expect(onAccepted).toHaveBeenCalledWith({ id: 'dep-1', repo: 'acme/api', ref: 'main' });
+  });
+
+  it('keeps the bound-repository label for a pasted link to it', async () => {
+    const user = userEvent.setup();
+    mocks.binding = { state: 'bound', repo_full_name: 'acme/api', production_branch: 'prod' };
+    open();
+    const field = screen.getByLabelText('Repository');
+    await user.clear(field);
+    await user.type(field, 'https://github.com/acme/api');
+    expect(field).toHaveAttribute('data-unlisted-note', 'bound repository');
+  });
+
+  it('waits for the field to lose focus before calling a half-typed name invalid', async () => {
+    const user = userEvent.setup();
+    open();
+    const field = screen.getByLabelText('Repository');
+    await user.type(field, 'acme');
+    expect(field).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByText(/enter owner\/name/i)).toBeNull();
+    await user.tab();
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription(/enter owner\/name/i);
+    // Emptied and typed again, it waits for the next blur.
+    await user.clear(field);
+    await user.type(field, 'b');
+    expect(field).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByText(/enter owner\/name/i)).toBeNull();
+  });
+
+  it('says what it wants instead of only greying out Deploy', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.type(screen.getByLabelText('Repository'), 'https://github.com/acme/api/tree/main');
+    expect(screen.getByRole('button', { name: 'Deploy' })).toBeDisabled();
+    expect(screen.getByLabelText('Repository')).toHaveAccessibleDescription(
+      /enter owner\/name, or paste the repository’s github\.com link/i
+    );
+  });
+});
+
+describe('GitHub access', () => {
+  const refusal = (code: string) =>
+    new ApiError({
+      status: code === 'github_install_not_found' ? 404 : 403,
+      code,
+      title: code,
+      detail:
+        'this account has no GitHub App installation row; complete `gregale connect` once before retrying from CI',
+    });
+
+  it('tells an account without a GitHub connection that public repositories deploy', () => {
+    mocks.account = { id: 'account' };
+    open();
+    expect(screen.getByText(/deploys public repositories as they are now/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Connect GitHub' })).toBeInTheDocument();
+  });
+
+  it('does not offer a connection to an account that has one', () => {
+    open();
+    expect(screen.queryByText(/deploys public repositories as they are now/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Connect GitHub' })).toBeNull();
+  });
+
+  it('turns a missing installation into a Connect GitHub step, not the CI sentence', async () => {
+    const user = userEvent.setup();
+    mocks.account = { id: 'account' };
+    const onSubmissionError = vi.fn();
+    open(vi.fn(), onSubmissionError);
+    mocks.deploy.mockRejectedValue(refusal('github_install_not_found'));
+    await deploy(user, 'acme/private-api');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/could not read acme\/private-api as a public repository/i);
+    expect(within(alert).getByRole('button', { name: 'Connect GitHub' })).toBeInTheDocument();
+    expect(screen.queryByText(/gregale connect/)).toBeNull();
+    expect(onSubmissionError).toHaveBeenLastCalledWith(
+      expect.stringMatching(/connect GitHub to deploy a private repository/)
+    );
+    expect(onSubmissionError).not.toHaveBeenCalledWith(expect.stringMatching(/from CI/));
+  });
+
+  it('points to repository access when the installation cannot see the repository', async () => {
+    const user = userEvent.setup();
+    open();
+    mocks.deploy.mockRejectedValue(refusal('github_repo_not_accessible'));
+    await deploy(user, 'acme/private-api');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/neither your GitHub installation nor a public read/i);
+    expect(
+      within(alert).getByRole('link', { name: 'Repository access on GitHub' })
+    ).toHaveAttribute('href', 'https://github.com/settings/installations');
+  });
+
+  it('explains that a review needs a GitHub connection', async () => {
+    const user = userEvent.setup();
+    mocks.account = { id: 'account' };
+    open();
+    mocks.review.mockRejectedValue(refusal('github_install_not_found'));
+    await review(user, 'acme/api');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      /review first reads the repository through your GitHub connection/i
+    );
+    expect(within(alert).getByRole('button', { name: 'Connect GitHub' })).toBeInTheDocument();
+  });
+
+  it('clears the refusal once the repository changes', async () => {
+    const user = userEvent.setup();
+    open();
+    mocks.deploy.mockRejectedValue(refusal('github_repo_not_accessible'));
+    await deploy(user, 'acme/private-api');
+    await screen.findByRole('alert');
+    await user.type(screen.getByLabelText('Repository'), 'x');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

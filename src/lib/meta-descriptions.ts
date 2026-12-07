@@ -100,7 +100,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/gemini-cli-deploy-production-safely':
     'Connect Gemini CLI to Gregale with a scoped agent key and AGENTS.md, while Gregale enforces approvals, budget previews, undo and canary rollbacks.',
   '/articles/hard-cloud-spend-caps':
-    'A hard spending limit that actually stops the charges: every paid Gregale plan has an overage cap that halts compute with HTTP 402 instead of just alerting.',
+    'AWS Budgets and Vercel alert unless you set up a stop; Fly.io and Render document no spend cap. Gregale stops compute at a hard overage cap with HTTP 402.',
   '/articles/heroku-alternatives':
     'Heroku alternatives: Render, Railway, Fly.io, Northflank, Cloud Run, DigitalOcean, Gregale, Elastic Beanstalk and Dokku compared on prices and idle billing.',
   '/articles/host-go-api-scale-to-zero':
@@ -112,9 +112,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Gregale, Vercel and Dokploy ship MCP servers that can deploy, read logs and roll back; Render, Railway, Fly.io and 4 more each lack one of those tools.',
   '/articles/koyeb-alternatives':
-    'Koyeb alternatives: Gregale, Fly.io, Render, Railway, Northflank, Cloud Run, DigitalOcean, Cloudflare Containers and Coolify on scale-to-zero and Postgres.',
-  '/articles/mcp-server-hosting':
-    'Host a remote MCP server on Gregale: Streamable HTTP, each version checked by an MCP client before traffic, OAuth with per-tool scopes, idle servers parked.',
+    'New Koyeb users now start on Pro at $29 a month. 9 alternatives compared: Gregale, Fly.io, Render, Railway, Northflank, Cloud Run, DigitalOcean and more.',
   '/articles/mcp-server-hosting-cost':
     'MCP server hosting costs at 100, 1,000 and 10,000 tool calls a day on Cloudflare Workers, Vercel, Cloud Run, Fly.io, Render and Gregale, with cold starts.',
   '/articles/microvm-isolation':
@@ -145,8 +143,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Render vs Railway vs Fly.io for a production API: price, regions, managed Postgres and releases, where each fits, and where Gregale fits as a fourth option.',
   '/articles/replit-alternatives':
     'Replit alternatives for production: Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean compared for Git-owned AI-built backends with spend caps.',
-  '/articles/rollback-code-and-database':
-    'Rolling back code after a migration runs old code on the new schema. Prevent it with expand and contract migrations, or restore Postgres with the code.',
   '/articles/scale-to-zero-cron-jobs-event-triggers':
     'Run DST-safe HTTP crons, delayed tasks up to 365 days and CloudEvents inboxes with zero idle compute and 30+ days of dead-letter retention on Gregale.',
   '/articles/scale-to-zero-without-cold-starts':

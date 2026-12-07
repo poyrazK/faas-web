@@ -323,11 +323,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'why-cron-job-did-not-run',
-    title: 'Why didn’t my cron job run? Trace a scheduled job on Gregale',
+    title: 'Why didn’t my cron job run? Find skipped, late and failed runs',
     summary:
-      'Find whether a cron was skipped, queued, or failed in the app. Use Gregale occurrence history, run outcomes, and a manual check after a fix.',
+      'Find whether a cron was skipped, queued, or failed, and compare how Render, Railway, Vercel, Heroku and Cloud Scheduler handle overlaps and missed runs.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'Why did my cron job not run?',
@@ -907,7 +907,7 @@ export const ARTICLES: readonly Article[] = [
           'Not when a request comes in. Python is in Netlify’s build image for building sites, but functions run TypeScript, JavaScript or Go and Netlify Server runs Node.js, so a Flask, Django or FastAPI backend needs another host.',
       },
       {
-        question: 'Does Netlify support PHP?',
+        question: 'Can Netlify host PHP?',
         answer:
           'Only during the build. PHP 7.4 to 8.3 is in the build image, but nothing runs PHP when a request comes in, so Laravel or WordPress need another host.',
       },
@@ -1280,7 +1280,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Run pypdf behind an authenticated FastAPI endpoint, pass a binary PDF from an n8n Cloud workflow, and verify the page order.',
     publishedOn: '2026-11-30',
-    updatedOn: '2026-11-30',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'Can I import pypdf inside the n8n Cloud Python Code node?',
@@ -1320,7 +1320,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Keep your Cloudflare Worker and public URL. Send one path to FastAPI on Gregale and verify the PDF response and origin authentication.',
     publishedOn: '2026-11-30',
-    updatedOn: '2026-11-30',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'Can a Cloudflare Worker call a FastAPI backend?',
@@ -1340,7 +1340,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Test database changes on an isolated Supabase branch, explicitly bind the FastAPI preview, and verify that misrouted writes are rejected.',
     publishedOn: '2026-11-30',
-    updatedOn: '2026-11-30',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'Can a FastAPI pull-request preview use its own Supabase branch?',
@@ -1448,6 +1448,11 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'No. Gregale isolates workloads and filters network egress; you still own application authorization, dependency hygiene and data classification.',
       },
+      {
+        question: 'Which platforms give containers VM-level isolation at near-native performance?',
+        answer:
+          'Platforms built on Firecracker microVMs. Gregale runs every app instance in one by default, Fly.io runs each Machine in one, and AWS Lambda and Fargate use them under the hood. Google Cloud Run’s second-generation environment is also a microVM. Heroku, Render and Railway run services in containers.',
+      },
     ],
   },
   {
@@ -1509,20 +1514,35 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'Until 24 hours after the pull request closes, or until its time to live runs out: 7 days by default, settable from 1 hour to 30 days. Reopening the pull request within those 24 hours brings it back.',
       },
+      {
+        question: 'How can I get a separate database for every pull request?',
+        answer:
+          'Previews don’t get a database of their own automatically, and they never get production database credentials. Give previews a test database URL in the pr-preview scope. To test a migration against a copy of real data, branch the managed PostgreSQL database with a time limit, for example gregale postgres branch orders pr-42 --ttl 2h; the branch deletes itself when the time is up.',
+      },
     ],
   },
   {
     slug: 'mcp-server-hosting',
-    title: 'Where to host an MCP server',
+    title: 'MCP server hosting: 8 platforms to host a remote MCP server compared',
     summary:
-      'Gregale hosts remote MCP servers over Streamable HTTP, checks every new version as an MCP client before it takes traffic, supports OAuth with per-tool scopes, and parks idle servers. In beta on Hobby, Pro and Scale.',
+      'MCP server hosting compared: Cloudflare Workers, Vercel, Cloud Run, Azure Functions, AgentCore, Fly.io, Render and Gregale on deploy, auth and idle cost.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Where should I host a remote MCP server?',
         answer:
-          'On a platform that serves Streamable HTTP over HTTPS, lets you require OAuth access tokens, and allows long tool calls. Gregale does all three and checks each new version as an MCP client before it takes traffic. Cloudflare Workers, Vercel, Google Cloud Run and AWS Bedrock AgentCore Runtime also host remote MCP servers.',
+          'On a platform that serves Streamable HTTP over HTTPS, lets you require OAuth access tokens, and allows long tool calls. Gregale does all three and checks each new version as an MCP client before it takes traffic. Cloudflare Workers, Vercel, Google Cloud Run, Azure Functions, AWS Bedrock AgentCore Runtime, Fly.io and Render also document hosting remote MCP servers.',
+      },
+      {
+        question: 'What is MCP server hosting?',
+        answer:
+          'Running an MCP server as a web service that clients reach over HTTPS with the Streamable HTTP transport, instead of as a local process the client starts over stdio. The host gives the server a URL and TLS, and you add a way to check access tokens and enough request time for long tool calls.',
+      },
+      {
+        question: 'Can I host a stdio MCP server remotely?',
+        answer:
+          'Not as it is: a stdio server is a local process. Wrap it in a gateway that serves Streamable HTTP, such as supergateway, as Fly.io’s guide shows, or move the server to Streamable HTTP. Google Cloud Run, for example, does not support stdio servers.',
       },
       {
         question: 'Can an MCP server scale to zero on Gregale?',
@@ -1717,6 +1737,12 @@ export const ARTICLES: readonly Article[] = [
         answer:
           "The exact method, path and body the agent will send, and the reason the agent gave, if any. You approve the request itself, not the agent's description of it.",
       },
+      {
+        question:
+          'Which AI development platforms require developer approval before deploying agent-generated changes?',
+        answer:
+          'Most leave it to you to set up, and each setting covers one path: Claude Code asks before commands that match its ask rules, and GitHub Actions can require a reviewer on a production environment. Gregale enforces it on the credential: an agent key gets 428 approval_required for any production deploy, promotion, rollback or settings change, from any tool, until a person approves that exact request.',
+      },
     ],
   },
   {
@@ -1833,12 +1859,22 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DATABASE_ROLLBACK_SLUG,
-    title: 'Roll back a bad migration: code and database together',
+    title: 'Undo a database migration: rollback commands for 12 tools',
     summary:
-      'Rolling back code after a migration runs old code on the new schema. On Gregale, `gregale rollback --restore-databases` restores the managed PostgreSQL database to the moment before the migration as a new database and switches the app to it with the earlier code, keeping the original and its writes. Expand and contract migrations keep most rollbacks from needing it.',
+      'The undo command for Rails, Django, Laravel, Sequelize, Knex, Alembic, Prisma and 5 more, why the data does not come back, and rolling back the code with it.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'How do I undo the last database migration?',
+        answer:
+          'Run your migration tool’s down command: bin/rails db:rollback in Rails, python manage.py migrate <app> <previous migration> in Django, php artisan migrate:rollback in Laravel, npx sequelize-cli db:migrate:undo in Sequelize, knex migrate:rollback in Knex, alembic downgrade -1 in Alembic. Prisma Migrate has no down command; you generate a down script with prisma migrate diff and run it with prisma db execute.',
+      },
+      {
+        question: 'Does a down migration restore deleted data?',
+        answer:
+          'No. It changes the schema back, so a dropped column or table can come back, but not the values that were in it. Lost rows come back only from a backup or a point-in-time restore of the database.',
+      },
       {
         question: 'How do I roll back a bad database migration in production?',
         answer:
@@ -1957,7 +1993,7 @@ export const ARTICLES: readonly Article[] = [
     comparison: ['fly', 'cloud-run', 'railway', 'koyeb', 'render'],
     title: 'Scale-to-zero pricing in 2026: Fly.io vs Cloud Run vs Railway vs Koyeb vs Render',
     summary:
-      'When Fly.io, Cloud Run, Railway, Koyeb, Render and Gregale stop billing an idle app, what they charge while it sleeps, and three monthly bills worked out.',
+      'Cloud Run stops billing when a request ends, Gregale about a second later, Koyeb after 5 minutes, Railway 5 to 10, Render Free 15. Three bills worked out.',
     publishedOn: '2026-11-28',
     updatedOn: '2026-12-04',
     faq: [
@@ -2011,7 +2047,7 @@ export const ARTICLES: readonly Article[] = [
     title:
       'Managed Postgres pricing in 2026: Neon vs Supabase vs Render vs Railway vs Fly.io vs Heroku vs DigitalOcean',
     summary:
-      'What a small managed Postgres database costs on Neon, Supabase, Render, Railway, Fly.io, Heroku, DigitalOcean and Gregale, idle or always on, worked out.',
+      'Always-on managed Postgres starts at $4 a month on Fly.io, $5 on Heroku and $6.30 on Render; Neon, Railway and Gregale stop idle compute. Two bills worked out.',
     publishedOn: '2026-11-28',
     updatedOn: '2026-12-04',
     faq: [
@@ -2661,7 +2697,7 @@ export const ARTICLES: readonly Article[] = [
     title:
       'Where to host a Streamlit app in 2026 so it does not sleep: Community Cloud vs Hugging Face Spaces vs Render vs Modal',
     summary:
-      'When Streamlit Community Cloud, Hugging Face Spaces, Render, Modal and Gregale put an idle app to sleep, how each wakes it, and why an open tab keeps it awake.',
+      'Streamlit Community Cloud sleeps an idle app after 12 hours, Hugging Face Spaces after 48, Render Free after 15 minutes. How each host wakes it, and how fast.',
     publishedOn: '2026-11-28',
     updatedOn: '2026-11-28',
     faq: [
@@ -2721,7 +2757,7 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'railway-alternatives',
     alternativesTo: 'railway',
-    title: 'Railway alternatives in 2026',
+    title: 'Railway alternatives in 2026: 8 options compared on price',
     summary:
       'Render, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform, Heroku, Gregale and self-hosted Coolify compared on free plans, prices, idle billing and releases, with where each one fits better than Railway.',
     publishedOn: '2026-11-24',
@@ -2788,7 +2824,7 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'render-alternatives',
     alternativesTo: 'render',
-    title: 'Render alternatives in 2026',
+    title: 'Render alternatives in 2026: 8 options compared on price',
     summary:
       'Railway, Fly.io, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale and self-hosted Coolify and Dokploy compared on free plans, prices, idle billing and releases, with where each one fits better than Render.',
     publishedOn: '2026-11-24',
@@ -2860,6 +2896,11 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'Every doc, article, research study and comparison is available at a `.md` URL and via `Accept: text/markdown` content negotiation, indexed in `/llms.txt` and `/llms-small.txt`, paired with a hosted MCP server (`https://api.gregale.dev/mcp`, discovered via `/.well-known/mcp/server-card.json`) and `gregale --non-interactive --json`.',
       },
+      {
+        question: 'How can an AI coding agent run database schema migrations safely?',
+        answer:
+          'Test the migration on a copy of the data, deploy it through a gate, and keep a way back. On Gregale, the agent can branch the managed PostgreSQL database with a time limit to test on real data, a production deploy from an agent key waits for a person’s approval, and gregale rollback --restore-databases puts code and the database back together if the migration breaks.',
+      },
     ],
   },
   {
@@ -2922,7 +2963,7 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'koyeb-alternatives',
     alternativesTo: 'koyeb',
-    title: 'Koyeb alternatives in 2026',
+    title: 'Koyeb alternatives in 2026: 9 options compared on price',
     summary:
       'Gregale, Fly.io, Render, Railway, Northflank, Google Cloud Run, DigitalOcean App Platform, Cloudflare Containers and self-hosted Coolify compared on scale-to-zero, managed Postgres pricing, volumes and canary rollbacks.',
     publishedOn: '2026-11-25',
@@ -2942,6 +2983,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Do any Koyeb alternatives also use Firecracker microVMs?',
         answer:
           'Yes. Both Fly.io and Gregale isolate each app instance in its own Firecracker microVM. Gregale manages instances automatically and pauses billing ~1s after each request.',
+      },
+      {
+        question: 'We’re replacing Koyeb. What should we consider?',
+        answer:
+          'Start with what you rely on. If it is global edge regions, Light Sleep or serverless GPUs, staying on Koyeb may be right. Otherwise: Northflank for an always-on free sandbox or your own cloud account, Render for fixed monthly instance bills, Cloudflare Containers next to Workers, Coolify or Kamal on your own servers, and Gregale for Firecracker microVMs with about 1-second idle billing, bundled Postgres, PR previews and canary rollbacks.',
       },
     ],
   },
@@ -3659,6 +3705,176 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'durable-workflows-nodejs',
+    title: 'Durable workflows in Node.js with Hono or Express',
+    summary:
+      'A Node.js workflow with steps, parallel calls, a sleep and an event, served from Hono or Express, deployed on Gregale and tested with node --test.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I add durable workflows to an Express app?',
+        answer:
+          'Wrap serveWorkflows([...]) with toNodeListener and mount it on POST /WORKFLOW_NAME before express.json(). If the JSON parser runs first, it consumes the request body and the workflow call hangs.',
+      },
+      {
+        question: 'How do I install the Gregale Node SDK?',
+        answer:
+          'It is not on npm yet. Clone gregale-dev/gregale-js, build packages/sdk-node, npm pack it, commit the tarball as packages/gregale-sdk.tgz and npm install it. The SDK needs Node 22.10 or newer.',
+      },
+      {
+        question: 'Can I test a Node workflow without deploying it?',
+        answer:
+          'Yes. runWorkflowLocally(definition, input, { events }) runs it in-process: sleeps finish at once and waits take the events you pass or time out. It works with node --test.',
+      },
+    ],
+  },
+  {
+    slug: 'ai-agent-workflow-human-approval',
+    title: 'AI agent workflow with human approval and retried tool calls',
+    summary:
+      "Run an AI agent as a durable workflow: model and tool calls are recorded steps, risky actions wait for approval, and a crash doesn't repeat a refund.",
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I stop an AI agent from repeating actions after a crash?',
+        answer:
+          'Put each model call and each tool call in a workflow step. A finished step returns its recorded result when the run resumes, so the model is not called again for the same plan. Pass the step idempotency key to payment and email APIs, because a step can run more than once.',
+      },
+      {
+        question: 'How does an AI agent wait for a person to approve an action?',
+        answer:
+          'Call waitForEvent with an event name such as decision and a timeout. The reviewer’s button sends that event to the run through the events API; each wait takes the next decision in arrival order, and null means the timeout passed.',
+      },
+      {
+        question: 'What happens when the model API rate-limits a workflow step?',
+        answer:
+          'The step throws and is retried with exponential back-off. In our test the model answered 429 twice and the third attempt succeeded, with the step set to 4 attempts.',
+      },
+    ],
+  },
+  {
+    slug: 'workflow-wait-for-webhook',
+    title: 'Pause a workflow until a webhook arrives (Stripe, GitHub, any API)',
+    summary:
+      'Start the payment in a step, pass the run ID as metadata, wait for an event, and let your verified webhook handler send it. Timeout path included.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How does a webhook find the right workflow run?',
+        answer:
+          'Give the provider the run ID as metadata, for example metadata.run_id on a Stripe PaymentIntent. The webhook handler verifies the signature, reads the run ID back and sends the event to /v1/workflows/runs/RUN_ID/events.',
+      },
+      {
+        question: 'What if the webhook arrives before the workflow starts waiting?',
+        answer:
+          'Gregale keeps an event sent before the wait starts, and the wait returns it as soon as it begins.',
+      },
+      {
+        question: 'How do I keep a resent webhook from counting twice?',
+        answer:
+          'Send the event with the provider’s event ID as the Idempotency-Key header. A repeat with the same key and body is the same event.',
+      },
+    ],
+  },
+  {
+    slug: 'poll-api-until-job-done-workflow',
+    title: 'Poll an API until a job finishes, without a cron or a worker',
+    summary:
+      'A durable workflow loop that checks an export in a step, sleeps between checks and stops when it is done or after a set number of checks.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I poll an API from a durable workflow?',
+        answer:
+          'Loop: check the status in a step, return when it is done, otherwise sleep and check again. Names repeat in a loop, so Gregale records check, check#2, check#3, and earlier checks are not repeated on replay.',
+      },
+      {
+        question: 'How many times can one workflow run poll?',
+        answer:
+          'A run records at most 1,000 operations and each loop turn uses 2, a check and a sleep, so just under 500 checks. Every 5 minutes for a day fits; every minute for a day does not.',
+      },
+    ],
+  },
+  {
+    slug: 'vercel-workflow-cloudflare-workflows-alternatives',
+    title: 'Vercel Workflow and Cloudflare Workflows alternatives in 2026',
+    summary:
+      'Where the workflow code runs, how it bills, steps per run and the longest sleep for Vercel Workflow, Cloudflare Workflows, Inngest, Trigger.dev and Gregale.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'Can Vercel Workflow run outside Vercel?',
+        answer:
+          'Yes, through another World. The Workflow SDK uses the Vercel World on Vercel; elsewhere you pick one such as the Postgres World and run it yourself.',
+      },
+      {
+        question: 'Does Cloudflare Workflows charge while a workflow sleeps?',
+        answer:
+          'A sleeping or waiting workflow uses no CPU time. Steps and storage are billed: Workers Paid includes 500,000 steps a month, then $0.80 per 100,000.',
+      },
+      {
+        question: 'Is there a Vercel Workflow alternative for Python or Go?',
+        answer:
+          'Vercel’s Python support is in beta. Gregale runs code-first workflows inside Node, Python and Go apps, and Inngest has TypeScript, Python, Go and Kotlin SDKs.',
+      },
+    ],
+  },
+  {
+    slug: 'change-workflow-code-while-runs-in-flight',
+    title: 'Change workflow code safely while runs are in flight',
+    summary:
+      'A deploy that renames workflow steps leaves sleeping runs on the old code. What still breaks replay, the nondeterministic workflow error, and how to ship.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'What happens to running workflows when I deploy new code on Gregale?',
+        answer:
+          'Each run stays pinned to the deployment that started it, so a sleeping or waiting run resumes on its old code and finishes there. Runs started after the deploy use the new code.',
+      },
+      {
+        question: 'What is a nondeterministic workflow error?',
+        answer:
+          'The workflow function replayed and asked for a different operation than the one recorded at that position, for example because it branched on Math.random() outside a step. Gregale stops the run as dead instead of returning a wrong result.',
+      },
+      {
+        question: 'How do I move a waiting run onto fixed workflow code?',
+        answer:
+          'Pinned runs keep their code, bugs included. Cancel the run with gregale workflow cancel RUN_ID and start a new one; it gets a new run ID and new idempotency keys, so check its steps are safe to repeat.',
+      },
+    ],
+  },
+  {
+    slug: 'celery-bullmq-to-durable-workflows',
+    title: 'Move from Celery or BullMQ to durable workflows',
+    summary:
+      'Port a Celery chain or a BullMQ flow to one workflow function: tasks become steps, groups become gather, countdowns become sleeps. Both ports tested.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'What replaces a Celery chord in a durable workflow?',
+        answer:
+          'Run the header tasks as steps inside asyncio.gather, then put the chord body after the gather. The gathered results are what the body received.',
+      },
+      {
+        question: 'Why not use a long Celery countdown for a 3-day delay?',
+        answer:
+          'Celery’s docs say ETA and countdown tasks wait in the worker’s memory and are not recommended for the distant future. With Redis, a countdown longer than the 1-hour visibility timeout is delivered again. A workflow sleep holds no worker and no message.',
+      },
+      {
+        question: 'What replaces a BullMQ FlowProducer parent and getChildrenValues?',
+        answer:
+          'Run the children as steps inside Promise.all; the array it returns is what getChildrenValues gave the parent. The parent’s work is the code after it.',
+      },
+    ],
+  },
+  {
     slug: SECRET_ROTATION_SLUG,
     title: 'Rotate your database password and secrets without restarting your app',
     summary:
@@ -3779,11 +3995,16 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'The platform tracks lease ownership to avoid stopping busy instances first during scale-in, and if an instance stops or fails, its leases end so messages redeliver cleanly.',
       },
+      {
+        question: 'Which platforms scale queue workers automatically when the queue grows?',
+        answer:
+          'On Kubernetes, KEDA scales a deployment on queue length, down to zero. On Gregale, a worker app declares how much backlog one instance should carry: queue_depth for jobs in Gregale’s own queues, or queue_lag for a backlog still waiting on Kafka, AMQP, NATS, Redis Streams or SQS. Gregale adds or removes instances to hold that target.',
+      },
     ],
   },
   {
     slug: SPEND_CAPS_SLUG,
-    title: 'Hard cloud spend caps that actually stop runaway bills',
+    title: 'Which clouds have a hard spending cap that stops the bill?',
     summary:
       'Every paid Gregale plan enforces a hard monthly overage cap from day one (Hobby $10 default, Pro $50, Scale $150), stopping compute at the ceiling with HTTP 402 instead of alerting after a runaway loop or DDoS spike racks up charges.',
     publishedOn: '2026-11-26',
@@ -3791,9 +4012,9 @@ export const ARTICLES: readonly Article[] = [
     faq: [
       {
         question:
-          'Which cloud providers let me set a hard spending limit that actually stops the charges?',
+          'Which platforms enforce a hard spend cap so a runaway loop can’t drain the budget?',
         answer:
-          'Many clouds only send budget alerts. Gregale stops: every paid plan has a hard monthly overage cap from day one. At the cap, running instances stop within one scheduler tick, new requests get `HTTP 402`, managed PostgreSQL pauses without losing data, and charges stop until you raise the cap or the month resets.',
+          'Few do by default. AWS Budgets and Vercel send alerts unless you set up a stop, and Fly.io and Render document no spend cap. Gregale stops: every paid plan has a hard monthly overage cap from day one. At the cap, running instances stop within one scheduler tick, new requests get `HTTP 402`, managed PostgreSQL pauses without losing data, and charges stop until you raise the cap or the month resets.',
       },
       {
         question: 'Do Gregale spend caps actually stop billing or only send email alerts?',
@@ -3884,7 +4105,7 @@ export const ARTICLES: readonly Article[] = [
     faq: [
       {
         question:
-          'How do I ship exactly what I tested in staging to production without rebuilding it?',
+          'How do I promote the same build artifact from staging to production without rebuilding?',
         answer:
           'Promote the build instead of rebuilding from Git. On Gregale, `gregale environment promote --from staging --to production --sync-config` reuses the exact staging build artifact and its pinned non-secret settings, while production keeps its own secrets and credentials.',
       },
@@ -4368,12 +4589,22 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DJANGO_POSTGRES_SLUG,
-    title: 'Host Django and Postgres with safe pre-traffic migrations and rollback',
+    title: 'Roll back a Django migration: the command, the data and the code',
     summary:
-      'Run Gunicorn, separate read/write DATABASE_URL from pre-traffic MIGRATION_DATABASE_URL, and recover code plus PostgreSQL state together on Gregale.',
+      'Undo a Django migration with manage.py migrate app 0002, what happens to the data, and hosting Django on Postgres so code and database roll back together.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'How do I roll back a Django migration?',
+        answer:
+          'Run python manage.py migrate with the app and the last migration to keep: python manage.py migrate shop 0002 unapplies every shop migration after 0002, and python manage.py migrate shop zero unapplies all of them. python manage.py showmigrations shop shows which are applied.',
+      },
+      {
+        question: 'Why does a Django migration rollback raise IrreversibleError?',
+        answer:
+          'The migration has an operation Django can’t reverse, such as a RunPython step without a reverse function. Add a second function that undoes it, even one that does nothing, and run the rollback again.',
+      },
       {
         question: 'How does Gregale separate Django runtime and migration database credentials?',
         answer:
@@ -4712,8 +4943,13 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Deploy Rails 8 from its own Dockerfile, migrate with a separate credential despite Rails’ DATABASE_URL precedence, and fit 512 MB. Measured on Gregale.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-29',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'How do I deploy a Rails 8 app with PostgreSQL?',
+        answer:
+          'Build the production Dockerfile Rails generates, give the app a PostgreSQL DATABASE_URL and its RAILS_MASTER_KEY, and run bin/rails db:migrate before the new version serves traffic. With Kamal, Rails’ default, bin/kamal setup and bin/kamal deploy ship the image to your own servers and the entrypoint runs db:prepare when the server starts; Heroku, Render, Railway, Fly.io and Gregale run the migration as a step before each release.',
+      },
       {
         question: 'How much memory does a Rails 8 app need on Gregale?',
         answer:
@@ -5205,9 +5441,9 @@ export const ARTICLES: readonly Article[] = [
     slug: COMPOSE_SLUG,
     title: 'How to deploy a Docker Compose app to production',
     summary:
-      'Deploy a docker-compose.yml to production as it is: each service becomes an app and postgres becomes managed PostgreSQL. Compared with Railway, Fly.io, Render.',
+      'Deploy a docker-compose.yml to production as it is, with database migrations that run before the app starts. Compared with Railway, Fly.io and Render.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Can I deploy a docker-compose.yml to production as it is?',
@@ -5225,9 +5461,9 @@ export const ARTICLES: readonly Article[] = [
           'No. volumes and tmpfs get a warning: there are no persistent volumes or bind mounts, and each start gets a fresh filesystem. Keep data in the managed database or in object storage.',
       },
       {
-        question: 'How does a migration step in my Compose file run?',
+        question: 'How do I run database migrations with Docker Compose in production?',
         answer:
-          'A step that other services wait for with condition: service_completed_successfully runs as the waiting service’s release command, once before each release goes live. It is not deployed as a service of its own.',
+          'Run the migration as its own Compose service that waits for the database with condition: service_healthy, and make the app wait for it with condition: service_completed_successfully. Compose then starts the app only if the migration exits with status 0. On Gregale that step runs as the waiting service’s release command, once before each release goes live, and a failed migration leaves the previous release serving.',
       },
       {
         question: 'Which Gregale plan does a Compose project need?',
@@ -5395,9 +5631,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DOMAIN_PENDING_SLUG,
     title: 'Custom domain stuck on pending DNS or SSL: how to find the missing record',
     summary:
-      'Find why a custom domain is stuck on pending: one command checks DNS, ownership and the certificate and prints the record to fix. Compared with Vercel, Fly.io.',
+      'Why a custom domain is stuck on pending DNS or SSL: the dig commands that show the missing record, the usual causes, and a one-command check on Gregale.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Why is my custom domain stuck on pending?',
@@ -5413,6 +5649,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'How long does custom domain verification take?',
         answer:
           'Gregale checks a pending domain automatically, and gregale domain verify checks at once, at most every fifteen seconds. Once ownership and routing check out, the certificate is issued on the first HTTPS connection, usually within a minute.',
+      },
+      {
+        question: 'How do I check the DNS records for a custom domain?',
+        answer:
+          'Ask a public resolver with dig: dig +short CNAME api.example.com @1.1.1.1 shows where the name points, dig +short TXT _faas-verify.api.example.com @1.1.1.1 shows Gregale’s ownership record, and dig +short CAA example.com @1.1.1.1 shows which certificate authorities may issue. Empty output means public DNS doesn’t have the record yet.',
+      },
+      {
+        question: 'Why does dig return SERVFAIL for my domain?',
+        answer:
+          'If dig +cd returns an answer for the same name, DNSSEC validation is failing, usually because a DS record from your previous DNS provider is still at the registrar. Update the DS record for the new provider or remove it.',
       },
       {
         question: 'Which Gregale plans include custom domains?',
@@ -5973,6 +6219,8 @@ const NETLIFY_BACKEND_LINK =
   '[Can Netlify host a backend?](/articles/can-netlify-host-a-backend) covers what Netlify Functions run, and where a Python or PHP backend goes instead.';
 const WHATSAPP_BOT_LINK =
   '[Host a WhatsApp bot with the Cloud API webhook](/articles/host-whatsapp-bot-cloud-api-webhook) shows the code, the signature check and what Meta charges per message.';
+const CDN_REFRESH_LINK =
+  '[Verify your CDN is serving the new version after a deploy](/articles/verify-cdn-cache-refresh-after-deploy) checks version headers on a group of public pages and the cache receipt.';
 const ORIGIN_503_LINK =
   '[What happens to a cached API response when the origin returns 503?](/articles/public-api-cache-origin-503) tests when the cache serves an older response and how to verify recovery.';
 const CORS_ALLOWLIST_LINK =
@@ -5997,10 +6245,10 @@ const RELATED_ARTICLES: Record<string, string> = {
   'deploy-flask': FREE_FLASK_LINK,
   'deploy-nestjs': NESTJS_LINK,
   'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK} ${FREE_DISCORD_LINK} ${GITHUB_REDELIVERY_LINK} ${WHATSAPP_BOT_LINK}`,
-  cache: `${EDGE_CACHE_LINK} ${ORIGIN_503_LINK}`,
+  cache: `${EDGE_CACHE_LINK} ${ORIGIN_503_LINK} ${CDN_REFRESH_LINK}`,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
   'api-hosting-openapi': OPENAPI_GATE_LINK,
-  'code-workflows': `${CODE_WORKFLOWS_LINK} [Durable workflows in Python with FastAPI](/articles/durable-workflows-python-fastapi) [Durable workflows in Go](/articles/durable-workflows-go) [Add a human approval step](/articles/workflow-human-approval-step) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Sleep a workflow for days](/articles/workflow-sleep-days-without-idle-server)`,
+  'code-workflows': `${CODE_WORKFLOWS_LINK} [Durable workflows in Python with FastAPI](/articles/durable-workflows-python-fastapi) [Durable workflows in Go](/articles/durable-workflows-go) [Add a human approval step](/articles/workflow-human-approval-step) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Sleep a workflow for days](/articles/workflow-sleep-days-without-idle-server) [Durable workflows in Node.js](/articles/durable-workflows-nodejs) [AI agent workflow with human approval](/articles/ai-agent-workflow-human-approval) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow) [Change workflow code while runs are in flight](/articles/change-workflow-code-while-runs-in-flight) [Move from Celery or BullMQ](/articles/celery-bullmq-to-durable-workflows)`,
   secrets: SECRET_ROTATION_LINK,
   'internal-services': INTERNAL_SERVICES_LINK,
   companions: COMPANIONS_LINK,
@@ -6023,7 +6271,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
-  'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} [Scheduled multi-step workflows with retries and overlap protection](/articles/scheduled-workflow-retries-overlap) [Retry one failed workflow step](/articles/retry-failed-workflow-step)`,
+  'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} [Scheduled multi-step workflows with retries and overlap protection](/articles/scheduled-workflow-retries-overlap) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow)`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK} ${REDIS_CACHE_LINK}`,
   alerts: `[Alert on application error logs](/articles/alert-on-application-error-logs) ${CRON_MISSED_LINK}`,
@@ -6178,7 +6426,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'durable-workflows',
     title: 'Durable workflows',
     description:
-      'Temporal, Inngest and Trigger.dev alternatives, what a sleeping workflow costs, approval steps, step retries, multi-day sleeps, Python and Go workflows, and scheduled workflows with overlap protection.',
+      'Temporal, Inngest, Trigger.dev, Vercel Workflow and Cloudflare Workflows alternatives, what a sleeping workflow costs, approval steps, AI agent approvals, webhook waits, polling, step retries, multi-day sleeps, Node, Python and Go workflows, moving from Celery or BullMQ, changing code while runs are in flight, and scheduled workflows.',
     slugs: [
       CODE_WORKFLOWS_SLUG,
       'temporal-alternatives',
@@ -6191,6 +6439,13 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'durable-workflows-python-fastapi',
       'durable-workflows-go',
       'scheduled-workflow-retries-overlap',
+      'durable-workflows-nodejs',
+      'ai-agent-workflow-human-approval',
+      'workflow-wait-for-webhook',
+      'poll-api-until-job-done-workflow',
+      'vercel-workflow-cloudflare-workflows-alternatives',
+      'change-workflow-code-while-runs-in-flight',
+      'celery-bullmq-to-durable-workflows',
     ],
   },
   {

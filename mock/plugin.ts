@@ -585,6 +585,83 @@ const PREFLIGHT_VERDICTS: Record<string, unknown> = {
   },
 };
 
+// A Compose repository is answered per service, the way the real endpoint
+// answers fastapi/full-stack-fastapi-template.
+PREFLIGHT_VERDICTS.services = {
+  level: 'amber',
+  profile: { version: 'v1', framework: 'node', package_manager: 'bun' },
+  services: [
+    {
+      name: 'backend',
+      kind: 'build',
+      path: 'backend',
+      source: 'compose.yml: backend',
+      level: 'amber',
+      profile: { version: 'v1', framework: 'oci', dockerfile_path: 'backend/Dockerfile' },
+      findings: [
+        {
+          code: 'loopback_bind_possible',
+          level: 'amber',
+          title: 'Source may bind to localhost',
+          detail: 'A localhost address appears in the source.',
+          remedy: 'Bind to 0.0.0.0 and read the port from $PORT, or traffic cannot reach the app.',
+          sources: ['backend/app/core/config.py'],
+        },
+      ],
+    },
+    {
+      name: 'adminer',
+      kind: 'image',
+      source: 'compose.yml: adminer',
+      level: 'green',
+      profile: { version: 'v1', framework: 'image' },
+      findings: [
+        {
+          code: 'published_image',
+          level: 'green',
+          title: 'Runs a published image',
+          detail:
+            'adminer deploys adminer as it is. It must answer HTTP on the port it listens on.',
+          remedy: 'Deploy it with `gregale deploy --image` pinned to a digest.',
+        },
+      ],
+    },
+    {
+      name: 'proxy',
+      kind: 'proxy',
+      source: 'compose.yml: proxy',
+      level: 'green',
+      profile: { version: 'v1', framework: 'image' },
+      findings: [
+        {
+          code: 'edge_replaces_proxy',
+          level: 'green',
+          title: 'Not needed on Gregale',
+          detail:
+            "proxy runs traefik:v3.7, a reverse proxy. Gregale's edge routes traffic to each app and terminates TLS, so this service is not deployed and what it needs (such as the Docker socket) does not apply.",
+        },
+      ],
+    },
+    {
+      name: 'db',
+      kind: 'datastore',
+      source: 'compose.yml: db',
+      level: 'green',
+      profile: { version: 'v1', framework: 'postgres' },
+      findings: [
+        {
+          code: 'managed_postgres',
+          level: 'green',
+          title: 'Use managed PostgreSQL',
+          detail:
+            'db runs PostgreSQL in a container. On Gregale, bind a managed PostgreSQL database instead; the app reads its URL from DATABASE_URL.',
+          remedy: 'Create one with `gregale postgres create` and bind it to the app.',
+        },
+      ],
+    },
+  ],
+};
+
 route('GET', '/v1/preflight', ({ query }) => {
   const source = (query.get('source') ?? '').trim();
   if (!source)
@@ -632,7 +709,8 @@ route('GET', '/v1/preflight', ({ query }) => {
     throw new Problem(503, 'preflight_upstream_unavailable', 'Try again shortly.');
 
   let verdict = PREFLIGHT_VERDICTS.green;
-  if (/volume|docker|compose|legacy|red/.test(key)) verdict = PREFLIGHT_VERDICTS.red;
+  if (/services|full-stack|monorepo/.test(key)) verdict = PREFLIGHT_VERDICTS.services;
+  else if (/volume|docker|compose|legacy|red/.test(key)) verdict = PREFLIGHT_VERDICTS.red;
   else if (/express|amber|localhost|dev/.test(key)) verdict = PREFLIGHT_VERDICTS.amber;
 
   // A commit is a stable function of the repository here, so a permalink

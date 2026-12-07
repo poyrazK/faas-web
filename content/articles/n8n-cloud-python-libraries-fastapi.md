@@ -66,6 +66,28 @@ To use a file from another node, connect that node directly to the POST step and
 | `422`                           | Try the bundled sample. Encrypted, malformed, or more-than-12-page inputs are outside this example. |
 | `503` saying the key is missing | Confirm `PDF_API_KEY` was set on the app you deployed.                                              |
 
+## How other platforms compare
+
+| Platform            | Python packages in a code step                                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **n8n Cloud**       | The Python option of the Code node can't import any module, from the standard library or a third-party package                                      |
+| **n8n self-hosted** | Native Python runs in task runners; standard-library and third-party modules must be allowlisted, and extra packages go into a custom runners image |
+| **Zapier**          | Code steps include the standard library, `requests` and BeautifulSoup; you can't install other packages                                             |
+| **Make**            | The Code app runs Python with the standard library plus `pendulum`, `toolz` and `requests`; custom libraries need an Enterprise plan                |
+| **Pipedream**       | Python code steps can import any PyPI package, and Pipedream installs it automatically                                                              |
+| **Windmill**        | Python scripts resolve their top-level imports automatically and cache the dependencies, with no `requirements.txt` needed                          |
+| **Gregale**         | Not a workflow tool: it hosts the FastAPI service the workflow calls, with its packages pinned in `requirements.txt`                                |
+
+If your workflow already runs in Pipedream or Windmill, or on self-hosted n8n with a custom runners image, you may not need a separate service. A separate endpoint is useful when the workflow must stay in n8n Cloud, Zapier or Make.
+
+Checked against each vendor's public documentation on December 7, 2026:
+[n8n Code node](https://docs.n8n.io/code/code-node/),
+[n8n task runners](https://docs.n8n.io/hosting/configuration/task-runners/),
+[Zapier: Python code steps](https://help.zapier.com/hc/en-us/articles/8496326417549),
+[Make Code app](https://apps.make.com/code),
+[Pipedream: Python](https://pipedream.com/docs/workflows/building-workflows/code/python),
+[Windmill: Python dependencies](https://www.windmill.dev/docs/advanced/dependencies_in_python).
+
 For node settings, see [n8n's HTTP Request documentation](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/). For a different Python package, keep the same HTTP boundary, pin the package, and choose an input and output contract your workflow can verify.
 
 If the work can outlast the incoming webhook, send a job receipt

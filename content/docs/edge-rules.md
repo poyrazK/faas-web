@@ -340,7 +340,8 @@ header values expands to a request value: `host`, `path`, `method`, `query`,
 `client_ip`, `country`, `asn`, `request_id`, `header:<name>`,
 `query:<name>` or `cookie:<name>` (`$$` is a literal `$`). A templated
 target must start with `/` or `http(s)://`, and only `${host}` may appear
-before the path.
+before the path. To roll back a redirect that sent traffic to the wrong place,
+see [undo a bad redirect without redeploying](/articles/undo-bad-redirect-without-redeploying).
 
 ### headers
 

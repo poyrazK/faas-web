@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import { useCapabilityAccess } from '@/lib/api/capabilities';
 import type { CapabilityAccess } from '@/lib/capability-state';
+import { cheapestPlanWith, formatPlanPrice } from '@/lib/plan-catalog';
 import { InlinePhase, Panel } from './primitives';
 
 /** Same wording as CAPABILITY_LABELS, so every gate reads alike. */
@@ -26,8 +27,10 @@ export function CapabilityGate({
   title: string;
   children: ReactNode;
 }) {
-  const { access, refresh, capability: entry } = useCapabilityAccess(capability);
+  const { access, refresh, capability: entry, plan } = useCapabilityAccess(capability);
   if (access === 'on') return <>{children}</>;
+  // A locked page says what upgrading gets: the plan and its published price.
+  const upgrade = access === 'plan-not-entitled' ? cheapestPlanWith(entry?.plans, plan) : undefined;
   if (access === 'loading')
     return (
       <Panel title={title}>
@@ -40,7 +43,11 @@ export function CapabilityGate({
         role="status"
         className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
       >
-        <span>{GATE_MESSAGES[access]}</span>
+        <span>
+          {GATE_MESSAGES[access]}
+          {upgrade &&
+            `. ${title} is included from ${upgrade.name} (${formatPlanPrice(upgrade.monthly)}/month).`}
+        </span>
         {/* A GA capability that is off isn't a preview anyone can join. */}
         {access === 'off' && entry?.maturity !== 'ga' && (
           <a className="text-brand underline" href="/dashboard/settings?section=previews">
