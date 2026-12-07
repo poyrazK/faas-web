@@ -89,6 +89,11 @@ const SOLUTION_BY_ROUTE = new Map(
   SOLUTIONS.map((solution) => [`/solutions/${solution.slug}`, solution])
 );
 const SOLUTION_ROUTES = ['/solutions', ...SOLUTION_BY_ROUTE.keys()];
+const { CRON_PAGES, CRON_PAGES_UPDATED, CRON_TOOL_ROUTE, cronPageRoute } =
+  await import('../src/lib/cron-pages.ts');
+const { CRON_TOOL_FAQ, cronPageFaq } = await import('../src/lib/cron-page-content.ts');
+const CRON_PAGE_BY_ROUTE = new Map(CRON_PAGES.map((page) => [cronPageRoute(page), page]));
+const CRON_ROUTES = [CRON_TOOL_ROUTE, ...CRON_PAGE_BY_ROUTE.keys()];
 
 const PRICING_ROUTE = '/pricing';
 /** Pages that also have a Markdown copy outside the docs, articles, research, features,
@@ -117,6 +122,7 @@ const ROUTES = [
   '/deploy',
   '/status',
   '/will-it-run',
+  ...CRON_ROUTES,
   PRICING_ROUTE,
   ...COMPARE_ROUTES,
   '/contact',
@@ -140,6 +146,7 @@ const INDEXABLE = [
   '/deploy',
   '/status',
   '/will-it-run',
+  ...CRON_ROUTES,
   PRICING_ROUTE,
   ...COMPARE_ROUTES,
   ...DOC_ROUTES,
@@ -485,6 +492,19 @@ for (const route of ROUTES) {
       );
     }
   }
+  // The cron tool and each expression page answer their questions in
+  // FAQPage data, from the same strings the visible FAQ renders.
+  if (CRON_ROUTES.includes(route) && SITE_URL) {
+    const page = CRON_PAGE_BY_ROUTE.get(route);
+    const ld = {
+      '@context': 'https://schema.org',
+      ...faqJsonLd(page ? cronPageFaq(page) : CRON_TOOL_FAQ),
+      '@id': `${absolute(route)}#faq`,
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
   if (COMPARISONS.has(route)) {
     perRoute.push(`<link rel="alternate" type="text/markdown" href="${attr(route)}.md" />`);
   }
@@ -801,6 +821,7 @@ const PAGE_DATES = new Map([
   ...[...RESEARCH_BY_ROUTE].map(([route, publication]) => [route, publication.publishedOn]),
   ['/research', latest(RESEARCH_PUBLICATIONS.map((publication) => publication.publishedOn))],
   ...COMPARE_ROUTES.map((route) => [route, COMPARISONS_CHECKED]),
+  ...CRON_ROUTES.map((route) => [route, CRON_PAGES_UPDATED]),
   ...(API_MODIFIED ? API_ROUTES.map((route) => [route, API_MODIFIED]) : []),
 ]);
 

@@ -26,6 +26,7 @@ export interface FooterLink {
     | '/features'
     | '/templates'
     | '/will-it-run'
+    | '/tools/cron'
     | '/pricing'
     | '/solutions'
     | '/research'
@@ -86,6 +87,7 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       { label: 'Templates', href: '/templates', publicRoute: '/templates' },
       { label: 'Pricing', href: '/pricing', publicRoute: '/pricing' },
       { label: 'Will it run?', href: '/will-it-run', publicRoute: '/will-it-run' },
+      { label: 'Cron expression generator', href: '/tools/cron', publicRoute: '/tools/cron' },
       { label: 'FAQ', href: '/#questions' },
       { label: 'Talk to a founder', href: '/contact', publicRoute: '/contact' },
       { label: 'About', href: '/about', publicRoute: '/about' },
