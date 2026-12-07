@@ -1013,7 +1013,7 @@ describeBuilt('prerendered pages', () => {
         agentHtml
       )?.[1];
       const agentGraph = JSON.parse(agentJson!)['@graph'];
-      expect(agentGraph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-11-25' });
+      expect(agentGraph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-07' });
       expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${agentRoute}"`);
       expect(readFileSync('dist/llms.txt', 'utf8')).toContain(
         `https://gregale.dev${agentRoute}.md`
@@ -1100,7 +1100,7 @@ describeBuilt('prerendered pages', () => {
         modified: '2026-12-06',
       },
       { slug: 'deploy-docker-container-scale-to-zero-no-rewrite', doc: 'container-compatibility' },
-      { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity' },
+      { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity', modified: '2026-12-07' },
       { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security' },
       { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents' },
       { slug: 'host-python-fastmcp-server', doc: 'mcp-hosting' },
