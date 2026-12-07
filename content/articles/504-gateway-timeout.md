@@ -6,12 +6,12 @@ slow work out of the request.
 
 ## 502, 503, 504 and 524: what each one tells you
 
-| Status                      | Meaning                                                     | Typical cause                                                                         |
-| --------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **502 Bad Gateway**         | The proxy got no valid response                             | The app crashed, refused the connection or sent a broken response                     |
-| **503 Service Unavailable** | The server can't take the request now                       | Overload, maintenance, or a platform's own timeout (Heroku sends H12 timeouts as 503) |
-| **504 Gateway Timeout**     | The proxy waited and gave up                                | The app took longer than the proxy's limit                                            |
-| **Cloudflare 524**          | Cloudflare reached your server, which didn't answer in time | No response within Cloudflare's 125-second proxy read timeout                         |
+| Status                                                           | Meaning                                                     | Typical cause                                                                         |
+| ---------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **[502 Bad Gateway](/articles/502-bad-gateway)**                 | The proxy got no valid response                             | The app crashed, refused the connection or sent a broken response                     |
+| **[503 Service Unavailable](/articles/503-service-unavailable)** | The server can't take the request now                       | Overload, maintenance, or a platform's own timeout (Heroku sends H12 timeouts as 503) |
+| **504 Gateway Timeout**                                          | The proxy waited and gave up                                | The app took longer than the proxy's limit                                            |
+| **Cloudflare 524**                                               | Cloudflare reached your server, which didn't answer in time | No response within Cloudflare's 125-second proxy read timeout                         |
 
 A 504 doesn't say which proxy timed out. A request can pass through
 Cloudflare, a load balancer, nginx and your app's own server, and each has
