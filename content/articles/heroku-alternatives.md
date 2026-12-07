@@ -8,7 +8,9 @@ Postgres, Redis, MySQL and MongoDB, billed by usage. Fly.io trades dynos for
 Machines you place in many regions. Cloud Run is the pick for teams already on
 Google Cloud. Gregale keeps the `Procfile` workflow but drops the per-dyno
 bill: apps stop billing when idle, each in its own microVM, and releases roll
-out gradually and roll back on their own.
+out gradually and roll back on their own. [What is PaaS?](/articles/what-is-paas)
+explains what a platform like Heroku does for you and how it differs from
+IaaS and serverless.
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
