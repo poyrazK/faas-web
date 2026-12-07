@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({
@@ -10,6 +11,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: unknown) => ({
     ...(options as object),
+    options,
     useParams: () => ({ deploymentId: 'd'.repeat(32) }),
     useSearch: () => ({ intent: m.intent }),
   }),
@@ -56,8 +58,9 @@ vi.mock('@/components/dashboard/deployment-diff', () => ({
   DeploymentDiff: ({ slug }: { slug?: string }) => <p>diff of {slug}</p>,
 }));
 
-const { ReleaseApprovalPage, Route } =
-  await import('./dashboard.releases_.$deploymentId_.approval');
+const { Route } = await import('./dashboard.releases_.$deploymentId_.approval');
+// The page is not exported: an exported component stays in the main bundle.
+const ReleaseApprovalPage = Route.options.component as () => ReactNode;
 
 beforeEach(() => {
   m.access = 'on';
