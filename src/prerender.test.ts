@@ -2128,6 +2128,39 @@ describeBuilt('structured data', () => {
     expect(software?.featureList?.length).toBeGreaterThanOrEqual(5);
   });
 
+  it('names the founders on the About page, the organisation and every article byline', () => {
+    const ldOf = (html: string) =>
+      [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap(
+        (match) => JSON.parse(match[1])['@graph'] as Record<string, unknown>[]
+      );
+    const names = ['Poyraz Küçükarslan', 'Bahadır Koşapınar'];
+
+    const about = readFileSync('dist/about/index.html', 'utf8');
+    expect(about).not.toContain('noindex');
+    const aboutGraph = ldOf(about);
+    expect(aboutGraph.find((node) => node['@type'] === 'AboutPage')).toBeTruthy();
+    const people = aboutGraph.filter((node) => node['@type'] === 'Person');
+    expect(people.map((person) => person.name)).toEqual(names);
+    expect(people[0]['@id']).toBe('https://gregale.dev/about#poyraz-kucukarslan');
+    expect(about).toContain('id="how-we-test"');
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain('https://gregale.dev/about<');
+
+    const org = ldOf(readFileSync('dist/index.html', 'utf8')).find(
+      (node) => node['@type'] === 'Organization'
+    ) as { founder?: { name: string }[] };
+    expect(org.founder?.map((person) => person.name)).toEqual(names);
+
+    const articleHtml = readFileSync('dist/articles/railway-alternatives/index.html', 'utf8');
+    const article = ldOf(articleHtml).find((node) => node['@type'] === 'Article') as {
+      author: { '@type': string; '@id': string; name: string }[];
+    };
+    expect(article.author.map((person) => person['@type'])).toEqual(['Person', 'Person']);
+    expect(article.author.map((person) => person.name)).toEqual(names);
+    for (const name of names) expect(articleHtml).toContain(name);
+    expect(articleHtml).toContain('href="/about#how-we-test"');
+    expect(articleHtml).toContain('href="/about"');
+  });
+
   it('links key wedge pages directly from the landing page and publishes raw OpenAPI specs', () => {
     const landing = readFileSync('dist/index.html', 'utf8');
     for (const path of [
