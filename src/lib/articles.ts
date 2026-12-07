@@ -428,7 +428,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Return sample JSON from the Gregale edge on a PR preview, test loading and error states, then switch the same route back to the app.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'How can I mock an API for frontend development without a mock server?',
@@ -3200,7 +3200,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Give Cursor a scoped Gregale `--agent` token via `GREGALE_TOKEN` and project rules in `AGENTS.md`, or connect it via `gregale mcp connect --client cursor`, with server-side approval gates, budgets, undo and canary rollbacks.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'How do I let Cursor deploy to Gregale without risking production?',
@@ -3225,7 +3225,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Configure Codex with a scoped `gregale key create --agent` token in `GREGALE_TOKEN`, sandbox network access in `~/.codex/config.toml`, and `AGENTS.md` deploy rules enforced by Gregale API guardrails.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'How do I connect OpenAI Codex to Gregale safely?',
@@ -3250,7 +3250,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Authenticate Gemini CLI with a scoped Gregale `--agent` key, load `AGENTS.md` via `.gemini/settings.json`, and let Gregale enforce human approvals, budget previews, undo and 5xx canary rollbacks in production.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'How does Gemini CLI load Gregale deployment instructions?',
@@ -4416,7 +4416,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Wire Google Antigravity IDE or agy to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own Streamable HTTP MCP server at $0 idle.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'How do I connect Gregale’s MCP server inside Antigravity IDE?',

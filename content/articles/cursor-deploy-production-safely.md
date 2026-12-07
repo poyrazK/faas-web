@@ -53,6 +53,23 @@ gregale --non-interactive --json app health my-api --errors
 prompts, and emits structured JSON error codes on stderr so Cursor can diagnose
 failures without scraping HTML.
 
+## How other platforms compare
+
+| Layer                | What stops a risky production change                                                                                                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cursor Run Modes** | Auto-review runs allowlisted calls, sandboxes shell commands when it can and sends other shell, MCP and Fetch calls to a classifier. Allowlist runs only listed actions without asking; Run Everything asks for nothing |
+| **Vercel MCP**       | A remote server at `mcp.vercel.com` with OAuth; Cursor is a supported client. It manages projects and deployments, and what it can do follows the OAuth grant and your team permissions                                 |
+| **Netlify**          | A remote MCP server at `mcp.netlify.com/mcp`. The CLI's `netlify deploy` creates a draft deploy by default and needs `--prod` to publish to the live site                                                               |
+| **Gregale**          | The API holds risky production changes for a human approval link, ramps releases with 5xx rollback, and caps each agent key's budget                                                                                    |
+
+Cursor's documentation says Auto-review is not a security boundary: the classifier can make mistakes. Keep a check on the server side for anything that touches production.
+
+Checked against each vendor's public documentation on December 7, 2026:
+[Cursor Run Modes](https://cursor.com/docs/agent/security/run-modes),
+[Vercel MCP](https://vercel.com/docs/agent-resources/vercel-mcp),
+[Netlify MCP server](https://docs.netlify.com/build/build-with-ai/netlify-mcp-server/),
+[Netlify CLI deploy](https://cli.netlify.com/commands/deploy/).
+
 ## Sources
 
 [Deploy with Cursor](/docs/cursor),
