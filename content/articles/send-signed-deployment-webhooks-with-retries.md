@@ -1,6 +1,6 @@
 **Subscribe to `deployment.live` to send a signed webhook when an app goes live.** Gregale signs the request, retries temporary failures, and records the outcome of each attempt. An event can enter the delivery queue without reaching the receiver. Look up its delivery ID to tell those apart.
 
-This is the sending side of webhooks. If you're trying to receive events from Stripe or another provider, use the [inbound webhook guide](/articles/durable-inbound-webhooks-scale-to-zero) instead.
+This is the sending side of webhooks. If you're trying to receive events from Stripe or another provider, use the [inbound webhook guide](/articles/durable-inbound-webhooks-scale-to-zero) instead. For the basics of signing, retries and duplicate events, see [what is a webhook?](/articles/what-is-a-webhook)
 
 ## 1. Register a receiver and choose an event
 

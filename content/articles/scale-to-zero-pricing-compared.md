@@ -5,6 +5,8 @@ while a request is being handled. Gregale pauses an app about a second after
 its last request. Koyeb waits 5 minutes on Standard instances, Fly.io several
 minutes, Railway 5 to 10 minutes and Render Free 15 minutes. If requests arrive
 more often than that, the app never sleeps and you pay for the whole month.
+For how these platforms differ from VMs and serverless functions in general,
+see [what is PaaS?](/articles/what-is-paas)
 
 _Gregale publishes this page. Every price names its vendor and comes from that
 vendor's own pricing page or docs, checked on November 28, 2026. Railway's Free plan was rechecked on

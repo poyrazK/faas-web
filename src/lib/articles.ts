@@ -1602,6 +1602,86 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'what-is-a-webhook',
+    title: 'What is a webhook? How webhooks work, with examples',
+    summary:
+      'A webhook is an HTTP request an app sends to your URL when something happens. How webhooks work, how to verify them, and how Stripe, GitHub and Shopify retry.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is a webhook in simple terms?',
+        answer:
+          'A webhook is a message one application sends to another when something happens, as an HTTP request to a URL you registered. Instead of asking over and over whether anything changed, your app is told.',
+      },
+      {
+        question: 'What is the difference between a webhook and an API?',
+        answer:
+          'With an API, your code calls the other service when it wants something. With a webhook, the other service calls your endpoint when an event happens. The endpoint is itself a small API that the sender calls.',
+      },
+      {
+        question: 'Is a webhook a GET or a POST request?',
+        answer:
+          'Almost always a POST with a JSON body that describes the event. The sender’s documentation says which method, content type and headers it uses.',
+      },
+      {
+        question: 'How do I secure a webhook endpoint?',
+        answer:
+          'Verify the signature on every request: usually an HMAC-SHA256 of the raw body, keyed with a secret you share with the sender, compared in constant time. Reject old timestamps, use HTTPS, and trust nothing in the body until it checks out.',
+      },
+      {
+        question: 'What happens if my webhook endpoint is down?',
+        answer:
+          'It depends on the sender. Stripe retries for up to three days in live mode, Shopify up to eight times over four hours, and GitHub doesn’t retry on its own but lets you redeliver deliveries from the past 3 days.',
+      },
+      {
+        question: 'How do I test a webhook?',
+        answer:
+          'Point the sender at a webhook tester URL, trigger an event and read the request. Gregale’s free webhook tester shows the headers and body and copies the request as a curl command to replay against your local server.',
+      },
+    ],
+  },
+  {
+    slug: 'what-is-paas',
+    title: 'What is PaaS? Platform as a service explained, with examples',
+    summary:
+      'PaaS (platform as a service) runs your app without you managing servers or operating systems. How it compares with IaaS, SaaS and serverless, with examples.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is PaaS in simple terms?',
+        answer:
+          'PaaS is a cloud service that runs your application for you. You provide the code or a container image; the provider handles the servers, operating system, networking, scaling and deploys.',
+      },
+      {
+        question: 'What is the difference between IaaS and PaaS?',
+        answer:
+          'With IaaS you rent virtual machines and manage the operating system, runtime, scaling and deploys yourself. With PaaS you hand over an application and the provider runs everything under it.',
+      },
+      {
+        question: 'What is the difference between PaaS and SaaS?',
+        answer:
+          'A PaaS runs software you build. SaaS is finished software you use, such as Gmail or Slack, where you manage only your settings and data.',
+      },
+      {
+        question: 'Is serverless the same as PaaS?',
+        answer:
+          'Not quite. Serverless functions run single functions per request and bill per execution, while a PaaS runs a whole long-lived application. Some platforms, such as Cloud Run and Gregale, run whole apps but stop billing when they are idle.',
+      },
+      {
+        question: 'What are examples of PaaS?',
+        answer:
+          'Heroku, Render, Railway, Fly.io, Google App Engine, AWS Elastic Beanstalk, Azure App Service and Gregale. Dokku and Coolify are open-source PaaS software you run on your own server.',
+      },
+      {
+        question: 'Is AWS a PaaS?',
+        answer:
+          'AWS is a cloud provider that offers every model: EC2 is IaaS, Elastic Beanstalk is a PaaS, and Lambda runs serverless functions.',
+      },
+    ],
+  },
+  {
     slug: 'mcp-server-hosting',
     title: 'MCP server hosting: 8 platforms to host a remote MCP server compared',
     summary:
@@ -6537,6 +6617,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     solutionSlug: 'backend-without-devops',
     slugs: [
       'backend-without-devops',
+      'what-is-a-webhook',
       NEXTJS_POSTGRES_SLUG,
       BUN_HONO_SLUG,
       DJANGO_POSTGRES_SLUG,
@@ -6642,6 +6723,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit, Streamlit and Gradio hosting on Community Cloud, Hugging Face Spaces and Modal, Laravel hosting on Laravel Cloud and Forge, and scheduled jobs on GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Heroku Scheduler.',
     slugs: [
+      'what-is-paas',
       'render-vs-railway-vs-flyio',
       S2Z_PRICING_SLUG,
       'which-hosting-platforms-scale-to-zero',

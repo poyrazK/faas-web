@@ -17,6 +17,10 @@ export const Route = createFileRoute('/tools/webhook-tester')({
 
 const READING = [
   {
+    slug: 'what-is-a-webhook',
+    title: 'What is a webhook? How webhooks work, with examples',
+  },
+  {
     slug: 'github-webhook-redelivery-idempotency',
     title: 'How to handle GitHub webhook redeliveries without running the same job twice',
   },
