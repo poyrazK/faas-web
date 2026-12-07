@@ -6,16 +6,19 @@ import { EmptyState, InlinePhase, queryPhase } from '@/components/dashboard/prim
 import { useTemplates, type TemplateView } from '@/lib/api/queries';
 import { cn } from '@/lib/utils';
 import { cliInitCommand } from '@/lib/cli-commands';
+import { oneClickDeploy } from '@/lib/starter-deploy';
 
 /**
  * The starter catalog, from `GET /v1/templates` — the same 13-entry list the
  * CLI's `init --template` and `deploy --template` validate against, so a name
  * here is a name the CLI accepts.
  *
- * A starter prefills the new-app wizard with the template's name; the scaffold
- * itself is written by the CLI (`gregale init --template NAME --path DIR`), which the
- * wizard shows once the app exists. No fake one-click deploy pretending the
- * CLI step does not exist, and no hand-kept copy of the catalog to drift.
+ * A starter prefills the new-app wizard with the template's name. One the API
+ * marks with `deploy` needs no setup: the wizard deploys it when the app is
+ * created, from the archive the CLI's `deploy --template` uploads
+ * (ADR-20261206162856). Any other starter is written by the CLI
+ * (`gregale init --template NAME --path DIR`), which the wizard shows once the
+ * app exists. No hand-kept copy of the catalog to drift.
  *
  * Each starter is one choice (a pressed button): its runtime, name and line of
  * description. The CLI step is shown once, for the chosen starter, in a bar
@@ -82,6 +85,7 @@ export function TemplateCatalog({
   // The bar names the chosen starter; with an `action`, the caller vouches for
   // a selection the list may not hold (a template link outside the catalog).
   const chosen = list.find((t) => t.name === selected)?.name ?? (action ? selected : undefined);
+  const oneClick = Boolean(oneClickDeploy(list.find((t) => t.name === chosen)?.deploy));
 
   // One starter: a row in its category's list, laid out like New app's
   // source list (mark, name, one line), with a check once it is chosen.
@@ -207,8 +211,10 @@ export function TemplateCatalog({
         >
           <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1.5">
             <p className="text-xs text-muted-foreground">
-              <span className="font-mono font-semibold text-foreground">{chosen}</span>. Create the
-              app, then write the scaffold:
+              <span className="font-mono font-semibold text-foreground">{chosen}</span>.{' '}
+              {oneClick
+                ? 'Deploys as soon as you create the app. To edit it locally first:'
+                : 'Create the app, then write the scaffold:'}
             </p>
             <div className="flex min-w-0 items-center gap-1 rounded-md bg-muted py-1 pl-3 pr-1">
               <span

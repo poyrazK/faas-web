@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import type { Connect, Logger, Plugin } from 'vite';
 import type { components } from '../src/lib/api/schema';
 import * as db from './data';
@@ -3440,6 +3441,17 @@ route('DELETE', '/v1/apps/{slug}/edge-protection/attack-mode', ({ params }) => {
 });
 
 route('GET', '/v1/templates', () => db.templates);
+
+// ADR-20261206162856: a one-click starter's archive. The mock's upload commit
+// never reads the bytes, so a gzip of a placeholder file stands in.
+route('GET', '/v1/templates/{name}/archive', ({ params, res }) => {
+  if (!db.templates.some((t) => t.name === params.name && t.deploy))
+    throw new Problem(404, 'not_found', `no one-click starter is named "${params.name}"`);
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/gzip');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.end(gzipSync(Buffer.from(`${params.name}/README.md\n`)));
+});
 
 route('POST', '/v1/preview/{slug}/destroy', ({ params }) => {
   if (db.appBySlug(params.slug)) requireCompanyCreator(params.slug);

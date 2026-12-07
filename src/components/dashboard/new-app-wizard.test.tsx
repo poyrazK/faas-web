@@ -15,6 +15,13 @@ const mocks = vi.hoisted(() => ({
   bindRepo: vi.fn(),
   deployFromRef: vi.fn(),
   deployFunction: vi.fn(),
+  deployStarter: vi.fn(),
+  templates: [] as {
+    name: string;
+    category: string;
+    description: string;
+    deploy?: { type: 'app' | 'function'; runtime?: string; handler?: string };
+  }[],
   updateApp: vi.fn(),
   toast: vi.fn(),
   issueCSRF: vi.fn(),
@@ -143,11 +150,12 @@ vi.mock('@/lib/api/queries', () => ({
   useBindRepoFor: () => ({ mutateAsync: mocks.bindRepo }),
   useDeployFromRefFor: () => ({ mutateAsync: mocks.deployFromRef }),
   useDeployFunctionSourceFor: () => ({ mutateAsync: mocks.deployFunction }),
+  useDeployStarterFor: () => ({ mutateAsync: mocks.deployStarter }),
   useInvokeApp: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateAppFor: () => ({ mutateAsync: mocks.updateApp }),
   useSourceRefScan: (input: unknown) => mocks.scan(input),
   // The wizard reads the starter catalog to prefill from a `?template=` name.
-  useTemplates: () => ({ data: [], isPending: false, error: null }),
+  useTemplates: () => ({ data: mocks.templates, isPending: false, error: null }),
 }));
 vi.mock('@/lib/api/client', () => ({ issueCSRF: mocks.issueCSRF }));
 
@@ -191,6 +199,7 @@ beforeEach(() => {
   mocks.scan.mockReturnValue({ plan: undefined, error: null, scanning: false });
   mocks.capabilityState = 'available';
   mocks.apps = [{ id: 'app-0', slug: 'existing-app' }];
+  mocks.templates = [];
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -1265,6 +1274,81 @@ describe('NewAppWizard function written here', () => {
     const tar = new TextDecoder().decode(await (archive as Blob).arrayBuffer());
     expect(tar).toContain('handler.py');
     expect(tar).toContain('async def handler(event, ctx):\n    return {}');
+  });
+});
+
+// ADR-20261206162856: a starter the API marks as needing no setup deploys
+// when the app is created; any other starter keeps the CLI step.
+describe('NewAppWizard one-click starter', () => {
+  const pythonFunction = {
+    name: 'function-python',
+    category: 'function',
+    description: 'Python function runtime',
+    deploy: { type: 'function' as const, runtime: 'python312', handler: 'handler.handler' },
+  };
+  function Journey({ template }: { template: string }) {
+    const [search, setSearch] = useState<NewAppSearch>({ source: 'template', template });
+    return <NewAppWizard search={search} onSearchChange={setSearch} />;
+  }
+
+  it('deploys a starter that needs no setup right after create', async () => {
+    mocks.templates = [pythonFunction];
+    mocks.deployStarter.mockResolvedValue({ id: 'dep-1', status: 'pending' });
+    const user = userEvent.setup();
+    render(<Journey template="function-python" />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByText('Your starter')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('radiogroup', { name: 'How does your code run?' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Runtime version')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Review' }));
+
+    expect(await screen.findByText('First deploy')).toBeInTheDocument();
+    expect(screen.getByText('First deploy').nextElementSibling).toHaveTextContent(
+      'function-python starter, right after create'
+    );
+    await user.click(screen.getByRole('button', { name: 'Deploy function' }));
+
+    await waitFor(() => expect(mocks.deployStarter).toHaveBeenCalledTimes(1));
+    expect(mocks.addWorkflow).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'function', runtime: 'python312' })
+    );
+    expect(mocks.deployStarter).toHaveBeenCalledWith({
+      slug: 'demo-app',
+      template: 'function-python',
+      deploy: pythonFunction.deploy,
+    });
+  });
+
+  it('keeps the CLI step for a function runtime the console does not know', async () => {
+    mocks.templates = [
+      {
+        ...pythonFunction,
+        name: 'function-node99',
+        deploy: { type: 'function', runtime: 'node99', handler: 'handler.handler' },
+      },
+    ];
+    const user = userEvent.setup();
+    render(<Journey template="function-node99" />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(screen.queryByText('Your starter')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Review' }));
+    expect(await screen.findByText('Later, from the CLI')).toBeInTheDocument();
+  });
+
+  it('keeps the CLI step for a starter that needs setup', async () => {
+    mocks.templates = [{ name: 'ai-chat', category: 'ai', description: 'streaming chat' }];
+    const user = userEvent.setup();
+    render(<Journey template="ai-chat" />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(screen.queryByText('Your starter')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Review' }));
+    expect(await screen.findByText('Later, from the CLI')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Create app' }));
+    await waitFor(() => expect(mocks.addWorkflow).toHaveBeenCalledTimes(1));
+    expect(mocks.deployStarter).not.toHaveBeenCalled();
   });
 });
 
