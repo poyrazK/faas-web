@@ -46,6 +46,8 @@ const {
   SNAPSHOT_RESTORE_SLUG,
 } = await import('../src/lib/research.ts');
 const { ARTICLES, ARTICLES_TITLE, plainFaq } = await import('../src/lib/articles.ts');
+const { ABOUT_DESCRIPTION, ABOUT_ROUTE, ABOUT_TITLE, founderPersons, founderRefs } =
+  await import('../src/lib/founders.ts');
 const { FEATURES, FEATURES_TITLE, featureMarkdown } = await import('../src/lib/features.ts');
 const { SOLUTIONS, SOLUTIONS_TITLE, solutionMarkdown } = await import('../src/lib/solutions.ts');
 const { PUBLIC_TEMPLATES, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } =
@@ -118,6 +120,7 @@ const ROUTES = [
   PRICING_ROUTE,
   ...COMPARE_ROUTES,
   '/contact',
+  '/about',
   NOT_FOUND_ROUTE,
   INCIDENT_SHELL_ROUTE,
   ...DOC_ROUTES,
@@ -133,6 +136,7 @@ const ROUTES = [
  *  they are most of the reason anyone would find this site through a search. */
 const INDEXABLE = [
   '/',
+  '/about',
   '/deploy',
   '/status',
   '/will-it-run',
@@ -397,7 +401,7 @@ for (const route of ROUTES) {
             datePublished: article.publishedOn,
             dateModified: article.updatedOn,
             mainEntityOfPage: absolute(route),
-            author: { '@id': `${SITE_URL}/#org` },
+            author: founderRefs(SITE_URL),
             publisher: { '@id': `${SITE_URL}/#org` },
             isPartOf: { '@type': 'WebSite', name: ARTICLES_TITLE, url: absolute('/articles') },
           },
@@ -525,6 +529,29 @@ for (const route of ROUTES) {
     perRoute.push('<meta name="robots" content="noindex, follow" />');
   }
 
+  // The About page: the founders as Person nodes, so the article bylines and
+  // the organisation's founder field resolve to a real page about them.
+  if (route === ABOUT_ROUTE && SITE_URL) {
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'AboutPage',
+          '@id': `${absolute(route)}#page`,
+          url: absolute(route),
+          name: ABOUT_TITLE,
+          description: ABOUT_DESCRIPTION,
+          about: { '@id': `${SITE_URL}/#org` },
+          publisher: { '@id': `${SITE_URL}/#org` },
+        },
+        ...founderPersons(SITE_URL),
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
+
   // Structured data, home page only: who the organisation is, what the
   // software is, and that this site is its home. Serialised with `<`
   // escaped so page content can never break out of the script element.
@@ -538,6 +565,7 @@ for (const route of ROUTES) {
           name: 'Gregale',
           url: `${SITE_URL}/`,
           logo: `${SITE_URL}/logo.png`,
+          founder: founderRefs(SITE_URL),
           // The organisation's own profiles, so search and AI answers tie
           // them to this site rather than to the Mediterranean wind.
           sameAs: [
