@@ -115,6 +115,24 @@ Retry with exponential backoff only when the request is safe to repeat: a
   first), 403, 404, 409, 413 and 422. The same request will fail the same
   way.
 
+## Errors that aren't status codes
+
+Some failures happen before any HTTP status exists: the connection is
+refused, the TLS handshake fails, or the process dies. Browsers and runtimes
+report those with their own codes.
+
+| Error                             | Where you see it                  | Guide                                                                        |
+| --------------------------------- | --------------------------------- | ---------------------------------------------------------------------------- |
+| ERR_CONNECTION_REFUSED            | Chrome                            | [Nothing accepted the connection](/articles/err-connection-refused)          |
+| ERR_SSL_PROTOCOL_ERROR            | Chrome                            | [The HTTPS handshake broke](/articles/err-ssl-protocol-error)                |
+| NET::ERR_CERT_COMMON_NAME_INVALID | Chrome                            | [The certificate names another host](/articles/err-cert-common-name-invalid) |
+| ERR_TOO_MANY_REDIRECTS            | Chrome                            | [A redirect loop](/articles/err-too-many-redirects)                          |
+| ECONNREFUSED                      | Node.js, Python, database clients | [Nothing listening at that address](/articles/econnrefused)                  |
+| ECONNRESET, socket hang up        | Node.js, Python                   | [The connection closed mid-request](/articles/econnreset-socket-hang-up)     |
+| Exit code 137, OOMKilled          | Docker, Kubernetes, shells        | [Killed for using too much memory](/articles/exit-code-137-oomkilled)        |
+| JavaScript heap out of memory     | Node.js                           | [V8 hit its heap limit](/articles/javascript-heap-out-of-memory)             |
+| No space left on device (ENOSPC)  | Any process writing files         | [A full disk, or no inodes left](/articles/no-space-left-on-device)          |
+
 ## Status codes on Gregale
 
 Gregale passes your app's status codes through unchanged. Responses that
