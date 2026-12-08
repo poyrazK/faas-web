@@ -59,7 +59,8 @@ For the general causes of these statuses and how to fix them, see the
 [504 Gateway Timeout](/articles/504-gateway-timeout) guides. For
 [500](/articles/500-internal-server-error), [403](/articles/403-forbidden),
 [401 vs 403](/articles/401-vs-403), [413](/articles/413-request-entity-too-large),
-[429](/articles/429-too-many-requests) and every other status, see the
+[429](/articles/429-too-many-requests), [400](/articles/400-bad-request),
+[404](/articles/404-not-found), [422](/articles/422-unprocessable-entity) and every other status, see the
 [HTTP status codes reference](/articles/http-status-codes).
 
 ## Common codes

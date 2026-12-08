@@ -41,17 +41,17 @@ added by other RFCs, such as 429 in RFC 6585.
 
 | Code | Name                   | What it means                                                         | Fix guide                                                              |
 | ---- | ---------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| 400  | Bad Request            | The request is malformed: invalid JSON, a missing field, a bad header |                                                                        |
+| 400  | Bad Request            | The request is malformed: invalid JSON, a missing field, a bad header | [400 Bad Request](/articles/400-bad-request)                           |
 | 401  | Unauthorized           | No valid credentials; sign in or refresh the token                    | [401 vs 403](/articles/401-vs-403)                                     |
 | 403  | Forbidden              | Refused: no permission, or blocked by a rule                          | [403 Forbidden](/articles/403-forbidden)                               |
-| 404  | Not Found              | Nothing at this URL, or the server hides it                           |                                                                        |
-| 405  | Method Not Allowed     | The URL exists but not for this method; `Allow` lists the valid ones  |                                                                        |
+| 404  | Not Found              | Nothing at this URL, or the server hides it                           | [404 Not Found](/articles/404-not-found)                               |
+| 405  | Method Not Allowed     | The URL exists but not for this method; `Allow` lists the valid ones  | [405 Method Not Allowed](/articles/405-method-not-allowed)             |
 | 408  | Request Timeout        | The client took too long to send the request                          |                                                                        |
 | 409  | Conflict               | The request conflicts with the current state, such as a duplicate     |                                                                        |
 | 410  | Gone                   | It existed and was removed for good                                   |                                                                        |
 | 413  | Content Too Large      | The body is bigger than a server on the way accepts                   | [413 Request Entity Too Large](/articles/413-request-entity-too-large) |
 | 415  | Unsupported Media Type | The server doesn't accept this `Content-Type`                         |                                                                        |
-| 422  | Unprocessable Content  | Well-formed, but fails validation                                     |                                                                        |
+| 422  | Unprocessable Content  | Well-formed, but fails validation                                     | [422 Unprocessable Entity](/articles/422-unprocessable-entity)         |
 | 429  | Too Many Requests      | Rate limited; wait for `Retry-After`                                  | [429 Too Many Requests](/articles/429-too-many-requests)               |
 
 ## 5xx server errors
@@ -70,10 +70,18 @@ Some services add their own codes. Cloudflare uses 520 to 526 for problems
 between Cloudflare and your server, such as 521 when your server refused the
 connection, 522 when the connection timed out and 524 when your server took
 too long to answer. nginx logs 499 when the client closed the connection
-before nginx answered, and never sends it to the client. See the
-[502 guide](/articles/502-bad-gateway#502s-on-common-platforms) for the
-Cloudflare codes and the [n8n 524 guide](/articles/fix-n8n-cloud-webhook-timeout-524)
-for long requests behind Cloudflare.
+before nginx answered, and never sends it to the client.
+
+| Code | Name                  | Sent by    | Fix guide                                                        |
+| ---- | --------------------- | ---------- | ---------------------------------------------------------------- |
+| 499  | Client Closed Request | nginx logs | [499 Client Closed Request](/articles/499-client-closed-request) |
+| 520  | Unknown error         | Cloudflare | [Cloudflare error 520](/articles/cloudflare-error-520)           |
+| 521  | Web server is down    | Cloudflare | [Cloudflare error 521](/articles/cloudflare-error-521)           |
+| 522  | Connection timed out  | Cloudflare | [Cloudflare error 522](/articles/cloudflare-error-522)           |
+| 524  | A timeout occurred    | Cloudflare | [504 and 524](/articles/504-gateway-timeout)                     |
+
+See the [n8n 524 guide](/articles/fix-n8n-cloud-webhook-timeout-524) for long
+requests behind Cloudflare.
 
 ## Which status should my API send?
 
@@ -119,6 +127,7 @@ list every code.
 
 Sources: [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#name-status-codes),
 [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585.html),
-[Cloudflare's 5xx error reference](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/)
+[Cloudflare's 5xx error reference](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/),
+nginx's [source](https://github.com/nginx/nginx/blob/master/src/http/ngx_http_request.h)
 and the [IANA status code registry](https://www.iana.org/assignments/http-status-codes/http-status-codes.xhtml),
 checked on 8 December 2026.

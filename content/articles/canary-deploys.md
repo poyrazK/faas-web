@@ -110,6 +110,9 @@ In our hosted drill, no sampled key switched at a fixed split. Every key already
   one version at a fixed split. [Try the cohort drill](#keep-users-on-the-same-version-during-a-canary-deploy).
 - **Dark deploys.** `--no-traffic` stages a new version beside the live one
   without sending it any requests.
+- **A URL for one deployment.** Point an alias at one exact deployment to
+  test or share it while production traffic stays where it is. See
+  [deployment aliases](/articles/stable-url-for-one-deployment-alias).
 - **Approvals, freezes and schedules.** Require approvals before a release
   goes out, freeze releases for a window (or automatically after a rollback),
   and schedule a release for 02:00. See [Release controls](/docs/release-controls).
