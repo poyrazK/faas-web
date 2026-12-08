@@ -7,7 +7,7 @@ import { FIELD, useFormValidation, Select } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { Modal } from '@/components/ui/modal';
 import { Timestamp } from '@/components/ui/timestamp';
-import { InlinePhase, PageHeader, Panel, queryPhase } from '@/components/dashboard/primitives';
+import { InlinePhase, PageHeader, queryPhase } from '@/components/dashboard/primitives';
 import { Pill, ResourceTable, type Column } from '@/components/dashboard/resource-table';
 import { useToast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm';
@@ -31,6 +31,12 @@ import { errorMessage } from '@/lib/api/errors';
 import { formatRelative } from '@/lib/mock-data';
 import type { JobsSelectionProps } from './jobs-search';
 import { CancelCronRunButton, CronOccurrences } from './cron-occurrences';
+import { CronExecutionReceipt } from './cron-execution-receipt';
+import {
+  occurrenceRunId,
+  sameCronReceiptId,
+  useCronReceiptOccurrence,
+} from '@/lib/api/cron-receipt';
 import { Tabs, tabId } from './tabs';
 import { ScheduleField, useScheduleClock } from './schedule-field';
 import { EditCronDialog } from './cron-edit-dialog';
@@ -51,35 +57,6 @@ import { describeCronSchedule, formatCronTime, upcomingCronRuns } from '@/lib/cr
  * nothing could change), and no way to see whether the last run worked —
  * `useCronRuns` had been written and imported nowhere.
  */
-
-/**
- * "Run now" used to fire and forget — the 202's request id was dropped and
- * the outcome never reported. This watches one fire-now request and toasts
- * its terminal state, then clears itself.
- */
-function FireNowWatcher({ requestId, onDone }: { requestId: string; onDone: () => void }) {
-  const { toast } = useToast();
-  const q = useFireNowRequest(requestId);
-  const status = q.data?.status;
-  const reported = useRef(false);
-  useEffect(() => {
-    if (reported.current || !status || status === 'pending' || status === 'running') return;
-    reported.current = true;
-    if (q.data?.error) {
-      toast({ kind: 'error', title: 'Cron run failed', description: q.data.error });
-    } else {
-      toast({
-        kind: 'success',
-        title: 'Cron run finished',
-        description: q.data?.invocation_id
-          ? `Invocation ${q.data.invocation_id.slice(0, 12)}.`
-          : undefined,
-      });
-    }
-    onDone();
-  }, [status, q.data, toast, onDone]);
-  return null;
-}
 
 interface CronRow {
   id: string;
@@ -129,8 +106,42 @@ function RunHistory({
   onSelection,
 }: { cron: CronRow; onClose: () => void } & JobsSelectionProps) {
   const [view, setView] = useState<'runs' | 'occurrences'>('runs');
-  const runs = useCronRuns(cron.id, search.execution);
-  const execution = runs.data?.runs.find((run) => run.id === search.execution);
+  const manualQuery = useFireNowRequest(search.cronRequest ?? '');
+  const manualRecord = manualQuery.error ? undefined : manualQuery.data;
+  const manualRunId = cron.command ? manualRecord?.task_id : manualRecord?.invocation_id;
+  // A URL may contain valid identifiers for two different crons. Never show
+  // a manual request until both its request ID and its own cron match.
+  const manual =
+    manualRecord &&
+    sameCronReceiptId(manualRecord.request_id, search.cronRequest) &&
+    sameCronReceiptId(manualRecord.cron_id, cron.id) &&
+    (!search.execution || sameCronReceiptId(manualRunId, search.execution))
+      ? manualRecord
+      : undefined;
+  const occurrenceQuery = useCronReceiptOccurrence(
+    view === 'runs' && !search.cronRequest ? cron.id : '',
+    { occurrenceId: search.cronOccurrence, runId: search.execution }
+  );
+  const occurrence = occurrenceQuery.error ? undefined : occurrenceQuery.data;
+  const executionId = search.cronRequest
+    ? manual
+      ? (manualRunId ?? undefined)
+      : undefined
+    : search.cronOccurrence
+      ? occurrence
+        ? occurrenceRunId(occurrence)
+        : undefined
+      : search.execution;
+  const runs = useCronRuns(cron.id, executionId);
+  const execution = runs.error
+    ? undefined
+    : runs.data?.runs.find((run) => sameCronReceiptId(run.id, executionId));
+  const selectionError = search.cronRequest
+    ? manualQuery.error || (!manualQuery.isPending && !manual)
+    : search.cronOccurrence
+      ? occurrenceQuery.error || (!occurrenceQuery.isPending && !occurrence)
+      : search.execution && runs.data && !runs.error && !execution;
+  const receiptLoading = search.cronRequest ? manualQuery.isPending : occurrenceQuery.isPending;
   const runsPhase = queryPhase({
     error: runs.error,
     loading: runs.isPending,
@@ -155,34 +166,39 @@ function RunHistory({
             cron={cron}
             onOpenRun={(execution) => {
               setView('runs');
-              onSelection({ execution });
+              onSelection({ execution, cronOccurrence: undefined, cronRequest: undefined });
+            }}
+            onOpenOccurrence={(cronOccurrence, execution) => {
+              setView('runs');
+              onSelection({ execution, cronOccurrence, cronRequest: undefined });
             }}
           />
         </div>
       ) : (
         <div id="cron-history" role="tabpanel" aria-labelledby={tabId('cron-history', view)}>
-          {search.execution && runs.data && !execution && <p role="status">Execution not found</p>}
-          {execution && (
-            <Panel title={`Execution ${execution.id}`}>
-              <dl className="text-sm">
-                <dt>Outcome</dt>
-                <dd>{execution.outcome}</dd>
-                <dt>Started</dt>
-                <dd>
-                  <Timestamp value={execution.started_at} />
-                </dd>
-                <dt>Duration</dt>
-                <dd>{execution.duration_ms != null ? `${execution.duration_ms} ms` : '—'}</dd>
-                <dt>Attempts</dt>
-                <dd>{execution.attempts}</dd>
-                {execution.error && (
-                  <>
-                    <dt>Error</dt>
-                    <dd>{execution.error}</dd>
-                  </>
-                )}
-              </dl>
-            </Panel>
+          {selectionError && (
+            <p role="status" className="mb-3 text-sm text-muted-foreground">
+              {search.cronRequest || search.cronOccurrence
+                ? 'This receipt could not be verified for this cron.'
+                : 'Execution not found'}
+            </p>
+          )}
+          {!selectionError && (execution || manual || (search.cronOccurrence && occurrence)) && (
+            <CronExecutionReceipt
+              cronId={cron.id}
+              appId={cron.source.app_id}
+              command={cron.command}
+              runId={executionId}
+              run={execution}
+              occurrence={occurrence}
+              manual={manual}
+              loading={receiptLoading}
+            />
+          )}
+          {!selectionError && (search.cronOccurrence || search.cronRequest) && receiptLoading && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Reading receipt…
+            </p>
           )}
           {runsPhase !== 'ready' ? (
             <InlinePhase
@@ -201,9 +217,13 @@ function RunHistory({
                 >
                   <button
                     type="button"
-                    aria-pressed={search.execution === r.id}
+                    aria-pressed={sameCronReceiptId(executionId, r.id)}
                     onClick={() =>
-                      onSelection({ execution: search.execution === r.id ? undefined : r.id })
+                      onSelection({
+                        execution: sameCronReceiptId(executionId, r.id) ? undefined : r.id,
+                        cronOccurrence: undefined,
+                        cronRequest: undefined,
+                      })
                     }
                     className="font-mono text-xs hover:underline"
                   >
@@ -286,7 +306,6 @@ export function ScheduledRequestsBody({ search, onSelection }: JobsSelectionProp
   const [timezone, setTimezone] = useState('UTC');
   const [overlap, setOverlap] = useState<Overlap>('allow');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [fireRequest, setFireRequest] = useState<string | null>(null);
   const validation = useFormValidation<'schedule'>();
 
   const targetApp = apps?.find((app) => app.id === appId)?.id || apps?.[0]?.id || '';
@@ -442,7 +461,14 @@ export function ScheduledRequestsBody({ search, onSelection }: JobsSelectionProp
           <IconButton
             type="button"
             aria-label={`Run history for ${c.schedule}`}
-            onClick={() => onSelection({ schedule: c.id, execution: undefined })}
+            onClick={() =>
+              onSelection({
+                schedule: c.id,
+                execution: undefined,
+                cronOccurrence: undefined,
+                cronRequest: undefined,
+              })
+            }
             className="text-muted-foreground transition-colors hover:text-foreground"
           >
             <Clock className="h-3.5 w-3.5" />
@@ -458,12 +484,15 @@ export function ScheduledRequestsBody({ search, onSelection }: JobsSelectionProp
                     .then((fired) => {
                       toast({
                         kind: 'success',
-                        title: 'Cron fired',
-                        description: 'Watching the run…',
+                        title: 'Run now queued',
+                        description: 'Follow the request in its receipt.',
                       });
-                      // The 202 carries a request id; the watcher polls it and
-                      // reports the terminal state instead of dropping it.
-                      setFireRequest(fired.request_id);
+                      onSelection({
+                        schedule: c.id,
+                        execution: undefined,
+                        cronOccurrence: undefined,
+                        cronRequest: fired.request_id,
+                      });
                     })
                     .catch((err: unknown) =>
                       toast({ kind: 'error', title: 'Could not fire', error: err })
@@ -510,9 +539,6 @@ export function ScheduledRequestsBody({ search, onSelection }: JobsSelectionProp
 
   return (
     <div className="flex flex-col gap-6">
-      {fireRequest && (
-        <FireNowWatcher requestId={fireRequest} onDone={() => setFireRequest(null)} />
-      )}
       <PageHeader
         title="Scheduled requests"
         help="Firing one by hand does not change its schedule."
@@ -724,10 +750,18 @@ export function ScheduledRequestsBody({ search, onSelection }: JobsSelectionProp
 
       {history && (
         <RunHistory
+          key={history.id}
           cron={history}
           search={search}
           onSelection={onSelection}
-          onClose={() => onSelection({ schedule: undefined, execution: undefined })}
+          onClose={() =>
+            onSelection({
+              schedule: undefined,
+              execution: undefined,
+              cronOccurrence: undefined,
+              cronRequest: undefined,
+            })
+          }
         />
       )}
     </div>

@@ -698,7 +698,7 @@ export function useFireNowRequest(requestId: string) {
     enabled: Boolean(requestId),
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      return status && status !== 'pending' && status !== 'running' ? false : 2_000;
+      return !query.state.error && (status === 'pending' || status === 'running') ? 2_000 : false;
     },
   });
 }
@@ -2390,6 +2390,8 @@ export function useInvokeAppAsync() {
 }
 
 export function useCronRuns(id: string, selectedId?: string) {
+  const sameRun = (value: string) =>
+    value.replaceAll('-', '').toLowerCase() === selectedId?.replaceAll('-', '').toLowerCase();
   return useQuery({
     queryKey: selectedId ? ['crons', id, 'runs', { selectedId }] : ['crons', id, 'runs'],
     queryFn: async ({ signal }) => {
@@ -2400,7 +2402,7 @@ export function useCronRuns(id: string, selectedId?: string) {
       let page = await read();
       const runs = [...page.runs];
       const seen = new Set<string>();
-      while (selectedId && !runs.some((run) => run.id === selectedId)) {
+      while (selectedId && !runs.some((run) => sameRun(run.id))) {
         const before = page.runs.at(-1)?.id;
         if (!before || seen.has(before)) break;
         seen.add(before);
@@ -2410,6 +2412,12 @@ export function useCronRuns(id: string, selectedId?: string) {
       return { ...page, runs };
     },
     enabled: Boolean(id),
+    refetchInterval: (query) =>
+      selectedId &&
+      !query.state.error &&
+      query.state.data?.runs.some((run) => sameRun(run.id) && run.outcome === 'running')
+        ? 4_000
+        : false,
   });
 }
 
