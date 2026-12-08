@@ -15,8 +15,22 @@ import {
   RESEARCH_TITLE,
   withRelatedResearch,
 } from './research.ts';
+import {
+  CRON_PAGES,
+  CRON_TOOL_DESCRIPTION,
+  CRON_TOOL_NAME,
+  CRON_TOOL_ROUTE,
+  cronPageDescription,
+  cronPageRoute,
+  cronPageTitle,
+} from './cron-pages.ts';
 import { FEATURES, FEATURES_DESCRIPTION, FEATURES_TITLE } from './features.ts';
 import { SOLUTIONS, SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE } from './solutions.ts';
+import {
+  WEBHOOK_TESTER_DESCRIPTION,
+  WEBHOOK_TESTER_NAME,
+  WEBHOOK_TESTER_ROUTE,
+} from './webhook-tester.ts';
 import {
   PUBLIC_TEMPLATES,
   TEMPLATE_CATEGORIES,
@@ -127,6 +141,24 @@ export function renderIntro(intro: string): string {
 
 export const COMPARISONS_TITLE = 'Comparisons';
 
+export const TOOLS_TITLE = 'Free tools';
+
+/**
+ * The free tools and the cron expression pages. They have no Markdown copy,
+ * so they link to the page itself; an agent answering "what does this cron
+ * expression mean" can still cite the page that explains it.
+ */
+function toolLinks(siteUrl: string): string {
+  return [
+    `- [${CRON_TOOL_NAME}](${siteUrl}${CRON_TOOL_ROUTE}): ${CRON_TOOL_DESCRIPTION}`,
+    `- [${WEBHOOK_TESTER_NAME}](${siteUrl}${WEBHOOK_TESTER_ROUTE}): ${WEBHOOK_TESTER_DESCRIPTION}`,
+    ...CRON_PAGES.map(
+      (page) =>
+        `- [${cronPageTitle(page)}](${siteUrl}${cronPageRoute(page)}): ${cronPageDescription(page)}`
+    ),
+  ].join('\n');
+}
+
 export const comparisonTitle = (comparison: Pick<Comparison, 'competitor'>): string =>
   `Gregale vs ${comparison.competitor}`;
 
@@ -193,6 +225,7 @@ export function llmsIndex(
   parts.push(
     `## ${TEMPLATES_TITLE}\n\n- [All templates & starters](${siteUrl}/templates.md): ${TEMPLATES_DESCRIPTION}\n- [Community Q&A Discussions](https://github.com/gregale-dev/community/discussions): Public architecture guides, troubleshooting, and answered Q&A threads on GitHub.\n${templates.join('\n')}`
   );
+  parts.push(`## ${TOOLS_TITLE}\n\n${toolLinks(siteUrl)}`);
   const research = RESEARCH_PUBLICATIONS.map(
     (entry) => `- [${entry.title}](${siteUrl}/research/${entry.slug}.md): ${entry.summary}`
   );
