@@ -26,6 +26,7 @@ import {
 import { ARTICLES } from './articles';
 import { CRON_PAGES, CRON_TOOL_ROUTE, cronPageRoute } from './cron-pages';
 import { WEBHOOK_TESTER_ROUTE } from './webhook-tester';
+import { JWT_DECODER_ROUTE } from './jwt-decoder';
 import { FEATURES } from './features';
 import { SOLUTIONS } from './solutions';
 import { LANDING_FAQ, pricingDescription, pricingFaq } from './faq';
@@ -135,6 +136,7 @@ describe('llmsIndex', () => {
     for (const route of [
       CRON_TOOL_ROUTE,
       WEBHOOK_TESTER_ROUTE,
+      JWT_DECODER_ROUTE,
       ...CRON_PAGES.map((page) => cronPageRoute(page)),
     ]) {
       expect(index.split(`](${SITE}${route}): `).length - 1, route).toBe(1);
