@@ -125,6 +125,9 @@ instance, in the body and in the `X-Faas-Error-Code` header. Using 503 keeps
 the body and request ID intact through Cloudflare. Automation should key on
 the code, not on the status: see [Gregale's error reference](/docs/errors).
 
+For every status code and when to send it, see the
+[HTTP status codes reference](/articles/http-status-codes).
+
 Sources: [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#name-502-bad-gateway),
 the [AWS Application Load Balancer troubleshooting guide](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html),
 [Cloudflare's 5xx error pages](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/),

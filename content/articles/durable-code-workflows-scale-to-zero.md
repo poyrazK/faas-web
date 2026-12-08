@@ -59,7 +59,7 @@ http
 When `wf.sleep` or `wf.waitForEvent` is reached, Gregale suspends the run and parks any idle app compute. When the timer fires or an event arrives (`gregale workflow events RUN_ID approved --payload '{...}'`), Gregale replays the workflow function from the top: completed `step` calls return their recorded JSON results immediately instead of re-executing.
 
 - **`step(name, fn, { retry })`:** Retries failures under the step policy (default `3` attempts with exponential back-off) and passes a stable `idempotencyKey` (`workflow/<run-id>/<step-name>`) unchanged across attempts. Throw `NonRetryableError` (`faas.NonRetryable` in Go) to fail immediately.
-- **`sleep(name, duration)`:** Parks the run from `1 s` up to your plan's maximum wait (**30 days on Hobby, 90 on Pro, 365 on Scale**).
+- **`sleep(name, duration)`:** Parks the run from `1 s` up to your plan's maximum wait (**30 days on Hobby, 90 on Pro, 365 on Scale**). [What a 3-day sleep costs on other workflow engines](/articles/workflow-sleep-3-days-cost-compared) compares the bills.
 - **`waitForEvent(name, { event, timeout })`:** Resumes with the event payload or `null` after `timeout`. Avoid passing the exact object `{"timeout":true}` as customer event data, as that shape is reserved for internal timeouts.
 - **`call(function, input, { name })`:** Calls another permitted function or app asynchronously and parks the run while waiting for its response with no VM held.
 - **Concurrency and loops:** `Promise.all` (Node), `asyncio.gather` (Python), and `faas.WorkflowParallel` (Go) run steps concurrently; repeated step names in loops automatically number themselves (`poll`, `poll#2`, `poll#3`, ...).

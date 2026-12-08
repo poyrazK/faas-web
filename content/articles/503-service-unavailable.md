@@ -11,12 +11,12 @@ is expected to last. Clients should respect it.
 
 ## 503 vs 502 vs 504 vs 429
 
-| Status                                                   | What happened                              | Retry?                                           |
-| -------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------ |
-| **503 Service Unavailable**                              | The server is temporarily unable to serve  | Yes, after `Retry-After` or with backoff         |
-| **[502 Bad Gateway](/articles/502-bad-gateway)**         | A proxy got no valid response from the app | Usually, once or twice; repeated 502s need a fix |
-| **[504 Gateway Timeout](/articles/504-gateway-timeout)** | A proxy waited for the app and gave up     | Only if the request is safe to repeat            |
-| **429 Too Many Requests**                                | This client sent too many requests         | Yes, after `Retry-After`                         |
+| Status                                                       | What happened                              | Retry?                                           |
+| ------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------------ |
+| **503 Service Unavailable**                                  | The server is temporarily unable to serve  | Yes, after `Retry-After` or with backoff         |
+| **[502 Bad Gateway](/articles/502-bad-gateway)**             | A proxy got no valid response from the app | Usually, once or twice; repeated 502s need a fix |
+| **[504 Gateway Timeout](/articles/504-gateway-timeout)**     | A proxy waited for the app and gave up     | Only if the request is safe to repeat            |
+| **[429 Too Many Requests](/articles/429-too-many-requests)** | This client sent too many requests         | Yes, after `Retry-After`                         |
 
 ## Common causes
 
@@ -134,6 +134,9 @@ request ID. A request to a parked app normally isn't a 503: Gregale holds it
 while the app wakes and answers it then. See [Gregale's error reference](/docs/errors) for
 every code, and [per-route request timeouts](/articles/per-route-request-timeout)
 to change the budget for one route.
+
+For every status code and when to send it, see the
+[HTTP status codes reference](/articles/http-status-codes).
 
 Sources: [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#name-503-service-unavailable),
 the [AWS Application Load Balancer troubleshooting guide](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html),

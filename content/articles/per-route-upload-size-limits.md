@@ -1,7 +1,7 @@
 Put the upload limit on the route, not across the whole API. On Gregale,
 a `limit` edge rule can allow a 256 KiB batch import while rejecting an
-avatar request over 64 KiB. A request over the active cap gets HTTP 413
-`request_too_large`. You can change the rule without a new deployment.
+avatar request over 64 KiB. A request over the active cap gets
+[HTTP 413](/articles/413-request-entity-too-large) `request_too_large`. You can change the rule without a new deployment.
 
 [Download the runnable example](/examples/route-upload-limits.zip).
 It uses two routes on the same disposable app. It doesn't store the uploads.
