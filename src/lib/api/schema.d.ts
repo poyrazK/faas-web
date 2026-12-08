@@ -4426,6 +4426,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/postgres/databases/{id}/restore-drill-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List restore drill attempts for a personal database
+         * @description Returns a page of recorded attempts ordered by creation time, including those for earlier source data identities. Requires managed PostgreSQL read permission.
+         */
+        get: operations["listManagedPostgresRestoreDrills"];
+        put?: never;
+        /**
+         * Start a managed PostgreSQL restore drill
+         * @description Restores a temporary copy and checks it with read-only SQL. Reusing the same run ID and inputs returns the existing run. Requires managed PostgreSQL manage permission.
+         */
+        post: operations["startManagedPostgresRestoreDrillRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/postgres/databases/{id}/restore-drill-runs/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Plan a restore drill for a personal database
+         * @description Previews a temporary restore and SQL check using provider history metadata and current branch capacity. Requires managed PostgreSQL read permission and leaves the database idle.
+         */
+        get: operations["planManagedPostgresRestoreDrill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/postgres/databases/{id}/restore-drill-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+                /** @description Restore drill run ID. */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read managed PostgreSQL restore drill progress
+         * @description Reads the recorded run for the selected database. Requires managed PostgreSQL read permission.
+         */
+        get: operations["getManagedPostgresRestoreDrillRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/postgres/databases/{id}/restore": {
         parameters: {
             query?: never;
@@ -41521,6 +41596,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{organization}/postgres/databases/{id}/restore-drill-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organization whose database and branch allowance are used for the drill. */
+                organization: string;
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List restore drill attempts for an organization database
+         * @description Lists retained drill attempts within the organization, newest recorded first. The read includes previous source data identities and requires managed PostgreSQL read permission.
+         */
+        get: operations["listOrgManagedPostgresRestoreDrills"];
+        put?: never;
+        /**
+         * Start a PostgreSQL restore drill for an organization database
+         * @description An authorized organization manager starts a SQL check on a temporary copy in the same organization. The caller's run ID and inputs identify retries.
+         */
+        post: operations["startOrgManagedPostgresRestoreDrillRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/postgres/databases/{id}/restore-drill-runs/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organization whose database and branch allowance are assessed. */
+                organization: string;
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Plan a restore drill for an organization database
+         * @description Checks the selected organization database's restore bounds and its owner's current branch allowance without provisioning a copy. Organization members need managed PostgreSQL read permission.
+         */
+        get: operations["planOrgManagedPostgresRestoreDrill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/postgres/databases/{id}/restore-drill-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organization whose drill results are being read. */
+                organization: string;
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+                /** @description Identifier of the drill under the specified organization database. */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read a PostgreSQL restore drill for an organization database
+         * @description Organization members with managed PostgreSQL read permission can inspect the recorded restore, check and cleanup progress.
+         */
+        get: operations["getOrgManagedPostgresRestoreDrillRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{organization}/postgres/databases/{id}/restore": {
         parameters: {
             query?: never;
@@ -56211,6 +56367,136 @@ export interface components {
              */
             hold?: "compute_ceiling" | "egress" | "inactive" | "plan_excess" | "preview";
             restore_range?: components["schemas"]["ManagedPostgresRestoreRange"];
+        };
+        /** @description Point-in-time restore and bounded SQL check of a temporary copy. */
+        StartManagedPostgresRestoreDrillRequest: {
+            /**
+             * Format: uuid
+             * @description Caller-supplied ID to reuse when retrying.
+             */
+            run_id: string;
+            /**
+             * Format: date-time
+             * @description Point inside the source database's restore window.
+             */
+            point_in_time: string;
+            /** @description Optional unquoted schema.table name to check on the copy. */
+            expect_table?: string;
+        };
+        /** @description Recorded progress and outcome of one restore drill. */
+        ManagedPostgresRestoreDrillRun: {
+            /** Format: uuid */
+            run_id: string;
+            /** Format: uuid */
+            source_database_id: string;
+            /** Format: date-time */
+            point_in_time: string;
+            /** @description The table the read-only check was asked to read. */
+            expect_table?: string;
+            /** @enum {string} */
+            status: "running" | "passed" | "failed";
+            /** @enum {string} */
+            step: "restore" | "check" | "cleanup" | "complete";
+            /** @description Stable outcome code once the check has passed or the run has failed. */
+            code?: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description Deadline for restoring and checking the copy. Cleanup can continue afterward.
+             */
+            expires_at: string;
+            /**
+             * Format: date-time
+             * @description When the SQL check succeeded.
+             */
+            checked_at?: string;
+            /**
+             * Format: date-time
+             * @description When cleanup was confirmed.
+             */
+            cleaned_at?: string;
+            /**
+             * Format: int64
+             * @description Elapsed time from admission to a successful SQL check.
+             */
+            time_to_check_ms?: number;
+            /** @description On history lists */
+            matches_current_source?: boolean;
+        };
+        /** @description Read-only assessment of a possible managed PostgreSQL restore drill. */
+        ManagedPostgresRestoreDrillPlan: {
+            /** Format: uuid */
+            source_database_id: string;
+            /** @enum {string} */
+            status: "ready" | "blocked" | "unknown";
+            /** @description Stable reason for the plan status. */
+            code: string;
+            /** @description Explanation of the plan result. */
+            detail: string;
+            /** Format: date-time */
+            evaluated_at: string;
+            restore_readiness?: components["schemas"]["ManagedPostgresRestoreReadiness"];
+            /**
+             * Format: date-time
+             * @description Proposed point inside the reported bounds when confirmed.
+             */
+            point_in_time?: string;
+            /** @description Table check to request when the drill starts. */
+            expect_table?: string;
+            branch_capacity?: components["schemas"]["ManagedPostgresRestoreDrillBranchCapacity"];
+            /**
+             * Format: int64
+             * @description Expiry interval of the drill copy.
+             */
+            copy_ttl_seconds: number;
+            /** @enum {string} */
+            billing: "standard_branch_usage";
+            /** @description Stable action code such as start_restore_drill or free_branch_slot. */
+            next_action: string;
+            /** @description CLI argument vector including the executable and a reusable run ID. Present for a ready plan. */
+            command_args?: string[];
+        };
+        /** @description Observed usage of the owner's short-lived branch allowance. */
+        ManagedPostgresRestoreDrillBranchCapacity: {
+            limit: number;
+            /** Format: int64 */
+            used: number;
+            /** Format: int64 */
+            available: number;
+        };
+        /** @description A page of restore drill attempts ordered by creation time and run ID descending. */
+        ManagedPostgresRestoreDrillList: {
+            /** Format: uuid */
+            source_database_id: string;
+            items: components["schemas"]["ManagedPostgresRestoreDrillRun"][];
+            /**
+             * Format: uuid
+             * @description Use this value to continue when more attempts are available.
+             */
+            next_cursor?: string;
+        };
+        /** @description Evidence about restore bounds from the single-database metadata read. Provider retention settings establish a time limit. Recovering data at a given point is verified by restoring a copy. */
+        ManagedPostgresRestoreReadiness: {
+            /** @enum {string} */
+            status: "available" | "limited" | "unknown" | "unavailable";
+            /** @description Stable reason for the restore readiness status. */
+            code: string;
+            /** @description Explanation of the provider observation or source eligibility. */
+            detail: string;
+            /** Format: int64 */
+            configured_window_seconds: number;
+            /**
+             * Format: int64
+             * @description The smaller of the configured and observed retention windows. Zero means provider restore history is disabled.
+             */
+            effective_window_seconds?: number;
+            range?: components["schemas"]["ManagedPostgresRestoreRange"];
+            /**
+             * Format: date-time
+             * @description When the provider retention lookup completed successfully.
+             */
+            observed_at?: string;
         };
         /** @description The span a point-in-time restore from this database can target now. Absent while the database cannot be restored from. */
         ManagedPostgresRestoreRange: {
@@ -102958,6 +103244,14 @@ export interface components {
         CrashCaptureID: string;
         /** @description Canonical UUID for a production fork. */
         AppForkID: string;
+        /** @description Timestamp to validate against reported restore bounds. Omit to request a suggested point. */
+        RestoreDrillPlanPoint: string;
+        /** @description Optional unquoted schema.table name for the future SQL check. */
+        RestoreDrillPlanTable: string;
+        /** @description Maximum number of restore drill attempts in one response. */
+        RestoreDrillPageLimit: number;
+        /** @description The next_cursor value from a previous page of this database's drill history. */
+        RestoreDrillCursor: string;
         /** @description Opaque Gregale managed PostgreSQL resource identifier. */
         ManagedPostgresID: string;
         /** @description Gregale managed PostgreSQL cutover UUID. */
@@ -113826,6 +114120,161 @@ export interface operations {
                 };
             };
             /** @description Authentication or resize lookup error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listManagedPostgresRestoreDrills: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of restore drill attempts in one response. */
+                limit?: components["parameters"]["RestoreDrillPageLimit"];
+                /** @description The next_cursor value from a previous page of this database's drill history. */
+                cursor?: components["parameters"]["RestoreDrillCursor"];
+            };
+            header?: never;
+            path: {
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retained restore drill history for the database */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedPostgresRestoreDrillList"];
+                };
+            };
+            /** @description Access, pagination or drill history lookup failed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startManagedPostgresRestoreDrillRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartManagedPostgresRestoreDrillRequest"];
+            };
+        };
+        responses: {
+            /** @description Existing run returned on retry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedPostgresRestoreDrillRun"];
+                };
+            };
+            /** @description Restore drill accepted */
+            202: {
+                headers: {
+                    /** @description Status endpoint for this run. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedPostgresRestoreDrillRun"];
+                };
+            };
+            /** @description Permission, plan, provider capability or input error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    planManagedPostgresRestoreDrill: {
+        parameters: {
+            query?: {
+                /** @description Timestamp to validate against reported restore bounds. Omit to request a suggested point. */
+                point_in_time?: components["parameters"]["RestoreDrillPlanPoint"];
+                /** @description Optional unquoted schema.table name for the future SQL check. */
+                expect_table?: components["parameters"]["RestoreDrillPlanTable"];
+            };
+            header?: never;
+            path: {
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Personal database drill plan and its suggested next action */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedPostgresRestoreDrillPlan"];
+                };
+            };
+            /** @description Database access, lookup or drill plan input failed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getManagedPostgresRestoreDrillRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+                /** @description Restore drill run ID. */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restore drill progress and outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedPostgresRestoreDrillRun"];
+                };
+            };
+            /** @description Permission, database lookup or run lookup error */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -183734,6 +184183,169 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             /** @description Problem while attempting to undelete a company PostgreSQL database. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listOrgManagedPostgresRestoreDrills: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of restore drill attempts in one response. */
+                limit?: components["parameters"]["RestoreDrillPageLimit"];
+                /** @description The next_cursor value from a previous page of this database's drill history. */
+                cursor?: components["parameters"]["RestoreDrillCursor"];
+            };
+            header?: never;
+            path: {
+                /** @description Organization whose database and branch allowance are used for the drill. */
+                organization: string;
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of drill evidence for the specified organization database */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedPostgresRestoreDrillList"];
+                };
+            };
+            /** @description Organization authorization, cursor or database lookup error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startOrgManagedPostgresRestoreDrillRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organization whose database and branch allowance are used for the drill. */
+                organization: string;
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartManagedPostgresRestoreDrillRequest"];
+            };
+        };
+        responses: {
+            /** @description Matching run already recorded for this organization database */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedPostgresRestoreDrillRun"];
+                };
+            };
+            /** @description Organization drill queued */
+            202: {
+                headers: {
+                    /** @description Organization-scoped URL for reading drill progress. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedPostgresRestoreDrillRun"];
+                };
+            };
+            /** @description Organization access, entitlement or drill admission failed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    planOrgManagedPostgresRestoreDrill: {
+        parameters: {
+            query?: {
+                /** @description Timestamp to validate against reported restore bounds. Omit to request a suggested point. */
+                point_in_time?: components["parameters"]["RestoreDrillPlanPoint"];
+                /** @description Optional unquoted schema.table name for the future SQL check. */
+                expect_table?: components["parameters"]["RestoreDrillPlanTable"];
+            };
+            header?: never;
+            path: {
+                /** @description Organization whose database and branch allowance are assessed. */
+                organization: string;
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Organization database drill plan with its proposed restore point and capacity evidence */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedPostgresRestoreDrillPlan"];
+                };
+            };
+            /** @description Organization authorization, database selection or plan input was invalid */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOrgManagedPostgresRestoreDrillRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organization whose drill results are being read. */
+                organization: string;
+                /** @description Opaque Gregale managed PostgreSQL resource identifier. */
+                id: components["parameters"]["ManagedPostgresID"];
+                /** @description Identifier of the drill under the specified organization database. */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded progress for the specified organization drill */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedPostgresRestoreDrillRun"];
+                };
+            };
+            /** @description Organization access or drill lookup failed */
             default: {
                 headers: {
                     [name: string]: unknown;
