@@ -828,6 +828,86 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: '502-bad-gateway',
+    title: '502 Bad Gateway: what it means and how to fix it',
+    summary:
+      'A 502 Bad Gateway means a proxy got no valid response from your app: it refused, crashed or closed the connection. How to find the cause and fix it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 502 Bad Gateway mean?',
+        answer:
+          'A server in front of the app, such as a proxy, load balancer or CDN, tried to get a response from the app and got a broken one or none at all: the connection was refused or closed, the app crashed, or the response was malformed.',
+      },
+      {
+        question: 'How do I fix a 502 Bad Gateway?',
+        answer:
+          'Find which hop returned it and read that hop’s error log. Then fix the cause: start the app or correct its port and address, stop it crashing, keep idle connections open longer than the proxy does, or shrink oversized headers.',
+      },
+      {
+        question: 'Why do I get intermittent 502 errors?',
+        answer:
+          'Most often the app server closes idle keep-alive connections before the proxy does, so a reused connection fails. Set the app’s keep-alive timeout longer than the proxy’s idle timeout, which is 60 seconds by default on an AWS load balancer.',
+      },
+      {
+        question: 'What is the difference between 502 and 504?',
+        answer:
+          'A 502 means the proxy got a broken response or none, usually quickly. A 504 means the proxy waited for the app and gave up when its time limit ran out.',
+      },
+      {
+        question: 'What is the difference between Cloudflare 502 and 521?',
+        answer:
+          'A 521 means your server refused Cloudflare’s connection. A Cloudflare 502 means Cloudflare couldn’t reach your server, or your server returned 502 itself.',
+      },
+      {
+        question: 'Is a 502 error my fault as a visitor?',
+        answer:
+          'No. A 502 is a problem between the site’s own servers, not your browser or connection. Reloading later may work; if it keeps happening, the site’s owner has to fix it.',
+      },
+    ],
+  },
+  {
+    slug: '503-service-unavailable',
+    title: '503 Service Unavailable: what it means and how to fix it',
+    summary:
+      'A 503 means the server can’t handle the request right now: overload, maintenance, no healthy backend or a rate limit. How to find the cause and retry safely.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 503 Service Unavailable mean?',
+        answer:
+          'The server can’t handle the request right now but expects to later: it is overloaded, in maintenance, has no healthy app behind it, is rate-limiting, or is reporting a platform error.',
+      },
+      {
+        question: 'How do I fix a 503 error?',
+        answer:
+          'Find which layer sent it, then check instance health and health checks, capacity limits such as maximum instances, and recent deploys. If a rate limiter sends it, make it answer 429 instead.',
+      },
+      {
+        question: 'Is a 503 error temporary?',
+        answer:
+          'By definition, yes. Clients should retry after the Retry-After delay or with exponential backoff. A 503 that lasts means the service has no healthy capacity and needs a fix.',
+      },
+      {
+        question: 'What is the difference between 503 and 502?',
+        answer:
+          'A 502 means a proxy got an invalid response from the app. A 503 means the server or proxy couldn’t serve the request at all right now, for example because no healthy instance was available.',
+      },
+      {
+        question: 'Does a 503 error hurt SEO?',
+        answer:
+          'Not a short one: Google treats 5xx errors as temporary, slows its crawling and keeps indexed pages. If the errors persist, those pages are eventually dropped from the index.',
+      },
+      {
+        question: 'Should rate limiting return 503 or 429?',
+        answer:
+          '429, which tells the client that its own request rate is the problem. nginx’s limit_req and limit_conn answer 503 by default; set limit_req_status and limit_conn_status to 429.',
+      },
+    ],
+  },
+  {
     slug: '504-gateway-timeout',
     title: '504 Gateway Timeout: what it means and how to fix it',
     summary:
@@ -6680,6 +6760,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'aws-lambda-timeout-limit',
       'cloud-run-timeout-limit',
       '504-gateway-timeout',
+      '502-bad-gateway',
+      '503-service-unavailable',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',

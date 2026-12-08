@@ -53,6 +53,11 @@ codes. Preserving arbitrary origin 502/504 bodies requires a separately
 supported front; Cloudflare documents origin error page pass-through as an
 Enterprise feature.
 
+For the general causes of these statuses and how to fix them, see the
+[502 Bad Gateway](/articles/502-bad-gateway),
+[503 Service Unavailable](/articles/503-service-unavailable) and
+[504 Gateway Timeout](/articles/504-gateway-timeout) guides.
+
 ## Common codes
 
 ### Deploy and startup
