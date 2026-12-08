@@ -193,6 +193,13 @@ export const DOC_SECTIONS: DocSection[] = [
           'nuxt build and the self-contained .output server, fitting the Free plan, and PostgreSQL.',
       },
       {
+        slug: 'deploy-astro',
+        source: 'docs/deploy-astro.md',
+        title: 'Deploy an Astro site',
+        summary:
+          '@astrojs/node in standalone mode, the start script, fitting the Free plan, and runtime secrets.',
+      },
+      {
         slug: 'deploy-sveltekit',
         source: 'docs/deploy-sveltekit.md',
         title: 'Deploy a SvelteKit app',
