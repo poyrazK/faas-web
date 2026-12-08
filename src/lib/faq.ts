@@ -37,7 +37,7 @@ export const LANDING_FAQ = [
   {
     question: 'Does my application have to run all the time?',
     answer:
-      'No. About a second after its last request, an idle app pauses and stops being billed, and the next request resumes it in milliseconds. After 10 minutes it parks to a snapshot, and a later request waits for the restore. Apps doing background work, and long-running workers, keep running while they work.',
+      'No. About a second after its last request, an idle app pauses and stops being billed, and the next request resumes it in milliseconds. If it stays quiet, it parks to a snapshot on disk, by default within 10 minutes and sooner when the node needs the memory, and a later request waits for the restore. Apps doing background work, and long-running workers, keep running while they work.',
   },
   {
     question: 'What does it cost?',
@@ -90,7 +90,8 @@ export function pricingFaq(catalog: Catalog): FaqEntry[] {
       question: 'Do I pay while my app is idle?',
       answer:
         'No. About a second after its last request, an idle app pauses and billing stops; the ' +
-        'next request resumes it in milliseconds. After 10 minutes it parks to a snapshot. So ' +
+        'next request resumes it in milliseconds. If it stays quiet, it parks to a snapshot on ' +
+        'disk, by default within 10 minutes and sooner when the node needs the memory. So ' +
         'an API is billed for the time it spends answering requests, not the time it is up. ' +
         'An app doing background work keeps running, and billed, while it works.',
     },
