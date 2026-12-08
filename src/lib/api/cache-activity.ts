@@ -32,6 +32,23 @@ export function useCacheActivity(slug: string, accountId: string) {
   });
 }
 
+export function useCacheRefreshImpact(slug: string, accountId: string, rule: Rule) {
+  return useQuery({
+    queryKey: ['apps', slug, 'edge-rules', 'refresh-impact', accountId, rule.id, rule.updated_at],
+    queryFn: async ({ signal }) => {
+      const response = await unwrap(
+        api.GET('/v1/apps/{slug}/edge-rules/stats', {
+          params: { path: { slug }, query: { cache_refresh_impact_rule_id: rule.id } },
+          signal,
+        })
+      );
+      return response.cache_refresh_impact ?? null;
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+}
+
 const hour = 60 * 60 * 1000;
 const day = 24 * hour;
 const settle = 2 * 60 * 1000;
