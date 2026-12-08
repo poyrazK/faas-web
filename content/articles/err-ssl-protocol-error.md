@@ -37,7 +37,7 @@ intercept the handshake and break it for one network or one machine only. If
 the site works from your phone's mobile data, look there.
 
 If the server only offers old TLS versions or ciphers, Chrome shows a
-different error, ERR_SSL_VERSION_OR_CIPHER_MISMATCH.
+different error, [ERR_SSL_VERSION_OR_CIPHER_MISMATCH](/articles/err-ssl-version-or-cipher-mismatch).
 
 ## Find the cause
 

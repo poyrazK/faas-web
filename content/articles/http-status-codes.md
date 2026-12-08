@@ -121,17 +121,28 @@ Some failures happen before any HTTP status exists: the connection is
 refused, the TLS handshake fails, or the process dies. Browsers and runtimes
 report those with their own codes.
 
-| Error                             | Where you see it                  | Guide                                                                        |
-| --------------------------------- | --------------------------------- | ---------------------------------------------------------------------------- |
-| ERR_CONNECTION_REFUSED            | Chrome                            | [Nothing accepted the connection](/articles/err-connection-refused)          |
-| ERR_SSL_PROTOCOL_ERROR            | Chrome                            | [The HTTPS handshake broke](/articles/err-ssl-protocol-error)                |
-| NET::ERR_CERT_COMMON_NAME_INVALID | Chrome                            | [The certificate names another host](/articles/err-cert-common-name-invalid) |
-| ERR_TOO_MANY_REDIRECTS            | Chrome                            | [A redirect loop](/articles/err-too-many-redirects)                          |
-| ECONNREFUSED                      | Node.js, Python, database clients | [Nothing listening at that address](/articles/econnrefused)                  |
-| ECONNRESET, socket hang up        | Node.js, Python                   | [The connection closed mid-request](/articles/econnreset-socket-hang-up)     |
-| Exit code 137, OOMKilled          | Docker, Kubernetes, shells        | [Killed for using too much memory](/articles/exit-code-137-oomkilled)        |
-| JavaScript heap out of memory     | Node.js                           | [V8 hit its heap limit](/articles/javascript-heap-out-of-memory)             |
-| No space left on device (ENOSPC)  | Any process writing files         | [A full disk, or no inodes left](/articles/no-space-left-on-device)          |
+| Error                              | Where you see it                  | Guide                                                                              |
+| ---------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------- |
+| ERR_CONNECTION_REFUSED             | Chrome                            | [Nothing accepted the connection](/articles/err-connection-refused)                |
+| ERR_CONNECTION_TIMED_OUT           | Chrome                            | [Nothing answered the connection](/articles/err-connection-timed-out)              |
+| ERR_CONNECTION_RESET               | Chrome                            | [The connection was reset](/articles/err-connection-reset)                         |
+| ERR_CONNECTION_CLOSED              | Chrome                            | [The connection was closed early](/articles/err-connection-closed)                 |
+| ERR_EMPTY_RESPONSE                 | Chrome                            | [The server sent nothing back](/articles/err-empty-response)                       |
+| ERR_NAME_NOT_RESOLVED              | Chrome                            | [The name didn't resolve](/articles/err-name-not-resolved)                         |
+| DNS_PROBE_FINISHED_NXDOMAIN        | Chrome                            | [DNS says the name doesn't exist](/articles/dns-probe-finished-nxdomain)           |
+| ERR_SSL_PROTOCOL_ERROR             | Chrome                            | [The HTTPS handshake broke](/articles/err-ssl-protocol-error)                      |
+| ERR_SSL_VERSION_OR_CIPHER_MISMATCH | Chrome                            | [No TLS version or cipher in common](/articles/err-ssl-version-or-cipher-mismatch) |
+| ERR_HTTP2_PROTOCOL_ERROR           | Chrome                            | [An HTTP/2 stream was reset](/articles/err-http2-protocol-error)                   |
+| NET::ERR_CERT_COMMON_NAME_INVALID  | Chrome                            | [The certificate names another host](/articles/err-cert-common-name-invalid)       |
+| NET::ERR_CERT_AUTHORITY_INVALID    | Chrome                            | [The certificate's signer isn't trusted](/articles/err-cert-authority-invalid)     |
+| NET::ERR_CERT_DATE_INVALID         | Chrome                            | [Expired certificate, or a wrong clock](/articles/err-cert-date-invalid)           |
+| Cloudflare error 1016              | Cloudflare error page             | [Cloudflare can't resolve the origin](/articles/cloudflare-error-1016)             |
+| ERR_TOO_MANY_REDIRECTS             | Chrome                            | [A redirect loop](/articles/err-too-many-redirects)                                |
+| ECONNREFUSED                       | Node.js, Python, database clients | [Nothing listening at that address](/articles/econnrefused)                        |
+| ECONNRESET, socket hang up         | Node.js, Python                   | [The connection closed mid-request](/articles/econnreset-socket-hang-up)           |
+| Exit code 137, OOMKilled           | Docker, Kubernetes, shells        | [Killed for using too much memory](/articles/exit-code-137-oomkilled)              |
+| JavaScript heap out of memory      | Node.js                           | [V8 hit its heap limit](/articles/javascript-heap-out-of-memory)                   |
+| No space left on device (ENOSPC)   | Any process writing files         | [A full disk, or no inodes left](/articles/no-space-left-on-device)                |
 
 ## Status codes on Gregale
 

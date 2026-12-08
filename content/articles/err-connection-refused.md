@@ -12,12 +12,12 @@ the person running the server.
 
 ## Refused vs timed out vs not resolved
 
-| Chrome error               | What happened                                                                           |
-| -------------------------- | --------------------------------------------------------------------------------------- |
-| **ERR_CONNECTION_REFUSED** | The address answered and refused: nothing listening, or a firewall rejecting            |
-| ERR_CONNECTION_TIMED_OUT   | No answer at all: a firewall dropping packets, a wrong IP address, a machine that's off |
-| ERR_NAME_NOT_RESOLVED      | DNS has no address for the name                                                         |
-| ERR_CONNECTION_RESET       | The connection was accepted, then cut off                                               |
+| Chrome error                                                   | What happened                                                                           |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **ERR_CONNECTION_REFUSED**                                     | The address answered and refused: nothing listening, or a firewall rejecting            |
+| [ERR_CONNECTION_TIMED_OUT](/articles/err-connection-timed-out) | No answer at all: a firewall dropping packets, a wrong IP address, a machine that's off |
+| [ERR_NAME_NOT_RESOLVED](/articles/err-name-not-resolved)       | DNS has no address for the name                                                         |
+| [ERR_CONNECTION_RESET](/articles/err-connection-reset)         | The connection was accepted, then cut off                                               |
 
 A refusal is fast and definite, which narrows the search: the request reached a
 machine, and the problem is what runs on it.

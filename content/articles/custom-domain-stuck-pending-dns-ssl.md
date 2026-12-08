@@ -102,7 +102,8 @@ dig api.example.com @8.8.8.8 +noall +answer
 Until the certificate is issued, browsers show
 [ERR_SSL_PROTOCOL_ERROR](/articles/err-ssl-protocol-error) for the name. A
 certificate for another host, [NET::ERR_CERT_COMMON_NAME_INVALID](/articles/err-cert-common-name-invalid),
-means the name still reaches a different server.
+means the name still reaches a different server. A name with no record at all
+gives [DNS_PROBE_FINISHED_NXDOMAIN](/articles/dns-probe-finished-nxdomain).
 
 - **Old records are still there.** Delete the A and AAAA records left from
   a previous host before you add the CNAME. A stray AAAA record is what
