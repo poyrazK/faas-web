@@ -89,7 +89,8 @@ function gregaleFacts(catalog: Catalog) {
         `${usd(catalog.overagePerGbHour)} per GB-RAM-hour, up to a spend cap you set.`,
       idle:
         'About a second after its last request, an idle app pauses and stops being billed; the ' +
-        'next request resumes it in milliseconds. After 10 minutes it parks to a snapshot. An ' +
+        'next request resumes it in milliseconds. If it stays quiet, it parks to a snapshot on ' +
+        'disk, by default within 10 minutes and sooner when the node needs the memory. An ' +
         'app doing background work keeps running, and billed, while it works. On every plan.',
       isolation: 'A Firecracker microVM per instance.',
       postgres: `Managed PostgreSQL on ${hobby.name} and above, bound to the app as DATABASE_URL.`,
@@ -319,8 +320,9 @@ export function comparisons(catalog: Catalog): Comparison[] {
           answer:
             'Yes, and much sooner: on every plan, an idle app pauses about a second after its ' +
             'last request and stops being billed, then resumes in milliseconds. Render free ' +
-            'services wait 15 minutes and take about a minute to spin back up. After 10 minutes ' +
-            'a Gregale app parks to a snapshot of its running state instead of shutting down.',
+            'services wait 15 minutes and take about a minute to spin back up. A Gregale app that ' +
+            'stays quiet parks to a snapshot of its running state, by default within 10 minutes, ' +
+            'instead of shutting down.',
         },
         {
           question: 'What happens if a release breaks?',

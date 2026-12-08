@@ -48,7 +48,8 @@ const {
 const { ARTICLES, ARTICLES_TITLE, plainFaq } = await import('../src/lib/articles.ts');
 const { ABOUT_DESCRIPTION, ABOUT_ROUTE, ABOUT_TITLE, founderPersons, founderRefs } =
   await import('../src/lib/founders.ts');
-const { FEATURES, FEATURES_TITLE, featureMarkdown } = await import('../src/lib/features.ts');
+const { FEATURES, FEATURES_DESCRIPTION, FEATURES_TITLE, featureMarkdown } =
+  await import('../src/lib/features.ts');
 const { SOLUTIONS, SOLUTIONS_TITLE, solutionMarkdown } = await import('../src/lib/solutions.ts');
 const { PUBLIC_TEMPLATES, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } =
   await import('../src/lib/public-templates.ts');
@@ -691,6 +692,38 @@ for (const route of ROUTES) {
         codeRepository: item.repoUrl,
         description: item.summary,
       })),
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
+  // The features hub: the eight feature pages as an ordered list.
+  if (route === '/features' && SITE_URL) {
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          '@id': `${absolute('/features')}#collection`,
+          name: FEATURES_TITLE,
+          description: FEATURES_DESCRIPTION,
+          url: absolute('/features'),
+          dateModified: FEATURES.map((feature) => feature.updatedOn)
+            .sort()
+            .at(-1),
+          publisher: { '@id': `${SITE_URL}/#org` },
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: FEATURES.map((feature, index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              name: feature.title,
+              url: absolute(`/features/${feature.slug}`),
+            })),
+          },
+        },
+        breadcrumbs('/features', [[FEATURES_TITLE, '/features']]),
+      ],
     };
     perRoute.push(
       `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`

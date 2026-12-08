@@ -628,6 +628,10 @@ describeBuilt('prerendered pages', () => {
     expect(hub).toContain('rel="canonical" href="https://gregale.dev/features"');
     expect(hub).toContain('type="text/markdown" href="/features.md"');
     expect(sitemap).toContain('<loc>https://gregale.dev/features</loc>');
+    const hubJson = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(hub)?.[1];
+    const hubPage = JSON.parse(hubJson!)['@graph'][0];
+    expect(hubPage).toMatchObject({ '@type': 'CollectionPage', dateModified: '2026-12-08' });
+    expect(hubPage.mainEntity.itemListElement).toHaveLength(8);
 
     for (const slug of slugs) {
       const route = `/features/${slug}`;
@@ -640,7 +644,9 @@ describeBuilt('prerendered pages', () => {
       expect(hub).toContain(`href="${route}"`);
       expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
       expect(html).toContain(`type="text/markdown" href="${route}.md"`);
-      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-11-26' });
+      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-08' });
+      expect(html).toContain('id="vendors-title"');
+      expect(md).toMatch(/\n## How .+\n\n\| Platform \| How it works \|/);
       expect(faq.mainEntity.length).toBeGreaterThan(0);
       expect(JSON.stringify(faq)).not.toContain('`');
       expect(md).toContain(`Canonical URL: https://gregale.dev${route}`);
