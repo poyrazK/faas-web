@@ -140,6 +140,9 @@ shorter one per route, up to the plan's maximum. See
 runnable example, and [Gregale's error reference](/docs/errors) for the other
 codes.
 
+For every status code and when to send it, see the
+[HTTP status codes reference](/articles/http-status-codes).
+
 Sources: Cloudflare's [502 and 504](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-502-504/)
 and [524](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/)
 pages, the [nginx proxy module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout),

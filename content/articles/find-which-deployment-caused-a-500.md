@@ -1,4 +1,4 @@
-**Start with the request ID, not the latest deployment.** A 500 may have come from a revision that no longer serves traffic. On Gregale, look up that exact request in HTTP logs, read the deployment and instance it records, and then search that instance's runtime logs for the same request.
+**Start with the request ID, not the latest deployment.** A [500](/articles/500-internal-server-error) may have come from a revision that no longer serves traffic. On Gregale, look up that exact request in HTTP logs, read the deployment and instance it records, and then search that instance's runtime logs for the same request.
 
 ## 1. Capture the failed request
 

@@ -908,6 +908,246 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'http-status-codes',
+    title: 'HTTP status codes: list, meanings and common fixes',
+    summary:
+      'Every HTTP status code you meet in web apps and APIs: what 2xx, 3xx, 4xx and 5xx mean, which code to send, which errors to retry, and fix guides.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What are HTTP status codes?',
+        answer:
+          'Three-digit numbers at the start of every HTTP response that say how the request went. 2xx means success, 3xx redirection, 4xx a problem with the request, and 5xx a server failure.',
+      },
+      {
+        question: 'What is the difference between 4xx and 5xx errors?',
+        answer:
+          'A 4xx means the request has a problem the client must fix, such as bad input, missing credentials or a rate limit. A 5xx means the server failed to handle a valid request.',
+      },
+      {
+        question: 'Which HTTP errors should a client retry?',
+        answer:
+          'Retry 408, 429 after its Retry-After, 502, 503 and 504 with exponential backoff, and only for requests that are safe to repeat. Don’t retry 400, 403, 404, 409, 413 or 422 without changing the request.',
+      },
+      {
+        question: 'What status code should an API return for a validation error?',
+        answer:
+          '400 Bad Request for malformed input such as invalid JSON, and 422 Unprocessable Content, or 400, for well-formed input that fails validation. Put a stable error code in the body.',
+      },
+      {
+        question: 'What is the difference between 301 and 308?',
+        answer:
+          'Both are permanent redirects. With 301 a browser may change a POST to a GET; with 308 the method and body must stay the same. 302 and 307 are the temporary pair.',
+      },
+      {
+        question: 'What is a 499 status code?',
+        answer:
+          'nginx logs 499 when the client closed the connection before nginx answered. It is not a standard code and is never sent to the client.',
+      },
+    ],
+  },
+  {
+    slug: '500-internal-server-error',
+    title: '500 Internal Server Error: what it means and how to fix it',
+    summary:
+      'A 500 means your app hit an error it didn’t handle, usually an uncaught exception. How to find the failed request in the logs and fix the cause.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 500 Internal Server Error mean?',
+        answer:
+          'The server hit a condition it didn’t handle and couldn’t finish the request. Usually the app threw an exception that nothing caught, so the framework sent a generic 500.',
+      },
+      {
+        question: 'How do I fix a 500 Internal Server Error?',
+        answer:
+          'Find the failed request in the app’s logs by its request ID and read the error or stack trace logged with it. Then fix the code or configuration it points to, or roll back if a deploy caused it.',
+      },
+      {
+        question: 'What causes a 500 error?',
+        answer:
+          'An unhandled exception, missing or wrong configuration such as an environment variable, a failed database or API call, a bad deploy, or on Apache a broken .htaccess file or a PHP fatal error.',
+      },
+      {
+        question: 'What is the difference between 500 and 502?',
+        answer:
+          'A 500 comes from the app itself: it failed while handling the request. A 502 comes from a proxy in front of the app that got no valid response from it.',
+      },
+      {
+        question: 'Should a client retry a 500 error?',
+        answer:
+          'Only if the request is safe to repeat, such as a GET or a write with an idempotency key, and with backoff. A write may have partly run before it failed.',
+      },
+      {
+        question: 'Is a 500 error my fault as a visitor?',
+        answer:
+          'No. A 500 is a problem in the site’s own code or configuration. Reloading later may work; if it keeps happening, the site’s owner has to fix it.',
+      },
+    ],
+  },
+  {
+    slug: '403-forbidden',
+    title: '403 Forbidden: what it means and how to fix it',
+    summary:
+      'A 403 means the server refuses the request: missing permission, file permissions, a firewall, IP or country block, or CSRF. How to find the cause and fix it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 403 Forbidden mean?',
+        answer:
+          'The server understood the request and refuses to serve it. Signing in again won’t help: the credentials lack permission, or a rule such as an IP, country or firewall block refuses the client.',
+      },
+      {
+        question: 'How do I fix a 403 Forbidden error?',
+        answer:
+          'Find which layer sent it, then check that layer: file permissions or a missing index file on nginx or Apache, a WAF or IP rule, the role or scope of the credentials, or a CSRF token.',
+      },
+      {
+        question: 'Why does nginx return 403 Forbidden?',
+        answer:
+          'Usually because the directory has no index file and listing is off, or the nginx worker can’t read the file or a parent directory. The error log names which.',
+      },
+      {
+        question: 'What is the difference between 401 and 403?',
+        answer:
+          '401 means no valid credentials were sent, so signing in may help. 403 means the request is refused even with credentials: they don’t allow it, or the client is blocked.',
+      },
+      {
+        question: 'Why does S3 return 403 for a file that doesn’t exist?',
+        answer:
+          'When the caller lacks s3:ListBucket on the bucket, S3 answers a missing object with 403 Access Denied rather than 404, so it doesn’t reveal which keys exist.',
+      },
+      {
+        question: 'How do I fix 403 Forbidden as a visitor?',
+        answer:
+          'Try without a VPN, proxy or browser extension, and clear the site’s cookies. If it still happens, the site is refusing you on purpose or is misconfigured, and only its owner can fix it.',
+      },
+    ],
+  },
+  {
+    slug: '401-vs-403',
+    title: '401 vs 403: Unauthorized vs Forbidden, and which to send',
+    summary:
+      '401 means no valid credentials; 403 means valid credentials without permission, or a blocked client. Which one an API should send, and how clients react.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is the difference between 401 and 403?',
+        answer:
+          '401 Unauthorized means the request had no valid credentials, so the client should sign in or refresh its token. 403 Forbidden means the server knows who is asking and refuses the action.',
+      },
+      {
+        question: 'Should an expired token return 401 or 403?',
+        answer:
+          '401. The credentials are no longer valid, and 401 tells the client to refresh the token or sign in again. RFC 6750 uses 401 with error="invalid_token" for this.',
+      },
+      {
+        question: 'When should an API return 403?',
+        answer:
+          'When the credentials are valid but don’t allow the action, such as a missing role or scope, or when the request is blocked by an IP, country or firewall rule.',
+      },
+      {
+        question: 'Does a 401 response need a WWW-Authenticate header?',
+        answer:
+          'Yes. RFC 9110 requires a 401 response to include WWW-Authenticate, naming how to authenticate, for example Bearer.',
+      },
+      {
+        question: 'Should I return 403 or 404 for another user’s resource?',
+        answer:
+          'Either is valid. 404 hides that the resource exists, which is often safer; 403 is clearer when users can know it exists but may not open it.',
+      },
+      {
+        question: 'Should a client log the user out on a 403?',
+        answer:
+          'No. A 403 means the user is signed in but lacks access. Show that they don’t have permission. Only a 401 that a token refresh can’t fix means signing in again.',
+      },
+    ],
+  },
+  {
+    slug: '429-too-many-requests',
+    title: '429 Too Many Requests: what it means and how to fix it',
+    summary:
+      'A 429 means you hit a rate limit. How to read Retry-After and rate-limit headers, retry with backoff, send fewer requests, and send 429 from your own API.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 429 Too Many Requests mean?',
+        answer:
+          'You sent more requests than the server allows in a period of time: you hit a rate limit. The same request will work later.',
+      },
+      {
+        question: 'How do I fix a 429 error?',
+        answer:
+          'Wait as long as the Retry-After header says, then send requests more slowly: back off exponentially with jitter, cap concurrency, cache responses and batch requests.',
+      },
+      {
+        question: 'How long should I wait after a 429?',
+        answer:
+          'As long as the Retry-After header says, in seconds or until the date it gives. Without it, back off exponentially, for example 0.5, 1, 2 and 4 seconds, with random jitter.',
+      },
+      {
+        question: 'What does "exceeded retry limit, last status: 429" mean?',
+        answer:
+          'The client already retried the rate-limited request several times and gave up. Retrying more won’t help: send fewer requests or wait for the limit to reset.',
+      },
+      {
+        question: 'What is the difference between 429 and 503?',
+        answer:
+          '429 means this client is sending too much and should slow down. 503 means the server can’t take requests right now, whoever sends them.',
+      },
+      {
+        question: 'Should my API return 429 or 503 for rate limiting?',
+        answer:
+          '429, with a Retry-After header. nginx’s limit_req answers 503 by default; set limit_req_status 429.',
+      },
+    ],
+  },
+  {
+    slug: '413-request-entity-too-large',
+    title: '413 Request Entity Too Large: causes and fixes',
+    summary:
+      'A 413 means the request body is over a size limit on the way: CDN, nginx, platform or framework. Each hop’s default limit and how to raise it or avoid it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 413 Request Entity Too Large mean?',
+        answer:
+          'The request body is bigger than a server on the way will accept: the CDN, the reverse proxy, the platform or the app’s framework. RFC 9110 now calls the status Content Too Large.',
+      },
+      {
+        question: 'How do I fix 413 Request Entity Too Large in nginx?',
+        answer:
+          'Raise client_max_body_size, which defaults to 1 MB, in the http, server or location block that handles the upload, for example client_max_body_size 50m, then reload nginx.',
+      },
+      {
+        question: 'How do I fix "request entity too large" in Express?',
+        answer:
+          'Pass a limit to the body parser, for example express.json({ limit: "5mb" }); the default is 100 KB. For file uploads, use a streaming multipart parser instead.',
+      },
+      {
+        question: 'What is the maximum upload size on Cloudflare?',
+        answer:
+          '100 MB on the Free and Pro plans and 200 MB on Business, with larger limits on Enterprise. Bigger requests get 413 from Cloudflare before they reach your server.',
+      },
+      {
+        question: 'How do I upload files larger than the limit?',
+        answer:
+          'Upload them straight to object storage with a short-lived signed URL from your API, using multipart uploads for very large files, so the file never passes through your app.',
+      },
+      {
+        question: 'What is the difference between 413 and 414?',
+        answer:
+          '413 means the request body is too large. 414 URI Too Long means the URL itself is too long, often from a large query string; send that data in the body instead.',
+      },
+    ],
+  },
+  {
     slug: '504-gateway-timeout',
     title: '504 Gateway Timeout: what it means and how to fix it',
     summary:
@@ -6762,6 +7002,12 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       '504-gateway-timeout',
       '502-bad-gateway',
       '503-service-unavailable',
+      'http-status-codes',
+      '500-internal-server-error',
+      '403-forbidden',
+      '401-vs-403',
+      '429-too-many-requests',
+      '413-request-entity-too-large',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',
