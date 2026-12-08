@@ -10,6 +10,8 @@
  */
 
 export const WEBHOOK_TESTER_ROUTE = '/tools/webhook-tester';
+/** The page's H1, and the tool's name in structured data and breadcrumbs. */
+export const WEBHOOK_TESTER_NAME = 'Webhook tester';
 export const WEBHOOK_TESTER_TITLE = 'Webhook tester: free URL to inspect webhook requests';
 export const WEBHOOK_TESTER_DESCRIPTION =
   'Get a free webhook URL and watch every request sent to it: headers, query and body. Pick the response status to test retries, then replay it with curl.';
@@ -27,6 +29,15 @@ export const WEBHOOK_TESTER_LIMITS = {
   requestsPerMinute: 60,
   urlsPerHour: 20,
 } as const;
+
+/** What the tool does, for its WebApplication structured data; matches the page intro. */
+export const WEBHOOK_TESTER_FEATURES: readonly string[] = [
+  'A webhook URL with no account needed',
+  'Shows each request: method, path, query string, headers and body',
+  'Choose the status the URL answers with to test retries',
+  'Copy any request as a curl command to replay it',
+  `URLs last ${WEBHOOK_TESTER_LIMITS.ttlHours} hours and keep the last ${WEBHOOK_TESTER_LIMITS.requestsKept} requests`,
+];
 
 /** The statuses a webhook URL can answer with; mirrors `RESPONSE_STATUSES`. */
 export const WEBHOOK_RESPONSE_STATUSES = [

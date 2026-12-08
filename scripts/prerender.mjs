@@ -89,13 +89,25 @@ const SOLUTION_BY_ROUTE = new Map(
   SOLUTIONS.map((solution) => [`/solutions/${solution.slug}`, solution])
 );
 const SOLUTION_ROUTES = ['/solutions', ...SOLUTION_BY_ROUTE.keys()];
-const { CRON_PAGES, CRON_PAGES_UPDATED, CRON_TOOL_ROUTE, cronPageRoute } =
-  await import('../src/lib/cron-pages.ts');
+const {
+  CRON_PAGES,
+  CRON_PAGES_UPDATED,
+  CRON_TOOL_DESCRIPTION,
+  CRON_TOOL_FEATURES,
+  CRON_TOOL_NAME,
+  CRON_TOOL_ROUTE,
+  cronPageRoute,
+} = await import('../src/lib/cron-pages.ts');
 const { CRON_TOOL_FAQ, cronPageFaq } = await import('../src/lib/cron-page-content.ts');
 const CRON_PAGE_BY_ROUTE = new Map(CRON_PAGES.map((page) => [cronPageRoute(page), page]));
 const CRON_ROUTES = [CRON_TOOL_ROUTE, ...CRON_PAGE_BY_ROUTE.keys()];
-const { WEBHOOK_TESTER_ROUTE, WEBHOOK_TESTER_UPDATED } =
-  await import('../src/lib/webhook-tester.ts');
+const {
+  WEBHOOK_TESTER_DESCRIPTION,
+  WEBHOOK_TESTER_FEATURES,
+  WEBHOOK_TESTER_NAME,
+  WEBHOOK_TESTER_ROUTE,
+  WEBHOOK_TESTER_UPDATED,
+} = await import('../src/lib/webhook-tester.ts');
 const { WEBHOOK_TESTER_FAQ } = await import('../src/lib/webhook-tester-content.ts');
 
 const PRICING_ROUTE = '/pricing';
@@ -204,6 +216,26 @@ const breadcrumbs = (route, trail) => ({
     name,
     item: path === '/' ? `${SITE_URL}/` : absolute(path),
   })),
+});
+
+/**
+ * A free in-browser tool as schema.org WebApplication: no sign-up, price 0,
+ * published by the organisation the home page describes. `name` is the
+ * page's H1, so the entity matches what a visitor sees.
+ */
+const toolApp = (route, name, description, featureList) => ({
+  '@type': 'WebApplication',
+  '@id': `${absolute(route)}#app`,
+  name,
+  description,
+  url: absolute(route),
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: 0, priceCurrency: PLAN_CATALOG.currency },
+  publisher: { '@id': `${SITE_URL}/#org` },
+  featureList: [...featureList],
 });
 
 const { render } = await import('../dist-ssr/prerender.js');
@@ -498,13 +530,26 @@ for (const route of ROUTES) {
     }
   }
   // The cron tool and each expression page answer their questions in
-  // FAQPage data, from the same strings the visible FAQ renders.
+  // FAQPage data, from the same strings the visible FAQ renders. The tool
+  // itself is a WebApplication; an expression page sits under it in the
+  // trail and is named by its H1, the expression.
   if (CRON_ROUTES.includes(route) && SITE_URL) {
     const page = CRON_PAGE_BY_ROUTE.get(route);
     const ld = {
       '@context': 'https://schema.org',
-      ...faqJsonLd(page ? cronPageFaq(page) : CRON_TOOL_FAQ),
-      '@id': `${absolute(route)}#faq`,
+      '@graph': [
+        ...(page
+          ? []
+          : [toolApp(CRON_TOOL_ROUTE, CRON_TOOL_NAME, CRON_TOOL_DESCRIPTION, CRON_TOOL_FEATURES)]),
+        {
+          ...faqJsonLd(page ? cronPageFaq(page) : CRON_TOOL_FAQ),
+          '@id': `${absolute(route)}#faq`,
+        },
+        breadcrumbs(route, [
+          [CRON_TOOL_NAME, CRON_TOOL_ROUTE],
+          ...(page ? [[page.expression, route]] : []),
+        ]),
+      ],
     };
     perRoute.push(
       `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
@@ -513,8 +558,11 @@ for (const route of ROUTES) {
   if (route === WEBHOOK_TESTER_ROUTE && SITE_URL) {
     const ld = {
       '@context': 'https://schema.org',
-      ...faqJsonLd(WEBHOOK_TESTER_FAQ),
-      '@id': `${absolute(route)}#faq`,
+      '@graph': [
+        toolApp(route, WEBHOOK_TESTER_NAME, WEBHOOK_TESTER_DESCRIPTION, WEBHOOK_TESTER_FEATURES),
+        { ...faqJsonLd(WEBHOOK_TESTER_FAQ), '@id': `${absolute(route)}#faq` },
+        breadcrumbs(route, [[WEBHOOK_TESTER_NAME, route]]),
+      ],
     };
     perRoute.push(
       `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`

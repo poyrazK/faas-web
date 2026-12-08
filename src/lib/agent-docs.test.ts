@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AGENT_CORE_SLUGS,
   COMPARISONS_TITLE,
+  TOOLS_TITLE,
   LLMS_SMALL_MAX_BYTES,
   absoluteLinks,
   articlesIndexPage,
@@ -23,6 +24,8 @@ import {
   solutionsIndexPage,
 } from './agent-docs';
 import { ARTICLES } from './articles';
+import { CRON_PAGES, CRON_TOOL_ROUTE, cronPageRoute } from './cron-pages';
+import { WEBHOOK_TESTER_ROUTE } from './webhook-tester';
 import { FEATURES } from './features';
 import { SOLUTIONS } from './solutions';
 import { LANDING_FAQ, pricingDescription, pricingFaq } from './faq';
@@ -123,6 +126,19 @@ describe('llmsIndex', () => {
     expect(index.lastIndexOf('\n## ')).toBe(index.indexOf('\n## Optional\n'));
     expect(optional).toContain(markdownUrl(SITE, 'dpa'));
     expect(index).not.toContain('## Trust');
+  });
+
+  it('lists the free tools and every cron expression page once, before the docs', () => {
+    const section = index.indexOf(`\n## ${TOOLS_TITLE}\n`);
+    expect(section).toBeGreaterThan(-1);
+    expect(section).toBeLessThan(index.indexOf('\n## Optional\n'));
+    for (const route of [
+      CRON_TOOL_ROUTE,
+      WEBHOOK_TESTER_ROUTE,
+      ...CRON_PAGES.map((page) => cronPageRoute(page)),
+    ]) {
+      expect(index.split(`](${SITE}${route}): `).length - 1, route).toBe(1);
+    }
   });
 
   it('lists each comparison page once, as Markdown, before the docs', () => {

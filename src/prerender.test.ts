@@ -1590,11 +1590,28 @@ describeBuilt('prerendered pages', () => {
       expect(sitemap).toContain(`<loc>https://gregale.dev${route}</loc>`);
       expect(html).toContain(`<link rel="canonical" href="https://gregale.dev${route}"`);
       const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
-      expect(JSON.parse(json!)).toMatchObject({
-        '@type': 'FAQPage',
+      const graph = JSON.parse(json!)['@graph'] as Record<string, unknown>[];
+      expect(graph.find((node) => node['@type'] === 'FAQPage')).toMatchObject({
         '@id': `https://gregale.dev${route}#faq`,
       });
+      // Only the tool itself is the app; expression pages sit under it.
+      expect(graph.filter((node) => node['@type'] === 'WebApplication')).toHaveLength(
+        route === '/tools/cron' ? 1 : 0
+      );
     }
+    const tool = readFileSync('dist/tools/cron/index.html', 'utf8');
+    const toolGraph = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(tool)![1]
+    )['@graph'] as Record<string, unknown>[];
+    expect(toolGraph.find((node) => node['@type'] === 'WebApplication')).toMatchObject({
+      '@id': 'https://gregale.dev/tools/cron#app',
+      name: 'Cron expression generator',
+      url: 'https://gregale.dev/tools/cron',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: 0 },
+      publisher: { '@id': 'https://gregale.dev/#org' },
+    });
+    expect(tool).toContain('>Cron expression generator</h1>');
     const page = readFileSync('dist/tools/cron/every-5-minutes/index.html', 'utf8');
     expect(page).toContain('<title>*/5 * * * * cron: every 5 minutes, explained · Gregale</title>');
     expect(page).toContain('Polling an API that has no webhooks');
@@ -1613,9 +1630,22 @@ describeBuilt('prerendered pages', () => {
     expect(html).toContain(`<link rel="canonical" href="https://gregale.dev${route}"`);
     expect(html).toContain('Get a webhook URL');
     const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
-    const ld = JSON.parse(json!);
-    expect(ld).toMatchObject({ '@type': 'FAQPage', '@id': `https://gregale.dev${route}#faq` });
-    for (const entry of ld.mainEntity) expect(html).toContain(entry.name.replaceAll("'", '&#x27;'));
+    const graph = JSON.parse(json!)['@graph'] as Record<string, unknown>[];
+    const faq = graph.find((node) => node['@type'] === 'FAQPage') as {
+      '@id': string;
+      mainEntity: { name: string }[];
+    };
+    expect(faq['@id']).toBe(`https://gregale.dev${route}#faq`);
+    for (const entry of faq.mainEntity)
+      expect(html).toContain(entry.name.replaceAll("'", '&#x27;'));
+    expect(graph.find((node) => node['@type'] === 'WebApplication')).toMatchObject({
+      '@id': `https://gregale.dev${route}#app`,
+      name: 'Webhook tester',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: 0 },
+      featureList: expect.arrayContaining(['Copy any request as a curl command to replay it']),
+    });
+    expect(html).toContain('>Webhook tester</h1>');
     expect(readFileSync('dist/docs/inbound-webhooks/index.html', 'utf8')).toContain(
       `href="${route}"`
     );
@@ -2175,7 +2205,7 @@ describeBuilt('structured data', () => {
     expect(software?.featureList?.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('gives every article, feature, solution, report and comparison a breadcrumb trail', () => {
+  it('gives every article, feature, solution, report, comparison and tool a breadcrumb trail', () => {
     const trailOf = (route: string) => {
       const html = readFileSync(`dist${route}/index.html`, 'utf8');
       const lists = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
@@ -2213,6 +2243,30 @@ describeBuilt('structured data', () => {
         ]
       ),
     ];
+    trails.push(
+      [
+        '/tools/cron',
+        [
+          ['Home', ''],
+          ['Cron expression generator', '/tools/cron'],
+        ],
+      ],
+      ...CRON_PAGES.map(({ slug, expression }): [string, [string, string][]] => [
+        `/tools/cron/${slug}`,
+        [
+          ['Home', ''],
+          ['Cron expression generator', '/tools/cron'],
+          [expression, `/tools/cron/${slug}`],
+        ],
+      ]),
+      [
+        '/tools/webhook-tester',
+        [
+          ['Home', ''],
+          ['Webhook tester', '/tools/webhook-tester'],
+        ],
+      ]
+    );
     expect(trails.length).toBeGreaterThan(100);
     for (const [route, expected] of trails) {
       const trail = trailOf(route);

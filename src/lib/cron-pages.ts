@@ -10,9 +10,18 @@
  * Loaded by `scripts/prerender.mjs` with plain Node: no JSX, no `?raw`.
  */
 export const CRON_TOOL_ROUTE = '/tools/cron';
+/** The page's H1, and the tool's name in structured data and breadcrumbs. */
+export const CRON_TOOL_NAME = 'Cron expression generator';
 export const CRON_TOOL_TITLE = 'Cron expression generator and explainer';
 export const CRON_TOOL_DESCRIPTION =
   'Paste a cron expression to see what it means and its next runs in any time zone, or build one. Get the syntax for GitHub Actions, Vercel, Kubernetes and AWS.';
+/** What the tool does, for its WebApplication structured data; matches the page intro. */
+export const CRON_TOOL_FEATURES: readonly string[] = [
+  'Explains a cron expression in plain English',
+  'Lists the next runs in UTC or your own time zone',
+  'Builds a cron expression from a schedule',
+  'Shows the form GitHub Actions, Kubernetes, Vercel, Cloudflare and AWS expect',
+];
 /** Date the pages' content last changed, for the sitemap. */
 export const CRON_PAGES_UPDATED = '2026-12-07';
 

@@ -3,7 +3,12 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { pageHead } from '@/lib/seo';
 import { CRON_MACROS, numericCron, parseCron } from '@/lib/cron-explain';
 import { CRON_PLATFORMS } from '@/lib/cron-platforms';
-import { CRON_PAGES, CRON_TOOL_DESCRIPTION, CRON_TOOL_TITLE } from '@/lib/cron-pages';
+import {
+  CRON_PAGES,
+  CRON_TOOL_DESCRIPTION,
+  CRON_TOOL_NAME,
+  CRON_TOOL_TITLE,
+} from '@/lib/cron-pages';
 import { CRON_TOOL_FAQ } from '@/lib/cron-page-content';
 import { CronExplainer } from '@/components/tools/cron-explainer';
 import { CronBuilder } from '@/components/tools/cron-builder';
@@ -45,7 +50,7 @@ function CronTool() {
       <header className="max-w-3xl">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-brand">Free tool</p>
         <h1 className="mt-4 text-balance text-5xl font-medium leading-tight tracking-tight sm:text-6xl">
-          Cron expression generator
+          {CRON_TOOL_NAME}
         </h1>
         <p className="mt-5 text-pretty text-lg leading-relaxed text-muted-foreground">
           Paste a cron expression to read it in plain English and see when it runs next, in UTC or
