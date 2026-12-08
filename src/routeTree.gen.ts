@@ -90,6 +90,7 @@ import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as StatusIndexRouteImport } from './routes/status.index'
 import { Route as TemplatesIndexRouteImport } from './routes/templates.index'
 import { Route as ToolsCronRouteImport } from './routes/tools.cron'
+import { Route as ToolsJwtDecoderRouteImport } from './routes/tools.jwt-decoder'
 import { Route as ToolsWebhookTesterRouteImport } from './routes/tools.webhook-tester'
 import { Route as VsSlugRouteImport } from './routes/vs.$slug'
 import { Route as DashboardAgentsIndexRouteImport } from './routes/dashboard.agents.index'
@@ -522,6 +523,11 @@ const ToolsCronRoute = ToolsCronRouteImport.update({
   path: '/tools/cron',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsJwtDecoderRoute = ToolsJwtDecoderRouteImport.update({
+  id: '/tools/jwt-decoder',
+  path: '/tools/jwt-decoder',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsWebhookTesterRoute = ToolsWebhookTesterRouteImport.update({
   id: '/tools/webhook-tester',
   path: '/tools/webhook-tester',
@@ -734,6 +740,7 @@ export interface FileRoutesByFullPath {
   '/research/$slug': typeof ResearchSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/tools/cron': typeof ToolsCronRouteWithChildren
+  '/tools/jwt-decoder': typeof ToolsJwtDecoderRoute
   '/tools/webhook-tester': typeof ToolsWebhookTesterRoute
   '/vs/$slug': typeof VsSlugRoute
   '/articles/': typeof ArticlesIndexRoute
@@ -833,6 +840,7 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/tools/jwt-decoder': typeof ToolsJwtDecoderRoute
   '/tools/webhook-tester': typeof ToolsWebhookTesterRoute
   '/vs/$slug': typeof VsSlugRoute
   '/articles': typeof ArticlesIndexRoute
@@ -943,6 +951,7 @@ export interface FileRoutesById {
   '/research/$slug': typeof ResearchSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/tools/cron': typeof ToolsCronRouteWithChildren
+  '/tools/jwt-decoder': typeof ToolsJwtDecoderRoute
   '/tools/webhook-tester': typeof ToolsWebhookTesterRoute
   '/vs/$slug': typeof VsSlugRoute
   '/articles/': typeof ArticlesIndexRoute
@@ -1054,6 +1063,7 @@ export interface FileRouteTypes {
     | '/research/$slug'
     | '/solutions/$slug'
     | '/tools/cron'
+    | '/tools/jwt-decoder'
     | '/tools/webhook-tester'
     | '/vs/$slug'
     | '/articles/'
@@ -1153,6 +1163,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/research/$slug'
     | '/solutions/$slug'
+    | '/tools/jwt-decoder'
     | '/tools/webhook-tester'
     | '/vs/$slug'
     | '/articles'
@@ -1262,6 +1273,7 @@ export interface FileRouteTypes {
     | '/research/$slug'
     | '/solutions/$slug'
     | '/tools/cron'
+    | '/tools/jwt-decoder'
     | '/tools/webhook-tester'
     | '/vs/$slug'
     | '/articles/'
@@ -1318,6 +1330,7 @@ export interface RootRouteChildren {
   WillItRunRoute: typeof WillItRunRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ToolsCronRoute: typeof ToolsCronRouteWithChildren
+  ToolsJwtDecoderRoute: typeof ToolsJwtDecoderRoute
   ToolsWebhookTesterRoute: typeof ToolsWebhookTesterRoute
   VsSlugRoute: typeof VsSlugRoute
 }
@@ -1891,6 +1904,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsCronRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/jwt-decoder': {
+      id: '/tools/jwt-decoder'
+      path: '/tools/jwt-decoder'
+      fullPath: '/tools/jwt-decoder'
+      preLoaderRoute: typeof ToolsJwtDecoderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/webhook-tester': {
       id: '/tools/webhook-tester'
       path: '/tools/webhook-tester'
@@ -2375,6 +2395,7 @@ const rootRouteChildren: RootRouteChildren = {
   WillItRunRoute: WillItRunRoute,
   InviteTokenRoute: InviteTokenRoute,
   ToolsCronRoute: ToolsCronRouteWithChildren,
+  ToolsJwtDecoderRoute: ToolsJwtDecoderRoute,
   ToolsWebhookTesterRoute: ToolsWebhookTesterRoute,
   VsSlugRoute: VsSlugRoute,
 }

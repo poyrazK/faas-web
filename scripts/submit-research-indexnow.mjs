@@ -17,7 +17,7 @@ const commitSha = /^[a-f0-9]{40}$/;
 // pages, docs, the free tools and the about page share one release file and
 // one submission.
 export const releasePath =
-  /^\/(?:pricing|templates|deploy|about|will-it-run|(?:research|articles|features|solutions)(?:\/[a-z0-9_-]+)?|vs\/[a-z0-9_-]+|docs(?:\/[a-z0-9_-]+){0,2}|tools\/(?:cron(?:\/[a-z0-9-]+)?|webhook-tester))?$/;
+  /^\/(?:pricing|templates|deploy|about|will-it-run|(?:research|articles|features|solutions)(?:\/[a-z0-9_-]+)?|vs\/[a-z0-9_-]+|docs(?:\/[a-z0-9_-]+){0,2}|tools\/(?:cron(?:\/[a-z0-9-]+)?|webhook-tester|jwt-decoder))?$/;
 const vercel = 'vercel[bot]';
 
 function isAncestor(before, after) {
@@ -142,6 +142,18 @@ export function changedPaths(files, livePaths) {
     )
   ) {
     changed.add('/tools/webhook-tester');
+  }
+  if (
+    files.some(
+      (file) =>
+        file === 'src/lib/jwt-decoder.ts' ||
+        file === 'src/lib/jwt-decoder-content.ts' ||
+        file === 'src/lib/jwt-decode.ts' ||
+        file === 'src/components/tools/jwt-decoder.tsx' ||
+        file.startsWith('src/routes/tools.jwt-decoder.')
+    )
+  ) {
+    changed.add('/tools/jwt-decoder');
   }
   if (
     files.some(

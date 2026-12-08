@@ -109,6 +109,14 @@ const {
   WEBHOOK_TESTER_UPDATED,
 } = await import('../src/lib/webhook-tester.ts');
 const { WEBHOOK_TESTER_FAQ } = await import('../src/lib/webhook-tester-content.ts');
+const {
+  JWT_DECODER_DESCRIPTION,
+  JWT_DECODER_FEATURES,
+  JWT_DECODER_NAME,
+  JWT_DECODER_ROUTE,
+  JWT_DECODER_UPDATED,
+} = await import('../src/lib/jwt-decoder.ts');
+const { JWT_DECODER_FAQ } = await import('../src/lib/jwt-decoder-content.ts');
 
 const PRICING_ROUTE = '/pricing';
 /** Pages that also have a Markdown copy outside the docs, articles, research, features,
@@ -139,6 +147,7 @@ const ROUTES = [
   '/will-it-run',
   ...CRON_ROUTES,
   WEBHOOK_TESTER_ROUTE,
+  JWT_DECODER_ROUTE,
   PRICING_ROUTE,
   ...COMPARE_ROUTES,
   '/contact',
@@ -164,6 +173,7 @@ const INDEXABLE = [
   '/will-it-run',
   ...CRON_ROUTES,
   WEBHOOK_TESTER_ROUTE,
+  JWT_DECODER_ROUTE,
   PRICING_ROUTE,
   ...COMPARE_ROUTES,
   ...DOC_ROUTES,
@@ -568,6 +578,19 @@ for (const route of ROUTES) {
       `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
     );
   }
+  if (route === JWT_DECODER_ROUTE && SITE_URL) {
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        toolApp(route, JWT_DECODER_NAME, JWT_DECODER_DESCRIPTION, JWT_DECODER_FEATURES),
+        { ...faqJsonLd(JWT_DECODER_FAQ), '@id': `${absolute(route)}#faq` },
+        breadcrumbs(route, [[JWT_DECODER_NAME, route]]),
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
   if (COMPARISONS.has(route)) {
     perRoute.push(`<link rel="alternate" type="text/markdown" href="${attr(route)}.md" />`);
   }
@@ -886,6 +909,7 @@ const PAGE_DATES = new Map([
   ...COMPARE_ROUTES.map((route) => [route, COMPARISONS_CHECKED]),
   ...CRON_ROUTES.map((route) => [route, CRON_PAGES_UPDATED]),
   [WEBHOOK_TESTER_ROUTE, WEBHOOK_TESTER_UPDATED],
+  [JWT_DECODER_ROUTE, JWT_DECODER_UPDATED],
   ...(API_MODIFIED ? API_ROUTES.map((route) => [route, API_MODIFIED]) : []),
 ]);
 
@@ -1217,6 +1241,7 @@ if (productionSite && process.env.INDEXNOW_KEY) {
       '/will-it-run',
       ...CRON_ROUTES,
       WEBHOOK_TESTER_ROUTE,
+      JWT_DECODER_ROUTE,
       ...FEATURE_ROUTES,
       ...SOLUTION_ROUTES,
       ...RESEARCH_ROUTES,

@@ -158,7 +158,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Protect one API route by verifying a bearer access token’s signature, issuer, audience and expiry before it reaches the app.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-08',
     faq: [
       {
         question: 'Does edge JWT verification replace backend authorization?',

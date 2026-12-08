@@ -28,6 +28,7 @@ export interface FooterLink {
     | '/will-it-run'
     | '/tools/cron'
     | '/tools/webhook-tester'
+    | '/tools/jwt-decoder'
     | '/pricing'
     | '/solutions'
     | '/research'
@@ -94,6 +95,7 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
         href: '/tools/webhook-tester',
         publicRoute: '/tools/webhook-tester',
       },
+      { label: 'JWT decoder', href: '/tools/jwt-decoder', publicRoute: '/tools/jwt-decoder' },
       { label: 'FAQ', href: '/#questions' },
       { label: 'Talk to a founder', href: '/contact', publicRoute: '/contact' },
       { label: 'About', href: '/about', publicRoute: '/about' },

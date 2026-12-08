@@ -31,6 +31,7 @@ import {
   WEBHOOK_TESTER_NAME,
   WEBHOOK_TESTER_ROUTE,
 } from './webhook-tester.ts';
+import { JWT_DECODER_DESCRIPTION, JWT_DECODER_NAME, JWT_DECODER_ROUTE } from './jwt-decoder.ts';
 import {
   PUBLIC_TEMPLATES,
   TEMPLATE_CATEGORIES,
@@ -152,6 +153,7 @@ function toolLinks(siteUrl: string): string {
   return [
     `- [${CRON_TOOL_NAME}](${siteUrl}${CRON_TOOL_ROUTE}): ${CRON_TOOL_DESCRIPTION}`,
     `- [${WEBHOOK_TESTER_NAME}](${siteUrl}${WEBHOOK_TESTER_ROUTE}): ${WEBHOOK_TESTER_DESCRIPTION}`,
+    `- [${JWT_DECODER_NAME}](${siteUrl}${JWT_DECODER_ROUTE}): ${JWT_DECODER_DESCRIPTION}`,
     ...CRON_PAGES.map(
       (page) =>
         `- [${cronPageTitle(page)}](${siteUrl}${cronPageRoute(page)}): ${cronPageDescription(page)}`

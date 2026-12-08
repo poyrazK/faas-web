@@ -1652,6 +1652,42 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/index.html', 'utf8')).toContain(`href="${route}"`);
   });
 
+  it('publishes the JWT decoder with FAQ data and links to it', () => {
+    const route = '/tools/jwt-decoder';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
+      `<loc>https://gregale.dev${route}</loc>`
+    );
+    expect(html).toContain(
+      '<title>JWT decoder: decode and verify tokens in your browser · Gregale</title>'
+    );
+    expect(html).toContain(`<link rel="canonical" href="https://gregale.dev${route}"`);
+    expect(html).toContain('the token is never sent to a server');
+    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+    const graph = JSON.parse(json!)['@graph'] as Record<string, unknown>[];
+    const faq = graph.find((node) => node['@type'] === 'FAQPage') as {
+      '@id': string;
+      mainEntity: { name: string }[];
+    };
+    expect(faq['@id']).toBe(`https://gregale.dev${route}#faq`);
+    for (const entry of faq.mainEntity)
+      expect(html).toContain(entry.name.replaceAll("'", '&#x27;'));
+    expect(graph.find((node) => node['@type'] === 'WebApplication')).toMatchObject({
+      '@id': `https://gregale.dev${route}#app`,
+      name: 'JWT decoder',
+      isAccessibleForFree: true,
+      featureList: expect.arrayContaining([
+        'Runs entirely in the browser: the token is never sent to a server',
+      ]),
+    });
+    expect(html).toContain('>JWT decoder</h1>');
+    for (const page of ['docs/edge-rules', 'articles/validate-jwt-at-the-edge', 'index'])
+      expect(
+        readFileSync(`dist/${page === 'index' ? '' : `${page}/`}index.html`, 'utf8'),
+        page
+      ).toContain(`href="${route}"`);
+  });
+
   it('opts every page body out of Cloudflare email obfuscation', () => {
     for (const route of ['/', '/docs/troubleshooting', '/docs/responsible-disclosure']) {
       const html = readFileSync(`dist${route === '/' ? '' : route}/index.html`, 'utf8');
@@ -2264,6 +2300,13 @@ describeBuilt('structured data', () => {
         [
           ['Home', ''],
           ['Webhook tester', '/tools/webhook-tester'],
+        ],
+      ],
+      [
+        '/tools/jwt-decoder',
+        [
+          ['Home', ''],
+          ['JWT decoder', '/tools/jwt-decoder'],
         ],
       ]
     );

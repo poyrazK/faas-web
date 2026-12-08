@@ -2,7 +2,7 @@ An API gateway can validate a JWT before your backend sees the request. On Grega
 
 ## Decide what the edge checks
 
-Use the issuer URI your identity provider puts in `iss`, its HTTPS JWKS URL, the provider's signing algorithm, and an audience issued for your API. Use **access tokens** meant for this API, not ID tokens meant for a browser client. Require expiration. A shared issuer alone does not tell you the token belongs to your application.
+Use the issuer URI your identity provider puts in `iss`, its HTTPS JWKS URL, the provider's signing algorithm, and an audience issued for your API. Use **access tokens** meant for this API, not ID tokens meant for a browser client. Require expiration. A shared issuer alone does not tell you the token belongs to your application. To read these values from a real token, paste it into the [JWT decoder](/tools/jwt-decoder); it runs in your browser and writes the rule command for you.
 
 A passing JWT identifies the caller. Keep tenant, object and operation authorization in the backend. Keep auth on alternate paths that do not use the public edge, such as internal service calls. Don't remove another authentication layer from a real app just because the demo is intentionally narrow.
 

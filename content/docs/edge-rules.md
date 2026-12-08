@@ -460,6 +460,10 @@ before this check keep working until you edit them.
 because it never expires. Set `require_exp: false` to accept such tokens.
 Rules saved before this default keep their saved value.
 
+To see a token's `iss`, `aud`, `alg` and `kid` before writing a rule, paste
+it into the [JWT decoder](/tools/jwt-decoder), which runs in your browser and
+writes the `gregale edge rule create` command for it.
+
 `mcp` turns the rule into an MCP resource-server policy, and
 `platform_tenant_external_ref_claim` maps a claim to a
 [platform tenant](platform-tenants.md). If the gateway cannot load the JWKS, the
