@@ -66548,6 +66548,15 @@ export interface components {
             /** @description Whether the companion receives the app's public traffic. */
             primary_ingress?: boolean;
         };
+        /** @description A non-2xx HTTP response observed by the deployment's startup probe. This is not a post-start readiness or liveness result. */
+        StartupProbeFailure: {
+            /** @enum {string} */
+            method: "GET";
+            /** @example /readyz */
+            path: string;
+            /** @example 503 */
+            http_status: number;
+        };
         /** @description One deployment: id, app, source ref, build status, commit SHA, and lifecycle timestamps. The optional `has_overrides` and `override_*` fields are the persisted echo of the create-time overrides object; they round-trip via `GET /v1/apps/{slug}/deployments/{id}` so a customer can audit what their last deploy pinned. Env values are NEVER echoed — only the keys (`override_env_keys`); env_secrets refs ARE echoed because the ref shape is non-secret by design. */
         DeploymentResponse: {
             canary_cache_preflight?: components["schemas"]["DeploymentCachePreflight"];
@@ -66596,6 +66605,7 @@ export interface components {
             error_why?: string | null;
             /** @description Prescriptive remediation (1-3 lines). */
             error_fix?: string | null;
+            startup_probe_failure?: components["schemas"]["StartupProbeFailure"];
             /** @description Per-line log excerpts explaining the failure (error-explanations cluster). Capped at 20 entries × 512 bytes by the CLI tripwire. */
             error_relevant_logs?: components["schemas"]["LogExcerpt"][];
             /** Format: date-time */
