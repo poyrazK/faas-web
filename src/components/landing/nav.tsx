@@ -199,7 +199,7 @@ export function Nav() {
 
           <span aria-hidden className="mx-1 hidden h-5 w-px bg-border lg:block" />
 
-          <SweepLink to="/login" className={cn(LINK, 'hidden text-[#3d4a45] sm:block')}>
+          <SweepLink to="/login" cta="nav" className={cn(LINK, 'hidden text-[#3d4a45] sm:block')}>
             Sign in
           </SweepLink>
 
@@ -208,7 +208,7 @@ export function Nav() {
             variant="cta"
             className="group ml-0.5 h-9 gap-1.5 rounded-full pl-4 pr-3 text-[13.5px] font-semibold"
           >
-            <SweepLink to="/signup">
+            <SweepLink to="/signup" cta="nav">
               {START_FREE_CTA}
               <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </SweepLink>
@@ -251,6 +251,7 @@ export function Nav() {
               ))}
               <SweepLink
                 to="/login"
+                cta="nav_mobile"
                 onClick={close}
                 className="mt-1 border-t border-border px-3 pt-3 pb-1.5 text-[15px] text-[#3d4a45] transition-colors hover:text-foreground sm:hidden"
               >

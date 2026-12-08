@@ -1,6 +1,6 @@
 import { featureFlags } from '@/lib/feature-flags';
 import { FREE_ALLOWANCE } from '@/lib/plan-catalog';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Link } from '@tanstack/react-router';
 import { useSweepNavigate } from '@/components/sweep-link';
@@ -16,6 +16,14 @@ import {
   useAuth,
 } from '@/lib/auth';
 import { ApiError, errorMessage } from '@/lib/api/errors';
+import {
+  authEntry,
+  errorCode,
+  previousRoute,
+  rememberOAuth,
+  track,
+  type AuthMode,
+} from '@/lib/telemetry';
 
 /**
  * Email + password against `POST /login` and `POST /signup`.
@@ -76,11 +84,13 @@ function ssoHref(provider: 'google' | 'github'): string {
 function SsoButton({
   label,
   provider,
+  mode,
   returnTo,
   disabled,
 }: {
   label: string;
   provider: 'google' | 'github';
+  mode: AuthMode;
   returnTo?: string;
   disabled?: boolean;
 }) {
@@ -94,6 +104,8 @@ function SsoButton({
           return;
         }
         markOAuthPending(returnTo);
+        track('auth_submitted', { mode, method: provider });
+        rememberOAuth(mode, provider);
       }}
       className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-card text-sm transition-colors hover:border-border-secondary hover:bg-muted"
     >
@@ -125,10 +137,13 @@ export function PasswordFlow({
   mode,
   redirectTo,
   description,
+  reauth = false,
 }: {
   mode: 'signin' | 'signup';
   redirectTo?: string;
   description?: string;
+  /** Sent back here to confirm a sensitive action; told apart in analytics. */
+  reauth?: boolean;
 }) {
   const copy = COPY[mode];
   const sweepNavigate = useSweepNavigate();
@@ -144,6 +159,27 @@ export function PasswordFlow({
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
 
+  // Once per form: where the visitor came from. Read on mount, before any
+  // navigation this page causes, so the previous page is the one that sent them.
+  const viewed = useRef(false);
+  const emailNoted = useRef(false);
+  useEffect(() => {
+    if (viewed.current) return;
+    viewed.current = true;
+    const from = previousRoute(window.location.pathname);
+    track('auth_viewed', {
+      mode,
+      entry: authEntry({
+        redirect: Boolean(redirectTo),
+        reauth,
+        previous: from,
+        referrer: document.referrer,
+        origin: window.location.origin,
+      }),
+      ...(from ? { from } : {}),
+    });
+  }, [mode, redirectTo, reauth]);
+
   const emailValid = isValidEmail(email);
   const showEmailError = touched && email.length > 0 && !emailValid;
   // Only enforced client-side on signup: the sign-in form must accept whatever
@@ -155,9 +191,11 @@ export function PasswordFlow({
   const submit = async () => {
     setPending(true);
     setError(null);
+    track('auth_submitted', { mode, method: 'password' });
     try {
       const user =
         mode === 'signup' ? await signUp(email, password) : await signIn(email, password);
+      track('auth_succeeded', { mode, method: 'password' });
       toast({ kind: 'success', title: `Welcome, ${user.name.split(' ')[0]}` });
       if (redirectTo) {
         // A full navigation is intentional: the CLI authorization page is a
@@ -170,6 +208,7 @@ export function PasswordFlow({
         featureFlags.onboardingV2 ? '/onboarding' : hasOnboarded() ? '/dashboard' : '/onboarding'
       );
     } catch (err) {
+      track('auth_failed', { mode, method: 'password', code: errorCode(err) });
       // A weak password on signup is the one case the server does distinguish,
       // and the only one worth restating as a rule rather than a rejection.
       if (err instanceof ApiError && err.code === 'password_too_weak') {
@@ -188,6 +227,7 @@ export function PasswordFlow({
     setError(null);
     try {
       await requestPasswordReset(email);
+      track('password_reset_requested', {});
       setStep('forgot-sent');
     } catch (err) {
       setError(errorMessage(err));
@@ -218,7 +258,13 @@ export function PasswordFlow({
         autoFocus
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        onBlur={() => setTouched(true)}
+        onBlur={() => {
+          setTouched(true);
+          if (emailValid && !emailNoted.current) {
+            emailNoted.current = true;
+            track('auth_email_entered', { mode });
+          }
+        }}
         aria-invalid={showEmailError || undefined}
         aria-describedby={showEmailError ? 'email-error' : undefined}
         placeholder="you@company.com"
@@ -321,8 +367,20 @@ export function PasswordFlow({
       <p className="mt-2 text-sm text-muted-foreground">{description ?? copy.subtitle}</p>
 
       <div className="mt-7 flex gap-2">
-        <SsoButton label="GitHub" provider="github" returnTo={redirectTo} disabled={pending} />
-        <SsoButton label="Google" provider="google" returnTo={redirectTo} disabled={pending} />
+        <SsoButton
+          label="GitHub"
+          provider="github"
+          mode={mode}
+          returnTo={redirectTo}
+          disabled={pending}
+        />
+        <SsoButton
+          label="Google"
+          provider="google"
+          mode={mode}
+          returnTo={redirectTo}
+          disabled={pending}
+        />
       </div>
 
       <div className="my-6 flex items-center gap-3">
@@ -335,6 +393,11 @@ export function PasswordFlow({
         onSubmit={(e) => {
           e.preventDefault();
           setTouched(true);
+          if (!canSubmit && !pending)
+            track('auth_blocked', {
+              mode,
+              reason: !emailValid ? 'email' : passwordTooShort ? 'password_short' : 'password',
+            });
           if (canSubmit && !pending) void submit();
         }}
         noValidate
@@ -351,6 +414,7 @@ export function PasswordFlow({
               onClick={() => {
                 setStep('forgot');
                 setError(null);
+                track('password_reset_opened', {});
               }}
               className="text-xs text-brand transition-colors hover:text-brand-hover"
             >
@@ -423,6 +487,7 @@ export function PasswordFlow({
         <Link
           to={copy.switchTo}
           search={redirectTo ? { next: redirectTo } : undefined}
+          onClick={() => track('auth_switched', { from: mode })}
           className="text-brand hover:text-brand-hover"
         >
           {copy.switchLabel}

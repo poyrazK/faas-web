@@ -14,6 +14,7 @@ import { ApiError } from './api/errors';
 import { endServerSessionBestEffort } from './api/logout';
 import type { components } from './api/schema';
 import { safeInternalPath } from './redirect';
+import { identify, resetIdentity } from './telemetry';
 
 /**
  * The real session layer, against `apid`'s cookie auth.
@@ -272,6 +273,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retry: false,
   });
   const account = user ? (accountQuery.data ?? null) : null;
+  // Product analytics follows the account by its opaque id, never the email.
+  const accountId = account?.id;
+  const accountPlan = account?.plan;
+  useEffect(() => {
+    if (accountId) identify(accountId, { plan: accountPlan ?? undefined });
+  }, [accountId, accountPlan]);
 
   const setSession = useCallback(
     (next: User | null) => {
@@ -403,6 +410,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     exitDevBypass();
     setSession(null);
+    resetIdentity();
     await endServerSessionBestEffort();
   }, [setSession]);
 

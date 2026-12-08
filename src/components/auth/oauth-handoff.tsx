@@ -10,6 +10,7 @@ import {
   useAuth,
 } from '@/lib/auth';
 import { ApiError, errorMessage } from '@/lib/api/errors';
+import { consumeOAuth, track } from '@/lib/telemetry';
 
 /** Shared by both callback landing pages; failed reads never consume a handoff. */
 export function OAuthHandoff() {
@@ -20,9 +21,15 @@ export function OAuthHandoff() {
   const [retryError, setRetryError] = useState<unknown>(null);
   const error = retryError ?? sessionError;
   const expired = error instanceof ApiError && error.isAuth;
+  const failure = error ? (expired ? 'expired' : 'unverified') : null;
+  useEffect(() => {
+    if (failure) track('oauth_handoff_failed', { reason: failure });
+  }, [failure]);
   useEffect(() => {
     if (loading || busy || !user || !account || !apiReachable || !hasOAuthPending()) return;
     clearOAuthPending();
+    const started = consumeOAuth();
+    if (started) track('auth_succeeded', started);
     if (destination.current) window.location.assign(destination.current);
     else
       void navigate({

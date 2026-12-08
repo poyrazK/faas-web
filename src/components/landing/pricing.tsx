@@ -105,7 +105,9 @@ export function Pricing() {
                   </p>
                   <div className="mt-6 flex flex-wrap items-center gap-2">
                     <Button asChild variant="cta" className="h-10 rounded-full px-5">
-                      <SweepLink to="/signup">{START_FREE_CTA}</SweepLink>
+                      <SweepLink to="/signup" cta="pricing">
+                        {START_FREE_CTA}
+                      </SweepLink>
                     </Button>
                     <Button asChild variant="outline" className="h-10 rounded-full px-5">
                       <Link to="/dashboard/plans">View plans in console</Link>

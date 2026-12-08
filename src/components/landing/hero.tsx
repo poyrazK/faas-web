@@ -91,6 +91,7 @@ export function Hero() {
             </Link>
             <SweepLink
               to="/signup"
+              cta="hero"
               className="group inline-flex items-center gap-2 rounded font-medium text-brand hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-brand"
             >
               {START_FREE_CTA}

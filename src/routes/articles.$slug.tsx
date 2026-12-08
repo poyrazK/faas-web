@@ -98,7 +98,9 @@ function ArticlePage() {
       </section>
       <div className="mt-12">
         <Button asChild variant="cta" className="h-10 rounded-full px-5">
-          <SweepLink to="/signup">{START_FREE_CTA}</SweepLink>
+          <SweepLink to="/signup" cta="article">
+            {START_FREE_CTA}
+          </SweepLink>
         </Button>
       </div>
     </article>
