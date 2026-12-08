@@ -96,12 +96,14 @@ following `auth_succeeded` in the same session.
 
 ## Turning it on
 
-1. Publish the privacy notice change (faas `pkg/legal/templates/privacy.html`,
-   §3 Cookies and §4 Who we share it with): it currently says the dashboard
-   uses only cookies it needs to work, and it must name PostHog (EU) as an
-   analytics provider before this flag goes on.
-2. Create a PostHog EU project; enable session replay, autocapture, heatmaps;
-   set "authorized URLs" to `https://gregale.dev`.
+1. Merge the privacy notice change, poyrazK/faas#8604 (Privacy §1–4, §6,
+   DPA §7, sub-processor `analytics-posthog`). Its 30-day notice runs from
+   2026-12-08, so the flag goes on no earlier than **2027-01-07**.
+2. Create a PostHog EU project and sign PostHog's DPA from the organization
+   settings (then flip `dpa_signed` in faas `subprocessors.json`). Turn on
+   session replay, autocapture, heatmaps and **Discard client IP data**; set
+   event retention to 12 months and replay retention to 30 days, as the
+   notice says; set "authorized URLs" to `https://gregale.dev`.
 3. In Vercel production env: `VITE_FEATURE_PRODUCT_ANALYTICS=1`,
    `VITE_POSTHOG_KEY=phc_…`; redeploy.
 4. In PostHog build: funnels `cta_clicked → auth_viewed → auth_submitted →
@@ -117,14 +119,13 @@ onboarding_deployment_live`; insight `ui_error_shown` by `$pathname` and
 - Routing `lib/error-reporting.ts` to PostHog error tracking (its transport
   is still the owner's call).
 
-## Appendix: draft privacy notice change (faas, not yet proposed)
+## Appendix: privacy notice change
 
-The notice (§4) promises 30 days' notice before adding a service provider to
-the published list. Whether a website-analytics provider for our own visitors
-is on that list (it is controller-side, not customer data under the DPA) is
-the owner's call; if it is, the earliest switch-on is 30 days after the
-notice. `pkg/legal/legal.json` `effective_date` and `change_notice` carry the
-date.
+Proposed in poyrazK/faas#8604, which carries the final wording; the drafts
+below were its starting point. Website analytics went on the sub-processor
+list following the `frontend-vercel` precedent, with the 30-day window
+(notice 2026-12-08, effective 2027-01-07) and `legal.json` moved to that
+date with a change notice.
 
 §1, new bullet after "Security and usage data":
 
