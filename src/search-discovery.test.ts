@@ -306,6 +306,35 @@ it('submits changed docs and comparison pages', () => {
   ]);
 });
 
+it('submits the free tools and the about page when their sources change', () => {
+  const code = `
+    const paths = ['/', '/about', '/will-it-run', '/tools/cron', '/tools/cron/every-5-minutes', '/tools/webhook-tester', '/articles/one'];
+    process.stdout.write(JSON.stringify([
+      script.changedPaths(['src/lib/cron-explain.ts'], paths),
+      script.changedPaths(['src/routes/tools.cron.$slug.tsx'], paths),
+      script.changedPaths(['src/components/tools/cron-builder.tsx'], paths),
+      script.changedPaths(['src/lib/api/cron-occurrences.ts'], paths),
+      script.changedPaths(['src/lib/webhook-tester-content.ts'], paths),
+      script.changedPaths(['src/lib/founders.ts'], paths),
+      script.changedPaths(['src/routes/will-it-run.tsx'], paths),
+      ['/about', '/will-it-run', '/tools/cron', '/tools/cron/every-5-minutes', '/tools/webhook-tester']
+        .every((path) => script.releasePath.test(path)),
+      ['/tools', '/tools/other', '/tools/cron/a/b', '/contact'].some((path) => script.releasePath.test(path)),
+    ]));
+  `;
+  expect(JSON.parse(runScript('submit-research-indexnow.mjs', code, fixture))).toEqual([
+    ['/tools/cron', '/tools/cron/every-5-minutes'],
+    ['/tools/cron', '/tools/cron/every-5-minutes'],
+    ['/tools/cron', '/tools/cron/every-5-minutes'],
+    [],
+    ['/tools/webhook-tester'],
+    ['/about'],
+    ['/will-it-run'],
+    true,
+    false,
+  ]);
+});
+
 it('hashes what a search engine indexes, not the page template', () => {
   const code = `
     const page = (title, main, chrome = 'nav') =>
@@ -383,6 +412,11 @@ it('accepts every path the release file can submit', () => {
     '/docs',
     '/docs/rollouts',
     '/docs/api/apps',
+    '/about',
+    '/will-it-run',
+    '/tools/cron',
+    '/tools/cron/every-5-minutes',
+    '/tools/webhook-tester',
   ]) {
     // Past the path check, it stops at the missing key instead.
     expect(submit(path)).toContain('INDEXNOW_KEY must contain');
