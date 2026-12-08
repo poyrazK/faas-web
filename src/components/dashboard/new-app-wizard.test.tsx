@@ -439,13 +439,25 @@ describe('NewAppWizard repository prefill', () => {
 describe('NewAppWizard validation', () => {
   // On Git's own page without GitHub, the way on is the connect notice; a
   // Continue there could only fail on a control that is no longer on screen.
-  it('asks for a GitHub connection instead of doing nothing', async () => {
+  // Every account reads public repositories (public_source_deploys), so the
+  // repository field shows without a connection; connecting is for private ones.
+  it('takes a repository without a GitHub connection and offers to connect', async () => {
     mocks.account.github_install_id = '';
     const user = userEvent.setup();
     render(<NewAppWizard />);
     await user.click(screen.getByRole('button', { name: 'Git repository' }));
-    expect(await screen.findByText('Connect GitHub first')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Deploying a private repository?')).toBeInTheDocument();
+    expect(screen.getByLabelText('Repository')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+  });
+
+  it('turns a pasted github.com link into owner/name', async () => {
+    mocks.account.github_install_id = '';
+    const user = userEvent.setup();
+    render(<NewAppWizard onboarding />);
+    await user.click(screen.getByLabelText('Repository'));
+    await user.paste('https://github.com/gregale-dev/node-api-worker.git');
+    expect(screen.getByLabelText('Repository')).toHaveValue('gregale-dev/node-api-worker');
   });
 
   it('offers Continue on the template page only once a template is picked', async () => {
@@ -1291,6 +1303,37 @@ describe('NewAppWizard one-click starter', () => {
     return <NewAppWizard search={search} onSearchChange={setSearch} />;
   }
 
+  it('offers a starter from onboarding when one deploys on create', async () => {
+    mocks.templates = [pythonFunction];
+    const onSearchChange = vi.fn();
+    const user = userEvent.setup();
+    render(<NewAppWizard onboarding search={{ source: 'git' }} onSearchChange={onSearchChange} />);
+    expect(screen.getByText('No repository yet?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Choose a starter' }));
+    expect(onSearchChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ source: 'template', step: 'setup' })
+    );
+  });
+
+  it('offers no starter from onboarding when every starter needs the CLI', () => {
+    mocks.templates = [{ name: 'ai-chat', category: 'ai', description: 'streaming chat' }];
+    render(<NewAppWizard onboarding search={{ source: 'git' }} onSearchChange={vi.fn()} />);
+    expect(screen.queryByText('No repository yet?')).not.toBeInTheDocument();
+  });
+
+  it('says the starter deploys on create before Review', async () => {
+    mocks.templates = [pythonFunction];
+    const user = userEvent.setup();
+    render(<Journey template="function-python" />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(
+      await screen.findByText(
+        'Next, review your choices. Gregale will create the app and deploy the starter.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/CLI commands to download the starter/)).not.toBeInTheDocument();
+  });
+
   it('deploys a starter that needs no setup right after create', async () => {
     mocks.templates = [pythonFunction];
     mocks.deployStarter.mockResolvedValue({ id: 'dep-1', status: 'pending' });
@@ -1452,13 +1495,18 @@ describe('NewAppWizard public repositories', () => {
     expect(mocks.bindRepo).not.toHaveBeenCalled();
   });
 
-  it('keeps the connect notice while apid refuses public reads', async () => {
+  it('says what a public read needs when apid cannot read the repository', async () => {
     mocks.account.github_install_id = '';
     scansPublicly(() => false, refused('github_install_not_found'));
-    render(<Journey repo="gregale-dev/node-api-worker" />);
-    expect(await screen.findByText('Connect GitHub first')).toBeInTheDocument();
+    const user = userEvent.setup();
+    render(<Journey repo="gregale-dev/private-api" />);
+    expect(await screen.findByText('Deploying a private repository?')).toBeInTheDocument();
     expect(screen.queryByText('Public repository')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByLabelText('Repository')).toHaveAccessibleDescription(
+      /Without a GitHub connection Gregale reads only public repositories/
+    );
+    expect(screen.queryByLabelText('App name')).not.toBeInTheDocument();
   });
 
   it('deploys a public repository the installation does not list, without binding it', async () => {

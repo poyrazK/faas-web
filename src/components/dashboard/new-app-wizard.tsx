@@ -11,6 +11,7 @@ import { GitHubConnectForm } from '@/components/dashboard/github-connect-form';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowRight, Check, RefreshDouble } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
+import { parseDeployRepo } from '@/lib/deploy-link';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { FieldError, Select, fieldErrorProps, useFormValidation } from '@/components/ui/field';
@@ -37,7 +38,7 @@ import { hasSetup, stationFor, stepForStation, type Station } from './new-app-st
 import { NewAppStage } from './new-app-layout';
 import {
   AdvancedSettings,
-  APP_ACCESS_OPTIONS,
+  appAccessOptions,
   SettingChoices,
   SettingRow,
   SettingsSection,
@@ -249,6 +250,9 @@ function CreateAppWizard({
   // customer chooses, rather than the wizard guessing.
   const catalog = useTemplates();
   const catalogTemplate = (catalog.data ?? []).find((t) => t.name === templateSlug);
+  // Whether any starter in the catalog deploys on create: the flag
+  // one_click_starters decides it per account, through the catalog's hints.
+  const oneClickStarters = (catalog.data ?? []).some((t) => oneClickDeploy(t.deploy));
   // A starter the API marks as needing no setup deploys when the app is
   // created, from the archive `gregale deploy --template` uploads
   // (ADR-20261206162856). Its type and runtime are the starter's, not a choice.
@@ -509,17 +513,18 @@ function CreateAppWizard({
     (source !== 'template' || picked) &&
     gitSourceValid &&
     (!readsPublicly || publicRead);
-  // The repository form shows with GitHub connected, or once a public read
-  // has worked for this account; otherwise Git's way on is the connect notice.
-  const gitFormShown = source === 'git' && (githubConnected || publicReadsOn);
+  // The repository form always shows: every account reads public repositories
+  // without a GitHub connection (public_source_deploys, on for all since
+  // 2026-12-06). Without a connection the form also offers to connect, for a
+  // private repository or to pick from a list.
+  const gitFormShown = source === 'git';
+  // Without a connection a failed read is about the repository: there is no
+  // installation to blame, so say what a public read needs.
+  const publicReadBlamesRepo = publicReadsOn || !githubConnected;
   // Each reason Continue cannot go on, keyed by the control that fixes it.
   // Source-level reasons focus the card the customer most likely meant.
   const sourceErrors: Partial<Record<SourceField, string>> = {
-    'source-git': !source
-      ? 'Choose where the code comes from to continue.'
-      : source === 'git' && !gitFormShown
-        ? 'Connect GitHub to deploy from a repository, or choose another source.'
-        : undefined,
+    'source-git': !source ? 'Choose where the code comes from to continue.' : undefined,
     'source-template':
       source === 'template' && !picked
         ? 'Choose a starter template below, or another source.'
@@ -532,7 +537,7 @@ function CreateAppWizard({
         : gitFormShown && readsPublicly && !publicRead
           ? scan.scanning
             ? `Checking whether Gregale can read ${repo.trim()}…`
-            : publicReadsOn
+            : publicReadBlamesRepo
               ? publicReadProblem
               : 'Your GitHub installation cannot see this repository. Grant it access, or choose another.'
           : undefined,
@@ -632,6 +637,7 @@ function CreateAppWizard({
     memoryMb: selectedMemoryMb,
     scaleToZero: effectiveScaleToZero,
     visibility,
+    plan: account?.plan,
     predictedUrl,
   });
 
@@ -1031,7 +1037,9 @@ function CreateAppWizard({
     if (scan.error)
       return (
         <p className="text-[13px] leading-5 text-muted-foreground sm:col-span-2">
-          {readsPublicly && publicReadsOn ? publicReadProblem : scanUnavailableReason(scan.error)}
+          {readsPublicly && publicReadBlamesRepo
+            ? publicReadProblem
+            : scanUnavailableReason(scan.error)}
         </p>
       );
     if (!scan.plan) return null;
@@ -1139,6 +1147,7 @@ function CreateAppWizard({
           onSelect={setSource}
           errorId={sourceLevelError ? `${uid}-source-error` : undefined}
           single={onboarding}
+          oneClickStarters={oneClickStarters}
         />
         {sourceLevelError && <FieldError id={`${uid}-source-error`}>{sourceLevelError}</FieldError>}
 
@@ -1227,15 +1236,16 @@ function CreateAppWizard({
           }}
         />
         {sourceLevelError && <FieldError id={`${uid}-source-error`}>{sourceLevelError}</FieldError>}
-        {source === 'git' && !gitFormShown ? (
+        {source === 'git' && !githubConnected && (
           <div
             role="status"
             className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-brand/30 bg-brand/5 p-4"
           >
             <div>
-              <p className="text-sm font-medium">Connect GitHub first</p>
+              <p className="text-sm font-medium">Deploying a private repository?</p>
               <p className="mt-1 max-w-md text-xs text-muted-foreground">
-                Connect your GitHub account to choose a repository and the version to deploy.
+                A public repository deploys as it is: enter it below. Connect GitHub to deploy a
+                private one or to choose from your repositories.
                 {quickstart && ' Signing in with GitHub does not grant repository access.'}
               </p>
             </div>
@@ -1260,7 +1270,32 @@ function CreateAppWizard({
               </p>
             )}
           </div>
-        ) : source === 'git' ? (
+        )}
+        {source === 'git' && onboarding && oneClickStarters && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border p-4"
+          >
+            <div>
+              <p className="text-sm font-medium">No repository yet?</p>
+              <p className="mt-1 max-w-md text-xs text-muted-foreground">
+                Deploy a starter instead. Gregale builds it and gives you a live URL, with no GitHub
+                connection and no CLI.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                changeSearch({ ...search, source: 'template', template: undefined, step: 'setup' })
+              }
+            >
+              Choose a starter
+            </Button>
+          </div>
+        )}
+        {source === 'git' ? (
           <>
             {/* Which repository, then which ref of it: each a quiet heading
                 over its control, like New app's source list. */}
@@ -1283,7 +1318,8 @@ function CreateAppWizard({
                   value={repo}
                   onAvailabilityChange={setRepoAccessible}
                   onChange={(nextRepo, defaultBranch) => {
-                    setRepo(nextRepo);
+                    // A pasted github.com link deploys the owner/name it points at.
+                    setRepo(parseDeployRepo(nextRepo) ?? nextRepo);
                     if (defaultBranch) setRef(defaultBranch);
                   }}
                   className={CONTROL}
@@ -1532,7 +1568,7 @@ function CreateAppWizard({
               labelId={`${uid}-visibility-label`}
               value={visibility}
               onChange={setVisibility}
-              options={APP_ACCESS_OPTIONS}
+              options={appAccessOptions(account?.plan)}
             />
           </SettingRow>
           {/* No region picker: this is a one-box platform and the API
@@ -1619,9 +1655,11 @@ function CreateAppWizard({
               ? `Next, review your choices. Gregale will create the app and build ${repo.trim()} at ${normalizedRef}.`
               : source === 'function'
                 ? 'Next, review your choices. Gregale will create the app and deploy your handler.'
-                : source === 'template'
-                  ? 'Next, create the app. You’ll get CLI commands to download the starter and deploy its code.'
-                  : 'Next, create the app. It will be ready for you to deploy code with the CLI.'}
+                : source === 'template' && starterDeploy
+                  ? 'Next, review your choices. Gregale will create the app and deploy the starter.'
+                  : source === 'template'
+                    ? 'Next, create the app. You’ll get CLI commands to download the starter and deploy its code.'
+                    : 'Next, create the app. It will be ready for you to deploy code with the CLI.'}
         </p>
         {quickstart && (
           <p className="text-sm text-muted-foreground">
@@ -1763,7 +1801,7 @@ function CreateAppWizard({
         },
         template: {
           title: 'Pick a starter',
-          description: (catalog.data ?? []).some((t) => oneClickDeploy(t.deploy))
+          description: oneClickStarters
             ? 'Choose starter code for your app. Some deploy as soon as the app is created; the rest download through the CLI.'
             : 'Choose starter code for your app. After creation, use the CLI to download and deploy it.',
         },
