@@ -1781,6 +1781,21 @@ function CreateAppWizard({
         : { title: 'New app', back: 'apps' };
     if (station === 'setup') {
       const back = onboarding ? undefined : { label: 'Sources', onBack: toSources };
+      // Onboarding reaches the starters only from its Git page ("No repository
+      // yet?"), so the starter page leads back there.
+      if (onboarding && source === 'template')
+        return {
+          step: of(1),
+          title: 'Deploy your first app',
+          description: oneClickStarters
+            ? 'Pick a starter. Some deploy as soon as the app is created; the rest download through the CLI.'
+            : 'Pick a starter. After creation, use the CLI to download and deploy it.',
+          back: {
+            label: 'Repository',
+            onBack: () =>
+              changeSearch({ ...search, source: 'git', template: undefined, step: undefined }),
+          },
+        };
       if (onboarding)
         return {
           step: of(1),

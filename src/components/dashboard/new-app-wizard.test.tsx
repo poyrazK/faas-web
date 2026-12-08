@@ -1315,6 +1315,29 @@ describe('NewAppWizard one-click starter', () => {
     );
   });
 
+  it('names the starter page in onboarding and leads back to the repository', async () => {
+    mocks.templates = [pythonFunction];
+    const onSearchChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <NewAppWizard
+        onboarding
+        search={{ source: 'template', step: 'setup' }}
+        onSearchChange={onSearchChange}
+      />
+    );
+    expect(
+      screen.getByText(
+        'Pick a starter. Some deploy as soon as the app is created; the rest download through the CLI.'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Choose a repository and the branch, tag or commit to deploy.')
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back to Repository' }));
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ source: 'git' }));
+  });
+
   it('offers no starter from onboarding when every starter needs the CLI', () => {
     mocks.templates = [{ name: 'ai-chat', category: 'ai', description: 'streaming chat' }];
     render(<NewAppWizard onboarding search={{ source: 'git' }} onSearchChange={vi.fn()} />);
