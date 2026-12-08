@@ -6,6 +6,7 @@ import { pageHead } from '@/lib/seo';
 import {
   WEBHOOK_TESTER_DESCRIPTION,
   WEBHOOK_TESTER_LIMITS as L,
+  WEBHOOK_TESTER_NAME,
   WEBHOOK_TESTER_TITLE,
 } from '@/lib/webhook-tester';
 import { WEBHOOK_TESTER_FAQ } from '@/lib/webhook-tester-content';
@@ -45,7 +46,7 @@ function WebhookTesterPage() {
         <header className="max-w-3xl">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-brand">Free tool</p>
           <h1 className="mt-4 text-balance text-5xl font-medium leading-tight tracking-tight sm:text-6xl">
-            Webhook tester
+            {WEBHOOK_TESTER_NAME}
           </h1>
           <p className="mt-5 text-pretty text-lg leading-relaxed text-muted-foreground">
             Get a URL, point a webhook at it, and see each request as it arrives: the method, path,
