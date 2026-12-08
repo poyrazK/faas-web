@@ -1154,6 +1154,285 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: '400-bad-request',
+    title: '400 Bad Request: what it means and how to fix it',
+    summary:
+      'A 400 means the request itself is wrong: invalid JSON, a cookie or header that’s too large, plain HTTP to an HTTPS port, a host the app rejects. How to fix it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 400 Bad Request mean?',
+        answer:
+          'The server won’t process the request because something in it is wrong, such as invalid JSON, a malformed header, a cookie that’s too large or a badly encoded URL. Sending it again unchanged fails the same way.',
+      },
+      {
+        question: 'How do I fix a 400 Bad Request error?',
+        answer:
+          'Read the response body, which usually names the field or rule that failed, then fix the request. Compare it with a request that works using curl -v, changing one thing at a time.',
+      },
+      {
+        question: 'Why does nginx say Request Header Or Cookie Too Large?',
+        answer:
+          'A request header, usually the Cookie header, is longer than nginx’s header buffer, 8 KB by default. Clear the site’s cookies, keep cookies small, or raise large_client_header_buffers.',
+      },
+      {
+        question: 'What is the difference between 400 and 422?',
+        answer:
+          '400 means the request is malformed or can’t be parsed. 422 means it parses but the values fail validation. Many APIs use 400 for both.',
+      },
+      {
+        question: 'Why does Django return Bad Request (400)?',
+        answer:
+          'Usually because the Host header isn’t in ALLOWED_HOSTS. Django raises SuspiciousOperation and answers 400. Add the domain, including any custom domain, to ALLOWED_HOSTS.',
+      },
+    ],
+  },
+  {
+    slug: '404-not-found',
+    title: '404 Not Found: what it means and how to fix it',
+    summary:
+      'A 404 means nothing is at that URL: a moved page, a single-page app route on reload, a case or slash mismatch, a missing file or route. How to fix each.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 404 Not Found mean?',
+        answer:
+          'The server has nothing at that URL, or won’t say whether it does. It doesn’t tell whether the page is gone for good; 410 Gone is for pages removed permanently.',
+      },
+      {
+        question: 'Why does my React or Vue app return 404 on refresh?',
+        answer:
+          'The browser asks the server for the route’s path, and the server has no such file. Send unknown paths to index.html, for example with try_files $uri $uri/ /index.html in nginx.',
+      },
+      {
+        question: 'How do I fix 404 errors after moving pages?',
+        answer:
+          'Redirect each old URL to its new one with a 301, so links, bookmarks and search results keep working and the old page’s ranking moves to the new URL.',
+      },
+      {
+        question: 'Do 404 errors hurt SEO?',
+        answer:
+          'Google’s guidance is that 404s for pages that no longer exist are normal and don’t harm a site. Google drops those URLs from its index. A page that should exist needs fixing or a redirect.',
+      },
+      {
+        question: 'What is the difference between 404 and 410?',
+        answer:
+          '404 says nothing is here now. 410 Gone says it existed and was removed for good. Both tell search engines not to index the URL.',
+      },
+    ],
+  },
+  {
+    slug: '405-method-not-allowed',
+    title: '405 Method Not Allowed: what it means and how to fix it',
+    summary:
+      'A 405 means the URL exists but not for that HTTP method. Read the Allow header, then check the route, redirects that turn POST into GET, and CORS preflights.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 405 Method Not Allowed mean?',
+        answer:
+          'The URL exists but doesn’t accept the HTTP method you used, such as a POST to a GET-only route. The server must list the methods it accepts in the Allow header.',
+      },
+      {
+        question: 'How do I fix a 405 error?',
+        answer:
+          'Read the Allow header and send one of the methods it lists, or add the method to the route. If you sent a POST and the server saw a GET, a redirect changed it.',
+      },
+      {
+        question: 'Why does a POST become a GET and return 405?',
+        answer:
+          'Browsers and many clients follow a 301 or 302 redirect with GET. A POST to http:// redirected to https://, or to a URL without its trailing slash, arrives as a GET. Post to the final URL, or redirect with 307 or 308.',
+      },
+      {
+        question: 'Why does nginx return 405 Not Allowed?',
+        answer:
+          'nginx serves static files only for GET and HEAD, and answers a POST to a static file with 405. Send the request to the app, or proxy that path to it.',
+      },
+      {
+        question: 'Why does Express return 404 instead of 405?',
+        answer:
+          'Express doesn’t send 405. A known path with an unhandled method falls through to its 404 page, Cannot POST /path.',
+      },
+    ],
+  },
+  {
+    slug: '422-unprocessable-entity',
+    title: '422 Unprocessable Entity: what it means and how to fix it',
+    summary:
+      'A 422 means the request parsed but its data fails validation: a missing field, a wrong type, a value out of range. How to read FastAPI and Laravel 422 errors.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 422 Unprocessable Entity mean?',
+        answer:
+          'The server could read the request, but the data in it fails validation, such as a missing field or a value of the wrong type. RFC 9110 now calls it 422 Unprocessable Content.',
+      },
+      {
+        question: 'How do I fix a 422 error?',
+        answer:
+          'Read the response body: it names the field and what’s wrong. Change the request to match the API’s schema; sending it again unchanged fails the same way.',
+      },
+      {
+        question: 'Why does FastAPI return 422?',
+        answer:
+          'FastAPI answers every request that fails Pydantic validation with 422. Each item in the detail list has a loc that names where the bad value is, such as body and quantity, and a msg.',
+      },
+      {
+        question: 'What is the difference between 400 and 422?',
+        answer:
+          '400 means the request is malformed or can’t be parsed, like invalid JSON. 422 means it parses but its values fail validation. Many APIs use 400 for both.',
+      },
+      {
+        question: 'Should a client retry a 422?',
+        answer: 'No. A 422 needs a different request, not a later one.',
+      },
+    ],
+  },
+  {
+    slug: '499-client-closed-request',
+    title: '499 Client Closed Request: what it means and how to fix it',
+    summary:
+      'nginx logs 499 when the client closed the connection before the server answered. Find who gave up, usually a timeout in front of a slow response, and fix it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does status 499 mean?',
+        answer:
+          'nginx logs 499 when the client closed the connection before nginx sent a response. It isn’t a standard HTTP status, and no client ever receives it.',
+      },
+      {
+        question: 'Is 499 a client or a server error?',
+        answer:
+          'The client closed the connection, but the reason is often the server: a response slow enough that a browser, load balancer or other client gave up.',
+      },
+      {
+        question: 'How do I fix 499 errors in nginx?',
+        answer:
+          'Log $request_time to see how long clients waited. If the 499s share one duration, that’s the timeout of something in front. Make the response faster, move long work to a background job, or raise that timeout.',
+      },
+      {
+        question: 'What does proxy_ignore_client_abort do?',
+        answer:
+          'With proxy_ignore_client_abort on, nginx keeps the connection to the app open after the client leaves, so the app can finish the request. By default nginx closes it.',
+      },
+      {
+        question: 'What is the AWS load balancer equivalent of 499?',
+        answer:
+          'An AWS Application Load Balancer logs 460 when the client closed the connection before the load balancer’s idle timeout ran out.',
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-error-520',
+    title: 'Cloudflare error 520: unknown error, and how to fix it',
+    summary:
+      'Cloudflare shows 520 when the origin sends an empty, malformed or unexpected response: a crash, headers over 128 KB, broken HTTP/2. How to find the cause.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does Cloudflare error 520 mean?',
+        answer:
+          'Your origin server answered Cloudflare with something it couldn’t use: an empty response, a connection closed before the headers, or headers larger than Cloudflare accepts.',
+      },
+      {
+        question: 'How do I fix Cloudflare error 520?',
+        answer:
+          'Check the origin’s error logs at the time of the error for a crash, then request the origin directly with curl --resolve to see what it returns. Cloudflare also lists oversized headers and broken HTTP/2 setups as causes.',
+      },
+      {
+        question: 'Can too many cookies cause a 520?',
+        answer:
+          'Yes. Cloudflare returns 520 when the response headers exceed 128 KB, which is often caused by too many or too-large cookies.',
+      },
+      {
+        question: 'Can a visitor fix a 520 error?',
+        answer:
+          'No. It’s about the connection between Cloudflare and the site’s server, so only the site’s owner or host can fix it.',
+      },
+      {
+        question: 'What is the difference between 520 and 521?',
+        answer:
+          '520 means the origin answered with something unusable. 521 means the origin refused the connection.',
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-error-521',
+    title: 'Cloudflare error 521: web server is down, how to fix it',
+    summary:
+      'Cloudflare shows 521 when the origin refuses its connection: a stopped web server, a port that doesn’t match the SSL mode, or a firewall rejecting Cloudflare.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does Cloudflare error 521 mean?',
+        answer:
+          'Your origin server refused Cloudflare’s connection: nothing listens on the port Cloudflare uses, or a firewall rejects Cloudflare’s IP addresses.',
+      },
+      {
+        question: 'How do I fix Cloudflare error 521?',
+        answer:
+          'Start the web server and check it listens on port 80 for Flexible SSL or 443 for Full and Full (strict). Then allow all of Cloudflare’s IP ranges in every firewall in front of the server.',
+      },
+      {
+        question: 'Can fail2ban cause Cloudflare errors?',
+        answer:
+          'Yes. Behind Cloudflare, every visitor reaches your server from Cloudflare’s IP addresses, so a tool that bans by IP can ban Cloudflare itself: a 521 if the ban rejects connections, a 522 if it drops them.',
+      },
+      {
+        question: 'What is the difference between 521 and 522?',
+        answer:
+          '521 means the origin refused the connection. 522 means it didn’t answer in time. A firewall that rejects packets gives a 521; one that drops them gives a 522.',
+      },
+      {
+        question: 'Can a visitor fix a 521 error?',
+        answer:
+          'No. Only the site’s owner or host can, by bringing the web server back or unblocking Cloudflare.',
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-error-522',
+    title: 'Cloudflare error 522: connection timed out, how to fix it',
+    summary:
+      'Cloudflare shows 522 when the origin doesn’t complete a connection in time: a firewall dropping Cloudflare’s traffic, an overloaded server or a wrong origin IP.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does Cloudflare error 522 mean?',
+        answer:
+          'Cloudflare couldn’t complete a connection to your origin: no answer to its connection attempt within 19 seconds, or no data within 90 seconds after connecting.',
+      },
+      {
+        question: 'How do I fix Cloudflare error 522?',
+        answer:
+          'Allow all of Cloudflare’s IP ranges at the origin, check that the DNS record points at the server’s current IP, and check the server isn’t overloaded.',
+      },
+      {
+        question: 'What is the most common cause of a 522?',
+        answer:
+          'Cloudflare names a firewall at the origin that blocks or rate-limits Cloudflare’s IP addresses as the most common cause.',
+      },
+      {
+        question: 'What is the difference between 522 and 524?',
+        answer:
+          '522 means the connection itself didn’t complete. 524 means it connected but the response didn’t start within Cloudflare’s 125 seconds.',
+      },
+      {
+        question: 'Can a visitor fix a 522 error?',
+        answer:
+          'No. It’s about the connection between Cloudflare and the site’s server, so only the site’s owner or host can fix it.',
+      },
+    ],
+  },
+  {
     slug: '504-gateway-timeout',
     title: '504 Gateway Timeout: what it means and how to fix it',
     summary:
@@ -2535,7 +2814,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Always-on managed Postgres starts at $4 a month on Fly.io, $5 on Heroku and $6.30 on Render; Neon, Railway and Gregale stop idle compute. Two bills worked out.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-08',
     faq: [
       {
         question: 'What is the cheapest managed Postgres?',
@@ -7236,6 +7515,14 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       '401-vs-403',
       '429-too-many-requests',
       '413-request-entity-too-large',
+      '400-bad-request',
+      '404-not-found',
+      '405-method-not-allowed',
+      '422-unprocessable-entity',
+      '499-client-closed-request',
+      'cloudflare-error-520',
+      'cloudflare-error-521',
+      'cloudflare-error-522',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',

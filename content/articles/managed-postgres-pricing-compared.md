@@ -90,9 +90,10 @@ window. Pro has 3 databases, 5 GiB and 75 CU-hours; Scale has 10, 20 GiB and 200
 
 A database's compute suspends after 2 minutes without activity by default,
 and you can set it from 1 minute to 1 hour. Every wake bills at least that
-long, and the first query after idle waits a few hundred milliseconds while
-the database starts. With `app-wake` on, the database starts as soon as an
-app bound to it starts waking.
+long, and the first query after idle waits about a second while the
+database starts. With `app-wake` on, the database starts as soon as an
+app bound to it starts waking. See the measurements and settings in
+[slow first query after Postgres scales to zero](/articles/postgres-slow-first-query-after-idle).
 
 Without overage, the plan is a limit: at the compute allowance, databases are
 suspended until the month ends, and nothing past the plan is billed. With
