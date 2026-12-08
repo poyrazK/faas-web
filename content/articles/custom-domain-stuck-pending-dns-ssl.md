@@ -98,6 +98,12 @@ dig api.example.com @8.8.8.8 +noall +answer
 - **A proxy answers for the name.** Point the name straight at Gregale. A
   proxied (orange-cloud) Cloudflare record stops Gregale from getting a
   certificate; set it to DNS only.
+
+Until the certificate is issued, browsers show
+[ERR_SSL_PROTOCOL_ERROR](/articles/err-ssl-protocol-error) for the name. A
+certificate for another host, [NET::ERR_CERT_COMMON_NAME_INVALID](/articles/err-cert-common-name-invalid),
+means the name still reaches a different server.
+
 - **Old records are still there.** Delete the A and AAAA records left from
   a previous host before you add the CNAME. A stray AAAA record is what
   `ipv6_conflict` reports.

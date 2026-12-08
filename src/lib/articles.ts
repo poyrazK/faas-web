@@ -1433,6 +1433,321 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'err-connection-refused',
+    title: 'ERR_CONNECTION_REFUSED: what it means and how to fix it',
+    summary:
+      'Chrome shows ERR_CONNECTION_REFUSED when nothing accepts the connection: a stopped server, one bound to 127.0.0.1, the wrong port, or a rejecting firewall.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_CONNECTION_REFUSED mean?',
+        answer:
+          'The browser reached the server’s address, but nothing there accepted a connection on that port: no program listening, a server bound to 127.0.0.1 only, or a firewall rejecting the connection.',
+      },
+      {
+        question: 'How do I fix ERR_CONNECTION_REFUSED on localhost?',
+        answer:
+          'Check the server is running and listening on the port you open (ss -ltnp shows it). Use http:// for a plain development server, since https:// connects to port 443.',
+      },
+      {
+        question: 'Why can I connect from the server but not from outside?',
+        answer:
+          'The server listens on 127.0.0.1, which only accepts local connections. Bind it to 0.0.0.0, or check for a firewall rule that rejects outside connections.',
+      },
+      {
+        question: 'What is the difference between connection refused and timed out?',
+        answer:
+          'Refused means the address answered and turned the connection down. Timed out means nothing answered at all, usually a firewall dropping packets or a wrong IP address.',
+      },
+      {
+        question: 'Can a visitor fix ERR_CONNECTION_REFUSED?',
+        answer:
+          'Only by checking the URL and turning off a VPN or proxy. If the server isn’t listening, only its owner can fix it.',
+      },
+    ],
+  },
+  {
+    slug: 'err-ssl-protocol-error',
+    title: 'ERR_SSL_PROTOCOL_ERROR: what causes it and how to fix it',
+    summary:
+      'ERR_SSL_PROTOCOL_ERROR means the HTTPS handshake broke: https:// to a port that speaks plain HTTP, or a server with no certificate for the name.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_SSL_PROTOCOL_ERROR mean?',
+        answer:
+          'Chrome started an HTTPS handshake and the server broke it, either by answering with something that isn’t TLS or by aborting the handshake with an alert.',
+      },
+      {
+        question: 'Why do I get ERR_SSL_PROTOCOL_ERROR on localhost?',
+        answer:
+          'The development server speaks plain HTTP and the browser asked for https://. Use http://, or delete the name’s HSTS entry at chrome://net-internals/#hsts if Chrome keeps upgrading it.',
+      },
+      {
+        question: 'How do I find the cause of ERR_SSL_PROTOCOL_ERROR?',
+        answer:
+          'Run openssl s_client -connect host:443 -servername host. “wrong version number” means the port speaks plain HTTP; an internal-error alert with no certificate means the server has none for that name.',
+      },
+      {
+        question: 'Can a new custom domain cause ERR_SSL_PROTOCOL_ERROR?',
+        answer:
+          'Yes. A platform that issues certificates on demand aborts the handshake until it can issue one, for example before the domain verifies or while DNS points elsewhere.',
+      },
+      {
+        question: 'Is ERR_SSL_PROTOCOL_ERROR the same as ERR_SSL_VERSION_OR_CIPHER_MISMATCH?',
+        answer:
+          'No. Chrome shows the cipher mismatch error when the server only offers old TLS versions or ciphers; the protocol error is its catch-all for other handshake failures.',
+      },
+    ],
+  },
+  {
+    slug: 'err-too-many-redirects',
+    title: 'ERR_TOO_MANY_REDIRECTS: how to find and fix a redirect loop',
+    summary:
+      'ERR_TOO_MANY_REDIRECTS is a redirect loop: usually force-HTTPS behind a proxy the app doesn’t trust, or Cloudflare’s Flexible SSL. How to find and fix it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_TOO_MANY_REDIRECTS mean?',
+        answer:
+          'The page redirects in a loop, and the browser stopped following it. Chrome gives up after 20 redirects.',
+      },
+      {
+        question: 'Why does forcing HTTPS cause a redirect loop?',
+        answer:
+          'Behind a proxy that ends TLS, the app receives plain HTTP. If it doesn’t trust the proxy’s X-Forwarded-Proto header, it redirects every request to HTTPS, forever.',
+      },
+      {
+        question: 'How do I fix ERR_TOO_MANY_REDIRECTS with Cloudflare?',
+        answer:
+          'Set the SSL/TLS mode to Full (strict) with a valid certificate on the server, or remove the server’s own HTTPS redirect. Flexible mode talks to the server over HTTP, which a server redirect sends back to HTTPS.',
+      },
+      {
+        question: 'How do I see the redirect chain?',
+        answer:
+          'Run curl -sIL --max-redirs 10 on the URL and read each Location header. The pattern of the hops points at the rule that loops.',
+      },
+      {
+        question: 'Does clearing cookies fix ERR_TOO_MANY_REDIRECTS?',
+        answer:
+          'Only when a cookie causes the loop, such as a session cookie the browser refuses to keep. Otherwise the fix is on the server.',
+      },
+    ],
+  },
+  {
+    slug: 'err-cert-common-name-invalid',
+    title: 'NET::ERR_CERT_COMMON_NAME_INVALID: causes and how to fix it',
+    summary:
+      'Chrome shows NET::ERR_CERT_COMMON_NAME_INVALID when the certificate doesn’t list the name you visited: www vs apex, or DNS still pointing at another server.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does NET::ERR_CERT_COMMON_NAME_INVALID mean?',
+        answer:
+          'The server sent a valid certificate, but not for the name in the address bar: the name isn’t in the certificate’s Subject Alternative Name list.',
+      },
+      {
+        question: 'Why does my site work without www but not with www?',
+        answer:
+          'The certificate covers one name and not the other. Add both names to the certificate, and redirect one to the other from a server that holds a certificate for both.',
+      },
+      {
+        question: 'Does a wildcard certificate cover the bare domain?',
+        answer:
+          'No. *.example.com covers api.example.com, but not example.com itself and not names two levels down such as v2.api.example.com.',
+      },
+      {
+        question: 'How do I see which names a certificate covers?',
+        answer:
+          'Pipe openssl s_client -connect host:443 -servername host into openssl x509 -noout -subject -ext subjectAltName, and compare the list with the name you visited.',
+      },
+      {
+        question: 'Can DNS cause NET::ERR_CERT_COMMON_NAME_INVALID?',
+        answer:
+          'Yes. A record still pointing at an old host or at a platform without your domain reaches a server that answers with its own certificate.',
+      },
+    ],
+  },
+  {
+    slug: 'econnrefused',
+    title: 'ECONNREFUSED: connection refused, and how to fix it',
+    summary:
+      'ECONNREFUSED means nothing listens at that address and port: the service is down or still starting, on another host, or localhost means the container itself.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ECONNREFUSED mean?',
+        answer:
+          'Your program tried to open a connection and the other side refused it at once: nothing was listening at that address and port, or a firewall rejected it.',
+      },
+      {
+        question: 'Why do I get ECONNREFUSED 127.0.0.1 in Docker?',
+        answer:
+          'Inside a container, localhost is the container itself. Use the Compose service name, such as db:5432, or host.docker.internal for a service on the host.',
+      },
+      {
+        question: 'What does ECONNREFUSED ::1 mean?',
+        answer:
+          'Node resolved localhost to the IPv6 address while the service listens on IPv4 only. Connect to 127.0.0.1, or make the service listen on both.',
+      },
+      {
+        question: 'What is the difference between ECONNREFUSED and ETIMEDOUT?',
+        answer:
+          'ECONNREFUSED is an immediate refusal from a machine that answered. ETIMEDOUT means no answer at all, usually a firewall dropping packets or a wrong address.',
+      },
+      {
+        question: 'How do I stop ECONNREFUSED when the database starts slowly?',
+        answer:
+          'Wait for the database’s health check before starting the app (depends_on with condition: service_healthy in Compose), and retry the first connection with a short backoff.',
+      },
+    ],
+  },
+  {
+    slug: 'econnreset-socket-hang-up',
+    title: 'ECONNRESET and socket hang up: causes and fixes',
+    summary:
+      'ECONNRESET and socket hang up mean the connection closed mid-request: a reused idle keep-alive socket, a proxy timeout, a crashed server or a stale pool.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ECONNRESET mean?',
+        answer:
+          'The other side closed the connection abruptly, with a reset, while your program was still using it.',
+      },
+      {
+        question: 'What is socket hang up in Node.js?',
+        answer:
+          'An ECONNRESET from the http client: the connection closed before a response arrived. Node also reports a request your own code destroyed this way.',
+      },
+      {
+        question: 'Why does ECONNRESET happen after the app was idle?',
+        answer:
+          'A keep-alive or pooled connection was closed by the server, a pooler or a firewall while idle, and the next request reused it. Keep client idle timeouts shorter than the server’s and retry idempotent requests once.',
+      },
+      {
+        question: 'Why does ECONNRESET happen after exactly 30 or 60 seconds?',
+        answer:
+          'A proxy or load balancer timed the request out and closed the connection. Raise its timeout, or move slow work to a background job.',
+      },
+      {
+        question: 'How do I stop ECONNRESET from database connection pools?',
+        answer:
+          'Set the pool’s idle timeout below the server’s, such as idleTimeoutMillis in node-postgres, and handle the pool’s error event so an idle client’s error doesn’t crash the process.',
+      },
+    ],
+  },
+  {
+    slug: 'exit-code-137-oomkilled',
+    title: 'Exit code 137 (OOMKilled): why the process was killed, and the fix',
+    summary:
+      'Exit code 137 means SIGKILL (128 + 9), usually from the out-of-memory killer. How to confirm it was memory, and fix it with more memory or less use.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does exit code 137 mean?',
+        answer:
+          'The process was killed with SIGKILL. Shells and container runtimes report death by signal N as 128 + N, and SIGKILL is 9.',
+      },
+      {
+        question: 'Is exit code 137 always out of memory?',
+        answer:
+          'No, but usually. kill -9, docker kill and a stop that runs past its grace period send SIGKILL too. docker inspect’s State.OOMKilled or Kubernetes’ OOMKilled reason confirms memory.',
+      },
+      {
+        question: 'What is the difference between exit codes 137 and 143?',
+        answer:
+          '137 is SIGKILL, which can’t be caught. 143 is SIGTERM, a normal stop request. A 137 after a stop request means the app ignored SIGTERM until it was killed.',
+      },
+      {
+        question: 'How do I fix OOMKilled?',
+        answer:
+          'Raise the memory limit if the normal working set doesn’t fit, find what grows if memory climbs steadily, and cap runtime heaps below the limit, such as Node’s --max-old-space-size.',
+      },
+      {
+        question: 'Why does the log show nothing before exit code 137?',
+        answer:
+          'SIGKILL can’t be caught, so the process gets no chance to log. Look at the kernel log or the orchestrator’s events instead.',
+      },
+    ],
+  },
+  {
+    slug: 'javascript-heap-out-of-memory',
+    title: 'JavaScript heap out of memory in Node.js: how to fix it',
+    summary:
+      'Node.js crashes with JavaScript heap out of memory when V8 hits its heap limit. Raise it with --max-old-space-size, or find the leak with heap snapshots.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does JavaScript heap out of memory mean?',
+        answer:
+          'V8 hit its heap limit: the program needed more memory for JavaScript objects than allowed, and garbage collection couldn’t free enough.',
+      },
+      {
+        question: 'How do I increase the Node.js heap size?',
+        answer:
+          'Pass --max-old-space-size with a size in MiB, such as node --max-old-space-size=4096 server.js, or set NODE_OPTIONS=--max-old-space-size=4096 for npm scripts.',
+      },
+      {
+        question: 'How much heap should I give Node?',
+        answer:
+          'Less than the memory the process really has. Node’s docs suggest 1536 MiB on a 2 GiB machine, leaving room for buffers and native memory.',
+      },
+      {
+        question: 'Why does my build run out of JavaScript heap?',
+        answer:
+          'Bundlers and compilers hold large graphs in memory, and big projects outgrow the default. Raise the limit, or reduce the build’s parallelism if the machine is short of memory.',
+      },
+      {
+        question: 'How do I find a memory leak in Node.js?',
+        answer:
+          'Run with --heapsnapshot-near-heap-limit=1 and open the snapshot in Chrome DevTools’ Memory tab; compare it with an earlier snapshot to see which objects keep growing.',
+      },
+    ],
+  },
+  {
+    slug: 'no-space-left-on-device',
+    title: 'No space left on device (ENOSPC): find what filled it and fix it',
+    summary:
+      'ENOSPC, no space left on device, means a filesystem ran out of space or inodes. Find what filled it with df and du, then clear logs, Docker data or open files.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does no space left on device mean?',
+        answer:
+          'A write failed because the filesystem had no free space left, or no free inodes, the entries that track each file.',
+      },
+      {
+        question: 'Why does it say no space left when df shows free space?',
+        answer:
+          'The filesystem is out of inodes (check df -i), a deleted file is still held open by a process (lsof +L1), or the error is about inotify file watchers.',
+      },
+      {
+        question: 'How do I free space used by Docker?',
+        answer:
+          'docker system df shows what Docker uses; docker builder prune and docker system prune remove build cache, stopped containers and dangling images. Check volumes before using --volumes.',
+      },
+      {
+        question: 'What is ENOSPC: System limit for number of file watchers reached?',
+        answer:
+          'Linux ran out of inotify watches, which watch-mode tools use. Raise fs.inotify.max_user_watches with sysctl.',
+      },
+      {
+        question: 'Why isn’t space freed after deleting a log file?',
+        answer:
+          'A process still has the file open. The space returns when it closes it: restart the process, or truncate the file instead of deleting it.',
+      },
+    ],
+  },
+  {
     slug: '504-gateway-timeout',
     title: '504 Gateway Timeout: what it means and how to fix it',
     summary:
@@ -7523,6 +7838,15 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'cloudflare-error-520',
       'cloudflare-error-521',
       'cloudflare-error-522',
+      'err-connection-refused',
+      'err-ssl-protocol-error',
+      'err-too-many-redirects',
+      'err-cert-common-name-invalid',
+      'econnrefused',
+      'econnreset-socket-hang-up',
+      'exit-code-137-oomkilled',
+      'javascript-heap-out-of-memory',
+      'no-space-left-on-device',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',
