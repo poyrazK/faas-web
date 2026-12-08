@@ -18,6 +18,9 @@ const state = vi.hoisted(() => ({
   remove: vi.fn(),
   confirm: vi.fn(),
   toast: vi.fn(),
+  check: vi.fn(),
+  runCheck: vi.fn(),
+  resetCheck: vi.fn(),
 }));
 vi.mock('@/lib/api/queries', () => ({
   useCorsPresets: () => ({ data: { presets: [] }, isPending: false, error: null }),
@@ -26,6 +29,13 @@ vi.mock('@/lib/api/queries', () => ({
   useApps: () => ({ data: [{ id: 'app-1', slug: 'api' }] }),
   useDeleteEdgeRule: () => ({ mutateAsync: state.remove }),
   useUpdateEdgeRule: () => ({ mutateAsync: state.update }),
+}));
+vi.mock('@/lib/api/cache-check', () => ({
+  useCheckEdgeRuleCache: state.check,
+  useInspectEdgeRuleCache: () => ({ reset: vi.fn() }),
+}));
+vi.mock('@/lib/api/cache-saved-checks', () => ({
+  useCreateCacheSavedCheck: () => ({ reset: vi.fn() }),
 }));
 vi.mock('@/lib/auth', () => ({
   useAuth: () => ({ account: { id: state.accountId, plan: 'hobby' } }),
@@ -81,6 +91,9 @@ beforeEach(() => {
   state.remove.mockReset().mockResolvedValue({});
   state.confirm.mockReset().mockResolvedValue(true);
   state.toast.mockReset();
+  state.runCheck.mockReset();
+  state.resetCheck.mockReset();
+  state.check.mockReset().mockReturnValue({ mutate: state.runCheck, reset: state.resetCheck });
 });
 
 it('keeps cache rule writes disabled during a capability outage without blocking route rules', () => {
@@ -118,4 +131,39 @@ it('summarises the kind-wrapped action apid returns (faas edgerules/rules.go:46)
   ];
   render(<EdgeRulesBody slug="api" />);
   expect(screen.getByRole('button', { name: /Sends .* to billing/ })).toBeInTheDocument();
+});
+
+it('tests the enabled cache rule and displays the confirmed result for the exact URL', async () => {
+  const user = userEvent.setup();
+  state.rules = [
+    { ...cacheRule, match_host: 'api.example.com', match_path: '/api/pricing' },
+    { ...cacheRule, id: 'paused-cache', priority: 25, enabled: false },
+    routeRule,
+  ];
+  const view = render(<EdgeRulesBody slug="api" />);
+  await user.click(screen.getByRole('button', { name: 'Test this URL' }));
+  expect(screen.getByText(/A cache miss can wake the app/)).toBeInTheDocument();
+  expect(state.runCheck).not.toHaveBeenCalled();
+  expect(state.check).toHaveBeenCalledWith('api', 'cache-1');
+
+  const input = screen.getByRole('textbox', { name: 'Request URL' });
+  expect(input).toHaveValue('https://api.example.com/api/pricing');
+  await user.clear(input);
+  await user.type(input, 'https://api.example.com/api/pricing?currency=USD&currency=EUR');
+  await user.click(screen.getByRole('button', { name: 'Run cache test' }));
+  expect(state.runCheck).toHaveBeenCalledExactlyOnceWith({
+    host: 'api.example.com',
+    path: '/api/pricing?currency=USD&currency=EUR',
+    method: 'GET',
+  });
+
+  state.check.mockReturnValue({
+    mutate: state.runCheck,
+    reset: state.resetCheck,
+    data: { status: 200, outcome: 'hit', age_seconds: 0 },
+  });
+  view.rerender(<EdgeRulesBody slug="api" />);
+  const result = screen.getByRole('status');
+  expect(result).toHaveTextContent('Hit · HTTP 200');
+  expect(result).toHaveTextContent('Response age 0 seconds');
 });

@@ -2,26 +2,31 @@
 
 Start with a small Node.js API, deploy it from your terminal, and verify the live URL. You can use your own repository afterward.
 
-> Hosting is in public beta. Start with a demo, side project, or another non-critical workload. Deployments consume your account’s compute and app allowance; check your [plan limits](/docs/plans) first.
+> This guide deploys a small demo you can delete afterwards. Deployments use your account’s compute and app allowance; check your [plan limits](/docs/plans) first.
 
 ## Before you start
 
-- Create a [Gregale account](/signup), or sign in to your existing account.
+- Have access to the email address for the account you want to use.
 - Have a terminal with Node.js and npm installed.
 - Make sure your plan has room for another deployed app.
 
 ## Install and sign in
 
-Install the CLI, then authenticate this machine:
+Install the CLI:
 
 ```bash
 npm install -g gregale@rc
-gregale login
 ```
 
-Every release is still a prerelease, so the command pins npm's `rc` tag; `latest` lags behind it. The [install guide](/docs/install) covers the curl installer, pinning a version, and what to do if npm skipped the platform package.
+If you're new to Gregale, run `gregale signup` and verify your email. If you already have an account, run `gregale login`. For passwordless signup, see [create an account with an email link](/docs/install#sign-up-with-an-email-link-instead). After completing that link, still run `gregale login` in your terminal.
 
-Follow the login prompts. Keep credentials out of your repository and shared terminal output. For automation, use a scoped token rather than sharing your personal login.
+```bash
+gregale whoami
+```
+
+Every CLI release is still a prerelease, so the command pins npm's `rc` tag; `latest` lags behind it. The [install guide](/docs/install) covers the curl installer, pinning a version, and what to do if npm skipped the platform package.
+
+Confirm that the CLI shows the expected account. Keep credentials out of your repository and shared terminal output. For automation, use a scoped token rather than sharing your personal login.
 
 ## Create a small API
 

@@ -1,5 +1,10 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { atomFeed } from './feed.mjs';
+import { contentHash } from './indexnow-content.mjs';
+import { writeIndexNowKey } from './indexnow-key.mjs';
+import { docsLastModified, fileLastModified, sitemapXml } from './sitemap.mjs';
 
 /**
  * Writes a real HTML document for each public route.
@@ -24,37 +29,178 @@ import { dirname, join } from 'node:path';
  * a page to the table of contents cannot leave it unprerendered and absent from
  * the sitemap. Same reasoning as generating robots.txt below.
  */
-const { DOC_ENTRIES } = await import('../src/lib/docs-manifest.ts');
+const { DOC_ENTRIES, DOC_SECTIONS } = await import('../src/lib/docs-manifest.ts');
+const DOC_BY_SLUG = new Map(
+  DOC_SECTIONS.flatMap((section) =>
+    section.entries.map((entry) => [entry.slug, { entry, sectionTitle: section.title }])
+  )
+);
+const DOCS_DATES = docsLastModified();
+const {
+  AGENT_GUARDRAILS_SLUG,
+  FASTAPI_COST_SLUG,
+  PAAS_COST_MODEL_SLUG,
+  RESEARCH_PUBLICATIONS,
+  RESEARCH_TITLE,
+  ROLLBACK_RECOVERY_SLUG,
+  SNAPSHOT_RESTORE_SLUG,
+} = await import('../src/lib/research.ts');
+const { ARTICLES, ARTICLES_TITLE, plainFaq } = await import('../src/lib/articles.ts');
+const { ABOUT_DESCRIPTION, ABOUT_ROUTE, ABOUT_TITLE, founderPersons, founderRefs } =
+  await import('../src/lib/founders.ts');
+const { FEATURES, FEATURES_TITLE, featureMarkdown } = await import('../src/lib/features.ts');
+const { SOLUTIONS, SOLUTIONS_TITLE, solutionMarkdown } = await import('../src/lib/solutions.ts');
+const { PUBLIC_TEMPLATES, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } =
+  await import('../src/lib/public-templates.ts');
 const { buildApiReference } = await import('../src/lib/api-reference/build.ts');
 const { load: parseYaml } = await import('js-yaml');
+const OPENAPI_YAML = readFileSync('api/openapi.yaml', 'utf8');
+const OPENAPI_DOC = parseYaml(OPENAPI_YAML);
 // The API reference is derived from the vendored spec the same way: one page
 // per group, so a group the spec gains is prerendered and in the sitemap.
-const API_ROUTES = [
-  '/docs/api',
-  ...buildApiReference(parseYaml(readFileSync('api/openapi.yaml', 'utf8'))).map(
-    (group) => `/docs/api/${group.id}`
-  ),
-];
+const API_GROUP_BY_ROUTE = new Map(
+  buildApiReference(OPENAPI_DOC).map((group) => [`/docs/api/${group.id}`, group])
+);
+const API_ROUTES = ['/docs/api', ...API_GROUP_BY_ROUTE.keys()];
+// Every API reference page is generated from the vendored spec, so the spec's
+// last commit is the date the pages last changed.
+const API_MODIFIED = fileLastModified('api/openapi.yaml');
+const { parsePlanCatalog } = await import('../src/lib/plan-catalog-parser.ts');
+const { LANDING_FAQ, faqJsonLd, pricingDescription, pricingFaq, pricingJsonLd } =
+  await import('../src/lib/faq.ts');
+// Read the same generated catalog the pricing page renders, so the Offer
+// prices in the structured data cannot disagree with the visible columns.
+const PLAN_CATALOG = parsePlanCatalog(readFileSync('content/docs/plans.md', 'utf8'));
+const { COMPARISON_SLUGS, COMPARISONS_CHECKED, comparisons } =
+  await import('../src/lib/compare.ts');
+const COMPARE_ROUTES = COMPARISON_SLUGS.map((slug) => `/vs/${slug}`);
+const COMPARISONS = new Map(comparisons(PLAN_CATALOG).map((c) => [`/vs/${c.slug}`, c]));
 const DOC_ROUTES = ['/docs', ...DOC_ENTRIES.map((entry) => `/docs/${entry.slug}`), ...API_ROUTES];
+const RESEARCH_BY_ROUTE = new Map(
+  RESEARCH_PUBLICATIONS.map((publication) => [`/research/${publication.slug}`, publication])
+);
+const RESEARCH_ROUTES = ['/research', ...RESEARCH_BY_ROUTE.keys()];
+const ARTICLE_BY_SLUG = new Map(ARTICLES.map((article) => [article.slug, article]));
+const ARTICLE_BY_ROUTE = new Map(ARTICLES.map((article) => [`/articles/${article.slug}`, article]));
+const ARTICLE_ROUTES = ['/articles', ...ARTICLE_BY_ROUTE.keys()];
+const FEATURE_BY_ROUTE = new Map(FEATURES.map((feature) => [`/features/${feature.slug}`, feature]));
+const FEATURE_ROUTES = ['/features', ...FEATURE_BY_ROUTE.keys()];
+const SOLUTION_BY_ROUTE = new Map(
+  SOLUTIONS.map((solution) => [`/solutions/${solution.slug}`, solution])
+);
+const SOLUTION_ROUTES = ['/solutions', ...SOLUTION_BY_ROUTE.keys()];
+const {
+  CRON_PAGES,
+  CRON_PAGES_UPDATED,
+  CRON_TOOL_DESCRIPTION,
+  CRON_TOOL_FEATURES,
+  CRON_TOOL_NAME,
+  CRON_TOOL_ROUTE,
+  cronPageRoute,
+} = await import('../src/lib/cron-pages.ts');
+const { CRON_TOOL_FAQ, cronPageFaq } = await import('../src/lib/cron-page-content.ts');
+const CRON_PAGE_BY_ROUTE = new Map(CRON_PAGES.map((page) => [cronPageRoute(page), page]));
+const CRON_ROUTES = [CRON_TOOL_ROUTE, ...CRON_PAGE_BY_ROUTE.keys()];
+const {
+  WEBHOOK_TESTER_DESCRIPTION,
+  WEBHOOK_TESTER_FEATURES,
+  WEBHOOK_TESTER_NAME,
+  WEBHOOK_TESTER_ROUTE,
+  WEBHOOK_TESTER_UPDATED,
+} = await import('../src/lib/webhook-tester.ts');
+const { WEBHOOK_TESTER_FAQ } = await import('../src/lib/webhook-tester-content.ts');
+const {
+  JWT_DECODER_DESCRIPTION,
+  JWT_DECODER_FEATURES,
+  JWT_DECODER_NAME,
+  JWT_DECODER_ROUTE,
+  JWT_DECODER_UPDATED,
+} = await import('../src/lib/jwt-decoder.ts');
+const { JWT_DECODER_FAQ } = await import('../src/lib/jwt-decoder-content.ts');
+const {
+  CURL_CONVERTER_DESCRIPTION,
+  CURL_CONVERTER_FEATURES,
+  CURL_CONVERTER_NAME,
+  CURL_CONVERTER_ROUTE,
+  CURL_CONVERTER_UPDATED,
+  CURL_LANGUAGE_PAGES,
+  curlLanguageName,
+  curlLanguageRoute,
+} = await import('../src/lib/curl-converter.ts');
+const { CURL_CONVERTER_FAQ, CURL_LANGUAGE_FAQ } =
+  await import('../src/lib/curl-converter-content.ts');
+const CURL_LANGUAGE_BY_ROUTE = new Map(
+  CURL_LANGUAGE_PAGES.map((page) => [curlLanguageRoute(page), page])
+);
+const CURL_CONVERTER_ROUTES = [CURL_CONVERTER_ROUTE, ...CURL_LANGUAGE_BY_ROUTE.keys()];
 
+const PRICING_ROUTE = '/pricing';
+/** Pages that also have a Markdown copy outside the docs, articles, research, features,
+ * solutions and comparison collections; vercel.json serves it to a request with `Accept: text/markdown`. */
+const SITE_MARKDOWN = new Map([
+  ['/', '/index.md'],
+  [PRICING_ROUTE, '/pricing.md'],
+  ['/docs', '/docs.md'],
+  ['/solutions', '/solutions.md'],
+  ['/articles', '/articles.md'],
+  ['/features', '/features.md'],
+  ['/templates', '/templates.md'],
+  ['/research', '/research.md'],
+]);
+const PLAN_DOC_ROUTE = '/docs/plans';
+const PRICING_FEED = '/pricing.json';
+/** Articles and research reports as one Atom feed, newest first. */
+const ATOM_FEED = '/feed.xml';
+const ATOM_FEED_TITLE = 'Gregale articles and research';
 const INCIDENT_SHELL_ROUTE = '/status/incidents/00000000-0000-4000-8000-000000000000';
 const NOT_FOUND_ROUTE = '/404';
 const ROUTES = [
   '/',
   '/login',
   '/signup',
+  '/deploy',
   '/status',
   '/will-it-run',
+  ...CRON_ROUTES,
+  WEBHOOK_TESTER_ROUTE,
+  JWT_DECODER_ROUTE,
+  ...CURL_CONVERTER_ROUTES,
+  PRICING_ROUTE,
+  ...COMPARE_ROUTES,
   '/contact',
+  '/about',
   NOT_FOUND_ROUTE,
   INCIDENT_SHELL_ROUTE,
   ...DOC_ROUTES,
+  ...FEATURE_ROUTES,
+  '/templates',
+  ...SOLUTION_ROUTES,
+  ...RESEARCH_ROUTES,
+  ...ARTICLE_ROUTES,
 ];
 
 /** Routes worth indexing. /login and /signup are prerendered so their link
  *  previews are right, but they are not search results. Docs are the opposite:
  *  they are most of the reason anyone would find this site through a search. */
-const INDEXABLE = ['/', '/status', '/will-it-run', ...DOC_ROUTES];
+const INDEXABLE = [
+  '/',
+  '/about',
+  '/deploy',
+  '/status',
+  '/will-it-run',
+  ...CRON_ROUTES,
+  WEBHOOK_TESTER_ROUTE,
+  JWT_DECODER_ROUTE,
+  ...CURL_CONVERTER_ROUTES,
+  PRICING_ROUTE,
+  ...COMPARE_ROUTES,
+  ...DOC_ROUTES,
+  ...FEATURE_ROUTES,
+  '/templates',
+  ...SOLUTION_ROUTES,
+  ...RESEARCH_ROUTES,
+  ...ARTICLE_ROUTES,
+];
 
 const DIST = 'dist';
 const TEMPLATE = join(DIST, 'index.html');
@@ -69,7 +215,11 @@ const TEMPLATE = join(DIST, 'index.html');
  * is too easy to miss). `SITE_URL` in the environment still overrides for
  * previews and forks.
  */
-const SITE_URL = (process.env.SITE_URL ?? 'https://gregale.dev').replace(/\/$/, '');
+const PRODUCTION_URL = 'https://gregale.dev';
+const SITE_URL = (process.env.SITE_URL ?? PRODUCTION_URL).replace(/\/$/, '');
+const productionSite =
+  SITE_URL === PRODUCTION_URL &&
+  (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production');
 
 /** Social preview card, if one has been added to `public/`. */
 const OG_IMAGE = 'og.png';
@@ -77,6 +227,44 @@ const OG_IMAGE = 'og.png';
 // `SITE_URL` has its trailing slash stripped and every route starts with one,
 // so the home page canonicalises to `https://host/` rather than the bare host.
 const absolute = (path) => SITE_URL + path;
+
+/**
+ * Home › section › page for a route, as schema.org BreadcrumbList.
+ *
+ * Search results can show this trail in place of the bare URL, and it tells
+ * crawlers which hub a page belongs to. `trail` is `[name, path]` pairs after
+ * Home, ending with the page itself; every path must be a real page.
+ */
+const breadcrumbs = (route, trail) => ({
+  '@type': 'BreadcrumbList',
+  '@id': `${absolute(route)}#breadcrumbs`,
+  itemListElement: [['Home', '/'], ...trail].map(([name, path], index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name,
+    item: path === '/' ? `${SITE_URL}/` : absolute(path),
+  })),
+});
+
+/**
+ * A free in-browser tool as schema.org WebApplication: no sign-up, price 0,
+ * published by the organisation the home page describes. `name` is the
+ * page's H1, so the entity matches what a visitor sees.
+ */
+const toolApp = (route, name, description, featureList) => ({
+  '@type': 'WebApplication',
+  '@id': `${absolute(route)}#app`,
+  name,
+  description,
+  url: absolute(route),
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: 0, priceCurrency: PLAN_CATALOG.currency },
+  publisher: { '@id': `${SITE_URL}/#org` },
+  featureList: [...featureList],
+});
 
 const { render } = await import('../dist-ssr/prerender.js');
 
@@ -120,13 +308,15 @@ function stripStaticHead(html) {
 }
 
 let written = 0;
+/** Each page's indexable content, so IndexNow submits only pages that changed. */
+const pageHashes = new Map();
 for (const route of ROUTES) {
   const incidentShell = route === INCIDENT_SHELL_ROUTE;
   const { html, meta } = await render(route);
   const tags = renderTags(dedupe(meta));
 
   let doc = stripStaticHead(template);
-  doc = doc.replace('</head>', `  ${tags}\n  </head>`);
+  doc = doc.replace('</head>', () => `  ${tags}\n  </head>`);
 
   // Canonical and og:url can only be written here — the router knows the
   // route, but not the host it will be served from.
@@ -142,20 +332,397 @@ for (const route of ROUTES) {
       perRoute.push(`<meta name="twitter:image" content="${attr(image)}" />`);
     }
   }
-  // Points agents at the page's Markdown copy, written below.
+  // Only guides have Markdown copies. The API reference uses OpenAPI.
   const docSlug = route.startsWith('/docs/') ? route.slice('/docs/'.length) : '';
-  if (docSlug) {
+  const docMeta = DOC_BY_SLUG.get(docSlug);
+  if (docMeta || DOC_ENTRIES.some((entry) => entry.slug === docSlug)) {
     perRoute.push(`<link rel="alternate" type="text/markdown" href="/docs/${attr(docSlug)}.md" />`);
   }
-  // The home page names the agent index, so an agent that starts at the site
-  // root finds llms.txt without guessing the path.
-  if (route === '/') {
+  if (docMeta && SITE_URL) {
+    const docModified = DOCS_DATES.get(route);
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'TechArticle',
+          '@id': `${absolute(route)}#article`,
+          headline: docMeta.entry.title,
+          description: docMeta.entry.summary,
+          mainEntityOfPage: absolute(route),
+          ...(docModified ? { dateModified: docModified } : {}),
+          author: { '@type': 'Organization', name: 'Gregale', url: `${SITE_URL}/` },
+          publisher: { '@id': `${SITE_URL}/#org` },
+          isPartOf: {
+            '@type': 'WebSite',
+            name: 'Gregale Documentation',
+            url: absolute('/docs'),
+          },
+        },
+        breadcrumbs(route, [
+          ['Documentation', '/docs'],
+          [docMeta.entry.title, route],
+        ]),
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
+  // API reference: dated like the guides, from the spec the pages are built from.
+  if (API_ROUTES.includes(route) && SITE_URL) {
+    const group = API_GROUP_BY_ROUTE.get(route);
+    const headline = group ? `${group.title} API` : 'API reference';
+    const description = dedupe(meta).find((tag) => tag.name === 'description')?.content;
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'TechArticle',
+          '@id': `${absolute(route)}#article`,
+          headline,
+          ...(description ? { description } : {}),
+          mainEntityOfPage: absolute(route),
+          ...(API_MODIFIED ? { dateModified: API_MODIFIED } : {}),
+          author: { '@type': 'Organization', name: 'Gregale', url: `${SITE_URL}/` },
+          publisher: { '@id': `${SITE_URL}/#org` },
+          isPartOf: {
+            '@type': 'WebSite',
+            name: 'Gregale Documentation',
+            url: absolute('/docs'),
+          },
+        },
+        breadcrumbs(route, [
+          ['Documentation', '/docs'],
+          ...(group ? [['API reference', '/docs/api']] : []),
+          [headline, route],
+        ]),
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
+  const publication = RESEARCH_BY_ROUTE.get(route);
+  if (publication) {
+    perRoute.push(`<link rel="alternate" type="text/markdown" href="${attr(route)}.md" />`);
+    if (SITE_URL) {
+      const ld = {
+        '@context': 'https://schema.org',
+        '@type': 'TechArticle',
+        headline: publication.title,
+        description: publication.summary,
+        datePublished: publication.publishedOn,
+        mainEntityOfPage: absolute(route),
+        author: {
+          '@type': 'Organization',
+          name: 'Gregale Engineering',
+          url: absolute('/research'),
+        },
+        publisher: { '@id': `${SITE_URL}/#org` },
+        isPartOf: { '@type': 'WebSite', name: RESEARCH_TITLE, url: absolute('/research') },
+      };
+      perRoute.push(
+        `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+      );
+      const datasetLd = {
+        '@context': 'https://schema.org',
+        '@type': 'Dataset',
+        '@id': `${absolute(route)}#dataset`,
+        name: `${publication.title} — dataset and reproduction kit`,
+        description: publication.summary,
+        url: absolute(route),
+        datePublished: publication.publishedOn,
+        temporalCoverage: publication.measuredOn,
+        creator: {
+          '@type': 'Organization',
+          name: 'Gregale Engineering',
+          url: absolute('/research'),
+        },
+        publisher: { '@id': `${SITE_URL}/#org` },
+        isAccessibleForFree: true,
+        distribution: publication.datasetDownloads.map((file) => ({
+          '@type': 'DataDownload',
+          name: file.name,
+          encodingFormat: file.encodingFormat,
+          contentUrl: `${absolute(route)}/${file.path}`,
+        })),
+      };
+      perRoute.push(
+        `<script type="application/ld+json">${JSON.stringify(datasetLd).replaceAll('<', '\\u003c')}</script>`
+      );
+      const trailLd = {
+        '@context': 'https://schema.org',
+        ...breadcrumbs(route, [
+          [RESEARCH_TITLE, '/research'],
+          [publication.title, route],
+        ]),
+      };
+      perRoute.push(
+        `<script type="application/ld+json">${JSON.stringify(trailLd).replaceAll('<', '\\u003c')}</script>`
+      );
+    }
+  }
+  // Articles: the article itself and its questions, from the same registry
+  // the page renders, so the FAQ in the structured data matches the page.
+  const article = ARTICLE_BY_ROUTE.get(route);
+  if (article) {
+    perRoute.push(`<link rel="alternate" type="text/markdown" href="${attr(route)}.md" />`);
+    if (SITE_URL) {
+      const ld = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Article',
+            '@id': `${absolute(route)}#article`,
+            headline: article.title,
+            description: article.summary,
+            datePublished: article.publishedOn,
+            dateModified: article.updatedOn,
+            mainEntityOfPage: absolute(route),
+            author: founderRefs(SITE_URL),
+            publisher: { '@id': `${SITE_URL}/#org` },
+            isPartOf: { '@type': 'WebSite', name: ARTICLES_TITLE, url: absolute('/articles') },
+          },
+          { ...faqJsonLd(plainFaq(article.faq)), '@id': `${absolute(route)}#faq` },
+          breadcrumbs(route, [
+            [ARTICLES_TITLE, '/articles'],
+            [article.title, route],
+          ]),
+        ],
+      };
+      perRoute.push(
+        `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+      );
+    }
+  }
+  const feature = FEATURE_BY_ROUTE.get(route);
+  if (feature) {
+    perRoute.push(`<link rel="alternate" type="text/markdown" href="${attr(route)}.md" />`);
+    if (SITE_URL) {
+      const ld = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Article',
+            '@id': `${absolute(route)}#article`,
+            headline: feature.title,
+            description: feature.summary,
+            dateModified: feature.updatedOn,
+            mainEntityOfPage: absolute(route),
+            author: { '@id': `${SITE_URL}/#org` },
+            publisher: { '@id': `${SITE_URL}/#org` },
+            isPartOf: { '@type': 'WebSite', name: FEATURES_TITLE, url: absolute('/features') },
+          },
+          { ...faqJsonLd(plainFaq(feature.faq)), '@id': `${absolute(route)}#faq` },
+          breadcrumbs(route, [
+            [FEATURES_TITLE, '/features'],
+            [feature.title, route],
+          ]),
+        ],
+      };
+      perRoute.push(
+        `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+      );
+    }
+  }
+  // Solutions: the hub page and its questions, from the same registry.
+  const solution = SOLUTION_BY_ROUTE.get(route);
+  if (solution) {
+    perRoute.push(`<link rel="alternate" type="text/markdown" href="${attr(route)}.md" />`);
+    if (SITE_URL) {
+      const ld = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Article',
+            '@id': `${absolute(route)}#article`,
+            headline: solution.title,
+            description: solution.summary,
+            datePublished: solution.publishedOn,
+            dateModified: solution.updatedOn,
+            mainEntityOfPage: absolute(route),
+            author: { '@id': `${SITE_URL}/#org` },
+            publisher: { '@id': `${SITE_URL}/#org` },
+            isPartOf: { '@type': 'WebSite', name: SOLUTIONS_TITLE, url: absolute('/solutions') },
+          },
+          { ...faqJsonLd(plainFaq(solution.faq)), '@id': `${absolute(route)}#faq` },
+          breadcrumbs(route, [
+            [SOLUTIONS_TITLE, '/solutions'],
+            [solution.title, route],
+          ]),
+        ],
+      };
+      perRoute.push(
+        `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+      );
+    }
+  }
+  // The cron tool and each expression page answer their questions in
+  // FAQPage data, from the same strings the visible FAQ renders. The tool
+  // itself is a WebApplication; an expression page sits under it in the
+  // trail and is named by its H1, the expression.
+  if (CRON_ROUTES.includes(route) && SITE_URL) {
+    const page = CRON_PAGE_BY_ROUTE.get(route);
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        ...(page
+          ? []
+          : [toolApp(CRON_TOOL_ROUTE, CRON_TOOL_NAME, CRON_TOOL_DESCRIPTION, CRON_TOOL_FEATURES)]),
+        {
+          ...faqJsonLd(page ? cronPageFaq(page) : CRON_TOOL_FAQ),
+          '@id': `${absolute(route)}#faq`,
+        },
+        breadcrumbs(route, [
+          [CRON_TOOL_NAME, CRON_TOOL_ROUTE],
+          ...(page ? [[page.expression, route]] : []),
+        ]),
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
+  if (route === WEBHOOK_TESTER_ROUTE && SITE_URL) {
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        toolApp(route, WEBHOOK_TESTER_NAME, WEBHOOK_TESTER_DESCRIPTION, WEBHOOK_TESTER_FEATURES),
+        { ...faqJsonLd(WEBHOOK_TESTER_FAQ), '@id': `${absolute(route)}#faq` },
+        breadcrumbs(route, [[WEBHOOK_TESTER_NAME, route]]),
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
+  if (route === JWT_DECODER_ROUTE && SITE_URL) {
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        toolApp(route, JWT_DECODER_NAME, JWT_DECODER_DESCRIPTION, JWT_DECODER_FEATURES),
+        { ...faqJsonLd(JWT_DECODER_FAQ), '@id': `${absolute(route)}#faq` },
+        breadcrumbs(route, [[JWT_DECODER_NAME, route]]),
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
+  // The curl converter is a WebApplication; each language page sits under it
+  // in the trail, named by its H1, with its own questions.
+  if (CURL_CONVERTER_ROUTES.includes(route) && SITE_URL) {
+    const page = CURL_LANGUAGE_BY_ROUTE.get(route);
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        ...(page
+          ? []
+          : [
+              toolApp(
+                CURL_CONVERTER_ROUTE,
+                CURL_CONVERTER_NAME,
+                CURL_CONVERTER_DESCRIPTION,
+                CURL_CONVERTER_FEATURES
+              ),
+            ]),
+        {
+          ...faqJsonLd(page ? CURL_LANGUAGE_FAQ[page.slug] : CURL_CONVERTER_FAQ),
+          '@id': `${absolute(route)}#faq`,
+        },
+        breadcrumbs(route, [
+          [CURL_CONVERTER_NAME, CURL_CONVERTER_ROUTE],
+          ...(page ? [[curlLanguageName(page), route]] : []),
+        ]),
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
+  if (COMPARISONS.has(route)) {
+    perRoute.push(`<link rel="alternate" type="text/markdown" href="${attr(route)}.md" />`);
+  }
+  if (SITE_MARKDOWN.has(route)) {
+    perRoute.push(
+      `<link rel="alternate" type="text/markdown" href="${attr(SITE_MARKDOWN.get(route))}" />`
+    );
+  }
+  // Feed readers and aggregators find the feed from the pages it covers.
+  if (route === '/' || ARTICLE_ROUTES.includes(route) || RESEARCH_ROUTES.includes(route)) {
+    perRoute.push(
+      `<link rel="alternate" type="application/atom+xml" title="${ATOM_FEED_TITLE}" href="${ATOM_FEED}" />`
+    );
+  }
+  // Every indexable page names the agent index, so an agent landing on any
+  // public doc, article, research kit or comparison finds llms.txt directly.
+  if (INDEXABLE.includes(route)) {
     perRoute.push('<link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />');
+  }
+  if (route === '/' && productionSite) {
+    for (const [name, value] of [
+      ['google-site-verification', process.env.GOOGLE_SITE_VERIFICATION],
+      ['msvalidate.01', process.env.BING_SITE_VERIFICATION],
+    ]) {
+      if (value?.trim()) perRoute.push(`<meta name="${name}" content="${attr(value.trim())}" />`);
+    }
+  }
+  if (route === '/docs/api') {
+    perRoute.push(
+      '<link rel="alternate" type="application/yaml" title="OpenAPI specification (YAML)" href="/openapi.yaml" />',
+      '<link rel="alternate" type="application/json" title="OpenAPI specification (JSON)" href="/openapi.json" />'
+    );
+  }
+  if (route === PRICING_ROUTE || route === PLAN_DOC_ROUTE) {
+    perRoute.push(`<link rel="alternate" type="application/json" href="${PRICING_FEED}" />`);
+  }
+  if (route === '/templates' && SITE_URL) {
+    const ld = {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      '@id': `${absolute('/templates')}#collection`,
+      name: TEMPLATES_TITLE,
+      description: TEMPLATES_DESCRIPTION,
+      url: absolute('/templates'),
+      publisher: { '@id': `${SITE_URL}/#org` },
+      hasPart: PUBLIC_TEMPLATES.map((item) => ({
+        '@type': 'SoftwareSourceCode',
+        name: item.title,
+        codeRepository: item.repoUrl,
+        description: item.summary,
+      })),
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
   }
   // Keeps a non-indexable page out of results without hiding it from the
   // unfurler, which ignores robots meta.
   if (!INDEXABLE.includes(route)) {
     perRoute.push('<meta name="robots" content="noindex, follow" />');
+  }
+
+  // The About page: the founders as Person nodes, so the article bylines and
+  // the organisation's founder field resolve to a real page about them.
+  if (route === ABOUT_ROUTE && SITE_URL) {
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'AboutPage',
+          '@id': `${absolute(route)}#page`,
+          url: absolute(route),
+          name: ABOUT_TITLE,
+          description: ABOUT_DESCRIPTION,
+          about: { '@id': `${SITE_URL}/#org` },
+          publisher: { '@id': `${SITE_URL}/#org` },
+        },
+        ...founderPersons(SITE_URL),
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
   }
 
   // Structured data, home page only: who the organisation is, what the
@@ -171,6 +738,25 @@ for (const route of ROUTES) {
           name: 'Gregale',
           url: `${SITE_URL}/`,
           logo: `${SITE_URL}/logo.png`,
+          founder: founderRefs(SITE_URL),
+          // The organisation's own profiles, so search and AI answers tie
+          // them to this site rather than to the Mediterranean wind.
+          sameAs: [
+            'https://github.com/gregale-dev',
+            'https://github.com/gregale-dev/community',
+            'https://github.com/gregale-dev/benchmarks',
+            'https://github.com/gregale-dev/gregale-js',
+            'https://github.com/gregale-dev/gregale-python',
+            'https://github.com/gregale-dev/gregale-go',
+            'https://github.com/gregale-dev/gregale-cursor-plugin',
+            'https://github.com/gregale-dev/gregale-antigravity-plugin',
+            'https://github.com/gregale-dev/gregale-claude-code-plugin',
+            'https://github.com/gregale-dev/setup-gregale',
+            'https://www.linkedin.com/company/gregale/',
+            'https://www.producthunt.com/products/gregale',
+            'https://www.crunchbase.com/organization/gregale',
+            'https://www.npmjs.com/package/gregale',
+          ],
         },
         {
           '@type': 'WebSite',
@@ -181,15 +767,76 @@ for (const route of ROUTES) {
         },
         {
           '@type': 'SoftwareApplication',
+          '@id': `${SITE_URL}/#software`,
+          publisher: { '@id': `${SITE_URL}/#org` },
           name: 'Gregale',
           applicationCategory: 'DeveloperApplication',
           operatingSystem: 'Linux',
           url: `${SITE_URL}/`,
           description:
-            'Deploy an existing API without rewriting it. Gregale runs it in a Firecracker microVM, ' +
-            'scales it to zero, and runs your services and background work too.',
+            'Deploy APIs, jobs, Postgres and MCP servers in one command. Each app gets a ' +
+            'Firecracker microVM; canary releases roll back on errors. Built for coding agents.',
           softwareHelp: `${SITE_URL}/docs`,
+          offers: {
+            '@type': 'AggregateOffer',
+            priceCurrency: PLAN_CATALOG.currency,
+            lowPrice: Math.min(...PLAN_CATALOG.plans.map((p) => p.monthly)),
+            highPrice: Math.max(...PLAN_CATALOG.plans.map((p) => p.monthly)),
+            offerCount: PLAN_CATALOG.plans.length,
+            url: absolute(PRICING_ROUTE),
+          },
+          featureList: [
+            'Firecracker microVM isolation per app',
+            'Automatic 1% to 100% canary releases with 5xx rollback',
+            'Idle pause after ~1 second with memory snapshot wake',
+            'Managed PostgreSQL with code and database point-in-time rollback',
+            'Scoped AI coding agent keys with human approval gates, cost preview and undo',
+            'Hosted OAuth MCP server and per-PR preview environments',
+          ],
         },
+        // The "A few practical questions" cards, from the same strings.
+        { ...faqJsonLd(LANDING_FAQ), '@id': `${SITE_URL}/#faq` },
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
+  // Pricing: one Offer per plan and the page's questions, both read from
+  // the generated catalog the page itself renders.
+  if (route === PRICING_ROUTE && SITE_URL) {
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        pricingJsonLd(PLAN_CATALOG, SITE_URL),
+        { ...faqJsonLd(pricingFaq(PLAN_CATALOG)), '@id': `${SITE_URL}/pricing#faq` },
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
+  // Comparison pages: their questions, from the same module the page renders.
+  const comparison = COMPARISONS.get(route);
+  if (comparison && SITE_URL) {
+    const description = dedupe(meta).find((tag) => tag.name === 'description')?.content;
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Article',
+          '@id': `${absolute(route)}#article`,
+          headline: `Gregale vs ${comparison.competitor}`,
+          description: description ?? comparison.summary,
+          // Every comparison row is re-checked against the vendor's docs on this date.
+          dateModified: COMPARISONS_CHECKED,
+          mainEntityOfPage: absolute(route),
+          author: { '@id': `${SITE_URL}/#org` },
+          publisher: { '@id': `${SITE_URL}/#org` },
+        },
+        { ...faqJsonLd(comparison.faq), '@id': `${SITE_URL}${route}#faq` },
+        // There is no /vs hub page, so the trail is Home › this comparison.
+        breadcrumbs(route, [[`Gregale vs ${comparison.competitor}`, route]]),
       ],
     };
     perRoute.push(
@@ -197,7 +844,7 @@ for (const route of ROUTES) {
     );
   }
   if (perRoute.length) {
-    doc = doc.replace('</head>', `  ${perRoute.join('\n    ')}\n  </head>`);
+    doc = doc.replace('</head>', () => `  ${perRoute.join('\n    ')}\n  </head>`);
   }
 
   // `HeadContent` renders its tags as real elements wherever it sits in the
@@ -223,9 +870,17 @@ for (const route of ROUTES) {
   // already resolved into <head> above, from the router's own state.
   const hoisted = html.match(bodyHead)?.[0] ?? '';
   const links = hoisted.match(/<link\b[^>]*?\/?>/g)?.join('\n    ') ?? '';
-  if (links) doc = doc.replace('</head>', `  ${links}\n  </head>`);
+  if (links) doc = doc.replace('</head>', () => `  ${links}\n  </head>`);
 
-  doc = doc.replace(rootDiv, `<div id="root">${html.replace(bodyHead, '')}</div>`);
+  // Cloudflare's Email Address Obfuscation rewrites every address in served
+  // HTML into a /cdn-cgi/l/email-protection link, which crawlers see as a 404
+  // (136 docs pages in the 2026-12-06 Ahrefs audit). The addresses on this site
+  // are public support and security contacts, so the page body opts out.
+  // Use a callback so dollar tokens in rendered snippets stay literal.
+  doc = doc.replace(
+    rootDiv,
+    () => `<!--email_off--><div id="root">${html.replace(bodyHead, '')}</div><!--/email_off-->`
+  );
 
   const outFile =
     route === '/'
@@ -237,6 +892,7 @@ for (const route of ROUTES) {
           : join(DIST, route, 'index.html');
   mkdirSync(dirname(outFile), { recursive: true });
   writeFileSync(outFile, doc);
+  pageHashes.set(route, contentHash(doc));
 
   const text = html
     .replace(/<[^>]+>/g, ' ')
@@ -254,34 +910,125 @@ for (const route of ROUTES) {
  * sitemap stale.
  * ------------------------------------------------------------------ */
 
-// The console is behind auth — a crawler following these gets a login screen
-// and nothing else, so keep them out of the index and out of the budget.
+// Named crawler groups take precedence over the wildcard, so apply the
+// private-route exclusions to each group. GPTBot has its own training policy.
 const robots = [
-  'User-agent: *',
-  'Disallow: /dashboard',
-  'Disallow: /onboarding',
-  'Allow: /',
-  ...(SITE_URL ? ['', `Sitemap: ${SITE_URL}/sitemap.xml`] : []),
+  ...[
+    'OAI-SearchBot',
+    'GPTBot',
+    'ChatGPT-User',
+    'ClaudeBot',
+    'Claude-SearchBot',
+    'Claude-User',
+    'PerplexityBot',
+    'Perplexity-User',
+    'Google-Extended',
+    'Applebot-Extended',
+    '*',
+  ].flatMap((agent) => [
+    `User-agent: ${agent}`,
+    'Disallow: /dashboard',
+    'Disallow: /onboarding',
+    'Allow: /',
+    '',
+  ]),
+  ...(SITE_URL ? [`Sitemap: ${SITE_URL}/sitemap.xml`] : []),
   '',
 ].join('\n');
 
 writeFileSync(join(DIST, 'robots.txt'), robots);
 console.log('  wrote robots.txt');
 
-if (SITE_URL) {
-  const urls = INDEXABLE.map(
-    (route) => `  <url>\n    <loc>${absolute(route)}</loc>\n  </url>`
-  ).join('\n');
+/**
+ * Modification dates for routes that are not docs pages (those come from Git
+ * in sitemap.mjs): the dates the registries already state, so the sitemap
+ * cannot claim a change the page does not show.
+ */
+const latest = (dates) => dates.reduce((a, b) => (a > b ? a : b));
+const PAGE_DATES = new Map([
+  ...[...SOLUTION_BY_ROUTE].map(([route, solution]) => [route, solution.updatedOn]),
+  ['/solutions', latest(SOLUTIONS.map((solution) => solution.updatedOn))],
+  ...[...ARTICLE_BY_ROUTE].map(([route, article]) => [route, article.updatedOn]),
+  ['/articles', latest(ARTICLES.map((article) => article.updatedOn))],
+  ...[...FEATURE_BY_ROUTE].map(([route, feature]) => [route, feature.updatedOn]),
+  ['/features', latest(FEATURES.map((feature) => feature.updatedOn))],
+  ['/templates', latest(PUBLIC_TEMPLATES.map((template) => template.updatedOn))],
+  ...[...RESEARCH_BY_ROUTE].map(([route, publication]) => [route, publication.publishedOn]),
+  ['/research', latest(RESEARCH_PUBLICATIONS.map((publication) => publication.publishedOn))],
+  ...COMPARE_ROUTES.map((route) => [route, COMPARISONS_CHECKED]),
+  ...CRON_ROUTES.map((route) => [route, CRON_PAGES_UPDATED]),
+  [WEBHOOK_TESTER_ROUTE, WEBHOOK_TESTER_UPDATED],
+  [JWT_DECODER_ROUTE, JWT_DECODER_UPDATED],
+  [CURL_CONVERTER_ROUTE, CURL_CONVERTER_UPDATED],
+  ...CURL_LANGUAGE_PAGES.map((page) => [curlLanguageRoute(page), page.updatedOn]),
+  ...(API_MODIFIED ? API_ROUTES.map((route) => [route, API_MODIFIED]) : []),
+]);
 
+if (SITE_URL) {
   writeFileSync(
     join(DIST, 'sitemap.xml'),
-    `<?xml version="1.0" encoding="UTF-8"?>\n` +
-      `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+    sitemapXml(SITE_URL, INDEXABLE, {
+      dates: PAGE_DATES,
+      // The pricing page renders the plan catalog in docs/plans.
+      datedLike: { [PRICING_ROUTE]: PLAN_DOC_ROUTE },
+      docDates: DOCS_DATES,
+    })
   );
   console.log(`  wrote sitemap.xml (${INDEXABLE.length} urls)`);
 } else {
   console.log('  skipped sitemap.xml and canonical tags — set SITE_URL to emit them');
 }
+
+const pricing = {
+  source: absolute(PLAN_DOC_ROUTE),
+  billingInterval: 'month',
+  pricesExcludeTax: true,
+  currency: PLAN_CATALOG.currency,
+  plans: PLAN_CATALOG.plans.map((plan) => ({
+    ...plan,
+    computeOverage:
+      plan.name === 'Free'
+        ? { policy: 'hard-cap' }
+        : {
+            policy: 'metered',
+            pricePerGbRamHour: PLAN_CATALOG.overagePerGbHour,
+            subjectToSpendCap: true,
+          },
+  })),
+};
+writeFileSync(join(DIST, PRICING_FEED), JSON.stringify(pricing, null, 2) + '\n');
+console.log('  wrote pricing.json');
+
+writeFileSync(join(DIST, 'openapi.yaml'), OPENAPI_YAML);
+writeFileSync(join(DIST, 'openapi.json'), JSON.stringify(OPENAPI_DOC, null, 2) + '\n');
+console.log('  wrote openapi.yaml and openapi.json');
+
+const mcpServerCard = {
+  serverInfo: {
+    name: 'gregale',
+    title: 'Gregale',
+    description:
+      'Deploy, inspect, scale, and roll back backend apps and managed PostgreSQL on Gregale from MCP clients.',
+  },
+  transport: {
+    type: 'streamable-http',
+    endpoint: 'https://api.gregale.dev/mcp',
+  },
+  authentication: {
+    required: true,
+    schemes: ['oauth2'],
+    oauthProtectedResource: 'https://api.gregale.dev/.well-known/oauth-protected-resource/mcp',
+    oauthAuthorizationServer: 'https://api.gregale.dev/.well-known/oauth-authorization-server/mcp',
+  },
+  documentationUrl: `${SITE_URL || 'https://gregale.dev'}/docs/agents`,
+  websiteUrl: `${SITE_URL || 'https://gregale.dev'}/`,
+};
+mkdirSync(join(DIST, '.well-known', 'mcp'), { recursive: true });
+writeFileSync(
+  join(DIST, '.well-known', 'mcp', 'server-card.json'),
+  JSON.stringify(mcpServerCard, null, 2) + '\n'
+);
+console.log('  wrote .well-known/mcp/server-card.json');
 
 /* ------------------------------------------------------------------ *
  * llms.txt, llms-full.txt and a Markdown copy of every docs page
@@ -290,7 +1037,22 @@ if (SITE_URL) {
  * Built from the same manifest as the docs routes; see src/lib/agent-docs.ts.
  * ------------------------------------------------------------------ */
 
-const { llmsFull, llmsIndex, llmsSmall, markdownPage } = await import('../src/lib/agent-docs.ts');
+const {
+  absoluteLinks,
+  articlesIndexPage,
+  comparisonPage,
+  docsIndexPage,
+  featuresIndexPage,
+  homePage,
+  llmsFull,
+  llmsIndex,
+  llmsSmall,
+  markdownPage,
+  pricingPage,
+  researchIndexPage,
+  solutionsIndexPage,
+  templatesIndexPage,
+} = await import('../src/lib/agent-docs.ts');
 const llmsIntro = readFileSync(join('content', 'llms-intro.md'), 'utf8');
 const pagesBySlug = new Map();
 const markdownPages = DOC_ENTRIES.map((entry) => {
@@ -303,12 +1065,253 @@ const markdownPages = DOC_ENTRIES.map((entry) => {
   pagesBySlug.set(entry.slug, page);
   return page;
 });
-writeFileSync(join(DIST, 'llms.txt'), llmsIndex(llmsIntro, SITE_URL));
-writeFileSync(join(DIST, 'llms-full.txt'), llmsFull(llmsIntro, markdownPages));
+writeFileSync(join(DIST, 'llms.txt'), llmsIndex(llmsIntro, SITE_URL, [...COMPARISONS.values()]));
+const researchPages = [...RESEARCH_BY_ROUTE].map(([route, publication]) => {
+  const path = `research/${publication.slug}.md`;
+  const body = readFileSync(join('content', path), 'utf8');
+  const page = [
+    `# ${publication.title}`,
+    `Gregale Engineering · Published ${publication.publishedOn} · Measured ${publication.measuredOn}`,
+    publication.summary,
+    absoluteLinks(body, path, SITE_URL).trim(),
+    `Canonical URL: ${absolute(route)}`,
+    '',
+  ].join('\n\n');
+  writeFileSync(join(DIST, path), page);
+  return page;
+});
+
+const articlePages = [...ARTICLE_BY_ROUTE].map(([route, entry]) => {
+  const path = `articles/${entry.slug}.md`;
+  const body = readFileSync(join('content', path), 'utf8');
+  const faq = entry.faq.map((item) => `### ${item.question}\n\n${item.answer}`).join('\n\n');
+  const page = [
+    `# ${entry.title}`,
+    `Gregale · Updated ${entry.updatedOn}`,
+    entry.summary,
+    absoluteLinks(body, path, SITE_URL).trim(),
+    `## Questions\n\n${faq}`,
+    `Canonical URL: ${absolute(route)}`,
+    '',
+  ].join('\n\n');
+  writeFileSync(join(DIST, path), page);
+  return page;
+});
+
+const comparisonPages = [...COMPARISONS].map(([route, comparison]) => {
+  const page = comparisonPage(comparison, COMPARISONS_CHECKED, SITE_URL);
+  writeFileSync(join(DIST, `${route.slice(1)}.md`), page);
+  return page;
+});
+
+const featurePages = [...FEATURE_BY_ROUTE].map(([route, feature]) => {
+  const page = featureMarkdown(feature, SITE_URL);
+  writeFileSync(join(DIST, `${route.slice(1)}.md`), page);
+  return page;
+});
+
+const solutionPages = [...SOLUTION_BY_ROUTE].map(([route, entry]) => {
+  const path = `solutions/${entry.slug}.md`;
+  const page = solutionMarkdown(entry, ARTICLE_BY_SLUG, SITE_URL);
+  mkdirSync(dirname(join(DIST, path)), { recursive: true });
+  writeFileSync(join(DIST, path), page);
+  return page;
+});
+
+const sitePages = new Map([
+  ['/', homePage(llmsIntro, LANDING_FAQ, SITE_URL)],
+  [
+    PRICING_ROUTE,
+    pricingPage(PLAN_CATALOG, pricingDescription(PLAN_CATALOG), pricingFaq(PLAN_CATALOG), SITE_URL),
+  ],
+  ['/docs', docsIndexPage(SITE_URL)],
+  ['/solutions', solutionsIndexPage(SITE_URL)],
+  ['/articles', articlesIndexPage(SITE_URL)],
+  ['/features', featuresIndexPage(SITE_URL)],
+  ['/templates', templatesIndexPage(SITE_URL)],
+  ['/research', researchIndexPage(SITE_URL)],
+]);
+for (const [route, path] of SITE_MARKDOWN) writeFileSync(join(DIST, path), sitePages.get(route));
+
+writeFileSync(
+  join(DIST, ATOM_FEED),
+  atomFeed({
+    siteUrl: SITE_URL,
+    path: ATOM_FEED,
+    title: ATOM_FEED_TITLE,
+    entries: [
+      ...[...ARTICLE_BY_ROUTE].map(([route, article]) => ({
+        route,
+        title: article.title,
+        summary: article.summary,
+        published: article.publishedOn,
+        updated: article.updatedOn,
+      })),
+      ...[...RESEARCH_BY_ROUTE].map(([route, publication]) => ({
+        route,
+        title: publication.title,
+        summary: publication.summary,
+        published: publication.publishedOn,
+        updated: publication.publishedOn,
+      })),
+    ],
+  })
+);
+console.log('  wrote feed.xml');
+
+// Package the published inputs, with a directory prefix so the archive
+// can be extracted anywhere without overwriting unrelated files.
+const fastapiReproductionFiles = [
+  'README.md',
+  'analyze.py',
+  'run.py',
+  'traffic.csv',
+  'ledger.json',
+  'states.csv',
+  'pricing.json',
+  'summary.json',
+  'fixture/.python-version',
+  'fixture/gregale.yaml',
+  'fixture/main.py',
+  'fixture/requirements.txt',
+];
+execFileSync(
+  'tar',
+  [
+    '--format=ustar',
+    '-czf',
+    join(DIST, 'research', FASTAPI_COST_SLUG, 'reproduction.tar.gz'),
+    '-C',
+    join(DIST, 'research'),
+    ...fastapiReproductionFiles.map((file) => join(FASTAPI_COST_SLUG, file)),
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: '1' } }
+);
+
+const snapshotRestoreReproductionFiles = ['README.md', 'analyze.py', 'samples.csv', 'summary.json'];
+execFileSync(
+  'tar',
+  [
+    '--format=ustar',
+    '-czf',
+    join(DIST, 'research', SNAPSHOT_RESTORE_SLUG, 'reproduction.tar.gz'),
+    '-C',
+    join(DIST, 'research'),
+    ...snapshotRestoreReproductionFiles.map((file) => join(SNAPSHOT_RESTORE_SLUG, file)),
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: '1' } }
+);
+
+const paasCostModelReproductionFiles = [
+  'README.md',
+  'analyze.py',
+  'vendors.json',
+  'scenarios.json',
+  'summary.json',
+];
+execFileSync(
+  'tar',
+  [
+    '--format=ustar',
+    '-czf',
+    join(DIST, 'research', PAAS_COST_MODEL_SLUG, 'reproduction.tar.gz'),
+    '-C',
+    join(DIST, 'research'),
+    ...paasCostModelReproductionFiles.map((file) => join(PAAS_COST_MODEL_SLUG, file)),
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: '1' } }
+);
+
+const agentGuardrailsReproductionFiles = [
+  'README.md',
+  'analyze.py',
+  'criteria.json',
+  'vendors.json',
+  'summary.json',
+];
+execFileSync(
+  'tar',
+  [
+    '--format=ustar',
+    '-czf',
+    join(DIST, 'research', AGENT_GUARDRAILS_SLUG, 'reproduction.tar.gz'),
+    '-C',
+    join(DIST, 'research'),
+    ...agentGuardrailsReproductionFiles.map((file) => join(AGENT_GUARDRAILS_SLUG, file)),
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: '1' } }
+);
+
+const rollbackRecoveryReproductionFiles = [
+  'README.md',
+  'analyze.py',
+  'criteria.json',
+  'vendors.json',
+  'summary.json',
+];
+execFileSync(
+  'tar',
+  [
+    '--format=ustar',
+    '-czf',
+    join(DIST, 'research', ROLLBACK_RECOVERY_SLUG, 'reproduction.tar.gz'),
+    '-C',
+    join(DIST, 'research'),
+    ...rollbackRecoveryReproductionFiles.map((file) => join(ROLLBACK_RECOVERY_SLUG, file)),
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: '1' } }
+);
+
+writeFileSync(
+  join(DIST, 'llms-full.txt'),
+  llmsFull(llmsIntro, [
+    ...markdownPages,
+    ...featurePages,
+    ...solutionPages,
+    ...researchPages,
+    ...articlePages,
+    ...comparisonPages,
+  ])
+);
 writeFileSync(join(DIST, 'llms-small.txt'), llmsSmall(llmsIntro, pagesBySlug));
 console.log(
-  `  wrote llms.txt, llms-full.txt, llms-small.txt and ${markdownPages.length} Markdown docs pages`
+  `  wrote llms.txt, llms-full.txt, llms-small.txt and ${markdownPages.length + featurePages.length + solutionPages.length + researchPages.length + articlePages.length + comparisonPages.length + sitePages.size} Markdown pages`
 );
+
+if (productionSite && process.env.INDEXNOW_KEY) {
+  writeIndexNowKey(DIST, process.env.INDEXNOW_KEY);
+  console.log('  wrote IndexNow key file');
+  const commit = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (/^[a-f0-9]{40}$/.test(commit ?? '')) {
+    const paths = [
+      '/',
+      PRICING_ROUTE,
+      '/templates',
+      '/deploy',
+      ABOUT_ROUTE,
+      '/will-it-run',
+      ...CRON_ROUTES,
+      WEBHOOK_TESTER_ROUTE,
+      JWT_DECODER_ROUTE,
+      ...CURL_CONVERTER_ROUTES,
+      ...FEATURE_ROUTES,
+      ...SOLUTION_ROUTES,
+      ...RESEARCH_ROUTES,
+      ...ARTICLE_ROUTES,
+      ...COMPARE_ROUTES,
+      ...DOC_ROUTES,
+    ];
+    writeFileSync(
+      join(DIST, 'indexnow-research.json'),
+      JSON.stringify({
+        commit,
+        paths,
+        hashes: Object.fromEntries(paths.map((path) => [path, pageHashes.get(path)])),
+      }) + '\n',
+      { flag: 'wx' }
+    );
+  }
+}
 
 // The SSR bundle is a build artifact, not something to deploy.
 rmSync('dist-ssr', { recursive: true, force: true });

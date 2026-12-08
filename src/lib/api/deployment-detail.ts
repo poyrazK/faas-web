@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { deploymentCachePromotionKey } from './cache-refresh';
 import { api, unwrap } from './client';
 import { ApiError } from './errors';
 import { keys, retryPolicy, type Deployment } from './queries';
@@ -85,22 +86,50 @@ export function usePromoteDeployment() {
       id,
       requireApplicationAck,
       expectedServingDeploymentId,
+      cachePlanVersion,
+      cacheAttemptId,
+      useRegularCacheRefresh,
     }: {
       id: string;
       requireApplicationAck: boolean;
       expectedServingDeploymentId?: string;
+      cachePlanVersion?: string;
+      cacheAttemptId?: string;
+      useRegularCacheRefresh?: boolean;
     }) => {
       const pin = expectedServingDeploymentId
         ? { expected_serving_deployment_id: expectedServingDeploymentId }
         : {};
+      if (cachePlanVersion) {
+        return unwrap(
+          api.POST('/v1/deployments/{id}/promote-with-prepared-cache', {
+            params: { path: { id } },
+            body: {
+              cache_plan_version: cachePlanVersion,
+              cache_attempt_id: cacheAttemptId,
+              require_application_ack: requireApplicationAck,
+              ...pin,
+            },
+          })
+        );
+      }
+      const regularRefresh = useRegularCacheRefresh ? { use_regular_cache_refresh: true } : {};
       return unwrap(
         requireApplicationAck
           ? api.POST('/v1/deployments/{id}/promote-with-application-ack', {
               params: { path: { id } },
-              body: { require_application_ack: true, ...pin },
+              body: { require_application_ack: true, ...pin, ...regularRefresh },
             })
-          : api.POST('/v1/deployments/{id}/promote', { params: { path: { id } }, body: pin })
+          : api.POST('/v1/deployments/{id}/promote', {
+              params: { path: { id } },
+              body: { ...pin, ...regularRefresh },
+            })
       );
+    },
+    onSuccess: (result, request) => {
+      if (request.useRegularCacheRefresh && !result.already_promoted) {
+        qc.setQueryData(deploymentCachePromotionKey(request.id), Date.now());
+      }
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: keys.deployments });
@@ -242,8 +271,17 @@ export function rollbackPollInterval(
   data: RollbackOperation | undefined,
   error: unknown
 ): number | false {
-  if (data && isRollbackSettled(data.status)) return false;
   if (error instanceof ApiError && !error.isRetryable) return false;
+  if (data && isRollbackSettled(data.status)) {
+    const cache = data.cache;
+    if (
+      cache?.status !== 'restoring' &&
+      cache?.status !== 'refreshing' &&
+      cache?.first_hit_state !== 'collecting'
+    ) {
+      return false;
+    }
+  }
   return 5_000;
 }
 

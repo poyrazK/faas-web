@@ -10,14 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as ArticlesRouteImport } from './routes/articles'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as DeployRouteImport } from './routes/deploy'
 import { Route as DocsRouteImport } from './routes/docs'
+import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as ResearchRouteImport } from './routes/research'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as StatusRouteImport } from './routes/status'
+import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as WillItRunRouteImport } from './routes/will-it-run'
+import { Route as ArticlesIndexRouteImport } from './routes/articles.index'
+import { Route as ArticlesSlugRouteImport } from './routes/articles.$slug'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardAccountRouteImport } from './routes/dashboard.account'
 import { Route as DashboardAlertsRouteImport } from './routes/dashboard.alerts'
@@ -43,6 +53,7 @@ import { Route as DashboardInvoicesRouteImport } from './routes/dashboard.invoic
 import { Route as DashboardJobsRouteImport } from './routes/dashboard.jobs'
 import { Route as DashboardKeysRouteImport } from './routes/dashboard.keys'
 import { Route as DashboardKitRouteImport } from './routes/dashboard.kit'
+import { Route as DashboardLimitsRouteImport } from './routes/dashboard.limits'
 import { Route as DashboardLogsRouteImport } from './routes/dashboard.logs'
 import { Route as DashboardMetricsRouteImport } from './routes/dashboard.metrics'
 import { Route as DashboardMirrorsRouteImport } from './routes/dashboard.mirrors'
@@ -69,8 +80,23 @@ import { Route as DashboardWorkersRouteImport } from './routes/dashboard.workers
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSplatRouteImport } from './routes/docs.$'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
+import { Route as FeaturesIndexRouteImport } from './routes/features.index'
+import { Route as FeaturesSlugRouteImport } from './routes/features.$slug'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as ResearchIndexRouteImport } from './routes/research.index'
+import { Route as ResearchSlugRouteImport } from './routes/research.$slug'
+import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
+import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as StatusIndexRouteImport } from './routes/status.index'
+import { Route as TemplatesIndexRouteImport } from './routes/templates.index'
+import { Route as ToolsCronRouteImport } from './routes/tools.cron'
+import { Route as ToolsCurlConverterRouteImport } from './routes/tools.curl-converter'
+import { Route as ToolsJwtDecoderRouteImport } from './routes/tools.jwt-decoder'
+import { Route as ToolsWebhookTesterRouteImport } from './routes/tools.webhook-tester'
+import { Route as VsSlugRouteImport } from './routes/vs.$slug'
+import { Route as DashboardAgentsIndexRouteImport } from './routes/dashboard.agents.index'
+import { Route as DashboardAgentsAgentIdRouteImport } from './routes/dashboard.agents.$agentId'
+import { Route as DashboardAgentsPolicyRouteImport } from './routes/dashboard.agents.policy'
 import { Route as DashboardAppsIndexRouteImport } from './routes/dashboard.apps.index'
 import { Route as DashboardAppsAppSlugRouteImport } from './routes/dashboard.apps.$appSlug'
 import { Route as DashboardAppsNewRouteImport } from './routes/dashboard.apps.new'
@@ -86,6 +112,10 @@ import { Route as DashboardWorkflowsSplatRouteImport } from './routes/dashboard.
 import { Route as DocsApiIndexRouteImport } from './routes/docs.api.index'
 import { Route as DocsApiGroupRouteImport } from './routes/docs.api.$group'
 import { Route as StatusIncidentsIdRouteImport } from './routes/status.incidents.$id'
+import { Route as ToolsCronIndexRouteImport } from './routes/tools.cron.index'
+import { Route as ToolsCronSlugRouteImport } from './routes/tools.cron.$slug'
+import { Route as ToolsCurlConverterIndexRouteImport } from './routes/tools.curl-converter.index'
+import { Route as ToolsCurlConverterLanguageRouteImport } from './routes/tools.curl-converter.$language'
 import { Route as DashboardReleasesDeploymentIdApprovalRouteImport } from './routes/dashboard.releases_.$deploymentId_.approval'
 import { Route as DashboardAppsAppSlugReleasesDeploymentIdRouteImport } from './routes/dashboard.apps.$appSlug_.releases.$deploymentId'
 import { Route as DashboardOrgsOrgSupportIndexRouteImport } from './routes/dashboard.orgs.$org.support.index'
@@ -94,6 +124,16 @@ import { Route as DashboardOrgsOrgSupportTicketRouteImport } from './routes/dash
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticlesRoute = ArticlesRouteImport.update({
+  id: '/articles',
+  path: '/articles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -106,9 +146,19 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DeployRoute = DeployRouteImport.update({
+  id: '/deploy',
+  path: '/deploy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocsRoute = DocsRouteImport.update({
   id: '/docs',
   path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeaturesRoute = FeaturesRouteImport.update({
+  id: '/features',
+  path: '/features',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -121,9 +171,24 @@ const OnboardingRoute = OnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchRoute = ResearchRouteImport.update({
+  id: '/research',
+  path: '/research',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SolutionsRoute = SolutionsRouteImport.update({
+  id: '/solutions',
+  path: '/solutions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatusRoute = StatusRouteImport.update({
@@ -131,10 +196,25 @@ const StatusRoute = StatusRouteImport.update({
   path: '/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TemplatesRoute = TemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WillItRunRoute = WillItRunRouteImport.update({
   id: '/will-it-run',
   path: '/will-it-run',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ArticlesRoute,
+} as any)
+const ArticlesSlugRoute = ArticlesSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ArticlesRoute,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
@@ -259,6 +339,11 @@ const DashboardKeysRoute = DashboardKeysRouteImport.update({
 const DashboardKitRoute = DashboardKitRouteImport.update({
   id: '/kit',
   path: '/kit',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardLimitsRoute = DashboardLimitsRouteImport.update({
+  id: '/limits',
+  path: '/limits',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardLogsRoute = DashboardLogsRouteImport.update({
@@ -391,15 +476,90 @@ const DocsSlugRoute = DocsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => DocsRoute,
 } as any)
+const FeaturesIndexRoute = FeaturesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FeaturesRoute,
+} as any)
+const FeaturesSlugRoute = FeaturesSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => FeaturesRoute,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResearchIndexRoute = ResearchIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ResearchRoute,
+} as any)
+const ResearchSlugRoute = ResearchSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ResearchRoute,
+} as any)
+const SolutionsIndexRoute = SolutionsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SolutionsRoute,
+} as any)
+const SolutionsSlugRoute = SolutionsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => SolutionsRoute,
+} as any)
 const StatusIndexRoute = StatusIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => StatusRoute,
+} as any)
+const TemplatesIndexRoute = TemplatesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TemplatesRoute,
+} as any)
+const ToolsCronRoute = ToolsCronRouteImport.update({
+  id: '/tools/cron',
+  path: '/tools/cron',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsCurlConverterRoute = ToolsCurlConverterRouteImport.update({
+  id: '/tools/curl-converter',
+  path: '/tools/curl-converter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsJwtDecoderRoute = ToolsJwtDecoderRouteImport.update({
+  id: '/tools/jwt-decoder',
+  path: '/tools/jwt-decoder',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsWebhookTesterRoute = ToolsWebhookTesterRouteImport.update({
+  id: '/tools/webhook-tester',
+  path: '/tools/webhook-tester',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VsSlugRoute = VsSlugRouteImport.update({
+  id: '/vs/$slug',
+  path: '/vs/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardAgentsIndexRoute = DashboardAgentsIndexRouteImport.update({
+  id: '/agents/',
+  path: '/agents/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAgentsAgentIdRoute = DashboardAgentsAgentIdRouteImport.update({
+  id: '/agents/$agentId',
+  path: '/agents/$agentId',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAgentsPolicyRoute = DashboardAgentsPolicyRouteImport.update({
+  id: '/agents/policy',
+  path: '/agents/policy',
+  getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardAppsIndexRoute = DashboardAppsIndexRouteImport.update({
   id: '/apps/',
@@ -479,6 +639,27 @@ const StatusIncidentsIdRoute = StatusIncidentsIdRouteImport.update({
   path: '/incidents/$id',
   getParentRoute: () => StatusRoute,
 } as any)
+const ToolsCronIndexRoute = ToolsCronIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ToolsCronRoute,
+} as any)
+const ToolsCronSlugRoute = ToolsCronSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ToolsCronRoute,
+} as any)
+const ToolsCurlConverterIndexRoute = ToolsCurlConverterIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ToolsCurlConverterRoute,
+} as any)
+const ToolsCurlConverterLanguageRoute =
+  ToolsCurlConverterLanguageRouteImport.update({
+    id: '/$language',
+    path: '/$language',
+    getParentRoute: () => ToolsCurlConverterRoute,
+  } as any)
 const DashboardReleasesDeploymentIdApprovalRoute =
   DashboardReleasesDeploymentIdApprovalRouteImport.update({
     id: '/releases_/$deploymentId_/approval',
@@ -506,14 +687,23 @@ const DashboardOrgsOrgSupportTicketRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/articles': typeof ArticlesRouteWithChildren
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/deploy': typeof DeployRoute
   '/docs': typeof DocsRouteWithChildren
+  '/features': typeof FeaturesRouteWithChildren
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
+  '/research': typeof ResearchRouteWithChildren
   '/signup': typeof SignupRoute
+  '/solutions': typeof SolutionsRouteWithChildren
   '/status': typeof StatusRouteWithChildren
+  '/templates': typeof TemplatesRouteWithChildren
   '/will-it-run': typeof WillItRunRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
   '/dashboard/account': typeof DashboardAccountRoute
   '/dashboard/alerts': typeof DashboardAlertsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
@@ -538,6 +728,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/keys': typeof DashboardKeysRoute
   '/dashboard/kit': typeof DashboardKitRoute
+  '/dashboard/limits': typeof DashboardLimitsRoute
   '/dashboard/logs': typeof DashboardLogsRoute
   '/dashboard/metrics': typeof DashboardMetricsRoute
   '/dashboard/mirrors': typeof DashboardMirrorsRoute
@@ -563,10 +754,25 @@ export interface FileRoutesByFullPath {
   '/dashboard/workers': typeof DashboardWorkersRoute
   '/docs/$': typeof DocsSplatRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/features/$slug': typeof FeaturesSlugRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/research/$slug': typeof ResearchSlugRoute
+  '/solutions/$slug': typeof SolutionsSlugRoute
+  '/tools/cron': typeof ToolsCronRouteWithChildren
+  '/tools/curl-converter': typeof ToolsCurlConverterRouteWithChildren
+  '/tools/jwt-decoder': typeof ToolsJwtDecoderRoute
+  '/tools/webhook-tester': typeof ToolsWebhookTesterRoute
+  '/vs/$slug': typeof VsSlugRoute
+  '/articles/': typeof ArticlesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/features/': typeof FeaturesIndexRoute
+  '/research/': typeof ResearchIndexRoute
+  '/solutions/': typeof SolutionsIndexRoute
   '/status/': typeof StatusIndexRoute
+  '/templates/': typeof TemplatesIndexRoute
+  '/dashboard/agents/$agentId': typeof DashboardAgentsAgentIdRoute
+  '/dashboard/agents/policy': typeof DashboardAgentsPolicyRoute
   '/dashboard/apps/$appSlug': typeof DashboardAppsAppSlugRoute
   '/dashboard/apps/new': typeof DashboardAppsNewRoute
   '/dashboard/projects/$projectSlug': typeof DashboardProjectsProjectSlugRoute
@@ -577,11 +783,16 @@ export interface FileRoutesByFullPath {
   '/dashboard/workflows/$': typeof DashboardWorkflowsSplatRoute
   '/docs/api/$group': typeof DocsApiGroupRoute
   '/status/incidents/$id': typeof StatusIncidentsIdRoute
+  '/tools/cron/$slug': typeof ToolsCronSlugRoute
+  '/tools/curl-converter/$language': typeof ToolsCurlConverterLanguageRoute
+  '/dashboard/agents/': typeof DashboardAgentsIndexRoute
   '/dashboard/apps/': typeof DashboardAppsIndexRoute
   '/dashboard/projects/': typeof DashboardProjectsIndexRoute
   '/dashboard/support/': typeof DashboardSupportIndexRoute
   '/dashboard/workflows/': typeof DashboardWorkflowsIndexRoute
   '/docs/api/': typeof DocsApiIndexRoute
+  '/tools/cron/': typeof ToolsCronIndexRoute
+  '/tools/curl-converter/': typeof ToolsCurlConverterIndexRoute
   '/dashboard/releases/$deploymentId/approval': typeof DashboardReleasesDeploymentIdApprovalRoute
   '/dashboard/apps/$appSlug/releases/$deploymentId': typeof DashboardAppsAppSlugReleasesDeploymentIdRoute
   '/dashboard/orgs/$org/support/$ticket': typeof DashboardOrgsOrgSupportTicketRoute
@@ -589,11 +800,15 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/deploy': typeof DeployRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
   '/signup': typeof SignupRoute
   '/will-it-run': typeof WillItRunRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
   '/dashboard/account': typeof DashboardAccountRoute
   '/dashboard/alerts': typeof DashboardAlertsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
@@ -618,6 +833,7 @@ export interface FileRoutesByTo {
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/keys': typeof DashboardKeysRoute
   '/dashboard/kit': typeof DashboardKitRoute
+  '/dashboard/limits': typeof DashboardLimitsRoute
   '/dashboard/logs': typeof DashboardLogsRoute
   '/dashboard/metrics': typeof DashboardMetricsRoute
   '/dashboard/mirrors': typeof DashboardMirrorsRoute
@@ -642,10 +858,23 @@ export interface FileRoutesByTo {
   '/dashboard/workers': typeof DashboardWorkersRoute
   '/docs/$': typeof DocsSplatRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/features/$slug': typeof FeaturesSlugRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/research/$slug': typeof ResearchSlugRoute
+  '/solutions/$slug': typeof SolutionsSlugRoute
+  '/tools/jwt-decoder': typeof ToolsJwtDecoderRoute
+  '/tools/webhook-tester': typeof ToolsWebhookTesterRoute
+  '/vs/$slug': typeof VsSlugRoute
+  '/articles': typeof ArticlesIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/docs': typeof DocsIndexRoute
+  '/features': typeof FeaturesIndexRoute
+  '/research': typeof ResearchIndexRoute
+  '/solutions': typeof SolutionsIndexRoute
   '/status': typeof StatusIndexRoute
+  '/templates': typeof TemplatesIndexRoute
+  '/dashboard/agents/$agentId': typeof DashboardAgentsAgentIdRoute
+  '/dashboard/agents/policy': typeof DashboardAgentsPolicyRoute
   '/dashboard/apps/$appSlug': typeof DashboardAppsAppSlugRoute
   '/dashboard/apps/new': typeof DashboardAppsNewRoute
   '/dashboard/projects/$projectSlug': typeof DashboardProjectsProjectSlugRoute
@@ -656,11 +885,16 @@ export interface FileRoutesByTo {
   '/dashboard/workflows/$': typeof DashboardWorkflowsSplatRoute
   '/docs/api/$group': typeof DocsApiGroupRoute
   '/status/incidents/$id': typeof StatusIncidentsIdRoute
+  '/tools/cron/$slug': typeof ToolsCronSlugRoute
+  '/tools/curl-converter/$language': typeof ToolsCurlConverterLanguageRoute
+  '/dashboard/agents': typeof DashboardAgentsIndexRoute
   '/dashboard/apps': typeof DashboardAppsIndexRoute
   '/dashboard/projects': typeof DashboardProjectsIndexRoute
   '/dashboard/support': typeof DashboardSupportIndexRoute
   '/dashboard/workflows': typeof DashboardWorkflowsIndexRoute
   '/docs/api': typeof DocsApiIndexRoute
+  '/tools/cron': typeof ToolsCronIndexRoute
+  '/tools/curl-converter': typeof ToolsCurlConverterIndexRoute
   '/dashboard/releases/$deploymentId/approval': typeof DashboardReleasesDeploymentIdApprovalRoute
   '/dashboard/apps/$appSlug/releases/$deploymentId': typeof DashboardAppsAppSlugReleasesDeploymentIdRoute
   '/dashboard/orgs/$org/support/$ticket': typeof DashboardOrgsOrgSupportTicketRoute
@@ -669,14 +903,23 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/articles': typeof ArticlesRouteWithChildren
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/deploy': typeof DeployRoute
   '/docs': typeof DocsRouteWithChildren
+  '/features': typeof FeaturesRouteWithChildren
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
+  '/research': typeof ResearchRouteWithChildren
   '/signup': typeof SignupRoute
+  '/solutions': typeof SolutionsRouteWithChildren
   '/status': typeof StatusRouteWithChildren
+  '/templates': typeof TemplatesRouteWithChildren
   '/will-it-run': typeof WillItRunRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
   '/dashboard/account': typeof DashboardAccountRoute
   '/dashboard/alerts': typeof DashboardAlertsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
@@ -701,6 +944,7 @@ export interface FileRoutesById {
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/keys': typeof DashboardKeysRoute
   '/dashboard/kit': typeof DashboardKitRoute
+  '/dashboard/limits': typeof DashboardLimitsRoute
   '/dashboard/logs': typeof DashboardLogsRoute
   '/dashboard/metrics': typeof DashboardMetricsRoute
   '/dashboard/mirrors': typeof DashboardMirrorsRoute
@@ -726,10 +970,25 @@ export interface FileRoutesById {
   '/dashboard/workers': typeof DashboardWorkersRoute
   '/docs/$': typeof DocsSplatRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/features/$slug': typeof FeaturesSlugRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/research/$slug': typeof ResearchSlugRoute
+  '/solutions/$slug': typeof SolutionsSlugRoute
+  '/tools/cron': typeof ToolsCronRouteWithChildren
+  '/tools/curl-converter': typeof ToolsCurlConverterRouteWithChildren
+  '/tools/jwt-decoder': typeof ToolsJwtDecoderRoute
+  '/tools/webhook-tester': typeof ToolsWebhookTesterRoute
+  '/vs/$slug': typeof VsSlugRoute
+  '/articles/': typeof ArticlesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/features/': typeof FeaturesIndexRoute
+  '/research/': typeof ResearchIndexRoute
+  '/solutions/': typeof SolutionsIndexRoute
   '/status/': typeof StatusIndexRoute
+  '/templates/': typeof TemplatesIndexRoute
+  '/dashboard/agents/$agentId': typeof DashboardAgentsAgentIdRoute
+  '/dashboard/agents/policy': typeof DashboardAgentsPolicyRoute
   '/dashboard/apps/$appSlug': typeof DashboardAppsAppSlugRoute
   '/dashboard/apps/new': typeof DashboardAppsNewRoute
   '/dashboard/projects/$projectSlug': typeof DashboardProjectsProjectSlugRoute
@@ -740,11 +999,16 @@ export interface FileRoutesById {
   '/dashboard/workflows/$': typeof DashboardWorkflowsSplatRoute
   '/docs/api/$group': typeof DocsApiGroupRoute
   '/status/incidents/$id': typeof StatusIncidentsIdRoute
+  '/tools/cron/$slug': typeof ToolsCronSlugRoute
+  '/tools/curl-converter/$language': typeof ToolsCurlConverterLanguageRoute
+  '/dashboard/agents/': typeof DashboardAgentsIndexRoute
   '/dashboard/apps/': typeof DashboardAppsIndexRoute
   '/dashboard/projects/': typeof DashboardProjectsIndexRoute
   '/dashboard/support/': typeof DashboardSupportIndexRoute
   '/dashboard/workflows/': typeof DashboardWorkflowsIndexRoute
   '/docs/api/': typeof DocsApiIndexRoute
+  '/tools/cron/': typeof ToolsCronIndexRoute
+  '/tools/curl-converter/': typeof ToolsCurlConverterIndexRoute
   '/dashboard/releases_/$deploymentId_/approval': typeof DashboardReleasesDeploymentIdApprovalRoute
   '/dashboard/apps/$appSlug_/releases/$deploymentId': typeof DashboardAppsAppSlugReleasesDeploymentIdRoute
   '/dashboard/orgs/$org/support/$ticket': typeof DashboardOrgsOrgSupportTicketRoute
@@ -754,14 +1018,23 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
+    | '/articles'
     | '/contact'
     | '/dashboard'
+    | '/deploy'
     | '/docs'
+    | '/features'
     | '/login'
     | '/onboarding'
+    | '/pricing'
+    | '/research'
     | '/signup'
+    | '/solutions'
     | '/status'
+    | '/templates'
     | '/will-it-run'
+    | '/articles/$slug'
     | '/dashboard/account'
     | '/dashboard/alerts'
     | '/dashboard/analytics'
@@ -786,6 +1059,7 @@ export interface FileRouteTypes {
     | '/dashboard/jobs'
     | '/dashboard/keys'
     | '/dashboard/kit'
+    | '/dashboard/limits'
     | '/dashboard/logs'
     | '/dashboard/metrics'
     | '/dashboard/mirrors'
@@ -811,10 +1085,25 @@ export interface FileRouteTypes {
     | '/dashboard/workers'
     | '/docs/$'
     | '/docs/$slug'
+    | '/features/$slug'
     | '/invite/$token'
+    | '/research/$slug'
+    | '/solutions/$slug'
+    | '/tools/cron'
+    | '/tools/curl-converter'
+    | '/tools/jwt-decoder'
+    | '/tools/webhook-tester'
+    | '/vs/$slug'
+    | '/articles/'
     | '/dashboard/'
     | '/docs/'
+    | '/features/'
+    | '/research/'
+    | '/solutions/'
     | '/status/'
+    | '/templates/'
+    | '/dashboard/agents/$agentId'
+    | '/dashboard/agents/policy'
     | '/dashboard/apps/$appSlug'
     | '/dashboard/apps/new'
     | '/dashboard/projects/$projectSlug'
@@ -825,11 +1114,16 @@ export interface FileRouteTypes {
     | '/dashboard/workflows/$'
     | '/docs/api/$group'
     | '/status/incidents/$id'
+    | '/tools/cron/$slug'
+    | '/tools/curl-converter/$language'
+    | '/dashboard/agents/'
     | '/dashboard/apps/'
     | '/dashboard/projects/'
     | '/dashboard/support/'
     | '/dashboard/workflows/'
     | '/docs/api/'
+    | '/tools/cron/'
+    | '/tools/curl-converter/'
     | '/dashboard/releases/$deploymentId/approval'
     | '/dashboard/apps/$appSlug/releases/$deploymentId'
     | '/dashboard/orgs/$org/support/$ticket'
@@ -837,11 +1131,15 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/contact'
+    | '/deploy'
     | '/login'
     | '/onboarding'
+    | '/pricing'
     | '/signup'
     | '/will-it-run'
+    | '/articles/$slug'
     | '/dashboard/account'
     | '/dashboard/alerts'
     | '/dashboard/analytics'
@@ -866,6 +1164,7 @@ export interface FileRouteTypes {
     | '/dashboard/jobs'
     | '/dashboard/keys'
     | '/dashboard/kit'
+    | '/dashboard/limits'
     | '/dashboard/logs'
     | '/dashboard/metrics'
     | '/dashboard/mirrors'
@@ -890,10 +1189,23 @@ export interface FileRouteTypes {
     | '/dashboard/workers'
     | '/docs/$'
     | '/docs/$slug'
+    | '/features/$slug'
     | '/invite/$token'
+    | '/research/$slug'
+    | '/solutions/$slug'
+    | '/tools/jwt-decoder'
+    | '/tools/webhook-tester'
+    | '/vs/$slug'
+    | '/articles'
     | '/dashboard'
     | '/docs'
+    | '/features'
+    | '/research'
+    | '/solutions'
     | '/status'
+    | '/templates'
+    | '/dashboard/agents/$agentId'
+    | '/dashboard/agents/policy'
     | '/dashboard/apps/$appSlug'
     | '/dashboard/apps/new'
     | '/dashboard/projects/$projectSlug'
@@ -904,11 +1216,16 @@ export interface FileRouteTypes {
     | '/dashboard/workflows/$'
     | '/docs/api/$group'
     | '/status/incidents/$id'
+    | '/tools/cron/$slug'
+    | '/tools/curl-converter/$language'
+    | '/dashboard/agents'
     | '/dashboard/apps'
     | '/dashboard/projects'
     | '/dashboard/support'
     | '/dashboard/workflows'
     | '/docs/api'
+    | '/tools/cron'
+    | '/tools/curl-converter'
     | '/dashboard/releases/$deploymentId/approval'
     | '/dashboard/apps/$appSlug/releases/$deploymentId'
     | '/dashboard/orgs/$org/support/$ticket'
@@ -916,14 +1233,23 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/about'
+    | '/articles'
     | '/contact'
     | '/dashboard'
+    | '/deploy'
     | '/docs'
+    | '/features'
     | '/login'
     | '/onboarding'
+    | '/pricing'
+    | '/research'
     | '/signup'
+    | '/solutions'
     | '/status'
+    | '/templates'
     | '/will-it-run'
+    | '/articles/$slug'
     | '/dashboard/account'
     | '/dashboard/alerts'
     | '/dashboard/analytics'
@@ -948,6 +1274,7 @@ export interface FileRouteTypes {
     | '/dashboard/jobs'
     | '/dashboard/keys'
     | '/dashboard/kit'
+    | '/dashboard/limits'
     | '/dashboard/logs'
     | '/dashboard/metrics'
     | '/dashboard/mirrors'
@@ -973,10 +1300,25 @@ export interface FileRouteTypes {
     | '/dashboard/workers'
     | '/docs/$'
     | '/docs/$slug'
+    | '/features/$slug'
     | '/invite/$token'
+    | '/research/$slug'
+    | '/solutions/$slug'
+    | '/tools/cron'
+    | '/tools/curl-converter'
+    | '/tools/jwt-decoder'
+    | '/tools/webhook-tester'
+    | '/vs/$slug'
+    | '/articles/'
     | '/dashboard/'
     | '/docs/'
+    | '/features/'
+    | '/research/'
+    | '/solutions/'
     | '/status/'
+    | '/templates/'
+    | '/dashboard/agents/$agentId'
+    | '/dashboard/agents/policy'
     | '/dashboard/apps/$appSlug'
     | '/dashboard/apps/new'
     | '/dashboard/projects/$projectSlug'
@@ -987,11 +1329,16 @@ export interface FileRouteTypes {
     | '/dashboard/workflows/$'
     | '/docs/api/$group'
     | '/status/incidents/$id'
+    | '/tools/cron/$slug'
+    | '/tools/curl-converter/$language'
+    | '/dashboard/agents/'
     | '/dashboard/apps/'
     | '/dashboard/projects/'
     | '/dashboard/support/'
     | '/dashboard/workflows/'
     | '/docs/api/'
+    | '/tools/cron/'
+    | '/tools/curl-converter/'
     | '/dashboard/releases_/$deploymentId_/approval'
     | '/dashboard/apps/$appSlug_/releases/$deploymentId'
     | '/dashboard/orgs/$org/support/$ticket'
@@ -1000,15 +1347,28 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
+  ArticlesRoute: typeof ArticlesRouteWithChildren
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRouteWithChildren
+  DeployRoute: typeof DeployRoute
   DocsRoute: typeof DocsRouteWithChildren
+  FeaturesRoute: typeof FeaturesRouteWithChildren
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
+  PricingRoute: typeof PricingRoute
+  ResearchRoute: typeof ResearchRouteWithChildren
   SignupRoute: typeof SignupRoute
+  SolutionsRoute: typeof SolutionsRouteWithChildren
   StatusRoute: typeof StatusRouteWithChildren
+  TemplatesRoute: typeof TemplatesRouteWithChildren
   WillItRunRoute: typeof WillItRunRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  ToolsCronRoute: typeof ToolsCronRouteWithChildren
+  ToolsCurlConverterRoute: typeof ToolsCurlConverterRouteWithChildren
+  ToolsJwtDecoderRoute: typeof ToolsJwtDecoderRoute
+  ToolsWebhookTesterRoute: typeof ToolsWebhookTesterRoute
+  VsSlugRoute: typeof VsSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1018,6 +1378,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/articles': {
+      id: '/articles'
+      path: '/articles'
+      fullPath: '/articles'
+      preLoaderRoute: typeof ArticlesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -1034,11 +1408,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/deploy': {
+      id: '/deploy'
+      path: '/deploy'
+      fullPath: '/deploy'
+      preLoaderRoute: typeof DeployRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/docs': {
       id: '/docs'
       path: '/docs'
       fullPath: '/docs'
       preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/features': {
+      id: '/features'
+      path: '/features'
+      fullPath: '/features'
+      preLoaderRoute: typeof FeaturesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -1055,11 +1443,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/research': {
+      id: '/research'
+      path: '/research'
+      fullPath: '/research'
+      preLoaderRoute: typeof ResearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signup': {
       id: '/signup'
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/solutions': {
+      id: '/solutions'
+      path: '/solutions'
+      fullPath: '/solutions'
+      preLoaderRoute: typeof SolutionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/status': {
@@ -1069,12 +1478,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/templates': {
+      id: '/templates'
+      path: '/templates'
+      fullPath: '/templates'
+      preLoaderRoute: typeof TemplatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/will-it-run': {
       id: '/will-it-run'
       path: '/will-it-run'
       fullPath: '/will-it-run'
       preLoaderRoute: typeof WillItRunRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/articles/': {
+      id: '/articles/'
+      path: '/'
+      fullPath: '/articles/'
+      preLoaderRoute: typeof ArticlesIndexRouteImport
+      parentRoute: typeof ArticlesRoute
+    }
+    '/articles/$slug': {
+      id: '/articles/$slug'
+      path: '/$slug'
+      fullPath: '/articles/$slug'
+      preLoaderRoute: typeof ArticlesSlugRouteImport
+      parentRoute: typeof ArticlesRoute
     }
     '/dashboard/': {
       id: '/dashboard/'
@@ -1249,6 +1679,13 @@ declare module '@tanstack/react-router' {
       path: '/kit'
       fullPath: '/dashboard/kit'
       preLoaderRoute: typeof DashboardKitRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/limits': {
+      id: '/dashboard/limits'
+      path: '/limits'
+      fullPath: '/dashboard/limits'
+      preLoaderRoute: typeof DashboardLimitsRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/logs': {
@@ -1433,6 +1870,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsSlugRouteImport
       parentRoute: typeof DocsRoute
     }
+    '/features/': {
+      id: '/features/'
+      path: '/'
+      fullPath: '/features/'
+      preLoaderRoute: typeof FeaturesIndexRouteImport
+      parentRoute: typeof FeaturesRoute
+    }
+    '/features/$slug': {
+      id: '/features/$slug'
+      path: '/$slug'
+      fullPath: '/features/$slug'
+      preLoaderRoute: typeof FeaturesSlugRouteImport
+      parentRoute: typeof FeaturesRoute
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -1440,12 +1891,103 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/research/': {
+      id: '/research/'
+      path: '/'
+      fullPath: '/research/'
+      preLoaderRoute: typeof ResearchIndexRouteImport
+      parentRoute: typeof ResearchRoute
+    }
+    '/research/$slug': {
+      id: '/research/$slug'
+      path: '/$slug'
+      fullPath: '/research/$slug'
+      preLoaderRoute: typeof ResearchSlugRouteImport
+      parentRoute: typeof ResearchRoute
+    }
+    '/solutions/': {
+      id: '/solutions/'
+      path: '/'
+      fullPath: '/solutions/'
+      preLoaderRoute: typeof SolutionsIndexRouteImport
+      parentRoute: typeof SolutionsRoute
+    }
+    '/solutions/$slug': {
+      id: '/solutions/$slug'
+      path: '/$slug'
+      fullPath: '/solutions/$slug'
+      preLoaderRoute: typeof SolutionsSlugRouteImport
+      parentRoute: typeof SolutionsRoute
+    }
     '/status/': {
       id: '/status/'
       path: '/'
       fullPath: '/status/'
       preLoaderRoute: typeof StatusIndexRouteImport
       parentRoute: typeof StatusRoute
+    }
+    '/templates/': {
+      id: '/templates/'
+      path: '/'
+      fullPath: '/templates/'
+      preLoaderRoute: typeof TemplatesIndexRouteImport
+      parentRoute: typeof TemplatesRoute
+    }
+    '/tools/cron': {
+      id: '/tools/cron'
+      path: '/tools/cron'
+      fullPath: '/tools/cron'
+      preLoaderRoute: typeof ToolsCronRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/curl-converter': {
+      id: '/tools/curl-converter'
+      path: '/tools/curl-converter'
+      fullPath: '/tools/curl-converter'
+      preLoaderRoute: typeof ToolsCurlConverterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/jwt-decoder': {
+      id: '/tools/jwt-decoder'
+      path: '/tools/jwt-decoder'
+      fullPath: '/tools/jwt-decoder'
+      preLoaderRoute: typeof ToolsJwtDecoderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/webhook-tester': {
+      id: '/tools/webhook-tester'
+      path: '/tools/webhook-tester'
+      fullPath: '/tools/webhook-tester'
+      preLoaderRoute: typeof ToolsWebhookTesterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vs/$slug': {
+      id: '/vs/$slug'
+      path: '/vs/$slug'
+      fullPath: '/vs/$slug'
+      preLoaderRoute: typeof VsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/agents/': {
+      id: '/dashboard/agents/'
+      path: '/agents'
+      fullPath: '/dashboard/agents/'
+      preLoaderRoute: typeof DashboardAgentsIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/agents/$agentId': {
+      id: '/dashboard/agents/$agentId'
+      path: '/agents/$agentId'
+      fullPath: '/dashboard/agents/$agentId'
+      preLoaderRoute: typeof DashboardAgentsAgentIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/agents/policy': {
+      id: '/dashboard/agents/policy'
+      path: '/agents/policy'
+      fullPath: '/dashboard/agents/policy'
+      preLoaderRoute: typeof DashboardAgentsPolicyRouteImport
+      parentRoute: typeof DashboardRoute
     }
     '/dashboard/apps/': {
       id: '/dashboard/apps/'
@@ -1552,6 +2094,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StatusIncidentsIdRouteImport
       parentRoute: typeof StatusRoute
     }
+    '/tools/cron/': {
+      id: '/tools/cron/'
+      path: '/'
+      fullPath: '/tools/cron/'
+      preLoaderRoute: typeof ToolsCronIndexRouteImport
+      parentRoute: typeof ToolsCronRoute
+    }
+    '/tools/cron/$slug': {
+      id: '/tools/cron/$slug'
+      path: '/$slug'
+      fullPath: '/tools/cron/$slug'
+      preLoaderRoute: typeof ToolsCronSlugRouteImport
+      parentRoute: typeof ToolsCronRoute
+    }
+    '/tools/curl-converter/': {
+      id: '/tools/curl-converter/'
+      path: '/'
+      fullPath: '/tools/curl-converter/'
+      preLoaderRoute: typeof ToolsCurlConverterIndexRouteImport
+      parentRoute: typeof ToolsCurlConverterRoute
+    }
+    '/tools/curl-converter/$language': {
+      id: '/tools/curl-converter/$language'
+      path: '/$language'
+      fullPath: '/tools/curl-converter/$language'
+      preLoaderRoute: typeof ToolsCurlConverterLanguageRouteImport
+      parentRoute: typeof ToolsCurlConverterRoute
+    }
     '/dashboard/releases_/$deploymentId_/approval': {
       id: '/dashboard/releases_/$deploymentId_/approval'
       path: '/releases/$deploymentId/approval'
@@ -1582,6 +2152,20 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface ArticlesRouteChildren {
+  ArticlesSlugRoute: typeof ArticlesSlugRoute
+  ArticlesIndexRoute: typeof ArticlesIndexRoute
+}
+
+const ArticlesRouteChildren: ArticlesRouteChildren = {
+  ArticlesSlugRoute: ArticlesSlugRoute,
+  ArticlesIndexRoute: ArticlesIndexRoute,
+}
+
+const ArticlesRouteWithChildren = ArticlesRoute._addFileChildren(
+  ArticlesRouteChildren,
+)
 
 interface DashboardProjectsRouteChildren {
   DashboardProjectsProjectSlugRoute: typeof DashboardProjectsProjectSlugRoute
@@ -1634,6 +2218,7 @@ interface DashboardRouteChildren {
   DashboardJobsRoute: typeof DashboardJobsRoute
   DashboardKeysRoute: typeof DashboardKeysRoute
   DashboardKitRoute: typeof DashboardKitRoute
+  DashboardLimitsRoute: typeof DashboardLimitsRoute
   DashboardLogsRoute: typeof DashboardLogsRoute
   DashboardMetricsRoute: typeof DashboardMetricsRoute
   DashboardMirrorsRoute: typeof DashboardMirrorsRoute
@@ -1658,11 +2243,14 @@ interface DashboardRouteChildren {
   DashboardWebhooksRoute: typeof DashboardWebhooksRoute
   DashboardWorkersRoute: typeof DashboardWorkersRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardAgentsAgentIdRoute: typeof DashboardAgentsAgentIdRoute
+  DashboardAgentsPolicyRoute: typeof DashboardAgentsPolicyRoute
   DashboardAppsAppSlugRoute: typeof DashboardAppsAppSlugRoute
   DashboardAppsNewRoute: typeof DashboardAppsNewRoute
   DashboardReleasesDeploymentIdRoute: typeof DashboardReleasesDeploymentIdRoute
   DashboardSupportTicketRoute: typeof DashboardSupportTicketRoute
   DashboardWorkflowsSplatRoute: typeof DashboardWorkflowsSplatRoute
+  DashboardAgentsIndexRoute: typeof DashboardAgentsIndexRoute
   DashboardAppsIndexRoute: typeof DashboardAppsIndexRoute
   DashboardSupportIndexRoute: typeof DashboardSupportIndexRoute
   DashboardWorkflowsIndexRoute: typeof DashboardWorkflowsIndexRoute
@@ -1697,6 +2285,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardJobsRoute: DashboardJobsRoute,
   DashboardKeysRoute: DashboardKeysRoute,
   DashboardKitRoute: DashboardKitRoute,
+  DashboardLimitsRoute: DashboardLimitsRoute,
   DashboardLogsRoute: DashboardLogsRoute,
   DashboardMetricsRoute: DashboardMetricsRoute,
   DashboardMirrorsRoute: DashboardMirrorsRoute,
@@ -1721,11 +2310,14 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardWebhooksRoute: DashboardWebhooksRoute,
   DashboardWorkersRoute: DashboardWorkersRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardAgentsAgentIdRoute: DashboardAgentsAgentIdRoute,
+  DashboardAgentsPolicyRoute: DashboardAgentsPolicyRoute,
   DashboardAppsAppSlugRoute: DashboardAppsAppSlugRoute,
   DashboardAppsNewRoute: DashboardAppsNewRoute,
   DashboardReleasesDeploymentIdRoute: DashboardReleasesDeploymentIdRoute,
   DashboardSupportTicketRoute: DashboardSupportTicketRoute,
   DashboardWorkflowsSplatRoute: DashboardWorkflowsSplatRoute,
+  DashboardAgentsIndexRoute: DashboardAgentsIndexRoute,
   DashboardAppsIndexRoute: DashboardAppsIndexRoute,
   DashboardSupportIndexRoute: DashboardSupportIndexRoute,
   DashboardWorkflowsIndexRoute: DashboardWorkflowsIndexRoute,
@@ -1759,6 +2351,48 @@ const DocsRouteChildren: DocsRouteChildren = {
 
 const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
 
+interface FeaturesRouteChildren {
+  FeaturesSlugRoute: typeof FeaturesSlugRoute
+  FeaturesIndexRoute: typeof FeaturesIndexRoute
+}
+
+const FeaturesRouteChildren: FeaturesRouteChildren = {
+  FeaturesSlugRoute: FeaturesSlugRoute,
+  FeaturesIndexRoute: FeaturesIndexRoute,
+}
+
+const FeaturesRouteWithChildren = FeaturesRoute._addFileChildren(
+  FeaturesRouteChildren,
+)
+
+interface ResearchRouteChildren {
+  ResearchSlugRoute: typeof ResearchSlugRoute
+  ResearchIndexRoute: typeof ResearchIndexRoute
+}
+
+const ResearchRouteChildren: ResearchRouteChildren = {
+  ResearchSlugRoute: ResearchSlugRoute,
+  ResearchIndexRoute: ResearchIndexRoute,
+}
+
+const ResearchRouteWithChildren = ResearchRoute._addFileChildren(
+  ResearchRouteChildren,
+)
+
+interface SolutionsRouteChildren {
+  SolutionsSlugRoute: typeof SolutionsSlugRoute
+  SolutionsIndexRoute: typeof SolutionsIndexRoute
+}
+
+const SolutionsRouteChildren: SolutionsRouteChildren = {
+  SolutionsSlugRoute: SolutionsSlugRoute,
+  SolutionsIndexRoute: SolutionsIndexRoute,
+}
+
+const SolutionsRouteWithChildren = SolutionsRoute._addFileChildren(
+  SolutionsRouteChildren,
+)
+
 interface StatusRouteChildren {
   StatusIndexRoute: typeof StatusIndexRoute
   StatusIncidentsIdRoute: typeof StatusIncidentsIdRoute
@@ -1772,17 +2406,69 @@ const StatusRouteChildren: StatusRouteChildren = {
 const StatusRouteWithChildren =
   StatusRoute._addFileChildren(StatusRouteChildren)
 
+interface TemplatesRouteChildren {
+  TemplatesIndexRoute: typeof TemplatesIndexRoute
+}
+
+const TemplatesRouteChildren: TemplatesRouteChildren = {
+  TemplatesIndexRoute: TemplatesIndexRoute,
+}
+
+const TemplatesRouteWithChildren = TemplatesRoute._addFileChildren(
+  TemplatesRouteChildren,
+)
+
+interface ToolsCronRouteChildren {
+  ToolsCronSlugRoute: typeof ToolsCronSlugRoute
+  ToolsCronIndexRoute: typeof ToolsCronIndexRoute
+}
+
+const ToolsCronRouteChildren: ToolsCronRouteChildren = {
+  ToolsCronSlugRoute: ToolsCronSlugRoute,
+  ToolsCronIndexRoute: ToolsCronIndexRoute,
+}
+
+const ToolsCronRouteWithChildren = ToolsCronRoute._addFileChildren(
+  ToolsCronRouteChildren,
+)
+
+interface ToolsCurlConverterRouteChildren {
+  ToolsCurlConverterLanguageRoute: typeof ToolsCurlConverterLanguageRoute
+  ToolsCurlConverterIndexRoute: typeof ToolsCurlConverterIndexRoute
+}
+
+const ToolsCurlConverterRouteChildren: ToolsCurlConverterRouteChildren = {
+  ToolsCurlConverterLanguageRoute: ToolsCurlConverterLanguageRoute,
+  ToolsCurlConverterIndexRoute: ToolsCurlConverterIndexRoute,
+}
+
+const ToolsCurlConverterRouteWithChildren =
+  ToolsCurlConverterRoute._addFileChildren(ToolsCurlConverterRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
+  ArticlesRoute: ArticlesRouteWithChildren,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRouteWithChildren,
+  DeployRoute: DeployRoute,
   DocsRoute: DocsRouteWithChildren,
+  FeaturesRoute: FeaturesRouteWithChildren,
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
+  PricingRoute: PricingRoute,
+  ResearchRoute: ResearchRouteWithChildren,
   SignupRoute: SignupRoute,
+  SolutionsRoute: SolutionsRouteWithChildren,
   StatusRoute: StatusRouteWithChildren,
+  TemplatesRoute: TemplatesRouteWithChildren,
   WillItRunRoute: WillItRunRoute,
   InviteTokenRoute: InviteTokenRoute,
+  ToolsCronRoute: ToolsCronRouteWithChildren,
+  ToolsCurlConverterRoute: ToolsCurlConverterRouteWithChildren,
+  ToolsJwtDecoderRoute: ToolsJwtDecoderRoute,
+  ToolsWebhookTesterRoute: ToolsWebhookTesterRoute,
+  VsSlugRoute: VsSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

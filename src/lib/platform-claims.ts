@@ -21,6 +21,21 @@ export const RESTORE_DOC_SLUG = 'scale-to-zero';
 export const INSTALL_COMMAND = 'npm install -g gregale@rc';
 export const INSTALL_DOC_SLUG = 'install';
 
-/** The maturity line the hero shows, reused wherever the product is summarised. */
-export const BETA_STATUS =
-  'Hosting and PR previews are in public beta. Connected work, MCP hosting and isolated runs are in preview; plan and rollout limits apply.';
+export const START_FREE_CTA = 'Start free';
+
+/**
+ * The idle ladder's billing effect (faas ADR-20261107122928; docs
+ * cold-wake.md "Paused between requests"): a request-serving instance pauses
+ * about a second after its last request and paused seconds are not billed.
+ * Live for every account since 2026-11-22.
+ */
+export const IDLE_BILLING_CLAIM = 'Billing stops about a second after each request.';
+export const IDLE_BILLING_DOC_SLUG = 'scale-to-zero';
+
+/**
+ * Shared by the home page and public agent documentation. Each capability's
+ * word follows faas's catalog (apps, pr-previews, mcp-hosting,
+ * disposable-runs); `platform-claims.test.ts` fails when a pull moves one.
+ */
+export const PLATFORM_AVAILABILITY =
+  'Hosting and PR previews are generally available. MCP hosting is in beta. Isolated runs are in preview.';

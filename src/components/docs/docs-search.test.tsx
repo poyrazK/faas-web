@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { withRouter } from '@/test/router';
 import { DocsSearch } from './docs-search';
 
+// The box loads its index on first focus. Warming the module here keeps the
+// first test from spending its findBy budget on reading 129 guides.
+await import('@/lib/docs-search');
+
 describe('docs search', () => {
   it('opens with the keyboard and finds article content', async () => {
     const user = userEvent.setup();
@@ -12,7 +16,7 @@ describe('docs search', () => {
     await user.keyboard('/');
     expect(input).toHaveFocus();
     await user.type(input, 'source_ref_unavailable');
-    const result = screen.getByRole('link', { name: /Deploy a GitHub source ref/ });
+    const result = await screen.findByRole('link', { name: /Deploy a GitHub source ref/ });
     expect(result).toHaveAttribute('href', '/docs/deploy-from-source');
     await user.keyboard('{ArrowDown}');
     expect(result).toHaveFocus();
@@ -32,7 +36,7 @@ describe('docs search', () => {
     );
     const input = await screen.findByRole('searchbox');
     await user.type(input, 'deploy');
-    const links = within(screen.getByRole('search')).getAllByRole('link');
+    const links = await within(screen.getByRole('search')).findAllByRole('link');
     await user.keyboard('{ArrowUp}');
     expect(links.at(-1)).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Outside' }));
@@ -43,7 +47,7 @@ describe('docs search', () => {
     render(withRouter(<DocsSearch />));
     const input = await screen.findByRole('searchbox');
     await user.type(input, 'qzzzx-unfindable');
-    expect(screen.getByRole('status')).toHaveTextContent('No matching guides');
+    expect(await screen.findByText('No matching guides')).toHaveAttribute('role', 'status');
     await user.click(screen.getByRole('button', { name: 'Clear documentation search' }));
     expect(input).toHaveValue('');
     expect(input).toHaveFocus();

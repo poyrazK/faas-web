@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { consoleHead, pageHead, SITE_DESCRIPTION, SITE_NAME } from './seo';
+import {
+  consoleHead,
+  fitMetaDescription,
+  META_DESCRIPTION_MAX,
+  pageHead,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  TITLE_MAX,
+  withSiteName,
+} from './seo';
 import { NAV_ITEMS } from '@/components/dashboard/nav-config';
 
 const titleOf = (head: ReturnType<typeof pageHead>) =>
@@ -10,14 +19,58 @@ const metaOf = (head: ReturnType<typeof pageHead>, key: string) =>
   head.meta.find((m) => 'name' in m && m.name === key) ??
   head.meta.find((m) => 'property' in m && m.property === key);
 
+describe('fitMetaDescription', () => {
+  it('leaves a description that already fits', () => {
+    expect(fitMetaDescription('Structured logs.')).toBe('Structured logs.');
+    expect(fitMetaDescription(SITE_DESCRIPTION)).toBe(SITE_DESCRIPTION);
+  });
+
+  it('keeps the leading whole sentences that fit', () => {
+    const first =
+      'Gregale runs every app instance in its own Firecracker microVM with its own kernel.';
+    const second = 'Your existing Dockerfile works unchanged, with nothing to rewrite.';
+    const third =
+      'Snapshots park idle apps on disk and wake them with their process already running.';
+    expect(fitMetaDescription(`${first} ${second} ${third}`)).toBe(`${first} ${second}`);
+  });
+
+  it('cuts one long sentence at a word boundary', () => {
+    const long = `Compared on ${'idle billing, '.repeat(20)}and releases.`;
+    const fitted = fitMetaDescription(long);
+    expect(fitted.length).toBeLessThanOrEqual(META_DESCRIPTION_MAX);
+    expect(fitted.endsWith('…')).toBe(true);
+    const kept = fitted.slice(0, -1);
+    expect(long.startsWith(kept)).toBe(true);
+    // The cut lands between words, not inside one.
+    expect(long[kept.length]).toMatch(/[\s,]/);
+  });
+
+  it('caps the description pageHead writes', () => {
+    const head = pageHead({ title: 'Long', description: 'word '.repeat(100) });
+    expect(String(metaOf(head, 'description')?.content).length).toBeLessThanOrEqual(
+      META_DESCRIPTION_MAX
+    );
+  });
+});
+
 describe('pageHead', () => {
   it('gives the untitled (landing) case the bare brand string', () => {
-    expect(titleOf(pageHead())).toBe('Gregale — Your backend, working together');
+    expect(titleOf(pageHead())).toBe('Gregale — Backend cloud for APIs, Postgres & coding agents');
+    // Search results and AI audits cut titles past 60 characters.
+    expect(titleOf(pageHead()).length).toBeLessThanOrEqual(60);
   });
 
   it('suffixes the brand so the distinguishing half survives a narrow tab', () => {
     expect(titleOf(pageHead({ title: 'Sign in' }))).toBe('Sign in · Gregale');
     expect(titleOf(pageHead({ title: 'Sign in' })).startsWith('Sign in')).toBe(true);
+  });
+
+  it('drops the brand when it would push a title past TITLE_MAX', () => {
+    const fits = 'a'.repeat(TITLE_MAX - ' · Gregale'.length);
+    expect(withSiteName(fits)).toBe(`${fits} · Gregale`);
+    expect(withSiteName(fits).length).toBe(TITLE_MAX);
+    const long = `${fits}b`;
+    expect(withSiteName(long)).toBe(long);
   });
 
   it('always carries a description', () => {
@@ -93,9 +146,12 @@ describe('SITE_DESCRIPTION', () => {
   it('leads with the product promise, not its maturity', () => {
     // The beta is stated once on the page, under the call to action. A search
     // snippet that opens with "in public beta" reads as a warning label.
-    expect(SITE_DESCRIPTION).toMatch(/without rewriting it/i);
+    // Search and AI answers repeat this string, so it carries the positioning:
+    // the whole backend, a VM per app, safe releases. Never price or idling.
+    expect(SITE_DESCRIPTION).toMatch(/one command/i);
     expect(SITE_DESCRIPTION).toMatch(/Firecracker microVM/);
-    expect(SITE_DESCRIPTION).toMatch(/scales it to zero/i);
+    expect(SITE_DESCRIPTION).toMatch(/roll back on errors/i);
+    expect(SITE_DESCRIPTION).not.toMatch(/scales? (it )?to zero|cheap|\$/i);
     expect(SITE_DESCRIPTION).not.toMatch(/beta|preview/i);
     expect(SITE_DESCRIPTION.length).toBeLessThanOrEqual(160);
   });

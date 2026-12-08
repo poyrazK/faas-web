@@ -9,7 +9,10 @@ const workspace = vi.hoisted(() => ({
   label: 'Personal',
   ready: true,
 }));
-vi.mock('@/lib/api/workspace-apps', () => ({ useWorkspaceTarget: () => workspace }));
+vi.mock('@/lib/api/workspace-apps', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/workspace-apps')>()),
+  useWorkspaceTarget: () => workspace,
+}));
 vi.mock('@/lib/api/capabilities', () => ({
   useCapability: () => ({
     accountId: 'acct',
@@ -22,7 +25,7 @@ vi.mock('@/lib/auth', () => ({
   useAuth: () => ({ account: { id: 'acct', email: 'me@example.com', plan: 'pro' } }),
 }));
 
-const { BudgetsPage } = await import('./budgets-page');
+const { BudgetsSection } = await import('./budgets-page');
 
 const APP = { id: '22222222-2222-4222-8222-222222222222', slug: 'api' };
 const PREVIEW_APP = {
@@ -219,25 +222,27 @@ async function fillNew(user: ReturnType<typeof userEvent.setup>, name: string, l
   return form;
 }
 
-describe('BudgetsPage in a company workspace', () => {
-  it('says budgets are personal and reads none of them', async () => {
+describe('BudgetsSection in a company workspace', () => {
+  it('reads the organization’s budgets, never the personal ones', async () => {
     workspace.org = 'acme';
     workspace.label = 'Acme Corp';
-    const spies = api();
-    renderWithProviders(<BudgetsPage />);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      /Budgets belong to your personal account.*Acme Corp has no budgets/
+    const spies = api({ 'GET /v1/orgs/{slug}/billing/budgets': () => ({ budgets: [] }) });
+    renderWithProviders(<BudgetsSection />);
+    await waitFor(() =>
+      expect(spies.GET).toHaveBeenCalledWith(
+        '/v1/orgs/{slug}/billing/budgets',
+        expect.objectContaining({ params: { path: { slug: 'acme' } } })
+      )
     );
-    expect(screen.queryByRole('form', { name: 'New budget' })).not.toBeInTheDocument();
-    expect(spies.GET).not.toHaveBeenCalled();
-    expect(spies.POST).not.toHaveBeenCalled();
+    expect(spies.GET).not.toHaveBeenCalledWith('/v1/billing/budgets', expect.anything());
+    expect(screen.queryByText(/Budgets belong to your personal account/)).toBeNull();
   });
 });
 
-describe('BudgetsPage', () => {
+describe('BudgetsSection', () => {
   it('opens with what the budgets are doing now, most urgent first', async () => {
     api();
-    renderWithProviders(<BudgetsPage />);
+    renderWithProviders(<BudgetsSection />);
     await waitFor(() =>
       expect(screen.getByRole('status', { name: 'Budgets status' })).toHaveTextContent(
         '“Preview spending” is stopping previews. Production keeps running.'
@@ -252,7 +257,7 @@ describe('BudgetsPage', () => {
   it('says there are none yet when the account has no budgets', async () => {
     budgets = [];
     api();
-    renderWithProviders(<BudgetsPage />);
+    renderWithProviders(<BudgetsSection />);
     await waitFor(() =>
       expect(screen.getByRole('status', { name: 'Budgets status' })).toHaveTextContent(
         /^You have no budgets yet\./
@@ -262,7 +267,7 @@ describe('BudgetsPage', () => {
 
   it('lists budgets with their response and status, labelled beta', async () => {
     api();
-    renderWithProviders(<BudgetsPage />);
+    renderWithProviders(<BudgetsSection />);
     expect(await screen.findByText('Monthly compute')).toBeInTheDocument();
     expect(screen.getByText('Beta')).toBeInTheDocument();
     const row = screen.getByText('Preview spending').closest('tr')!;
@@ -283,7 +288,7 @@ describe('BudgetsPage', () => {
       },
     });
     const user = userEvent.setup();
-    renderWithProviders(<BudgetsPage />);
+    renderWithProviders(<BudgetsSection />);
     const form = await fillNew(user, 'Ops alerts', '600');
     await user.type(within(form).getByLabelText(/Earlier alerts/), '200, 400');
     await user.click(within(form).getByRole('checkbox', { name: 'Egress' }));
@@ -327,7 +332,7 @@ describe('BudgetsPage', () => {
       },
     });
     const user = userEvent.setup();
-    renderWithProviders(<BudgetsPage />);
+    renderWithProviders(<BudgetsSection />);
     const form = await fillNew(user, 'Previews', '100');
     await user.click(within(form).getByRole('radio', { name: /Stop previews/ }));
     await user.click(within(form).getByRole('button', { name: 'Create budget' }));
@@ -365,7 +370,7 @@ describe('BudgetsPage', () => {
       },
     });
     const user = userEvent.setup();
-    renderWithProviders(<BudgetsPage />);
+    renderWithProviders(<BudgetsSection />);
     const form = await fillNew(user, 'api cap', '800');
     await user.click(within(form).getByRole('radio', { name: /Strict cap/ }));
     expect(within(form).queryByLabelText(/Earlier alerts/)).not.toBeInTheDocument();
@@ -405,7 +410,7 @@ describe('BudgetsPage', () => {
       },
     });
     const user = userEvent.setup();
-    renderWithProviders(<BudgetsPage />);
+    renderWithProviders(<BudgetsSection />);
     await pick(user, 'Preview spending', 'Show details');
     const stop = await screen.findByRole('region', { name: 'Automatic stop' });
     expect(within(stop).getByText('pr-42-api')).toBeInTheDocument();
@@ -437,7 +442,7 @@ describe('BudgetsPage', () => {
       },
     });
     const user = userEvent.setup();
-    renderWithProviders(<BudgetsPage />);
+    renderWithProviders(<BudgetsSection />);
     await pick(user, 'Preview spending', 'Delete budget');
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(/stop it placed on previews is released/);

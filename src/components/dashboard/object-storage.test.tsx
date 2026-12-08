@@ -1,8 +1,12 @@
 import { useState, type ReactNode } from 'react';
+import { createHash } from 'node:crypto';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/api/errors';
+import { savedDownloadId } from '@/lib/api/object-storage-persistent-download';
+import { spyApi } from '@/test/api';
 import { ObjectStorage, type StorageSelection } from './object-storage';
 
 const mocks = vi.hoisted(() => ({
@@ -10,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   objects: vi.fn(),
   create: vi.fn(),
   sign: vi.fn(),
+  observe: vi.fn(),
   toast: vi.fn(),
   capability: vi.fn(),
   access: vi.fn(),
@@ -20,15 +25,33 @@ const mocks = vi.hoisted(() => ({
   lifecycle: vi.fn(),
   versions: vi.fn(),
   multipart: vi.fn(),
+  multipartUploads: vi.fn(),
+  capacity: vi.fn(),
   receipts: vi.fn(),
   grants: vi.fn(),
   bindings: vi.fn(),
+  account: vi.fn(),
+  supportsPersistentDownloads: vi.fn(),
+  listSavedDownloads: vi.fn(),
+  savePersistentDownload: vi.fn(),
+  discardSavedDownload: vi.fn(),
   selected: 'demo',
   appState: null as null | { slug: string; apps: { slug: string }[]; select: () => void },
 }));
 vi.mock('@/lib/api/capabilities', () => ({
   useCapability: mocks.capability,
   useCapabilityAccess: mocks.access,
+}));
+vi.mock('@/lib/auth', async (original) => ({
+  ...(await original<typeof import('@/lib/auth')>()),
+  useAuth: () => ({ account: mocks.account() }),
+}));
+vi.mock('@/lib/api/object-storage-persistent-download', async (original) => ({
+  ...(await original<typeof import('@/lib/api/object-storage-persistent-download')>()),
+  supportsPersistentDownloads: mocks.supportsPersistentDownloads,
+  listSavedDownloads: mocks.listSavedDownloads,
+  savePersistentVerifiedDownload: mocks.savePersistentDownload,
+  discardSavedDownload: mocks.discardSavedDownload,
 }));
 vi.mock('./app-select', () => ({
   useSelectedApp: () =>
@@ -48,6 +71,7 @@ vi.mock('@/lib/api/object-storage', async (original) => ({
   useBucketObjects: mocks.objects,
   createObjectBucket: mocks.create,
   signStoredObject: mocks.sign,
+  observeObjectWriteCondition: mocks.observe,
   uploadSignedObject: mocks.upload,
   deleteObjectBucket: mocks.remove,
   useBucketBindings: mocks.bindings,
@@ -75,7 +99,8 @@ vi.mock('@/lib/api/object-storage', async (original) => ({
   }),
   useObjectTags: () => ({ data: { tags: { team: 'web' } }, isPending: false, error: null }),
   uploadMultipartObject: mocks.multipart,
-  useMultipartUploads: () => ({ data: { items: [] }, isPending: false, error: null }),
+  useMultipartUploads: mocks.multipartUploads,
+  useObjectBucketUploadCapacity: mocks.capacity,
   useUploadRoutes: () => ({
     data: {
       items: [
@@ -112,7 +137,18 @@ const bucket = {
   scope: 'default',
   region: 'us-east-1',
   state: 'ready',
+  conditional_multipart: true,
 };
+const directReceipt = {
+  id: '5f2b8c1e-5d4a-4e7b-9a10-6c2d8e4f1a77',
+  bucket_id: bucket.id,
+  key: 'notes.txt',
+  bytes: 1,
+  operation: 'put',
+  content_type: 'text/plain',
+  created_at: '2026-11-26T00:00:00Z',
+};
+const signedPut = { url: 'https://s3.example/put', method: 'PUT', upload_id: directReceipt.id };
 const capabilities = {
   enabled: true,
   items: [bucket],
@@ -144,14 +180,27 @@ function show() {
     </QueryClientProvider>
   );
 }
+afterEach(() => vi.restoreAllMocks());
+
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.account.mockReturnValue({ id: 'account-one', email: 'me@example.test' });
+  mocks.supportsPersistentDownloads.mockReturnValue(false);
+  mocks.listSavedDownloads.mockReset().mockResolvedValue([]);
+  mocks.savePersistentDownload.mockReset().mockResolvedValue({ cleanupPending: false });
+  mocks.discardSavedDownload.mockReset().mockResolvedValue(undefined);
+  sessionStorage.clear();
   mocks.selected = 'demo';
   mocks.appState = null;
   mocks.confirm.mockResolvedValue(true);
+  mocks.sign.mockReset();
+  mocks.observe.mockResolvedValue({ if_none_match: '*' });
+  mocks.upload.mockResolvedValue(undefined);
   mocks.capability.mockReturnValue({ state: 'available', refresh: vi.fn() });
   mocks.access.mockReturnValue({ access: 'on', refresh: vi.fn() });
   mocks.multipart.mockResolvedValue({});
+  mocks.multipartUploads.mockReturnValue({ data: { items: [] }, isPending: false, error: null });
+  mocks.capacity.mockReturnValue({ isPending: false, isError: false });
   mocks.grants.mockReturnValue({ data: { items: [] }, isPending: false, error: null });
   mocks.bindings.mockReturnValue({ data: { items: [] }, isPending: false, error: null });
   mocks.receipts.mockReturnValue({
@@ -233,6 +282,7 @@ it.each(['runtime-unavailable', 'registry-error', 'app-change', 'account-change'
   'blocks a delayed upload confirmation after %s',
   async (reason) => {
     let resolve!: (confirmed: boolean) => void;
+    mocks.observe.mockResolvedValue({ if_match: '"previous"' });
     mocks.confirm.mockReturnValue(
       new Promise<boolean>((done) => {
         resolve = done;
@@ -251,7 +301,7 @@ it.each(['runtime-unavailable', 'registry-error', 'app-change', 'account-change'
       target: { files: [new File(['x'], 'report.txt')] },
     });
     fireEvent.submit(form);
-    expect(mocks.confirm).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mocks.confirm).toHaveBeenCalledTimes(1));
     if (reason === 'app-change') mocks.selected = 'other';
     else
       mocks.capability.mockReturnValue({
@@ -323,6 +373,32 @@ it('keeps cleanup available when the operator disables storage', async () => {
     'aria-disabled',
     'true'
   );
+});
+it('calls object storage generally available, without a stage or a billing caveat', async () => {
+  mocks.capability.mockReturnValue({
+    state: 'available',
+    capability: { maturity: 'ga' },
+    refresh: vi.fn(),
+  });
+  show();
+  const heading = screen.getByRole('heading', { name: 'Object storage' });
+  expect(heading.parentElement).not.toHaveTextContent(/Preview|Beta/);
+  await limits();
+  expect(screen.queryByText(/billing is not integrated/i)).toBeNull();
+  expect(screen.queryByText(/^Preview\./)).toBeNull();
+  expect(
+    screen.getByText(/On paid plans, storage beyond the included amount is billed by the GiB-month/)
+  ).toBeInTheDocument();
+});
+it('still shows the stage the catalog names', () => {
+  mocks.capability.mockReturnValue({
+    state: 'available',
+    capability: { maturity: 'beta' },
+    refresh: vi.fn(),
+  });
+  show();
+  const heading = screen.getByRole('heading', { name: 'Object storage' });
+  expect(heading.parentElement).toHaveTextContent('Beta');
 });
 it('describes a custom direct-upload limit without rounding it upward', async () => {
   mocks.buckets.mockReturnValue({
@@ -700,6 +776,13 @@ it('uploads a file above the single-upload limit in parts', async () => {
     isPending: false,
     error: null,
   });
+  let finish!: () => void;
+  mocks.multipart.mockImplementationOnce((_slug, _bucket, _file, _key, options) => {
+    options.onProgress({ confirmedBytes: 64 * 1024 ** 2, totalBytes: 200 * 1024 ** 2 });
+    return new Promise((resolve) => {
+      finish = () => resolve({});
+    });
+  });
   show();
   await limits();
   expect(
@@ -713,20 +796,121 @@ it('uploads a file above the single-upload limit in parts', async () => {
   // A file input cannot be filled by userEvent past `required`; submit the form itself.
   fireEvent.submit(form);
   await waitFor(() =>
-    expect(mocks.confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ description: expect.stringMatching(/uploads in parts/) })
-    )
-  );
-  await waitFor(() =>
     expect(mocks.multipart).toHaveBeenCalledWith(
       'demo',
       'bucket-one',
       file,
       'video.mp4',
-      expect.objectContaining({ protection: undefined })
+      expect.objectContaining({ protection: undefined, authorizeWrite: expect.any(Function) })
     )
   );
+  expect(await screen.findByRole('button', { name: '64 MiB of 200 MiB confirmed' })).toBeDisabled();
   expect(mocks.sign).not.toHaveBeenCalled();
+  await act(async () => finish());
+});
+
+const controlledSession = { id: 'multipart-session', key: 'video.mp4', state: 'active' };
+const multipartStatusPath = '/v1/apps/{slug}/buckets/{bucket}/multipart-uploads/{upload}';
+
+async function startControlledUpload() {
+  mocks.buckets.mockReturnValue({
+    data: { ...capabilities, max_single_put_bytes: 1 },
+    isPending: false,
+    error: null,
+  });
+  show();
+  const form = await openUpload();
+  const file = new File(['video'], controlledSession.key, { type: 'video/mp4' });
+  fireEvent.change(screen.getByLabelText('File'), { target: { files: [file] } });
+  fireEvent.submit(form);
+  return file;
+}
+
+it('offers Resume with the same selection after the active parts have settled', async () => {
+  let finish!: () => void;
+  let signal!: AbortSignal;
+  mocks.multipart.mockImplementationOnce((_slug, _bucket, _file, _key, options) => {
+    signal = options.signal;
+    options.onActivity(controlledSession, 'uploading');
+    return new Promise((resolve) => {
+      finish = () => {
+        options.onProgress({ confirmedBytes: 4, totalBytes: 5 });
+        resolve(null);
+      };
+    });
+  });
+  const file = await startControlledUpload();
+  await userEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+  expect(signal.aborted).toBe(true);
+  expect(screen.getByRole('button', { name: 'Pausing…' })).toBeDisabled();
+  await act(async () => finish());
+  expect(await screen.findByText(/Upload paused\. 4 B confirmed\./)).toBeInTheDocument();
+  expect(mocks.toast).not.toHaveBeenCalledWith(
+    expect.objectContaining({ title: 'Object uploaded' })
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Resume' }));
+  await waitFor(() => expect(mocks.multipart).toHaveBeenCalledTimes(2));
+  expect(mocks.multipart.mock.calls[1].slice(2, 4)).toEqual([file, controlledSession.key]);
+});
+
+it('waits for active parts before aborting and tracks storage cleanup after a lost reply', async () => {
+  let finish!: () => void;
+  let signal!: AbortSignal;
+  mocks.multipart.mockImplementationOnce((_slug, _bucket, _file, _key, options) => {
+    signal = options.signal;
+    options.onActivity(controlledSession, 'uploading');
+    return new Promise((resolve) => {
+      finish = () => resolve(null);
+    });
+  });
+  const abort = spyApi('DELETE').mockRejectedValueOnce(new TypeError('Lost the abort response'));
+  const status = spyApi('GET')
+    .mockResolvedValueOnce({
+      data: { ...controlledSession, state: 'aborting' },
+      response: new Response(),
+    })
+    .mockResolvedValue({
+      data: { ...controlledSession, state: 'aborted' },
+      response: new Response(),
+    });
+  await startControlledUpload();
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel upload' }));
+  expect(signal.aborted).toBe(true);
+  expect(screen.getByText('Waiting for active parts to settle…')).toBeInTheDocument();
+  expect(abort).not.toHaveBeenCalled();
+  await act(async () => finish());
+  await waitFor(() => expect(status).toHaveBeenCalledOnce());
+  expect(screen.queryByText('Upload canceled.')).not.toBeInTheDocument();
+  expect(abort).toHaveBeenCalledExactlyOnceWith(multipartStatusPath, {
+    params: { path: { slug: 'demo', bucket: bucket.id, upload: controlledSession.id } },
+  });
+  expect(await screen.findByText('Upload canceled.', {}, { timeout: 4_000 })).toBeInTheDocument();
+  expect(abort).toHaveBeenCalledOnce();
+});
+
+it('checks the exact upload when completion has started and reports if it already committed', async () => {
+  let finish!: () => void;
+  mocks.multipart.mockImplementationOnce((_slug, _bucket, _file, _key, options) => {
+    options.onActivity(controlledSession, 'completing');
+    return new Promise((resolve) => {
+      finish = () => resolve({ ...controlledSession, state: 'completed', etag: '"stored"' });
+    });
+  });
+  const status = spyApi('GET').mockResolvedValue({
+    data: { ...controlledSession, state: 'completed', etag: '"stored"' },
+    response: new Response(),
+  });
+  const abort = spyApi('DELETE');
+  await startControlledUpload();
+  expect(await screen.findByRole('button', { name: 'Finishing upload…' })).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel upload' }));
+  expect(await screen.findByText('Upload already completed.')).toBeInTheDocument();
+  expect(status).toHaveBeenCalledWith(multipartStatusPath, {
+    params: { path: { slug: 'demo', bucket: bucket.id, upload: controlledSession.id } },
+  });
+  expect(abort).not.toHaveBeenCalled();
+  await act(async () => finish());
+  expect(screen.getByRole('button', { name: 'Dismiss' })).toBeEnabled();
 });
 
 it('shows tracked writes, pending first, from the Objects tab', async () => {
@@ -805,18 +989,395 @@ it('opens the upload flow from the one primary action, not the page', async () =
     target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] },
   });
   expect(screen.getByLabelText('Object key')).toHaveValue('notes.txt');
-  mocks.sign.mockResolvedValue({ url: 'https://s3.example/put', method: 'PUT' });
+  mocks.sign.mockResolvedValue(signedPut);
   mocks.upload.mockResolvedValue(undefined);
   fireEvent.submit(form);
   await waitFor(() =>
     expect(mocks.sign).toHaveBeenCalledWith(
       'demo',
       'bucket-one',
-      expect.objectContaining({ method: 'PUT', key: 'notes.txt', size_bytes: 1 })
+      expect.objectContaining({
+        method: 'PUT',
+        key: 'notes.txt',
+        size_bytes: 1,
+        if_none_match: '*',
+      })
     )
   );
   await waitFor(() => expect(mocks.upload).toHaveBeenCalled());
   expect(mocks.toast).toHaveBeenCalledWith({ kind: 'success', title: 'Object uploaded' });
+});
+
+it('asks before replacing a file and signs only for the ETag in the confirmation', async () => {
+  mocks.observe.mockResolvedValue({ if_match: '"current-etag"' });
+  mocks.confirm.mockResolvedValueOnce(false);
+  show();
+  const form = await openUpload();
+  fireEvent.change(screen.getByLabelText('File'), {
+    target: { files: [new File(['x'], 'file.txt')] },
+  });
+  fireEvent.submit(form);
+  await waitFor(() =>
+    expect(mocks.confirm).toHaveBeenCalledWith({
+      title: 'Replace file.txt?',
+      description: 'Replace the current object with ETag "current-etag".',
+      confirmLabel: 'Replace',
+    })
+  );
+  expect(mocks.sign).not.toHaveBeenCalled();
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Upload$/ })).toBeEnabled());
+  mocks.sign.mockResolvedValue(signedPut);
+  fireEvent.submit(form);
+  await waitFor(() =>
+    expect(mocks.sign).toHaveBeenCalledWith(
+      'demo',
+      'bucket-one',
+      expect.objectContaining({ method: 'PUT', if_match: '"current-etag"' })
+    )
+  );
+});
+
+it('shows the tighter quota and opens the existing unfinished-upload controls inside the upload sheet', async () => {
+  mocks.capacity.mockReturnValue({
+    data: {
+      fresh: true,
+      billing_scope: 'organization',
+      bucket_available_bytes: 16 * 1024 ** 2,
+      shared_available_bytes: 8 * 1024 ** 2,
+      unfinished_uploads: 1,
+    },
+  });
+  mocks.multipartUploads.mockReturnValue({
+    data: {
+      items: [
+        {
+          id: 'unfinished',
+          key: 'unfinished.mp4',
+          state: 'active',
+          size_bytes: 8 * 1024 ** 2,
+          part_count: 2,
+          expires_at: '2026-11-27T00:00:00Z',
+        },
+      ],
+    },
+  });
+  show();
+  expect(mocks.capacity).toHaveBeenLastCalledWith('demo', bucket.id, false);
+  await openUpload();
+  expect(mocks.capacity).toHaveBeenLastCalledWith('demo', bucket.id, true);
+  const capacity = within(screen.getByRole('region', { name: 'Upload capacity' }));
+  expect(capacity.getByText('8 MiB available after reservations')).toBeInTheDocument();
+  expect(capacity.getByText('Organization limit')).toBeInTheDocument();
+  const unfinished = capacity.getByText('Unfinished uploads (1)');
+  await userEvent.click(unfinished);
+  expect(unfinished.closest('details')).toHaveAttribute('open');
+  expect(capacity.getByText('unfinished.mp4')).toBeInTheDocument();
+  expect(
+    capacity.getByRole('button', { name: 'Abort upload of unfinished.mp4' })
+  ).toBeInTheDocument();
+  expect(mocks.sign).not.toHaveBeenCalled();
+});
+
+it('opens the bucket capacity breakdown on demand and takes the user to unfinished uploads', async () => {
+  const user = userEvent.setup();
+  const refresh = vi.fn();
+  const mib = 1024 ** 2;
+  const observedAt = '2026-11-27T00:00:00.000Z';
+  mocks.buckets.mockReturnValue({
+    data: { ...capabilities, max_single_put_bytes: 64 * mib },
+    isPending: false,
+    error: null,
+  });
+  mocks.capacity.mockReturnValue({
+    data: {
+      fresh: true,
+      billing_scope: 'organization',
+      inventory_bytes: 32 * mib,
+      inventory_observed_at: observedAt,
+      version_inventory: {
+        current_bytes: 20 * mib,
+        retained_version_bytes: 12 * mib - 9,
+        delete_marker_bytes: 9,
+      },
+      bucket_capacity_bytes: 48 * mib,
+      multipart_reserved_bytes: 4 * mib,
+      fixed_multipart_upload_bytes: 12 * mib,
+      bucket_available_bytes: 16 * mib,
+      shared_available_bytes: 8 * mib,
+      unfinished_uploads: 2,
+    },
+    refetch: refresh,
+  });
+  mocks.multipartUploads.mockReturnValue({
+    data: {
+      items: [
+        { id: 'upload-one', key: 'parts.mp4', state: 'active', size_bytes: 4 * mib, part_count: 1 },
+        {
+          id: 'upload-two',
+          key: 'fixed.mp4',
+          state: 'active',
+          size_bytes: 12 * mib,
+          part_count: 1,
+        },
+      ],
+    },
+  });
+  show();
+  expect(mocks.capacity).toHaveBeenCalledTimes(1);
+  expect(mocks.capacity).toHaveBeenLastCalledWith('demo', bucket.id, false);
+  await user.click(screen.getByRole('button', { name: 'Capacity breakdown' }));
+  expect(mocks.capacity).toHaveBeenLastCalledWith('demo', bucket.id, true);
+  const panel = within(screen.getByRole('region', { name: 'Capacity breakdown' }));
+  expect(panel.getByText('Organization limit')).toBeInTheDocument();
+  for (const [label, bytes] of [
+    ['Stored in last inventory', '32 MiB'],
+    ['Current files', '20 MiB'],
+    ['Retained versions', '12 MiB'],
+    ['Delete marker overhead', '9 B'],
+    ['Counted toward bucket limit', '48 MiB'],
+    ['Reserved for multipart parts', '4 MiB'],
+    ['Declared size of unfinished fixed-size uploads', '12 MiB'],
+    ['Bucket capacity left', '16 MiB'],
+    ['Shared organization capacity left', '8 MiB'],
+  ]) {
+    expect(panel.getByText(label).nextElementSibling).toHaveTextContent(bytes);
+  }
+  expect(panel.getByText('Counted', { selector: 'dd' }).querySelector('time')).toHaveAttribute(
+    'dateTime',
+    observedAt
+  );
+  await user.click(panel.getByRole('button', { name: 'Refresh capacity' }));
+  expect(refresh).toHaveBeenCalledOnce();
+  const uploads = screen.getByText('Unfinished uploads (2)');
+  await user.click(panel.getByRole('button', { name: 'Manage unfinished uploads' }));
+  expect(uploads.closest('details')).toHaveAttribute('open');
+  expect(uploads).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Abort upload of parts.mp4' })).toBeInTheDocument();
+
+  await user.click(panel.getByRole('button', { name: 'Review all versions' }));
+  const versions = screen.getByRole('button', { name: 'All versions' });
+  expect(versions).toHaveAttribute('aria-pressed', 'true');
+  expect(versions).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Current files' }));
+  await user.click(screen.getByRole('button', { name: 'Capacity breakdown' }));
+  await user.click(screen.getByRole('button', { name: 'Open cleanup rules' }));
+  expect(screen.getByRole('heading', { name: 'Cleanup rules' })).toHaveFocus();
+});
+
+it('shows stale accounting without showing old capacity figures or disabling upload', async () => {
+  mocks.capacity.mockReturnValue({
+    data: {
+      fresh: false,
+      billing_scope: 'account',
+      bucket_available_bytes: 0,
+      shared_available_bytes: 0,
+      inventory_bytes: 0,
+      inventory_observed_at: '2026-11-27T00:00:00Z',
+      bucket_capacity_bytes: 1024,
+      multipart_reserved_bytes: 0,
+      unfinished_uploads: 0,
+    },
+  });
+  show();
+  await userEvent.click(screen.getByRole('button', { name: 'Capacity breakdown' }));
+  const breakdown = within(screen.getByRole('region', { name: 'Capacity breakdown' }));
+  expect(breakdown.getByText('Version breakdown unavailable')).toBeInTheDocument();
+  expect(breakdown.getByText('Stored in last inventory').nextElementSibling).toHaveTextContent(
+    '0 B'
+  );
+  expect(breakdown.getByText('Bucket capacity left').nextElementSibling).toHaveTextContent(
+    'Unavailable'
+  );
+  expect(breakdown.getByText('Counted toward bucket limit').nextElementSibling).toHaveTextContent(
+    'Unavailable'
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Capacity breakdown' }));
+  const form = await openUpload();
+  const capacity = within(screen.getByRole('region', { name: 'Upload capacity' }));
+  expect(capacity.getByText(/Storage accounting is stale/)).toBeInTheDocument();
+  expect(capacity.queryByText(/available after reservations/)).toBeNull();
+  fireEvent.change(within(form).getByLabelText('File'), {
+    target: { files: [new File(['x'], 'file.txt')] },
+  });
+  expect(screen.getByRole('button', { name: /^Upload$/ })).toBeEnabled();
+});
+
+it('gives the actual bucket quota reason when signing rejects an upload after the preview', async () => {
+  mocks.capacity.mockReturnValue({
+    data: {
+      fresh: true,
+      billing_scope: 'account',
+      bucket_available_bytes: 2 * 1024 ** 2,
+      shared_available_bytes: 16 * 1024 ** 2,
+      unfinished_uploads: 0,
+    },
+  });
+  mocks.sign.mockRejectedValueOnce(
+    new ApiError({
+      type: 'about:blank',
+      title: 'Conflict',
+      status: 409,
+      code: 'object_storage_capacity_reserved',
+      limit_kind: 'bucket_bytes',
+      limit: 10 * 1024 ** 2,
+      observed: 11 * 1024 ** 2,
+    })
+  );
+  show();
+  const form = await openUpload();
+  expect(screen.getByText('Bucket limit')).toBeInTheDocument();
+  fireEvent.change(within(form).getByLabelText('File'), {
+    target: { files: [new File(['x'], 'file.txt')] },
+  });
+  fireEvent.submit(form);
+  await waitFor(() =>
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'error',
+        description: 'Bucket storage limit is 10 MiB. This upload would bring usage to 11 MiB.',
+      })
+    )
+  );
+  expect(mocks.upload).not.toHaveBeenCalled();
+});
+
+it.each([false, true])(
+  'recovers the signed PUT after a lost response and reload with checksum enabled=%s',
+  async (verified) => {
+    const checksum = createHash('sha256').update('x').digest('base64');
+    const capability = { ...bucket, signed_put_checksum_sha256: verified };
+    mocks.buckets.mockReturnValue({
+      data: { ...capabilities, items: [capability] },
+      isPending: false,
+      error: null,
+    });
+    const response = (status: 'pending' | 'completed') => ({
+      data: {
+        ...directReceipt,
+        status,
+        etag: status === 'completed' ? '"stored"' : '',
+        ...(verified && status === 'completed' ? { checksum_sha256: checksum } : {}),
+      },
+      response: new Response(),
+    });
+    const get = spyApi('GET').mockResolvedValue(response('pending'));
+    mocks.sign.mockResolvedValue(
+      verified ? { ...signedPut, headers: { 'x-amz-checksum-sha256': checksum } } : signedPut
+    );
+    mocks.upload.mockImplementationOnce(async () => {
+      const journal = Object.values(sessionStorage).join('');
+      expect(journal).toContain(directReceipt.id);
+      expect(journal).not.toContain(signedPut.url);
+      if (verified) expect(journal).toContain(checksum);
+      throw new TypeError('Connection lost after the provider committed');
+    });
+    const view = show();
+    const form = await openUpload();
+    fireEvent.change(screen.getByLabelText('File'), {
+      target: { files: [new File(['x'], directReceipt.key, { type: directReceipt.content_type })] },
+    });
+    fireEvent.submit(form);
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'info', title: 'Upload awaiting confirmation' })
+      )
+    );
+    if (verified)
+      expect(mocks.sign).toHaveBeenCalledWith(
+        'demo',
+        bucket.id,
+        expect.objectContaining({ checksum_sha256: checksum })
+      );
+    expect(get).toHaveBeenCalledWith('/v1/apps/{slug}/buckets/{bucket}/write-receipts/{receipt}', {
+      params: { path: { slug: 'demo', bucket: bucket.id, receipt: directReceipt.id } },
+    });
+
+    // Another submit to the same key checks the same receipt and leaves the upload alone.
+    fireEvent.submit(form);
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Storage is still confirming the upload' })
+      )
+    );
+    expect(mocks.sign).toHaveBeenCalledOnce();
+    expect(mocks.upload).toHaveBeenCalledOnce();
+
+    view.unmount();
+    get.mockResolvedValue(response('completed'));
+    show();
+    await openUpload();
+    expect(screen.getByLabelText('File')).toHaveValue('');
+    await userEvent.click(
+      screen.getByRole('button', { name: `Check upload status for ${directReceipt.key}` })
+    );
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'success', title: 'Previous upload confirmed' })
+      )
+    );
+    expect(screen.queryByRole('list', { name: 'Uploads awaiting confirmation' })).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+    expect(mocks.sign).toHaveBeenCalledOnce();
+    expect(mocks.upload).toHaveBeenCalledOnce();
+  }
+);
+
+it('requires confirmation before restarting a direct upload with a missing receipt', async () => {
+  const get = spyApi('GET').mockResolvedValue({
+    response: new Response(null, { status: 404 }),
+    error: { code: 'object_storage_not_found', status: 404, title: 'Not Found' },
+  });
+  const file = new File(['x'], directReceipt.key, { type: directReceipt.content_type });
+  mocks.sign.mockResolvedValue(signedPut);
+  mocks.upload.mockRejectedValueOnce(new Error('Lost PUT response'));
+  show();
+  const form = await openUpload();
+  fireEvent.change(screen.getByLabelText('File'), { target: { files: [file] } });
+  fireEvent.submit(form);
+  await waitFor(() => expect(mocks.toast).toHaveBeenCalled());
+  expect(get).toHaveBeenCalledOnce();
+
+  mocks.confirm.mockResolvedValueOnce(false);
+  fireEvent.submit(form);
+  await waitFor(() =>
+    expect(mocks.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Start a new upload?' })
+    )
+  );
+  expect(mocks.sign).toHaveBeenCalledOnce();
+  expect(sessionStorage.length).toBe(1);
+
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Upload$/ })).toBeEnabled());
+  mocks.sign.mockResolvedValue({ ...signedPut, upload_id: '6f2b8c1e-5d4a-4e7b-9a10-6c2d8e4f1a77' });
+  fireEvent.submit(form);
+  await waitFor(() =>
+    expect(mocks.toast).toHaveBeenCalledWith({ kind: 'success', title: 'Object uploaded' })
+  );
+  expect(mocks.sign).toHaveBeenCalledTimes(2);
+  expect(mocks.upload).toHaveBeenCalledTimes(2);
+  expect(mocks.observe).toHaveBeenCalledTimes(2);
+  expect(sessionStorage.length).toBe(0);
+});
+
+it('keeps the upload unopened when the signed PUT has no receipt ID', async () => {
+  mocks.sign.mockResolvedValue({ ...signedPut, upload_id: undefined });
+  show();
+  const form = await openUpload();
+  fireEvent.change(screen.getByLabelText('File'), {
+    target: { files: [new File(['x'], directReceipt.key)] },
+  });
+  fireEvent.submit(form);
+  await waitFor(() =>
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        error: expect.objectContaining({
+          message: 'Storage did not return a receipt for this upload.',
+        }),
+      })
+    )
+  );
+  expect(mocks.upload).not.toHaveBeenCalled();
+  expect(sessionStorage.length).toBe(0);
 });
 
 it('says who can reach the bucket from its grants, keys and binding', () => {
@@ -884,6 +1445,252 @@ it('keeps the access map one click away and sends Manage access to the code tab'
   expect(change).toHaveBeenLastCalledWith(
     { app: 'demo', bucket: 'bucket-one', tab: 'code' },
     undefined
+  );
+});
+
+it('reads grants and app connections only where the account has them', async () => {
+  const user = userEvent.setup();
+  const off = new Set(['bucket-access-grants', 'object-storage-compute']);
+  mocks.access.mockImplementation((id: string) => ({
+    access: off.has(id) ? 'off' : 'on',
+    refresh: vi.fn(),
+  }));
+  // apid answers a hidden capability's routes 404.
+  const notFound = (_slug: string, bucket: string) =>
+    bucket
+      ? { data: undefined, isPending: false, error: new Error('not found') }
+      : { data: undefined, isPending: true, error: null };
+  mocks.grants.mockImplementation(notFound);
+  mocks.bindings.mockImplementation(notFound);
+  const change = vi.fn();
+  render(<Routed onChange={change} start={{ bucket: 'bucket-one' }} />);
+  expect(await screen.findByRole('button', { name: 'Upload files' })).toBeInTheDocument();
+  expect(screen.queryByText(/Could not read everything/)).toBeNull();
+  expect(screen.queryByText(/Checking who can reach/i)).toBeNull();
+  for (const hook of [mocks.grants, mocks.bindings])
+    expect(hook.mock.calls.every(([, bucket]) => !bucket)).toBe(true);
+  await user.click(screen.getByRole('tab', { name: 'Use from code' }));
+  expect(screen.getByText('API-key grants')).toBeInTheDocument();
+  expect(screen.queryByText(/couldn.t read|could not read/i)).toBeNull();
+});
+
+it('verifies the selected file and immutable version through their download actions', async () => {
+  const user = userEvent.setup();
+  const key = 'file.txt';
+  const etag = '"current"';
+  const versionId = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c03';
+  mocks.buckets.mockReturnValue({
+    data: {
+      ...capabilities,
+      items: [
+        {
+          ...bucket,
+          verified_download_sha256: true,
+          verified_multipart_download_sha256: true,
+        },
+      ],
+    },
+    isPending: false,
+    error: null,
+  });
+  mocks.objects.mockReturnValue({
+    data: { items: [{ key, etag, size_bytes: 3 }] },
+    isPending: false,
+    error: null,
+  });
+  mocks.versions.mockReturnValue({
+    data: { items: [{ key, version_id: versionId, size_bytes: 3, is_latest: true }] },
+    isPending: false,
+    error: null,
+  });
+  const checksums = ['a', 'bc'].map((part) => createHash('sha256').update(part).digest());
+  const composite = createHash('sha256').update(Buffer.concat(checksums)).digest('base64') + '-2';
+  const headers = { 'X-Amz-Checksum-Mode': 'ENABLED' };
+  mocks.sign
+    .mockResolvedValueOnce({
+      method: 'GET',
+      url: 'https://storage.example/current',
+      headers: { ...headers, 'If-Match': etag },
+    })
+    .mockResolvedValueOnce({
+      method: 'GET',
+      url: 'https://storage.example/version',
+      headers,
+      multipart_checksum: {
+        checksum_sha256: composite,
+        parts: checksums.map((part, i) => ({
+          part_number: i + 1,
+          size_bytes: i + 1,
+          checksum_sha256: part.toString('base64'),
+        })),
+      },
+    });
+  const checksum = createHash('sha256').update('abc').digest('base64');
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response('abc', { headers: { ETag: etag, 'X-Amz-Checksum-Sha256': checksum } })
+    )
+    .mockResolvedValueOnce(
+      new Response('abc', {
+        headers: {
+          'X-Amz-Version-Id': versionId,
+          'X-Amz-Checksum-Type': 'COMPOSITE',
+          'X-Amz-Checksum-Sha256': composite,
+        },
+      })
+    );
+  const close = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal(
+    'showSaveFilePicker',
+    vi.fn().mockResolvedValue({
+      createWritable: vi
+        .fn()
+        .mockResolvedValue({ write: vi.fn().mockResolvedValue(undefined), close }),
+    })
+  );
+  vi.stubGlobal('fetch', fetch);
+  try {
+    show();
+    await user.click(await fileAction(key, 'Verify download'));
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+    expect(mocks.sign).toHaveBeenNthCalledWith(1, 'demo', bucket.id, {
+      key,
+      method: 'GET',
+      expires_in: 300,
+      checksum_mode: 'ENABLED',
+      verify_multipart: true,
+      if_match: etag,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'All versions' }));
+    await user.click(
+      screen.getByRole('button', { name: `Verify download of version ${versionId} of ${key}` })
+    );
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(2));
+    expect(mocks.sign).toHaveBeenNthCalledWith(2, 'demo', bucket.id, {
+      key,
+      method: 'GET',
+      expires_in: 300,
+      checksum_mode: 'ENABLED',
+      verify_multipart: true,
+      version_id: versionId,
+    });
+    expect(mocks.toast).toHaveBeenCalledTimes(2);
+    expect(mocks.toast).toHaveBeenLastCalledWith({
+      kind: 'success',
+      title: 'Download verified',
+      description: key,
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('starts, resumes, and discards opt-in progress for the original revision from Files', async () => {
+  const user = userEvent.setup();
+  const source = { key: 'report.txt', bytes: 3, etag: '"original"' };
+  const scope = ['account-one', 'me@example.test', 'demo', bucket.id];
+  mocks.supportsPersistentDownloads.mockReturnValue(true);
+  mocks.buckets.mockReturnValue({
+    data: {
+      ...capabilities,
+      items: [
+        {
+          ...bucket,
+          verified_download_sha256: true,
+          resumable_verified_downloads: true,
+        },
+      ],
+    },
+    isPending: false,
+    error: null,
+  });
+  mocks.objects.mockReturnValue({
+    data: { items: [{ key: source.key, etag: source.etag, size_bytes: source.bytes }] },
+    isPending: false,
+    error: null,
+  });
+  mocks.savePersistentDownload.mockImplementationOnce(async () => {
+    mocks.listSavedDownloads.mockResolvedValue([{ id: savedDownloadId(source), source }]);
+    throw new Error('Connection interrupted');
+  });
+  const page = show();
+  expect(screen.queryByRole('region', { name: 'Saved downloads' })).toBeNull();
+  await user.click(await fileAction(source.key, 'Keep progress on this device'));
+  expect(mocks.savePersistentDownload).toHaveBeenLastCalledWith(
+    scope,
+    source,
+    expect.any(Function),
+    'start'
+  );
+  await screen.findByRole('region', { name: 'Saved downloads' });
+  page.unmount();
+
+  // The replacement has a different ETag. The saved entry still uses the original one.
+  mocks.objects.mockReturnValue({
+    data: { items: [{ key: source.key, etag: '"replacement"', size_bytes: source.bytes }] },
+    isPending: false,
+    error: null,
+  });
+  show();
+  const saved = await screen.findByRole('region', { name: 'Saved downloads' });
+  expect(within(saved).getByText('ETag "original"')).toBeInTheDocument();
+  mocks.savePersistentDownload.mockRejectedValueOnce(new Error('Object changed'));
+  await user.click(
+    within(saved).getByRole('button', { name: `Resume saved download of ${source.key}` })
+  );
+  expect(mocks.savePersistentDownload).toHaveBeenLastCalledWith(
+    scope,
+    source,
+    expect.any(Function),
+    'resume'
+  );
+  mocks.discardSavedDownload.mockImplementationOnce(async () => {
+    mocks.listSavedDownloads.mockResolvedValue([]);
+  });
+  await user.click(
+    within(saved).getByRole('button', { name: `Discard saved download of ${source.key}` })
+  );
+  expect(mocks.discardSavedDownload).toHaveBeenCalledWith(scope, source);
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Saved downloads' })).toBeNull());
+});
+
+it('keeps download progress for an exact historical version', async () => {
+  const user = userEvent.setup();
+  const source = { key: 'archived.txt', bytes: 3, versionId: 'historical-version-id' };
+  mocks.supportsPersistentDownloads.mockReturnValue(true);
+  mocks.buckets.mockReturnValue({
+    data: {
+      ...capabilities,
+      items: [
+        {
+          ...bucket,
+          verified_download_sha256: true,
+          resumable_verified_downloads: true,
+        },
+      ],
+    },
+    isPending: false,
+    error: null,
+  });
+  mocks.versions.mockReturnValue({
+    data: { items: [{ key: source.key, version_id: source.versionId, size_bytes: source.bytes }] },
+    isPending: false,
+    error: null,
+  });
+  show();
+  await user.click(screen.getByRole('button', { name: 'All versions' }));
+  await user.click(
+    screen.getByRole('button', {
+      name: `Keep progress on this device for version ${source.versionId} of ${source.key}`,
+    })
+  );
+  expect(mocks.savePersistentDownload).toHaveBeenCalledWith(
+    ['account-one', 'me@example.test', 'demo', bucket.id],
+    source,
+    expect.any(Function),
+    'start'
   );
 });
 

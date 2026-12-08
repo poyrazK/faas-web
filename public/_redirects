@@ -21,12 +21,15 @@
 /docs/managed-postgres    /docs/postgres   301
 /docs/orgs    /docs/account   301
 /docs/sidecars    /docs/companions   301
+/docs/troubleshoot-deploys    /docs/troubleshooting   301
 /docs/:parent/*    /docs/:parent   301
 
 # Only registered client routes receive the app shell.
 # The built 404.html handles every unmatched URL on Netlify and Cloudflare Pages.
 /dashboard    /index.html   200
 /dashboard/account    /index.html   200
+/dashboard/agents    /index.html   200
+/dashboard/agents/:agentId    /index.html   200
 /dashboard/alerts    /index.html   200
 /dashboard/analytics    /index.html   200
 /dashboard/apis    /index.html   200
@@ -50,6 +53,7 @@
 /dashboard/invoices    /index.html   200
 /dashboard/jobs    /index.html   200
 /dashboard/keys    /index.html   200
+/dashboard/limits    /index.html   200
 /dashboard/logs    /index.html   200
 /dashboard/metrics    /index.html   200
 /dashboard/mirrors    /index.html   200

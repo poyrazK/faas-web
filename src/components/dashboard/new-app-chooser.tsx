@@ -38,6 +38,7 @@ export function NewAppChooser({
   onSelect,
   errorId,
   single = false,
+  oneClickStarters = false,
 }: {
   uid: string;
   formId: string;
@@ -46,6 +47,11 @@ export function NewAppChooser({
   errorId?: string;
   /** Onboarding: Git alone. */
   single?: boolean;
+  /**
+   * Some catalog starters deploy as soon as the app is created
+   * (ADR-20261206162856), so Template no longer always ends in the CLI.
+   */
+  oneClickStarters?: boolean;
 }) {
   // What every choice shares: its place in the form, its state, its names.
   const choice = (id: AppSource) => ({
@@ -58,7 +64,12 @@ export function NewAppChooser({
     'aria-labelledby': `${uid}-${id}-name`,
     'aria-describedby': cn(`${uid}-${id}-desc`, errorId),
   });
-  const copy = (id: AppSource) => SOURCES.find((option) => option.id === id)!;
+  const copy = (id: AppSource) => {
+    const option = SOURCES.find((source) => source.id === id)!;
+    return id === 'template' && oneClickStarters
+      ? { ...option, desc: 'Choose starter code. Some deploy as soon as the app is created.' }
+      : option;
+  };
   const row = (id: AppSource) => {
     const Icon = ICON[id];
     return (

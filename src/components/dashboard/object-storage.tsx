@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  CheckCircle,
   Copy,
   Download,
   EditPencil,
@@ -40,6 +41,7 @@ import { AccessSummary } from './storage/access-summary';
 import { bucketSentence } from './storage/bucket-words';
 import { DetailDisclosure } from './detail-disclosure';
 import { CodeAccess } from './storage/code-access';
+import { BucketCapacity } from './storage/bucket-capacity';
 import { BucketSettings } from './storage/bucket-settings';
 import { ObjectVersions } from './storage/object-versions';
 import { ObjectTags } from './storage/object-tags';
@@ -49,11 +51,13 @@ import { UploadSheet, formatUploadLimit } from './storage/upload-sheet';
 import { WriteReceipts } from './storage/write-receipts';
 import { CapabilityGate } from './capability-gate';
 import { accessModel } from '@/lib/storage-access';
+import { useAuth } from '@/lib/auth';
 import { formatUsageBytes } from '@/lib/usage-format';
 import { cn } from '@/lib/utils';
 import {
   bucketKey,
   objectKey,
+  uploadCapacityKey,
   createObjectBucket,
   deleteObjectBucket,
   deleteStoredObject,
@@ -66,6 +70,19 @@ import {
   useObjectBuckets,
   type ObjectBucket,
 } from '@/lib/api/object-storage';
+import { validWriteETag } from '@/lib/api/object-storage-multipart-completion';
+import {
+  discardSavedDownload,
+  listSavedDownloads,
+  savedDownloadId,
+  savePersistentVerifiedDownload,
+  supportsPersistentDownloads,
+} from '@/lib/api/object-storage-persistent-download';
+import {
+  saveVerifiedDownload,
+  type VerifiedDownloadSigner,
+  type VerifiedDownloadSource,
+} from '@/lib/api/object-storage-verified-download';
 import './storage/storage.css';
 
 const MAX_SINGLE_PUT_BYTES = 5 * 1024 ** 3;
@@ -112,16 +129,17 @@ function uploadLimits(data: BucketCatalog, multipartOn: boolean) {
   return { direct, parts };
 }
 
-/** The preview's limits, in the page's "?" rather than as a line under it. */
+/** The bucket and upload limits, in the page's "?" rather than as a line under it. */
 function Limits({ data, multipartOn }: { data: BucketCatalog; multipartOn: boolean }) {
   const { direct, parts } = uploadLimits(data, multipartOn);
   return (
     <>
-      Preview. Up to {data.max_buckets_per_app} buckets per app.{' '}
+      Up to {data.max_buckets_per_app} buckets per app.{' '}
       {parts
         ? `Single uploads up to ${formatUploadLimit(direct)}; larger files upload in parts, up to ${formatUploadLimit(parts)}.`
         : `Direct uploads up to ${formatUploadLimit(direct)}.`}{' '}
-      Storage billing is not integrated yet.
+      On paid plans, storage beyond the included amount is billed by the GiB-month; Free stops at
+      its included storage.
     </>
   );
 }
@@ -146,11 +164,11 @@ export function ObjectStorage({
   const availability = useCapability('object-storage');
   const multipartOn = useCapabilityAccess('multipart-uploads').access === 'on';
   // The same read the bucket list makes (one request, shared by key): the
-  // header's "?" carries the preview's limits once they are known.
+  // header's "?" carries the limits once they are known.
   const catalog = useObjectBuckets(app.slug);
   const maturity = availability.capability?.maturity;
-  // The page has always called itself a preview; the catalog decides once it says.
-  const stage = maturity ? capabilityStage(maturity) : 'Preview';
+  // Object storage is GA (faas ADR-20261121230052); the catalog can still say otherwise.
+  const stage = capabilityStage(maturity);
   const [local, setLocal] = useState<StorageSelection>({});
   const current = selection ?? local;
   const emit: SelectionChange = onSelectionChange ?? setLocal;
@@ -303,12 +321,34 @@ function BucketManager({
     );
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-6">
       <aside aria-labelledby={listId} className="flex flex-col gap-2.5">
-        <h2 id={listId} className="bento-label">
+        <h2 id={listId} className="bento-label hidden lg:block">
           Buckets
         </h2>
-        <ul className="flex flex-col gap-2">
+        <label className="flex min-w-0 flex-col gap-1.5 lg:hidden">
+          <span className="bento-label">Buckets</span>
+          <Select
+            value={bucket?.id ?? ''}
+            onChange={(event) => select(event.target.value)}
+            className="w-full min-w-0"
+          >
+            <option value="" disabled>
+              Pick a bucket
+            </option>
+            {data.items.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <ul
+          className={cn(
+            'flex flex-col gap-2',
+            data.items.every((item) => item.state === 'ready') && 'hidden lg:flex'
+          )}
+        >
           {data.items.map((b) => {
             const open = bucket?.id === b.id;
             const line = `${listId}-${b.id}`;
@@ -316,7 +356,10 @@ function BucketManager({
               <li
                 key={b.id}
                 data-open={open ? '' : undefined}
-                className="storage-bucket relative flex flex-col gap-1 surface rounded-[1.25rem] bg-card px-4 py-3"
+                className={cn(
+                  'storage-bucket relative flex flex-col gap-1 surface rounded-[1.25rem] bg-card px-4 py-3',
+                  b.state === 'ready' && 'hidden lg:flex'
+                )}
               >
                 <button
                   type="button"
@@ -373,7 +416,7 @@ function BucketManager({
           })}
         </ul>
         {data.enabled && (
-          <details className="storage-new group rounded-[1.25rem] px-4 py-2.5 open:well open:bg-muted/40">
+          <details className="storage-new group rounded-[1.25rem] py-1 open:well open:bg-muted/40 open:p-3 lg:px-4 lg:py-2.5">
             <summary className="pressable flex w-fit cursor-pointer list-none items-center gap-1.5 rounded text-sm text-muted-foreground group-open:mb-3 hover:text-foreground [&::-webkit-details-marker]:hidden">
               <Plus aria-hidden="true" className="size-4" />
               New bucket
@@ -565,8 +608,17 @@ function BucketDetail({
   const titleId = useId();
   const [uploading, setUploading] = useState(false);
   const [dropped, setDropped] = useState<File | null>(null);
-  const bindings = useBucketBindings(slug, bucket.id);
-  const grants = useBucketAccessGrants(slug, bucket.id);
+  const focusCleanupRules = useRef(false);
+  // Grants (preview) and app connections (paid plans) are their own
+  // capabilities; apid answers their routes 404 while they're off, so they're
+  // read only behind them and left out of the summary otherwise.
+  const grantsAccess = useCapabilityAccess('bucket-access-grants').access;
+  const bindingsAccess = useCapabilityAccess('object-storage-compute').access;
+  const cleanupRulesOn = useCapabilityAccess('object-lifecycle').access === 'on';
+  const grantsOn = grantsAccess === 'on';
+  const bindingsOn = bindingsAccess === 'on';
+  const bindings = useBucketBindings(slug, bindingsOn ? bucket.id : '');
+  const grants = useBucketAccessGrants(slug, grantsOn ? bucket.id : '');
   const credentials = useBucketS3Credentials(slug, bucket.id);
   const connections = useMemo(
     () =>
@@ -589,20 +641,20 @@ function BucketDetail({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 lg:gap-6">
       <section
         aria-labelledby={titleId}
-        className="flex flex-col gap-4 surface rounded-[1.25rem] bg-card p-5 sm:p-6"
+        className="flex flex-col gap-2 surface rounded-[1.25rem] bg-card p-3 sm:gap-4 sm:p-6"
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-4">
+          <div className="flex min-w-0 flex-col gap-1 sm:gap-2">
             <h2
               id={titleId}
-              className="storage-address text-2xl font-semibold leading-tight [overflow-wrap:anywhere] sm:text-3xl"
+              className="storage-address text-xl font-semibold leading-tight [overflow-wrap:anywhere] sm:text-3xl"
             >
               {bucket.name}
             </h2>
-            <p className="max-w-2xl text-lg leading-snug [overflow-wrap:anywhere]">
+            <p className="max-w-2xl text-sm leading-snug [overflow-wrap:anywhere] sm:text-lg">
               {bucketSentence(bucket, slug, firstPage.data)}
             </p>
           </div>
@@ -620,11 +672,19 @@ function BucketDetail({
           bucket={bucket.name}
           app={slug}
           connections={connections}
-          loading={bindings.isPending || grants.isPending || credentials.isPending}
-          failed={Boolean(bindings.error || grants.error || credentials.error)}
+          loading={
+            grantsAccess === 'loading' ||
+            bindingsAccess === 'loading' ||
+            (bindingsOn && bindings.isPending) ||
+            (grantsOn && grants.isPending) ||
+            credentials.isPending
+          }
+          failed={Boolean(
+            (bindingsOn && bindings.error) || (grantsOn && grants.error) || credentials.error
+          )}
           onManage={() => onChange({ tab: 'code' })}
         />
-        <div className="border-t border-border pt-4">
+        <div className="border-t border-border pt-2 sm:pt-4">
           <DetailDisclosure title="Address and ID" summary={`s3://${bucket.name}`}>
             <dl className="grid gap-x-6 gap-y-2 text-xs sm:grid-cols-[max-content_minmax(0,1fr)]">
               <dt className="text-muted-foreground">S3 address</dt>
@@ -686,11 +746,21 @@ function BucketDetail({
               partsMaxBytes={partsMaxBytes}
               signingEnabled={enabled}
               onUpload={openUpload}
+              onOpenCleanupRules={
+                cleanupRulesOn
+                  ? () => {
+                      focusCleanupRules.current = true;
+                      onChange({ tab: 'settings' });
+                    }
+                  : undefined
+              }
             />
           )}
           {tab === 'code' && (
             <div className="flex flex-col gap-10">
-              <CodeAccess slug={slug} bucketId={bucket.id} bucketName={bucket.name} />
+              <CapabilityGate capability="object-storage-compute" title={`Connect ${slug}`}>
+                <CodeAccess slug={slug} bucketId={bucket.id} bucketName={bucket.name} />
+              </CapabilityGate>
               <section className="flex flex-col gap-4">
                 <div>
                   <h3 className="text-base font-medium">From outside Gregale</h3>
@@ -718,6 +788,12 @@ function BucketDetail({
               enabled={enabled}
               onDelete={onDelete}
               deleting={deleting}
+              cleanupHeadingRef={(heading) => {
+                if (heading && focusCleanupRules.current) {
+                  focusCleanupRules.current = false;
+                  heading.focus();
+                }
+              }}
             />
           )}
         </div>
@@ -737,6 +813,7 @@ function ObjectBrowser({
   partsMaxBytes,
   signingEnabled,
   onUpload,
+  onOpenCleanupRules,
 }: {
   slug: string;
   bucket: ObjectBucket;
@@ -747,13 +824,26 @@ function ObjectBrowser({
   signingEnabled: boolean;
   /** Opens the upload sheet, with a dropped file when there is one. */
   onUpload: (file?: File) => void;
+  onOpenCleanupRules?: () => void;
 }) {
   const [cursor, setCursor] = useState('');
   const [view, setView] = useState<'current' | 'versions' | 'writes'>('current');
+  const viewControls = useRef<HTMLDivElement>(null);
+  const focusVersionControl = useRef(false);
+  useEffect(() => {
+    if (focusVersionControl.current) {
+      focusVersionControl.current = false;
+      viewControls.current
+        ?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+        ?.focus();
+    }
+  }, [view]);
   const [tagged, setTagged] = useState('');
   const [find, setFind] = useState('');
   const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const multipartDetails = useRef<HTMLDetailsElement>(null);
   const versionsOn = useCapabilityAccess('object-versioning').access === 'on';
   // Write receipts, Object Lock and legal holds share the object-protection capability.
   const protectionOn = useCapabilityAccess('object-protection').access === 'on';
@@ -771,6 +861,31 @@ function ObjectBrowser({
   const cache = useQueryClient();
   const confirm = useConfirm();
   const { toast } = useToast();
+  const { account } = useAuth();
+  const downloadScope =
+    account?.id && account.email
+      ? ([account.id, account.email, slug, bucket.id] as const)
+      : undefined;
+  const persistenceSupported = supportsPersistentDownloads();
+  const savedDownloadsKey = ['saved-verified-downloads', downloadScope] as const;
+  const { data: savedDownloads, isError: savedDownloadsUnavailable } = useQuery({
+    queryKey: savedDownloadsKey,
+    queryFn:
+      downloadScope && persistenceSupported ? () => listSavedDownloads(downloadScope) : skipToken,
+    retry: false,
+    refetchOnWindowFocus: 'always',
+  });
+  const savedDownloadIds = useMemo(
+    () => new Set(savedDownloads?.map(({ id }) => id)),
+    [savedDownloads]
+  );
+  const keepEnabled =
+    signingEnabled &&
+    bucket.verified_download_sha256 &&
+    bucket.resumable_verified_downloads &&
+    downloadScope &&
+    persistenceSupported &&
+    !savedDownloadsUnavailable;
   const mutation = useMutation({
     mutationFn: async (task: () => Promise<unknown>) => task(),
     onSuccess: () => {
@@ -844,6 +959,48 @@ function ObjectBrowser({
       link.referrerPolicy = 'no-referrer';
       link.click();
     });
+  const verifyDownload = async (source: VerifiedDownloadSource, keep?: 'start' | 'resume') => {
+    if (verifying || !signingEnabled) return;
+    setVerifying(true);
+    try {
+      const sign: VerifiedDownloadSigner = (request) => signStoredObject(slug, bucket.id, request);
+      if (keep && downloadScope) {
+        const saved = await savePersistentVerifiedDownload(downloadScope, source, sign, keep);
+        if (saved) {
+          toast({
+            kind: 'success',
+            title: 'Download verified',
+            description: saved.cleanupPending
+              ? 'Discard the saved progress in Files to free browser storage.'
+              : source.key,
+          });
+        }
+      } else if (
+        await saveVerifiedDownload(
+          source,
+          sign,
+          bucket.verified_multipart_download_sha256,
+          bucket.resumable_verified_downloads
+        )
+      )
+        toast({ kind: 'success', title: 'Download verified', description: source.key });
+    } catch (error) {
+      toast({ kind: 'error', title: 'Download verification failed', error });
+    } finally {
+      setVerifying(false);
+      if (keep) void cache.invalidateQueries({ queryKey: savedDownloadsKey });
+    }
+  };
+  const discardDownload = async (source: VerifiedDownloadSource) => {
+    if (!downloadScope) return;
+    try {
+      await discardSavedDownload(downloadScope, source);
+    } catch (error) {
+      toast({ kind: 'error', title: 'Could not discard saved download', error });
+    } finally {
+      void cache.invalidateQueries({ queryKey: savedDownloadsKey });
+    }
+  };
   const remove = async (key: string) => {
     if (
       await confirm({
@@ -855,7 +1012,17 @@ function ObjectBrowser({
         destructive: true,
       })
     )
-      mutation.mutate(() => deleteStoredObject(slug, bucket.id, key));
+      mutation.mutate(() => deleteStoredObject(slug, bucket.id, key), {
+        onSuccess: () =>
+          void cache.invalidateQueries({ queryKey: uploadCapacityKey(slug, bucket.id) }),
+      });
+  };
+
+  const manageMultipart = () => {
+    const details = multipartDetails.current;
+    if (!details) return;
+    details.open = true;
+    details.querySelector('summary')?.focus();
   };
 
   return (
@@ -943,9 +1110,9 @@ function ObjectBrowser({
             </button>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {view === 'current' && (
-            <label className="storage-find flex h-9 items-center gap-2 well rounded-xl bg-muted/40 px-3 text-sm">
+            <label className="storage-find flex h-9 min-w-0 max-w-full items-center gap-2 well rounded-xl bg-muted/40 px-3 text-sm">
               <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
               <input
                 aria-label="Find a file"
@@ -953,16 +1120,85 @@ function ObjectBrowser({
                 value={find}
                 onChange={(e) => setFind(e.target.value)}
                 spellCheck={false}
-                className="w-36 bg-transparent outline-none placeholder:text-muted-foreground sm:w-44"
+                className="w-36 min-w-0 bg-transparent outline-none placeholder:text-muted-foreground sm:w-44"
               />
             </label>
           )}
           {views.length > 1 && (
-            <SegmentedControl label="View" value={view} options={views} onChange={setView} />
+            <div ref={viewControls} className="contents">
+              <SegmentedControl
+                label="View"
+                value={view}
+                options={views}
+                onChange={setView}
+                className="min-w-0 max-w-full"
+              />
+            </div>
           )}
         </div>
       </div>
 
+      {view === 'current' && signingEnabled && (
+        <BucketCapacity
+          slug={slug}
+          bucket={bucket.id}
+          onManageUploads={partsMaxBytes > 0 ? manageMultipart : undefined}
+          onReviewVersions={
+            versionsOn
+              ? () => {
+                  focusVersionControl.current = true;
+                  setView('versions');
+                }
+              : undefined
+          }
+          onOpenCleanupRules={onOpenCleanupRules}
+        />
+      )}
+      {verifying && (
+        <p className="text-sm text-muted-foreground" role="status">
+          Verifying download…
+        </p>
+      )}
+      {!showWrites && Boolean(savedDownloads?.length) && (
+        <section
+          aria-label="Saved downloads"
+          className="surface flex flex-col gap-2 rounded-xl bg-card p-3"
+        >
+          <h4 className="text-sm font-medium">Saved downloads</h4>
+          <ul className="divide-y divide-border">
+            {savedDownloads?.map(({ id, source }) => (
+              <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div className="min-w-0">
+                  <div className="break-all font-mono text-xs">{source.key}</div>
+                  <div className="break-all text-xs text-muted-foreground">
+                    {source.versionId ? `Version ${source.versionId}` : `ETag ${source.etag}`}
+                  </div>
+                </div>
+                <div className="flex gap-1">
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={!keepEnabled || verifying}
+                    aria-label={`Resume saved download of ${source.key}`}
+                    onClick={() => void verifyDownload(source, 'resume')}
+                  >
+                    Resume
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    disabled={verifying}
+                    aria-label={`Discard saved download of ${source.key}`}
+                    onClick={() => void discardDownload(source)}
+                  >
+                    Discard
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {showWrites ? (
         <WriteReceipts slug={slug} bucket={bucket} />
       ) : showVersions ? (
@@ -973,6 +1209,10 @@ function ObjectBrowser({
           onPrefix={goTo}
           maxBytes={maxBytes}
           signingEnabled={signingEnabled}
+          verifying={verifying}
+          onVerifyDownload={bucket.verified_download_sha256 ? verifyDownload : undefined}
+          onKeepDownload={keepEnabled ? (source) => verifyDownload(source, 'start') : undefined}
+          savedDownloadIds={savedDownloadIds}
         />
       ) : query.isPending ? (
         <LoadingState message="Loading files…" />
@@ -1035,37 +1275,51 @@ function ObjectBrowser({
                 <span />
               </div>
               <ul aria-label={`Files in ${where}`} className="flex flex-col divide-y divide-border">
-                {shownFiles.map((o) => (
-                  <li key={o.key} className="flex flex-col">
+                {shownFiles.map(({ key, etag, size_bytes: bytes, last_modified: modified }) => (
+                  <li key={key} className="flex flex-col">
                     <div className="storage-file-row grid items-center px-4 py-2.5 text-sm">
                       <Page aria-hidden="true" className="size-4 text-muted-foreground" />
-                      <span className="min-w-0 break-all font-mono text-xs" title={o.key}>
-                        {o.key.slice(prefix.length) || o.key}
+                      <span className="min-w-0 break-all font-mono text-xs" title={key}>
+                        {key.slice(prefix.length) || key}
                       </span>
                       <span className="text-right text-xs tabular-nums text-muted-foreground">
-                        {formatUsageBytes(o.size_bytes)}
+                        {formatUsageBytes(bytes)}
                       </span>
                       <Timestamp
-                        value={o.last_modified}
+                        value={modified}
                         className="hidden text-xs text-muted-foreground sm:block"
                       />
                       <FileActions
-                        objectKey={o.key}
+                        objectKey={key}
                         signingEnabled={signingEnabled}
                         busy={mutation.isPending}
-                        tagsOpen={tagged === o.key}
-                        onCopyLink={() => copyLink(o.key)}
-                        onTags={() => setTagged(tagged === o.key ? '' : o.key)}
-                        onDownload={() => download(o.key)}
-                        onDelete={() => remove(o.key)}
+                        tagsOpen={tagged === key}
+                        onCopyLink={() => copyLink(key)}
+                        onTags={() => setTagged(tagged === key ? '' : key)}
+                        onDownload={() => download(key)}
+                        verifying={verifying}
+                        onVerifyDownload={
+                          bucket.verified_download_sha256 && validWriteETag(etag)
+                            ? () => void verifyDownload({ key, bytes, etag })
+                            : undefined
+                        }
+                        onKeepDownload={
+                          keepEnabled &&
+                          bytes > 0 &&
+                          validWriteETag(etag) &&
+                          !savedDownloadIds.has(savedDownloadId({ key, bytes, etag }))
+                            ? () => void verifyDownload({ key, bytes, etag }, 'start')
+                            : undefined
+                        }
+                        onDelete={() => remove(key)}
                       />
                     </div>
-                    {tagged === o.key && (
+                    {tagged === key && (
                       <div className="px-4 pb-3">
                         <ObjectTags
                           slug={slug}
                           bucket={bucket}
-                          objectKey={o.key}
+                          objectKey={key}
                           writable={signingEnabled}
                         />
                       </div>
@@ -1134,7 +1388,9 @@ function ObjectBrowser({
           <span className="font-mono text-foreground">{where}</span>
         </button>
       )}
-      {view === 'current' && partsMaxBytes > 0 && <MultipartUploads slug={slug} bucket={bucket} />}
+      {view === 'current' && partsMaxBytes > 0 && (
+        <MultipartUploads slug={slug} bucket={bucket} detailsRef={multipartDetails} />
+      )}
     </section>
   );
 }
@@ -1148,6 +1404,9 @@ function FileActions({
   onCopyLink,
   onTags,
   onDownload,
+  verifying,
+  onVerifyDownload,
+  onKeepDownload,
   onDelete,
 }: {
   objectKey: string;
@@ -1157,6 +1416,9 @@ function FileActions({
   onCopyLink: () => void;
   onTags: () => void;
   onDownload: () => void;
+  verifying: boolean;
+  onVerifyDownload?: () => void;
+  onKeepDownload?: () => void;
   onDelete: () => Promise<void>;
 }) {
   // A confirm opened from an item would return focus to the vanished item;
@@ -1184,6 +1446,18 @@ function FileActions({
           <Download aria-hidden="true" className="size-4" />
           Download
         </DropdownMenuItem>
+        {onVerifyDownload && (
+          <DropdownMenuItem disabled={!signingEnabled || verifying} onSelect={onVerifyDownload}>
+            <CheckCircle aria-hidden="true" className="size-4" />
+            Verify download
+          </DropdownMenuItem>
+        )}
+        {onKeepDownload && (
+          <DropdownMenuItem disabled={!signingEnabled || verifying} onSelect={onKeepDownload}>
+            <Download aria-hidden="true" className="size-4" />
+            Keep progress on this device
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           disabled={busy}

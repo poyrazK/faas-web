@@ -8,6 +8,8 @@
  * routes outside `/v1`.
  */
 
+import { GROUP_COPY } from './group-copy.ts';
+
 export interface ApiField {
   name: string;
   /** `path`, `query` or `header` for a parameter; absent for a body field. */
@@ -300,8 +302,8 @@ export function buildApiReference(spec: unknown): ApiGroup[] {
       const id = groupSlug(tag);
       const group = groups.get(id) ?? {
         id,
-        title: groupTitle(tag),
-        description: tagDescriptions.get(tag),
+        title: GROUP_COPY[id]?.title ?? groupTitle(tag),
+        description: GROUP_COPY[id]?.description ?? tagDescriptions.get(tag),
         operations: [],
       };
       group.operations.push(operation);

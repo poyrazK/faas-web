@@ -15,6 +15,13 @@ const mocks = vi.hoisted(() => ({
   bindRepo: vi.fn(),
   deployFromRef: vi.fn(),
   deployFunction: vi.fn(),
+  deployStarter: vi.fn(),
+  templates: [] as {
+    name: string;
+    category: string;
+    description: string;
+    deploy?: { type: 'app' | 'function'; runtime?: string; handler?: string };
+  }[],
   updateApp: vi.fn(),
   toast: vi.fn(),
   issueCSRF: vi.fn(),
@@ -143,11 +150,12 @@ vi.mock('@/lib/api/queries', () => ({
   useBindRepoFor: () => ({ mutateAsync: mocks.bindRepo }),
   useDeployFromRefFor: () => ({ mutateAsync: mocks.deployFromRef }),
   useDeployFunctionSourceFor: () => ({ mutateAsync: mocks.deployFunction }),
+  useDeployStarterFor: () => ({ mutateAsync: mocks.deployStarter }),
   useInvokeApp: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateAppFor: () => ({ mutateAsync: mocks.updateApp }),
   useSourceRefScan: (input: unknown) => mocks.scan(input),
   // The wizard reads the starter catalog to prefill from a `?template=` name.
-  useTemplates: () => ({ data: [], isPending: false, error: null }),
+  useTemplates: () => ({ data: mocks.templates, isPending: false, error: null }),
 }));
 vi.mock('@/lib/api/client', () => ({ issueCSRF: mocks.issueCSRF }));
 
@@ -191,6 +199,7 @@ beforeEach(() => {
   mocks.scan.mockReturnValue({ plan: undefined, error: null, scanning: false });
   mocks.capabilityState = 'available';
   mocks.apps = [{ id: 'app-0', slug: 'existing-app' }];
+  mocks.templates = [];
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -419,7 +428,10 @@ describe('NewAppWizard repository prefill', () => {
     expect(note).not.toHaveAttribute('role', 'alert');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /continue/i }));
-    expect(await screen.findByRole('radio', { name: 'Function handler' })).toBeChecked();
+    // No scan answer must not make a repository a Node function: the build
+    // would look for a handler file the repository may not have.
+    expect(await screen.findByRole('radio', { name: 'Web app or API' })).toBeChecked();
+    expect(screen.queryByLabelText('Runtime version')).not.toBeInTheDocument();
     expect(mocks.toast).not.toHaveBeenCalled();
   });
 });
@@ -427,13 +439,25 @@ describe('NewAppWizard repository prefill', () => {
 describe('NewAppWizard validation', () => {
   // On Git's own page without GitHub, the way on is the connect notice; a
   // Continue there could only fail on a control that is no longer on screen.
-  it('asks for a GitHub connection instead of doing nothing', async () => {
+  // Every account reads public repositories (public_source_deploys), so the
+  // repository field shows without a connection; connecting is for private ones.
+  it('takes a repository without a GitHub connection and offers to connect', async () => {
     mocks.account.github_install_id = '';
     const user = userEvent.setup();
     render(<NewAppWizard />);
     await user.click(screen.getByRole('button', { name: 'Git repository' }));
-    expect(await screen.findByText('Connect GitHub first')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Deploying a private repository?')).toBeInTheDocument();
+    expect(screen.getByLabelText('Repository')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+  });
+
+  it('turns a pasted github.com link into owner/name', async () => {
+    mocks.account.github_install_id = '';
+    const user = userEvent.setup();
+    render(<NewAppWizard onboarding />);
+    await user.click(screen.getByLabelText('Repository'));
+    await user.paste('https://github.com/gregale-dev/node-api-worker.git');
+    expect(screen.getByLabelText('Repository')).toHaveValue('gregale-dev/node-api-worker');
   });
 
   it('offers Continue on the template page only once a template is picked', async () => {
@@ -477,7 +501,8 @@ describe('NewAppWizard validation', () => {
     await user.type(screen.getByLabelText('Repository'), 'gregale/demo');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByLabelText('App name')).toHaveValue('demo');
-    expect(screen.getByRole('radio', { name: 'Function handler' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Web app or API' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Function handler' }));
     expect(screen.getByLabelText('Runtime version')).toHaveValue('node22');
     expect(screen.getByRole('radio', { name: 'Internal only' })).toHaveAccessibleDescription(
       /No public URL/
@@ -553,6 +578,7 @@ describe('NewAppWizard Git submission', () => {
     await user.type(screen.getByLabelText('Repository'), 'poyrazK/imgpipe');
     await user.click(screen.getByRole('button', { name: /continue/i }));
     await nameApp(user, 'imgpipe-gateway');
+    await user.click(screen.getByRole('radio', { name: 'Function handler' }));
     await user.selectOptions(screen.getByLabelText('Language'), 'go');
     await user.click(
       within(screen.getByRole('group', { name: 'Advanced settings' })).getByText(
@@ -578,6 +604,7 @@ describe('NewAppWizard Git submission', () => {
     await user.type(screen.getByLabelText('Repository'), 'team/function');
     await user.click(screen.getByRole('button', { name: /continue/i }));
     await nameApp(user, 'go-function');
+    await user.click(screen.getByRole('radio', { name: 'Function handler' }));
     await user.selectOptions(screen.getByLabelText('Language'), 'go');
     await user.click(
       within(screen.getByRole('group', { name: 'Advanced settings' })).getByText(
@@ -1012,9 +1039,7 @@ describe('NewAppWizard Git submission', () => {
     expect(details).not.toHaveAttribute('open');
     // The configuration step fades in; finding its text does not mean the
     // entrance animation has made it visible yet.
-    await waitFor(() =>
-      expect(screen.getByText('Node 22 · 128 MB memory · Sleeps when idle')).toBeVisible()
-    );
+    await waitFor(() => expect(screen.getByText('128 MB memory · Sleeps when idle')).toBeVisible());
     await user.click(summary);
     expect(details).toHaveAttribute('open');
     expect(screen.getByRole('switch', { name: /sleep when idle/i })).toBeVisible();
@@ -1033,14 +1058,14 @@ describe('NewAppWizard Git submission', () => {
     );
     await user.click(screen.getByRole('button', { name: '256 MB' }));
     await user.click(screen.getByRole('switch', { name: /sleep when idle/i }));
-    expect(screen.getByText('Node 22 · 256 MB memory · Keeps one instance running')).toBeVisible();
+    expect(screen.getByText('256 MB memory · Keeps one instance running')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Review' }));
     await screen.findByRole('button', { name: 'Deploy app' });
     expect(screen.getByText('256 MB')).toBeInTheDocument();
     expect(screen.getByText('Keeps one instance running')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to Configure' }));
     await waitFor(() =>
-      expect(screen.getByText('Node 22 · 256 MB memory · Keeps one instance running')).toBeVisible()
+      expect(screen.getByText('256 MB memory · Keeps one instance running')).toBeVisible()
     );
     await user.click(
       within(screen.getByRole('group', { name: 'Advanced settings' })).getByText(
@@ -1264,6 +1289,112 @@ describe('NewAppWizard function written here', () => {
   });
 });
 
+// ADR-20261206162856: a starter the API marks as needing no setup deploys
+// when the app is created; any other starter keeps the CLI step.
+describe('NewAppWizard one-click starter', () => {
+  const pythonFunction = {
+    name: 'function-python',
+    category: 'function',
+    description: 'Python function runtime',
+    deploy: { type: 'function' as const, runtime: 'python312', handler: 'handler.handler' },
+  };
+  function Journey({ template }: { template: string }) {
+    const [search, setSearch] = useState<NewAppSearch>({ source: 'template', template });
+    return <NewAppWizard search={search} onSearchChange={setSearch} />;
+  }
+
+  it('offers a starter from onboarding when one deploys on create', async () => {
+    mocks.templates = [pythonFunction];
+    const onSearchChange = vi.fn();
+    const user = userEvent.setup();
+    render(<NewAppWizard onboarding search={{ source: 'git' }} onSearchChange={onSearchChange} />);
+    expect(screen.getByText('No repository yet?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Choose a starter' }));
+    expect(onSearchChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ source: 'template', step: 'setup' })
+    );
+  });
+
+  it('offers no starter from onboarding when every starter needs the CLI', () => {
+    mocks.templates = [{ name: 'ai-chat', category: 'ai', description: 'streaming chat' }];
+    render(<NewAppWizard onboarding search={{ source: 'git' }} onSearchChange={vi.fn()} />);
+    expect(screen.queryByText('No repository yet?')).not.toBeInTheDocument();
+  });
+
+  it('says the starter deploys on create before Review', async () => {
+    mocks.templates = [pythonFunction];
+    const user = userEvent.setup();
+    render(<Journey template="function-python" />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(
+      await screen.findByText(
+        'Next, review your choices. Gregale will create the app and deploy the starter.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/CLI commands to download the starter/)).not.toBeInTheDocument();
+  });
+
+  it('deploys a starter that needs no setup right after create', async () => {
+    mocks.templates = [pythonFunction];
+    mocks.deployStarter.mockResolvedValue({ id: 'dep-1', status: 'pending' });
+    const user = userEvent.setup();
+    render(<Journey template="function-python" />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByText('Your starter')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('radiogroup', { name: 'How does your code run?' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Runtime version')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Review' }));
+
+    expect(await screen.findByText('First deploy')).toBeInTheDocument();
+    expect(screen.getByText('First deploy').nextElementSibling).toHaveTextContent(
+      'function-python starter, right after create'
+    );
+    await user.click(screen.getByRole('button', { name: 'Deploy function' }));
+
+    await waitFor(() => expect(mocks.deployStarter).toHaveBeenCalledTimes(1));
+    expect(mocks.addWorkflow).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'function', runtime: 'python312' })
+    );
+    expect(mocks.deployStarter).toHaveBeenCalledWith({
+      slug: 'demo-app',
+      template: 'function-python',
+      deploy: pythonFunction.deploy,
+    });
+  });
+
+  it('keeps the CLI step for a function runtime the console does not know', async () => {
+    mocks.templates = [
+      {
+        ...pythonFunction,
+        name: 'function-node99',
+        deploy: { type: 'function', runtime: 'node99', handler: 'handler.handler' },
+      },
+    ];
+    const user = userEvent.setup();
+    render(<Journey template="function-node99" />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(screen.queryByText('Your starter')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Review' }));
+    expect(await screen.findByText('Later, from the CLI')).toBeInTheDocument();
+  });
+
+  it('keeps the CLI step for a starter that needs setup', async () => {
+    mocks.templates = [{ name: 'ai-chat', category: 'ai', description: 'streaming chat' }];
+    const user = userEvent.setup();
+    render(<Journey template="ai-chat" />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(screen.queryByText('Your starter')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Review' }));
+    expect(await screen.findByText('Later, from the CLI')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Create app' }));
+    await waitFor(() => expect(mocks.addWorkflow).toHaveBeenCalledTimes(1));
+    expect(mocks.deployStarter).not.toHaveBeenCalled();
+  });
+});
+
 describe('NewAppWizard repository from a compatibility check', () => {
   it('deploys the checked commit without binding auto-deploys to a SHA', async () => {
     const user = userEvent.setup();
@@ -1306,6 +1437,143 @@ describe('NewAppWizard repository from a compatibility check', () => {
   });
 });
 
+// ADR-20261126164847: a repository no installation lists is read publicly,
+// and only once a scan without an installation has proved apid allows it.
+describe('NewAppWizard public repositories', () => {
+  type ScanInput = { repo: string; installId: number | null };
+  const refused = (code: string, detail?: string) => ({
+    plan: undefined,
+    error: new ApiError({ status: 403, code, title: 'Refused', detail }),
+    scanning: false,
+  });
+  function scansPublicly(
+    readable: (repo: string) => boolean,
+    refusal = refused('github_repo_not_accessible')
+  ) {
+    mocks.scan.mockImplementation(({ repo, installId }: ScanInput) =>
+      installId !== null
+        ? { plan: undefined, error: null, scanning: false }
+        : readable(repo)
+          ? { plan: scanPlan([{}]), error: null, scanning: false }
+          : refusal
+    );
+  }
+  function Journey({ repo }: { repo: string }) {
+    const [search, setSearch] = useState<NewAppSearch>({ source: 'git', repo });
+    return <NewAppWizard search={search} onSearchChange={setSearch} />;
+  }
+  async function deploy(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await nameApp(user, 'demo-app');
+    await user.click(screen.getByRole('button', { name: 'Review' }));
+    await user.click(await screen.findByRole('button', { name: 'Deploy app' }));
+  }
+
+  it('deploys a public repository without a GitHub connection and binds nothing', async () => {
+    mocks.account.github_install_id = '';
+    scansPublicly(() => true);
+    const user = userEvent.setup();
+    render(<Journey repo="gregale-dev/node-api-worker" />);
+    expect(await screen.findByText('Public repository')).toBeInTheDocument();
+    expect(screen.queryByText('Connect GitHub first')).not.toBeInTheDocument();
+    expect(mocks.scan).toHaveBeenCalledWith(
+      expect.objectContaining({
+        repo: 'gregale-dev/node-api-worker',
+        installId: null,
+        enabled: true,
+      })
+    );
+    await deploy(user);
+    await waitFor(() =>
+      expect(mocks.deployFromRef).toHaveBeenCalledWith({
+        slug: 'demo-app',
+        repo: 'gregale-dev/node-api-worker',
+        ref: 'main',
+        format: 'tarball',
+      })
+    );
+    expect(mocks.bindRepo).not.toHaveBeenCalled();
+  });
+
+  it('says what a public read needs when apid cannot read the repository', async () => {
+    mocks.account.github_install_id = '';
+    scansPublicly(() => false, refused('github_install_not_found'));
+    const user = userEvent.setup();
+    render(<Journey repo="gregale-dev/private-api" />);
+    expect(await screen.findByText('Deploying a private repository?')).toBeInTheDocument();
+    expect(screen.queryByText('Public repository')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByLabelText('Repository')).toHaveAccessibleDescription(
+      /Without a GitHub connection Gregale reads only public repositories/
+    );
+    expect(screen.queryByLabelText('App name')).not.toBeInTheDocument();
+  });
+
+  it('deploys a public repository the installation does not list, without binding it', async () => {
+    scansPublicly((repo) => repo === 'team/hidden');
+    const user = userEvent.setup();
+    render(<Journey repo="team/hidden" />);
+    expect(await screen.findByText('Public repository')).toBeInTheDocument();
+    expect(mocks.scan).toHaveBeenLastCalledWith(
+      expect.objectContaining({ repo: 'team/hidden', installId: null })
+    );
+    await deploy(user);
+    await waitFor(() =>
+      expect(mocks.deployFromRef).toHaveBeenCalledWith(
+        expect.objectContaining({ slug: 'demo-app', repo: 'team/hidden' })
+      )
+    );
+    expect(mocks.bindRepo).not.toHaveBeenCalled();
+  });
+
+  it('keeps the installation answer when another installation read the repository', async () => {
+    mocks.scan.mockReturnValue({
+      plan: { ...scanPlan([{}]), repo_full_name: 'team/hidden' },
+      error: null,
+      scanning: false,
+    });
+    const user = userEvent.setup();
+    render(<Journey repo="team/hidden" />);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByLabelText('Repository')).toHaveAccessibleDescription(
+      /installation cannot see this repository/
+    );
+    expect(screen.queryByText('Public repository')).not.toBeInTheDocument();
+  });
+
+  it('keeps the form after one public read and says why another fails', async () => {
+    mocks.account.github_install_id = '';
+    scansPublicly((repo) => repo === 'acme/public');
+    const user = userEvent.setup();
+    render(<Journey repo="acme/public" />);
+    await screen.findByText('Public repository');
+    const repository = screen.getByLabelText('Repository');
+    await user.clear(repository);
+    await user.type(repository, 'acme/private');
+    expect(screen.queryByText('Connect GitHub first')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(repository).toHaveAccessibleDescription(/reads only public repositories/);
+    expect(screen.queryByLabelText('App name')).not.toBeInTheDocument();
+  });
+
+  it('passes on the hourly public-read limit as apid words it', async () => {
+    mocks.account.github_install_id = '';
+    const detail = 'This account read 30 public repositories in the last hour; retry in 3600 s.';
+    scansPublicly(
+      (repo) => repo === 'acme/public',
+      refused('public_source_fetch_rate_limited', detail)
+    );
+    const user = userEvent.setup();
+    render(<Journey repo="acme/public" />);
+    await screen.findByText('Public repository');
+    const repository = screen.getByLabelText('Repository');
+    await user.clear(repository);
+    await user.type(repository, 'acme/other');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(repository).toHaveAccessibleDescription(detail);
+  });
+});
+
 it('keeps essential choices visible and preserves a language version through review', async () => {
   const user = userEvent.setup();
   render(<NewAppWizard onboarding />);
@@ -1315,6 +1583,7 @@ it('keeps essential choices visible and preserves a language version through rev
     expect(screen.getByRole('radio', { name: 'Function handler' })).toBeVisible()
   );
   expect(screen.getByRole('radio', { name: 'Web app or API' })).toBeVisible();
+  await user.click(screen.getByRole('radio', { name: 'Function handler' }));
   expect(screen.getByRole('radio', { name: 'Public URL' })).toBeVisible();
   expect(screen.getByRole('radio', { name: 'Internal only' })).toBeVisible();
   expect(screen.getByLabelText('Runtime version')).not.toBeVisible();

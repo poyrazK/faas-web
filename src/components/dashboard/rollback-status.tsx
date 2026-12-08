@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RefreshDouble } from 'iconoir-react';
+import { ShimmerText } from '@/components/ui/shimmer';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { useToast } from '@/components/ui/toast';
@@ -18,6 +18,14 @@ const TRIGGER: Record<NonNullable<RollbackOperation['trigger']>, string> = {
   manual: 'Started by hand',
   auto_5xx: 'Started automatically after 5xx responses',
   alert: 'Started by an alert rule',
+};
+
+const CACHE_STATUS: Record<NonNullable<RollbackOperation['cache']>['status'], string> = {
+  restoring: 'Restoring cache',
+  restored: 'Cache restored',
+  refreshing: 'Cache refreshing',
+  refreshed: 'Cache refreshed',
+  failed: 'Cache refresh failed',
 };
 
 function statusSentence(op: RollbackOperation, target: string): string {
@@ -42,8 +50,7 @@ function statusSentence(op: RollbackOperation, target: string): string {
 /**
  * Progress of one accepted rollback (GET /v1/apps/{slug}/rollbacks/{operation},
  * handlers_checked_rollback.go:106). The POST only accepts the intent; this
- * polls until the operation completes or fails, which a plain rollback does
- * within 10 minutes (pkg/api/limits.go:1361).
+ * polls for the traffic switch and any background cache work on its receipt.
  */
 export function RollbackStatus({
   slug,
@@ -71,11 +78,19 @@ export function RollbackStatus({
       className="flex flex-col gap-1.5 rounded-md bg-muted px-3 py-2 text-xs"
     >
       <p className="flex items-start gap-2 text-sm" style={tone ? { color: tone } : undefined}>
-        {!settled && (
-          <RefreshDouble className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
+        {settled ? (
+          statusSentence(op, target)
+        ) : (
+          <ShimmerText>{statusSentence(op, target)}</ShimmerText>
         )}
-        {statusSentence(op, target)}
       </p>
+      {op.cache && (
+        <p className="text-muted-foreground">
+          {CACHE_STATUS[op.cache.status]}
+          {op.cache.first_fresh_hit_ms != null &&
+            ` · First fresh hit observed after ${(op.cache.first_fresh_hit_ms / 1000).toFixed(1)} s`}
+        </p>
+      )}
       {op.blockers && op.blockers.length > 0 && (
         <ul className="list-disc pl-4">
           {op.blockers.map((blocker, index) => (

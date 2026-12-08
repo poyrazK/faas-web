@@ -23,6 +23,7 @@ describe('generated API plan catalog', () => {
           appLayerMb: 256,
           idleTimeout: '1m',
           maxRequestTimeout: '30s',
+          postgres: null,
         },
         {
           name: 'Hobby',
@@ -37,6 +38,7 @@ describe('generated API plan catalog', () => {
           appLayerMb: 512,
           idleTimeout: '1m',
           maxRequestTimeout: '1m',
+          postgres: { databases: 1, storageGib: 1, computeCuHoursPerMonth: 25 },
         },
         {
           name: 'Pro',
@@ -51,6 +53,7 @@ describe('generated API plan catalog', () => {
           appLayerMb: 1024,
           idleTimeout: '5m',
           maxRequestTimeout: '5m',
+          postgres: { databases: 3, storageGib: 5, computeCuHoursPerMonth: 75 },
         },
         {
           name: 'Scale',
@@ -65,6 +68,7 @@ describe('generated API plan catalog', () => {
           appLayerMb: 2048,
           idleTimeout: '10m',
           maxRequestTimeout: '15m',
+          postgres: { databases: 10, storageGib: 20, computeCuHoursPerMonth: 200 },
         },
       ],
     });
@@ -73,6 +77,12 @@ describe('generated API plan catalog', () => {
     // Those tables also use bold plan-name rows; only the "At a glance" rows are quotas.
     expect(parsePlanCatalog(source).plans).toHaveLength(4);
     expect(source.match(/^\| \*\*/gm)?.length).toBeGreaterThan(4);
+  });
+  it('reads a catalog without the generated-file comment', () => {
+    // poyrazK/faas#7920 removed the comment from customer pages.
+    const unmarked = source.replace(/^<!-- GENERATED[^\n]*\n/m, '');
+    expect(unmarked).not.toContain('<!-- GENERATED');
+    expect(parsePlanCatalog(unmarked)).toEqual(parsePlanCatalog(source));
   });
   it.each([
     ['', 'empty source'],
@@ -83,7 +93,26 @@ describe('generated API plan catalog', () => {
     [source.replace('| Max request timeout |', '|'), 'dropped column'],
     [source.replace('| **Pro** | $30', '| **Team** | $30'), 'unexpected plan set'],
     [source.replace(/\n\|---\|[^\n]*\n\| \*\*Free\*\*/, '\n\n| **Free**'), 'missing separator row'],
+    [source.replace('| Plan | Databases |', '| Plan | Instances |'), 'changed PostgreSQL schema'],
+    [
+      source.replace('| 3 | 5 GiB | 75 CU-hours |', '| 3 | 5 GB | 75 CU-hours |'),
+      'PostgreSQL unit',
+    ],
+    [
+      source.replace('| **Hobby** | 1 | 1 GiB |', '| **Hobby** | — | 1 GiB |'),
+      'half-empty PostgreSQL row',
+    ],
   ])('rejects an invalid catalog: %s (%s)', (input) => {
     expect(() => parsePlanCatalog(input)).toThrow();
+  });
+  it('reads the managed PostgreSQL each plan includes, none on Free', () => {
+    expect(
+      parsePlanCatalog(source).plans.map((plan) => [plan.name, plan.postgres?.databases ?? 0])
+    ).toEqual([
+      ['Free', 0],
+      ['Hobby', 1],
+      ['Pro', 3],
+      ['Scale', 10],
+    ]);
   });
 });

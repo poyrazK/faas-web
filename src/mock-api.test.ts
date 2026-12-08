@@ -7,8 +7,10 @@ import { mockApi } from '../mock/plugin';
 let server: Server;
 let origin: string;
 const savedPlan = process.env.MOCK_PLAN;
+const savedLatency = process.env.MOCK_LATENCY;
 
 beforeAll(async () => {
+  process.env.MOCK_LATENCY = '0';
   let middleware: (req: IncomingMessage, res: ServerResponse, next: () => void) => void;
   const configureServer = mockApi().configureServer;
   if (typeof configureServer !== 'function')
@@ -35,6 +37,8 @@ afterEach(() => {
 });
 
 afterAll(async () => {
+  if (savedLatency === undefined) delete process.env.MOCK_LATENCY;
+  else process.env.MOCK_LATENCY = savedLatency;
   await new Promise<void>((resolve, reject) =>
     server.close((error) => (error ? reject(error) : resolve()))
   );
@@ -1285,4 +1289,84 @@ it('echoes probe overrides on the serving deployment', async () => {
   const live = body.items.find((d: { status: string }) => d.status === 'live');
   expect(live.override_readiness_probe).toMatchObject({ path: '/readyz' });
   expect(live.override_liveness_probe).toMatchObject({ path: '/livez' });
+});
+
+it('previews an organization budget over the organization’s apps only', async () => {
+  const personal = (await get('/v1/apps')).body as { id: string; slug: string }[];
+  const company = (await get('/v1/orgs/acme-corp/apps')).body as { apps: { slug: string }[] };
+  const companySlugs = new Set(company.apps.map((app) => app.slug));
+  const personalOnly = personal.map((app) => app.slug).filter((slug) => !companySlugs.has(slug));
+  expect(personalOnly.length).toBeGreaterThan(0);
+  const response = await fetch(`${origin}/v1/orgs/acme-corp/billing/budgets/preview`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      spec: {
+        name: 'Whole org',
+        scope: { kind: 'account' },
+        currency: 'USD',
+        meters: ['compute'],
+        basis: 'net_usage',
+        limit_millicents: 1_000_000,
+        notify_millicents: [],
+        mode: 'monitored',
+        action: 'stop_previews',
+        drain_seconds: 30,
+        resume_rule: 'manual',
+        enabled: false,
+      },
+    }),
+  });
+  expect(response.status).toBe(200);
+  const preview = (await response.json()) as {
+    targets: { name: string }[];
+    continuing_targets: { name: string }[];
+  };
+  const named = [...preview.targets, ...preview.continuing_targets].map((t) => t.name);
+  for (const slug of personalOnly) expect(named).not.toContain(slug);
+});
+
+it('keeps a deleted organization budget as a tombstone, as the personal mock does', async () => {
+  const base = `${origin}/v1/orgs/acme-corp/billing/budgets`;
+  const headers = { 'content-type': 'application/json', 'Idempotency-Key': 'tomb-1' };
+  const created = await fetch(base, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      spec: {
+        name: 'Tombstone',
+        scope: { kind: 'account' },
+        currency: 'USD',
+        meters: ['compute'],
+        basis: 'net_usage',
+        limit_millicents: 1_000_000,
+        notify_millicents: [],
+        mode: 'monitored',
+        action: 'notify',
+        drain_seconds: 0,
+        resume_rule: 'next_period',
+        enabled: true,
+      },
+    }),
+  });
+  expect(created.status).toBe(201);
+  const budget = (await created.json()) as { id: string; revision: number };
+  const removed = await fetch(`${base}/${budget.id}`, {
+    method: 'DELETE',
+    headers: { ...headers, 'Idempotency-Key': 'tomb-2' },
+    body: JSON.stringify({ expected_revision: budget.revision }),
+  });
+  expect(removed.status).toBe(200);
+  expect(await removed.json()).toMatchObject({ status: 'deleted' });
+  const read = await fetch(`${base}/${budget.id}`);
+  expect(read.status).toBe(200);
+  expect(await read.json()).toMatchObject({ status: 'deleted', deleted_at: expect.any(String) });
+  const list = (await (await fetch(base)).json()) as { budgets: { id: string }[] };
+  expect(list.budgets.map((b) => b.id)).not.toContain(budget.id);
+  const again = await fetch(`${base}/${budget.id}`, {
+    method: 'DELETE',
+    headers: { ...headers, 'Idempotency-Key': 'tomb-3' },
+    body: JSON.stringify({ expected_revision: budget.revision + 1 }),
+  });
+  expect(again.status).toBe(404);
 });

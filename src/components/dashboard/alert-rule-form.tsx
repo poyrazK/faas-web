@@ -61,9 +61,12 @@ type Field = 'name' | 'threshold' | 'target' | 'webhookUrl' | 'secret' | 'cooldo
  * threshold. Every field stays editable.
  */
 export type AlertRuleDraft = {
+  name?: string;
   metric?: AlertMetric;
   comparison?: AlertComparison;
   threshold?: string;
+  window?: AlertWindow;
+  cacheRule?: { id: string; path: string };
   sloId?: string;
   checkId?: string;
 };
@@ -89,17 +92,18 @@ export function AlertRuleForm({
   const { toast } = useToast();
   const qc = useQueryClient();
   const isOn = useCapabilityCheck();
-  const metrics = availableMetrics(isOn);
+  const cacheRule = initial?.cacheRule;
+  const metrics = availableMetrics(isOn).filter((m) => m.target !== 'cache_rule' || cacheRule);
   const baselines = isOn('anomaly-alerts');
 
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initial?.name ?? '');
   const [chosenMetric, setMetric] = useState<AlertMetric>(initial?.metric ?? 'error_rate_pct');
   const [chosenComparison, setComparison] = useState<AlertComparison>(initial?.comparison ?? 'gt');
   const [threshold, setThreshold] = useState(initial?.threshold ?? '5');
   const [observeOnly, setObserveOnly] = useState(false);
   const [recoveryConfirmationChecks, setRecoveryConfirmationChecks] = useState<1 | 2>(1);
   const [environmentScope, setEnvironmentScope] = useState('');
-  const [chosenWindow, setWindow] = useState<AlertWindow>('15m');
+  const [chosenWindow, setWindow] = useState<AlertWindow>(initial?.window ?? '15m');
   const [failureSource, setFailureSource] = useState<FailureSource>('any');
   const [sloId, setSloId] = useState(initial?.sloId ?? '');
   const [checkId, setCheckId] = useState(initial?.checkId ?? '');
@@ -153,9 +157,11 @@ export function AlertRuleForm({
     threshold:
       threshold === '' || !Number.isFinite(parsedThreshold)
         ? 'Enter a numeric threshold.'
-        : range && (parsedThreshold < range.min || parsedThreshold > range.max)
-          ? `Enter a multiplier from ${range.min} to ${range.max}.`
-          : undefined,
+        : target === 'cache_rule' && (!Number.isInteger(parsedThreshold) || parsedThreshold < 1)
+          ? 'Enter a positive whole number of wakes.'
+          : range && (parsedThreshold < range.min || parsedThreshold > range.max)
+            ? `Enter a multiplier from ${range.min} to ${range.max}.`
+            : undefined,
     target:
       target === 'slo' && !slo
         ? 'Choose an SLO.'
@@ -203,6 +209,7 @@ export function AlertRuleForm({
       ...(target === 'failure_source' ? { failure_source: failureSource } : {}),
       ...(target === 'slo' ? { slo_id: slo } : {}),
       ...(target === 'synthetic_check' ? { synthetic_check_id: check } : {}),
+      ...(target === 'cache_rule' && cacheRule ? { edge_rule_id: cacheRule.id } : {}),
       ...(target === 'log_query' ? { log_query: logQuery.trim() } : {}),
       ...(target === 'custom' ? { custom_metric_name: customName } : {}),
       ...(channelIds.length ? { channel_ids: channelIds } : {}),
@@ -266,7 +273,13 @@ export function AlertRuleForm({
           </select>
         </label>
 
-        {target && (
+        {target === 'cache_rule' && cacheRule && (
+          <div className="flex flex-col gap-1.5 text-sm">
+            <span className="font-medium">Cache rule</span>
+            <span className="break-all font-mono">{cacheRule.path}</span>
+          </div>
+        )}
+        {target && target !== 'cache_rule' && (
           <div className="flex flex-col gap-1.5">
             <TargetField
               slug={slug}

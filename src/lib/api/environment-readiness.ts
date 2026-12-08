@@ -2,6 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { api, unwrap } from './client';
 import type { components } from './schema';
 import { validEnvironment } from './projects';
+import { canonicalApprovalId } from '../approval-id';
+
+export { canonicalApprovalId } from '../approval-id';
 type S = components['schemas'];
 export type EnvironmentIdentity = {
   accountId: string;
@@ -349,14 +352,6 @@ export async function readApprovalReceipt(
     expires_at: text(raw.expires_at),
     ...optionalFields(raw, ['consumed_at'] as const),
   };
-}
-export function canonicalApprovalId(value: string): string | undefined {
-  if (
-    !/^(?:[a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(value)
-  )
-    return;
-  const hex = value.replaceAll('-', '').toLowerCase();
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 // unwrap still runs session/MFA hooks. Its raw Problem must not survive in
 // React Query's error state, including failures in the context fences.

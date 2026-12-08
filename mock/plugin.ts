@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import type { Connect, Logger, Plugin } from 'vite';
 import type { components } from '../src/lib/api/schema';
 import * as db from './data';
@@ -28,6 +29,7 @@ import * as debugMock from './debug';
 import * as debugEvidence from './debug-evidence';
 import * as realtimeMock from './realtime';
 import * as budgetMock from './budgets';
+import * as agentMock from './agents';
 import * as sloMock from './slos';
 import * as freezeMock from './release-freezes';
 import * as scheduleMock from './scheduled-releases';
@@ -181,7 +183,10 @@ const NO_CONTENT = Symbol('no-content');
 /** Wraps a body with a non-200 status. */
 const status = (code: number, body: unknown) => ({ __status: code, body });
 
-const latency = () => Number(process.env.MOCK_LATENCY ?? 180) + Math.random() * 160;
+const latency = () => {
+  const base = Number(process.env.MOCK_LATENCY ?? 180);
+  return base <= 0 ? 0 : base + Math.random() * 160;
+};
 
 // Deploy freezes (faas release_freezes.go, release_freezes_org.go) and
 // scheduled releases (scheduled_releases.go); the logic is in
@@ -580,6 +585,83 @@ const PREFLIGHT_VERDICTS: Record<string, unknown> = {
   },
 };
 
+// A Compose repository is answered per service, the way the real endpoint
+// answers fastapi/full-stack-fastapi-template.
+PREFLIGHT_VERDICTS.services = {
+  level: 'amber',
+  profile: { version: 'v1', framework: 'node', package_manager: 'bun' },
+  services: [
+    {
+      name: 'backend',
+      kind: 'build',
+      path: 'backend',
+      source: 'compose.yml: backend',
+      level: 'amber',
+      profile: { version: 'v1', framework: 'oci', dockerfile_path: 'backend/Dockerfile' },
+      findings: [
+        {
+          code: 'loopback_bind_possible',
+          level: 'amber',
+          title: 'Source may bind to localhost',
+          detail: 'A localhost address appears in the source.',
+          remedy: 'Bind to 0.0.0.0 and read the port from $PORT, or traffic cannot reach the app.',
+          sources: ['backend/app/core/config.py'],
+        },
+      ],
+    },
+    {
+      name: 'adminer',
+      kind: 'image',
+      source: 'compose.yml: adminer',
+      level: 'green',
+      profile: { version: 'v1', framework: 'image' },
+      findings: [
+        {
+          code: 'published_image',
+          level: 'green',
+          title: 'Runs a published image',
+          detail:
+            'adminer deploys adminer as it is. It must answer HTTP on the port it listens on.',
+          remedy: 'Deploy it with `gregale deploy --image` pinned to a digest.',
+        },
+      ],
+    },
+    {
+      name: 'proxy',
+      kind: 'proxy',
+      source: 'compose.yml: proxy',
+      level: 'green',
+      profile: { version: 'v1', framework: 'image' },
+      findings: [
+        {
+          code: 'edge_replaces_proxy',
+          level: 'green',
+          title: 'Not needed on Gregale',
+          detail:
+            "proxy runs traefik:v3.7, a reverse proxy. Gregale's edge routes traffic to each app and terminates TLS, so this service is not deployed and what it needs (such as the Docker socket) does not apply.",
+        },
+      ],
+    },
+    {
+      name: 'db',
+      kind: 'datastore',
+      source: 'compose.yml: db',
+      level: 'green',
+      profile: { version: 'v1', framework: 'postgres' },
+      findings: [
+        {
+          code: 'managed_postgres',
+          level: 'green',
+          title: 'Use managed PostgreSQL',
+          detail:
+            'db runs PostgreSQL in a container. On Gregale, bind a managed PostgreSQL database instead; the app reads its URL from DATABASE_URL.',
+          remedy: 'Create one with `gregale postgres create` and bind it to the app.',
+        },
+      ],
+    },
+  ],
+};
+
 route('GET', '/v1/preflight', ({ query }) => {
   const source = (query.get('source') ?? '').trim();
   if (!source)
@@ -627,7 +709,8 @@ route('GET', '/v1/preflight', ({ query }) => {
     throw new Problem(503, 'preflight_upstream_unavailable', 'Try again shortly.');
 
   let verdict = PREFLIGHT_VERDICTS.green;
-  if (/volume|docker|compose|legacy|red/.test(key)) verdict = PREFLIGHT_VERDICTS.red;
+  if (/services|full-stack|monorepo/.test(key)) verdict = PREFLIGHT_VERDICTS.services;
+  else if (/volume|docker|compose|legacy|red/.test(key)) verdict = PREFLIGHT_VERDICTS.red;
   else if (/express|amber|localhost|dev/.test(key)) verdict = PREFLIGHT_VERDICTS.amber;
 
   // A commit is a stable function of the repository here, so a permalink
@@ -3359,6 +3442,17 @@ route('DELETE', '/v1/apps/{slug}/edge-protection/attack-mode', ({ params }) => {
 
 route('GET', '/v1/templates', () => db.templates);
 
+// ADR-20261206162856: a one-click starter's archive. The mock's upload commit
+// never reads the bytes, so a gzip of a placeholder file stands in.
+route('GET', '/v1/templates/{name}/archive', ({ params, res }) => {
+  if (!db.templates.some((t) => t.name === params.name && t.deploy))
+    throw new Problem(404, 'not_found', `no one-click starter is named "${params.name}"`);
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/gzip');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.end(gzipSync(Buffer.from(`${params.name}/README.md\n`)));
+});
+
 route('POST', '/v1/preview/{slug}/destroy', ({ params }) => {
   if (db.appBySlug(params.slug)) requireCompanyCreator(params.slug);
   const i = db.apps.findIndex((a) => a.slug === params.slug && /^pr-\d+-/.test(a.slug));
@@ -5120,6 +5214,27 @@ route('GET', '/v1/apps/{slug}/buckets/{bucket}/lifecycle', ({ params }) =>
 route('PUT', '/v1/apps/{slug}/buckets/{bucket}/lifecycle', ({ params, body }) =>
   storageCall(() => storageMock.writeLifecycle(storageBucket(params).bucket, body))
 );
+route('POST', '/v1/apps/{slug}/buckets/{bucket}/lifecycle/preview', ({ params, body }) => {
+  const { where, bucket } = storageBucket(params);
+  return storageCall(() => storageMock.previewLifecycle(bucket, where, body));
+});
+route('GET', '/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans', ({ params, query }) =>
+  storageCall(() =>
+    storageMock.readLifecycleHistory(ownedBucket(app(params.slug).slug, params.bucket), query)
+  )
+);
+route(
+  'GET',
+  '/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans/{scan}/deletions',
+  ({ params, query }) =>
+    storageCall(() =>
+      storageMock.readLifecycleDeletions(
+        ownedBucket(app(params.slug).slug, params.bucket),
+        params.scan,
+        query
+      )
+    )
+);
 route('DELETE', '/v1/apps/{slug}/buckets/{bucket}/lifecycle', ({ params }) =>
   storageMock.clearLifecycle(storageBucket(params).bucket)
 );
@@ -5301,6 +5416,62 @@ const listReceipts = (c: StorageCtx) =>
   storageCall(() => storageMock.listReceipts(storageBucket(c.params).bucket, c.query));
 const readReceipt = (c: StorageCtx) =>
   storageCall(() => storageMock.readReceipt(storageBucket(c.params).bucket, c.params.receipt));
+const uploadCapacity = ({ params }: StorageCtx): S_['ObjectBucketUploadCapacity'] => {
+  if (params.organization) requireOrgBillingRole(params.organization, ['owner', 'admin']);
+  const slug = app(params.slug).slug;
+  const bucket = ownedBucket(slug, params.bucket);
+  const where = `${slug}/${bucket.id}`;
+  const { policy } = objectStorageUsage();
+  const usageAt = (name: string, candidate: typeof bucket) => {
+    const uploads = storageMock
+      .listSessions(name)
+      .items.filter((u) => u.state !== 'completed' && u.state !== 'aborted');
+    const current = storageObjects.get(name) ?? [];
+    let versions: S_['ObjectVersionInventoryBreakdown'] | undefined;
+    if (storageMock.versioningStatus(candidate)) {
+      storageMock.ensureVersions(name, candidate, current);
+      versions = storageMock.versionInventory(name);
+    }
+    const inventory = versions
+      ? versions.current_bytes + versions.retained_version_bytes + versions.delete_marker_bytes
+      : current.reduce((total, entry) => total + entry.size_bytes, 0);
+    const fixedSize = uploads.reduce((total, entry) => total + entry.size_bytes, 0);
+    return {
+      inventory,
+      versions,
+      fixedSize,
+      total: inventory + fixedSize,
+      unfinished: uploads.length,
+    };
+  };
+  const selected = usageAt(where, bucket);
+  let sharedBytes = 0;
+  for (const [appSlug, buckets] of storageBuckets) {
+    for (const item of buckets) {
+      const name = `${appSlug}/${item.id}`;
+      sharedBytes += (name === where ? selected : usageAt(name, item)).total;
+    }
+  }
+  return {
+    fresh: true,
+    billing_scope: params.organization ? 'organization' : 'account',
+    bucket_available_bytes: Math.max(0, policy.max_bucket_bytes - selected.total),
+    shared_available_bytes: Math.max(0, policy.max_account_bytes - sharedBytes),
+    unfinished_uploads: selected.unfinished,
+    inventory_bytes: selected.inventory,
+    inventory_observed_at: new Date().toISOString(),
+    bucket_capacity_bytes: selected.total,
+    multipart_reserved_bytes: 0,
+    fixed_multipart_upload_bytes: selected.fixedSize,
+    version_inventory: selected.versions,
+  };
+};
+route('GET', '/v1/apps/{slug}/buckets/{bucket}/upload-capacity', uploadCapacity);
+route(
+  'GET',
+  '/v1/orgs/{organization}/apps/{slug}/buckets/{bucket}/upload-capacity',
+  uploadCapacity
+);
 route('GET', '/v1/apps/{slug}/buckets/{bucket}/multipart-uploads', listUploads);
 route('POST', '/v1/apps/{slug}/buckets/{bucket}/multipart-uploads', startUpload);
 route('GET', '/v1/apps/{slug}/buckets/{bucket}/multipart-uploads/{upload}', readUpload);
@@ -10054,6 +10225,224 @@ route('PUT', '/v1/billing/budgets/{id}/channels', ({ params, body, req }) =>
   budgetCall(() => budgetMock.setChannels(params.id, body, budgetKey(req)))
 );
 
+// Organization budgets (ADR-20261031211500): the same bodies over
+// /v1/orgs/{slug}/billing/budgets, kept apart from the account's. Organizations
+// can notify and stop previews; strict caps are refused. MOCK_ORG_UNOWNED=1
+// plays an organization that doesn't own its resources yet.
+type OrgBudget = {
+  id: string;
+  account_id: string;
+  revision: number;
+  spec: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+  status: string;
+  notification_ready: boolean;
+  enforcement_ready: boolean;
+  reasons: string[];
+  deleted_at?: string;
+};
+const orgBudgets = new Map<string, OrgBudget[]>();
+const orgBudgetRevisions = new Map<
+  string,
+  { revision: number; spec: unknown; at: string; mutation: string }[]
+>();
+const orgBudgetList = (slug: string) => {
+  if (!orgBudgets.has(slug)) orgBudgets.set(slug, []);
+  return orgBudgets.get(slug)!;
+};
+const orgBudgetSpec = (raw: unknown) => {
+  const spec = (raw ?? {}) as Record<string, unknown>;
+  if (process.env.MOCK_ORG_UNOWNED === '1')
+    throw new Problem(
+      422,
+      'financial_budget_activation_unavailable',
+      'This organization does not own its resources yet, so its usage is billed to the members who created it. Budgets follow the subject that pays.'
+    );
+  if (spec.mode === 'strict')
+    throw new Problem(
+      422,
+      'financial_budget_activation_unavailable',
+      'Organization budgets can notify and stop previews. Strict compute and egress budgets remain available to accounts only.'
+    );
+  if ((spec.scope as { kind?: string } | undefined)?.kind === 'job')
+    throw new Problem(400, 'validation_failed', 'an organization budget cannot scope a job');
+  return spec;
+};
+const orgBudgetFind = (slug: string, id: string) => {
+  const found = orgBudgetList(slug).find((b) => b.id === id && !b.deleted_at);
+  if (!found) throw new Problem(404, 'not_found', 'budget not found');
+  return found;
+};
+const orgBudgetRecord = (b: OrgBudget, mutation: string) => {
+  const list = orgBudgetRevisions.get(b.id) ?? [];
+  list.push({ revision: b.revision, spec: b.spec, at: b.updated_at, mutation });
+  orgBudgetRevisions.set(b.id, list);
+};
+const orgBudgetReady = (spec: Record<string, unknown>) => ({
+  status: spec.enabled ? 'active' : 'draft',
+  notification_ready: Boolean(spec.enabled) && spec.action === 'notify',
+  enforcement_ready: Boolean(spec.enabled) && spec.action === 'stop_previews',
+});
+route('GET', '/v1/orgs/{slug}/billing/budgets', ({ params }) => {
+  requireOrgBillingRole(params.slug, ANY_MEMBER);
+  return { budgets: orgBudgetList(params.slug).filter((b) => !b.deleted_at) };
+});
+route('POST', '/v1/orgs/{slug}/billing/budgets', ({ params, body }) => {
+  requireOrgBillingRole(params.slug, ['owner', 'billing']);
+  const spec = orgBudgetSpec(body.spec);
+  const now = new Date().toISOString();
+  const budget: OrgBudget = {
+    id: randomUUID(),
+    account_id: `org:${params.slug}`,
+    revision: 1,
+    spec,
+    created_at: now,
+    updated_at: now,
+    reasons: [],
+    ...orgBudgetReady(spec),
+  };
+  orgBudgetList(params.slug).push(budget);
+  orgBudgetRecord(budget, 'created');
+  return status(201, budget);
+});
+/**
+ * What an organization pays for: its own apps, projects and environments, and
+ * no jobs (an organization budget can't scope one). A preview over this world
+ * never counts or names the signed-in account's personal workloads.
+ */
+function orgBudgetWorld(slug: string): budgetMock.World {
+  const orgProjects = orgProjectSummaries(slug).map((p) => ({ id: p.id, slug: p.slug }));
+  return {
+    apps: inventoryForOrg(slug),
+    jobs: [],
+    projects: orgProjects,
+    environments: () => orgProjects.flatMap((p) => environmentInventory(p.slug) ?? []),
+  };
+}
+route('POST', '/v1/orgs/{slug}/billing/budgets/preview', ({ params, body }) => {
+  requireOrgBillingRole(params.slug, ANY_MEMBER);
+  return budgetCall(() => budgetMock.preview(orgBudgetWorld(params.slug), body.spec));
+});
+route('GET', '/v1/orgs/{slug}/billing/budgets/{id}', ({ params }) => {
+  requireOrgBillingRole(params.slug, ANY_MEMBER);
+  // A deleted budget stays readable as a tombstone, as the personal mock's is.
+  const found = orgBudgetList(params.slug).find((b) => b.id === params.id);
+  if (!found) throw new Problem(404, 'not_found', 'budget not found');
+  return found.deleted_at ? { ...found, status: 'deleted' } : found;
+});
+route('PUT', '/v1/orgs/{slug}/billing/budgets/{id}', ({ params, body }) => {
+  requireOrgBillingRole(params.slug, ['owner', 'billing']);
+  const budget = orgBudgetFind(params.slug, params.id);
+  if (body.expected_revision !== budget.revision)
+    throw new Problem(409, 'conflict', 'the budget changed since it was read');
+  budget.spec = orgBudgetSpec(body.spec);
+  budget.revision += 1;
+  budget.updated_at = new Date().toISOString();
+  Object.assign(budget, orgBudgetReady(budget.spec));
+  orgBudgetRecord(budget, 'updated');
+  return budget;
+});
+route('DELETE', '/v1/orgs/{slug}/billing/budgets/{id}', ({ params, body }) => {
+  requireOrgBillingRole(params.slug, ['owner', 'billing']);
+  const budget = orgBudgetFind(params.slug, params.id);
+  if (body.expected_revision !== budget.revision)
+    throw new Problem(409, 'conflict', 'the budget changed since it was read');
+  budget.revision += 1;
+  budget.deleted_at = budget.updated_at = new Date().toISOString();
+  orgBudgetRecord(budget, 'deleted');
+  return { ...budget, status: 'deleted' };
+});
+route('GET', '/v1/orgs/{slug}/billing/budgets/{id}/revisions', ({ params }) => {
+  requireOrgBillingRole(params.slug, ANY_MEMBER);
+  return {
+    revisions: (orgBudgetRevisions.get(params.id) ?? []).map((r) => ({
+      policy_id: params.id,
+      revision: r.revision,
+      actor: `org:${params.slug}`,
+      mutation: r.mutation,
+      spec: r.spec,
+      recorded_at: r.at,
+    })),
+  };
+});
+
+// Connected agents (faas pkg/apid/agentconnections; see mock/agents.ts).
+// Personal routes read the account's agents; the /v1/orgs/{slug} variants read
+// a company's. Approvals are the pending requests the person may decide.
+function agentCall<T>(fn: () => T): T {
+  try {
+    return fn();
+  } catch (err) {
+    if (err instanceof agentMock.AgentProblem) throw new Problem(err.status, err.code, err.message);
+    throw err;
+  }
+}
+route('GET', '/v1/agent-connections', () => agentMock.list());
+route('POST', '/v1/agent-connections/revoke_all', () => agentMock.revokeAll());
+route('DELETE', '/v1/agent-connections/{id}', ({ params }) =>
+  agentCall(() => {
+    agentMock.revoke(params.id);
+    return NO_CONTENT;
+  })
+);
+route('GET', '/v1/agent-connections/{id}/budget', ({ params }) =>
+  agentCall(() => agentMock.budget(params.id))
+);
+route('PUT', '/v1/agent-connections/{id}/budget', ({ params, body }) =>
+  agentCall(() => agentMock.setBudget(params.id, body))
+);
+route('GET', '/v1/agent-connections/{id}/activity', ({ params, query }) =>
+  agentCall(() => agentMock.listActivity(params.id, query))
+);
+route('POST', '/v1/agent-connections/{id}/undo/plan', ({ params, body }) =>
+  agentCall(() => agentMock.planUndo(params.id, body))
+);
+route('POST', '/v1/agent-connections/{id}/undo', ({ params, body }) =>
+  agentCall(() => agentMock.applyUndo(params.id, body))
+);
+route('GET', '/v1/agent-approvals', () => agentMock.listApprovals());
+route('GET', '/v1/agent-approvals/channels', () => agentMock.getChannels());
+route('PUT', '/v1/agent-approvals/channels', ({ body }) =>
+  agentCall(() =>
+    agentMock.setChannels(
+      body,
+      channelMock.channels.map((channel) => channel.name)
+    )
+  )
+);
+route('GET', '/v1/orgs/{slug}/agent-connections', ({ params }) => agentMock.list(params.slug));
+route('POST', '/v1/orgs/{slug}/agent-connections/revoke_all', ({ params }) =>
+  agentMock.revokeAll(params.slug)
+);
+route('DELETE', '/v1/orgs/{slug}/agent-connections/{id}', ({ params }) =>
+  agentCall(() => {
+    agentMock.revoke(params.id, params.slug);
+    return NO_CONTENT;
+  })
+);
+route('GET', '/v1/orgs/{slug}/agent-connections/{id}/activity', ({ params, query }) =>
+  agentCall(() => agentMock.listActivity(params.id, query, params.slug))
+);
+route('POST', '/v1/orgs/{slug}/agent-connections/{id}/undo/plan', ({ params, body }) =>
+  agentCall(() => agentMock.planUndo(params.id, body, params.slug))
+);
+route('POST', '/v1/orgs/{slug}/agent-connections/{id}/undo', ({ params, body }) =>
+  agentCall(() => agentMock.applyUndo(params.id, body, params.slug))
+);
+route('GET', '/v1/orgs/{slug}/agent-policy', ({ params }) =>
+  agentCall(() => agentMock.getPolicy(params.slug))
+);
+route('PUT', '/v1/orgs/{slug}/agent-policy', ({ params, body }) =>
+  agentCall(() =>
+    agentMock.setPolicy(
+      params.slug,
+      body,
+      channelMock.channels.map((channel) => channel.name)
+    )
+  )
+);
+
 const orgMembers = new Map(
   db.orgs.map((org) => [
     org.slug,
@@ -11268,6 +11657,61 @@ route('POST', '/v1/account/overage-cap', ({ body }) => {
   overageCapCents = cap;
   return { ...db.account, app_count: db.apps.length };
 });
+// Egress overage (faas docs/billing.md "Egress overage"): every plan stops at
+// its egress allowance unless a paid subject elects to pay beyond it, which
+// needs a recent step-up like the spend cap. MOCK_PLAN=free shows the refusal.
+const egressElections = new Map<string, { enabled: boolean; at: string }>();
+const EGRESS_INCLUDED_GIB: Record<string, number> = { free: 10, hobby: 100, pro: 500, scale: 2000 };
+const egressOverage = (subject: string, plan: string) => {
+  const election = egressElections.get(subject);
+  return {
+    enabled: election?.enabled ?? false,
+    electable: plan !== 'free',
+    ...(election?.enabled
+      ? { enabled_at: election.at }
+      : election
+        ? { disabled_at: election.at }
+        : {}),
+    included_gib: EGRESS_INCLUDED_GIB[plan] ?? 100,
+    billing: 'live',
+    price_millicents_per_gib: 3000,
+    currency: 'USD',
+  };
+};
+const electEgress = (subject: string, plan: string, enabled: unknown) => {
+  if (typeof enabled !== 'boolean')
+    throw new Problem(400, 'validation_failed', 'enabled must be true or false');
+  if (plan === 'free')
+    throw new Problem(
+      402,
+      'plan_egress_overage_not_allowed',
+      'The Free plan stops at its egress allowance.'
+    );
+  egressElections.set(subject, { enabled, at: new Date().toISOString() });
+  return egressOverage(subject, plan);
+};
+route('GET', '/v1/account/egress-overage', () =>
+  egressOverage(db.account.id, process.env.MOCK_PLAN ?? db.account.plan)
+);
+route('PUT', '/v1/account/egress-overage', ({ body }) => {
+  requireMintStepUp();
+  return electEgress(db.account.id, process.env.MOCK_PLAN ?? db.account.plan, body.enabled);
+});
+route('GET', '/v1/orgs/{slug}/egress-overage', ({ params }) => {
+  const org = requireOrgBillingRole(params.slug, ANY_MEMBER);
+  return egressOverage(`org:${org.slug}`, org.plan);
+});
+route('PUT', '/v1/orgs/{slug}/egress-overage', ({ params, body }) => {
+  requireOrgBillingRole(params.slug, ANY_MEMBER);
+  requireMintStepUp();
+  const org = requireOrgBillingRole(params.slug, ['owner']);
+  return electEgress(`org:${org.slug}`, org.plan, body.enabled);
+});
+// A company's object storage reads like the account's in the mock.
+route('GET', '/v1/orgs/{organization}/object-storage-usage', ({ params }) => {
+  requireOrgBillingRole(params.organization, ANY_MEMBER);
+  return objectStorageUsage();
+});
 route('GET', '/v1/billing/forecast', () => {
   const now = new Date();
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
@@ -12212,15 +12656,19 @@ const teammateProject = {
   workload_count: 1,
   created_at: '2026-10-02T09:00:00Z',
 } as const;
-route('GET', '/v1/orgs/{organization}/projects', ({ params }) => {
-  const org = requireOrgRole(params.organization, ANY_MEMBER);
+/** A workspace's projects, as `/v1/orgs/{organization}/projects` lists them. */
+function orgProjectSummaries(organization: string) {
+  const org = requireOrgRole(organization, ANY_MEMBER);
   if (org.personal) return projectSummaries();
-  return params.organization === 'acme-corp'
+  return organization === 'acme-corp'
     ? [{ ...projectSummaries()[0], ...teammateProject }].filter(
-        (p) => !deletedOrgProjects.has(`${params.organization}/${p.slug}`)
+        (p) => !deletedOrgProjects.has(`${organization}/${p.slug}`)
       )
     : [];
-});
+}
+route('GET', '/v1/orgs/{organization}/projects', ({ params }) =>
+  orgProjectSummaries(params.organization)
+);
 route('GET', '/v1/orgs/{organization}/projects/{slug}', ({ params }) => {
   requireOrgRole(params.organization, ANY_MEMBER);
   return findCompanyProject(params.organization, params.slug);

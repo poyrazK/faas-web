@@ -30,12 +30,12 @@ A rule applies to a request when every selector it sets matches.
 | Field | Matches |
 |---|---|
 | `match_host` (required) | An exact host (`api.example.com`), `*` for any host, a glob such as `*.example.com` (subdomains, not the apex), or `@app` for every host the rule's app serves, including custom domains you add later. Hosts compare case-insensitively. |
-| `match_path` | A path glob; see below. Defaults to `/`, which matches only the root path. |
+| `match_path` | A path glob; see below. The CLI defaults it to `/`, which matches only the root path, except for `waf` and `challenge` rules, which default to `/**` (every path). The API requires it. |
 | `match_methods` | HTTP methods: `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, `CONNECT`, `TRACE`, in any letter case. Empty matches any method; `*` is rejected, so leave the field out instead. |
 | `match_headers` | Up to 10 request headers that must be present with an exact value. Names compare case-insensitively; any value of a repeated header can match. |
 | `match` | An optional condition over more request fields, ANDed with the selectors above. |
 
-Your app is always served at its own `<slug>.gregale.dev` address, and at any
+Your app is always served at its own `<slug>.gregale.app` address, and at any
 companion hostnames, as well as at its custom domains. A rule that protects
 the app (`jwt`, `ip`, `geo`, `waf`, `challenge` and the other gates) should
 use `@app`: one that names a single host leaves the app's other hosts open,
@@ -340,7 +340,8 @@ header values expands to a request value: `host`, `path`, `method`, `query`,
 `client_ip`, `country`, `asn`, `request_id`, `header:<name>`,
 `query:<name>` or `cookie:<name>` (`$$` is a literal `$`). A templated
 target must start with `/` or `http(s)://`, and only `${host}` may appear
-before the path.
+before the path. To roll back a redirect that sent traffic to the wrong place,
+see [undo a bad redirect without redeploying](/articles/undo-bad-redirect-without-redeploying).
 
 ### headers
 
@@ -458,6 +459,10 @@ before this check keep working until you edit them.
 `require_exp` defaults to true: a token without an `exp` claim is rejected,
 because it never expires. Set `require_exp: false` to accept such tokens.
 Rules saved before this default keep their saved value.
+
+To see a token's `iss`, `aud`, `alg` and `kid` before writing a rule, paste
+it into the [JWT decoder](/tools/jwt-decoder), which runs in your browser and
+writes the `gregale edge rule create` command for it.
 
 `mcp` turns the rule into an MCP resource-server policy, and
 `platform_tenant_external_ref_claim` maps a claim to a

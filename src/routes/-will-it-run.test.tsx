@@ -103,6 +103,23 @@ describe('will-it-run', () => {
     expect(screen.getByPlaceholderText('github.com/owner/repo')).toBeInTheDocument();
   });
 
+  it('shows all six public guide and source pairs without starting a check', async () => {
+    const get = spyApi('GET');
+    await renderPage('');
+    expect(
+      screen.getByRole('region', { name: 'Deployment guides and runnable examples' })
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Read guide:/ })).toHaveLength(9);
+    expect(screen.getAllByRole('link', { name: /^View source on GitHub:/ })).toHaveLength(9);
+    expect(
+      screen.getByRole('link', { name: 'Read guide: Use Python packages in n8n Cloud' })
+    ).toHaveAttribute('href', '/articles/n8n-cloud-python-libraries-fastapi');
+    expect(
+      screen.getByRole('link', { name: 'View source on GitHub: Use Python packages in n8n Cloud' })
+    ).toHaveAttribute('href', 'https://github.com/gregale-dev/n8n-python-pdf-fastapi');
+    expect(get).not.toHaveBeenCalled();
+  });
+
   // The honest "no" is the feature: a blocker must name what stops the app and
   // what to do about it, not just refuse.
   it('names the blocker and its remedy when the app cannot run', async () => {
@@ -124,6 +141,9 @@ describe('will-it-run', () => {
     );
 
     await renderPage('?source=gregale/api');
+    expect(
+      screen.queryByRole('region', { name: 'Deployment guides and runnable examples' })
+    ).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("This won't run here.")).toBeInTheDocument();
@@ -131,6 +151,83 @@ describe('will-it-run', () => {
     expect(screen.getByText('Expects durable local disk')).toBeInTheDocument();
     expect(screen.getByText('Move persistent state to object storage.')).toBeInTheDocument();
     expect(screen.getByText('Dockerfile')).toBeInTheDocument();
+  });
+
+  // A Compose repository is answered per service: the root workspace's profile
+  // would describe nothing that runs, and a proxy's Docker socket must not be
+  // charged to the API beside it.
+  it('answers each service of a multi-service repository', async () => {
+    mockReport(
+      reportWith({
+        level: 'amber',
+        profile: { framework: 'node' },
+        services: [
+          {
+            name: 'backend',
+            kind: 'build',
+            path: 'backend',
+            source: 'compose.yml: backend',
+            level: 'amber',
+            profile: { framework: 'oci', dockerfile_path: 'backend/Dockerfile' },
+            findings: [
+              {
+                code: 'loopback_bind_possible',
+                level: 'amber',
+                title: 'Source may bind to localhost',
+                detail: 'A localhost address appears in the source.',
+                remedy: 'Bind to 0.0.0.0 and read the port from $PORT.',
+              },
+            ],
+          },
+          {
+            name: 'proxy',
+            kind: 'proxy',
+            source: 'compose.yml: proxy',
+            level: 'green',
+            profile: { framework: 'image' },
+            findings: [
+              {
+                code: 'edge_replaces_proxy',
+                level: 'green',
+                title: 'Not needed on Gregale',
+                detail: 'proxy runs traefik:v3.7, a reverse proxy.',
+              },
+            ],
+          },
+          {
+            name: 'db',
+            kind: 'datastore',
+            source: 'compose.yml: db',
+            level: 'green',
+            profile: { framework: 'postgres' },
+            findings: [
+              {
+                code: 'managed_postgres',
+                level: 'green',
+                title: 'Use managed PostgreSQL',
+                detail: 'db runs PostgreSQL in a container.',
+              },
+            ],
+          },
+        ],
+      })
+    );
+
+    await renderPage('?source=fastapi/full-stack-fastapi-template');
+
+    await waitFor(() => {
+      expect(screen.getByText('This runs, with a change or two.')).toBeInTheDocument();
+    }, settleTimeout);
+    expect(screen.getByText('Services in this repository')).toBeInTheDocument();
+    expect(screen.getByText('backend')).toBeInTheDocument();
+    expect(screen.getByText('backend/Dockerfile')).toBeInTheDocument();
+    expect(screen.getByText('Needs a change')).toBeInTheDocument();
+    expect(screen.getByText('Replaced by the Gregale edge')).toBeInTheDocument();
+    expect(screen.getByText('Not needed on Gregale')).toBeInTheDocument();
+    expect(screen.getByText('Use managed PostgreSQL')).toBeInTheDocument();
+    expect(screen.getAllByText('Ready')).toHaveLength(2);
+    // The root profile (a bun workspace) is not shown as if it ran.
+    expect(screen.queryByText('Framework')).not.toBeInTheDocument();
   });
 
   // Cost is reported as what a plan includes, never as a guess at the app's

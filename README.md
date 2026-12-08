@@ -64,7 +64,7 @@ remain available. No request is sent automatically.
 | `npm run api:types`  | Regenerate API types from `api/openapi.yaml`        |
 | `npm run api:pull`   | Re-fetch the spec from upstream, then regenerate    |
 | `npm run docs:pull`  | Re-fetch the vendored docs from upstream            |
-| `npm run og`         | Re-render `public/og.png`, the social preview card  |
+| `npm run og`         | Redraw the generated card over `public/og.png`      |
 | `npm run lint`       | ESLint                                              |
 | `npm run test`       | Vitest, once                                        |
 | `npm run test:watch` | Vitest in watch mode                                |
@@ -90,6 +90,7 @@ inlines the value into the compiled client.
 | `VITE_FEATURE_EXAMPLE`         | off     | Reference flag. Gates nothing; proves wiring.                                                                           |
 | `VITE_FEATURE_ONBOARDING_V2`   | off     | Sample/repository quickstart with account-scoped resume and API-confirmed live completion.                              |
 | `VITE_FEATURE_ERROR_REPORTING` | off     | Browser error capture and redaction (`lib/error-reporting.ts`). The transport is a no-op until a destination is chosen. |
+| `VITE_FEATURE_AGENTS`          | off     | The Agents pages (`/dashboard/agents`) and the organization agent policy. Held back until launch.                       |
 
 ### First-signup onboarding preview
 
@@ -718,34 +719,95 @@ point.
 
 ### Crawler directives
 
-The same script writes `robots.txt` and `sitemap.xml`, generated rather than
-committed so the route list has one source of truth — adding a route cannot
-leave the sitemap stale. `/dashboard` and `/onboarding` are disallowed: a
-crawler following them only ever reaches a login screen. `/login` and
-`/signup` are prerendered so their link previews are right, but carry
-`noindex, follow` — they are not search results.
+The build generates `robots.txt` and lists the public routes in `sitemap.xml`.
+The wildcard, `OAI-SearchBot`, `GPTBot`, and `ChatGPT-User` groups all allow
+public pages and exclude `/dashboard` and `/onboarding`. `/login` and `/signup`
+carry `noindex, follow`. OpenAI uses `OAI-SearchBot` for search and `GPTBot`
+for potential model training.
+
+Sitemap `<lastmod>` dates come from revisions of individual docs source files
+on the first-parent Git history. Production Vercel builds try to fetch the
+full history. Routes without a verifiable content date omit `<lastmod>`.
+
+`/pricing` and `/docs/plans` link to `/pricing.json`, a feed generated from
+the same upstream plan table the site displays. Each plan's `computeOverage`
+describes either its hard cap or its metered rate and spend-cap policy. Docs
+content is also available as Markdown, with `/llms.txt` providing an index
+for agents.
+
+### Research publications
+
+`/research` lists the reports registered in `src/lib/research.ts`. Add the
+report body under `content/research/<slug>.md` and its public evidence under
+`public/research/<slug>/`. Record the measurement and publication dates
+separately. Describe the hardware, workload, timing boundaries, and limits,
+and include the per-sample data and a script that reproduces the statistics.
+The build generates the canonical HTML and Markdown pages and adds them to
+the sitemap and agent docs.
+
+### Articles
+
+`/articles` lists the plain-answer articles registered in
+`src/lib/articles.ts`: one buyer question each, answered in the first
+paragraph, then how Gregale does it and how other platforms compare. The body
+goes in `content/articles/<slug>.md`; the questions stay in the registry so
+the visible FAQ and its FAQPage structured data cannot drift. Every Gregale
+claim must match the vendored docs, and every competitor row names the public
+page it was checked against and the date. The build publishes the HTML and
+Markdown pages, the TechArticle and FAQPage data, the sitemap entries and the
+llms.txt links, and adds a "Related articles" link to the docs pages named in
+`RELATED_ARTICLES`.
+
+### Search webmaster tools
+
+Verify `gregale.dev` in [Google Search Console](https://support.google.com/webmasters/answer/9008080)
+and [Bing Webmaster Tools](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b)
+and submit `https://gregale.dev/sitemap.xml` in each account. If you choose
+HTML tag verification, set `GOOGLE_SITE_VERIFICATION` or `BING_SITE_VERIFICATION`
+to the value supplied by that service in the Vercel Production environment
+and deploy. Bing also supports importing a verified Search Console property.
+
+For [IndexNow](https://www.indexnow.org/documentation), generate a key and set
+`INDEXNOW_KEY` in the Vercel Production environment and the matching GitHub
+Actions secret. The production build publishes the root key file and a
+release reference listing the research, article, comparison (`/vs/*`) and docs
+pages. **Submit changed pages to IndexNow** runs after Vercel reports a
+successful production deployment. It checks the release on `gregale.dev`,
+compares it with the prior successful Vercel production deployment, and
+submits the live URLs affected by the changes: an edited `content/docs/*.md`
+page, every comparison page when `src/lib/compare.ts` or the plan catalog
+changes, and every listed page when `scripts/prerender.mjs` changes. Run the
+workflow manually on `main` to submit the whole list.
+
+For other public paths, such as the home page or `/pricing`, set the same key
+locally and pass the paths that were added, updated, or removed.
+
+```bash
+npm run indexnow:submit -- /docs/deploy-fastapi
+```
+
+The command checks the live ownership file and logs the IndexNow response.
 
 ### SITE_URL
 
-Canonical links, `og:url`, and the sitemap need an absolute base URL, and the
-build cannot derive one. Set it in the deploy environment:
+Canonical links, `og:url`, and the sitemap use `https://gregale.dev` by default.
+Set `SITE_URL` to override the domain for a separate site.
 
 ```bash
 SITE_URL=https://your-domain.example npm run build
 ```
 
-**Unset, those tags are omitted rather than guessed.** A canonical pointing at
-the wrong host is worse than none — it tells search engines the real page is
-somewhere else. Everything else (titles, descriptions, `og:title`, prerendered
-markup, `robots.txt`) works without it.
-
 ### og:image
 
-The 1200×630 social card is `public/og.png`. Run `npm run og` to rebuild it
-from the current logo, editable headline, and cropped mint wind silhouette in
-`scripts/og-image.mjs`.
+The 1200×630 social card is `public/og.png`: the end card of the Gregale film
+(the logo, the name and the tagline over the harbour at dawn), rendered without
+grain from [gregale-film](https://github.com/jackthepunished/gregale-film).
 The next build with `SITE_URL` set includes the image in Open Graph and X
-metadata. Commit the rebuilt PNG when changing the card.
+metadata.
+
+`npm run og` redraws the older generated card (the logo, an editable headline
+and a cropped mint wind silhouette, from `scripts/og-image.mjs`) over that file.
+Run it only to go back to the generated card.
 
 ## Tests
 
@@ -928,3 +990,30 @@ previous-period comparison in the current API. Platform latency covers successfu
 error counts from platform rates are labelled. Request charts use UTC and the
 server's retained bounds; partial hours are excluded from within-window comparisons.
 Missing telemetry, empty windows, plan limits and failed reads have distinct states.
+
+### Agents
+
+**Agents** (`/dashboard/agents`, Account in the rail, behind `VITE_FEATURE_AGENTS` until launch) lists the coding agents
+connected through the hosted MCP server or an agent key
+(`/v1/agent-connections`; a company workspace reads
+`/v1/orgs/{slug}/agent-connections`). Requests waiting for a person lead the
+page and link to apid's review page (`review_url`): a person decides only
+there, so the console never approves or denies. An agent's own page
+(`/dashboard/agents/<key id>`) shows its always-on budget, what it changed in
+the last 7 days, and undo, which always shows the server's plan before it
+applies that exact plan (`plan_digest`; a 409 plans again). The budget route
+finds only the caller's own keys, so a colleague's agent shows no budget.
+Connecting an agent and toolsets stay in the CLI. A change gets a sentence
+("Deployed api") only for paths the API contract fixes and only when it went
+through; otherwise the row shows the request.
+
+A company workspace also has **Agent policy** (`/dashboard/agents/policy`,
+`/v1/orgs/{slug}/agent-policy`): whether agents may act in it, the capabilities
+they may get, what every agent asks a person before, a ceiling on their
+budgets, and the member's own channels for its approval requests. Every member
+reads it; owners and admins save it, and the page tells them apart by whether
+the agent list answers (the same role guards both). Saving a stricter policy
+revokes the connections it no longer allows in the same request, so the page
+names those agents first and asks. The contract's request enum lists four
+capabilities while apid accepts seven (`api.MCPGrantableScopes`); the page
+offers the seven and keeps any other the policy already carries.

@@ -39,6 +39,21 @@ it('rejects out-of-bound or fractional freshness and stale windows', () => {
   );
 });
 
+it('requires a bounded stale window to defer refresh while parked', () => {
+  expect(validateCacheAction({ ...action, refresh_only_when_awake: true })).toEqual({
+    stale_while_revalidate_seconds: expect.any(String),
+    stale_if_error_seconds: expect.any(String),
+  });
+  expect(
+    validateCacheAction({
+      ...action,
+      refresh_only_when_awake: true,
+      stale_while_revalidate_seconds: 120,
+      stale_if_error_seconds: 0,
+    })
+  ).toEqual({});
+});
+
 it('rejects methods and vary headers outside the closed backend vocabulary', () => {
   expect(
     validateCacheAction({ ...action, methods: ['POST'] as unknown as CacheAction['methods'] })

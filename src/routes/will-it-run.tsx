@@ -9,11 +9,13 @@ import { DatamoshBand } from '@/components/datamosh/datamosh-band';
 import { Button } from '@/components/ui/button';
 import { isValidGitHubRepo, newAppPath } from '@/components/dashboard/new-app-source';
 import { formatCents } from '@/lib/money';
+import { DeploymentGuideHub } from '@/components/deployment-guide-hub';
 
 type Report = components['schemas']['PreflightReport'];
 type Finding = components['schemas']['PreflightFinding'];
 type PlanBudget = components['schemas']['PreflightPlanBudget'];
 type Level = components['schemas']['PreflightLevel'];
+type Service = components['schemas']['PreflightService'];
 
 /**
  * The public migration check.
@@ -35,7 +37,7 @@ export const Route = createFileRoute('/will-it-run')({
     pageHead({
       title: 'Will it run here?',
       description:
-        'Paste a public GitHub repository and find out whether it would run on Gregale — before signing up for anything. Nothing is built or deployed.',
+        'Check whether a public GitHub repo can run on Gregale before signing up. Find step-by-step deployment guides and runnable examples for your stack.',
     }),
 });
 
@@ -170,7 +172,105 @@ function WillItRun() {
           mode. When it cannot tell, it says so rather than guessing.
         </p>
       )}
+      {!source && <DeploymentGuideHub />}
+      {!source && <AboutTheCheck />}
     </main>
+  );
+}
+
+/** Frameworks the build detects, per `content/docs/frameworks.md`. */
+const DETECTED_FRAMEWORKS: { name: string; doc?: string }[] = [
+  { name: 'Express', doc: 'deploy-express' },
+  { name: 'NestJS', doc: 'deploy-express' },
+  { name: 'Fastify', doc: 'deploy-express' },
+  { name: 'Hono', doc: 'deploy-express' },
+  { name: 'FastAPI', doc: 'deploy-fastapi' },
+  { name: 'Django', doc: 'deploy-django' },
+  { name: 'Flask', doc: 'deploy-flask' },
+  { name: 'Go (net/http, Gin)', doc: 'deploy-go' },
+];
+
+/**
+ * What the check is and what its three answers mean. Shown before a check
+ * runs — which is also the state the page is prerendered in — so the page has
+ * something to say to a reader, or a search engine, who has not pasted a
+ * repository yet.
+ */
+function AboutTheCheck() {
+  return (
+    <section aria-labelledby="about-check-title" className="mt-14 border-t border-border pt-10">
+      <h2 id="about-check-title" className="text-xl font-semibold tracking-tight">
+        Check a repository before you deploy it
+      </h2>
+      <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
+        The check reads the source of a public GitHub repository and gives one of three answers:
+      </p>
+      <ul className="mt-4 max-w-prose space-y-2 text-sm leading-relaxed text-muted-foreground">
+        <li>
+          <span className="font-medium text-foreground">{LEVEL_COPY.green.headline}</span> Gregale
+          found how to build and start it, and nothing that stops it running.
+        </li>
+        <li>
+          <span className="font-medium text-foreground">{LEVEL_COPY.amber.headline}</span> It can
+          run once you change something, and the report says what.
+        </li>
+        <li>
+          <span className="font-medium text-foreground">{LEVEL_COPY.red.headline}</span> It depends
+          on something Gregale does not provide, like durable local disk or host networking.
+        </li>
+      </ul>
+      <h2 className="mt-10 text-xl font-semibold tracking-tight">Frameworks Gregale detects</h2>
+      <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
+        Node.js, Python and Go web apps build without a Dockerfile: Gregale infers the start command
+        from the framework. Anything else can deploy from a Dockerfile or a prebuilt image.
+      </p>
+      <ul className="mt-4 flex flex-wrap gap-2 text-sm">
+        {DETECTED_FRAMEWORKS.map((framework) => (
+          <li key={framework.name}>
+            {framework.doc ? (
+              <Link
+                to="/docs/$slug"
+                params={{ slug: framework.doc }}
+                className="inline-flex rounded-full border border-border px-3 py-1 text-foreground hover:border-brand"
+              >
+                {framework.name}
+              </Link>
+            ) : (
+              <span className="inline-flex rounded-full border border-border px-3 py-1 text-muted-foreground">
+                {framework.name}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-6 max-w-prose text-sm text-muted-foreground">
+        Moving an existing app? See{' '}
+        <Link
+          to="/docs/$slug"
+          params={{ slug: 'migrate-from-heroku' }}
+          className="text-brand underline underline-offset-4"
+        >
+          migrate from Heroku
+        </Link>
+        ,{' '}
+        <Link
+          to="/docs/$slug"
+          params={{ slug: 'migrate-from-render' }}
+          className="text-brand underline underline-offset-4"
+        >
+          migrate from Render
+        </Link>{' '}
+        or the{' '}
+        <Link
+          to="/docs/$slug"
+          params={{ slug: 'container-compatibility' }}
+          className="text-brand underline underline-offset-4"
+        >
+          container compatibility guide
+        </Link>
+        .
+      </p>
+    </section>
   );
 }
 
@@ -243,6 +343,7 @@ function Result({ report, onRecheck }: { report: Report; onRecheck: () => void }
   const blockers = findings.filter((finding) => finding.level === 'red');
   const changes = findings.filter((finding) => finding.level === 'amber');
   const notes = findings.filter((finding) => finding.level === 'green');
+  const services = report.verdict.services ?? [];
   const repo = `${report.source.owner}/${report.source.repo}`;
   const canDeploy =
     level === 'green' && isValidGitHubRepo(repo) && /^[a-f0-9]{40}$/i.test(report.commit_sha);
@@ -268,7 +369,7 @@ function Result({ report, onRecheck }: { report: Report; onRecheck: () => void }
       </Arrive>
 
       <Arrive delay={next()}>
-        <Profile report={report} />
+        {services.length > 0 ? <ServiceList services={services} /> : <Profile report={report} />}
       </Arrive>
 
       <div className="mt-6 rounded-xl border border-border bg-card p-5">
@@ -354,6 +455,97 @@ function Profile({ report }: { report: Report }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+const SERVICE_KIND: Record<Service['kind'], string> = {
+  build: 'Built from source',
+  image: 'Published image',
+  proxy: 'Replaced by the Gregale edge',
+  datastore: 'Datastore',
+};
+
+const SERVICE_LEVEL: Record<Level, string> = {
+  green: 'Ready',
+  amber: 'Needs a change',
+  red: "Won't run",
+};
+
+const LEVEL_RANK: Record<Level, number> = { red: 0, amber: 1, green: 2 };
+
+/**
+ * A repository of several services (Compose, a Procfile, workspace apps), or
+ * of one kept below the root, is answered per service. The root's profile
+ * would describe a workspace or a README rather than anything that runs, so
+ * the services take its place.
+ */
+function ServiceList({ services }: { services: Service[] }) {
+  return (
+    <div className="mt-6">
+      <h3 className="text-sm font-semibold tracking-wide uppercase text-muted-foreground">
+        Services in this repository
+      </h3>
+      <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+        Each service is checked on its own. The answer above is the worst of them.
+      </p>
+      <ul className="mt-3 flex flex-col gap-3">
+        {services.map((service, index) => (
+          // Names repeat across directories (apps/web, services/web).
+          <ServiceCard
+            key={`${service.kind}:${service.path ?? ''}:${service.name}:${index}`}
+            service={service}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ServiceCard({ service }: { service: Service }) {
+  const copy = LEVEL_COPY[service.level];
+  const profile = service.profile;
+  const facts =
+    service.kind === 'build'
+      ? [
+          profile.dockerfile_path ?? (service.path ? `${service.path}/` : undefined),
+          profile.start_command,
+        ]
+      : [];
+  const known = facts.filter((fact): fact is string => Boolean(fact));
+  const findings = [...(service.findings ?? [])].sort(
+    (a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]
+  );
+
+  return (
+    <li className="rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className={`size-2 shrink-0 self-center rounded-full ${copy.dot}`} aria-hidden />
+        <p className="font-medium">{service.name}</p>
+        <p className="text-sm text-muted-foreground">{SERVICE_KIND[service.kind]}</p>
+        <p className={`ml-auto text-sm ${copy.tone}`}>{SERVICE_LEVEL[service.level]}</p>
+      </div>
+      {known.length > 0 && (
+        <p className="mt-1 font-mono text-xs break-words text-muted-foreground">
+          {known.join(' · ')}
+        </p>
+      )}
+      {findings.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
+          {findings.map((finding, index) => (
+            <li key={`${finding.code}-${index}`}>
+              <p className="text-sm font-medium">{finding.title}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{finding.detail}</p>
+              {finding.remedy && <p className="mt-1 text-sm">{finding.remedy}</p>}
+              {finding.sources && finding.sources.length > 0 && (
+                <p className="mt-1 font-mono text-xs text-muted-foreground">
+                  {finding.sources.join(', ')}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
   );
 }
 

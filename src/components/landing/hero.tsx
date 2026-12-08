@@ -3,7 +3,13 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
 import { SweepLink } from '@/components/sweep-link';
 import { RestoreTarget } from '@/components/restore-target';
-import { BETA_STATUS, RESTORE_CONTEXT } from '@/lib/platform-claims';
+import {
+  IDLE_BILLING_CLAIM,
+  IDLE_BILLING_DOC_SLUG,
+  PLATFORM_AVAILABILITY,
+  RESTORE_CONTEXT,
+  START_FREE_CTA,
+} from '@/lib/platform-claims';
 import { DeployTerminal } from './deploy-terminal';
 import { EASE } from './reveal';
 import { LIQUID_PRESETS, LiquidField } from './liquid-field';
@@ -60,11 +66,19 @@ export function Hero() {
           <HeroHeadline />
 
           <p
-            className="animate-hero-enter relative mt-6 max-w-[30rem] text-pretty text-[15px] leading-[1.5] text-[#3d4a45] sm:text-[17px]"
+            className="animate-hero-enter relative mt-6 max-w-[34rem] text-pretty text-[15px] leading-[1.5] text-[#3d4a45] sm:text-[17px]"
             style={{ animationDelay: '0.12s' }}
           >
-            Deploy your API on Gregale. Bring services, background work and AI tools onto the same
-            platform as your product grows.
+            Deploy your API on Gregale and pay only while it serves.{' '}
+            <Link
+              to="/docs/$slug"
+              params={{ slug: IDLE_BILLING_DOC_SLUG }}
+              className="font-medium text-[#212121] underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
+            >
+              {IDLE_BILLING_CLAIM}
+            </Link>{' '}
+            Bring services, background work and AI tools onto the same platform as your product
+            grows.
           </p>
 
           <CompatibilityEntry />
@@ -79,12 +93,12 @@ export function Hero() {
               to="/signup"
               className="group inline-flex items-center gap-2 rounded font-medium text-brand hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-brand"
             >
-              Join the beta
+              {START_FREE_CTA}
               <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </SweepLink>
           </div>
           <p className="mt-6 max-w-[34rem] text-center font-mono text-[11px] text-muted-foreground">
-            {BETA_STATUS}
+            {PLATFORM_AVAILABILITY}
           </p>
         </div>
       </section>

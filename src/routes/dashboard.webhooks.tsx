@@ -1,6 +1,7 @@
 import { AppScope, AppSelect, useSelectedApp } from '@/components/dashboard/app-select';
 import { MaturityLabel } from '@/components/dashboard/maturity-label';
-import { WebhooksHub, validateWebhookSearch } from '@/components/dashboard/pages/webhooks';
+import { WebhooksHub } from '@/components/dashboard/pages/webhooks';
+import { validateWebhookSearch } from '@/components/dashboard/pages/webhooks-search';
 import { PageHeader } from '@/components/dashboard/primitives';
 import { ReleaseWebhooks } from '@/components/dashboard/release-webhooks';
 import { Tabs, tabId } from '@/components/dashboard/tabs';

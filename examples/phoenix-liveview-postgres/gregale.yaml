@@ -1,0 +1,5 @@
+access: public
+hosting:
+  health: /ready
+release:
+  command: /app/migrate.sh

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { ArrowRight } from 'iconoir-react';
 import { CopyButton } from '@/components/docs/copy-button';
+import { DEPLOYMENT_GUIDES_ANCHOR } from '@/lib/deployment-guide-hub';
 import { DOC_SECTIONS } from '@/lib/docs-manifest';
 import { INSTALL_COMMAND, INSTALL_DOC_SLUG } from '@/lib/platform-claims';
 
@@ -9,23 +10,43 @@ const FIRST_COMMANDS = `${INSTALL_COMMAND}\ngregale login`;
 const TASKS = [
   {
     slug: 'deploy-from-github',
-    title: 'Bring your repository',
-    detail: 'Deploy existing code or connect GitHub.',
+    title: 'Deploy your repository',
+    detail: 'Ship existing code, or deploy on every GitHub push.',
+  },
+  {
+    slug: 'postgres',
+    title: 'Add a Postgres database',
+    detail: 'Create a database and connect your app to it.',
+  },
+  {
+    slug: 'secrets',
+    title: 'Store API keys and credentials',
+    detail: 'Seal secrets and deliver them only to your app.',
   },
   {
     slug: 'custom-domains',
     title: 'Connect your domain',
-    detail: 'Configure DNS and verify your app’s address.',
+    detail: 'Point DNS at your app and verify the address.',
   },
   {
-    slug: 'scale-to-zero',
-    title: 'Understand app lifecycle',
-    detail: 'What happens when an idle app wakes.',
+    slug: 'logs',
+    title: 'See your app’s logs',
+    detail: 'Find the request or error behind a failure.',
   },
   {
-    slug: 'plans',
-    title: 'Check your limits',
-    detail: 'Compute, deployed apps, and plan allowances.',
+    slug: 'releases',
+    title: 'Roll back a bad release',
+    detail: 'Return to the previous release without rebuilding.',
+  },
+  {
+    slug: 'crons',
+    title: 'Run code on a schedule',
+    detail: 'Call a path on your app every minute, hour, or day.',
+  },
+  {
+    slug: 'agents',
+    title: 'Deploy from your coding agent',
+    detail: 'Let Claude Code, Codex, or Cursor deploy and operate apps.',
   },
 ];
 
@@ -42,7 +63,6 @@ export function DocsIndex() {
       </header>
       <section className="docs-start" aria-labelledby="docs-start-title">
         <div>
-          <span className="docs-beta">Hosting · Public beta</span>
           <h2 id="docs-start-title">Your first deployment</h2>
           <p>
             Install the CLI, deploy a starter API, and verify the live URL. A complete path,
@@ -82,6 +102,19 @@ export function DocsIndex() {
           <h2 id="docs-tasks-title">What are you working on?</h2>
         </div>
         <ul className="docs-tasks">
+          <li>
+            <Link
+              to="/will-it-run"
+              search={{ source: undefined, ref: undefined }}
+              hash={DEPLOYMENT_GUIDES_ANCHOR}
+            >
+              <span>
+                <strong>Find a deployment guide</strong>
+                <span>See what to move, what to keep, and get a runnable example.</span>
+              </span>
+              <ArrowRight width={18} aria-hidden="true" />
+            </Link>
+          </li>
           {TASKS.map((task) => (
             <li key={task.slug}>
               <Link to="/docs/$slug" params={{ slug: task.slug }}>
@@ -122,7 +155,14 @@ export function DocsIndex() {
       <aside className="docs-help">
         <div>
           <h2>Stuck on a deployment?</h2>
-          <p>Include the app name, deployment ID, and error message. Don’t send credentials.</p>
+          <p>
+            Start with{' '}
+            <Link to="/docs/$slug" params={{ slug: 'troubleshooting' }} hash="a-deploy-failed">
+              Troubleshooting
+            </Link>
+            . Still stuck? Email us the app name, deployment ID, and error message. Don’t send
+            credentials.
+          </p>
         </div>
         <a href="mailto:support@gregale.dev">
           Contact support <ArrowRight width={16} aria-hidden="true" />

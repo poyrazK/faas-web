@@ -13,9 +13,21 @@ describe('docs home', () => {
       'href',
       '/docs/getting-started'
     );
-    expect(screen.getByRole('link', { name: /Connect your domain/ })).toHaveAttribute(
-      'href',
-      '/docs/custom-domains'
+    for (const [name, href] of [
+      [/Deploy your repository/, '/docs/deploy-from-github'],
+      [/Add a Postgres database/, '/docs/postgres'],
+      [/Store API keys and credentials/, '/docs/secrets'],
+      [/Connect your domain/, '/docs/custom-domains'],
+      [/See your app’s logs/, '/docs/logs'],
+      [/Roll back a bad release/, '/docs/releases'],
+      [/Run code on a schedule/, '/docs/crons'],
+      [/Deploy from your coding agent/, '/docs/agents'],
+    ] as const) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
+    }
+    const troubleshoot = screen.getAllByRole('link', { name: 'Troubleshooting' });
+    expect(troubleshoot.map((link) => link.getAttribute('href'))).toEqual(
+      expect.arrayContaining(['/docs/troubleshooting#a-deploy-failed', '/docs/troubleshooting'])
     );
     expect(screen.getByRole('button', { name: 'Copy commands' })).toBeInTheDocument();
   });

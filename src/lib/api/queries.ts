@@ -18,7 +18,7 @@ import { checkoutReferralKey } from './referrals';
 import type { InvocationEnvelope } from './async-invocations';
 import { useWorkspaceTarget } from './workspace-apps';
 import { postgresDatabasesSettling, postgresKey } from './postgres';
-import { uploadTarball, type DeployOptions } from './uploads';
+import { deployStarter, uploadTarball, type DeployOptions } from './uploads';
 
 /**
  * Query hooks over the REST surface.
@@ -868,15 +868,24 @@ export function useProjectScan() {
 export const SOURCE_REF_SCAN_DEBOUNCE_MS = 600;
 
 /**
- * Read-only scan of a connected repository at a ref
- * (`POST /v1/projects/scan/source-ref`), for the new-app wizard's hints.
+ * How long a repository read without an installation must hold still. Each
+ * such read counts against the account's hourly public-read limit, and every
+ * prefix of a typed owner/name is itself a valid name.
+ */
+export const PUBLIC_SOURCE_REF_SCAN_DEBOUNCE_MS = 1500;
+
+/**
+ * Read-only scan of a repository at a ref
+ * (`POST /v1/projects/scan/source-ref`), for the new-app wizard.
  *
  * Debounced so typing a ref does not fan out a scan per keystroke; keyed by
  * installation, repo and ref so a pair scanned once is answered from cache
  * for the session; and the signal is handed to fetch, so a pair the user has
- * moved away from is aborted rather than left to finish. It is advisory —
- * nothing waits on it, and it never retries: a failed scan just means no
- * hint.
+ * moved away from is aborted rather than left to finish. It never retries.
+ * With an installation it is advisory: a failed scan just means no hint.
+ * Without one (`installId` null) apid may read a public repository
+ * (ADR-20261126164847), and a plan is the wizard's proof that the deploy can
+ * read it too; such a read waits longer, since each one is counted.
  */
 export function useSourceRefScan({
   repo,
@@ -891,13 +900,14 @@ export function useSourceRefScan({
   projectSlug: string;
   enabled: boolean;
 }) {
+  const debounceMs = installId ? SOURCE_REF_SCAN_DEBOUNCE_MS : PUBLIC_SOURCE_REF_SCAN_DEBOUNCE_MS;
   const wanted = enabled ? `${installId ?? ''}:${repo}@${ref}` : '';
   const [settled, setSettled] = useState(wanted);
   useEffect(() => {
     if (wanted === settled) return;
-    const timer = setTimeout(() => setSettled(wanted), SOURCE_REF_SCAN_DEBOUNCE_MS);
+    const timer = setTimeout(() => setSettled(wanted), debounceMs);
     return () => clearTimeout(timer);
-  }, [wanted, settled]);
+  }, [wanted, settled, debounceMs]);
   const ready = enabled && settled === wanted;
   const query = useQuery({
     queryKey: ['projects', 'scan', 'source-ref', installId, repo, ref],
@@ -1299,11 +1309,11 @@ export function useDeploymentPreviewUrl(id: string) {
 export function useAdvanceCanary() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, expected_step }: { id: string; expected_step: number }) =>
+    mutationFn: ({ id, ...body }: components['schemas']['AdvanceCanaryRequest'] & { id: string }) =>
       unwrap(
         api.POST('/v1/deployments/{id}/canary/advance', {
           params: { path: { id } },
-          body: { expected_step },
+          body,
         })
       ),
     onSettled: (_data, _err, { id }) => {
@@ -3573,6 +3583,26 @@ export function useDeployFunctionSourceFor() {
   });
 }
 
+/**
+ * Deploy a one-click starter to an app New app just created: the archive the
+ * CLI's `deploy --template` uploads, fetched from apid (ADR-20261206162856).
+ */
+export function useDeployStarterFor() {
+  const qc = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: (input: {
+      slug: string;
+      template: string;
+      deploy: components['schemas']['TemplateDeploy'];
+    }) => deployStarter(input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.apps });
+      void qc.invalidateQueries({ queryKey: keys.deployments });
+    },
+  });
+}
+
 export function useUpdateAppFor() {
   const qc = useQueryClient();
   return useMutation({
@@ -3622,13 +3652,24 @@ export function useCreateEdgeRule() {
   return useMutation({
     mutationFn: ({
       slug,
+      idempotencyKey,
       ...body
-    }: { slug: string } & components['schemas']['CreateEdgeRuleRequest']) =>
-      unwrap(api.POST('/v1/apps/{slug}/edge-rules', { params: { path: { slug } }, body })),
+    }: {
+      slug: string;
+      idempotencyKey?: string;
+    } & components['schemas']['CreateEdgeRuleRequest']) =>
+      unwrap(
+        api.POST('/v1/apps/{slug}/edge-rules', {
+          params: { path: { slug } },
+          ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
+          body,
+        })
+      ),
     onSuccess: (_rule, { slug }) => {
       void qc.invalidateQueries({ queryKey: ['edge-rules'] });
       void qc.invalidateQueries({ queryKey: ['apps', slug, 'edge-rules'] });
       void qc.invalidateQueries({ queryKey: appOpenAPIKey(slug) });
+      void qc.invalidateQueries({ queryKey: ['apps', slug, 'routes', 'advice'] });
     },
   });
 }
@@ -3839,9 +3880,9 @@ export function useAppHealthHistory(slug: string) {
 }
 
 /** Which routes keep a scale-to-zero app awake, and what each costs in GB-hours. */
-export function useRouteAwake(slug: string, since: string) {
+export function useRouteAwake(slug: string, since: string, accountId?: string) {
   return useQuery({
-    queryKey: ['apps', slug, 'routes', 'awake', since],
+    queryKey: ['apps', slug, 'routes', 'awake', accountId, since],
     queryFn: ({ signal }) =>
       unwrap(
         api.GET('/v1/apps/{slug}/routes/awake', {
@@ -3850,6 +3891,21 @@ export function useRouteAwake(slug: string, since: string) {
         })
       ),
     enabled: Boolean(slug),
+    retry: retryPolicy,
+  });
+}
+
+export function useRouteAdvice(slug: string, since: string, accountId?: string) {
+  return useQuery({
+    queryKey: ['apps', slug, 'routes', 'advice', accountId, since],
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/v1/apps/{slug}/routes/advice', {
+          params: { path: { slug }, query: { since } },
+          signal,
+        })
+      ),
+    enabled: Boolean(slug && accountId),
     retry: retryPolicy,
   });
 }

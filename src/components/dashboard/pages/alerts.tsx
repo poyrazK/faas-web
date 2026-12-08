@@ -19,11 +19,7 @@ import { useAlerts, useDeleteAlert, useUpdateAlert } from '@/lib/api/queries';
 import { Plus, Trash } from 'iconoir-react';
 import { useMemo, useState } from 'react';
 
-export type AlertsView = 'rules' | 'channels';
-
-export function validateAlertsSearch(search: Record<string, unknown>): { view?: 'channels' } {
-  return search.view === 'channels' ? { view: 'channels' } : {};
-}
+export { validateAlertsSearch, type AlertsView } from './alerts-search';
 
 interface AlertRow {
   id: string;

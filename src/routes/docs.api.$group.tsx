@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
+import { ArrowLeft, ArrowRight } from 'iconoir-react';
 import { ApiOperationSection } from '@/components/docs/api-operation';
 import { OnThisPage } from '@/components/docs/toc';
 import { pageHead } from '@/lib/seo';
@@ -10,21 +11,39 @@ export const Route = createFileRoute('/docs/api/$group')({
   // The reference is imported here, not at the top: loaders stay in the main
   // bundle, and the spec-derived index must not ride along on every page.
   loader: async ({ params }) => {
-    const { loadGroup } = await import('virtual:api-reference');
+    const { groups, loadGroup } = await import('virtual:api-reference');
     const group = await loadGroup(params.group);
     if (!group) throw notFound();
-    return { group };
+    // Neighbours in index order, so every group page is linked from two others
+    // and not only from the index.
+    const index = groups.findIndex((g) => g.id === group.id);
+    const neighbour = (i: number) =>
+      groups[i] ? { id: groups[i].id, title: groups[i].title } : null;
+    return { group, prev: neighbour(index - 1), next: neighbour(index + 1) };
   },
   head: ({ loaderData }) =>
     pageHead({
       title: loaderData ? `${loaderData.group.title} API` : 'API reference',
-      description: loaderData?.group.description ?? 'Operations in the Gregale HTTP API.',
+      description: apiGroupDescription(loaderData?.group.description),
     }),
   component: ApiGroupPage,
 });
 
+/**
+ * Bing reports a description under 25 characters as an error, and a few
+ * group descriptions in the spec are one short phrase.
+ */
+function apiGroupDescription(description: string | undefined): string {
+  if (!description) return 'Operations in the Gregale HTTP API.';
+  if (description.length >= 50) return description;
+  return `${description.replace(/\.$/, '')}: endpoints in the Gregale HTTP API reference.`;
+}
+
+const PAGINATION_CARD =
+  'group flex flex-col gap-1 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:border-brand/40';
+
 function ApiGroupPage() {
-  const { group } = Route.useLoaderData();
+  const { group, prev, next } = Route.useLoaderData();
 
   useEffect(() => {
     if (window.location.hash) return;
@@ -58,6 +77,31 @@ function ApiGroupPage() {
             <ApiOperationSection key={operation.id} operation={operation} />
           ))}
         </div>
+
+        <nav aria-label="Pagination" className="mt-10 grid gap-3 sm:grid-cols-2">
+          {prev && (
+            <Link to="/docs/api/$group" params={{ group: prev.id }} className={PAGINATION_CARD}>
+              <span className="label-mono flex items-center gap-1.5 text-muted-foreground">
+                <ArrowLeft className="h-3 w-3 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" />
+                Previous
+              </span>
+              <span className="text-sm">{prev.title}</span>
+            </Link>
+          )}
+          {next && (
+            <Link
+              to="/docs/api/$group"
+              params={{ group: next.id }}
+              className={`${PAGINATION_CARD} items-end text-right ${prev ? '' : 'sm:col-start-2'}`}
+            >
+              <span className="label-mono flex items-center gap-1.5 text-muted-foreground">
+                Next
+                <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+              </span>
+              <span className="text-sm">{next.title}</span>
+            </Link>
+          )}
+        </nav>
       </article>
       {headings.length > 2 && <OnThisPage key={group.id} headings={headings} />}
     </div>

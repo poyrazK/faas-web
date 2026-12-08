@@ -9,7 +9,7 @@ export const Route = createFileRoute('/status/')({
     pageHead({
       title: 'Status',
       description:
-        'Current Gregale platform status, service indicators, maintenance, and incident history.',
+        'Current Gregale platform status for each service, upcoming maintenance windows, and past incidents with their full timelines.',
     }),
 });
 

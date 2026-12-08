@@ -82,10 +82,11 @@ export function AppAnalyticsPreview({
               </span>
             </HelpTip>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {onSinceChange && (
               <Select
                 aria-label="Traffic time range"
+                className="min-w-0 max-w-full"
                 value={since}
                 onChange={(event) => onSinceChange(event.target.value)}
               >
@@ -103,9 +104,7 @@ export function AppAnalyticsPreview({
         </div>
         {sentence && <p className="text-[15px] leading-6">{sentence}</p>}
         {phase === 'loading' && (
-          <p role="status" className="text-xs text-muted-foreground">
-            Loading traffic signals…
-          </p>
+          <InlinePhase phase="loading" loadingMessage="Loading traffic signals…" />
         )}
         {(phase === 'empty' || phase === 'error' || phase === 'unreachable') && (
           <p className="text-xs text-muted-foreground">Traffic metrics are unavailable.</p>

@@ -11,6 +11,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { featureFlags } from '@/lib/feature-flags';
 import { DashboardShell } from './shell';
 import type { Workflow } from '@/lib/mock-data';
 import { validateSettingsSearch } from './settings-search';
@@ -252,9 +253,11 @@ const RAIL = [
   'Overview',
   'Projects',
   'Usage',
-  'Budgets',
+  'Spending limits',
   'Invoices',
   'Plans',
+  // Held back by the `agents` build flag; tests build with it off.
+  ...(featureFlags.agents ? ['Agents'] : []),
   'Audit log',
   'Support',
   'Settings',
@@ -319,7 +322,7 @@ const GROUPS = [
     anchor: '/dashboard/usage',
     links: [
       ['Usage', '/dashboard/usage'],
-      ['Budgets', '/dashboard/budgets'],
+      ['Spending limits', '/dashboard/limits'],
       ['Invoices', '/dashboard/invoices'],
       ['Plans', '/dashboard/plans'],
     ],
@@ -492,7 +495,9 @@ describe('dashboard navigation foundation', () => {
       within(main)
         .getAllByRole('link')
         .map((link) => link.getAttribute('aria-label'))
-    ).toEqual(RAIL.filter((label) => !['Usage', 'Budgets', 'Invoices', 'Plans'].includes(label)));
+    ).toEqual(
+      RAIL.filter((label) => !['Usage', 'Spending limits', 'Invoices', 'Plans'].includes(label))
+    );
     expect(within(main).getByRole('button', { name: 'Billing' })).toHaveAttribute(
       'aria-expanded',
       'false'
@@ -758,7 +763,9 @@ describe('dashboard navigation foundation', () => {
       await userEvent.keyboard('{Control>}k{/Control}');
       await userEvent.type(await screen.findByRole('combobox', { name: 'Search commands' }), label);
       await userEvent.click(
-        screen.getAllByRole('option').find((option) => option.textContent === label)!
+        within(screen.getByRole('dialog', { name: 'Command palette' })).getByRole('option', {
+          name: label,
+        })
       );
       await waitFor(() =>
         expect(router.state.location.search).toEqual({
@@ -781,6 +788,27 @@ describe('dashboard navigation foundation', () => {
     await act(async () => router.history.forward());
     await waitFor(() => expect(router.state.location.search.section).toBe('api-keys'));
     expect(router.state.location.search.scope).toBe('organization');
+  });
+
+  it('keeps Settings scope and the anchor when using the compact section picker', async () => {
+    const router = await renderShell(
+      '/dashboard/settings?section=organization&org=bravo&scope=organization&campaign=handoff#details'
+    );
+
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Settings section' }),
+      'members'
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({
+        section: 'members',
+        org: 'bravo',
+        scope: 'organization',
+        campaign: 'handoff',
+      })
+    );
+    expect(router.state.location.hash).toBe('details');
   });
 
   it('does not copy another route search or hash into a Settings palette destination', async () => {

@@ -1,4 +1,7 @@
-import { useDependencyLatency, useRouteAwake } from '@/lib/api/queries';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { useDependencyLatency, useRouteAdvice, useRouteAwake } from '@/lib/api/queries';
+import { CacheAdviceDialog, type CacheAdvice } from './cache-advice-dialog';
 import { WarningTriangle } from 'iconoir-react';
 import { PlanGated } from './plan-gated';
 import { InlinePhase, Panel, queryPhase } from './primitives';
@@ -17,8 +20,32 @@ const ms = (value: number | undefined) => (value === undefined ? '—' : `${valu
  * cold-start story: a health check every minute holds an app awake around the
  * clock, and each route's share says what removing it would save.
  */
-export function AwakeRoutesPanel({ slug, since }: { slug: string; since: string }) {
-  const awake = useRouteAwake(slug, since);
+export function AwakeRoutesPanel({
+  slug,
+  since,
+  accountId,
+  cacheAdviceEnabled = false,
+}: {
+  slug: string;
+  since: string;
+  accountId?: string;
+  cacheAdviceEnabled?: boolean;
+}) {
+  const cacheAdviceAccountId = cacheAdviceEnabled ? accountId : undefined;
+  const awake = useRouteAwake(slug, since, accountId);
+  const advice = useRouteAdvice(slug, since, cacheAdviceAccountId);
+  const [review, setReview] = useState<{ accountId: string; suggestion: CacheAdvice }>();
+  const drafts = new Map(
+    (advice.data?.suggestions ?? [])
+      .filter((suggestion) => suggestion.kind === 'cache' && suggestion.rules.length > 0)
+      .map((suggestion) => [`${suggestion.method} ${suggestion.route}`, suggestion] as const)
+  );
+  const routes = [...(awake.data?.routes ?? [])].sort((a, b) => {
+    const aDraft = drafts.has(`${a.method} ${a.route}`);
+    const bDraft = drafts.has(`${b.method} ${b.route}`);
+    if (aDraft !== bDraft) return aDraft ? -1 : 1;
+    return aDraft ? b.if_removed.awake_seconds_saved - a.if_removed.awake_seconds_saved : 0;
+  });
   const phase = queryPhase({
     error: awake.error,
     loading: awake.isPending,
@@ -71,47 +98,74 @@ export function AwakeRoutesPanel({ slug, since }: { slug: string; since: string 
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {data.routes.map((route) => (
-                  <tr key={`${route.method} ${route.route}`}>
-                    <th scope="row" className="w-2/5 py-2 pr-4 font-normal">
-                      <span className="font-mono text-xs">
-                        {route.method} {route.route}
-                      </span>
-                      {route.pattern === 'periodic' && route.interval_seconds ? (
-                        <span className="block text-xs text-muted-foreground">
-                          every ~{route.interval_seconds} s
-                        </span>
-                      ) : null}
-                      {route.suggestion && (
-                        <span className="block text-xs text-muted-foreground">
-                          {route.suggestion.message}
-                        </span>
-                      )}
-                    </th>
-                    <td className="py-2 pr-3">
-                      <span className="flex items-center gap-2">
-                        <span
-                          aria-hidden
-                          className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"
-                        >
+                {routes.map((route) => {
+                  const key = `${route.method} ${route.route}` as const;
+                  const suggestion = drafts.get(key);
+                  return (
+                    <tr key={key}>
+                      <th scope="row" className="w-2/5 py-2 pr-4 font-normal">
+                        <span className="font-mono text-xs">{key}</span>
+                        {route.pattern === 'periodic' && route.interval_seconds ? (
+                          <span className="block text-xs text-muted-foreground">
+                            every ~{route.interval_seconds} s
+                          </span>
+                        ) : null}
+                        {route.suggestion && (
+                          <span className="block text-xs text-muted-foreground">
+                            {route.suggestion.message}
+                          </span>
+                        )}
+                        {suggestion && cacheAdviceAccountId && (
+                          <div className="mt-1">
+                            <span className="block text-xs text-muted-foreground">
+                              Up to {(route.if_removed.awake_seconds_saved / 3600).toFixed(1)} h
+                              less awake time
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="-ml-2"
+                              onClick={() =>
+                                setReview({ accountId: cacheAdviceAccountId, suggestion })
+                              }
+                            >
+                              Review cache rule
+                            </Button>
+                          </div>
+                        )}
+                      </th>
+                      <td className="py-2 pr-3">
+                        <span className="flex items-center gap-2">
                           <span
-                            className="block h-full rounded-full bg-brand"
-                            style={{ width: pct(Math.min(1, route.awake_share)) }}
-                          />
+                            aria-hidden
+                            className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"
+                          >
+                            <span
+                              className="block h-full rounded-full bg-brand"
+                              style={{ width: pct(Math.min(1, route.awake_share)) }}
+                            />
+                          </span>
+                          <span className="text-xs tabular-nums">{pct(route.awake_share)}</span>
                         </span>
-                        <span className="text-xs tabular-nums">{pct(route.awake_share)}</span>
-                      </span>
-                    </td>
-                    <td className="py-2 text-right tabular-nums">{route.requests}</td>
-                    <td className="py-2 text-right tabular-nums">{route.wakes}</td>
-                    <td className="py-2 text-right tabular-nums">{route.gb_hours.toFixed(2)}</td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="py-2 text-right tabular-nums">{route.requests}</td>
+                      <td className="py-2 text-right tabular-nums">{route.wakes}</td>
+                      <td className="py-2 text-right tabular-nums">{route.gb_hours.toFixed(2)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </PlanGated>
+      {review && review.accountId === cacheAdviceAccountId && (
+        <CacheAdviceDialog
+          slug={slug}
+          suggestion={review.suggestion}
+          onClose={() => setReview(undefined)}
+        />
+      )}
     </Panel>
   );
 }

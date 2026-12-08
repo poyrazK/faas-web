@@ -5085,6 +5085,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/buckets/{bucket}/upload-capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the available upload capacity for a bucket
+         * @description Requires storage write authority and a matching bucket write grant. Reads the admission ledger without reserving capacity or consuming an object transfer authorization. Capacity figures include reservations and are omitted when accounting is stale.
+         */
+        get: operations["getObjectBucketUploadCapacity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps/{slug}/buckets/{bucket}/objects": {
         parameters: {
             query?: never;
@@ -5600,6 +5623,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/buckets/{bucket}/lifecycle/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview expiration and incomplete multipart cleanup for draft bucket rules
+         * @description Requires storage manage scope and bucket read and write grants. Evaluates enabled expiration rules against a bounded provider listing and multipart abort rules against a bounded page of owned active uploads. Abort-only previews do not contact the provider. Changes no bucket data, uploads, reservations, policy, cleanup journals or version references. Observations may change before cleanup runs.
+         */
+        post: operations["previewObjectBucketLifecycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans": {
         parameters: {
             query?: never;
@@ -5612,7 +5658,11 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List recent lifecycle scans and cleanup outcomes
+         * @description Requires storage manage scope and the bucket write grant. Returns retained history newest first without contacting the storage provider. Discovery progress, object deletion outcomes, and verified multipart aborts update independently. Available while ingress is disabled.
+         */
+        get: operations["listObjectLifecycleScans"];
         put?: never;
         /**
          * Start or resume due lifecycle discovery
@@ -5644,6 +5694,30 @@ export interface paths {
          * @description Requires storage manage scope and the bucket write grant. Returns owned persisted progress without provider credentials, native identifiers, cursors or lease tokens. Available while ingress is disabled.
          */
         get: operations["getObjectLifecycleScan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans/{scan}/deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+                scan: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List recorded object and version deletions for a lifecycle scan
+         * @description Requires storage manage scope and both bucket read and write grants. Returns retained receipts in object key and receipt ID order without contacting the storage provider. Available while ingress is disabled.
+         */
+        get: operations["listObjectLifecycleDeletions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5813,9 +5887,10 @@ export interface paths {
          * Start or recover a resumable multipart upload
          * @description Requires storage:write or admin and a matching bucket grant. Gregale
          *     reserves the complete declared size before creating billable provider
-         *     parts. A retry with the same live bucket/key, size, and content type
-         *     returns the existing session; conflicting parameters return 409. The
-         *     provider upload ID remains private. Sessions expire after 24 hours.
+         *     parts. A retry with the same live bucket/key, size, content type and
+         *     optional resume fingerprint returns the existing session. A different
+         *     or missing fingerprint on a bound upload returns 409. The provider
+         *     upload ID remains private. Sessions expire after 24 hours.
          */
         post: operations["createObjectMultipartUpload"];
         delete?: never;
@@ -5938,9 +6013,10 @@ export interface paths {
          * Assemble all uploaded parts into the final object
          * @description Requires storage:write or admin and a matching bucket grant. Supply one
          *     ETag for every part in ascending order. Completion intent is persisted
-         *     before contacting the provider and recovered after crashes. An identical
-         *     retry after completion returns the completed session without repeating
-         *     the provider operation.
+         *     before contacting the provider and recovered after crashes. The same
+         *     destination condition supplied at initiation applies on every attempt.
+         *     An identical retry returns the stored receipt or the same terminal
+         *     failure without repeating the provider operation.
          */
         post: operations["completeObjectMultipartUpload"];
         delete?: never;
@@ -21343,6 +21419,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/deployments/{id}/promote-with-prepared-cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare saved GET routes and move all production traffic to the candidate.
+         * @description Requires deployment and cache permissions. After release and binding checks pass, captures the saved routes from the running zero-traffic candidate. Every serving gateway stages the responses before the traffic change and prepared cache publication commit together.
+         */
+        post: operations["promoteDeploymentWithPreparedCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/deployments/{id}/promote-with-application-ack": {
         parameters: {
             query?: never;
@@ -21561,6 +21659,9 @@ export interface paths {
          *     other rollout gates still apply. Worker-only opt-in profiling rollback
          *     atomically aborts the candidate and restores the exact stable predecessor
          *     after lease, stage, policy, evidence and binding checks.
+         *     A cache recovery choice applies to the exact hold_id from this release.
+         *     It returns 202 without moving traffic. Regular refresh is applied only
+         *     when Safe Deploy can advance the same release through its usual checks.
          */
         post: operations["advanceDeploymentCanary"];
         delete?: never;
@@ -27268,6 +27369,386 @@ export interface paths {
          *     https://gregale.dev/docs/edge-rules
          */
         post: operations["createEdgeRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test the live response cache for an enabled rule.
+         * @description Sends one anonymous GET or HEAD through Gregale's gateway. A miss
+         *     can reach or wake the app. The response includes only the upstream
+         *     HTTP status and the cache decision for the selected rule when
+         *     confirmed. Redirects are returned without following them.
+         */
+        post: operations["checkEdgeRuleCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect the anonymous GET cache entry without waking the app.
+         * @description Reports metadata for one production URL on one gateway. It neither sends a request to the app nor fills or refreshes the cache.
+         */
+        post: operations["inspectEdgeRuleCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/cache-saved-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        /** List the app's saved cache checks. */
+        get: operations["listCacheSavedChecks"];
+        put?: never;
+        /**
+         * Save a public GET cache inspection.
+         * @description An app can save up to ten checks. Saving the same rule and URL returns the existing check.
+         */
+        post: operations["createCacheSavedCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/cache-saved-checks/{check_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rerun a saved URL inspection while the app stays parked.
+         * @description Revalidates the hostname and rule, reads cache metadata, and records the latest observation. Set all_gateways to inspect the serving gateway roster.
+         */
+        post: operations["runCacheSavedCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/cache-saved-checks/{check_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a saved cache check. */
+        delete: operations["deleteCacheSavedCheck"];
+        options?: never;
+        head?: never;
+        /** Set the expected content version for a saved cache check. */
+        patch: operations["setCacheSavedCheckVersion"];
+        trace?: never;
+    };
+    "/v1/apps/{slug}/cache-refresh-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        /** Read the app's automatic cache refresh plan. */
+        get: operations["getCacheDeployPlan"];
+        /**
+         * Save or disable automatic cache refresh after a production cutover.
+         * @description Saves one group for future full production cutovers. A refresh uses the promoted deployment and only wakes it if allow_wake is enabled.
+         */
+        put: operations["setCacheDeployPlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Pause or resume after-wake refill for one route in the production cache plan. */
+        patch: operations["setCacheWakeRefillPause"];
+        trace?: never;
+    };
+    "/v1/apps/{slug}/deployments/{deployment}/cache-preflight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check whether the saved cache routes are eligible on a production candidate.
+         * @description Runs anonymous GET checks against an already-running replica of the selected zero-traffic candidate or active production canary with final-step cache preparation enabled. Canary checks update the release’s advisory route results without waking the app or publishing responses.
+         */
+        post: operations["checkDeploymentCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/deployments/{deployment}/cache-preflight/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a production cache candidate and wait for a ready instance.
+         * @description Explicitly starts the selected zero-traffic candidate when necessary. Starting a candidate may use billable compute. Follow a successful start with the cache check using the same plan version.
+         */
+        post: operations["startDeploymentCacheCandidate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/deployments/{deployment}/cache-preflight/edge-readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        /** See how many serving gateways have staged a prepared promotion. */
+        get: operations["getDeploymentCacheStaging"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/deployments/{deployment}/cache-preflight/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare the saved edge cache routes for a production candidate.
+         * @description Captures anonymous GET responses from an already-running zero-traffic candidate. Responses become eligible for the shared edge cache only when that deployment takes all production traffic and the saved plan is current.
+         */
+        post: operations["prepareDeploymentCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/deployments/{deployment}/cache-refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        /** Read an automatic cache refresh receipt for this deployment. */
+        get: operations["getDeploymentCacheRefresh"];
+        put?: never;
+        /**
+         * Retry a failed automatic cache refresh on the same production deployment.
+         * @description Queues the same route group and wake policy while this deployment still serves all production traffic and the saved plan is current. Repeating a request for the same receipt returns its existing retry.
+         */
+        post: operations["retryDeploymentCacheRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        /** Read a refresh-on-publish receipt. */
+        get: operations["getCacheRefresh"];
+        put?: never;
+        /**
+         * Refresh up to five public GET routes or undo a confirmed cache publish.
+         * @description Queues a bounded anonymous GET for each selected cache rule. The URL
+         *     rule is always included. Add up to four rules for distinct exact paths
+         *     on the same hostname. Existing copies retain their normal expiry while
+         *     Gregale validates all replacements. Each serving gateway applies the
+         *     group together. The group can wake the app at most once when allow_wake
+         *     is true.
+         *     When an expected release ID is supplied, each origin response must
+         *     include one matching X-Content-Version header before the group applies.
+         *     Set retain_previous to keep an eligible verified snapshot. To restore
+         *     it without contacting the origin, send only undo_receipt_id. The
+         *     restore gets its own receipt and requires gateway confirmation.
+         */
+        post: operations["createCacheRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recheck the cached version of one route from a confirmed publish.
+         * @description Inspects metadata across serving gateways using the receipt's public production hostname and verified version. The check leaves the app parked and the cache untouched.
+         */
+        post: operations["recheckCacheRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/recheck-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recheck every route from a confirmed grouped publish.
+         * @description Inspects cache metadata against one serving-gateway roster and returns results or errors for each route. The check leaves the app parked and the cache untouched.
+         */
+        post: operations["recheckAllCacheRefreshRoutes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/save-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save one confirmed publish route as a cache check.
+         * @description Uses the receipt's hostname, route, rule, and verified version. A different saved version requires confirmation of the check ID and version returned by the previous attempt.
+         */
+        post: operations["saveCacheRefreshCheck"];
         delete?: never;
         options?: never;
         head?: never;
@@ -34243,6 +34724,33 @@ export interface paths {
          *     reference the same source on the CLI side.
          */
         get: operations["listTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/templates/{name}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Archive of a one-click starter, for the console to deploy.
+         * @description Cookie-session-authenticated (NOT API-key), like the catalog
+         *     (ADR-20261206162856). Returns the tar.gz that `gregale deploy
+         *     --template NAME` uploads. The console uploads it through
+         *     `POST /v1/uploads` when a starter's catalog row carries `deploy`.
+         *
+         *     Only a listed starter with a `deploy` hint is served, and only while
+         *     the `one_click_starters` platform flag is on for the account. Any
+         *     other name answers 404 `not_found`.
+         */
+        get: operations["getTemplateArchive"];
         put?: never;
         post?: never;
         delete?: never;
@@ -41669,6 +42177,30 @@ export interface paths {
          * @description Owners and admins can rotate application bindings. Requires the corresponding storage scope and current organization membership. Mutations require organization billing adoption. Atomically replaces the bucket-scoped access key and two sealed app secrets while keeping the binding and environment variable names stable. For a live app, the previous key remains valid until the rolling runtime refresh drains old instances; rotation_pending is true in the response. Retrying during a pending rotation requeues the same refresh. Secret values are never returned.
          */
         post: operations["rotateOrgObjectStorageComputeBinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/apps/{slug}/buckets/{bucket}/upload-capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the available upload capacity for a bucket
+         * @description Requires storage write authority and a matching bucket write grant. Reads the admission ledger without reserving capacity or consuming an object transfer authorization. Capacity figures include reservations and are omitted when accounting is stale.
+         */
+        get: operations["getOrgObjectBucketUploadCapacity"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -52860,6 +53392,8 @@ export interface components {
         };
         /** @description Policy for a server-enforced bindings promotion; the gate is always required on this route. Stored scope policy may require a shorter age or application ACKs and disallow unsupported waivers. The response reports the effective policy. */
         BindingPromotionRequest: {
+            /** @description Discard an unused cache preparation for this deployment during promotion and let the saved refresh plan run. */
+            use_regular_cache_refresh?: boolean;
             /** Format: uuid */
             expected_serving_deployment_id?: string;
             /**
@@ -52876,6 +53410,23 @@ export interface components {
              * @description Require current managed-secret application receipts; use the dedicated promote-with-application-ack route for compatibility with older servers. The dedicated route always forces true.
              * @default false
              */
+            require_application_ack?: boolean;
+        };
+        PreparedCachePromotionRequest: {
+            /**
+             * Format: uuid
+             * @description Caller-generated attempt ID for reading gateway readiness while promotion is in progress.
+             */
+            cache_attempt_id?: string;
+            /**
+             * Format: date-time
+             * @description Version of the saved cache plan chosen for promotion.
+             */
+            cache_plan_version: string;
+            /** Format: uuid */
+            expected_serving_deployment_id?: string;
+            max_verification_age?: string;
+            allow_unsupported?: boolean;
             require_application_ack?: boolean;
         };
         /** @description Atomic traffic transition and the bindings check enforced at its write boundary. */
@@ -55558,9 +56109,35 @@ export interface components {
         };
         /**
          * @description The assessed result for one source tree: a headline level, the findings
-         *     behind it, and the run contract that was inferred.
+         *     behind it, and the run contract that was inferred. A repository that
+         *     declares several services (Compose, a Procfile, workspace apps) or
+         *     keeps its one service below the root is answered per service:
+         *     `services` carries each one's verdict, `level` is the worst of them,
+         *     `findings` holds only repository-wide observations, and `profile`
+         *     still describes the repository root.
          */
         PreflightVerdict: {
+            level: components["schemas"]["PreflightLevel"];
+            findings?: components["schemas"]["PreflightFinding"][];
+            profile: components["schemas"]["PreflightProfile"];
+            services?: components["schemas"]["PreflightService"][];
+        };
+        /** @description One service of a multi-service repository, assessed on its own. */
+        PreflightService: {
+            name: string;
+            /**
+             * @description How the service would reach Gregale: `build` is built from the
+             *     repository's source, `image` runs a published image as it is,
+             *     `proxy` is a reverse proxy Gregale's edge replaces (not deployed),
+             *     and `datastore` is a database or broker the app binds as a managed
+             *     or hosted service instead.
+             * @enum {string}
+             */
+            kind: "build" | "image" | "proxy" | "datastore";
+            /** @description Repository-relative directory the service builds from; absent for the root and for services that build nothing. */
+            path?: string;
+            /** @description Where the repository declares the service, e.g. "compose.yml: api". */
+            source?: string;
             level: components["schemas"]["PreflightLevel"];
             findings?: components["schemas"]["PreflightFinding"][];
             profile: components["schemas"]["PreflightProfile"];
@@ -56924,6 +57501,18 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             retry?: components["schemas"]["ObjectBucketRetry"];
+            /** @description Whether this bucket supports guarded management multipart uploads. */
+            conditional_multipart?: boolean;
+            /** @description Whether this bucket supports SHA-256 checksums on managed multipart uploads. */
+            multipart_checksum_sha256?: boolean;
+            /** @description Whether this bucket supports SHA-256 checksums on managed single-request uploads. */
+            signed_put_checksum_sha256?: boolean;
+            /** @description Whether this bucket supports verified downloads with full-object SHA-256. */
+            verified_download_sha256?: boolean;
+            /** @description Whether verified downloads also support composite SHA-256 from multipart uploads. */
+            verified_multipart_download_sha256?: boolean;
+            /** @description Whether verified multipart downloads can request signed retries from a verified part boundary. */
+            resumable_verified_downloads?: boolean;
         };
         /** @description Set while a bucket create or delete has failed and Gregale is retrying it. Reason is a bounded code, never a provider message. */
         ObjectBucketRetry: {
@@ -57202,6 +57791,70 @@ export interface components {
             /** Format: int64 */
             total_millicents: number;
         };
+        ObjectBucketUploadCapacity: {
+            fresh: boolean;
+            /** @enum {string} */
+            billing_scope: "account" | "organization";
+            /**
+             * Format: int64
+             * @description Remaining bucket capacity after reservations. Omitted when accounting is stale.
+             */
+            bucket_available_bytes?: number;
+            /**
+             * Format: int64
+             * @description Remaining account or organization capacity after reservations. Omitted when accounting is stale.
+             */
+            shared_available_bytes?: number;
+            /**
+             * Format: int64
+             * @description Live multipart uploads in the selected bucket.
+             */
+            unfinished_uploads: number;
+            /**
+             * Format: int64
+             * @description Bytes in the last completed bucket inventory. Omitted until an inventory is recorded.
+             */
+            inventory_bytes?: number;
+            /**
+             * Format: date-time
+             * @description When the last completed bucket inventory was recorded.
+             */
+            inventory_observed_at?: string;
+            /**
+             * Format: int64
+             * @description Bytes counted toward the bucket limit by upload admission including reservations. Omitted when accounting is stale.
+             */
+            bucket_capacity_bytes?: number;
+            /**
+             * Format: int64
+             * @description Bytes held in multipart part reservations in this bucket.
+             */
+            multipart_reserved_bytes?: number;
+            /**
+             * Format: int64
+             * @description Total declared bytes of unfinished fixed-size multipart uploads. Upload admission accounts for these within write reservations.
+             */
+            fixed_multipart_upload_bytes?: number;
+            version_inventory?: components["schemas"]["ObjectVersionInventoryBreakdown"];
+        };
+        /** @description Classified storage bytes from the same completed inventory as inventory_observed_at. Omitted when any data version could not be classified. */
+        ObjectVersionInventoryBreakdown: {
+            /**
+             * Format: int64
+             * @description Bytes in current object data versions.
+             */
+            current_bytes: number;
+            /**
+             * Format: int64
+             * @description Bytes in noncurrent object data versions.
+             */
+            retained_version_bytes: number;
+            /**
+             * Format: int64
+             * @description Delete marker overhead counted toward storage.
+             */
+            delete_marker_bytes: number;
+        };
         /** @description Current UTC-month accounting, customer charge estimate, billing rollout state, and operator safety policy. */
         ObjectStorageUsageResponse: {
             usage: components["schemas"]["ObjectStorageUsage"];
@@ -57281,6 +57934,19 @@ export interface components {
             /** @description Owned public version selector to resume with next_key_marker. */
             next_version_id_marker?: string;
         };
+        /** @description Retry the remaining bytes of a verified multipart GET. Requires checksum_mode ENABLED and verify_multipart true. Use the same exact ETag or immutable version as the original request. */
+        ObjectDownloadResumeRange: {
+            /**
+             * Format: int64
+             * @description Zero-based start of an original upload part.
+             */
+            offset: number;
+            /**
+             * Format: int64
+             * @description Total size of the selected object in bytes.
+             */
+            size_bytes: number;
+        };
         /** @description Exact object operation to authorize at the branded S3 gateway. PUT binds one durable receipt and supports an explicit owned encryption selection. */
         ObjectSignRequest: {
             /** @enum {string} */
@@ -57291,7 +57957,7 @@ export interface components {
              * @description GET/HEAD only. Exact owned immutable public version UUID. Mutable null and native provider selectors are rejected. Omit for the current object.
              */
             version_id?: string;
-            /** @description PUT only. Mutually exclusive with if_none_match. GCS accepts one strong quoted XML ETag or * and binds the observed content generation; a concurrent replacement is rejected even if it has the same ETag. Conditions are fixed in the signed capability. */
+            /** @description For GET with checksum_mode, one strong quoted ETag pins the current object. For PUT, mutually exclusive with if_none_match. GCS accepts one strong quoted XML ETag or * and binds the observed content generation; a concurrent replacement is rejected even if it has the same ETag. Conditions are fixed in the signed capability. */
             if_match?: string;
             /**
              * @description PUT only. Create only if no live object exists. Mutually exclusive with if_match.
@@ -57305,6 +57971,16 @@ export interface components {
              * @description Required for PUT; forbidden for GET.
              */
             size_bytes?: number;
+            /** @description Base64 SHA-256 of the entire body for an enrolled signed PUT. The returned request signs x-amz-checksum-sha256. */
+            checksum_sha256?: string;
+            /**
+             * @description GET only. Requires either an exact If-Match ETag for the current object or a public version ID.
+             * @enum {string}
+             */
+            checksum_mode?: "ENABLED";
+            /** @description Requires checksum_mode ENABLED and a backend with multipart verification. Return the part manifest when the object has composite SHA-256. */
+            verify_multipart?: boolean;
+            resume_range?: components["schemas"]["ObjectDownloadResumeRange"];
             /** @description PUT only. */
             content_type?: string;
             /** @description Cache-Control value for PUT. */
@@ -57342,6 +58018,19 @@ export interface components {
              * @description Durable write receipt for an object PUT URL. Omitted for reads and multipart part URLs.
              */
             upload_id?: string;
+            multipart_checksum?: components["schemas"]["ObjectMultipartDownloadChecksum"];
+        };
+        /** @description Ordered proof for one selected object revision with composite SHA-256. */
+        ObjectMultipartDownloadChecksum: {
+            /** @description Base64 composite SHA-256 with the part count suffix. */
+            checksum_sha256: string;
+            parts: components["schemas"]["ObjectMultipartDownloadPart"][];
+        };
+        ObjectMultipartDownloadPart: {
+            part_number: number;
+            /** Format: int64 */
+            size_bytes: number;
+            checksum_sha256: string;
         };
         /** @description Complete atomic replacement; an empty array clears notification intent. */
         ObjectBucketNotificationsRequest: {
@@ -57430,6 +58119,100 @@ export interface components {
             /** Format: int32 */
             newer_noncurrent_versions?: number;
         };
+        ObjectLifecyclePreview: {
+            /** Format: date-time */
+            evaluated_at: string;
+            /**
+             * Format: int32
+             * @description Current data objects evaluated within the bounded version listing.
+             */
+            scanned_objects: number;
+            /** @description Additional object entries */
+            partial: boolean;
+            matches: components["schemas"]["ObjectLifecyclePreviewMatch"][];
+            /**
+             * Format: int32
+             * @description Older data versions considered when enabled noncurrent expiration rules are present.
+             */
+            scanned_versions?: number;
+            older_versions?: components["schemas"]["ObjectLifecycleVersionPreview"][];
+            /**
+             * Format: int32
+             * @description Latest delete markers considered under applicable expiration rules.
+             */
+            scanned_delete_markers?: number;
+            delete_markers?: components["schemas"]["ObjectLifecycleDeleteMarkerPreview"][];
+            /**
+             * Format: int32
+             * @description Owned active multipart uploads checked when an enabled abort rule is present.
+             */
+            scanned_uploads?: number;
+            multipart_uploads?: components["schemas"]["ObjectLifecycleMultipartUploadPreview"][];
+        };
+        ObjectLifecycleMultipartUploadPreview: {
+            /**
+             * Format: uuid
+             * @description Gregale multipart session ID.
+             */
+            upload_id: string;
+            key: string;
+            /** Format: date-time */
+            created_at: string;
+            rule_id: string;
+            /**
+             * @description Busy means an active session lease would defer abort admission.
+             * @enum {string}
+             */
+            status: "eligible" | "busy";
+            /**
+             * Format: int64
+             * @description Tracked part reservations reclaimed after verified abort cleanup.
+             */
+            reserved_part_bytes: number;
+        };
+        ObjectLifecycleDeleteMarkerPreview: {
+            key: string;
+            /** Format: date-time */
+            last_modified: string;
+            /** @description Rule matching the marker age and key prefix. */
+            rule_id?: string;
+            /** @enum {string} */
+            status: "eligible" | "older_versions_remain" | "unverified";
+            /** @enum {string} */
+            reason?: "history_unavailable" | "protection_unavailable" | "deletion_unavailable";
+        };
+        ObjectLifecyclePreviewMatch: {
+            key: string;
+            rule_id: string;
+            /**
+             * @description Effect of current expiration under the observed versioning state. A null delete marker replaces any existing null version.
+             * @enum {string}
+             */
+            action: "permanently_delete" | "create_delete_marker" | "create_null_delete_marker" | "retain_noncurrent" | "remove_current";
+        };
+        ObjectLifecycleVersionPreview: {
+            key: string;
+            /** Format: date-time */
+            last_modified: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @description A confirmed matching rule ID when eligibility can be evaluated. */
+            rule_id?: string;
+            /**
+             * Format: date-time
+             * @description Noncurrent age basis from validated version history.
+             */
+            noncurrent_since?: string;
+            /** @enum {string} */
+            status: "eligible" | "protected" | "unverified";
+            /** @enum {string} */
+            reason?: "legal_hold" | "event_hold" | "retention" | "history_unavailable" | "metadata_unavailable" | "protection_unavailable" | "deletion_unavailable";
+            /**
+             * Format: date-time
+             * @description Observed deadline for active fixed retention.
+             */
+            retain_until?: string;
+        };
         /** @description Discovery progress; completed discovery does not imply admitted cleanup has completed. */
         ObjectLifecycleScan: {
             /** Format: uuid */
@@ -57452,6 +58235,118 @@ export interface components {
             updated_at: string;
             /** Format: date-time */
             finished_at?: string;
+        };
+        /** @description Recorded lifecycle attempt with a customer-facing key and rule identity. */
+        ObjectLifecycleDeletionEntry: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            rule_id: string;
+            /** @enum {string} */
+            rule_kind: "current" | "noncurrent" | "expired_marker";
+            /** @description Gregale version selector for an exact target when available. */
+            version_id?: string;
+            /** @enum {string} */
+            outcome: "pending" | "deferred" | "completed" | "failed";
+            /**
+             * @description Recorded effect of a completed attempt.
+             * @enum {string}
+             */
+            effect?: "permanent_delete" | "create_delete_marker" | "remove_expired_delete_marker" | "remove_noncurrent_delete_marker" | "expire_current_without_marker" | "remove_version_unknown_type";
+            /** @description The receipt records exact-version absence proof. */
+            verified: boolean;
+            /** @enum {string} */
+            reason?: "object_protected" | "provider_uncertain" | "configuration" | "preparation_failed" | "preparation_expired" | "provider_rejected";
+            /** Format: date-time */
+            updated_at: string;
+            protection_deferral?: components["schemas"]["ObjectLifecycleProtectionDeferral"];
+        };
+        /** @description Protection observed for the exact version when cleanup deferred a deletion. */
+        ObjectLifecycleProtectionDeferral: {
+            /** @enum {string} */
+            reason: "legal_hold" | "event_hold" | "retention";
+            /** Format: date-time */
+            observed_at: string;
+            /**
+             * Format: date-time
+             * @description Observed retain-until deadline for fixed retention.
+             */
+            retain_until?: string;
+        };
+        ObjectLifecycleDeletionList: {
+            items: components["schemas"]["ObjectLifecycleDeletionEntry"][];
+            /** Format: uuid */
+            next_cursor?: string;
+        };
+        /** @description Discovery progress and independent outcomes for lifecycle deletion and multipart cleanup. */
+        ObjectLifecycleScanSummary: {
+            scan: components["schemas"]["ObjectLifecycleScan"];
+            /**
+             * Format: int64
+             * @description Admitted aborts still awaiting verified settlement.
+             */
+            pending_multipart_aborts: number;
+            /**
+             * Format: int64
+             * @description Aborts that reached verified settlement.
+             */
+            verified_multipart_aborts: number;
+            /** @description Exact decimal total of tracked part reservations released by verified aborts. Omitted when any verified abort lacks a recorded release amount. */
+            released_part_bytes?: string;
+            object_outcomes?: components["schemas"]["ObjectLifecycleObjectOutcomes"];
+        };
+        /** @description Retained object deletion journal outcomes for this scan. Empty outcome groups are omitted from the parent summary. */
+        ObjectLifecycleObjectOutcomes: {
+            /**
+             * Format: int64
+             * @description Completed permanent deletions of data objects or versions.
+             */
+            permanent_deletions: number;
+            /**
+             * Format: int64
+             * @description Completed current-object expirations that created delete markers.
+             */
+            delete_markers_created: number;
+            /**
+             * Format: int64
+             * @description Completed removals of expired delete markers.
+             */
+            expired_delete_markers_removed: number;
+            /**
+             * Format: int64
+             * @description Completed removals of noncurrent delete markers.
+             */
+            noncurrent_delete_markers_removed: number;
+            /**
+             * Format: int64
+             * @description Current-object expirations completed using a native generation fence without creating a marker.
+             */
+            current_expirations_without_marker: number;
+            /**
+             * Format: int64
+             * @description Completed noncurrent version removals without a recorded target type.
+             */
+            unclassified_version_removals?: number;
+            /**
+             * Format: int64
+             * @description Subset of completed version and marker removals whose receipt records explicit proof of exact-version absence.
+             */
+            exact_version_absences_verified: number;
+            /**
+             * Format: int64
+             * @description Admitted deletions awaiting completion or confirmation.
+             */
+            pending: number;
+            /**
+             * Format: int64
+             * @description Deletion receipts deferred by Object Lock during this scan.
+             */
+            deferred_by_object_lock: number;
+        };
+        ObjectLifecycleScanList: {
+            items: components["schemas"]["ObjectLifecycleScanSummary"][];
+            /** Format: uuid */
+            next_cursor?: string;
         };
         /** @description A non-empty enrolled default policy without per-object context. */
         ObjectBucketEncryptionRequest: {
@@ -57701,6 +58596,8 @@ export interface components {
             content_type: string;
             /** @description Confirmed ETag; empty until completion. */
             etag: string;
+            /** @description Provider-verified SHA-256 for the completed signed PUT. */
+            checksum_sha256?: string;
             /** @enum {string} */
             status: "pending" | "completed" | "failed";
             /** @enum {string} */
@@ -57725,6 +58622,19 @@ export interface components {
             part_size_bytes: number;
             part_count: number;
             content_type: string;
+            /** @description File fingerprint bound at session creation. */
+            resume_fingerprint?: string;
+            /** @description Checksum algorithm bound when the upload was created. */
+            checksum_algorithm?: string;
+            /** @description Provider-verified composite SHA-256 for a completed upload. */
+            checksum_sha256?: string;
+            /** @description Exact destination ETag bound when the upload was created. */
+            if_match?: string;
+            /**
+             * @description Create-only condition bound when the upload was created.
+             * @enum {string}
+             */
+            if_none_match?: "*";
             /** @enum {string} */
             state: "initiating" | "active" | "completing" | "completing_conditional" | "aborting" | "completed" | "aborted";
             /** @description Persisted conditional completion rejection; retries retain the outcome. */
@@ -57751,6 +58661,20 @@ export interface components {
             /** Format: int64 */
             size_bytes: number;
             content_type?: string;
+            /** @description Optional client file fingerprint. Retries must supply the same fingerprint to reuse an active upload. */
+            resume_fingerprint?: string;
+            /**
+             * @description Require SHA-256 for every part on a supported bucket.
+             * @enum {string}
+             */
+            checksum_algorithm?: "SHA256";
+            /** @description A single strong quoted ETag. The provider must match it at completion. Mutually exclusive with if_none_match. */
+            if_match?: string;
+            /**
+             * @description The provider must find no current object at completion. Mutually exclusive with if_match.
+             * @enum {string}
+             */
+            if_none_match?: "*";
             protection?: components["schemas"]["ObjectWriteProtection"];
             encryption?: components["schemas"]["ObjectEncryption"];
         };
@@ -57758,11 +58682,15 @@ export interface components {
         ObjectMultipartPartSignRequest: {
             /** @default 300 */
             expires_in?: number;
+            /** @description Base64 SHA-256 of the part. Required for SHA-256 sessions and signed into the returned request. */
+            checksum_sha256?: string;
         };
         /** @description Provider ETag returned after uploading one numbered part. */
         ObjectMultipartCompletedPart: {
             part_number: number;
             etag: string;
+            /** @description Expected base64 SHA-256 of the part. Required for SHA-256 sessions. */
+            checksum_sha256?: string;
         };
         /** @description A part confirmed by the upstream object storage provider. */
         ObjectMultipartPart: {
@@ -57772,6 +58700,8 @@ export interface components {
             size_bytes: number;
             /** Format: date-time */
             last_modified: string;
+            /** @description Provider-confirmed base64 SHA-256 of the part */
+            checksum_sha256?: string;
         };
         /** @description A page of provider-confirmed parts for an active upload. */
         ObjectMultipartPartList: {
@@ -66269,6 +67199,8 @@ export interface components {
         };
         /** @description One deployment: id, app, source ref, build status, commit SHA, and lifecycle timestamps. The optional `has_overrides` and `override_*` fields are the persisted echo of the create-time overrides object; they round-trip via `GET /v1/apps/{slug}/deployments/{id}` so a customer can audit what their last deploy pinned. Env values are NEVER echoed — only the keys (`override_env_keys`); env_secrets refs ARE echoed because the ref shape is non-secret by design. */
         DeploymentResponse: {
+            canary_cache_preflight?: components["schemas"]["DeploymentCachePreflight"];
+            canary_cache_preparation?: components["schemas"]["CanaryCachePreparation"];
             /** @description Read-only diagnostics included by GET /v1/deployments/{id}; absent on older servers and other response surfaces. */
             configuration?: components["schemas"]["DeploymentConfigurationStatus"];
             /** @description Intent snapshot committed with a zero-traffic reviewed candidate. */
@@ -66660,6 +67592,8 @@ export interface components {
             expected_step: number;
             /** @description Reserved for Gregale's Safe Deploy worker. Public requests that set it are rejected with 422. */
             decision?: components["schemas"]["RolloutDecision"];
+            /** @description Optional operator choice for the current final-step cache hold. */
+            cache_recovery?: components["schemas"]["CanaryCacheRecovery"];
         };
         /** @description Evidence behind one decision about a rollout: why a canary stage advanced, is held, or was aborted. Aggregates only; no request payloads, routes, URLs or customer text. */
         RolloutDecision: {
@@ -66835,6 +67769,21 @@ export interface components {
             recovery_ms?: number;
             /** @description Why a failed plain rollback did not restore the previous release; code carries the stable error code. */
             error?: string;
+            cache?: components["schemas"]["RollbackCacheStatus"];
+        };
+        /** @description Background cache work tied to the exact production rollback. The traffic switch completes independently. */
+        RollbackCacheStatus: {
+            /** @enum {string} */
+            status: "restoring" | "restored" | "refreshing" | "refreshed" | "failed";
+            /** Format: uuid */
+            receipt_id?: string;
+            /**
+             * @description Whether the gateway observed a fresh cache hit within the first minute of this rollback.
+             * @enum {string}
+             */
+            first_hit_state?: "collecting" | "observed" | "unavailable";
+            /** @description Milliseconds from cutover to the first observed fresh hit, sampled during the first minute. */
+            first_fresh_hit_ms?: number;
         };
         /** @description Body for POST /v1/apps/{slug}/rollback. All fields optional. Without a body the handler falls back to rolling back to the most-recent superseded deployment (pre-#976 behaviour). With `target_deployment_id` set, the handler validates that the named deployment belongs to this app and is superseded or live with zero traffic. */
         RollbackRequest: {
@@ -75421,6 +76370,28 @@ export interface components {
              * @example minimal Node.js HTTP server — first-touch smoke test
              */
             description: string;
+            deploy?: components["schemas"]["TemplateDeploy"];
+        };
+        /**
+         * @description How the console deploys a starter that needs no setup (ADR-20261206162856):
+         *     upload GET /v1/templates/{name}/archive, setting runtime and handler
+         *     for a function starter. Present only on such starters, and only while
+         *     the one_click_starters platform flag is on; absent, the starter keeps
+         *     the CLI step.
+         */
+        TemplateDeploy: {
+            /** @enum {string} */
+            type: "app" | "function";
+            /**
+             * @description The function runtime, e.g. node22. Function starters only.
+             * @example node22
+             */
+            runtime?: string;
+            /**
+             * @description The function handler. Function starters only.
+             * @example handler.handler
+             */
+            handler?: string;
         };
         /** @description A tenant surface: a multi-hostname SAN bundle attached to one app. managed_by_platform_tenant is true only when created by a platform-tenant bundle apply. */
         TenantSurfaceResponse: {
@@ -79508,7 +80479,7 @@ export interface components {
             event_subscription_id?: string;
             /**
              * Format: uuid
-             * @description Immutable edge rule selector for edge_rule_hits, edge_rule_log_hits and edge_rule_activity; absent means every rule of the app.
+             * @description Edge rule selector. Required for cache_refresh_wakes and must reference a cache rule on the app. Edge-rule hit metrics may omit it to count all app rules.
              */
             edge_rule_id?: string;
             /** @description Configured completed-release rollback eligibility window in seconds; 0 is disabled. Acceptance requires deployment-specific error_rate_pct evidence, a gt or gte comparison, and recorded predecessor lineage. */
@@ -79530,7 +80501,7 @@ export interface components {
              * @description MCP task age reads a fresh app gauge in seconds and degrades when unavailable; mcp_tasks_metrics_stale is 1 when either task gauge is missing, stale, or invalid. Min=0 worker apps also require a fresh observer heartbeat with value 1. mcp_task_promotion_hold_age_seconds reads the oldest active hold directly from state (seconds, zero with no holds); its alerts support webhook action only.
              * @enum {string}
              */
-            metric: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "workflow_failures" | "workflow_schedule_quota_skips" | "workflow_pending_age_seconds" | "workflow_waiting_age_seconds" | "workflow_due_age_seconds" | "custom_metric" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "edge_rule_activity" | "route_insights_detected" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
+            metric: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "workflow_failures" | "workflow_schedule_quota_skips" | "workflow_pending_age_seconds" | "workflow_waiting_age_seconds" | "workflow_due_age_seconds" | "custom_metric" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "edge_rule_activity" | "cache_refresh_wakes" | "route_insights_detected" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
             /** @enum {string} */
             comparison: "gt" | "gte" | "lt" | "lte" | "above_baseline" | "below_baseline";
             /**
@@ -79629,7 +80600,7 @@ export interface components {
             event_subscription_id?: string;
             /**
              * Format: uuid
-             * @description Edge rule to count for edge_rule_hits (enforced matches), edge_rule_log_hits (log-mode matches) or edge_rule_activity (matches in either mode, so the alert survives a switch from log mode to enforce); omit to count every rule of the app. Immutable. Edge-rule metrics are webhook-only and take window_spec 1h, 6h, 24h or 7d (hourly hit buckets, kept 14 days).
+             * @description Edge rule selector. Required for cache_refresh_wakes and must reference a cache rule on the app. Edge-rule hit metrics may omit it to count all app rules.
              */
             edge_rule_id?: string;
             /** @description Enable completed-release rollback for this many seconds after cutover; 0 disables it. Requires action=rollback. Only deployment-specific error_rate_pct breaches with gt or gte comparisons can qualify. */
@@ -79644,7 +80615,7 @@ export interface components {
              * @description Selected metric for the existing alert rule. MCP task age reads a fresh app gauge in seconds and degrades when unavailable; mcp_tasks_metrics_stale is 1 when either task gauge is missing, stale, or invalid. Min=0 worker apps also require a fresh observer heartbeat with value 1. mcp_task_promotion_hold_age_seconds reads the oldest active hold directly from state (seconds, zero with no holds); its alerts support webhook action only.
              * @enum {string}
              */
-            metric: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "custom_metric" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_activity" | "route_insights_detected" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
+            metric: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "custom_metric" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_activity" | "cache_refresh_wakes" | "route_insights_detected" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
             /**
              * @description above_baseline and below_baseline (preview behind FAAS_ANOMALY_ALERTS_ENABLED) compare against the median of the same metric at the same time of day over the previous 7 days; threshold is then a multiplier (1.5-20 above, 0.05-0.67 below). Supported for error_rate_pct, latency_p95_ms, latency_p99_ms, cold_start_pct and request_count (below_baseline: request_count only).
              * @enum {string}
@@ -79733,7 +80704,7 @@ export interface components {
              * @description Cannot cross metric families (e.g. error_rate_pct → failed_invocations) — returns 400. MCP task metrics are notification-only.
              * @enum {string}
              */
-            metric?: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "custom_metric" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_activity" | "route_insights_detected" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
+            metric?: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "custom_metric" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_activity" | "cache_refresh_wakes" | "route_insights_detected" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
             /** @enum {string} */
             comparison?: "gt" | "gte" | "lt" | "lte" | "above_baseline" | "below_baseline";
             /** Format: double */
@@ -80344,6 +81315,80 @@ export interface components {
             /** Format: date-time */
             since: string;
             rules: components["schemas"]["EdgeRuleHitStatsResponse"][];
+            cache_activity?: components["schemas"]["EdgeRuleCacheActivity"];
+            cache_refresh_impact?: components["schemas"]["CacheRefreshImpact"];
+        };
+        /** @description Mode-switch comparison with counts shown only when both windows have telemetry. */
+        CacheRefreshImpact: {
+            /** @enum {string} */
+            state: "baseline_unavailable" | "collecting" | "unavailable" | "low_traffic" | "traffic_changed" | "ready";
+            change?: components["schemas"]["CacheRefreshImpactChange"];
+            before?: components["schemas"]["CacheRefreshImpactWindow"];
+            after?: components["schemas"]["CacheRefreshImpactWindow"];
+        };
+        CacheRefreshImpactChange: {
+            /** Format: date-time */
+            changed_at: string;
+            before_only_when_awake: boolean;
+            after_only_when_awake: boolean;
+        };
+        CacheRefreshImpactWindow: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            eligible_gets: number;
+            /** @description Wakes caused by background cache refresh. */
+            refresh_wakes: number;
+            /** @description Wakes admitted by eligible GET requests. */
+            request_wakes: number;
+        };
+        EdgeRuleCacheActivity: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            available: boolean;
+            rules: components["schemas"]["EdgeRuleCacheActivityRow"][];
+        };
+        EdgeRuleCacheActivityRow: {
+            /** @description Public GET requests eligible for this cache rule. */
+            eligible_gets?: number;
+            /** @description App wakes admitted by eligible GET requests. */
+            route_wakes?: number;
+            route_wake_reasons?: components["schemas"]["EdgeRuleCacheWakeReasons"];
+            /** @description Responses stored after a normal app wake. */
+            wake_refilled?: number;
+            /** @description Refill opportunities that left the existing cache entry as it was. */
+            wake_refill_skipped?: number;
+            /** @description Origin GETs attempted by refill after a wake. */
+            wake_refill_origin_requests?: number;
+            /** @description Distinct refilled responses observed serving a visitor while fresh. */
+            wake_refill_used?: number;
+            rule_id: string;
+            /** Format: int64 */
+            edge_responses: number;
+            /**
+             * Format: int64
+             * @description Requests dispatched to the app, including retries and background refreshes.
+             */
+            origin_requests: number;
+            /**
+             * Format: int64
+             * @description Background refresh admissions with a scheduler wake ID.
+             */
+            refresh_wakes: number;
+            /** Format: int64 */
+            bypass_credentials: number;
+            /** Format: int64 */
+            bypass_request: number;
+        };
+        /** @description Sampled reasons for eligible GET requests that admitted a wake. */
+        EdgeRuleCacheWakeReasons: {
+            expired_copy: number;
+            no_usable_copy: number;
+            cache_store_unavailable: number;
+            unknown: number;
         };
         /** @description One rule's match counts over the window. */
         EdgeRuleHitStatsResponse: {
@@ -80935,6 +81980,408 @@ export interface components {
              */
             max_open_seconds?: number;
         };
+        CacheRefreshRequest: {
+            /**
+             * Format: uuid
+             * @description Undo this confirmed publish. Omit all other fields.
+             */
+            undo_receipt_id?: string;
+            /**
+             * @description Keep one eligible previous verified snapshot for undo. Requires expected_release_id.
+             * @default false
+             */
+            retain_previous?: boolean;
+            /** @description Exact verified hostname attached to this app. Defaults to its Gregale hostname. */
+            host?: string;
+            /**
+             * @description Allow this publish to wake a parked app.
+             * @default false
+             */
+            allow_wake?: boolean;
+            /** @description Optional case-sensitive release ID. Every response must return this ID in one X-Content-Version header. Use visible ASCII without commas or spaces. */
+            expected_release_id?: string;
+            /** @description Additional rules for distinct exact GET paths on the same app and hostname. */
+            additional_rule_ids?: string[];
+        };
+        StartDeploymentCacheCandidateRequest: {
+            /** @description Saved plan version returned by a cache check waiting for a ready candidate. */
+            plan_version: string;
+        };
+        CacheStagingProgress: {
+            /** @description Whether this attempt has a valid snapshot awaiting promotion. */
+            prepared: boolean;
+            ready_gateways: number;
+            serving_gateways: number;
+        };
+        DeploymentCachePreflight: {
+            /** Format: uuid */
+            deployment_id: string;
+            plan_version: string;
+            host: string;
+            /** Format: date-time */
+            checked_at: string;
+            /**
+             * Format: date-time
+             * @description When the privately prepared responses expire.
+             */
+            prepared_until?: string;
+            routes: components["schemas"]["DeploymentCachePreflightRoute"][];
+        };
+        DeploymentCachePreflightRoute: {
+            path: string;
+            /** @enum {string} */
+            result: "eligible" | "needs_attention" | "waiting";
+            /** @enum {string} */
+            reason?: "candidate_not_running" | "rule_changed" | "response_unavailable" | "unexpected_status" | "response_too_large" | "incomplete_response" | "sets_cookie" | "cache_control" | "unsupported_vary" | "invalid_cache_tags";
+            /** @description Status returned by the candidate, when available. */
+            http_status?: number;
+        };
+        CacheDeployPlan: {
+            /** @description Refill missing or near-expiry routes during an existing production wake window. */
+            refill_after_wake?: boolean;
+            /** @description Saved plan version used to identify stale candidate checks. */
+            readonly version?: string;
+            /** @description Enable the group for future full production cutovers. False removes the saved selection. */
+            enabled: boolean;
+            /** @description Exact verified production hostname. Defaults to the app's Gregale hostname. */
+            host?: string;
+            /** @description Required when enabled. Distinct rules for exact public GET paths on the same hostname. */
+            rule_ids?: string[];
+            /** @default false */
+            allow_wake?: boolean;
+            /**
+             * @description Keep an eligible previously verified snapshot for undo.
+             * @default false
+             */
+            retain_previous?: boolean;
+            /** @description Optional Slack or email channels in this account for terminal production refresh failures and actionable canary cache holds. */
+            notification_channel_ids?: string[];
+            /**
+             * @description Prepare the saved group at the final production canary step. Omit to refresh after cutover. On preparation failure hold the split or continue with regular refresh.
+             * @enum {string}
+             */
+            canary_preparation_policy?: "hold" | "regular_refresh";
+            /** @description Per-rule after-wake settings keyed by cache rule ID. */
+            readonly wake_refill_controls?: {
+                [key: string]: components["schemas"]["CacheWakeRefillControl"];
+            };
+            /** @description Completed freshness windows and observed use over the last seven days of the current plan. */
+            readonly wake_refill_evidence?: {
+                [key: string]: components["schemas"]["CacheWakeRefillEvidence"];
+            };
+            readonly wake_refill_impact?: components["schemas"]["CacheWakeRefillImpact"];
+        };
+        CacheWakeRefillPause: {
+            rule_id: string;
+            paused: boolean;
+        };
+        CacheWakeRefillControl: {
+            paused: boolean;
+            /** Format: date-time */
+            changed_at: string;
+            /** Format: date-time */
+            enabled_since?: string;
+        };
+        CacheWakeRefillEvidence: {
+            completed: number;
+            used: number;
+            suggest_pause: boolean;
+        };
+        CacheWakeRefillWindow: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            eligible_gets: number;
+            wakes: number;
+            extra_origin_gets: number;
+        };
+        CacheWakeRefillImpact: {
+            /** @enum {string} */
+            state: "ready" | "collecting" | "baseline_unavailable" | "unavailable" | "low_traffic";
+            before?: components["schemas"]["CacheWakeRefillWindow"];
+            after?: components["schemas"]["CacheWakeRefillWindow"];
+        };
+        /** @description One recovery choice for a failed preparation on this release. */
+        CanaryCacheRecovery: {
+            /** Format: uuid */
+            hold_id: string;
+            /** @enum {string} */
+            action: "retry" | "regular_refresh";
+        };
+        /** @description Preparation and outcome for the final canary promotion. */
+        CanaryCachePreparation: {
+            /** @enum {string} */
+            state: "queued" | "preparing" | "ready" | "failed" | "prepared" | "regular_refresh" | "cancelled";
+            /** @enum {string} */
+            policy: "hold" | "regular_refresh";
+            detail?: string;
+            /** Format: date-time */
+            requested_at: string;
+            /**
+             * Format: date-time
+             * @description When the final rollout checks first passed for this cache plan.
+             */
+            checks_passed_at?: string;
+            /** @description Preparation started during the final canary stage. */
+            prestaged?: boolean;
+            /** Format: date-time */
+            ready_at?: string;
+            /** Format: date-time */
+            cutover_at?: string;
+            /** Format: date-time */
+            fresh_until?: string;
+            /**
+             * Format: uuid
+             * @description The exact failed preparation that can accept a recovery choice.
+             */
+            hold_id?: string;
+            /** Format: date-time */
+            held_at?: string;
+            /** @enum {string} */
+            recovery_action?: "retry" | "regular_refresh";
+            /** Format: date-time */
+            recovery_at?: string;
+            recovery_actor?: string;
+        };
+        RetryDeploymentCacheRefreshRequest: {
+            /**
+             * Format: uuid
+             * @description The failed automatic refresh receipt to retry.
+             */
+            receipt_id: string;
+        };
+        /** @description Sampled gateway estimates for eligible GET responses in the first minute after a production cache cutover. */
+        CacheCutoverActivity: {
+            /** @enum {string} */
+            state: "collecting" | "estimated" | "unavailable";
+            /** Format: int64 */
+            eligible_gets?: number;
+            /** Format: int64 */
+            fresh_hits?: number;
+            /** Format: int64 */
+            app_wakes?: number;
+        };
+        CacheRefreshGroupRecheckResult: {
+            /** Format: uuid */
+            receipt_id: string;
+            host: string;
+            /** @description The version the receipt verified. */
+            expected_content_version: string;
+            /** Format: date-time */
+            checked_at: string;
+            routes: components["schemas"]["CacheRefreshRouteRecheckResult"][];
+        };
+        CacheRefreshRouteRecheckResult: {
+            path: string;
+            gateways?: components["schemas"]["CacheSavedCheckGatewayResult"][];
+            /** @description Why Gregale could not check this route when gateway observations are absent. */
+            detail?: string;
+        };
+        CacheRefreshRecheckRequest: {
+            /** @description One exact route recorded in the receipt. */
+            path: string;
+        };
+        CacheRefreshRecheckResult: {
+            /** Format: uuid */
+            receipt_id: string;
+            host: string;
+            path: string;
+            /** @description The version the receipt verified. */
+            expected_content_version: string;
+            /** Format: date-time */
+            checked_at: string;
+            gateways: components["schemas"]["CacheSavedCheckGatewayResult"][];
+        };
+        CacheRefreshSaveCheckRequest: {
+            /** @description One exact route recorded in the receipt. */
+            path: string;
+            confirm_update?: components["schemas"]["CacheSavedCheckVersionConfirmation"];
+        };
+        CacheRefreshSaveCheckResult: {
+            check: components["schemas"]["CacheSavedCheck"];
+            /** @description When true, compare and explicitly confirm an update to the returned check. */
+            confirmation_required: boolean;
+        };
+        CacheSavedCheckVersionConfirmation: {
+            /** Format: uuid */
+            check_id: string;
+            /** @description The expected version shown on the existing check. An empty value represents an unset version. */
+            expected_content_version: string;
+        };
+        CacheRefreshReceipt: {
+            /** Format: uuid */
+            id: string;
+            /** @description Primary cache rule used to read the receipt or request undo. */
+            rule_id?: string;
+            /**
+             * Format: uuid
+             * @description Deployment verified by an automatic refresh.
+             */
+            deployment_id?: string;
+            host: string;
+            path: string;
+            /** @description All selected paths, including the primary path, for a grouped refresh. */
+            paths?: string[];
+            /** @description The release ID the caller asked Gregale to verify. */
+            expected_release_id?: string;
+            /** @description The valid release ID returned by the failed route when it differs from the expected ID. */
+            observed_release_id?: string;
+            /** @description Path that prevented the group from publishing, when known. */
+            failed_path?: string;
+            /** @enum {string} */
+            state: "queued" | "waiting_for_app" | "refreshing" | "publishing" | "active" | "failed";
+            /** @description Reason for a failed or no-longer-current replacement. */
+            reason?: string;
+            allow_wake: boolean;
+            woke_app: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When the replacement entered the gateway publication ledger.
+             */
+            published_at?: string;
+            /**
+             * Format: date-time
+             * @description When the responses used by this receipt were prepared.
+             */
+            prepared_at?: string;
+            /**
+             * Format: date-time
+             * @description When the deployment took all production traffic.
+             */
+            cutover_at?: string;
+            first_minute?: components["schemas"]["CacheCutoverActivity"];
+            /**
+             * Format: date-time
+             * @description When the serving gateways had all acknowledged the replacement.
+             */
+            confirmed_at?: string;
+            /** Format: date-time */
+            fresh_until?: string;
+            /** Format: int64 */
+            revision?: number;
+            gateway_progress?: components["schemas"]["RuntimePolicyComponentStatus"];
+            undo?: components["schemas"]["CacheRefreshUndo"];
+            /**
+             * Format: uuid
+             * @description Receipt whose cached responses were restored.
+             */
+            restored_from_receipt_id?: string;
+            /**
+             * Format: uuid
+             * @description The failed production refresh attempt that this receipt retries.
+             */
+            retry_of_receipt_id?: string;
+            /** @description Whether the failed attempt is eligible to be retried on its production deployment. */
+            retry_available?: boolean;
+        };
+        CacheRefreshUndo: {
+            release_id: string;
+            /** Format: date-time */
+            published_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        CacheCheckRequest: {
+            /** @description The app's Gregale hostname or a verified custom domain attached to the app. Defaults to the Gregale hostname. */
+            host?: string;
+            /** @description The concrete path and optional query string on the selected hostname. */
+            path: string;
+            /**
+             * @default GET
+             * @enum {string}
+             */
+            method?: "GET" | "HEAD";
+        };
+        CacheCheckResult: {
+            /** @description The HTTP status returned by the live request. */
+            status: number;
+            /** @enum {string} */
+            outcome: "hit" | "miss" | "stale" | "bypassed" | "unconfirmed";
+            /** @enum {string} */
+            reason?: "credentials" | "request_ineligible" | "response_cache_control" | "different_rule" | "no_cache_decision";
+            /**
+             * Format: int64
+             * @description The age of a confirmed cached response when available.
+             */
+            age_seconds?: number;
+        };
+        CacheInspectRequest: {
+            /** @description The app hostname or a verified production custom domain. Defaults to the app hostname. */
+            host?: string;
+            /** @description Exact escaped request path and optional query. */
+            path: string;
+        };
+        CacheInspectResult: {
+            /** @enum {string} */
+            state: "fresh" | "stale" | "missing" | "unavailable";
+            /**
+             * @description The tier with the entry or the last tier checked.
+             * @enum {string}
+             */
+            tier?: "local" | "shared";
+            /** @enum {string} */
+            reason?: "request_policy" | "rule_mismatch" | "routing_unavailable" | "prepared_cache_unavailable" | "shared_cache_unavailable" | "cache_changed" | "gateway_unavailable";
+            /**
+             * Format: int64
+             * @description Age of an observed entry.
+             */
+            age_seconds?: number;
+            /**
+             * Format: int64
+             * @description Whole seconds of freshness remaining for an observed entry.
+             */
+            fresh_for_seconds?: number;
+            /** @description A valid X-Content-Version header from the observed cached copy, when available. */
+            content_version?: string;
+        };
+        CacheSavedCheckRequest: {
+            /** @description The app's active cache rule for this URL. */
+            rule_id: string;
+            inspection: components["schemas"]["CacheInspectRequest"];
+        };
+        CacheSavedCheckVersionRequest: {
+            /** @description Case-sensitive X-Content-Version value. Use visible ASCII without commas or spaces. An empty string clears the expectation. */
+            expected_content_version: string;
+        };
+        CacheSavedCheck: {
+            /** Format: uuid */
+            id: string;
+            /** @description The app's cache rule selected when the check was saved. */
+            rule_id: string;
+            inspection: components["schemas"]["CacheInspectRequest"];
+            last_run?: components["schemas"]["CacheSavedCheckRun"];
+            /** @description The version to verify in future runs, when configured. */
+            expected_content_version?: string;
+        };
+        CacheSavedCheckRun: {
+            /**
+             * Format: date-time
+             * @description When the inspection started.
+             */
+            checked_at: string;
+            result?: components["schemas"]["CacheInspectResult"];
+            /** @description The saved hostname or rule is no longer valid. */
+            needs_update?: boolean;
+            /** @description Why the inspection could not complete. */
+            detail?: string;
+            /** @description Observations in serving gateway roster order for an all-gateway run. */
+            gateways?: components["schemas"]["CacheSavedCheckGatewayResult"][];
+            /** @description The expected version when this inspection started, when configured. */
+            expected_content_version?: string;
+        };
+        CacheSavedCheckGatewayResult: {
+            /**
+             * Format: date-time
+             * @description When Gregale recorded this gateway observation.
+             */
+            checked_at: string;
+            /** @description Whether the gateway returned a valid inspection response. */
+            responded: boolean;
+            result: components["schemas"]["CacheInspectResult"];
+        };
         /**
          * @description Edge-cache control primitive (kind=cache). Wraps the
          *     response body in a per-route freshness window so a wake-elision
@@ -80950,6 +82397,11 @@ export interface components {
          *         window, return the cached response immediately while one
          *         gateway request refreshes the key in the background. Default
          *         0 (disabled); absolute cap 300.
+         *       * `refresh_only_when_awake` — optional. A background refresh
+         *         uses an already-running instance of the selected deployment.
+         *         Requires a positive stale-while-revalidate window and
+         *         stale-if-error set to 0. The sum of the fresh and revalidate
+         *         windows is the maximum response age.
          *       * `stale_if_error_seconds` — required. Stale-on-error window
          *         in seconds; 0 disables it (the API does not replace 0 with a
          *         default, so send 300 explicitly for the recommended
@@ -80984,6 +82436,15 @@ export interface components {
              * @default 0
              */
             stale_while_revalidate_seconds?: number;
+            /**
+             * @description Refresh in the background only when the selected deployment
+             *     is already running. On a miss or after the freshness and
+             *     revalidation windows expire, the request can wake the app.
+             *     Requires stale_while_revalidate_seconds above 0 and
+             *     stale_if_error_seconds set to 0.
+             * @default false
+             */
+            refresh_only_when_awake?: boolean;
             /**
              * @description Stale-on-error window in seconds. 0 = no stale-on-error
              *     (errors return 502/504 directly). Values above the
@@ -83264,6 +84725,31 @@ export interface components {
         DatabaseSwitchList: {
             items: components["schemas"]["DatabaseSwitch"][];
         };
+        /** @description Prepare a saved GET route group for a scheduled cutover to all traffic. */
+        ScheduledCachePreparation: {
+            /**
+             * Format: date-time
+             * @description Exact version of the saved enabled cache plan. Omit when turning preparation off.
+             */
+            plan_version?: string;
+            /**
+             * @description Hold the release and notify its selected channels, continue with regular refresh, or remove preparation from this schedule.
+             * @default hold
+             * @enum {string}
+             */
+            failure_policy?: "hold" | "regular_refresh" | "off";
+            /** @description Allow a bounded start of the exact candidate shortly before this schedule is due. Starting it can incur compute usage. */
+            start_candidate?: boolean;
+        };
+        /** @description Private cache preparation and serving gateway readiness for a pending release. */
+        ScheduledCacheStaging: {
+            /** @enum {string} */
+            state: "waiting" | "preparing" | "staging" | "ready" | "refresh_needed";
+            ready_gateways: number;
+            serving_gateways: number;
+            /** Format: date-time */
+            fresh_until?: string;
+        };
         /** @description A release built ahead of time that starts its rollout at release_at. */
         ScheduledRelease: {
             /** Format: uuid */
@@ -83291,6 +84777,29 @@ export interface components {
             updated_at: string;
             /** Format: date-time */
             started_at?: string;
+            cache_preparation?: components["schemas"]["ScheduledCachePreparation"];
+            /**
+             * @description Cache result once the schedule has been decided.
+             * @enum {string}
+             */
+            cache_outcome?: "prepared" | "regular_refresh" | "hold";
+            /** @description Why preparation held the release or why it started with regular refresh. */
+            cache_detail?: string;
+            /**
+             * @description Progress or result of the optional scheduled candidate start.
+             * @enum {string}
+             */
+            cache_candidate_start?: "starting" | "already_running" | "started" | "failed";
+            /** @description Why the candidate start could not be confirmed. */
+            cache_candidate_start_detail?: string;
+            cache_staging?: components["schemas"]["ScheduledCacheStaging"];
+            /** @description The cutover used responses prepared before the scheduled time. */
+            cache_used_prestage?: boolean;
+            /**
+             * @description The first observed reason the cutover waited. Omitted if no cause was recorded.
+             * @enum {string}
+             */
+            cache_cutover_delay_reason?: "candidate" | "cache_preparation" | "release_gate";
         };
         /** @description Scheduled releases, pending ones first. */
         ScheduledReleaseListResponse: {
@@ -83307,6 +84816,8 @@ export interface components {
             notify_channels?: string[];
             /** @description Release into the deploy freezes active at release_at; audited when the release starts. */
             override_freeze?: string;
+            /** @description Optional for an all-traffic-at-once release. Omission keeps the cache settings of a pending schedule for the same deployment. */
+            cache_preparation?: components["schemas"]["ScheduledCachePreparation"];
         };
         /** @description A release's approval state. */
         ReleaseApprovalStatus: {
@@ -83338,6 +84849,7 @@ export interface components {
         };
         /** @description One release's phase and what happened to it. */
         ReleaseTimeline: {
+            canary_cache_preparation?: components["schemas"]["CanaryCachePreparation"];
             /** Format: uuid */
             deployment_id: string;
             app: string;
@@ -88321,6 +89833,8 @@ export interface components {
             detail?: string;
             limit?: number | null;
             observed?: number | null;
+            /** @description Machine-readable quota identifier for the limit and observed fields. */
+            limit_kind?: string;
             /** @description Explicit byte limit for request-body and other byte-oriented errors. */
             limit_bytes?: number | null;
             /** @description Observed byte count for request-body and other byte-oriented errors. */
@@ -114618,6 +116132,38 @@ export interface operations {
             };
         };
     };
+    getObjectBucketUploadCapacity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload capacity snapshot with Cache-Control no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectBucketUploadCapacity"];
+                };
+            };
+            /** @description Bucket unavailable or access denied */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listBucketObjects: {
         parameters: {
             query?: {
@@ -114652,6 +116198,7 @@ export interface operations {
                             size_bytes: number;
                             /** Format: date-time */
                             last_modified: string;
+                            etag?: string;
                         }[];
                         next_cursor?: string;
                     };
@@ -115884,6 +117431,80 @@ export interface operations {
             };
         };
     };
+    previewObjectBucketLifecycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectBucketLifecycleRequest"];
+            };
+        };
+        responses: {
+            /** @description Object expiration and multipart abort eligibility and preview completeness */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectLifecyclePreview"];
+                };
+            };
+            /** @description Invalid draft, denied access, unavailable provider metadata or unsettled versioning */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listObjectLifecycleScans: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Use next_cursor from this bucket's previous page. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App requesting lifecycle discovery. */
+                slug: string;
+                /** @description Bucket requesting due lifecycle discovery. */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lifecycle scan history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectLifecycleScanList"];
+                };
+            };
+            /** @description History access denied or invalid pagination */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     createObjectLifecycleScan: {
         parameters: {
             query?: never;
@@ -115944,6 +117565,46 @@ export interface operations {
                 };
             };
             /** @description Scan access denied or owned scan not found */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listObjectLifecycleDeletions: {
+        parameters: {
+            query?: {
+                /** @description Literal key prefix of at most 1024 UTF-8 bytes. */
+                prefix?: string;
+                outcome?: "pending" | "deferred" | "completed" | "failed";
+                limit?: number;
+                /** @description Use next_cursor from the previous page with the same scan and filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+                scan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded lifecycle deletion receipts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectLifecycleDeletionList"];
+                };
+            };
+            /** @description Scan access denied, scan not found, or invalid pagination or filters */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -143582,6 +145243,57 @@ export interface operations {
             };
         };
     };
+    promoteDeploymentWithPreparedCache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreparedCachePromotionRequest"];
+            };
+        };
+        responses: {
+            /** @description Promotion committed with the prepared cache publication. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BindingPromotionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Preparation or a release check blocked promotion. Cache-specific failures have code cache_prepared_promotion_blocked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description The release checks or traffic transaction could not complete. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     promoteDeploymentWithApplicationAck: {
         parameters: {
             query?: never;
@@ -143969,6 +145681,17 @@ export interface operations {
                     "application/json": components["schemas"]["CanaryAdvanceResponse"];
                 };
             };
+            /** @description Cache recovery recorded for this release at its current traffic split. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deployment: components["schemas"]["DeploymentResponse"];
+                    };
+                };
+            };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             /** @description Plan tier gate tripped (Hobby / Free). */
@@ -143981,7 +145704,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
-            /** @description Stale canary step, invalid rollout state, traffic sum conflict or enforced route gate blocked. */
+            /** @description Stale canary step, invalid rollout state, changed or pending cache hold, traffic sum conflict or enforced route gate blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -153480,6 +155203,841 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    checkEdgeRuleCache: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Idempotency key for the POST. Stored for 24h. On replay the server
+                 *     returns the original response with `Idempotent-Replayed: true`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Cache check result, including results with no confirmed cache decision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheCheckResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description The gateway request failed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Live checks are unavailable on this installation. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    inspectEdgeRuleCache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheInspectRequest"];
+            };
+        };
+        responses: {
+            /** @description Cache entry state and metadata, or the reason it could not be checked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheInspectResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCacheSavedChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved URLs and their latest recorded run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheSavedCheck"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createCacheSavedCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheSavedCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved check. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheSavedCheck"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    runCacheSavedCheck: {
+        parameters: {
+            query?: {
+                /** @description Inspect the URL across serving gateways. */
+                all_gateways?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved check with its latest result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheSavedCheck"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteCacheSavedCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved check was removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setCacheSavedCheckVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheSavedCheckVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved check and its current expected content version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheSavedCheck"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCacheDeployPlan: {
+        parameters: {
+            query?: {
+                /** @description Compare two 24-hour windows around the current after-wake pause for this rule. */
+                refill_impact_rule_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved production refresh plan or a disabled plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheDeployPlan"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setCacheDeployPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheDeployPlan"];
+            };
+        };
+        responses: {
+            /** @description Saved production refresh plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheDeployPlan"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setCacheWakeRefillPause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheWakeRefillPause"];
+            };
+        };
+        responses: {
+            /** @description The updated after-wake control and production cache plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheDeployPlan"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    checkDeploymentCache: {
+        parameters: {
+            query?: {
+                /** @description Require this saved production cache plan version for the check. */
+                plan_version?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Advisory results for the candidate and saved cache refresh plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeploymentCachePreflight"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startDeploymentCacheCandidate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Idempotency key for the POST. Stored for 24h. On replay the server
+                 *     returns the original response with `Idempotent-Replayed: true`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartDeploymentCacheCandidateRequest"];
+            };
+        };
+        responses: {
+            /** @description A ready instance of the selected candidate was confirmed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+            /** @description The wait for a ready candidate expired. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getDeploymentCacheStaging: {
+        parameters: {
+            query: {
+                /** @description The cache_attempt_id of the in-flight promotion. */
+                attempt_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Readiness counts for the prepared attempt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheStagingProgress"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    prepareDeploymentCache: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Idempotency key for the POST. Stored for 24h. On replay the server
+                 *     returns the original response with `Idempotent-Replayed: true`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartDeploymentCacheCandidateRequest"];
+            };
+        };
+        responses: {
+            /** @description Route verdicts and, when preparation succeeded, when the captured responses expire. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeploymentCachePreflight"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getDeploymentCacheRefresh: {
+        parameters: {
+            query?: {
+                /** @description A specific attempt. When omitted, returns the latest attempt or its undo. */
+                receipt_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Receipt for the automatic refresh or its undo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshReceipt"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    retryDeploymentCacheRefresh: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Idempotency key for the POST. Stored for 24h. On replay the server
+                 *     returns the original response with `Idempotent-Replayed: true`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                deployment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryDeploymentCacheRefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Receipt for the retry. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshReceipt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCacheRefresh: {
+        parameters: {
+            query?: {
+                /** @description The receipt ID from the POST. When omitted, returns the latest receipt for the rule. */
+                receipt_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Receipt with publication and gateway convergence evidence. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshReceipt"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description Cache publication status is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createCacheRefresh: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Idempotency key for the POST. Stored for 24h. On replay the server
+                 *     returns the original response with `Idempotent-Replayed: true`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheRefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Refresh or undo accepted. Read its receipt to confirm activation. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshReceipt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description A refresh overlaps another publication, or the undo snapshot is unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description Cache publication is unavailable on the serving gateways. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recheckCacheRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheRefreshRecheckRequest"];
+            };
+        };
+        responses: {
+            /** @description The receipt's expected version and gateway observations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshRecheckResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The receipt lacks a confirmed, verified publish. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    recheckAllCacheRefreshRoutes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The verified version and current observations for the receipt's routes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshGroupRecheckResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The account plan does not include declarative response caching. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The receipt lacks a confirmed, verified publish. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveCacheRefreshCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheRefreshSaveCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved check or the existing check whose version needs confirmation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshSaveCheckResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The account plan does not include declarative response caching. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The receipt lacks a confirmed version or the app has reached its saved check limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getEdgeRule: {
         parameters: {
             query?: never;
@@ -153743,6 +156301,10 @@ export interface operations {
                 window?: "1h" | "24h" | "7d";
                 /** @description Also return each rule's hourly totals. */
                 series?: boolean;
+                /** @description Include observed gateway cache activity by owned cache rule. */
+                cache_activity?: boolean;
+                /** @description Compare background and request-triggered wakes for this cache rule around its latest recorded refresh mode switch. */
+                cache_refresh_impact_rule_id?: string;
             };
             header?: never;
             path: {
@@ -168907,6 +171469,30 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    getTemplateArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The starter's source archive, one top-level directory named after the starter. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/gzip": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getUsage: {
         parameters: {
             query?: {
@@ -183508,6 +186094,39 @@ export interface operations {
             };
         };
     };
+    getOrgObjectBucketUploadCapacity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload capacity snapshot with Cache-Control no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectBucketUploadCapacity"];
+                };
+            };
+            /** @description Bucket unavailable or access denied */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listOrgBucketObjects: {
         parameters: {
             query?: {
@@ -183544,6 +186163,7 @@ export interface operations {
                             size_bytes: number;
                             /** Format: date-time */
                             last_modified: string;
+                            etag?: string;
                         }[];
                         next_cursor?: string;
                     };

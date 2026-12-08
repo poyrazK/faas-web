@@ -1,11 +1,8 @@
 import { AppScope, AppSelect, useSelectedApp } from '@/components/dashboard/app-select';
 import { MaturityLabel } from '@/components/dashboard/maturity-label';
 import { NotificationChannels } from '@/components/dashboard/notification-channels';
-import {
-  AlertsBody,
-  validateAlertsSearch,
-  type AlertsView,
-} from '@/components/dashboard/pages/alerts';
+import { AlertsBody } from '@/components/dashboard/pages/alerts';
+import { validateAlertsSearch, type AlertsView } from '@/components/dashboard/pages/alerts-search';
 import { PageHeader } from '@/components/dashboard/primitives';
 import { Tabs, tabId } from '@/components/dashboard/tabs';
 import { useCapability } from '@/lib/api/capabilities';

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MoreHoriz, Plus } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,7 +9,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useConfirm } from '@/components/ui/confirm';
 import { useToast } from '@/components/ui/toast';
-import { useBudgets, useDeleteBudget, useOperationKey } from '@/lib/api/budgets';
+import {
+  useBudgets,
+  useDeleteBudget,
+  useOperationKey,
+  type BudgetSubject,
+} from '@/lib/api/budgets';
 import { useCapability } from '@/lib/api/capabilities';
 import { useWorkspaceTarget } from '@/lib/api/workspace-apps';
 import { useAuth } from '@/lib/auth';
@@ -24,7 +29,7 @@ import {
 } from '@/lib/budgets';
 import { formatMillicentRate } from '@/lib/money';
 import { MaturityLabel } from '../maturity-label';
-import { PageHeader, Panel } from '../primitives';
+import { Panel } from '../primitives';
 import { ResourceTable, type Column } from '../resource-table';
 import {
   BudgetStatus,
@@ -35,6 +40,7 @@ import {
 } from './budget-bits';
 import { BudgetDetail } from './budget-detail';
 import { BudgetForm } from './budget-form';
+import { refusalSubject } from './use-budget-save';
 import { budgetsAnswer, type BudgetsTone } from './budget-words';
 
 const TONE_COLOR: Record<BudgetsTone, string> = {
@@ -72,8 +78,8 @@ function deleteDescription(budget: Budget): string {
 }
 
 /** Deletes at the budget's current revision, after a confirm that says what changes. */
-function useDeleteFlow(accountId: string, onDeleted: (budget: Budget) => void) {
-  const remove = useDeleteBudget(accountId);
+function useDeleteFlow(subject: BudgetSubject, onDeleted: (budget: Budget) => void) {
+  const remove = useDeleteBudget(subject);
   const { keyFor, settle } = useOperationKey();
   const confirm = useConfirm();
   const { toast } = useToast();
@@ -99,16 +105,28 @@ function useDeleteFlow(accountId: string, onDeleted: (budget: Budget) => void) {
       toast({
         kind: 'error',
         title: 'Could not delete the budget',
-        description: budgetRefusal(error, budget.spec).message,
+        description: budgetRefusal(error, budget.spec, refusalSubject(subject)).message,
         error,
       });
     }
   };
 }
 
-/** The personal account's budgets: create, list, and one in detail. */
-export function BudgetsBody({ accountId }: { accountId: string }) {
-  const budgets = useBudgets(accountId, true);
+/** One subject's budgets (the account's or an organization's): create, list, and one in detail. */
+export function BudgetsBody({
+  subject,
+  onSettled,
+}: {
+  subject: BudgetSubject;
+  /** Called once the list has answered, loaded or failed. */
+  onSettled?: () => void;
+}) {
+  const budgets = useBudgets(subject, true);
+  const settled = !budgets.isPending;
+  useEffect(() => {
+    if (settled) onSettled?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled]);
   const [selected, setSelected] = useState<string | null>(null);
   // The create form is long, so it waits behind "New budget".
   const [creating, setCreating] = useState(false);
@@ -118,13 +136,18 @@ export function BudgetsBody({ accountId }: { accountId: string }) {
   const [strictRefused, setStrictRefused] = useState(false);
   const list = useMemo(() => budgets.data ?? [], [budgets.data]);
   const specs = useMemo(() => list.map((b) => b.spec), [list]);
-  const scopeLabel: ScopeLabel = useScopeLabel(accountId, specs);
-  const askDelete = useDeleteFlow(accountId, (gone) => setSelected(gone.id));
+  const scopeLabel: ScopeLabel = useScopeLabel(subject, specs);
+  const askDelete = useDeleteFlow(subject, (gone) => setSelected(gone.id));
 
   const rows: Row[] = list.map((budget) => ({
     id: budget.id,
     name: budget.spec.name,
-    scope: budget.spec.scope.kind === 'account' ? 'Whole account' : scopeLabel(budget.spec.scope),
+    scope:
+      budget.spec.scope.kind === 'account'
+        ? subject.kind === 'org'
+          ? 'Whole organization'
+          : 'Whole account'
+        : scopeLabel(budget.spec.scope),
     limit: budget.spec.limit_millicents,
     known: budget.runtime?.evaluation?.known_millicents ?? -1,
     level: budgetLevel(budget.spec),
@@ -193,7 +216,7 @@ export function BudgetsBody({ accountId }: { accountId: string }) {
     },
   ];
 
-  const answer = budgets.data ? budgetsAnswer(list) : null;
+  const answer = budgets.data ? budgetsAnswer(list, { org: subject.kind === 'org' }) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -245,7 +268,7 @@ export function BudgetsBody({ accountId }: { accountId: string }) {
           </p>
 
           <BudgetForm
-            accountId={accountId}
+            subject={subject}
             scopeLabel={scopeLabel}
             strictRefused={strictRefused}
             onStrictRefused={() => setStrictRefused(true)}
@@ -307,7 +330,7 @@ export function BudgetsBody({ accountId }: { accountId: string }) {
       {selected && (
         <BudgetDetail
           key={selected}
-          accountId={accountId}
+          subject={subject}
           id={selected}
           scopeLabel={scopeLabel}
           strictRefused={strictRefused}
@@ -321,36 +344,61 @@ export function BudgetsBody({ accountId }: { accountId: string }) {
 }
 
 /**
- * Billing › Budgets. Budgets belong to the signed-in account: apid has no
- * organization budget routes and `/v1/billing/budgets` ignores X-Active-Org,
- * so a company workspace says so instead of showing personal budgets.
+ * Alerts and budgets, a section of Billing › Spending limits: the signed-in
+ * account's budgets, or in a company workspace the organization's own
+ * (`/v1/orgs/{slug}/billing/budgets`), never the other subject's.
  */
-export function BudgetsPage() {
+export function BudgetsSection() {
   const { capability } = useCapability('budgets');
   const workspace = useWorkspaceTarget();
   const { account } = useAuth();
+  // A #budgets link (the old Budgets page redirects here) lands on the section
+  // once its list has answered, not before the page above it has grown. Once
+  // per page: a workspace switch remounts the list, never this.
+  const scrolled = useRef(false);
+  const scrollOnce = () => {
+    if (scrolled.current || window.location.hash !== '#budgets') return;
+    scrolled.current = true;
+    document.getElementById('budgets')?.scrollIntoView({ block: 'start' });
+  };
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Budgets"
-        help="Limits on this month's usage that alert you, stop previews, or hold workloads at a funded cap."
-        actions={<MaturityLabel capability={capability} />}
-      />
-      {!workspace.ready ? null : workspace.org ? (
-        <Panel title="Budgets">
-          <p role="status" className="text-sm text-muted-foreground">
-            Budgets belong to your personal account, and Gregale has none for an organization, so{' '}
-            {workspace.label} has no budgets to show. Switch to Personal to manage yours;{' '}
-            {workspace.label}&apos;s spend cap is on{' '}
-            <a className="text-brand underline" href="/dashboard/usage">
-              Usage
-            </a>
-            .
+    <section
+      id="budgets"
+      aria-labelledby="budgets-heading"
+      className="flex scroll-mt-24 flex-col gap-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="budgets-heading" className="text-base font-semibold tracking-tight">
+            Alerts and budgets
+          </h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Limits on this month’s usage that alert you, stop previews, or hold workloads at a
+            funded cap.
           </p>
-        </Panel>
+        </div>
+        <MaturityLabel capability={capability} />
+      </div>
+      {!workspace.ready ? null : workspace.org ? (
+        // An organization that owns its resources has budgets of its own
+        // (ADR-20261031211500); one that doesn't is told so by apid on save.
+        <BudgetsBody
+          key={`org:${workspace.org}`}
+          onSettled={scrollOnce}
+          subject={{
+            kind: 'org',
+            slug: workspace.org,
+            accountId: account?.id ?? '',
+            label: workspace.label,
+          }}
+        />
       ) : (
-        <BudgetsBody accountId={account?.id ?? ''} />
+        <BudgetsBody
+          key="account"
+          subject={{ kind: 'account', accountId: account?.id ?? '' }}
+          onSettled={scrollOnce}
+        />
       )}
-    </div>
+    </section>
   );
 }

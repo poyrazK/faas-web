@@ -15,7 +15,13 @@ django
 gunicorn
 dj-database-url
 psycopg[binary]
+tzdata
 ```
+
+Gregale's Python runtime has no system time zone database. Django needs one
+to show dates with `USE_TZ = True`, the default, so include `tzdata`;
+without it, a page that renders a date fails with
+`ZoneInfoNotFoundError: 'No time zone found with key UTC'`.
 
 Gregale finds the project's `wsgi.py` and infers:
 
@@ -58,7 +64,7 @@ DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 ```
 
 - `DJANGO_ALLOWED_HOSTS` lists the app's host names: its default host
-  `<app>.gregale.dev` and any [custom domain](domains.md). Set it
+  `<app>.gregale.app` and any [custom domain](domains.md). Set it
   before the first deploy. Every deploy ends with a request to the default
   host, and Django answers `400 Bad Request` to a host it does not allow,
   which fails the deploy. Health checks do not use these names; see
@@ -71,7 +77,7 @@ Set the values once:
 
 ```bash
 gregale env set --app my-site DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
-gregale env set --app my-site DJANGO_ALLOWED_HOSTS="my-site.gregale.dev,www.example.com"
+gregale env set --app my-site DJANGO_ALLOWED_HOSTS="my-site.gregale.app,www.example.com"
 ```
 
 The app must exist before `gregale env set`: reserve it first with
@@ -82,7 +88,7 @@ out of the repository).
 ## Database and migrations
 
 ```bash
-gregale add postgres --app my-site --region <region>
+gregale add postgres --app my-site
 gregale postgres attach my-site-postgres my-site --access migration --env MIGRATION_DATABASE_URL
 ```
 
@@ -93,6 +99,8 @@ above, `python manage.py migrate` runs before each new version takes traffic;
 if it fails, the previous version keeps serving. See
 [Managed PostgreSQL](postgres.md#connect-an-app) and
 [Safe releases](releases.md#releases-that-change-the-database).
+
+Moving existing data? [Migrate a Django app from SQLite to PostgreSQL](migrate-django-sqlite-to-postgres.md) without changing its public IDs.
 
 ## Static files
 
@@ -116,7 +124,7 @@ in object storage, not `MEDIA_ROOT`.
 
 Gregale checks the health path from inside the instance, when a new
 version starts and while it runs. The check's `Host` header is the
-instance's internal address, not `<app>.gregale.dev`, and Django answers a
+instance's internal address, not `<app>.gregale.app`, and Django answers a
 host missing from `ALLOWED_HOSTS` with `400 Bad Request` before any view
 runs. If the health path is a view in `urls.py`, every check fails and the
 deploy fails with `app_startup_timeout`. Answer the health path in a
@@ -186,7 +194,23 @@ gregale app health my-site --errors
 gregale logs my-site
 ```
 
-A `DisallowedHost` error naming `<app>.gregale.dev` or your domain means
+A `DisallowedHost` error naming `<app>.gregale.app` or your domain means
 that host is missing from `DJANGO_ALLOWED_HOSTS`. One naming an IP address
 comes from the health check: put the health middleware first in
 `MIDDLEWARE`, as in [Health check](#health-check).
+
+## Example repository
+
+[gregale-dev/django-postgres](https://github.com/gregale-dev/django-postgres)
+is a Django 6.1 notes app on this page's setup: the health middleware,
+WhiteNoise, `collectstatic` into `/tmp` at start, and migrations as the
+release command with their own credential. Its `gregale.yaml` creates the
+database, so after the two settings, one command deploys both:
+
+```bash
+git clone https://github.com/gregale-dev/django-postgres
+cd django-postgres
+gregale deploy --create-only --name my-site
+gregale env set --app my-site DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" DJANGO_ALLOWED_HOSTS=my-site.gregale.app
+gregale deploy --name my-site
+```

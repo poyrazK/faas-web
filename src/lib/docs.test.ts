@@ -2,13 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { DOC_ENTRIES, DOC_SECTIONS, docNeighbours, findDoc } from './docs-manifest';
 import { CATALOG_ROUTES, DOC_ALIASES, UNPUBLISHED_DOCS, resolveDocPath } from './docs-catalog';
-import {
-  docSource,
-  extractHeadings,
-  readingMinutes,
-  slugifyHeading,
-  stripTitle,
-} from './docs-content';
+import { docSource } from './docs-content';
+import { extractHeadings, readingMinutes, slugifyHeading, stripTitle } from './doc-markdown';
 
 /**
  * The manifest and the vendored markdown are maintained separately — one by
@@ -43,11 +38,21 @@ describe('docs manifest', () => {
     // Preview and internal capabilities; the capability registry still sends
     // `docs_url` for them, and the dashboard drops the link
     // (`safeCapabilityDocs`) rather than 404 on it.
-    for (const slug of ['object-storage', 'executions']) {
+    for (const slug of ['executions']) {
       expect(findDoc(slug), slug).toBeUndefined();
       expect(UNPUBLISHED_DOCS[slug], slug).toMatch(/(preview|internal) capability/);
     }
     expect(findDoc('runtime-go')).toBeUndefined();
+  });
+
+  it('publishes the pages upstream released to every customer', () => {
+    // Object storage went GA, stored workflows and outbound integrations
+    // shipped to every account (poyrazK/faas#7815, #7766): upstream's catalog
+    // no longer holds them, so the site must serve them.
+    for (const slug of ['object-storage', 'stored-workflows', 'outbound-integrations']) {
+      expect(findDoc(slug), slug).toBeDefined();
+      expect(UNPUBLISHED_DOCS[slug], slug).toBeUndefined();
+    }
   });
 
   it('uses unique slugs', () => {
@@ -206,6 +211,22 @@ describe('install guide', () => {
     expect(source).toContain('--include=optional');
     expect(source).toMatch(/`latest`/);
     expect(source).toMatch(/`rc`/);
+  });
+});
+
+describe('CLI signup onboarding', () => {
+  it('separates password signup from email-link signup and links first deploy to it', () => {
+    const install = docSource('install') ?? '';
+    const firstDeploy = docSource('getting-started') ?? '';
+    const headings = extractHeadings(install).map((heading) => heading.id);
+    expect(headings).toContain('verify-and-sign-in');
+    expect(headings).toContain('sign-up-with-an-email-link-instead');
+    expect(install).toContain('gregale signup --email-only');
+    expect(install).toContain('does **not** sign in the terminal');
+    expect(install).toContain('separate verification email');
+    expect(firstDeploy).toContain('/docs/install#sign-up-with-an-email-link-instead');
+    expect(firstDeploy).toContain('gregale whoami');
+    expect(firstDeploy).toContain('gregale init --template hello-node');
   });
 });
 

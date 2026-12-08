@@ -1,31 +1,16 @@
-import { featureFlags } from '@/lib/feature-flags';
-import { Link } from '@tanstack/react-router';
+import { START_FREE_CTA } from '@/lib/platform-claims';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { ArrowRight, ArrowUpRight, Check } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
 import { Reveal } from './reveal';
 import { TextReveal } from './text-reveal';
 import { FloorGlow } from './floor-glow';
+import { FooterStatusLink } from './footer-status';
+import { latestArticles } from '@/lib/articles';
 
-/**
- * Footer directory — a wide six-column index, logo at the far left.
- *
- * **Every href here resolves.** This was twenty links pointing at `#`, naming
- * pages that do not exist — Careers, Blog, Brand kit, DPA, Sub-processors,
- * Containers. A dead link in a footer is worse than a missing one: it reads as
- * a real page right up until someone clicks it.
- *
- * So the columns are filled from what exists rather than from the shape of the
- * grid: the landing anchors, the app's own routes, the fourteen published docs
- * (titles taken from `docs-manifest.ts`, so a renamed page renames itself
- * here), and the OpenAPI document the API serves on this origin. A column is
- * short when the material is short.
- *
- * Still absent: Privacy and Terms, which remain unwritten; social accounts,
- * which the site does not have; and a language selector, because there is one
- * language. Each of those is a link this footer would have to invent.
- */
-interface FooterLink {
+// The directory uses landing anchors, public routes, and published docs.
+export interface FooterLink {
   label: string;
   href: string;
   /** Leaves the site. Gets an icon and the usual rel hardening. */
@@ -33,77 +18,188 @@ interface FooterLink {
   /** An app route rather than an anchor, so the router handles it. */
   route?: '/login' | '/signup' | '/dashboard';
   /** A public app route without the marketing-to-product sweep. */
-  publicRoute?: '/status' | '/docs/api' | '/contact';
+  publicRoute?:
+    | '/status'
+    | '/docs/api'
+    | '/contact'
+    | '/about'
+    | '/features'
+    | '/templates'
+    | '/will-it-run'
+    | '/tools/cron'
+    | '/tools/webhook-tester'
+    | '/tools/jwt-decoder'
+    | '/tools/curl-converter'
+    | '/pricing'
+    | '/solutions'
+    | '/research'
+    | '/articles';
+  /** A comparison page: /vs/<slug>. */
+  compare?: string;
+  /** An article page: /articles/<slug>. */
+  article?: string;
+  /** A research kit page: /research/<slug>. */
+  research?: string;
   /** A docs page. `true` is the docs index; a string is that page's slug. */
   doc?: true | string;
 }
+
+/** Every /vs page. The docs footer lists them too. */
+export const COMPARE_LINKS: FooterLink[] = [
+  { label: 'Gregale vs Heroku', href: '/vs/heroku', compare: 'heroku' },
+  { label: 'Gregale vs Render', href: '/vs/render', compare: 'render' },
+  { label: 'Gregale vs Railway', href: '/vs/railway', compare: 'railway' },
+  { label: 'Gregale vs Fly.io', href: '/vs/fly', compare: 'fly' },
+  { label: 'Gregale vs Cloud Run', href: '/vs/cloud-run', compare: 'cloud-run' },
+  { label: 'Gregale vs Vercel', href: '/vs/vercel', compare: 'vercel' },
+  { label: 'Gregale vs Koyeb', href: '/vs/koyeb', compare: 'koyeb' },
+  { label: 'Gregale vs Northflank', href: '/vs/northflank', compare: 'northflank' },
+  { label: 'Gregale vs Coolify', href: '/vs/coolify', compare: 'coolify' },
+  {
+    label: 'Gregale vs Cloudflare Workers',
+    href: '/vs/cloudflare-workers',
+    compare: 'cloudflare-workers',
+  },
+  { label: 'Gregale vs AWS App Runner', href: '/vs/aws', compare: 'aws' },
+  {
+    label: 'Gregale vs DigitalOcean',
+    href: '/vs/digitalocean',
+    compare: 'digitalocean',
+  },
+  { label: 'Gregale vs Replit', href: '/vs/replit', compare: 'replit' },
+];
+
+/**
+ * The newest articles. This footer and the docs footer both list them, so a
+ * new article is one link away from the pages search engines revisit most: the
+ * home page, the docs and each /vs page.
+ */
+export const LATEST_ARTICLE_LINKS: FooterLink[] = latestArticles().map(({ slug, title }) => ({
+  label: title,
+  href: `/articles/${slug}`,
+  article: slug,
+}));
 
 const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
   {
     title: 'Product',
     links: [
-      { label: 'Deploy your API', href: '#deploy' },
-      { label: 'Features', href: '#why' },
-      { label: 'Practical questions', href: '#questions' },
-      { label: 'Pricing', href: '#pricing' },
-      ...(featureFlags.salesIntake
-        ? [{ label: 'Contact sales', href: '/contact', publicRoute: '/contact' as const }]
-        : []),
+      { label: 'Deploy your API', href: '/#deploy' },
+      { label: 'Solutions', href: '/solutions', publicRoute: '/solutions' },
+      { label: 'Features', href: '/features', publicRoute: '/features' },
+      { label: 'Templates', href: '/templates', publicRoute: '/templates' },
+      { label: 'Pricing', href: '/pricing', publicRoute: '/pricing' },
+      { label: 'Will it run?', href: '/will-it-run', publicRoute: '/will-it-run' },
+      { label: 'Cron expression generator', href: '/tools/cron', publicRoute: '/tools/cron' },
+      {
+        label: 'Webhook tester',
+        href: '/tools/webhook-tester',
+        publicRoute: '/tools/webhook-tester',
+      },
+      { label: 'JWT decoder', href: '/tools/jwt-decoder', publicRoute: '/tools/jwt-decoder' },
+      {
+        label: 'curl converter',
+        href: '/tools/curl-converter',
+        publicRoute: '/tools/curl-converter',
+      },
+      { label: 'FAQ', href: '/#questions' },
+      { label: 'Talk to a founder', href: '/contact', publicRoute: '/contact' },
+      { label: 'About', href: '/about', publicRoute: '/about' },
     ],
   },
+  { title: 'Compare', links: COMPARE_LINKS },
   {
     title: 'Runtimes',
     links: [
-      { label: 'Node 24', href: '/docs/runtime-node', doc: 'runtime-node' },
-      { label: 'Python 3.13', href: '/docs/runtime-python', doc: 'runtime-python' },
-      { label: 'Trace propagation', href: '/docs/trace-propagation', doc: 'trace-propagation' },
+      { label: 'Node.js', href: '/docs/runtime-node', doc: 'runtime-node' },
+      { label: 'Python', href: '/docs/runtime-python', doc: 'runtime-python' },
     ],
   },
   {
     title: 'Platform',
     links: [
       { label: 'Scaling to zero', href: '/docs/scale-to-zero', doc: 'scale-to-zero' },
+      { label: 'Research & Benchmarks', href: '/research', publicRoute: '/research' },
+      { label: 'Articles', href: '/articles', publicRoute: '/articles' },
       { label: 'Storage', href: '/docs/storage', doc: 'storage' },
       {
         label: 'Preview environments',
         href: '/docs/preview-environments',
         doc: 'preview-environments',
       },
+      { label: 'Trace propagation', href: '/docs/trace-propagation', doc: 'trace-propagation' },
       { label: 'Egress denylist', href: '/docs/egress-denylist', doc: 'egress-denylist' },
+      { label: 'Canary rollbacks', href: '/articles/canary-deploys', article: 'canary-deploys' },
+      {
+        label: 'Code + Postgres rollback',
+        href: '/articles/rollback-code-and-database',
+        article: 'rollback-code-and-database',
+      },
+      {
+        label: 'PaaS idle cost model',
+        href: '/research/paas-intermittent-api-cost-model-2026-11-25',
+        research: 'paas-intermittent-api-cost-model-2026-11-25',
+      },
+      {
+        label: 'Firecracker restore study',
+        href: '/research/firecracker-snapshot-restore-ssd-2026-09-09',
+        research: 'firecracker-snapshot-restore-ssd-2026-09-09',
+      },
     ],
   },
   {
     title: 'Developers',
     links: [
       { label: 'Documentation', href: '/docs', doc: true },
+      { label: 'Quickstart', href: '/docs/quickstart', doc: 'quickstart' },
       {
-        label: 'Deploying from source',
+        label: 'Deploy from GitHub',
         href: '/docs/deploy-from-github',
         doc: 'deploy-from-github',
       },
       { label: 'CLI guide', href: '/docs/cli', doc: 'cli' },
       { label: 'API reference', href: '/docs/api', publicRoute: '/docs/api' },
+      { label: 'OpenAPI spec (YAML)', href: '/openapi.yaml' },
+      {
+        label: 'Cloud for AI coding agents',
+        href: '/articles/best-cloud-for-ai-coding-agents',
+        article: 'best-cloud-for-ai-coding-agents',
+      },
+      {
+        label: 'MCP server hosting',
+        href: '/articles/mcp-server-hosting',
+        article: 'mcp-server-hosting',
+      },
+      {
+        label: 'Community Q&A',
+        href: 'https://github.com/gregale-dev/community/discussions',
+        external: true,
+      },
     ],
   },
   {
     title: 'Trust & safety',
     links: [
-      { label: 'Status', href: '/status', publicRoute: '/status' },
+      { label: 'System status', href: '/status', publicRoute: '/status' },
       { label: 'Compliance', href: '/docs/compliance', doc: 'compliance' },
       { label: 'Data Processing Agreement', href: '/docs/dpa', doc: 'dpa' },
-      { label: 'Sub-processors', href: '/docs/subprocessors', doc: 'subprocessors' },
+      { label: 'Subprocessors', href: '/docs/subprocessors', doc: 'subprocessors' },
+      { label: 'Security', href: '/docs/security', doc: 'security' },
       {
         label: 'Responsible disclosure',
         href: '/docs/responsible-disclosure',
         doc: 'responsible-disclosure',
       },
+      // Served by apid through vercel.json, so plain anchors, not router links.
+      { label: 'Terms of Service', href: '/terms' },
+      { label: 'Privacy Policy', href: '/privacy' },
     ],
   },
   {
     title: 'Account',
     links: [
       { label: 'Console', href: '/dashboard', route: '/dashboard' },
-      { label: 'Join the beta', href: '/signup', route: '/signup' },
+      { label: START_FREE_CTA, href: '/signup', route: '/signup' },
       { label: 'Sign in', href: '/login', route: '/login' },
     ],
   },
@@ -122,7 +218,7 @@ const LINK_CLASS =
  * document, `security.txt`) are plain `<a>`, because the router does not own
  * those paths and would 404 them.
  */
-function FooterAnchor({ link }: { link: FooterLink }) {
+export function FooterAnchor({ link }: { link: FooterLink }) {
   const icon = link.external && (
     <ArrowUpRight className="h-3 w-3 -translate-x-0.5 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100" />
   );
@@ -137,12 +233,40 @@ function FooterAnchor({ link }: { link: FooterLink }) {
     );
   }
 
+  if (link.compare) {
+    return (
+      <Link to="/vs/$slug" params={{ slug: link.compare }} className={LINK_CLASS}>
+        {link.label}
+      </Link>
+    );
+  }
+
+  if (link.article) {
+    return (
+      <Link to="/articles/$slug" params={{ slug: link.article }} className={LINK_CLASS}>
+        {link.label}
+      </Link>
+    );
+  }
+
+  if (link.research) {
+    return (
+      <Link to="/research/$slug" params={{ slug: link.research }} className={LINK_CLASS}>
+        {link.label}
+      </Link>
+    );
+  }
+
   if (typeof link.doc === 'string') {
     return (
       <Link to="/docs/$slug" params={{ slug: link.doc }} className={LINK_CLASS}>
         {link.label}
       </Link>
     );
+  }
+
+  if (link.publicRoute === '/status') {
+    return <FooterStatusLink className={LINK_CLASS}>{link.label}</FooterStatusLink>;
   }
 
   if (link.publicRoute) {
@@ -176,6 +300,10 @@ function FooterAnchor({ link }: { link: FooterLink }) {
 }
 
 export function Footer() {
+  // An article page leaves itself out of the list rather than linking to itself.
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const current = pathname.replace(/\/$/, '');
+  const latest = LATEST_ARTICLE_LINKS.filter((link) => link.href !== current);
   return (
     <footer className="relative overflow-hidden border-t border-border">
       {/* The floor glow — Dia's footer gradient in the mint ramp. Anchored to
@@ -250,7 +378,7 @@ export function Footer() {
                 className="group h-11 gap-2 rounded-full px-7"
               >
                 <SweepLink to="/signup">
-                  Join the beta
+                  {START_FREE_CTA}
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </SweepLink>
               </Button>
@@ -284,7 +412,19 @@ export function Footer() {
           band of headings rather than a brand block and some lists. No rules
           between columns: the whitespace does that work. */}
       <div className="relative mx-auto max-w-[88rem] px-4 sm:px-8">
-        <div className="grid grid-cols-2 gap-x-8 gap-y-10 border-t border-border py-16 sm:grid-cols-3 lg:grid-cols-[15rem_repeat(6,minmax(0,1fr))] lg:gap-x-10">
+        {/* Full titles need more room than a directory column gives them. */}
+        <nav aria-label="Latest articles" className="border-t border-border py-12">
+          <h3 className="text-sm font-medium text-foreground">Latest articles</h3>
+          <ul className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {latest.map((link) => (
+              <li key={link.href}>
+                <FooterAnchor link={link} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 border-t border-border py-16 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-10 xl:grid-cols-[15rem_repeat(7,minmax(0,1fr))]">
           {/* Brand mark. Spans the full row on small screens so the columns
               below it start clean. */}
           <div className="col-span-2 sm:col-span-3 lg:col-span-1 lg:pr-10">

@@ -1,3 +1,4 @@
+import { START_FREE_CTA } from '@/lib/platform-claims';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, useRouterState } from '@tanstack/react-router';
@@ -22,14 +23,16 @@ import { cn } from '@/lib/utils';
 interface NavLink {
   label: string;
   /** Landing section this link tracks, for the active dot. */
-  section?: 'deploy' | 'pricing';
-  route?: '/docs' | '/will-it-run';
+  section?: 'deploy';
+  route?: '/docs' | '/features' | '/solutions' | '/will-it-run' | '/pricing';
 }
 
 const LINKS: NavLink[] = [
   { label: 'Platform', section: 'deploy' },
+  { label: 'Features', route: '/features' },
+  { label: 'Solutions', route: '/solutions' },
   { label: 'Will it run?', route: '/will-it-run' },
-  { label: 'Pricing', section: 'pricing' },
+  { label: 'Pricing', route: '/pricing' },
   { label: 'Docs', route: '/docs' },
 ];
 
@@ -62,7 +65,10 @@ function useActiveLink(): string | null {
   }, [pathname]);
 
   if (pathname.startsWith('/docs')) return 'Docs';
+  if (pathname.startsWith('/features')) return 'Features';
+  if (pathname.startsWith('/solutions')) return 'Solutions';
   if (pathname === '/will-it-run') return 'Will it run?';
+  if (pathname === '/pricing') return 'Pricing';
   return LINKS.find((l) => l.section === section)?.label ?? null;
 }
 
@@ -203,7 +209,7 @@ export function Nav() {
             className="group ml-0.5 h-9 gap-1.5 rounded-full pl-4 pr-3 text-[13.5px] font-semibold"
           >
             <SweepLink to="/signup">
-              Join the beta
+              {START_FREE_CTA}
               <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </SweepLink>
           </Button>

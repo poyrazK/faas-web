@@ -1,71 +1,85 @@
-import { useId } from 'react';
-import { Cards, Panel, type CardItem } from './cards';
-import { DeploymentPreview } from './product-previews';
+import { useId, type ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
+import { DeployFlow, Mark } from './deploy-flow';
 
-export type Step = CardItem;
+/** Small line icons for the guide row, drawn on one 16-unit grid. */
+const Line = ({ children }: { children: ReactNode }) => (
+  <svg
+    width="15"
+    height="15"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.4}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+    className="shrink-0"
+  >
+    {children}
+  </svg>
+);
 
-export const STEPS: readonly Step[] = [
-  {
-    title: 'Bring your repository.',
-    body: 'Start from your source tree or a connected GitHub repository. Keep your framework and packages; use a Dockerfile or supported OCI image when you need control over the build.',
-    mosaic: [
-      [1, 4, 2],
-      [2, 3, 1],
-      [3, 2, 0],
-      [4, 1, 1],
-      [5, 0, 0],
-      [3, 4, 2],
-      [5, 2, 2],
-    ],
-    links: [{ label: 'Deploy from a ref', doc: 'deploy-from-source' }],
-    panel: (
-      <Panel
-        title="example · source tree"
-        rows={['my-api/', '  src/server.ts', '  package.json', '  gregale deploy --dry-run']}
-      />
-    ),
-  },
-  {
-    title: 'Set your configuration.',
-    body: 'Review the start command, listening port and resource limits. Add environment variables and sealed secrets outside your source code before deploying.',
-    links: [
-      { label: 'Runtime guide', doc: 'runtime-node' },
-      { label: 'Sealed configuration', doc: 'storage' },
-    ],
-    mosaic: [
-      [1, 0, 2],
-      [2, 1, 0],
-      [1, 2, 1],
-      [3, 2, 2],
-      [4, 1, 1],
-      [5, 0, 0],
-      [4, 3, 0],
-      [5, 4, 1],
-      [2, 4, 2],
-    ],
-    panel: (
-      <Panel
-        title="example · configuration"
-        rows={['start  npm start', 'port   8080', 'secret DATABASE_URL · sealed']}
-      />
-    ),
-  },
-  {
-    title: 'Deploy and verify.',
-    body: 'Follow the build and readiness checks to a verified URL. Inspect logs when something fails, then deploy your next change through the same path.',
-    links: [{ label: 'Deployment guide', doc: 'deploy-from-github' }],
-    mosaic: [
-      [5, 0, 0],
-      [4, 1, 2],
-      [3, 2, 0],
-      [2, 3, 1],
-      [4, 3, 1],
-      [5, 4, 2],
-      [6, 2, 2],
-    ],
-    panel: <DeploymentPreview />,
-  },
-];
+const ICONS: Record<string, ReactNode> = {
+  // code brackets: your source tree
+  'deploy-from-source': (
+    <Line>
+      <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13" />
+    </Line>
+  ),
+  // a branch off main: a connected repository
+  'deploy-from-github': (
+    <Line>
+      <circle cx="4.5" cy="3.5" r="1.6" />
+      <circle cx="4.5" cy="12.5" r="1.6" />
+      <circle cx="11.5" cy="5.5" r="1.6" />
+      <path d="M4.5 5.1v5.8M11.5 7.1c0 2.6-2.2 3.4-5.4 4.4" />
+    </Line>
+  ),
+  // a chip: the runtime your code runs on
+  'runtime-node': (
+    <Line>
+      <rect x="4" y="4" width="8" height="8" rx="1.6" />
+      <path d="M6.5 1.8V4M9.5 1.8V4M6.5 12v2.2M9.5 12v2.2M1.8 6.5H4M1.8 9.5H4M12 6.5h2.2M12 9.5h2.2" />
+      <rect x="6.5" y="6.5" width="3" height="3" rx=".6" />
+    </Line>
+  ),
+  // a sealed envelope: configuration kept out of your source
+  storage: (
+    <Line>
+      <rect x="2" y="3.5" width="12" height="9" rx="1.6" />
+      <path d="m2.5 4.5 5.5 4 5.5-4" />
+      <circle cx="8" cy="10.2" r="1.3" />
+    </Line>
+  ),
+};
+
+/** Claude, ChatGPT and Gemini as one overlapping cluster. */
+function AgentMarks() {
+  return (
+    <span className="flex shrink-0 items-center" aria-hidden>
+      {(['claude', 'openai', 'gemini'] as const).map((m, i) => (
+        <span
+          key={m}
+          data-mark={m}
+          className="grid size-[19px] place-items-center rounded-full bg-muted text-foreground ring-2 ring-background"
+          style={{ marginLeft: i ? -5 : 0, zIndex: 3 - i }}
+        >
+          <Mark name={m} size={11} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The guides this section hands off to, kept as a quiet row under the picture. */
+export const DEPLOY_GUIDES = [
+  { label: 'Deploy from source', doc: 'deploy-from-source' },
+  { label: 'Deploy from GitHub', doc: 'deploy-from-github' },
+  { label: 'Runtime guide', doc: 'runtime-node' },
+  { label: 'Sealed configuration', doc: 'storage' },
+  { label: 'Use Gregale from coding agents', doc: 'agents' },
+] as const;
 
 export function Process() {
   const id = useId();
@@ -82,10 +96,22 @@ export function Process() {
         >
           From repository to running API.
         </h2>
-        <p className="mt-5 max-w-[34rem] text-base leading-relaxed text-muted-foreground">
-          A first deployment in three steps.
-        </p>
-        <Cards items={STEPS} defaultOpen={0} className="mt-10 lg:mt-12" />
+        <div className="mt-10 lg:mt-12 xl:-mx-12">
+          <DeployFlow />
+        </div>
+        <nav aria-label="Deploy guides" className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm">
+          {DEPLOY_GUIDES.map((g) => (
+            <Link
+              key={g.doc}
+              to="/docs/$slug"
+              params={{ slug: g.doc }}
+              className="group inline-flex items-center gap-2 text-muted-foreground underline-offset-4 transition-colors hover:text-foreground"
+            >
+              {g.doc === 'agents' ? <AgentMarks /> : ICONS[g.doc]}
+              <span className="group-hover:underline">{g.label}</span>
+            </Link>
+          ))}
+        </nav>
       </div>
     </section>
   );

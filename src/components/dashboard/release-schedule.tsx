@@ -5,7 +5,8 @@ import { useConfirm } from '@/components/ui/confirm';
 import { FIELD, FieldError, Select } from '@/components/ui/field';
 import { Timestamp } from '@/components/ui/timestamp';
 import { useToast } from '@/components/ui/toast';
-import { useCapabilityStage } from '@/lib/api/capabilities';
+import { useCacheDeployPlan } from '@/lib/api/cache-refresh';
+import { useCapability, useCapabilityStage } from '@/lib/api/capabilities';
 import { ApiError, errorMessage } from '@/lib/api/errors';
 import type { Deployment } from '@/lib/api/queries';
 import {
@@ -26,7 +27,15 @@ import { InlinePhase, queryPhase } from './primitives';
 import { ReleaseChannelPicker } from './release-channel-picker';
 import { FrozenRefusal, localInputToIso, localZone, zonedTime } from './release-freezes';
 import { SafetyCard } from './release-safety-card';
-import { scheduleCardWords, scheduleOutcome, spokenTime } from './release-safety-words';
+import {
+  scheduleCacheOutcome,
+  scheduleCandidateStart,
+  scheduleCacheStaging,
+  scheduleCacheCutoverDelay,
+  scheduleCardWords,
+  scheduleOutcome,
+  spokenTime,
+} from './release-safety-words';
 import { inScope } from '@/lib/project-scope';
 import { scopedIn, type ScopeGate } from './scope-gate';
 
@@ -125,6 +134,11 @@ export function ReleaseSchedule({ deployment, slug }: { deployment: Deployment; 
   const cancel = useCancelWithConfirm();
   const [editing, setEditing] = useState(false);
   const current = schedule.data ?? null;
+  const cacheOutcome = current && scheduleCacheOutcome(current);
+  const candidateStart = current && scheduleCandidateStart(current);
+  const cacheStaging = current?.cache_staging;
+  const stagingMessage = cacheStaging && scheduleCacheStaging(cacheStaging);
+  const cutoverDelay = current && scheduleCacheCutoverDelay(current);
   const pending = current?.state === 'scheduled' ? current : null;
   const blocker = scheduleBlocker(deployment);
   const phase = queryPhase({ error: schedule.error, loading: schedule.isPending });
@@ -151,10 +165,20 @@ export function ReleaseSchedule({ deployment, slug }: { deployment: Deployment; 
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <ScheduleStateBadge state={current.state} />
                 <span>
-                  {current.state === 'scheduled' ? 'Starts' : 'Was due'}{' '}
-                  <Timestamp value={current.release_at} mode="absolute" />
+                  {current.state === 'scheduled'
+                    ? 'Starts'
+                    : current.state === 'started'
+                      ? 'Started'
+                      : 'Was due'}{' '}
+                  <Timestamp value={current.started_at ?? current.release_at} mode="absolute" />
                 </span>
               </p>
+              {current.state === 'started' && current.cache_preparation && current.started_at && (
+                <p className="text-xs text-muted-foreground">
+                  Scheduled for <Timestamp value={current.release_at} mode="absolute" />
+                </p>
+              )}
+              {cutoverDelay && <p className="text-xs text-muted-foreground">{cutoverDelay}</p>}
               <p className="text-xs text-muted-foreground">
                 {current.canary
                   ? `Rollout: ${SCHEDULE_PRESETS.find((p) => p.value === current.canary?.preset)?.label ?? current.canary.preset}`
@@ -165,7 +189,34 @@ export function ReleaseSchedule({ deployment, slug }: { deployment: Deployment; 
                   ` · overrides ${current.overridden_freezes?.length ?? 0} freeze(s): “${current.override_freeze}”`}
                 {` · by ${current.scheduled_by}`}
               </p>
-              {current.outcome_code && (
+              {current.state === 'scheduled' && current.cache_preparation && (
+                <p className="text-xs text-muted-foreground">
+                  Prepare cache at cutover ·{' '}
+                  {current.cache_preparation.failure_policy === 'regular_refresh'
+                    ? 'Continue with regular refresh if needed'
+                    : 'Hold release if unavailable'}
+                  {current.cache_preparation.start_candidate && ' · Start candidate if needed'}
+                </p>
+              )}
+              {stagingMessage && (
+                <p className="text-xs text-muted-foreground" role="status">
+                  {stagingMessage}
+                  {cacheStaging?.fresh_until && (
+                    <>
+                      {' '}
+                      Fresh until <Timestamp value={cacheStaging.fresh_until} mode="absolute" />.
+                    </>
+                  )}
+                </p>
+              )}
+              {current.cache_used_prestage && (
+                <p className="text-xs text-muted-foreground">
+                  Used cache preparation from before launch.
+                </p>
+              )}
+              {candidateStart && <p className="text-xs text-muted-foreground">{candidateStart}</p>}
+              {cacheOutcome && <p className="text-xs text-muted-foreground">{cacheOutcome}</p>}
+              {!cacheOutcome && current.outcome_code && (
                 <p className="text-xs text-muted-foreground">
                   <code className="font-mono">{current.outcome_code}</code>
                   {current.outcome_detail && ` · ${current.outcome_detail}`}
@@ -234,6 +285,31 @@ function ScheduleForm({
   const [now, setNow] = useState(false);
   const [when, setWhen] = useState('');
   const [preset, setPreset] = useState<'' | Exclude<CanaryPreset, 'custom'>>('');
+  const cacheCapability = useCapability('declarative-response-caching');
+  const direct =
+    preset === 'none' ||
+    (preset === '' && Boolean(moving) && (!moving?.canary || moving.canary.preset === 'none'));
+  const { plan } = useCacheDeployPlan(
+    direct && cacheCapability.state === 'available' ? slug : '',
+    cacheCapability.accountId ?? ''
+  );
+  const savedVersion = plan.data?.enabled ? plan.data.version : undefined;
+  const [cache, setCache] = useState(moving?.cache_preparation);
+  const preparesCache = direct && Boolean(cache?.plan_version);
+  const removingPreparation = Boolean(moving?.cache_preparation) && !preparesCache;
+  let cacheConfirmation = '';
+  if (preparesCache) {
+    cacheConfirmation =
+      cache?.failure_policy === 'regular_refresh'
+        ? ' If the cache cannot be prepared, the release continues with regular refresh.'
+        : ' If the cache cannot be prepared, Gregale holds the release and tells the selected channels.';
+    if (cache?.start_candidate) {
+      cacheConfirmation +=
+        ' Gregale can start this candidate before cutover, which can incur compute usage.';
+    }
+  } else if (removingPreparation) {
+    cacheConfirmation = ' This schedule’s cache preparation will be turned off.';
+  }
   const [notify, setNotify] = useState<string[]>(moving?.notify_channels ?? []);
   const [refusal, setRefusal] = useState<ApiError | null>(null);
   const [failure, setFailure] = useState('');
@@ -253,13 +329,13 @@ function ScheduleForm({
       override
         ? {
             title: `Schedule ${slug} ${label} into the freeze?`,
-            description: `It starts ${now ? 'on the next pass' : at(releaseAt)} even though production releases of ${slug} are frozen then. The override covers exactly the freezes active at that time and is recorded in the audit log with your reason, “${override}”.`,
+            description: `It starts ${now ? 'on the next pass' : at(releaseAt)} even though production releases of ${slug} are frozen then. The override covers exactly the freezes active at that time and is recorded in the audit log with your reason, “${override}”.${cacheConfirmation}`,
             confirmLabel: 'Schedule into the freeze',
             destructive: true,
           }
         : {
             title: `${moving ? 'Move' : 'Schedule'} ${slug} ${label}?`,
-            description: `${now ? 'Its rollout starts on the API’s next pass' : `Its rollout starts ${at(releaseAt)}`}, with ${rollout}, and production moves off the release serving now. Until then it waits live without traffic. A freeze active at that time stops it, and a newer release serving by then supersedes it.${moving ? ' It replaces the current schedule.' : ' Any other pending schedule of this app is cancelled.'}`,
+            description: `${now ? 'Its rollout starts on the API’s next pass' : `Its rollout starts ${at(releaseAt)}`}, with ${rollout}, and production moves off the release serving now. Until then it waits live without traffic. A freeze active at that time stops it, and a newer release serving by then supersedes it.${moving ? ' It replaces the current schedule.' : ' Any other pending schedule of this app is cancelled.'}${cacheConfirmation}`,
             confirmLabel: moving ? 'Move schedule' : 'Schedule',
           }
     );
@@ -269,6 +345,11 @@ function ScheduleForm({
       ...(preset ? { canary: { preset } } : {}),
       ...(notify.length ? { notify_channels: notify } : {}),
       ...(override ? { override_freeze: override } : {}),
+      ...(preparesCache
+        ? { cache_preparation: cache }
+        : removingPreparation
+          ? { cache_preparation: { failure_policy: 'off' as const } }
+          : {}),
     };
     setFailure('');
     try {
@@ -355,6 +436,79 @@ function ScheduleForm({
           </span>
         </div>
       </div>
+      {direct && (savedVersion || cache?.plan_version) && (
+        <div className="flex flex-col items-start gap-2">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={preparesCache}
+              disabled={!savedVersion && !preparesCache}
+              onChange={(e) =>
+                setCache(
+                  e.target.checked
+                    ? { plan_version: savedVersion, failure_policy: 'hold' }
+                    : undefined
+                )
+              }
+            />
+            Prepare cache at cutover
+          </label>
+          {preparesCache && (
+            <>
+              <p className="text-xs text-muted-foreground">
+                Gregale prepares the saved GET routes shortly before cutover when the candidate is
+                running.
+              </p>
+              {savedVersion && cache?.plan_version !== savedVersion && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={() => setCache({ ...cache, plan_version: savedVersion })}
+                >
+                  Use current saved cache plan
+                </Button>
+              )}
+              <div className="flex flex-col gap-1">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(cache?.start_candidate)}
+                    onChange={(e) =>
+                      setCache({ ...cache, start_candidate: e.target.checked || undefined })
+                    }
+                    aria-describedby={`schedule-candidate-start-${deployment.id}`}
+                  />
+                  Start the candidate before cutover
+                </label>
+                <p
+                  id={`schedule-candidate-start-${deployment.id}`}
+                  className="text-xs text-muted-foreground"
+                >
+                  Gregale can start this release shortly before it is due. Starting it can incur
+                  compute usage.
+                </p>
+              </div>
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                If cache preparation fails
+                <Select
+                  value={cache?.failure_policy ?? 'hold'}
+                  onChange={(e) =>
+                    setCache({
+                      ...cache,
+                      failure_policy:
+                        e.target.value === 'regular_refresh' ? 'regular_refresh' : 'hold',
+                    })
+                  }
+                >
+                  <option value="hold">Hold release and notify</option>
+                  <option value="regular_refresh">Continue with regular refresh</option>
+                </Select>
+              </label>
+            </>
+          )}
+        </div>
+      )}
       <ReleaseChannelPicker
         value={notify}
         onChange={setNotify}
@@ -458,6 +612,7 @@ export function ScheduledReleases({
         <ul aria-label="Scheduled releases" className="flex flex-col divide-y divide-border/60">
           {rows.map((s) => {
             const outcome = scheduleOutcome(s);
+            const candidateStart = scheduleCandidateStart(s);
             return (
               <li
                 key={s.id}
@@ -495,6 +650,7 @@ export function ScheduledReleases({
                         {outcome}
                       </span>
                     )}
+                    {candidateStart && <span> · {candidateStart}</span>}
                     {!outcome && s.outcome_code && (
                       <>
                         {' · '}

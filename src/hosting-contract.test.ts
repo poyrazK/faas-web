@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { buildApiReference } from '@/lib/api-reference/build';
 import { securityHeaders } from '@/lib/security-headers';
 
 interface Route {
@@ -7,8 +9,16 @@ interface Route {
   dest?: string;
   methods?: string[];
   status?: number;
+  has?: { type: string; key: string; value?: string }[];
   headers?: Record<string, string>;
   continue?: boolean;
+  transforms?: {
+    type: string;
+    op: string;
+    target: { key: string };
+    args?: string | string[];
+    env?: string[];
+  }[];
 }
 
 const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
@@ -34,6 +44,52 @@ describe('public hosting contract', () => {
     }
   );
 
+  // apid believes the visitor address Vercel sends in X-Real-IP only when this
+  // header carries the shared secret, so a browser sign-up records the visitor
+  // instead of Vercel's egress (faas ADR-20261129074240). `set` replaces any
+  // value the visitor sends; the value comes from the project's environment.
+  const webProxySecret = {
+    type: 'request.headers',
+    op: 'set',
+    target: { key: 'x-gregale-web-proxy-secret' },
+    args: '$GREGALE_WEB_PROXY_SECRET',
+    env: ['GREGALE_WEB_PROXY_SECRET'],
+  };
+
+  it('marks every request it proxies to apid with the web proxy secret', () => {
+    const proxied = config.routes.filter((route) =>
+      route.dest?.startsWith('https://api.gregale.dev/')
+    );
+    expect(proxied.length).toBeGreaterThan(0);
+    for (const route of proxied) {
+      expect(route.transforms, route.src).toEqual([webProxySecret]);
+    }
+    for (const route of config.routes) {
+      if (!route.dest?.startsWith('https://api.gregale.dev/')) {
+        expect(route.transforms, route.src).toBeUndefined();
+      }
+    }
+  });
+
+  it.each([
+    ['POST', '/signup'],
+    ['POST', '/v1/auth/signup'],
+    ['POST', '/v1/auth/signup/magic-link'],
+    ['GET', '/v1/auth/github/callback'],
+    ['GET', '/v1/auth/google/callback'],
+  ])('sends the %s %s sign-up step to apid with the web proxy secret', (method, path) => {
+    const route = config.routes.find(
+      (candidate) =>
+        candidate.src &&
+        !candidate.continue &&
+        (!candidate.methods || candidate.methods.includes(method)) &&
+        new RegExp(candidate.src).test(path)
+    );
+
+    expect(route?.dest).toMatch(/^https:\/\/api\.gregale\.dev\//);
+    expect(route?.transforms).toEqual([webProxySecret]);
+  });
+
   it.each(['GET', 'POST'])('sends the MFA %s to apid before any app or 404 fallback', (method) => {
     const request = new URL(
       '/dashboard/mfa?next=%2Fcli-auth%3Fcode%3Dfixture%26return%3Dmcp',
@@ -49,6 +105,23 @@ describe('public hosting contract', () => {
 
     expect(route?.dest).toBe('https://api.gregale.dev/dashboard/mfa');
     expect(route?.status).toBeUndefined();
+  });
+
+  it('serves the OpenAI plugin domain challenge as plain text', () => {
+    // OpenAI verifies the MCP server's domain from a parent hostname:
+    // https://gregale.dev/.well-known/openai-apps-challenge holds the token.
+    const token = readFileSync('public/.well-known/openai-apps-challenge', 'utf8');
+    expect(token).toMatch(/^[A-Za-z0-9_-]{20,}$/);
+    const filesystem = config.routes.findIndex((route) => 'handle' in route);
+    const rule = config.routes
+      .slice(0, filesystem)
+      .find(
+        (route) =>
+          route.continue &&
+          route.headers?.['Content-Type'] === 'text/plain; charset=utf-8' &&
+          new RegExp(route.src!).test('/.well-known/openai-apps-challenge')
+      );
+    expect(rule).toBeDefined();
   });
 
   it('keeps MFA server-rendered on alternate static hosts too', () => {
@@ -76,6 +149,24 @@ describe('public hosting contract', () => {
     expect(config.routes[docs404]?.dest).toBe('/404.html');
   });
 
+  it('serves every API reference page instead of collapsing it onto /docs/api', () => {
+    const filesystem = config.routes.findIndex((route) => 'handle' in route);
+    const edgeRule = (path: string) =>
+      config.routes
+        .slice(0, filesystem)
+        .find((route) => route.src && !route.continue && new RegExp(route.src).test(path));
+    const groups = buildApiReference(load(readFileSync('api/openapi.yaml', 'utf8')));
+
+    expect(groups.length).toBeGreaterThan(0);
+    for (const { id } of groups) expect(edgeRule(`/docs/api/${id}`)).toBeUndefined();
+    // Guide child paths still collapse onto their parent guide.
+    const child = edgeRule('/docs/build/limits');
+    expect(child?.status).toBe(308);
+    expect(
+      '/docs/build/limits'.replace(new RegExp(child?.src ?? ''), child?.headers?.Location ?? '')
+    ).toBe('/docs/build');
+  });
+
   it('applies the browser security boundary to every route', () => {
     const apiEnd = config.routes.findIndex((route) => route.src === '^/logout$');
     const filesystem = config.routes.findIndex((route) => 'handle' in route);
@@ -94,6 +185,69 @@ describe('public hosting contract', () => {
     // On failure: copy `securityHeaders('production')` into vercel.json —
     // Vercel reads JSON, so the literal is a copy and this test keeps it honest.
     expect(boundary?.headers).toEqual(securityHeaders('production'));
+  });
+
+  it('opens CORS and content-negotiates Markdown for public agent discovery paths', () => {
+    const filesystem = config.routes.findIndex((route) => 'handle' in route);
+    const preFs = config.routes.slice(0, filesystem);
+
+    const corsRule = preFs.find(
+      (route) => route.continue && route.headers?.['Access-Control-Allow-Origin'] === '*'
+    );
+    expect(corsRule?.src).toBeDefined();
+    for (const path of [
+      '/llms.txt',
+      '/llms-full.txt',
+      '/llms-small.txt',
+      '/pricing.json',
+      '/.well-known/mcp/server-card.json',
+      '/openapi.yaml',
+      '/openapi.json',
+      '/docs/quickstart.md',
+      '/articles/canary-deploys.md',
+      '/vs/vercel.md',
+      '/index.md',
+      '/pricing.md',
+      '/docs.md',
+      '/articles.md',
+      '/research.md',
+    ]) {
+      expect(new RegExp(corsRule!.src!).test(path), path).toBe(true);
+    }
+
+    const mdRewrite = (path: string) =>
+      preFs.find(
+        (route) =>
+          route.src &&
+          !route.continue &&
+          route.has?.some((cond) => cond.key === 'accept' && cond.value === '.*text/markdown.*') &&
+          new RegExp(route.src).test(path)
+      );
+
+    expect(mdRewrite('/docs/quickstart')?.dest).toBe('/docs/$1.md');
+    expect(mdRewrite('/articles/best-cloud-for-ai-coding-agents')?.dest).toBe('/$1/$2.md');
+    expect(mdRewrite('/vs/cloud-run')?.dest).toBe('/$1/$2.md');
+    expect(mdRewrite('/')?.dest).toBe('/index.md');
+    for (const path of ['/pricing', '/docs', '/articles', '/research']) {
+      expect(mdRewrite(path)?.dest, path).toBe('/$1.md');
+    }
+    expect(mdRewrite('/dashboard')).toBeUndefined();
+    expect(mdRewrite('/status')).toBeUndefined();
+    expect(mdRewrite('/docs/api')).toBeUndefined();
+    expect(mdRewrite('/docs/api/apps')).toBeUndefined();
+
+    // A cache must not hand the Markdown copy to a browser, or the page to an agent.
+    const varies = (path: string) =>
+      preFs.some(
+        (route) =>
+          route.continue && route.headers?.Vary === 'Accept' && new RegExp(route.src!).test(path)
+      );
+    for (const path of ['/', '/pricing', '/docs', '/articles', '/research', '/docs/quickstart']) {
+      expect(varies(path), path).toBe(true);
+    }
+
+    const yamlHeader = preFs.find((route) => route.continue && route.src === '^/openapi\\.yaml$');
+    expect(yamlHeader?.headers?.['Content-Type']).toBe('application/yaml; charset=utf-8');
   });
 });
 

@@ -49,7 +49,12 @@ export function AdvanceCanaryButton({
   const confirm = useConfirm();
   const advance = useAdvanceCanary();
   const [refusal, setRefusal] = useState<BindingsGateRefusal | null>(null);
-  if (!canAdvanceCanary(deployment)) return null;
+  const cache = deployment.canary_cache_preparation;
+  if (
+    !canAdvanceCanary(deployment) ||
+    (cache?.state === 'failed' && cache.policy === 'hold' && !cache.prestaged)
+  )
+    return null;
 
   const step = deployment.canary_step ?? 0;
   const total = deployment.canary_total_steps ?? 0;
@@ -80,6 +85,15 @@ export function AdvanceCanaryButton({
       const gate = bindingsGateRefusal(err);
       if (gate && slug) {
         setRefusal(gate);
+        return;
+      }
+      if (err instanceof ApiError && err.code === 'canary_cache_preparing') {
+        toast({
+          kind: 'info',
+          title: 'Preparing cache for 100% traffic',
+          description:
+            'The current canary split holds while Gregale checks the saved GET responses.',
+        });
         return;
       }
       if (err instanceof ApiError && err.code === 'canary_step_conflict') {
