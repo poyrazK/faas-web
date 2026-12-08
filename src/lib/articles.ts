@@ -96,6 +96,12 @@ const RATE_LIMIT_SLUG = 'rate-limit-api-per-ip-without-code';
 const RAILWAY_CONFIG_SLUG = 'railway-json-config-as-code-deprecated';
 const KOYEB_MISTRAL_SLUG = 'koyeb-mistral-starter-plan-removed';
 const REDIS_CACHE_SLUG = 'redis-compatible-cache-scale-to-zero';
+const LOG_DRAINS_SLUG = 'log-drains-forward-app-logs';
+const EGRESS_ALLOWLIST_SLUG = 'restrict-outbound-traffic-egress-allowlist';
+const BLOCK_COUNTRIES_SLUG = 'block-countries-ip-ranges-edge';
+const PG_FIRST_QUERY_SLUG = 'postgres-slow-first-query-after-idle';
+const AUTOSCALE_TARGETS_SLUG = 'autoscale-requests-per-second-cpu-schedule';
+const DEPLOY_ALIAS_SLUG = 'stable-url-for-one-deployment-alias';
 const PG_UNDO_DELETE_SLUG = 'undo-bad-delete-postgres-point-in-time-restore';
 const NIXPACKS_SLUG = 'nixpacks-deprecated-move-to-railpack';
 const RUST_AXUM_SLUG = 'host-rust-axum-postgres-scale-to-zero';
@@ -5813,6 +5819,216 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: LOG_DRAINS_SLUG,
+    title: 'Log drains: forward app logs over HTTPS or OpenTelemetry',
+    summary:
+      'Send every line a Gregale app writes to your logging service, as JSON over HTTPS or as OTLP. Tested in production, compared with Render, Vercel and Railway.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is a log drain?',
+        answer:
+          'A setting that forwards the lines your app writes to stdout and stderr to a logging service of your own as they are written. On Gregale, gregale logs drain create points an app at a public HTTPS URL, as one JSON object per line or as OTLP/HTTP log records.',
+      },
+      {
+        question: 'Which Gregale plans include log drains?',
+        answer:
+          'Hobby and above: 3 drains per app and 10 per account on Hobby, 10 and 30 on Pro, 25 and 100 on Scale. Free has none. Drains have no separate charge; the bytes they deliver count toward the app’s monthly egress.',
+      },
+      {
+        question: 'How fast are logs delivered?',
+        answer:
+          'In a production run on December 8, 2026, three lines arrived at the destination 5.2 seconds after the app wrote them, one POST per line, each with the Authorization header the drain was created with.',
+      },
+      {
+        question: 'What happens if my logging service is down?',
+        answer:
+          'Lines the destination keeps refusing are retried and then dead-lettered, so a broken drain never holds up the app. gregale logs drain health shows the queue, the delivered, failed and dropped counts and the last error.',
+      },
+      {
+        question: 'Can I send logs to an OpenTelemetry collector?',
+        answer:
+          'Yes. --kind otlp sends OTLP/HTTP log records in batches of up to 100 lines, with the request’s trace id as traceId, the level as severityText and the app’s slug as service.name.',
+      },
+    ],
+  },
+  {
+    slug: EGRESS_ALLOWLIST_SLUG,
+    title: 'Restrict an app’s outbound traffic with an egress allowlist',
+    summary:
+      'Let an app connect only to the address ranges you list, and see each blocked attempt with the command that would allow it. Tested on Gregale, with other hosts.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is an egress allowlist?',
+        answer:
+          'A per-app list of address ranges the app may connect to. With one set, every other destination is refused, hostnames included, so a compromised dependency cannot send your data anywhere else.',
+      },
+      {
+        question: 'Can I allowlist a domain name instead of an IP range?',
+        answer:
+          'No. Entries are CIDR ranges, so list every range a service publishes, such as GitHub’s at api.github.com/meta. A service behind a CDN with changing addresses is hard to pin this way.',
+      },
+      {
+        question: 'How do I see what my app was blocked from reaching?',
+        answer:
+          'gregale app my-api network blocked lists each refused destination with the reason, such as outside_allowlist, and the command that would allow it. In a December 8, 2026 test it showed the attempts about 20 seconds after they happened.',
+      },
+      {
+        question: 'Which Gregale plans include an egress allowlist?',
+        answer:
+          'Hobby (8 entries per app), Pro (16) and Scale (64). Without one, an app can reach public hosts on ports 80 and 443 by hostname, on every plan.',
+      },
+      {
+        question: 'Does an allowlist entry open private networks or port 25?',
+        answer:
+          'No. Private ranges, link-local and cloud metadata addresses, port 25 and the other ports closed on every plan stay refused even when an entry covers them.',
+      },
+    ],
+  },
+  {
+    slug: BLOCK_COUNTRIES_SLUG,
+    title: 'Block countries and IP ranges at the edge, without code',
+    summary:
+      'Refuse requests from chosen countries or IP ranges at Gregale’s gateway with one command, or keep them in a list rules share. Tested from a blocked country.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'How do I block a country on Gregale?',
+        answer:
+          "Create a geo rule: gregale edge rule create --app my-api --kind geo --match-host @app --match-path '/**' --geo-deny KP. Requests from that country get 403 geo_denied at the gateway, and the app never wakes for them.",
+      },
+      {
+        question: 'Is country blocking available on the Free plan?',
+        answer:
+          'Yes: one geo rule per app on Free, 5 on Hobby, 25 on Pro and 100 on Scale. ip rules and reusable lists start at Hobby.',
+      },
+      {
+        question: 'How does Gregale know a visitor’s country?',
+        answer:
+          'From the DB-IP country database the platform installs and updates monthly, applied to the client IP the platform’s proxy chain vouches for, not to headers the client or a CDN sends.',
+      },
+      {
+        question: 'Can several apps share one list of blocked countries?',
+        answer:
+          'Yes. gregale edge rule-list create holds countries, IP ranges, ASNs, hosts or strings, and rules can use it with an in_list match. Editing the list updates every rule that uses it; in a December 8, 2026 test a country removed from the list got through 2 seconds later.',
+      },
+      {
+        question: 'Does blocking a country stop VPN users?',
+        answer:
+          'No. A VPN or proxy in an allowed country gets through. Country blocking filters on network location, not on identity.',
+      },
+    ],
+  },
+  {
+    slug: PG_FIRST_QUERY_SLUG,
+    title: 'Slow first query after Postgres scales to zero: what to do',
+    summary:
+      'A suspended database makes the first query wait. Measured on Gregale: 1.1 to 1.75 s to connect cold, 0.26 s awake, 0.92 s with app-wake on, and the trade-offs.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'Why is the first Postgres query slow after idle?',
+        answer:
+          'The database’s compute suspended while it was idle, and the first connection has to start it again. If the app scaled to zero too, the request waits for the app’s wake and then for the database’s.',
+      },
+      {
+        question: 'How long does a suspended Gregale database take to answer?',
+        answer:
+          'In a production run on December 8, 2026, connecting to a suspended database took 1.1 to 1.75 seconds, against 0.26 seconds when it was awake, with the database in a different region from the app. A query on an open connection took 25 ms.',
+      },
+      {
+        question: 'What does app-wake do?',
+        answer:
+          'It starts the database as soon as an app bound to it starts waking, so the two starts overlap; in the same test the cold connect took 0.92 seconds with it on. Every app wake then starts the database, and each start bills at least one suspend timeout of compute.',
+      },
+      {
+        question: 'Can I stop a Gregale database from suspending?',
+        answer:
+          'Not entirely: always-on compute is not part of the plans. Raise the suspend timeout up to 1 hour with gregale postgres suspend-timeout set, so a database used every few minutes stays up between uses.',
+      },
+      {
+        question: 'How do I find what keeps waking my database?',
+        answer:
+          'gregale postgres activity orders-db --since 7d lists the starts with a likely cause for each and prints the setting that would fix the largest. Starts are recorded from the usage sweep and can lag by up to an hour.',
+      },
+    ],
+  },
+  {
+    slug: AUTOSCALE_TARGETS_SLUG,
+    title: 'Autoscale on requests per second, CPU or a schedule',
+    summary:
+      'Declare per-instance targets for requests per second or CPU in gregale.yaml, add warm windows in your time zone, keep a minimum of zero. Tested in production.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'How do I autoscale on requests per second on Gregale?',
+        answer:
+          'Add a scaling block to gregale.yaml with min_instances, max_instances and a target such as metric: rps, value: 20. Each target is the load one instance should carry, and Gregale adds instances up to the maximum when it is exceeded.',
+      },
+      {
+        question: 'Can I combine CPU and request targets?',
+        answer:
+          'Yes. List several targets and the app gets as many instances as the most demanding one needs. The targets are concurrent_requests, rps, cpu, queue_depth, queue_lag and custom.',
+      },
+      {
+        question: 'How do I keep instances warm during business hours?',
+        answer:
+          'Add a schedule with a cron time, a duration and a min_instances, in any IANA time zone. In a December 8, 2026 test, a 5-minute window started an instance at its first minute with no traffic, and the instance was gone 3 seconds after the window closed.',
+      },
+      {
+        question: 'Does an autoscaled app still scale to zero?',
+        answer:
+          'Yes, if min_instances is 0. Outside every schedule window the app falls back to its minimum and parks when idle. Scheduled instances are billed like any running instance, whether or not traffic arrives.',
+      },
+      {
+        question: 'How many instances can an app scale to?',
+        answer:
+          'Up to the plan’s instances per app: 1 on Free, 2 on Hobby, 5 on Pro and 20 on Scale. One instance takes up to 80 requests at once before Gregale starts another.',
+      },
+    ],
+  },
+  {
+    slug: DEPLOY_ALIAS_SLUG,
+    title: 'A stable URL for one exact deployment: deployment aliases',
+    summary:
+      'Name a deployment and get a URL that keeps serving it after newer releases go live. Tested on Gregale, compared with Cloud Run revision tags and Vercel URLs.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is a deployment alias?',
+        answer:
+          'A name you give one deployment, with a URL of its own that keeps serving that deployment after newer ones go live. gregale release alias set --app my-api --name candidate --release v44 creates it.',
+      },
+      {
+        question: 'Can I point an alias at an old deployment?',
+        answer:
+          'Only at a live or in-progress one: a superseded deployment is refused, so roll back to it or redeploy it first. Once set, the alias keeps its deployment’s build, so it keeps working after newer releases.',
+      },
+      {
+        question: 'Does an alias change where production traffic goes?',
+        answer:
+          'No. It adds a URL and moves none of the main URL’s traffic. To split traffic between two deployments, use a canary deploy.',
+      },
+      {
+        question: 'How many aliases can an app have?',
+        answer:
+          '5 on Free, 10 on Hobby, 25 on Pro and 50 on Scale. Above the limit, a new alias fails with 403 plan_limit_deployment_aliases; moving an existing alias always works.',
+      },
+      {
+        question: 'How is this different from Vercel’s deployment URLs?',
+        answer:
+          'Vercel gives every deployment a unique generated URL, kept as long as its retention policy allows. A Gregale alias is a name you choose and can move to another deployment, like a Cloud Run revision tag.',
+      },
+    ],
+  },
+  {
     slug: KOYEB_MISTRAL_SLUG,
     title: 'Koyeb after Mistral: no Starter plan for new users',
     summary:
@@ -6694,6 +6910,12 @@ const FASTAPI_POOL_LINK = `[How to fix too many connections in FastAPI and Postg
 const FASTAPI_WS_RESUME_LINK = `[FastAPI WebSockets that recover after a restart](/articles/fastapi-websocket-reconnect-after-redeploy) saves progress in PostgreSQL and replays the events a client missed during a redeploy.`;
 const SPRING_MEMORY_LINK = `[Spring Boot Docker memory: 256 MB vs 512 MB](/articles/spring-boot-docker-memory) runs the same Java 21 image at both sizes with a bounded heap and Actuator readiness.`;
 const GITHUB_REDELIVERY_LINK = `[Handle GitHub webhook redeliveries without running a job twice](/articles/github-webhook-redelivery-idempotency) verifies the signature, saves a receipt before responding and deduplicates jobs.`;
+const LOG_DRAINS_LINK = `[Log drains: forward app logs over HTTPS or OpenTelemetry](/articles/${LOG_DRAINS_SLUG}) forwards an app's output to your own logging service as JSON over HTTPS or as OTLP, with a production run and how other hosts do it.`;
+const EGRESS_ALLOWLIST_LINK = `[Restrict an app’s outbound traffic with an egress allowlist](/articles/${EGRESS_ALLOWLIST_SLUG}) limits an app to the address ranges you list and shows every blocked attempt, tested with GitHub's API as the only allowed destination.`;
+const BLOCK_COUNTRIES_LINK = `[Block countries and IP ranges at the edge, without code](/articles/${BLOCK_COUNTRIES_SLUG}) refuses chosen countries or IP ranges at the gateway, before the app wakes, and keeps them in lists many rules share.`;
+const PG_FIRST_QUERY_LINK = `[Slow first query after Postgres scales to zero: what to do](/articles/${PG_FIRST_QUERY_SLUG}) measures the wait for a suspended database and shows the settings that trade first-query latency against compute cost.`;
+const AUTOSCALE_TARGETS_LINK = `[Autoscale on requests per second, CPU or a schedule](/articles/${AUTOSCALE_TARGETS_SLUG}) declares requests-per-second and CPU targets plus timezone-aware warm windows in gregale.yaml, with a production run of a scheduled window.`;
+const DEPLOY_ALIAS_LINK = `[A stable URL for one exact deployment: deployment aliases](/articles/${DEPLOY_ALIAS_SLUG}) gives one deployment a named URL that keeps serving it after newer releases go live, for testing candidates and side-by-side checks.`;
 
 const NETLIFY_BACKEND_LINK =
   '[Can Netlify host a backend?](/articles/can-netlify-host-a-backend) covers what Netlify Functions run, and where a Python or PHP backend goes instead.';
@@ -6716,11 +6938,11 @@ const REPLIT_COST_LINK =
 
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
-  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK}`,
+  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK} ${WHICH_SCALE_TO_ZERO_LINK}`,
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
-  networking: `${WS_PLATFORMS_LINK} ${GRPC_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK}`,
+  networking: `${WS_PLATFORMS_LINK} ${GRPC_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK} ${EGRESS_ALLOWLIST_LINK}`,
   'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FLASK_LINK} ${FREE_FASTAPI_LINK}`,
   'deploy-flask': FREE_FLASK_LINK,
   'deploy-nestjs': NESTJS_LINK,
@@ -6736,11 +6958,11 @@ const RELATED_ARTICLES: Record<string, string> = {
   'cost-controls': `${BILL_DRIVER_LINK} ${SPEND_CAPS_LINK} ${BOT_BILL_SHOCK_LINK}`,
   billing: BILL_DRIVER_LINK,
   apps: ONE_OFF_LINK,
-  'deploy-from-github': CI_DEPLOY_LINK,
-  logs: `[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500) ${REQUEST_ANALYTICS_LINK}`,
+  'deploy-from-github': `${CI_DEPLOY_LINK} ${DEPLOY_ALIAS_LINK}`,
+  logs: `[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500) ${REQUEST_ANALYTICS_LINK} ${LOG_DRAINS_LINK}`,
   tracing: `${OTEL_TRACING_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   troubleshooting: `[Deployment health checks](/articles/deployment-health-checks) ${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
-  'scaling-policy': `[Change a live CPU cap without redeploying](/articles/change-app-cpu-limit-without-redeploy) ${AUTOSCALE_LAG_LINK}`,
+  'scaling-policy': `[Change a live CPU cap without redeploying](/articles/change-app-cpu-limit-without-redeploy) ${AUTOSCALE_LAG_LINK} ${AUTOSCALE_TARGETS_LINK}`,
   'environment-promotion': ENV_PROMOTION_LINK,
   'synthetic-checks': SYNTHETIC_CHECKS_LINK,
   'static-egress-ip': STATIC_EGRESS_IP_LINK,
@@ -6748,14 +6970,14 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK}`,
+  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK} ${BLOCK_COUNTRIES_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} [Scheduled multi-step workflows with retries and overlap protection](/articles/scheduled-workflow-retries-overlap) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow)`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK} ${REDIS_CACHE_LINK}`,
   alerts: `[Alert on application error logs](/articles/alert-on-application-error-logs) ${CRON_MISSED_LINK}`,
-  'egress-denylist': EGRESS_DENYLIST_LINK,
+  'egress-denylist': `${EGRESS_DENYLIST_LINK} ${EGRESS_ALLOWLIST_LINK}`,
   'stored-workflows': STORED_WORKFLOW_RECOVERY_LINK,
   'stored-workflows-recovery': STORED_WORKFLOW_RECOVERY_LINK,
   agents: `${AGENT_SAFETY_LINK} ${VIBE_DEPLOY_LINK}`,
@@ -6795,10 +7017,10 @@ const RELATED_ARTICLES: Record<string, string> = {
   'migrate-from-digitalocean': DIGITALOCEAN_ALTERNATIVES_LINK,
   'migrate-from-replit': `${REPLIT_ALTERNATIVES_LINK} ${REPLIT_COST_LINK}`,
   rollouts: `${MIRRORING_LINK} ${CANARY_LINK}`,
-  releases: `${ROLLBACK_PROOF_LINK} ${CANARY_LINK} ${DEPLOY_DIFF_LINK} ${VITE_CHUNK_LINK} ${WHO_TRIGGERED_LINK}`,
+  releases: `${ROLLBACK_PROOF_LINK} ${CANARY_LINK} ${DEPLOY_DIFF_LINK} ${VITE_CHUNK_LINK} ${WHO_TRIGGERED_LINK} ${DEPLOY_ALIAS_LINK}`,
   env: `${ENV_UNDO_LINK} ${DEPLOY_DIFF_LINK}`,
   'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
-  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK}`,
+  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${BLOCK_COUNTRIES_LINK}`,
   compliance: `${MICROVM_LINK} ${LEAVE_GREGALE_LINK}`,
   account: LEAVE_GREGALE_LINK,
   'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK}`,
@@ -6827,6 +7049,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       ENV_PROMOTION_SLUG,
       OPENAPI_GATE_SLUG,
       SECRET_ROTATION_SLUG,
+      DEPLOY_ALIAS_SLUG,
     ],
   },
   {
@@ -6853,6 +7076,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       DELAYED_TASKS_SLUG,
       SYNTHETIC_CHECKS_SLUG,
       WAKE_AHEAD_SLUG,
+      PG_FIRST_QUERY_SLUG,
+      AUTOSCALE_TARGETS_SLUG,
       'stop-bot-traffic-cloud-bill-shock',
     ],
   },
@@ -6894,6 +7119,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       INTERNAL_SERVICES_SLUG,
       STATIC_EGRESS_IP_SLUG,
       EGRESS_DENYLIST_SLUG,
+      EGRESS_ALLOWLIST_SLUG,
+      BLOCK_COUNTRIES_SLUG,
       OUTBOUND_RELAY_SLUG,
       EDGE_RULES_TRACE_SLUG,
       ACCESS_CONTROL_SLUG,
@@ -6955,6 +7182,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       REDIS_CACHE_SLUG,
       OTEL_TRACING_SLUG,
       REQUEST_ANALYTICS_SLUG,
+      LOG_DRAINS_SLUG,
       COMPANIONS_SLUG,
       CONTAINER_COMPAT_SLUG,
     ],
