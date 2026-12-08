@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ARTICLES, ARTICLES_TITLE, latestArticles } from './lib/articles';
 import { COMPARISON_SLUGS, COMPARISONS_CHECKED, comparisons } from './lib/compare';
 import { CRON_PAGES } from './lib/cron-pages';
+import { CURL_LANGUAGE_PAGES } from './lib/curl-converter';
 import { parsePlanCatalog } from './lib/plan-catalog-parser';
 import { FEATURES, FEATURES_TITLE } from './lib/features';
 import { RESEARCH_PUBLICATIONS, RESEARCH_TITLE } from './lib/research';
@@ -1688,6 +1689,48 @@ describeBuilt('prerendered pages', () => {
       ).toContain(`href="${route}"`);
   });
 
+  it('publishes the curl converter and its language pages with FAQ data', () => {
+    const routes = [
+      '/tools/curl-converter',
+      ...CURL_LANGUAGE_PAGES.map((page) => `/tools/curl-converter/${page.slug}`),
+    ];
+    const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+    for (const route of routes) {
+      const html = readFileSync(`dist${route}/index.html`, 'utf8');
+      expect(sitemap, route).toContain(`<loc>https://gregale.dev${route}</loc>`);
+      expect(html, route).toContain(`<link rel="canonical" href="https://gregale.dev${route}"`);
+      const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+      const graph = JSON.parse(json!)['@graph'] as Record<string, unknown>[];
+      const faq = graph.find((node) => node['@type'] === 'FAQPage') as {
+        '@id': string;
+        mainEntity: { name: string }[];
+      };
+      expect(faq['@id'], route).toBe(`https://gregale.dev${route}#faq`);
+      for (const entry of faq.mainEntity)
+        expect(html, route).toContain(entry.name.replaceAll("'", '&#x27;'));
+      expect(graph.filter((node) => node['@type'] === 'WebApplication').length, route).toBe(
+        route === '/tools/curl-converter' ? 1 : 0
+      );
+    }
+    const tool = readFileSync('dist/tools/curl-converter/index.html', 'utf8');
+    expect(tool).toContain(
+      '<title>curl converter: curl to Python, JavaScript and Go · Gregale</title>'
+    );
+    expect(tool).toContain('>curl converter</h1>');
+    // The default example is converted in the prerendered HTML.
+    expect(tool).toContain('requests.post(');
+    const python = readFileSync('dist/tools/curl-converter/python/index.html', 'utf8');
+    expect(python).toContain('>curl to Python</h1>');
+    expect(readFileSync('dist/tools/curl-converter/go/index.html', 'utf8')).toContain(
+      'package main'
+    );
+    for (const page of ['tools/webhook-tester', 'index'])
+      expect(
+        readFileSync(`dist/${page === 'index' ? '' : `${page}/`}index.html`, 'utf8'),
+        page
+      ).toContain('href="/tools/curl-converter"');
+  });
+
   it('opts every page body out of Cloudflare email obfuscation', () => {
     for (const route of ['/', '/docs/troubleshooting', '/docs/responsible-disclosure']) {
       const html = readFileSync(`dist${route === '/' ? '' : route}/index.html`, 'utf8');
@@ -2308,7 +2351,22 @@ describeBuilt('structured data', () => {
           ['Home', ''],
           ['JWT decoder', '/tools/jwt-decoder'],
         ],
-      ]
+      ],
+      [
+        '/tools/curl-converter',
+        [
+          ['Home', ''],
+          ['curl converter', '/tools/curl-converter'],
+        ],
+      ],
+      ...CURL_LANGUAGE_PAGES.map(({ slug, language }): [string, [string, string][]] => [
+        `/tools/curl-converter/${slug}`,
+        [
+          ['Home', ''],
+          ['curl converter', '/tools/curl-converter'],
+          [`curl to ${language}`, `/tools/curl-converter/${slug}`],
+        ],
+      ])
     );
     expect(trails.length).toBeGreaterThan(100);
     for (const [route, expected] of trails) {
