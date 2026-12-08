@@ -17,7 +17,7 @@ const commitSha = /^[a-f0-9]{40}$/;
 // pages, docs, the free tools and the about page share one release file and
 // one submission.
 export const releasePath =
-  /^\/(?:pricing|templates|deploy|about|will-it-run|(?:research|articles|features|solutions)(?:\/[a-z0-9_-]+)?|vs\/[a-z0-9_-]+|docs(?:\/[a-z0-9_-]+){0,2}|tools\/(?:cron(?:\/[a-z0-9-]+)?|webhook-tester|jwt-decoder))?$/;
+  /^\/(?:pricing|templates|deploy|about|will-it-run|(?:research|articles|features|solutions)(?:\/[a-z0-9_-]+)?|vs\/[a-z0-9_-]+|docs(?:\/[a-z0-9_-]+){0,2}|tools\/(?:cron(?:\/[a-z0-9-]+)?|webhook-tester|jwt-decoder|curl-converter(?:\/[a-z]+)?))?$/;
 const vercel = 'vercel[bot]';
 
 function isAncestor(before, after) {
@@ -142,6 +142,17 @@ export function changedPaths(files, livePaths) {
     )
   ) {
     changed.add('/tools/webhook-tester');
+  }
+  // The converter and its language pages share the parser, generators and copy.
+  if (
+    files.some(
+      (file) =>
+        /^src\/lib\/curl-(?:parse|generate|converter|converter-content)\.ts$/.test(file) ||
+        file.startsWith('src/components/tools/curl-converter') ||
+        file.startsWith('src/routes/tools.curl-converter.')
+    )
+  ) {
+    add(under('/tools/curl-converter', livePaths));
   }
   if (
     files.some(

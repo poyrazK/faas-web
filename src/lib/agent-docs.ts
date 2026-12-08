@@ -33,6 +33,13 @@ import {
 } from './webhook-tester.ts';
 import { JWT_DECODER_DESCRIPTION, JWT_DECODER_NAME, JWT_DECODER_ROUTE } from './jwt-decoder.ts';
 import {
+  CURL_CONVERTER_DESCRIPTION,
+  CURL_CONVERTER_NAME,
+  CURL_CONVERTER_ROUTE,
+  CURL_LANGUAGE_PAGES,
+  curlLanguageRoute,
+} from './curl-converter.ts';
+import {
   PUBLIC_TEMPLATES,
   TEMPLATE_CATEGORIES,
   TEMPLATES_DESCRIPTION,
@@ -154,6 +161,10 @@ function toolLinks(siteUrl: string): string {
     `- [${CRON_TOOL_NAME}](${siteUrl}${CRON_TOOL_ROUTE}): ${CRON_TOOL_DESCRIPTION}`,
     `- [${WEBHOOK_TESTER_NAME}](${siteUrl}${WEBHOOK_TESTER_ROUTE}): ${WEBHOOK_TESTER_DESCRIPTION}`,
     `- [${JWT_DECODER_NAME}](${siteUrl}${JWT_DECODER_ROUTE}): ${JWT_DECODER_DESCRIPTION}`,
+    `- [${CURL_CONVERTER_NAME}](${siteUrl}${CURL_CONVERTER_ROUTE}): ${CURL_CONVERTER_DESCRIPTION}`,
+    ...CURL_LANGUAGE_PAGES.map(
+      (page) => `- [${page.title}](${siteUrl}${curlLanguageRoute(page)}): ${page.description}`
+    ),
     ...CRON_PAGES.map(
       (page) =>
         `- [${cronPageTitle(page)}](${siteUrl}${cronPageRoute(page)}): ${cronPageDescription(page)}`

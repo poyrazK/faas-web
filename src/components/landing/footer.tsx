@@ -29,6 +29,7 @@ export interface FooterLink {
     | '/tools/cron'
     | '/tools/webhook-tester'
     | '/tools/jwt-decoder'
+    | '/tools/curl-converter'
     | '/pricing'
     | '/solutions'
     | '/research'
@@ -96,6 +97,11 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
         publicRoute: '/tools/webhook-tester',
       },
       { label: 'JWT decoder', href: '/tools/jwt-decoder', publicRoute: '/tools/jwt-decoder' },
+      {
+        label: 'curl converter',
+        href: '/tools/curl-converter',
+        publicRoute: '/tools/curl-converter',
+      },
       { label: 'FAQ', href: '/#questions' },
       { label: 'Talk to a founder', href: '/contact', publicRoute: '/contact' },
       { label: 'About', href: '/about', publicRoute: '/about' },

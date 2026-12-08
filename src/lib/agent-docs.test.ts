@@ -27,6 +27,7 @@ import { ARTICLES } from './articles';
 import { CRON_PAGES, CRON_TOOL_ROUTE, cronPageRoute } from './cron-pages';
 import { WEBHOOK_TESTER_ROUTE } from './webhook-tester';
 import { JWT_DECODER_ROUTE } from './jwt-decoder';
+import { CURL_CONVERTER_ROUTE, CURL_LANGUAGE_PAGES, curlLanguageRoute } from './curl-converter';
 import { FEATURES } from './features';
 import { SOLUTIONS } from './solutions';
 import { LANDING_FAQ, pricingDescription, pricingFaq } from './faq';
@@ -137,6 +138,8 @@ describe('llmsIndex', () => {
       CRON_TOOL_ROUTE,
       WEBHOOK_TESTER_ROUTE,
       JWT_DECODER_ROUTE,
+      CURL_CONVERTER_ROUTE,
+      ...CURL_LANGUAGE_PAGES.map((page) => curlLanguageRoute(page)),
       ...CRON_PAGES.map((page) => cronPageRoute(page)),
     ]) {
       expect(index.split(`](${SITE}${route}): `).length - 1, route).toBe(1);

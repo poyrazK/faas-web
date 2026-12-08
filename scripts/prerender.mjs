@@ -117,6 +117,22 @@ const {
   JWT_DECODER_UPDATED,
 } = await import('../src/lib/jwt-decoder.ts');
 const { JWT_DECODER_FAQ } = await import('../src/lib/jwt-decoder-content.ts');
+const {
+  CURL_CONVERTER_DESCRIPTION,
+  CURL_CONVERTER_FEATURES,
+  CURL_CONVERTER_NAME,
+  CURL_CONVERTER_ROUTE,
+  CURL_CONVERTER_UPDATED,
+  CURL_LANGUAGE_PAGES,
+  curlLanguageName,
+  curlLanguageRoute,
+} = await import('../src/lib/curl-converter.ts');
+const { CURL_CONVERTER_FAQ, CURL_LANGUAGE_FAQ } =
+  await import('../src/lib/curl-converter-content.ts');
+const CURL_LANGUAGE_BY_ROUTE = new Map(
+  CURL_LANGUAGE_PAGES.map((page) => [curlLanguageRoute(page), page])
+);
+const CURL_CONVERTER_ROUTES = [CURL_CONVERTER_ROUTE, ...CURL_LANGUAGE_BY_ROUTE.keys()];
 
 const PRICING_ROUTE = '/pricing';
 /** Pages that also have a Markdown copy outside the docs, articles, research, features,
@@ -148,6 +164,7 @@ const ROUTES = [
   ...CRON_ROUTES,
   WEBHOOK_TESTER_ROUTE,
   JWT_DECODER_ROUTE,
+  ...CURL_CONVERTER_ROUTES,
   PRICING_ROUTE,
   ...COMPARE_ROUTES,
   '/contact',
@@ -174,6 +191,7 @@ const INDEXABLE = [
   ...CRON_ROUTES,
   WEBHOOK_TESTER_ROUTE,
   JWT_DECODER_ROUTE,
+  ...CURL_CONVERTER_ROUTES,
   PRICING_ROUTE,
   ...COMPARE_ROUTES,
   ...DOC_ROUTES,
@@ -591,6 +609,37 @@ for (const route of ROUTES) {
       `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
     );
   }
+  // The curl converter is a WebApplication; each language page sits under it
+  // in the trail, named by its H1, with its own questions.
+  if (CURL_CONVERTER_ROUTES.includes(route) && SITE_URL) {
+    const page = CURL_LANGUAGE_BY_ROUTE.get(route);
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        ...(page
+          ? []
+          : [
+              toolApp(
+                CURL_CONVERTER_ROUTE,
+                CURL_CONVERTER_NAME,
+                CURL_CONVERTER_DESCRIPTION,
+                CURL_CONVERTER_FEATURES
+              ),
+            ]),
+        {
+          ...faqJsonLd(page ? CURL_LANGUAGE_FAQ[page.slug] : CURL_CONVERTER_FAQ),
+          '@id': `${absolute(route)}#faq`,
+        },
+        breadcrumbs(route, [
+          [CURL_CONVERTER_NAME, CURL_CONVERTER_ROUTE],
+          ...(page ? [[curlLanguageName(page), route]] : []),
+        ]),
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
+  }
   if (COMPARISONS.has(route)) {
     perRoute.push(`<link rel="alternate" type="text/markdown" href="${attr(route)}.md" />`);
   }
@@ -910,6 +959,8 @@ const PAGE_DATES = new Map([
   ...CRON_ROUTES.map((route) => [route, CRON_PAGES_UPDATED]),
   [WEBHOOK_TESTER_ROUTE, WEBHOOK_TESTER_UPDATED],
   [JWT_DECODER_ROUTE, JWT_DECODER_UPDATED],
+  [CURL_CONVERTER_ROUTE, CURL_CONVERTER_UPDATED],
+  ...CURL_LANGUAGE_PAGES.map((page) => [curlLanguageRoute(page), page.updatedOn]),
   ...(API_MODIFIED ? API_ROUTES.map((route) => [route, API_MODIFIED]) : []),
 ]);
 
@@ -1242,6 +1293,7 @@ if (productionSite && process.env.INDEXNOW_KEY) {
       ...CRON_ROUTES,
       WEBHOOK_TESTER_ROUTE,
       JWT_DECODER_ROUTE,
+      ...CURL_CONVERTER_ROUTES,
       ...FEATURE_ROUTES,
       ...SOLUTION_ROUTES,
       ...RESEARCH_ROUTES,
