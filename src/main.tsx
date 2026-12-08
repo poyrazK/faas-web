@@ -5,6 +5,7 @@ import { routeTree } from './routeTree.gen';
 import { RouteError, RoutePending } from './components/route-status';
 import { featureFlags } from './lib/feature-flags';
 import { installErrorReporting } from './lib/error-reporting';
+import { installTelemetry, notePath } from './lib/telemetry';
 import './index.css';
 
 // Off by default; with the flag off this folds away and the reporter is not
@@ -35,6 +36,14 @@ const router = createRouter({
   // a detail page and back should not land mid-page or at the top.
   scrollRestoration: true,
 });
+
+// Product analytics, off by default (see `lib/telemetry.ts`). The router
+// reports each page so a sign-in form knows which page sent the visitor.
+if (featureFlags.productAnalytics) {
+  notePath(router.state.location.pathname);
+  router.subscribe('onResolved', (event) => notePath(event.toLocation.pathname));
+  installTelemetry(import.meta.env.VITE_POSTHOG_KEY);
+}
 
 declare module '@tanstack/react-router' {
   interface Register {

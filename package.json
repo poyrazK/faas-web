@@ -50,6 +50,7 @@
     "lowlight": "^3.3.0",
     "motion": "^14.7.1",
     "openapi-fetch": "^0.17.0",
+    "posthog-js": "1.455.4",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-markdown": "^10.1.0",

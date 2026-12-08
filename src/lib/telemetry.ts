@@ -1,0 +1,338 @@
+import { featureFlags } from './feature-flags';
+
+/**
+ * Product analytics: what people click, where they stop, where they get stuck.
+ *
+ * Behind `featureFlags.productAnalytics` (off). With the flag off every export
+ * here is a no-op and the PostHog chunk is never imported, so nothing is
+ * loaded, stored or sent. Spec: docs/superpowers/specs/2026-12-08-product-analytics-design.md.
+ *
+ * The events are a closed list on purpose. Each property is a fixed label or a
+ * stable API error code — never an email, a typed value, an app name, or
+ * server prose, which can carry any of those. Adding an event means adding it
+ * to `EventProps` with the same rule.
+ *
+ * The transport is the lazily loaded `telemetry-posthog.ts`; events fired
+ * before it arrives are queued (bounded) and flushed in order.
+ */
+
+export type AuthMode = 'signin' | 'signup';
+export type AuthMethod = 'password' | 'github' | 'google';
+/** How someone reached a sign-in or sign-up form. */
+export type AuthEntry = 'site' | 'redirect' | 'reauth' | 'external' | 'direct';
+/** Where a call to action sits on the public site. */
+export type CtaPlace = 'hero' | 'nav' | 'nav_mobile' | 'pricing' | 'footer' | 'article' | 'auth';
+
+export interface EventProps {
+  cta_clicked: { place: CtaPlace; target: string };
+  auth_viewed: { mode: AuthMode; entry: AuthEntry; from?: string };
+  auth_email_entered: { mode: AuthMode };
+  /** Pressed the button, but the form refused before sending anything. */
+  auth_blocked: { mode: AuthMode; reason: 'email' | 'password' | 'password_short' };
+  auth_submitted: { mode: AuthMode; method: AuthMethod };
+  auth_failed: { mode: AuthMode; method: AuthMethod; code: string };
+  auth_succeeded: { mode: AuthMode; method: AuthMethod };
+  auth_switched: { from: AuthMode };
+  password_reset_opened: Record<string, never>;
+  password_reset_requested: Record<string, never>;
+  oauth_handoff_failed: { reason: 'expired' | 'unverified' };
+  ui_error_shown: { surface: 'toast' | 'route' | 'panel'; code: string };
+  onboarding_start: { plan?: string };
+  onboarding_path_selected: { source?: string; plan?: string };
+  onboarding_deployment_requested: { source?: string; plan?: string };
+  onboarding_deployment_live: { source?: string; plan?: string };
+  onboarding_deployment_failed: { source?: string; plan?: string };
+  onboarding_endpoint_opened: { source?: string; plan?: string };
+  onboarding_setup_dismissed: { source?: string; plan?: string };
+}
+export type EventName = keyof EventProps;
+
+/** What the PostHog chunk exposes back to this module. */
+export interface TelemetryTransport {
+  capture(name: string, props: Record<string, unknown>): void;
+  identify(accountId: string, props: Record<string, string>): void;
+  reset(): void;
+}
+
+type Pending =
+  | { kind: 'capture'; name: string; props: Record<string, unknown> }
+  | { kind: 'identify'; accountId: string; props: Record<string, string> }
+  | { kind: 'reset' };
+
+/** A page that never loads the chunk must not grow an unbounded array. */
+export const MAX_QUEUED = 50;
+
+let transport: TelemetryTransport | null = null;
+let queue: Pending[] = [];
+let previousPath: string | null = null;
+let currentPath: string | null = null;
+
+function send(item: Pending) {
+  if (!transport) {
+    if (queue.length < MAX_QUEUED) queue.push(item);
+    return;
+  }
+  try {
+    if (item.kind === 'capture') transport.capture(item.name, item.props);
+    else if (item.kind === 'identify') transport.identify(item.accountId, item.props);
+    else transport.reset();
+  } catch {
+    /* Analytics never breaks the page it is measuring. */
+  }
+}
+
+export function track<K extends EventName>(name: K, props: EventProps[K]): void {
+  if (!featureFlags.productAnalytics) return;
+  send({ kind: 'capture', name, props: { ...props } });
+}
+
+/** Ties this browser's events to an account. Only the opaque account id. */
+export function identify(accountId: string, props: { plan?: string } = {}): void {
+  if (!featureFlags.productAnalytics || !accountId) return;
+  send({ kind: 'identify', accountId, props: props.plan ? { plan: props.plan } : {} });
+}
+
+/** On sign-out: the next person on this browser starts anonymous. */
+export function resetIdentity(): void {
+  if (!featureFlags.productAnalytics) return;
+  send({ kind: 'reset' });
+}
+
+/** Called by the loader once PostHog is ready; flushes the queue in order. */
+export function attachTransport(next: TelemetryTransport | null): void {
+  transport = next;
+  if (!next) return;
+  const pending = queue;
+  queue = [];
+  pending.forEach(send);
+}
+
+/**
+ * The router reports each resolved location. `document.referrer` does not
+ * change on client-side navigation, so this is how a form tells "came from
+ * the pricing page" from "opened a link from outside".
+ */
+export function notePath(path: string): void {
+  if (!featureFlags.productAnalytics || path === currentPath) return;
+  previousPath = currentPath;
+  currentPath = path;
+  // Replay masks all text under `[data-private]` (telemetry-posthog.ts). The
+  // console shell is masked by its own class; this covers the setup pages
+  // that render outside it.
+  try {
+    document.documentElement.toggleAttribute('data-private', isPrivatePath(path));
+  } catch {
+    /* No document (prerender): nothing is being recorded either. */
+  }
+}
+
+/**
+ * Starts PostHog after the page has painted. The chunk is only reachable
+ * through this dynamic import, and only when the flag is on, so with the flag
+ * off it is not in the build at all.
+ */
+export function installTelemetry(key: string | undefined): void {
+  if (!featureFlags.productAnalytics || !key) return;
+  const start = () => {
+    void import('./telemetry-posthog')
+      .then((m) => m.startPostHog(key))
+      .catch(() => {
+        /* Blocked or offline: the page works the same without it. */
+      });
+  };
+  if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 3000 });
+  else setTimeout(start, 1500);
+}
+
+/**
+ * The in-app page before `here`, as a route shape (see `routeShape`). A form
+ * mounts before the router reports the page it is on, so while the last
+ * reported page is still a different one, that page is the one that sent us.
+ */
+export function previousRoute(here: string = window.location.pathname): string | null {
+  const from = currentPath !== null && currentPath !== here ? currentPath : previousPath;
+  return from === null ? null : routeShape(from);
+}
+
+const OAUTH_KEY = 'gregale.telemetry.oauth';
+
+/**
+ * GitHub and Google sign-in leave the page, so the form that started it is
+ * gone when the visitor comes back. The tab remembers which button it was
+ * until the handoff reports how it ended.
+ */
+export function rememberOAuth(mode: AuthMode, method: AuthMethod): void {
+  if (!featureFlags.productAnalytics) return;
+  try {
+    window.sessionStorage.setItem(OAUTH_KEY, `${mode}:${method}`);
+  } catch {
+    /* Without storage the return is simply not attributed. */
+  }
+}
+
+export function consumeOAuth(): { mode: AuthMode; method: AuthMethod } | null {
+  if (!featureFlags.productAnalytics) return null;
+  try {
+    const raw = window.sessionStorage.getItem(OAUTH_KEY);
+    window.sessionStorage.removeItem(OAUTH_KEY);
+    const match = raw?.match(/^(signin|signup):(github|google)$/);
+    return match ? { mode: match[1] as AuthMode, method: match[2] as AuthMethod } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** How a visitor reached an auth form. Pure, for tests. */
+export function authEntry(input: {
+  redirect: boolean;
+  reauth: boolean;
+  previous: string | null;
+  referrer: string;
+  origin: string;
+}): AuthEntry {
+  if (input.reauth) return 'reauth';
+  if (input.redirect) return 'redirect';
+  if (input.previous) return 'site';
+  if (!input.referrer) return 'direct';
+  try {
+    return new URL(input.referrer).origin === input.origin ? 'site' : 'external';
+  } catch {
+    return 'direct';
+  }
+}
+
+/** A stable label for any thrown value; never the message. */
+export function errorCode(err: unknown): string {
+  if (err && typeof err === 'object' && 'code' in err) {
+    const code = (err as { code: unknown }).code;
+    if (typeof code === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(code)) return code;
+  }
+  if (err instanceof TypeError) return 'network';
+  return 'unknown';
+}
+
+// ─── Privacy shaping, applied to every event in the PostHog chunk ──────────
+
+/** Console and setup pages: their text and links can name a customer's things. */
+export function isPrivatePath(path: string): boolean {
+  return /^\/(dashboard|onboarding|invite|cli-auth)(\/|$)/.test(path);
+}
+
+/**
+ * The shape of a path without the customer's identifiers in it. Public pages
+ * keep their path (`/pricing`, `/docs/quickstart`) — that is the point of
+ * measuring them. Private pages keep only the segments that name a page,
+ * so `/dashboard/apps/acme-billing/logs` becomes `/dashboard/apps/:id/…` and
+ * `/invite/<token>` becomes `/invite/:id`.
+ */
+export function routeShape(path: string): string {
+  const clean = path.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  if (!isPrivatePath(clean)) return clean;
+  const parts = clean.split('/').filter(Boolean);
+  // `/dashboard/<section>` names a console page; `/invite/<token>` and the
+  // like name a secret, so only the console keeps its second segment.
+  const keep = parts[0] === 'dashboard' ? 2 : 1;
+  if (parts.length <= keep) return '/' + parts.join('/');
+  return `/${parts.slice(0, keep).join('/')}/:id${parts.length > keep + 1 ? '/…' : ''}`;
+}
+
+const KEPT_PARAMS = /^(utm_[a-z]+|ref)$/;
+
+/** A URL with only campaign parameters kept, and no fragment. */
+export function scrubUrl(raw: string): string {
+  try {
+    const url = new URL(raw);
+    if (isPrivatePath(url.pathname)) {
+      url.pathname = routeShape(url.pathname);
+      url.search = '';
+    } else {
+      const kept = new URLSearchParams();
+      url.searchParams.forEach((v, k) => {
+        if (KEPT_PARAMS.test(k)) kept.set(k, v);
+      });
+      url.search = kept.toString();
+    }
+    url.hash = '';
+    return url.toString();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Autocapture records each clicked element and its ancestors as a chain that
+ * includes their text and some attributes. On private pages that text is the
+ * customer's data (an app name, a secret's key), so it is removed and only
+ * the element structure and classes remain.
+ */
+export function scrubElementsChain(chain: string): string {
+  return chain.replace(
+    /(?:text|attr__(?:href|aria-label|title|value|alt|placeholder|data-[a-z-]+))="(?:[^"\\]|\\.)*"/g,
+    ''
+  );
+}
+
+/**
+ * PostHog copies URLs into many keys — `$current_url`, `$session_entry_url`,
+ * `$initial_current_url` inside `$set_once`, `$prev_pageview_pathname`… — and
+ * adds more between versions. Matching by suffix covers the ones not yet
+ * invented.
+ */
+const URL_KEY = /(url|referrer|href)$/i;
+const PATH_KEY = /pathname$/i;
+
+function scrubLocations(props: Record<string, unknown>) {
+  for (const [key, value] of Object.entries(props)) {
+    if (typeof value === 'string') {
+      if (URL_KEY.test(key) && /^https?:/.test(value)) props[key] = scrubUrl(value);
+      else if (PATH_KEY.test(key) && value.startsWith('/')) props[key] = routeShape(value);
+    } else if ((key === '$set' || key === '$set_once') && value && typeof value === 'object') {
+      scrubLocations(value as Record<string, unknown>);
+    }
+  }
+}
+
+/** Mutates and returns PostHog event properties. Pure apart from that, for tests. */
+export function scrubProperties(props: Record<string, unknown>): Record<string, unknown> {
+  const path = typeof props.$pathname === 'string' ? props.$pathname : '';
+  const isPrivate = isPrivatePath(path);
+  scrubLocations(props);
+  if (isPrivate) {
+    delete props.$el_text;
+    if (typeof props.$elements_chain === 'string')
+      props.$elements_chain = scrubElementsChain(props.$elements_chain);
+    if (Array.isArray(props.$elements)) {
+      for (const el of props.$elements as Record<string, unknown>[]) {
+        delete el.$el_text;
+        delete el.text;
+        delete el.attr__href;
+        delete el.attr__title;
+        delete el['attr__aria-label'];
+      }
+    }
+  }
+  return props;
+}
+
+/**
+ * The whole outgoing event. Person properties (`$set`, `$set_once`) sit on
+ * the event beside `properties`, and the first-visit URL lands there.
+ */
+export function scrubEvent<
+  E extends { properties?: Record<string, unknown>; $set?: unknown; $set_once?: unknown },
+>(event: E): E {
+  event.properties = scrubProperties(event.properties ?? {});
+  for (const key of ['$set', '$set_once'] as const) {
+    const value = event[key];
+    if (value && typeof value === 'object') scrubLocations(value as Record<string, unknown>);
+  }
+  return event;
+}
+
+/** For tests: back to a fresh page. */
+export function resetTelemetryForTests(): void {
+  transport = null;
+  queue = [];
+  previousPath = null;
+  currentPath = null;
+}

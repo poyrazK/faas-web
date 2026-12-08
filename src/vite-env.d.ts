@@ -16,6 +16,12 @@ interface ImportMetaEnv {
    * CORS headers; the production one does not. See `src/lib/api/client.ts`.
    */
   readonly VITE_API_URL?: string;
+
+  /**
+   * PostHog project API key (`phc_…`), publishable by design: it can only
+   * send events. Read only when `featureFlags.productAnalytics` is on.
+   */
+  readonly VITE_POSTHOG_KEY?: string;
 }
 
 interface ImportMeta {
