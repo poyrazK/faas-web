@@ -88,8 +88,9 @@ lazily, from a pool that replaces a connection when it fails, rather than once
 at startup. See [what breaks when an app scales to zero](/articles/what-breaks-when-app-scales-to-zero#reconnect-after-a-restore).
 
 Related: [ECONNREFUSED](/articles/econnrefused) when the connection never
-opens, and the [502 guide](/articles/502-bad-gateway) for resets seen by a
-proxy.
+opens, the [502 guide](/articles/502-bad-gateway) for resets seen by a
+proxy, and [ERR_CONNECTION_RESET](/articles/err-connection-reset) for the same
+reset seen by a browser.
 
 Sources: Node.js [common system errors](https://nodejs.org/api/errors.html)
 and [HTTP documentation](https://nodejs.org/api/http.html), and the

@@ -1748,6 +1748,385 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'dns-probe-finished-nxdomain',
+    title: 'DNS_PROBE_FINISHED_NXDOMAIN: what it means and how to fix it',
+    summary:
+      "DNS_PROBE_FINISHED_NXDOMAIN means DNS says the name doesn't exist: a typo, a missing record, records at the wrong DNS provider, or an expired domain.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does DNS_PROBE_FINISHED_NXDOMAIN mean?',
+        answer:
+          "Chrome couldn't resolve the name, ran a DNS probe, and found the DNS servers working, so the name itself doesn't exist in DNS.",
+      },
+      {
+        question: 'How do I fix DNS_PROBE_FINISHED_NXDOMAIN on my own domain?',
+        answer:
+          "Ask the domain's authoritative nameservers for the name with dig. If they answer NXDOMAIN, create the record there, at the provider the domain's NS records point to.",
+      },
+      {
+        question: 'Why does a record I just added still give NXDOMAIN?',
+        answer:
+          'Resolvers cache a “doesn’t exist” answer for a time set by the zone’s SOA record. Query a resolver that hasn’t seen it, such as 1.1.1.1, and clear Chrome’s host cache.',
+      },
+      {
+        question: 'Can a CNAME cause DNS_PROBE_FINISHED_NXDOMAIN?',
+        answer:
+          'Yes. If the CNAME’s target doesn’t exist, the lookup for your name ends in NXDOMAIN even though your own record is there.',
+      },
+      {
+        question: 'What is the difference from ERR_NAME_NOT_RESOLVED?',
+        answer:
+          'ERR_NAME_NOT_RESOLVED is the lookup failure itself. DNS_PROBE_FINISHED_NXDOMAIN is the more specific result Chrome shows when its follow-up probe finds DNS working.',
+      },
+    ],
+  },
+  {
+    slug: 'err-name-not-resolved',
+    title: "ERR_NAME_NOT_RESOLVED: why the site can't be found, and the fix",
+    summary:
+      "ERR_NAME_NOT_RESOLVED means the name didn't resolve to an IP address: a missing DNS record, or a local cache, VPN or DNS setting blocking the lookup.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_NAME_NOT_RESOLVED mean?',
+        answer:
+          'The browser couldn’t turn the host name into an IP address, so it never tried to connect.',
+      },
+      {
+        question: 'How do I tell a DNS problem from a problem on my computer?',
+        answer:
+          'Run dig against public resolvers such as 1.1.1.1 and 8.8.8.8. If they answer and your machine doesn’t, the problem is local; if nobody answers, the domain’s DNS is the problem.',
+      },
+      {
+        question: 'How do I clear the DNS cache for ERR_NAME_NOT_RESOLVED?',
+        answer:
+          'Clear Chrome’s cache at chrome://net-internals/#dns, then the system’s: dscacheutil -flushcache on macOS, ipconfig /flushdns on Windows, resolvectl flush-caches on Linux.',
+      },
+      {
+        question: 'Can a VPN or ad blocker cause ERR_NAME_NOT_RESOLVED?',
+        answer:
+          'Yes. VPNs, filtering DNS services and ad blockers can refuse to resolve names. Turn them off and retry.',
+      },
+      {
+        question: 'What does Node.js show for the same failure?',
+        answer: 'getaddrinfo ENOTFOUND, which means DNS has no address for the host name.',
+      },
+    ],
+  },
+  {
+    slug: 'err-connection-timed-out',
+    title: 'ERR_CONNECTION_TIMED_OUT: what it means and how to fix it',
+    summary:
+      "ERR_CONNECTION_TIMED_OUT means nothing answered: a firewall dropping packets, DNS pointing at the wrong IP, a server that's down, or a blocked port.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_CONNECTION_TIMED_OUT mean?',
+        answer:
+          'The browser asked to connect and got no answer at all before it gave up: no acceptance and no refusal.',
+      },
+      {
+        question: 'What is the difference between timed out and refused?',
+        answer:
+          'A refusal means a machine answered and turned the connection down. A timeout means nothing answered, usually because a firewall dropped the packets or the address is wrong.',
+      },
+      {
+        question: 'Why does my new server time out?',
+        answer:
+          'Usually port 80 or 443 is missing from the cloud provider’s security group or the server’s firewall, which drop traffic silently.',
+      },
+      {
+        question: 'Why does a site time out on one network only?',
+        answer:
+          'That network blocks the port or address, as work, school and public Wi-Fi networks sometimes do.',
+      },
+      {
+        question: 'Does a slow app cause ERR_CONNECTION_TIMED_OUT?',
+        answer:
+          'Not usually. The connection is accepted first; a slow app makes the page load slowly or ends in a gateway timeout from a proxy instead.',
+      },
+    ],
+  },
+  {
+    slug: 'err-connection-reset',
+    title: 'ERR_CONNECTION_RESET: causes and how to fix it',
+    summary:
+      'ERR_CONNECTION_RESET means the connection was cut off with a TCP reset: a crashed server process, a firewall, antivirus or VPN, or a proxy timing out.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_CONNECTION_RESET mean?',
+        answer:
+          'The connection was opened, then the server or a device in between ended it abruptly with a TCP reset.',
+      },
+      {
+        question: 'Why do I get ERR_CONNECTION_RESET on one network only?',
+        answer:
+          'A firewall or filter on that network resets connections it blocks. Try another network or turn off the VPN, proxy or antivirus web scanning.',
+      },
+      {
+        question: 'Can a crashed server cause ERR_CONNECTION_RESET?',
+        answer:
+          'Yes. When the process handling the connection dies or closes it with unread data waiting, the operating system sends a reset.',
+      },
+      {
+        question: 'How do I find who sends the reset?',
+        answer:
+          'Reproduce with curl -v to see when it happens, then capture packets with tcpdump filtered on the RST flag to see which address sends it.',
+      },
+      {
+        question: 'Is ERR_CONNECTION_RESET the same as ECONNRESET?',
+        answer:
+          'It’s the same TCP event seen by a browser. ECONNRESET is how Node.js and other runtimes report it to server code.',
+      },
+    ],
+  },
+  {
+    slug: 'err-connection-closed',
+    title: 'ERR_CONNECTION_CLOSED: what it means and how to fix it',
+    summary:
+      "ERR_CONNECTION_CLOSED means the connection was closed before the page arrived, often in the HTTPS handshake by a server, proxy or filter that won't serve it.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_CONNECTION_CLOSED mean?',
+        answer:
+          'The server, or something between you and it, closed the connection normally (a TCP FIN) before the page arrived.',
+      },
+      {
+        question: 'Why does ERR_CONNECTION_CLOSED happen during HTTPS?',
+        answer:
+          'Some servers and load balancers close the TLS connection when asked for a name they have no site or certificate for. Chrome reports that close as ERR_CONNECTION_CLOSED.',
+      },
+      {
+        question: 'How is it different from ERR_CONNECTION_RESET?',
+        answer:
+          'A reset is an abrupt TCP RST. ERR_CONNECTION_CLOSED is an orderly close at the wrong moment.',
+      },
+      {
+        question: 'Can antivirus cause ERR_CONNECTION_CLOSED?',
+        answer:
+          'Yes. HTTPS-scanning antivirus, corporate proxies and network filters close connections they block. Test with them turned off.',
+      },
+      {
+        question: 'Does a closed keep-alive connection cause this error?',
+        answer:
+          'Rarely. Chrome resends a request once when a reused connection closes before any response arrives.',
+      },
+    ],
+  },
+  {
+    slug: 'err-empty-response',
+    title: 'ERR_EMPTY_RESPONSE: why the server sent nothing, and the fix',
+    summary:
+      'ERR_EMPTY_RESPONSE means the server closed the connection without sending any data: a crash mid-request, HTTP sent to an HTTPS port, or oversized headers.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_EMPTY_RESPONSE mean?',
+        answer:
+          'The server accepted the connection, then closed it without sending any data, not even a status line.',
+      },
+      {
+        question: 'What causes ERR_EMPTY_RESPONSE most often?',
+        answer:
+          'A server process that crashed or was killed while handling the request, often a memory kill on one heavy page.',
+      },
+      {
+        question: 'Can cookies cause ERR_EMPTY_RESPONSE?',
+        answer:
+          'Yes. Some servers close the connection when request headers are too large, and oversized cookies are a common cause. Test in a private window.',
+      },
+      {
+        question: 'How do I check whether the request reached my app?',
+        answer:
+          'Look for it in the app’s access log, and check the process manager or orchestrator for a restart at that moment.',
+      },
+      {
+        question: 'What does curl show for ERR_EMPTY_RESPONSE?',
+        answer: 'curl reports “Empty reply from server”.',
+      },
+    ],
+  },
+  {
+    slug: 'err-http2-protocol-error',
+    title: 'ERR_HTTP2_PROTOCOL_ERROR: causes and how to fix it',
+    summary:
+      'ERR_HTTP2_PROTOCOL_ERROR means an HTTP/2 stream was reset or broke the protocol: often a response cut off mid-way by a crash, timeout or proxy limit.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_HTTP2_PROTOCOL_ERROR mean?',
+        answer:
+          'The HTTP/2 stream carrying the page was reset by the server or a proxy, or the response broke HTTP/2’s rules.',
+      },
+      {
+        question: 'Why does ERR_HTTP2_PROTOCOL_ERROR happen on large downloads?',
+        answer:
+          'The response started and couldn’t finish: the app crashed, ran out of memory or hit a timeout, and the server reset the stream rather than send half a file as if it were whole.',
+      },
+      {
+        question: 'Can headers cause ERR_HTTP2_PROTOCOL_ERROR?',
+        answer:
+          'Yes. HTTP/2 forbids connection-specific headers such as Connection and Transfer-Encoding and requires lowercase names; a response with them is malformed.',
+      },
+      {
+        question: 'How do I debug ERR_HTTP2_PROTOCOL_ERROR?',
+        answer:
+          'Fetch the URL with curl --http2 and with --http1.1, compare where each fails, and read the app and proxy logs at that moment.',
+      },
+      {
+        question: 'Does Chrome show this error for every stream reset?',
+        answer:
+          'For most of them. A reset with NO_ERROR after a complete response, REFUSED_STREAM, and HTTP_1_1_REQUIRED are handled separately.',
+      },
+    ],
+  },
+  {
+    slug: 'err-ssl-version-or-cipher-mismatch',
+    title: 'ERR_SSL_VERSION_OR_CIPHER_MISMATCH: causes and fixes',
+    summary:
+      'ERR_SSL_VERSION_OR_CIPHER_MISMATCH means no shared TLS version or cipher: a server stuck on TLS 1.0 or 1.1, or a CDN with no certificate for the name.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_SSL_VERSION_OR_CIPHER_MISMATCH mean?',
+        answer:
+          'The browser and server had no TLS version and cipher suite in common, or the server had no certificate it could use for the name.',
+      },
+      {
+        question: 'Why does Cloudflare show ERR_SSL_VERSION_OR_CIPHER_MISMATCH?',
+        answer:
+          'Cloudflare lists a certificate that isn’t active yet, an unproxied record, an expired custom certificate, and multi-level subdomains its default certificate doesn’t cover.',
+      },
+      {
+        question: 'Does TLS 1.0 or 1.1 cause this error?',
+        answer:
+          'Yes. TLS 1.0 and 1.1 are deprecated and current browsers no longer offer them, so a server that only supports them fails with this error.',
+      },
+      {
+        question: 'How do I test which TLS versions a server supports?',
+        answer:
+          'Run openssl s_client with -tls1_2 and with -tls1_3 against the host and see which connects.',
+      },
+      {
+        question: 'What does Firefox show instead?',
+        answer: 'SSL_ERROR_NO_CYPHER_OVERLAP.',
+      },
+    ],
+  },
+  {
+    slug: 'err-cert-authority-invalid',
+    title: 'NET::ERR_CERT_AUTHORITY_INVALID: causes and how to fix it',
+    summary:
+      "NET::ERR_CERT_AUTHORITY_INVALID means the browser doesn't trust the certificate's signer: self-signed, a private CA, a staging cert, or a missing intermediate.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does NET::ERR_CERT_AUTHORITY_INVALID mean?',
+        answer: 'The certificate doesn’t lead back to a certificate authority the browser trusts.',
+      },
+      {
+        question: 'Why does a Let’s Encrypt certificate give ERR_CERT_AUTHORITY_INVALID?',
+        answer:
+          'Usually it’s a staging certificate, whose issuer name starts with (STAGING) and whose roots browsers don’t trust, or the server isn’t sending the intermediate certificate.',
+      },
+      {
+        question: 'How do I fix a missing intermediate certificate?',
+        answer:
+          'Configure the server with the full chain file, often fullchain.pem, instead of the certificate alone.',
+      },
+      {
+        question: 'Why do I see ERR_CERT_AUTHORITY_INVALID on every site?',
+        answer:
+          'Something on your machine or network re-signs HTTPS traffic, such as antivirus scanning, corporate inspection or a Wi-Fi login page.',
+      },
+      {
+        question: 'Is it safe to click through ERR_CERT_AUTHORITY_INVALID?',
+        answer:
+          'Not on a site that handles logins or payments. The error can mean someone is intercepting the connection.',
+      },
+    ],
+  },
+  {
+    slug: 'err-cert-date-invalid',
+    title: 'NET::ERR_CERT_DATE_INVALID: expired certificate or wrong clock',
+    summary:
+      "NET::ERR_CERT_DATE_INVALID means the certificate is expired or not yet valid by your clock: renewal stopped, or the computer's date and time are wrong.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does NET::ERR_CERT_DATE_INVALID mean?',
+        answer: 'By the computer’s clock, the site’s certificate has expired or isn’t valid yet.',
+      },
+      {
+        question: 'How do I know whether it’s my clock or the site?',
+        answer:
+          'If many HTTPS sites fail at once, check your date and time. If only one site fails and your clock is right, its certificate expired.',
+      },
+      {
+        question: 'Why did my certificate expire when renewal is automated?',
+        answer:
+          'The renewal job was removed, the ACME challenge started failing after a DNS or firewall change, or the server renewed the file but never reloaded it.',
+      },
+      {
+        question: 'How do I check when a certificate expires?',
+        answer:
+          'Pipe openssl s_client -connect host:443 -servername host into openssl x509 -noout -dates and read notAfter.',
+      },
+      {
+        question: 'How long do Let’s Encrypt certificates last?',
+        answer: '90 days by default, with newer profiles at 45 days and about 160 hours.',
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-error-1016',
+    title: 'Cloudflare error 1016 (Origin DNS error): causes and fix',
+    summary:
+      "Cloudflare error 1016 means it can't resolve your origin: a proxied CNAME to a hostname that doesn't exist, or a missing A record. How to find and fix it.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is Cloudflare error 1016?',
+        answer:
+          'An Origin DNS error: Cloudflare couldn’t find an IP address for the origin behind a proxied record.',
+      },
+      {
+        question: 'What causes error 1016?',
+        answer:
+          'Usually a CNAME whose target doesn’t resolve, or a missing A record with an origin IP. Load Balancer pools, Workers and Cloudflare for SaaS setups can cause it too.',
+      },
+      {
+        question: 'How do I fix Cloudflare error 1016?',
+        answer:
+          'Copy the record’s target from the Cloudflare dashboard, resolve it with dig, and fix the record if the target doesn’t resolve.',
+      },
+      {
+        question: 'Can a visitor fix error 1016?',
+        answer:
+          'No. It’s a DNS problem in the site’s Cloudflare zone, so only the owner can fix it.',
+      },
+      {
+        question: 'Why did error 1016 appear after a migration?',
+        answer:
+          'The record still points at a target on the old platform, which no longer exists. Point it at the new host’s target.',
+      },
+    ],
+  },
+  {
     slug: '504-gateway-timeout',
     title: '504 Gateway Timeout: what it means and how to fix it',
     summary:
@@ -7847,6 +8226,17 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'exit-code-137-oomkilled',
       'javascript-heap-out-of-memory',
       'no-space-left-on-device',
+      'dns-probe-finished-nxdomain',
+      'err-name-not-resolved',
+      'err-connection-timed-out',
+      'err-connection-reset',
+      'err-connection-closed',
+      'err-empty-response',
+      'err-http2-protocol-error',
+      'err-ssl-version-or-cipher-mismatch',
+      'err-cert-authority-invalid',
+      'err-cert-date-invalid',
+      'cloudflare-error-1016',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',

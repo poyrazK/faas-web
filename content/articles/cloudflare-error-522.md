@@ -82,6 +82,9 @@ instead of timing out. See the
 [503 guide](/articles/503-service-unavailable#how-gregale-reports-it) for each
 code.
 
+Without Cloudflare in front, a browser shows the same failure as
+[ERR_CONNECTION_TIMED_OUT](/articles/err-connection-timed-out).
+
 For every status code and when to send it, see the
 [HTTP status codes reference](/articles/http-status-codes).
 
