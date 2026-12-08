@@ -14,9 +14,10 @@ import {
 const origin = 'https://gregale.dev';
 const commitSha = /^[a-f0-9]{40}$/;
 // The home page, pricing, templates, research reports, articles, comparison
-// pages and docs share one release file and one submission.
-const releasePath =
-  /^\/(?:pricing|templates|deploy|(?:research|articles|features|solutions)(?:\/[a-z0-9_-]+)?|vs\/[a-z0-9_-]+|docs(?:\/[a-z0-9_-]+){0,2})?$/;
+// pages, docs, the free tools and the about page share one release file and
+// one submission.
+export const releasePath =
+  /^\/(?:pricing|templates|deploy|about|will-it-run|(?:research|articles|features|solutions)(?:\/[a-z0-9_-]+)?|vs\/[a-z0-9_-]+|docs(?:\/[a-z0-9_-]+){0,2}|tools\/(?:cron(?:\/[a-z0-9-]+)?|webhook-tester))?$/;
 const vercel = 'vercel[bot]';
 
 function isAncestor(before, after) {
@@ -118,6 +119,42 @@ export function changedPaths(files, livePaths) {
     files.includes('public/deploy-badge.svg')
   ) {
     changed.add('/deploy');
+  }
+  // The cron tool and its expression pages share the parser, platform table
+  // and page copy.
+  if (
+    files.some(
+      (file) =>
+        /^src\/lib\/cron-(?:explain|schedule|pages|page-content|platforms)\.ts$/.test(file) ||
+        file.startsWith('src/components/tools/cron-') ||
+        file.startsWith('src/routes/tools.cron.')
+    )
+  ) {
+    add(under('/tools/cron', livePaths));
+  }
+  if (
+    files.some(
+      (file) =>
+        file === 'src/lib/webhook-tester.ts' ||
+        file === 'src/lib/webhook-tester-content.ts' ||
+        file === 'src/components/tools/webhook-tester.tsx' ||
+        file.startsWith('src/routes/tools.webhook-tester.')
+    )
+  ) {
+    changed.add('/tools/webhook-tester');
+  }
+  if (
+    files.some(
+      (file) =>
+        file === 'src/lib/founders.ts' ||
+        file === 'src/lib/platform-claims.ts' ||
+        file.startsWith('src/routes/about.')
+    )
+  ) {
+    changed.add('/about');
+  }
+  if (files.some((file) => file.startsWith('src/routes/will-it-run.'))) {
+    changed.add('/will-it-run');
   }
   if (files.includes('src/lib/docs-manifest.ts')) changed.add('/docs');
   if (files.includes('api/openapi.yaml')) add(under('/docs/api', livePaths));
