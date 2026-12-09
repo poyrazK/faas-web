@@ -1,0 +1,325 @@
+{
+  "checked_on": "2026-12-09",
+  "vendors": {
+    "gregale": {
+      "name": "Gregale",
+      "hosting_unit": "MicroVM service via gregale mcp server deploy (Node, Go, Python starters)",
+      "plan_minimum": "Hobby ($10/mo; Free unavailable for MCP)",
+      "source_url": "https://gregale.dev/docs/mcp-hosting",
+      "scores": {
+        "streamable_http_mcp_transport": {
+          "status": "full",
+          "note": "Official Node, Go, and Python starters plus TypeScript OAuth template serving Streamable HTTP at /mcp."
+        },
+        "oauth_21_and_bearer_auth": {
+          "status": "full",
+          "note": "--auth external-oauth scaffolds JWKS verification and RFC 9728 Protected Resource Metadata."
+        },
+        "per_tool_scope_enforcement": {
+          "status": "full",
+          "note": "gregale-mcp.json tool_scopes/resource_scopes/prompt_scopes hide unlisted entries and return 403 tool_access_denied."
+        },
+        "browser_origin_allowlist": {
+          "status": "full",
+          "note": "allowed_origins defaults to empty (browser origins denied unless listed) and gregale mcp server doctor verifies rejection."
+        },
+        "long_tool_timeout_headroom": {
+          "status": "full",
+          "note": "Pro defaults to 300s on first MCP deploy (Scale up to 900s; Hobby capped at 60s)."
+        },
+        "pre_cutover_mcp_protocol_check": {
+          "status": "full",
+          "note": "Every deploy probes initialize, ping, and tools/list against the new revision before cutover."
+        },
+        "continuous_readiness_and_drift_watch": {
+          "status": "full",
+          "note": "Supports scheduled mcp-readiness-policy probes (>=60s) with mcp_readiness_unhealthy alerts plus gregale mcp server lock/watch."
+        },
+        "idle_scale_to_zero": {
+          "status": "full",
+          "note": "Idle microVMs pause and park to snapshots at $0 compute on Hobby/Pro/Scale; unavailable on Free."
+        }
+      }
+    },
+    "aws_agentcore": {
+      "name": "AWS Bedrock AgentCore Runtime",
+      "hosting_unit": "Isolated AgentCore microVM + Gateway & Identity",
+      "plan_minimum": "AWS pay-per-use (runtime vCPU/memory + Gateway)",
+      "source_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-mcp.html",
+      "scores": {
+        "streamable_http_mcp_transport": {
+          "status": "full",
+          "note": "Native serverProtocol=MCP runtime contract listening on port 8000 /mcp over Stateless Streamable HTTP with Mcp-Session-Id."
+        },
+        "oauth_21_and_bearer_auth": {
+          "status": "full",
+          "note": "AgentCore Identity & Gateway enforce AWS IAM (SigV4) or CUSTOM_JWT / OAuth 2.0 against Cognito, Okta, or Auth0."
+        },
+        "per_tool_scope_enforcement": {
+          "status": "full",
+          "note": "AgentCore Gateway supports fine-grained Cedar authorization policies evaluated on JWT token claims per tool."
+        },
+        "browser_origin_allowlist": {
+          "status": "partial",
+          "note": "Protected by IAM/JWT gateway configuration rather than an MCP-specific empty browser-origin default."
+        },
+        "long_tool_timeout_headroom": {
+          "status": "full",
+          "note": "Session lifecycles and microVMs handle multi-minute to multi-hour tool execution."
+        },
+        "pre_cutover_mcp_protocol_check": {
+          "status": "partial",
+          "note": "Runtime validates generic HTTP readiness; does not run an automatic MCP tools/list diff gate per deployment."
+        },
+        "continuous_readiness_and_drift_watch": {
+          "status": "none",
+          "note": "CloudWatch observability tracks metrics and traces, without a native CLI tool-catalog lock/drift watcher."
+        },
+        "idle_scale_to_zero": {
+          "status": "full",
+          "note": "Serverless microVMs stop active CPU billing on idle waits and reclaim/terminate idle sessions."
+        }
+      }
+    },
+    "vercel": {
+      "name": "Vercel",
+      "hosting_unit": "Fluid Compute Next.js / Function route via mcp-handler",
+      "plan_minimum": "Hobby ($0) / Pro ($20/mo for 800s max duration)",
+      "source_url": "https://vercel.com/docs/mcp/deploy-mcp-servers-to-vercel",
+      "scores": {
+        "streamable_http_mcp_transport": {
+          "status": "full",
+          "note": "Official mcp-handler package and vercel-labs/mcp-on-vercel template serve Streamable HTTP routes."
+        },
+        "oauth_21_and_bearer_auth": {
+          "status": "full",
+          "note": "withMcpAuth and protectedResourceHandler expose RFC 9728 metadata and validate bearer tokens from your IdP."
+        },
+        "per_tool_scope_enforcement": {
+          "status": "partial",
+          "note": "verifyToken parses token scopes for handler code, while per-tool filtering stays in application code."
+        },
+        "browser_origin_allowlist": {
+          "status": "partial",
+          "note": "Custom Next.js route/CORS headers configurable by developer rather than enforced empty by an MCP harness."
+        },
+        "long_tool_timeout_headroom": {
+          "status": "full",
+          "note": "Fluid Compute defaults to 300s on Hobby and up to 800s on Pro."
+        },
+        "pre_cutover_mcp_protocol_check": {
+          "status": "none",
+          "note": "Deployments cut over once the Next.js build succeeds without an MCP initialize + tools/list probe."
+        },
+        "continuous_readiness_and_drift_watch": {
+          "status": "none",
+          "note": "No native scheduled MCP protocol probe or CLI tools/list lock/drift alert."
+        },
+        "idle_scale_to_zero": {
+          "status": "full",
+          "note": "Fluid Compute scales to zero between requests on both Hobby ($0) and Pro."
+        }
+      }
+    },
+    "cloudflare_workers": {
+      "name": "Cloudflare Workers",
+      "hosting_unit": "Workers + McpAgent / createMcpHandler",
+      "plan_minimum": "Workers Free ($0) / Paid ($5/mo)",
+      "source_url": "https://developers.cloudflare.com/agents/model-context-protocol/guides/remote-mcp-server/",
+      "scores": {
+        "streamable_http_mcp_transport": {
+          "status": "full",
+          "note": "Official Agents SDK (McpAgent / createMcpHandler) and remote MCP guides deploy Streamable HTTP on Workers."
+        },
+        "oauth_21_and_bearer_auth": {
+          "status": "full",
+          "note": "Official workers-oauth-provider library acts as an OAuth 2.1 authorization and Protected Resource wrapper."
+        },
+        "per_tool_scope_enforcement": {
+          "status": "partial",
+          "note": "getMcpAuthContext() passes user claims/scopes into tool handlers; enforcement logic is written in handler code."
+        },
+        "browser_origin_allowlist": {
+          "status": "partial",
+          "note": "Origin and CORS rules are configured explicitly on Worker fetch/route handlers."
+        },
+        "long_tool_timeout_headroom": {
+          "status": "partial",
+          "note": "Paid Workers default to 30s CPU (configurable up to 5m CPU time), while multi-step runs often need Durable Objects or Workflows."
+        },
+        "pre_cutover_mcp_protocol_check": {
+          "status": "none",
+          "note": "Wrangler deploy promotes the new Worker script directly without an MCP tools/list smoke gate."
+        },
+        "continuous_readiness_and_drift_watch": {
+          "status": "none",
+          "note": "No built-in MCP tools/list catalog lock or scheduled MCP protocol probe."
+        },
+        "idle_scale_to_zero": {
+          "status": "full",
+          "note": "V8 isolates bill zero compute when idle on both Free and Paid plans."
+        }
+      }
+    },
+    "google_cloud_run": {
+      "name": "Google Cloud Run",
+      "hosting_unit": "Managed container service serving /mcp",
+      "plan_minimum": "Pay-per-use with free tier (240k vCPU-s/mo)",
+      "source_url": "https://docs.cloud.google.com/run/docs/host-mcp-servers",
+      "scores": {
+        "streamable_http_mcp_transport": {
+          "status": "full",
+          "note": "Official guide documents hosting stateless/stateful Streamable HTTP containers (stdio unsupported)."
+        },
+        "oauth_21_and_bearer_auth": {
+          "status": "full",
+          "note": "Private-by-default services enforce IAM Cloud Run Invoker, Google ID tokens, or IAP."
+        },
+        "per_tool_scope_enforcement": {
+          "status": "none",
+          "note": "IAM checks access at the HTTPS service boundary; per-tool scope filtering is left to your MCP server."
+        },
+        "browser_origin_allowlist": {
+          "status": "partial",
+          "note": "Private IAM services block unauthenticated browser callers by default; public endpoints require server-side Origin checks."
+        },
+        "long_tool_timeout_headroom": {
+          "status": "full",
+          "note": "Request timeout defaults to 300s (5 minutes) and is configurable up to 3,600s (60 minutes)."
+        },
+        "pre_cutover_mcp_protocol_check": {
+          "status": "partial",
+          "note": "Supports HTTP/TCP startup probes before traffic shift, not an automated MCP initialize + tools/list check."
+        },
+        "continuous_readiness_and_drift_watch": {
+          "status": "none",
+          "note": "No native MCP readiness or tool-catalog drift monitor."
+        },
+        "idle_scale_to_zero": {
+          "status": "full",
+          "note": "Request-based billing scales instances to zero with $0 idle compute when min-instances=0."
+        }
+      }
+    },
+    "azure_functions": {
+      "name": "Azure Functions",
+      "hosting_unit": "Custom handler or Azure Functions MCP extension",
+      "plan_minimum": "Flex Consumption / Consumption pay-per-use",
+      "source_url": "https://learn.microsoft.com/azure/azure-functions/functions-mcp-tutorial?tabs=self-hosted",
+      "scores": {
+        "streamable_http_mcp_transport": {
+          "status": "full",
+          "note": "azd up custom-handler sample (preview) and MCP extension support stateless Streamable HTTP (no SSE on custom handler)."
+        },
+        "oauth_21_and_bearer_auth": {
+          "status": "partial",
+          "note": "Uses x-functions-key by default or Easy Auth / App Service authentication (preview for MCP custom handlers)."
+        },
+        "per_tool_scope_enforcement": {
+          "status": "none",
+          "note": "Authentication checks function invocation rather than per-tool MCP scope allowlists."
+        },
+        "browser_origin_allowlist": {
+          "status": "partial",
+          "note": "Function CORS / Easy Auth can restrict origins, requiring manual portal/IaC setup."
+        },
+        "long_tool_timeout_headroom": {
+          "status": "partial",
+          "note": "Consumption plan defaults to 5m (10m max); Microsoft documents start-and-poll Durable Functions for slower tools."
+        },
+        "pre_cutover_mcp_protocol_check": {
+          "status": "partial",
+          "note": "Deployment slots support HTTP warm-up checks, not protocol-level MCP tools/list verification."
+        },
+        "continuous_readiness_and_drift_watch": {
+          "status": "none",
+          "note": "No built-in MCP tool catalog lock or drift alerting."
+        },
+        "idle_scale_to_zero": {
+          "status": "full",
+          "note": "Consumption and Flex Consumption plans scale to zero when idle."
+        }
+      }
+    },
+    "fly": {
+      "name": "Fly.io",
+      "hosting_unit": "Fly Machine (HTTP /mcp or fly mcp launch wrapper)",
+      "plan_minimum": "Usage-based (~$2.19/mo for 256 MB 24/7)",
+      "source_url": "https://fly.io/learn/host-a-remote-mcp-server",
+      "scores": {
+        "streamable_http_mcp_transport": {
+          "status": "partial",
+          "note": "Runs Streamable HTTP containers directly, while fly mcp launch and Fly docs also lean on supergateway wrapping stdio."
+        },
+        "oauth_21_and_bearer_auth": {
+          "status": "partial",
+          "note": "Requires bringing your own bearer token / OAuth middleware on public URLs or restricting access to private Flycast networks."
+        },
+        "per_tool_scope_enforcement": {
+          "status": "none",
+          "note": "No platform-managed per-tool MCP scope filtering."
+        },
+        "browser_origin_allowlist": {
+          "status": "none",
+          "note": "Generic Fly Proxy forwards HTTP traffic; app must validate Origin headers itself."
+        },
+        "long_tool_timeout_headroom": {
+          "status": "full",
+          "note": "Container Machines run arbitrary HTTP response durations well beyond 300s without serverless 60s ceilings."
+        },
+        "pre_cutover_mcp_protocol_check": {
+          "status": "partial",
+          "note": "Supports generic HTTP/TCP health checks during rolling deploys rather than MCP client protocol checks."
+        },
+        "continuous_readiness_and_drift_watch": {
+          "status": "none",
+          "note": "No native MCP readiness or tool-schema drift watcher."
+        },
+        "idle_scale_to_zero": {
+          "status": "partial",
+          "note": "auto_stop_machines='suspend' pauses idle Machines, though rootfs volumes still bill monthly and Fly's own guide notes using min_machines_running=1."
+        }
+      }
+    },
+    "render": {
+      "name": "Render",
+      "hosting_unit": "Web Service or render.yaml Blueprint",
+      "plan_minimum": "Free ($0, spins down) / Starter ($7/mo)",
+      "source_url": "https://render.com/articles/building-and-hosting-mcp-servers-a-complete-guide",
+      "scores": {
+        "streamable_http_mcp_transport": {
+          "status": "partial",
+          "note": "Hosts standard Node/Python HTTP MCP servers in generic web service templates without an MCP-native runtime CLI."
+        },
+        "oauth_21_and_bearer_auth": {
+          "status": "partial",
+          "note": "Starter templates use static bearer tokens; OAuth 2.1 Protected Resource metadata must be implemented in app code."
+        },
+        "per_tool_scope_enforcement": {
+          "status": "none",
+          "note": "No platform-level per-tool scope enforcement."
+        },
+        "browser_origin_allowlist": {
+          "status": "none",
+          "note": "Standard web service proxy does not enforce MCP browser Origin denial by default."
+        },
+        "long_tool_timeout_headroom": {
+          "status": "partial",
+          "note": "Render's own MCP guide recommends async job IDs and polling for long-running tools to avoid HTTP request timeouts."
+        },
+        "pre_cutover_mcp_protocol_check": {
+          "status": "partial",
+          "note": "Zero-downtime deploys check a generic HTTP healthCheckPath before traffic cutover, not MCP tools/list."
+        },
+        "continuous_readiness_and_drift_watch": {
+          "status": "none",
+          "note": "No built-in MCP tool catalog lock or drift watch."
+        },
+        "idle_scale_to_zero": {
+          "status": "partial",
+          "note": "Free web services spin down after 15m (slow ~30s+ cold handshake risk); paid Starter ($7/mo) runs continuously."
+        }
+      }
+    }
+  }
+}

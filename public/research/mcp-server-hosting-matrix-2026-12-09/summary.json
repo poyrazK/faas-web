@@ -1,0 +1,167 @@
+{
+  "checked_on": "2026-12-09",
+  "criteria_count": 8,
+  "vendor_count": 8,
+  "max_score": 16,
+  "scoring": {
+    "full": 2,
+    "partial": 1,
+    "none": 0
+  },
+  "leaderboard": [
+    {
+      "slug": "gregale",
+      "name": "Gregale",
+      "hosting_unit": "MicroVM service via gregale mcp server deploy (Node, Go, Python starters)",
+      "plan_minimum": "Hobby ($10/mo; Free unavailable for MCP)",
+      "score": 16,
+      "max_score": 16,
+      "full_count": 8,
+      "partial_count": 0,
+      "none_count": 0,
+      "source_url": "https://gregale.dev/docs/mcp-hosting"
+    },
+    {
+      "slug": "aws_agentcore",
+      "name": "AWS Bedrock AgentCore Runtime",
+      "hosting_unit": "Isolated AgentCore microVM + Gateway & Identity",
+      "plan_minimum": "AWS pay-per-use (runtime vCPU/memory + Gateway)",
+      "score": 12,
+      "max_score": 16,
+      "full_count": 5,
+      "partial_count": 2,
+      "none_count": 1,
+      "source_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-mcp.html"
+    },
+    {
+      "slug": "google_cloud_run",
+      "name": "Google Cloud Run",
+      "hosting_unit": "Managed container service serving /mcp",
+      "plan_minimum": "Pay-per-use with free tier (240k vCPU-s/mo)",
+      "score": 10,
+      "max_score": 16,
+      "full_count": 4,
+      "partial_count": 2,
+      "none_count": 2,
+      "source_url": "https://docs.cloud.google.com/run/docs/host-mcp-servers"
+    },
+    {
+      "slug": "vercel",
+      "name": "Vercel",
+      "hosting_unit": "Fluid Compute Next.js / Function route via mcp-handler",
+      "plan_minimum": "Hobby ($0) / Pro ($20/mo for 800s max duration)",
+      "score": 10,
+      "max_score": 16,
+      "full_count": 4,
+      "partial_count": 2,
+      "none_count": 2,
+      "source_url": "https://vercel.com/docs/mcp/deploy-mcp-servers-to-vercel"
+    },
+    {
+      "slug": "cloudflare_workers",
+      "name": "Cloudflare Workers",
+      "hosting_unit": "Workers + McpAgent / createMcpHandler",
+      "plan_minimum": "Workers Free ($0) / Paid ($5/mo)",
+      "score": 9,
+      "max_score": 16,
+      "full_count": 3,
+      "partial_count": 3,
+      "none_count": 2,
+      "source_url": "https://developers.cloudflare.com/agents/model-context-protocol/guides/remote-mcp-server/"
+    },
+    {
+      "slug": "azure_functions",
+      "name": "Azure Functions",
+      "hosting_unit": "Custom handler or Azure Functions MCP extension",
+      "plan_minimum": "Flex Consumption / Consumption pay-per-use",
+      "score": 8,
+      "max_score": 16,
+      "full_count": 2,
+      "partial_count": 4,
+      "none_count": 2,
+      "source_url": "https://learn.microsoft.com/azure/azure-functions/functions-mcp-tutorial?tabs=self-hosted"
+    },
+    {
+      "slug": "fly",
+      "name": "Fly.io",
+      "hosting_unit": "Fly Machine (HTTP /mcp or fly mcp launch wrapper)",
+      "plan_minimum": "Usage-based (~$2.19/mo for 256 MB 24/7)",
+      "score": 6,
+      "max_score": 16,
+      "full_count": 1,
+      "partial_count": 4,
+      "none_count": 3,
+      "source_url": "https://fly.io/learn/host-a-remote-mcp-server"
+    },
+    {
+      "slug": "render",
+      "name": "Render",
+      "hosting_unit": "Web Service or render.yaml Blueprint",
+      "plan_minimum": "Free ($0, spins down) / Starter ($7/mo)",
+      "score": 5,
+      "max_score": 16,
+      "full_count": 0,
+      "partial_count": 5,
+      "none_count": 3,
+      "source_url": "https://render.com/articles/building-and-hosting-mcp-servers-a-complete-guide"
+    }
+  ],
+  "criteria_breakdown": [
+    {
+      "id": "streamable_http_mcp_transport",
+      "label": "Streamable HTTP MCP hosting",
+      "full": 6,
+      "partial": 2,
+      "none": 0
+    },
+    {
+      "id": "oauth_21_and_bearer_auth",
+      "label": "OAuth 2.1 / bearer auth integration",
+      "full": 5,
+      "partial": 3,
+      "none": 0
+    },
+    {
+      "id": "per_tool_scope_enforcement",
+      "label": "Per-tool scope allowlists",
+      "full": 2,
+      "partial": 2,
+      "none": 4
+    },
+    {
+      "id": "browser_origin_allowlist",
+      "label": "Browser Origin allowlist by default",
+      "full": 1,
+      "partial": 5,
+      "none": 2
+    },
+    {
+      "id": "long_tool_timeout_headroom",
+      "label": "Slow tool timeout >= 300s",
+      "full": 5,
+      "partial": 3,
+      "none": 0
+    },
+    {
+      "id": "pre_cutover_mcp_protocol_check",
+      "label": "Pre-cutover MCP protocol check",
+      "full": 1,
+      "partial": 5,
+      "none": 2
+    },
+    {
+      "id": "continuous_readiness_and_drift_watch",
+      "label": "Scheduled readiness & tool drift lock",
+      "full": 1,
+      "partial": 0,
+      "none": 7
+    },
+    {
+      "id": "idle_scale_to_zero",
+      "label": "Scale to zero between bursts",
+      "full": 6,
+      "partial": 2,
+      "none": 0
+    }
+  ]
+}
