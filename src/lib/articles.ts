@@ -74,6 +74,7 @@ const OBJECT_STORAGE_SLUG = 'private-object-storage-without-s3-iam';
 const EGRESS_DENYLIST_SLUG = 'ssrf-protection-egress-denylist-paas';
 const STORED_WORKFLOW_RECOVERY_SLUG = 'stored-workflow-recovery-missed-schedules';
 const CONTAINER_COMPAT_SLUG = 'deploy-docker-container-scale-to-zero-no-rewrite';
+const PRIVATE_REGISTRY_SLUG = 'deploy-private-docker-image-ghcr-ecr-docker-hub';
 const NEXTJS_POSTGRES_SLUG = 'host-nextjs-postgres-outside-vercel';
 const BUN_HONO_SLUG = 'host-bun-hono-postgres-api';
 const DJANGO_POSTGRES_SLUG = 'host-django-postgres-migrations-rollback';
@@ -6081,6 +6082,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: PRIVATE_REGISTRY_SLUG,
+    title: 'Deploy a private Docker image from GHCR, ECR or Docker Hub',
+    summary:
+      'Pull a private image from GHCR, Amazon ECR, Docker Hub, Artifact Registry or ACR with one stored credential, and no 12-hour ECR refresh. Vs Render and Railway.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How do I deploy a private GHCR image on Gregale?',
+        answer:
+          'Create a classic GitHub personal access token with read:packages, store it with printf "%s\\n" "$TOKEN" | gregale registry set --app my-api --registry ghcr.io --user my-github-user --password-stdin, then run gregale deploy --image ghcr.io/acme/api@sha256:<digest>.',
+      },
+      {
+        question: 'Do I have to refresh ECR credentials every 12 hours?',
+        answer:
+          'No. Store an IAM access key with only the AmazonEC2ContainerRegistryReadOnly policy; Gregale exchanges it for ECR’s 12-hour registry password each time it pulls. Render and Railway take the get-login-password output, which expires after 12 hours.',
+      },
+      {
+        question: 'Can Gregale reuse my docker login?',
+        answer:
+          'Yes. gregale registry set --app my-api --registry ghcr.io --docker-config ~/.docker copies the credential docker login stored, including from credential helpers such as osxkeychain, desktop and ecr-login. A config holding only an identity token can’t be used.',
+      },
+      {
+        question: 'Which plans can pull private images?',
+        answer:
+          'Registry credentials are on Hobby ($10 a month), Pro and Scale. An image that only exists on your machine can also be deployed without a registry with gregale deploy --local-image.',
+      },
+      {
+        question: 'Can a Dockerfile build use a private base image?',
+        answer:
+          'Yes. A Dockerfile build uses the app’s registry credentials for its FROM images. For ECR base images, store an ECR password with the username AWS, because an ECR access key can’t be used for FROM images.',
+      },
+    ],
+  },
+  {
     slug: 'antigravity-ide-mcp-server-deploy',
     title: 'Connect Antigravity IDE to an MCP server and deploy backends safely',
     summary:
@@ -8016,6 +8052,7 @@ const OBJECT_STORAGE_LINK = `[Private app object storage and direct browser uplo
 const EGRESS_DENYLIST_LINK = `[Default SSRF protection with platform egress denylists across every plan](/articles/${EGRESS_DENYLIST_SLUG}) explains blocked RFC1918/metadata/NAT64 ranges, closed ports and registry SSRF guards.`;
 const STORED_WORKFLOW_RECOVERY_LINK = `[Diagnose and recover failed stored workflows and missed schedules safely](/articles/${STORED_WORKFLOW_RECOVERY_SLUG}) explains recovery diagnostics, generation-fenced resumes, schedule catch-up and batch jobs.`;
 const CONTAINER_COMPAT_LINK = `[Deploy any Docker container at scale-to-zero without rewriting for serverless](/articles/${CONTAINER_COMPAT_SLUG}) explains the Linux/amd64 OCI contract, snapshot PRNG reseeding and private registry pulls.`;
+const PRIVATE_REGISTRY_LINK = `[Deploy a private Docker image from GHCR, ECR or Docker Hub](/articles/${PRIVATE_REGISTRY_SLUG}) stores one read-only credential per app, reuses docker login, and exchanges ECR access keys at pull time.`;
 const ANTIGRAVITY_LINK =
   '[Connect Antigravity IDE to an MCP server and deploy backends safely](/articles/antigravity-ide-mcp-server-deploy) covers browser OAuth MCP setup, `AGENTS.md`, scoped CI keys and hosting custom Streamable HTTP MCP servers.';
 const BOT_BILL_SHOCK_LINK =
@@ -8244,8 +8281,8 @@ const RELATED_ARTICLES: Record<string, string> = {
   security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK}`,
   compliance: `${MICROVM_LINK} ${LEAVE_GREGALE_LINK}`,
   account: LEAVE_GREGALE_LINK,
-  'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK}`,
-  'registry-credentials': CONTAINER_COMPAT_LINK,
+  'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK} ${PRIVATE_REGISTRY_LINK}`,
+  'registry-credentials': `${PRIVATE_REGISTRY_LINK} ${CONTAINER_COMPAT_LINK}`,
   auth: ACCESS_CONTROL_LINK,
 };
 
@@ -8408,6 +8445,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       LOG_DRAINS_SLUG,
       COMPANIONS_SLUG,
       CONTAINER_COMPAT_SLUG,
+      PRIVATE_REGISTRY_SLUG,
     ],
   },
   {
