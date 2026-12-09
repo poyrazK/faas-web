@@ -245,6 +245,8 @@ rm heroku.env
 gregale app health my-api --errors
 ```
 
+Running on Heroku Postgres 15 before the January 28, 2027 forced upgrades or February 28, 2027 deletion? See [Heroku Postgres 15 EOL: upgrade or migrate](/articles/heroku-postgres-15-eol-migration-guide) for the verified `241 MB` (`1.1M`-row) zero-laptop `pg_restore` path.
+
 ## Sources
 
 Checked against each vendor's own pages on November 24, 2026, and the

@@ -110,6 +110,7 @@ const EXCLUSIVE_OPS_SLUG = 'distributed-lock-without-redis-exclusive-operations'
 const FEATURE_FLAGS_SLUG = 'built-in-feature-flags-without-launchdarkly';
 const PLATFORM_TENANTS_SLUG = 'multi-tenant-saas-customer-onboarding-and-offboarding';
 const AUDIT_LOGS_SLUG = 'immutable-paas-audit-log-ai-coding-agents';
+const HEROKU_PG15_SLUG = 'heroku-postgres-15-eol-migration-guide';
 const PG_FIRST_QUERY_SLUG = 'postgres-slow-first-query-after-idle';
 const AUTOSCALE_TARGETS_SLUG = 'autoscale-requests-per-second-cpu-schedule';
 const DEPLOY_ALIAS_SLUG = 'stable-url-for-one-deployment-alias';
@@ -7718,6 +7719,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: HEROKU_PG15_SLUG,
+    title: 'Heroku Postgres 15 EOL (Feb 2027): upgrade or migrate',
+    summary:
+      'Heroku Postgres 15 forced upgrades start Jan 28, 2027 before Feb 28 deletion. Upgrade steps and a verified 13.2s zero-laptop 241 MB pg_restore path.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'When does Heroku Postgres 15 reach end of life?',
+        answer:
+          'Heroku disabled new Postgres 15 database creation on November 11, 2026, begins forced upgrades on January 28, 2027, and restricts access and deletes remaining Postgres 15 databases starting February 28, 2027.',
+      },
+      {
+        question: 'What limits apply to Heroku PGBackups signed URLs?',
+        answer:
+          'Per Heroku Dev Center docs, PGBackups handles moderately loaded databases up to 20 GB (not supported on Heroku Postgres Advanced) and heroku pg:backups:url returns a public signed custom-format URL expiring after 60 minutes.',
+      },
+      {
+        question: 'Why does Gregale restore inside the release command instead of from a laptop?',
+        answer:
+          'gregale postgres connect --access migration is blocked from laptops because schema-owning migration credentials are scoped to release commands, while runtime read_write logins cannot create tables in public.',
+      },
+      {
+        question: 'How fast was Gregale’s verified Postgres 15 dump and restore?',
+        answer:
+          'In a December 4, 2026 verification run (241 MB, 1,100,000 rows), pg_dump took 6s (39,915,512 bytes) and the release task downloaded the archive in 3s and finished pg_restore into PostgreSQL 18.7 in 8s (13.2s total release task).',
+      },
+      {
+        question: 'Does Gregale include managed Redis or Valkey for Heroku Key-Value Store?',
+        answer:
+          'No. Gregale has no managed Redis or Valkey equivalent (Heroku Valkey 7 faces EOL on February 19, 2027), so keep external Redis/Valkey over TLS or upgrade in place on Heroku.',
+      },
+    ],
+  },
+  {
     slug: PG_FIRST_QUERY_SLUG,
     title: 'Slow first query after Postgres scales to zero: what to do',
     summary:
@@ -8755,6 +8791,7 @@ const EXCLUSIVE_OPS_LINK = `[Prevent concurrent jobs without Redis](/articles/${
 const FEATURE_FLAGS_LINK = `[Built-in feature flags without LaunchDarkly](/articles/${FEATURE_FLAGS_SLUG}) covers atomic expected_version rollouts, zero-exposure customer inspection, and instant version rollback.`;
 const PLATFORM_TENANTS_LINK = `[Multi-tenant SaaS customer lifecycle](/articles/${PLATFORM_TENANTS_SLUG}) covers atomic onboarding apply, reconciliation previews, and hash-verified single-transaction offboarding.`;
 const AUDIT_LOGS_LINK = `[Immutable PaaS audit logs](/articles/${AUDIT_LOGS_SLUG}) details live security events, MFA-gated post-deletion audit rows, agent undo trails, and opt-in request audits.`;
+const HEROKU_PG15_LINK = `[Heroku Postgres 15 EOL: upgrade or migrate](/articles/${HEROKU_PG15_SLUG}) covers the January 28 forced upgrades and February 28, 2027 deletion dates plus a verified 241 MB (1.1M-row) zero-laptop pg_restore path.`;
 const PG_FIRST_QUERY_LINK = `[Slow first query after Postgres scales to zero: what to do](/articles/${PG_FIRST_QUERY_SLUG}) measures the wait for a suspended database and shows the settings that trade first-query latency against compute cost.`;
 const AUTOSCALE_TARGETS_LINK = `[Autoscale on requests per second, CPU or a schedule](/articles/${AUTOSCALE_TARGETS_SLUG}) declares requests-per-second and CPU targets plus timezone-aware warm windows in gregale.yaml, with a production run of a scheduled window.`;
 const DEPLOY_ALIAS_LINK = `[A stable URL for one exact deployment: deployment aliases](/articles/${DEPLOY_ALIAS_SLUG}) gives one deployment a named URL that keeps serving it after newer releases go live, for testing candidates and side-by-side checks.`;
@@ -8790,7 +8827,7 @@ const PIP_BUILD_LINK = `[subprocess-exited-with-error](/articles/subprocess-exit
 
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
-  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${PG_ROLE_SEPARATION_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK} ${NEON_ALT_LINK}`,
+  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${PG_ROLE_SEPARATION_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK} ${NEON_ALT_LINK} ${HEROKU_PG15_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK} ${WHICH_SCALE_TO_ZERO_LINK} ${PAUSE_RAM_BILLING_LINK}`,
   'custom-domains': `${SAAS_DOMAINS_LINK} ${PLATFORM_TENANTS_LINK} ${DOMAIN_PENDING_LINK}`,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK} ${WS_OFFLOAD_LINK}`,
@@ -8857,7 +8894,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'getting-started': NO_DEVOPS_LINK,
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${MCP_MONITORING_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
   'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
-  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK} ${REDIS_CACHE_LINK}`,
+  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${HEROKU_PG15_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK} ${REDIS_CACHE_LINK}`,
   'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
   'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${NIXPACKS_LINK} ${RAILWAY_ALTERNATIVES_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${REDIS_CACHE_LINK}`,
   'migrate-from-coolify': NIXPACKS_LINK,
@@ -9200,6 +9237,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CRON_SCRIPT_SLUG,
       SCHEDULED_SCRIPTS_SLUG,
       'heroku-alternatives',
+      HEROKU_PG15_SLUG,
       'is-heroku-free',
       'render-alternatives',
       'does-render-free-tier-sleep',
