@@ -16,24 +16,88 @@ interface ResearchPublication {
 import {
   AGENT_GUARDRAILS_SLUG,
   FASTAPI_COST_SLUG,
+  MCP_HOSTING_MATRIX_SLUG,
   PAAS_COST_MODEL_SLUG,
   RESEARCH_DESCRIPTION,
   RESEARCH_TITLE,
   ROLLBACK_RECOVERY_SLUG,
   SNAPSHOT_RESTORE_SLUG,
+  WEBSOCKET_IDLE_COST_SLUG,
 } from './collection-meta.ts';
 
 export {
   AGENT_GUARDRAILS_SLUG,
   FASTAPI_COST_SLUG,
+  MCP_HOSTING_MATRIX_SLUG,
   PAAS_COST_MODEL_SLUG,
   RESEARCH_DESCRIPTION,
   RESEARCH_TITLE,
   ROLLBACK_RECOVERY_SLUG,
   SNAPSHOT_RESTORE_SLUG,
+  WEBSOCKET_IDLE_COST_SLUG,
 };
 
 export const RESEARCH_PUBLICATIONS: readonly ResearchPublication[] = [
+  {
+    slug: WEBSOCKET_IDLE_COST_SLUG,
+    title: 'WebSocket & SSE idle cost compared across 8 platforms',
+    summary:
+      'Reproducible 30-day WebSocket & SSE idle cost model across 8 platforms: Gregale, Cloudflare DO, API Gateway, Ably, Pusher, Fly.io, Railway, and Cloud Run.',
+    publishedOn: '2026-12-09',
+    measuredOn: '2026-12-09',
+    datasetDownloads: [
+      {
+        name: 'Complete reproduction kit (tar.gz)',
+        path: 'reproduction.tar.gz',
+        encodingFormat: 'application/gzip',
+      },
+      {
+        name: 'Vendor pricing and protocol inputs (JSON)',
+        path: 'vendors.json',
+        encodingFormat: 'application/json',
+      },
+      {
+        name: 'WebSocket and SSE scenarios (JSON)',
+        path: 'scenarios.json',
+        encodingFormat: 'application/json',
+      },
+      {
+        name: 'Calculated monthly cost summary (JSON)',
+        path: 'summary.json',
+        encodingFormat: 'application/json',
+      },
+    ],
+  },
+  {
+    slug: MCP_HOSTING_MATRIX_SLUG,
+    title: 'Remote MCP server hosting compared across 8 platforms',
+    summary:
+      'Reproducible 8-platform remote MCP hosting matrix: Streamable HTTP, OAuth 2.1, per-tool scopes, Origin checks, 300s timeouts, and drift locks.',
+    publishedOn: '2026-12-09',
+    measuredOn: '2026-12-09',
+    datasetDownloads: [
+      {
+        name: 'Complete reproduction kit (tar.gz)',
+        path: 'reproduction.tar.gz',
+        encodingFormat: 'application/gzip',
+      },
+      {
+        name: 'MCP hosting scoring criteria (JSON)',
+        path: 'criteria.json',
+        encodingFormat: 'application/json',
+      },
+      {
+        name: 'Platform evaluations and sources (JSON)',
+        path: 'vendors.json',
+        encodingFormat: 'application/json',
+      },
+      {
+        name: 'Calculated matrix summary (JSON)',
+        path: 'summary.json',
+        encodingFormat: 'application/json',
+      },
+    ],
+  },
   {
     slug: ROLLBACK_RECOVERY_SLUG,
     title: 'PaaS release rollbacks and PostgreSQL migration recovery compared across 8 platforms',
@@ -190,6 +254,8 @@ const RELATED_RESEARCH: Record<string, string> = {
   rollouts: `[PaaS release rollbacks and PostgreSQL migration recovery compared across 8 platforms](/research/${ROLLBACK_RECOVERY_SLUG}) compares Gregale's default 1%->10%->50%->100% 5xx canary auto-rollback against 7 other backend platforms.`,
   postgres: `[PaaS release rollbacks and PostgreSQL migration recovery compared across 8 platforms](/research/${ROLLBACK_RECOVERY_SLUG}) compares coordinated code + PostgreSQL point-in-time rollback across 8 backend platforms.`,
   agents: `[Cloud agent-ops guardrails compared across 8 PaaS platforms](/research/${AGENT_GUARDRAILS_SLUG}) evaluates Gregale, Google Cloud Run, Vercel, Northflank, Render, Railway, Fly.io and Koyeb across 8 safety criteria for coding agents.`,
+  'mcp-hosting': `[Remote MCP server hosting compared across 8 platforms](/research/${MCP_HOSTING_MATRIX_SLUG}) scores Gregale, AWS Bedrock AgentCore Runtime, Google Cloud Run, Vercel, Cloudflare Workers, Azure Functions, Fly.io and Render across 8 Streamable HTTP, auth, timeout, and drift-safety criteria.`,
+  realtime: `[WebSocket & SSE idle cost compared across 8 platforms](/research/${WEBSOCKET_IDLE_COST_SLUG}) models 30-day standby WebSocket and SSE offload costs across Gregale, Cloudflare Durable Objects, AWS API Gateway, Ably, Pusher, Fly.io, Railway and Google Cloud Run.`,
   plans: `[What an intermittent backend costs across 6 PaaS platforms](/research/${PAAS_COST_MODEL_SLUG}) models 30-day spend across Gregale, Render, Railway, Fly.io, Cloud Run and Heroku for 4 API and Postgres workloads.`,
   billing: `[What an intermittent backend costs across 6 PaaS platforms](/research/${PAAS_COST_MODEL_SLUG}) compares Gregale's GB-RAM-hour billing against 5 other platforms across intermittent and always-on workloads.`,
   'deploy-fastapi': `[What it costs to run an intermittent FastAPI app on Gregale](/research/${FASTAPI_COST_SLUG}) compares billed compute for spaced requests and bursts and shows how to estimate a monthly cost.`,

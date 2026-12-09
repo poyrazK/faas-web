@@ -1,0 +1,508 @@
+{
+  "checked_on": "2026-12-09",
+  "currency": "USD",
+  "month_hours": 720,
+  "vendor_count": 8,
+  "scenario_count": 4,
+  "vendors": {
+    "gregale": {
+      "label": "Gregale Managed Realtime (Beta)",
+      "architecture": "edge_offload_bundled",
+      "supports_ws": true,
+      "supports_sse": true,
+      "idle_app_compute_billed": false,
+      "source_url": "https://gregale.dev/docs/realtime",
+      "pricing_url": "https://gregale.dev/docs/plans"
+    },
+    "cloudflare_do": {
+      "label": "Cloudflare Durable Objects (Hibernation)",
+      "architecture": "edge_offload_bundled",
+      "supports_ws": true,
+      "supports_sse": false,
+      "idle_app_compute_billed": false,
+      "source_url": "https://developers.cloudflare.com/durable-objects/best-practices/websockets/",
+      "pricing_url": "https://developers.cloudflare.com/durable-objects/platform/pricing/"
+    },
+    "aws_api_gateway": {
+      "label": "AWS API Gateway WebSocket APIs",
+      "architecture": "serverless_gateway",
+      "supports_ws": true,
+      "supports_sse": false,
+      "idle_app_compute_billed": false,
+      "source_url": "https://aws.amazon.com/api-gateway/pricing/",
+      "pricing_url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-execution-service-websocket-limits-table.html"
+    },
+    "ably": {
+      "label": "Ably (Free / Pro MAU)",
+      "architecture": "edge_offload_pubsub",
+      "supports_ws": true,
+      "supports_sse": true,
+      "idle_app_compute_billed": false,
+      "source_url": "https://ably.com/pricing",
+      "pricing_url": "https://ably.com/pricing"
+    },
+    "pusher": {
+      "label": "Pusher Channels",
+      "architecture": "edge_offload_pubsub",
+      "supports_ws": true,
+      "supports_sse": false,
+      "idle_app_compute_billed": false,
+      "source_url": "https://pusher.com/channels/pricing/",
+      "pricing_url": "https://pusher.com/channels/pricing/"
+    },
+    "fly": {
+      "label": "Fly.io (shared-cpu-1x)",
+      "architecture": "direct_container",
+      "supports_ws": true,
+      "supports_sse": true,
+      "idle_app_compute_billed": true,
+      "source_url": "https://fly.io/docs/about/pricing/",
+      "pricing_url": "https://fly.io/docs/reference/fly-proxy-autostop-autostart/"
+    },
+    "railway": {
+      "label": "Railway (Hobby usage-based)",
+      "architecture": "direct_container",
+      "supports_ws": true,
+      "supports_sse": true,
+      "idle_app_compute_billed": true,
+      "source_url": "https://docs.railway.com/reference/pricing/plans",
+      "pricing_url": "https://docs.railway.com/reference/app-sleeping"
+    },
+    "cloud_run": {
+      "label": "Google Cloud Run (instance-based)",
+      "architecture": "direct_container",
+      "supports_ws": true,
+      "supports_sse": true,
+      "idle_app_compute_billed": true,
+      "source_url": "https://cloud.google.com/run/pricing",
+      "pricing_url": "https://cloud.google.com/run/docs/triggering/websockets"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "single_quiet_ws",
+      "label": "1 quiet WebSocket all month (0 app messages/day)",
+      "protocol": "ws",
+      "concurrent_connections": 1,
+      "results": {
+        "gregale": {
+          "supported": true,
+          "tier": "Hobby (up to 200 conns)",
+          "monthly_usd": "10.00",
+          "callback_gb_ram_hours": "0.01",
+          "idle_app_compute_billed": false,
+          "includes_backend_app": true,
+          "note": "Includes 200 GB-RAM-h and 100 GiB egress; app stays parked while sockets sit idle."
+        },
+        "cloudflare_do": {
+          "supported": true,
+          "tier": "Workers Free",
+          "monthly_usd": "0.00",
+          "billed_do_requests": 3,
+          "idle_app_compute_billed": false,
+          "includes_backend_app": true,
+          "note": "Hibernated DO bills $0 duration; auto-response pings are free; fits in 100k req/day Free tier."
+        },
+        "aws_api_gateway": {
+          "supported": true,
+          "tier": "Pay-per-use gateway",
+          "monthly_usd": "0.02",
+          "billed_connection_minutes": 43200,
+          "billed_messages_with_heartbeats": 4350,
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "Gateway-only fee (excludes Lambda/DynamoDB state); clients must ping <=10m and reconnect every 2h."
+        },
+        "ably": {
+          "supported": true,
+          "tier": "Free (up to 500 MAU/conns)",
+          "monthly_usd": "0.00",
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "Pub/sub only (backend app hosted separately); Free allows up to 500 MAUs and 500 concurrent conns."
+        },
+        "pusher": {
+          "supported": true,
+          "tier": "Sandbox (Free) (up to 100 conns)",
+          "monthly_usd": "0.00",
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "Pub/sub only (backend app hosted separately); billed by fixed connection + daily message tiers."
+        },
+        "fly": {
+          "supported": true,
+          "tier": "1 x shared-cpu-1x 256 MB (24/7)",
+          "monthly_usd": "2.19",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets prevent Fly Proxy autostop, billing 1 running Machine(s) 24/7."
+        },
+        "railway": {
+          "supported": true,
+          "tier": "1 x 256 MB + 0.05 vCPU (24/7)",
+          "monthly_usd": "5.00",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets prevent Serverless sleeping; subject to $5/mo Hobby plan minimum."
+        },
+        "cloud_run": {
+          "supported": true,
+          "tier": "1 x 1 vCPU / 0.5 GiB instance-based",
+          "monthly_usd": "44.03",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets bill continuous instance time (after free tier) and drop at 60m max timeout."
+        }
+      },
+      "cheapest_standalone": [
+        {
+          "vendor": "ably",
+          "monthly_usd": "0.00"
+        },
+        {
+          "vendor": "cloudflare_do",
+          "monthly_usd": "0.00"
+        },
+        {
+          "vendor": "pusher",
+          "monthly_usd": "0.00"
+        },
+        {
+          "vendor": "aws_api_gateway",
+          "monthly_usd": "0.02"
+        },
+        {
+          "vendor": "fly",
+          "monthly_usd": "2.19"
+        },
+        {
+          "vendor": "railway",
+          "monthly_usd": "5.00"
+        },
+        {
+          "vendor": "gregale",
+          "monthly_usd": "10.00"
+        },
+        {
+          "vendor": "cloud_run",
+          "monthly_usd": "44.03"
+        }
+      ]
+    },
+    {
+      "id": "team_180_quiet_ws",
+      "label": "180 quiet WebSockets (1 app message/client/day)",
+      "protocol": "ws",
+      "concurrent_connections": 180,
+      "results": {
+        "gregale": {
+          "supported": true,
+          "tier": "Hobby (up to 200 conns)",
+          "monthly_usd": "10.00",
+          "callback_gb_ram_hours": "1.33",
+          "idle_app_compute_billed": false,
+          "includes_backend_app": true,
+          "note": "Includes 200 GB-RAM-h and 100 GiB egress; app stays parked while sockets sit idle."
+        },
+        "cloudflare_do": {
+          "supported": true,
+          "tier": "Workers Paid ($5 min)",
+          "monthly_usd": "5.00",
+          "billed_do_requests": 450,
+          "idle_app_compute_billed": false,
+          "includes_backend_app": true,
+          "note": "Zero duration while hibernated; incoming WS messages billed at 20:1 inside 1M included DO requests."
+        },
+        "aws_api_gateway": {
+          "supported": true,
+          "tier": "Pay-per-use gateway",
+          "monthly_usd": "2.73",
+          "billed_connection_minutes": 7776000,
+          "billed_messages_with_heartbeats": 783000,
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "Gateway-only fee (excludes Lambda/DynamoDB state); clients must ping <=10m and reconnect every 2h."
+        },
+        "ably": {
+          "supported": true,
+          "tier": "Free (up to 500 MAU/conns)",
+          "monthly_usd": "0.00",
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "Pub/sub only (backend app hosted separately); Free allows up to 500 MAUs and 500 concurrent conns."
+        },
+        "pusher": {
+          "supported": true,
+          "tier": "Startup (up to 500 conns)",
+          "monthly_usd": "49.00",
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "Pub/sub only (backend app hosted separately); billed by fixed connection + daily message tiers."
+        },
+        "fly": {
+          "supported": true,
+          "tier": "1 x shared-cpu-1x 512 MB (24/7)",
+          "monthly_usd": "3.69",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets prevent Fly Proxy autostop, billing 1 running Machine(s) 24/7."
+        },
+        "railway": {
+          "supported": true,
+          "tier": "1 x 512 MB + 0.05 vCPU (24/7)",
+          "monthly_usd": "6.00",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets prevent Serverless sleeping; subject to $5/mo Hobby plan minimum."
+        },
+        "cloud_run": {
+          "supported": true,
+          "tier": "1 x 1 vCPU / 0.5 GiB instance-based",
+          "monthly_usd": "44.03",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets bill continuous instance time (after free tier) and drop at 60m max timeout."
+        }
+      },
+      "cheapest_standalone": [
+        {
+          "vendor": "ably",
+          "monthly_usd": "0.00"
+        },
+        {
+          "vendor": "aws_api_gateway",
+          "monthly_usd": "2.73"
+        },
+        {
+          "vendor": "fly",
+          "monthly_usd": "3.69"
+        },
+        {
+          "vendor": "cloudflare_do",
+          "monthly_usd": "5.00"
+        },
+        {
+          "vendor": "railway",
+          "monthly_usd": "6.00"
+        },
+        {
+          "vendor": "gregale",
+          "monthly_usd": "10.00"
+        },
+        {
+          "vendor": "cloud_run",
+          "monthly_usd": "44.03"
+        },
+        {
+          "vendor": "pusher",
+          "monthly_usd": "49.00"
+        }
+      ]
+    },
+    {
+      "id": "scale_2000_quiet_ws",
+      "label": "2,000 quiet WebSockets (10 app messages/client/day)",
+      "protocol": "ws",
+      "concurrent_connections": 2000,
+      "results": {
+        "gregale": {
+          "supported": true,
+          "tier": "Scale (up to 5000 conns)",
+          "monthly_usd": "99.00",
+          "callback_gb_ram_hours": "148.11",
+          "idle_app_compute_billed": false,
+          "includes_backend_app": true,
+          "note": "Includes 3000 GB-RAM-h and 2000 GiB egress; app stays parked while sockets sit idle."
+        },
+        "cloudflare_do": {
+          "supported": true,
+          "tier": "Workers Paid ($5 min)",
+          "monthly_usd": "5.00",
+          "billed_do_requests": 32000,
+          "idle_app_compute_billed": false,
+          "includes_backend_app": true,
+          "note": "Zero duration while hibernated; incoming WS messages billed at 20:1 inside 1M included DO requests."
+        },
+        "aws_api_gateway": {
+          "supported": true,
+          "tier": "Pay-per-use gateway",
+          "monthly_usd": "30.84",
+          "billed_connection_minutes": 86400000,
+          "billed_messages_with_heartbeats": 9240000,
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "Gateway-only fee (excludes Lambda/DynamoDB state); clients must ping <=10m and reconnect every 2h."
+        },
+        "ably": {
+          "supported": true,
+          "tier": "Pro ($35/mo monthly; $29 annual)",
+          "monthly_usd": "85.00",
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "Pub/sub only (backend app hosted separately); modeled at $35/mo Pro (1k MAU) + $0.05/extra MAU."
+        },
+        "pusher": {
+          "supported": true,
+          "tier": "Pro (up to 2000 conns)",
+          "monthly_usd": "99.00",
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "Pub/sub only (backend app hosted separately); billed by fixed connection + daily message tiers."
+        },
+        "fly": {
+          "supported": true,
+          "tier": "2 x shared-cpu-1x 512 MB (24/7)",
+          "monthly_usd": "7.38",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets prevent Fly Proxy autostop, billing 2 running Machine(s) 24/7."
+        },
+        "railway": {
+          "supported": true,
+          "tier": "2 x 512 MB + 0.05 vCPU (24/7)",
+          "monthly_usd": "12.00",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets prevent Serverless sleeping; subject to $5/mo Hobby plan minimum."
+        },
+        "cloud_run": {
+          "supported": true,
+          "tier": "2 x 1 vCPU / 0.5 GiB instance-based",
+          "monthly_usd": "93.28",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets bill continuous instance time (after free tier) and drop at 60m max timeout."
+        }
+      },
+      "cheapest_standalone": [
+        {
+          "vendor": "cloudflare_do",
+          "monthly_usd": "5.00"
+        },
+        {
+          "vendor": "fly",
+          "monthly_usd": "7.38"
+        },
+        {
+          "vendor": "railway",
+          "monthly_usd": "12.00"
+        },
+        {
+          "vendor": "aws_api_gateway",
+          "monthly_usd": "30.84"
+        },
+        {
+          "vendor": "ably",
+          "monthly_usd": "85.00"
+        },
+        {
+          "vendor": "cloud_run",
+          "monthly_usd": "93.28"
+        },
+        {
+          "vendor": "gregale",
+          "monthly_usd": "99.00"
+        },
+        {
+          "vendor": "pusher",
+          "monthly_usd": "99.00"
+        }
+      ]
+    },
+    {
+      "id": "sse_500_quiet_clients",
+      "label": "500 quiet browser SSE clients (1 push/client/day)",
+      "protocol": "sse",
+      "concurrent_connections": 500,
+      "results": {
+        "gregale": {
+          "supported": true,
+          "tier": "Pro (up to 1000 conns)",
+          "monthly_usd": "30.00",
+          "callback_gb_ram_hours": "0.12",
+          "idle_app_compute_billed": false,
+          "includes_backend_app": true,
+          "note": "Includes 1000 GB-RAM-h and 500 GiB egress; app stays parked while sockets sit idle."
+        },
+        "cloudflare_do": {
+          "supported": false,
+          "tier": "Hibernation WS-only",
+          "monthly_usd": null,
+          "idle_app_compute_billed": false,
+          "includes_backend_app": true,
+          "note": "Durable Objects WebSocket Hibernation covers WebSockets only; SSE connections do not hibernate."
+        },
+        "aws_api_gateway": {
+          "supported": false,
+          "tier": "WebSocket-only service",
+          "monthly_usd": null,
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "API Gateway WebSocket APIs do not terminate browser EventSource SSE streams."
+        },
+        "ably": {
+          "supported": true,
+          "tier": "Free (up to 500 MAU/conns)",
+          "monthly_usd": "0.00",
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "Pub/sub only (backend app hosted separately); Free allows up to 500 MAUs and 500 concurrent conns."
+        },
+        "pusher": {
+          "supported": false,
+          "tier": "Channels protocol only",
+          "monthly_usd": null,
+          "idle_app_compute_billed": false,
+          "includes_backend_app": false,
+          "note": "Pusher Channels uses its WebSocket client protocol rather than raw EventSource SSE."
+        },
+        "fly": {
+          "supported": true,
+          "tier": "1 x shared-cpu-1x 512 MB (24/7)",
+          "monthly_usd": "3.69",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets prevent Fly Proxy autostop, billing 1 running Machine(s) 24/7."
+        },
+        "railway": {
+          "supported": true,
+          "tier": "1 x 512 MB + 0.05 vCPU (24/7)",
+          "monthly_usd": "6.00",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets prevent Serverless sleeping; subject to $5/mo Hobby plan minimum."
+        },
+        "cloud_run": {
+          "supported": true,
+          "tier": "1 x 1 vCPU / 0.5 GiB instance-based",
+          "monthly_usd": "44.03",
+          "idle_app_compute_billed": true,
+          "includes_backend_app": true,
+          "note": "Open sockets bill continuous instance time (after free tier) and drop at 60m max timeout."
+        }
+      },
+      "cheapest_standalone": [
+        {
+          "vendor": "ably",
+          "monthly_usd": "0.00"
+        },
+        {
+          "vendor": "fly",
+          "monthly_usd": "3.69"
+        },
+        {
+          "vendor": "railway",
+          "monthly_usd": "6.00"
+        },
+        {
+          "vendor": "gregale",
+          "monthly_usd": "30.00"
+        },
+        {
+          "vendor": "cloud_run",
+          "monthly_usd": "44.03"
+        }
+      ]
+    }
+  ]
+}
