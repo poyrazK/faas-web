@@ -527,6 +527,141 @@ export const DOC_SECTIONS: DocSection[] = [
           'A database per app with its URL delivered as a secret, point-in-time restore, compute that stops when idle, and the plan limits.',
       },
       {
+        slug: 'postgres-create',
+        guideOf: 'postgres',
+        source: 'docs/postgres-create.md',
+        title: 'Create a managed PostgreSQL database',
+        summary:
+          'Create a database with your app, on its own or from gregale.yaml, pin the PostgreSQL version, and what each plan includes.',
+      },
+      {
+        slug: 'postgres-connect-app',
+        guideOf: 'postgres',
+        source: 'docs/postgres-connect-app.md',
+        title: 'Connect an app to a managed PostgreSQL database',
+        summary:
+          'Attach a database to an app, read DATABASE_URL from Python or Node.js, choose an access level, and detach.',
+      },
+      {
+        slug: 'postgres-connection-pooling',
+        guideOf: 'postgres',
+        source: 'docs/postgres-connection-pooling.md',
+        title: 'Connection pooling with managed PostgreSQL',
+        summary:
+          'What breaks through the transaction pooler (SET, LISTEN, advisory locks, PREPARE, temp tables) and what to use instead.',
+      },
+      {
+        slug: 'postgres-migrations',
+        guideOf: 'postgres',
+        source: 'docs/postgres-migrations.md',
+        title: 'Run database migrations on deploy',
+        summary:
+          'Run schema migrations as a release task with a migration-only credential, and write migrations that survive a rollback.',
+      },
+      {
+        slug: 'postgres-rotate-credentials',
+        guideOf: 'postgres',
+        source: 'docs/postgres-rotate-credentials.md',
+        title: 'Rotate managed PostgreSQL credentials',
+        summary:
+          "Rotate an app's database login with no downtime, what the app sees, and how to revoke access instead.",
+      },
+      {
+        slug: 'postgres-doctor',
+        guideOf: 'postgres',
+        source: 'docs/postgres-doctor.md',
+        title: 'Diagnose a PostgreSQL connection with doctor',
+        summary:
+          "Check the database, the app's credential and the latest release in one command, without waking the database.",
+      },
+      {
+        slug: 'postgres-scale-to-zero',
+        guideOf: 'postgres',
+        source: 'docs/postgres-scale-to-zero.md',
+        title: 'Scale-to-zero settings for managed PostgreSQL',
+        summary: 'Tune the suspend timeout and app-wake to trade compute cost against cold starts.',
+      },
+      {
+        slug: 'postgres-why-awake',
+        guideOf: 'postgres',
+        source: 'docs/postgres-why-awake.md',
+        title: 'Why is my PostgreSQL database awake?',
+        summary:
+          'Find what keeps a scale-to-zero database awake, from crons to idle pools, and the setting that fixes it.',
+      },
+      {
+        slug: 'postgres-usage-limits',
+        guideOf: 'postgres',
+        source: 'docs/postgres-usage-limits.md',
+        title: 'Managed PostgreSQL usage, limits and overage',
+        summary:
+          'Compute, storage, restore history and egress allowances, what happens at each limit, and what overage costs.',
+      },
+      {
+        slug: 'postgres-point-in-time-restore',
+        guideOf: 'postgres',
+        source: 'docs/postgres-point-in-time-restore.md',
+        title: 'Restore a PostgreSQL database to a point in time',
+        summary:
+          'Restore a database to any moment in the last 7 days as a new database, and read restore readiness.',
+      },
+      {
+        slug: 'postgres-restore-and-switch',
+        guideOf: 'postgres',
+        source: 'docs/postgres-restore-and-switch.md',
+        title: 'Undo bad data: restore and switch an app',
+        summary:
+          'Undo a mistaken DELETE or a bad import: restore to a point in time and move the app to the copy in one step.',
+      },
+      {
+        slug: 'postgres-restore-drills',
+        guideOf: 'postgres',
+        source: 'docs/postgres-restore-drills.md',
+        title: 'Run PostgreSQL restore drills',
+        summary:
+          'Prove a restore works: restore a temporary copy, run a SQL check, clean up, and gate CI on a fresh drill.',
+      },
+      {
+        slug: 'postgres-recovery-monitoring',
+        guideOf: 'postgres',
+        source: 'docs/postgres-recovery-monitoring.md',
+        title: 'Monitor PostgreSQL recovery',
+        summary:
+          'Schedule restore drills, get an email when recovery evidence goes stale, and review every database.',
+      },
+      {
+        slug: 'postgres-branches',
+        guideOf: 'postgres',
+        source: 'docs/postgres-branches.md',
+        title: 'Branch a managed PostgreSQL database',
+        summary:
+          'Copy a database in seconds to test a migration or a destructive job on real data, with an automatic expiry.',
+      },
+      {
+        slug: 'postgres-resize',
+        guideOf: 'postgres',
+        source: 'docs/postgres-resize.md',
+        title: "Change a PostgreSQL database's compute class",
+        summary:
+          'Move a database to the burstable or production compute class, safely retry, and what changes. In beta.',
+      },
+      {
+        slug: 'postgres-delete-recover',
+        guideOf: 'postgres',
+        source: 'docs/postgres-delete-recover.md',
+        title: 'Delete, recover and purge a PostgreSQL database',
+        summary:
+          'Delete with a 7-day undo, recover, purge at once, and what happens to a source with restored copies.',
+      },
+      {
+        slug: 'postgres-troubleshooting',
+        guideOf: 'postgres',
+        source: 'docs/postgres-troubleshooting.md',
+        title: 'Troubleshoot managed PostgreSQL',
+        summary:
+          'Fixes for permission denied, pooler surprises, branch and restore limits, held databases and slow first requests.',
+      },
+      {
         slug: 'postgres-migration-role-vs-app-role',
         source: 'docs/postgres-migration-role-vs-app-role.md',
         title: 'Run Postgres migrations without giving your app schema permissions',
