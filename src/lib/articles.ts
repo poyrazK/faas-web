@@ -102,6 +102,14 @@ const EGRESS_ALLOWLIST_SLUG = 'restrict-outbound-traffic-egress-allowlist';
 const BLOCK_COUNTRIES_SLUG = 'block-countries-ip-ranges-edge';
 const OWASP_WAF_SLUG = 'add-owasp-waf-to-api-without-code';
 const BROWSER_CHALLENGE_SLUG = 'block-scrapers-without-captcha-proof-of-work';
+const WS_OFFLOAD_SLUG = 'websocket-hibernation-fastly-fanout-pushpin-alternatives';
+const ANUBIS_ALT_SLUG = 'anubis-alternative-managed-proof-of-work-scale-to-zero';
+const PAUSE_RAM_BILLING_SLUG = 'microvm-suspend-vs-pause-in-ram-fly-koyeb-unikraft';
+const PG_ROLE_SEPARATION_SLUG = 'postgres-separate-migration-role-vs-app-role';
+const EXCLUSIVE_OPS_SLUG = 'distributed-lock-without-redis-exclusive-operations';
+const FEATURE_FLAGS_SLUG = 'built-in-feature-flags-without-launchdarkly';
+const PLATFORM_TENANTS_SLUG = 'multi-tenant-saas-customer-onboarding-and-offboarding';
+const AUDIT_LOGS_SLUG = 'immutable-paas-audit-log-ai-coding-agents';
 const PG_FIRST_QUERY_SLUG = 'postgres-slow-first-query-after-idle';
 const AUTOSCALE_TARGETS_SLUG = 'autoscale-requests-per-second-cpu-schedule';
 const DEPLOY_ALIAS_SLUG = 'stable-url-for-one-deployment-alias';
@@ -7466,6 +7474,246 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: WS_OFFLOAD_SLUG,
+    title: 'WebSocket & SSE offload compared: Durable Objects, Fastly Fanout, Pushpin and Gregale',
+    summary:
+      'Compare edge socket offload on Cloudflare Durable Objects WebSocket Hibernation, Fastly Fanout, Pushpin GRIP, AWS API Gateway, and Gregale Managed Realtime.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How can my app hold thousands of idle WebSocket or SSE clients at $0 compute?',
+        answer:
+          'Move socket termination out of your container to an edge offload layer such as Cloudflare Durable Objects (WebSocket Hibernation API), Fastly Fanout, Pushpin GRIP, AWS API Gateway, or Gregale Managed Realtime. Heartbeats stay at the edge while your backend receives short HTTP callbacks only when messages arrive.',
+      },
+      {
+        question: 'Does Cloudflare Durable Objects WebSocket Hibernation cover SSE?',
+        answer:
+          'Cloudflare’s WebSocket Hibernation API targets WebSocket servers. Gregale Managed Realtime and Fastly Fanout / Pushpin (GRIP) offload both WebSocket and Server-Sent Events (SSE) connections while your backend stays parked.',
+      },
+      {
+        question: 'What are Gregale Managed Realtime plan limits and availability?',
+        answer:
+          'Original-protocol Managed Realtime is in Beta on Hobby ($10/mo, 200 concurrent connections), Pro ($30/mo, 1,000), and Scale ($99/mo, 5,000), with no separate per-connection surcharge. Resumable v2 cursors, retained history, presence, and channel_rules are in per-account Preview.',
+      },
+      {
+        question: 'When should I run WebSockets inside my own container instead?',
+        answer:
+          'When clients send continuous high-frequency frames every second (such as multiplayer game state), an always-on container or gregale app <slug> --websocket-enabled avoids callback hops.',
+      },
+    ],
+  },
+  {
+    slug: ANUBIS_ALT_SLUG,
+    title: 'Anubis alternative for scale-to-zero apps: managed pre-wake proof of work',
+    summary:
+      'Compare self-hosted Anubis against Gregale gateway challenge + OWASP WAF rules that reject scrapers with 403 challenge_required before waking idle microVMs.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'Why does self-hosted Anubis conflict with scale-to-zero hosting?',
+        answer:
+          'Anubis runs as an HTTP reverse proxy in front of your app: keeping it running 24/7 bills an idle proxy container all month, while scaling it to zero wakes the proxy on every scraper hit.',
+      },
+      {
+        question: 'How does Gregale stop scrapers before waking the app microVM?',
+        answer:
+          'A challenge edge rule runs on the platform gateway and answers unverified requests with a 6 KB SHA-256 browser proof-of-work page or 403 challenge_required before traffic touches the app.',
+      },
+      {
+        question: 'How do search crawlers and API clients bypass the proof of work?',
+        answer:
+          'Add --match \'{"field":"verified_bot","op":"missing"}\' so verified crawlers pass, while requests with a verified Gregale API key, consumer key, or JWT skip the challenge automatically.',
+      },
+      {
+        question: 'Which Gregale plans include challenge edge rules?',
+        answer:
+          'Challenge rules start on Hobby ($10/mo, 3 rules per app; 10 on Pro, 25 on Scale) and are unavailable on Free. Rollout is per account (422 edge_feature_unavailable if not enabled yet).',
+      },
+    ],
+  },
+  {
+    slug: PAUSE_RAM_BILLING_SLUG,
+    title: 'Why request timing changes microVM bills: pause-in-RAM vs Fly, Koyeb and Unikraft',
+    summary:
+      'Reproducible benchmarks showing why burst vs 30-second traffic changes bills by 42.9% on 1s pause-in-RAM microVMs compared to 5-minute idle timers.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'Why did burst vs evenly spaced 30-second requests cut FastAPI compute by 42.9%?',
+        answer:
+          'On a 256 MB FastAPI container in Gregale’s reproducible 2026-11-24 study, 8 spread requests took 14 awake seconds (3,696 MB-s) versus 8 awake seconds (2,112 MB-s) in bursts because grouped requests share a single ~1-second post-request pause transition.',
+      },
+      {
+        question: 'Why do Fly.io autostop, Koyeb Standard, and Railway Serverless stay billed at 1 req / 30s?',
+        answer:
+          'Platforms using 5- to 10-minute idle timers reset their timer on every request arriving every 30 seconds, so the VM stays active for all 730 hours per month.',
+      },
+      {
+        question: 'When does pause-in-RAM cost more than an always-on instance?',
+        answer:
+          'When continuous traffic leaves gaps shorter than 2 seconds, the VM never pauses; flat always-on tiers on Fly.io ($2.19/mo for 256 MB), Railway, or Render cost less per compute hour.',
+      },
+      {
+        question: 'How do Koyeb Light Sleep and Unikraft Cloud cooldowns differ?',
+        answer:
+          'Koyeb Light Sleep snapshots containers (~200 ms wake) after a 5-minute default idle period on Standard instances, while Unikraft Cloud uses configurable millisecond cooldowns to capture stateful microVM snapshots.',
+      },
+    ],
+  },
+  {
+    slug: PG_ROLE_SEPARATION_SLUG,
+    title: 'Separate Postgres migration role vs app role: block DDL in production',
+    summary:
+      'Attach managed Postgres twice with MIGRATION_DATABASE_URL in release steps and non-owner DATABASE_URL in serving instances so runtime ALTER/DROP returns 42501.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How do I prevent a web app from running ALTER TABLE or DROP TABLE in PostgreSQL?',
+        answer:
+          'Attach the database twice: bind DATABASE_URL with --access read_write for runtime traffic and MIGRATION_DATABASE_URL with --access migration for release.command. Runtime DDL fails with SQLSTATE 42501 (insufficient_privilege).',
+      },
+      {
+        question: 'Can the running app read MIGRATION_DATABASE_URL from its environment?',
+        answer:
+          'No. Gregale injects migration credentials only into release commands; serving microVMs never receive MIGRATION_DATABASE_URL, and laptop connect --access migration is also blocked.',
+      },
+      {
+        question: 'What if an app like Windmill expects multiple named Postgres group roles?',
+        answer:
+          'Declare up to 16 non-login custom roles per database with gregale postgres roles create (Beta on Hobby $10/mo+). Use --bypass-rls carefully: it cannot coexist with Gregale Data API or Auth on the same database.',
+      },
+      {
+        question: 'Does blocking DDL also stop runtime DELETE queries?',
+        answer:
+          'No. A read_write login can still delete or update rows it is allowed to write; pair role separation with Row-Level Security, --access read_only bindings, and coordinated code + PITR rollbacks.',
+      },
+    ],
+  },
+  {
+    slug: EXCLUSIVE_OPS_SLUG,
+    title: 'Prevent concurrent jobs without Redis: platform exclusive operation policies',
+    summary:
+      'Replace Redis/Redlock and advisory locks with Gregale Exclusive Operation Policies supporting queue, reject, and join_existing contention at trigger admission.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How do Gregale Exclusive Operation Policies stop duplicate jobs without Redis?',
+        answer:
+          'Account-level policies (/v1/account/operation-policies or gregale job lock-policy set) serialize triggers and recurring Jobs using queue, reject, or join_existing before duplicate containers start.',
+      },
+      {
+        question: 'How is security scope enforced on exclusive operation keys?',
+        answer:
+          'Account and platform-tenant scope are derived strictly from authenticated platform context—the business key only partitions concurrency within that scope and never selects a security boundary.',
+      },
+      {
+        question: 'When does join_existing merge incoming work requests?',
+        answer:
+          'When two triggers or work intents share both the coordination key and matching equivalence_key (up to 128 chars), join_existing joins the active run instead of starting a second execution.',
+      },
+      {
+        question: 'What happens if I retire an exclusive operation policy?',
+        answer:
+          'Active operations or trigger bindings block deletion with 409 Conflict. Once idle, DELETE /v1/account/operation-policies/{name} releases the active-policy quota slot while permanently reserving the name and preserving ownership history.',
+      },
+    ],
+  },
+  {
+    slug: FEATURE_FLAGS_SLUG,
+    title: 'Built-in feature flags without LaunchDarkly: versioned rollouts, inspection and rollback',
+    summary:
+      'Environment-scoped feature flags on Gregale with expected_version atomic updates, immutable version rollback, and zero-exposure customer inspection.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How do Gregale feature flags prevent conflicting updates from teammates or agents?',
+        answer:
+          'PUT /v1/projects/{slug}/environments/{environment}/flags enforces optimistic concurrency via expected_version (0 for initial creation) and returns 409 Conflict if another publish advanced the version.',
+      },
+      {
+        question: 'Can I test which rule matches a customer without logging an experiment exposure?',
+        answer:
+          'Yes. POST .../flags/{key}/inspect simulates evaluation for a customer_id or subject_id against the current or historical version, returning the matching reason and bucket without recording exposure.',
+      },
+      {
+        question: 'Are Gregale feature flags enabled everywhere and available on npm/PyPI?',
+        answer:
+          'The API requires cluster operator enablement (FAAS_FLAGS_ENABLED), and Gregale’s SDKs are not published on npm or PyPI yet—install them from github.com/gregale-dev SDK repositories or manage flags via CLI/API.',
+      },
+      {
+        question: 'How do rollbacks work for flag configs?',
+        answer:
+          'POST .../flags/rollback publishes a chosen historical configuration forward as a new immutable version while preserving allocation seeds.',
+      },
+    ],
+  },
+  {
+    slug: PLATFORM_TENANTS_SLUG,
+    title: 'Multi-tenant SaaS customer lifecycle: atomic tenant onboarding, reconciliation and offboarding',
+    summary:
+      'Use Gregale Platform Tenants API and CLI for dry-run SaaS onboarding bundles, reconciliation plans, and single-transaction expected_plan_hash offboarding.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How does atomic SaaS customer onboarding work on Gregale?',
+        answer:
+          'POST /v1/account/platform-tenants/apply creates or reuses a tenant, consumers, tenant surfaces, and hostname intents in one retry-safe call—or validates them read-only with dry_run: true.',
+      },
+      {
+        question: 'How does offboarding avoid race conditions when revoking a customer?',
+        answer:
+          'Preview first via POST .../offboarding-plan to obtain a 64-hex plan_hash, then submit POST .../offboarding-plan/apply with expected_plan_hash and Idempotency-Key. A stale plan fails with 409 Conflict and leaves state unchanged.',
+      },
+      {
+        question: 'What is preserved vs revoked during platform-tenant offboarding?',
+        answer:
+          'Confirmed offboarding suspends the tenant, revokes linked consumer keys and tenant-bound tokens, and detaches only platform-managed consumers, surfaces, and hostnames—while retaining unmanaged resources, billing statements, usage history, and durable offboarding receipts.',
+      },
+      {
+        question: 'Are multi-hostname Tenant Surfaces enabled by default?',
+        answer:
+          'Tenant surface routes (/v1/apps/{slug}/tenant-surfaces) return 503 when FAAS_TENANT_SURFACES_ENABLED is off on a cluster. Per-app custom and wildcard domains (Pro/Scale) remain GA via gregale domain create.',
+      },
+    ],
+  },
+  {
+    slug: AUDIT_LOGS_SLUG,
+    title: 'Immutable PaaS audit logs: tracking human, API key and AI coding-agent actions',
+    summary:
+      'Review live auth events, MFA-gated ISO 27001 post-deletion audit logs, deployment/secret trails, and opt-in gateway request audits on Gregale.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What is the difference between /v1/audit-events and /v1/audit-log on Gregale?',
+        answer:
+          '/v1/audit-events (gregale audit) reads the append-only live security events table (bounded list up to 100 rows; full pull via /v1/account/export), whereas MFA-gated /v1/audit-log reads the FK-free audit_log table designed to remain replayable after account or resource deletion.',
+      },
+      {
+        question: 'Can another customer enumerate my audit event IDs?',
+        answer:
+          'No. GET /v1/audit-events/{id} isolates by caller account and returns indistinguishable 404 responses for cross-account IDs, while /v1/audit-log pins account_id and hides anonymous null-account rows.',
+      },
+      {
+        question: 'How does Gregale audit AI coding-agent mutations?',
+        answer:
+          'Scoped --agent keys record --agent-reason context in approval flows (428 approval_required), leave reversible 7-day non-code changes under gregale mcp connection undo, and trace deploy histories via /v1/deployments/{id}/audit.',
+      },
+      {
+        question: 'How does gateway request audit differ from telemetry?',
+        answer:
+          'GET /v1/apps/{slug}/audit/requests is opt-in, stores exact per-request gateway records (with verified consumer/tenant IDs) for 30 days (max 31-day query), and requires reviewing undeclared path-segment privacy before enabling.',
+      },
+    ],
+  },
+  {
     slug: PG_FIRST_QUERY_SLUG,
     title: 'Slow first query after Postgres scales to zero: what to do',
     summary:
@@ -8495,6 +8743,14 @@ const EGRESS_ALLOWLIST_LINK = `[Restrict an app’s outbound traffic with an egr
 const BLOCK_COUNTRIES_LINK = `[Block countries and IP ranges at the edge, without code](/articles/${BLOCK_COUNTRIES_SLUG}) refuses chosen countries or IP ranges at the gateway, before the app wakes, and keeps them in lists many rules share.`;
 const OWASP_WAF_LINK = `[Add an OWASP Core Rule Set WAF to your API without code](/articles/${OWASP_WAF_SLUG}) blocks SQL injection, XSS and path traversal at the gateway, after an observe period to find false positives.`;
 const BROWSER_CHALLENGE_LINK = `[Block scrapers without a CAPTCHA](/articles/${BROWSER_CHALLENGE_SLUG}) makes browsers solve a short proof of work at the gateway and refuses scripts with 403, while API keys and verified crawlers pass.`;
+const WS_OFFLOAD_LINK = `[WebSocket & SSE offload compared](/articles/${WS_OFFLOAD_SLUG}) stacks Durable Objects WebSocket Hibernation, Fastly Fanout, Pushpin GRIP, API Gateway and Gregale Managed Realtime side by side.`;
+const ANUBIS_ALT_LINK = `[Anubis alternative for scale-to-zero apps](/articles/${ANUBIS_ALT_SLUG}) compares a self-hosted PoW proxy against gateway rules that stop bots before idle microVMs wake.`;
+const PAUSE_RAM_BILLING_LINK = `[Why request timing changes microVM bills](/articles/${PAUSE_RAM_BILLING_SLUG}) shows why burst vs 30-second traffic cuts pause-in-RAM compute by 42.9% versus 5-minute sleep timers.`;
+const PG_ROLE_SEPARATION_LINK = `[Separate Postgres migration role vs app role](/articles/${PG_ROLE_SEPARATION_SLUG}) blocks runtime DDL with PostgreSQL SQLSTATE 42501 while keeping schema ownership in release commands.`;
+const EXCLUSIVE_OPS_LINK = `[Prevent concurrent jobs without Redis](/articles/${EXCLUSIVE_OPS_SLUG}) enforces queue, reject, or join_existing serialization via platform Exclusive Operation Policies.`;
+const FEATURE_FLAGS_LINK = `[Built-in feature flags without LaunchDarkly](/articles/${FEATURE_FLAGS_SLUG}) covers atomic expected_version rollouts, zero-exposure customer inspection, and instant version rollback.`;
+const PLATFORM_TENANTS_LINK = `[Multi-tenant SaaS customer lifecycle](/articles/${PLATFORM_TENANTS_SLUG}) covers atomic onboarding apply, reconciliation previews, and hash-verified single-transaction offboarding.`;
+const AUDIT_LOGS_LINK = `[Immutable PaaS audit logs](/articles/${AUDIT_LOGS_SLUG}) details live security events, MFA-gated post-deletion audit rows, agent undo trails, and opt-in request audits.`;
 const PG_FIRST_QUERY_LINK = `[Slow first query after Postgres scales to zero: what to do](/articles/${PG_FIRST_QUERY_SLUG}) measures the wait for a suspended database and shows the settings that trade first-query latency against compute cost.`;
 const AUTOSCALE_TARGETS_LINK = `[Autoscale on requests per second, CPU or a schedule](/articles/${AUTOSCALE_TARGETS_SLUG}) declares requests-per-second and CPU targets plus timezone-aware warm windows in gregale.yaml, with a production run of a scheduled window.`;
 const DEPLOY_ALIAS_LINK = `[A stable URL for one exact deployment: deployment aliases](/articles/${DEPLOY_ALIAS_SLUG}) gives one deployment a named URL that keeps serving it after newer releases go live, for testing candidates and side-by-side checks.`;
@@ -8530,24 +8786,24 @@ const PIP_BUILD_LINK = `[subprocess-exited-with-error](/articles/subprocess-exit
 
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
-  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK} ${NEON_ALT_LINK}`,
-  'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK} ${WHICH_SCALE_TO_ZERO_LINK}`,
-  'custom-domains': `${SAAS_DOMAINS_LINK} ${DOMAIN_PENDING_LINK}`,
-  realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
-  networking: `${WS_PLATFORMS_LINK} ${GRPC_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK} ${EGRESS_ALLOWLIST_LINK}`,
+  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${PG_ROLE_SEPARATION_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK} ${NEON_ALT_LINK}`,
+  'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK} ${WHICH_SCALE_TO_ZERO_LINK} ${PAUSE_RAM_BILLING_LINK}`,
+  'custom-domains': `${SAAS_DOMAINS_LINK} ${PLATFORM_TENANTS_LINK} ${DOMAIN_PENDING_LINK}`,
+  realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK} ${WS_OFFLOAD_LINK}`,
+  networking: `${WS_PLATFORMS_LINK} ${WS_OFFLOAD_LINK} ${GRPC_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK} ${EGRESS_ALLOWLIST_LINK}`,
   'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FLASK_LINK} ${FREE_FASTAPI_LINK}`,
   'deploy-flask': FREE_FLASK_LINK,
   'deploy-nestjs': NESTJS_LINK,
   'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK} ${FREE_DISCORD_LINK} ${GITHUB_REDELIVERY_LINK} ${WHATSAPP_BOT_LINK}`,
   cache: `${EDGE_CACHE_LINK} ${ORIGIN_503_LINK} ${CDN_REFRESH_LINK}`,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
-  'api-hosting-openapi': OPENAPI_GATE_LINK,
+  'api-hosting-openapi': `${OPENAPI_GATE_LINK} ${PLATFORM_TENANTS_LINK}`,
   'code-workflows': `${CODE_WORKFLOWS_LINK} [Durable workflows in Python with FastAPI](/articles/durable-workflows-python-fastapi) [Durable workflows in Go](/articles/durable-workflows-go) [Add a human approval step](/articles/workflow-human-approval-step) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Sleep a workflow for days](/articles/workflow-sleep-days-without-idle-server) [Durable workflows in Node.js](/articles/durable-workflows-nodejs) [AI agent workflow with human approval](/articles/ai-agent-workflow-human-approval) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow) [Change workflow code while runs are in flight](/articles/change-workflow-code-while-runs-in-flight) [Move from Celery or BullMQ](/articles/celery-bullmq-to-durable-workflows)`,
   secrets: SECRET_ROTATION_LINK,
   'internal-services': INTERNAL_SERVICES_LINK,
   companions: COMPANIONS_LINK,
   'queue-pull-leases': PULL_QUEUE_WORKERS_LINK,
-  'cost-controls': `${BILL_DRIVER_LINK} ${SPEND_CAPS_LINK} ${BOT_BILL_SHOCK_LINK}`,
+  'cost-controls': `${BILL_DRIVER_LINK} ${SPEND_CAPS_LINK} ${BOT_BILL_SHOCK_LINK} ${PAUSE_RAM_BILLING_LINK}`,
   billing: BILL_DRIVER_LINK,
   apps: ONE_OFF_LINK,
   'deploy-from-github': `${CI_DEPLOY_LINK} ${DEPLOY_ALIAS_LINK}`,
@@ -8562,9 +8818,9 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK} ${BROWSER_CHALLENGE_LINK}`,
+  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK} ${BROWSER_CHALLENGE_LINK} ${ANUBIS_ALT_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) ${EXCLUSIVE_OPS_LINK} [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} [Scheduled multi-step workflows with retries and overlap protection](/articles/scheduled-workflow-retries-overlap) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow)`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK} ${REDIS_CACHE_LINK}`,
@@ -8572,7 +8828,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'egress-denylist': `${EGRESS_DENYLIST_LINK} ${EGRESS_ALLOWLIST_LINK}`,
   'stored-workflows': STORED_WORKFLOW_RECOVERY_LINK,
   'stored-workflows-recovery': STORED_WORKFLOW_RECOVERY_LINK,
-  agents: `${AGENT_SAFETY_LINK} ${VIBE_DEPLOY_LINK}`,
+  agents: `${AGENT_SAFETY_LINK} ${VIBE_DEPLOY_LINK} ${AUDIT_LOGS_LINK}`,
   antigravity: ANTIGRAVITY_LINK,
   dev: REMOTE_DEV_LINK,
   'claude-code': CLAUDE_CODE_LINK,
@@ -8580,7 +8836,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   cursor: CURSOR_LINK,
   'gemini-cli': GEMINI_CLI_LINK,
   'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK} ${FASTAPI_POOL_LINK} ${FASTAPI_WS_RESUME_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FASTAPI_LINK}`,
-  jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${LAMBDA_TIMEOUT_LINK} ${CLOUD_RUN_TIMEOUT_LINK}`,
+  jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${EXCLUSIVE_OPS_LINK} ${LAMBDA_TIMEOUT_LINK} ${CLOUD_RUN_TIMEOUT_LINK}`,
   'deploy-express': `${NODE_WORKER_LINK} ${NETLIFY_BACKEND_LINK}`,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
   'deploy-nuxt': VITE_CHUNK_LINK,
@@ -8609,13 +8865,13 @@ const RELATED_ARTICLES: Record<string, string> = {
   'migrate-from-northflank': NORTHFLANK_ALTERNATIVES_LINK,
   'migrate-from-digitalocean': DIGITALOCEAN_ALTERNATIVES_LINK,
   'migrate-from-replit': `${REPLIT_ALTERNATIVES_LINK} ${REPLIT_COST_LINK}`,
-  rollouts: `${MIRRORING_LINK} ${CANARY_LINK}`,
+  rollouts: `${MIRRORING_LINK} ${CANARY_LINK} ${FEATURE_FLAGS_LINK}`,
   releases: `${ROLLBACK_PROOF_LINK} ${CANARY_LINK} ${DEPLOY_DIFF_LINK} ${VITE_CHUNK_LINK} ${WHO_TRIGGERED_LINK} ${DEPLOY_ALIAS_LINK}`,
   env: `${ENV_UNDO_LINK} ${DEPLOY_DIFF_LINK}`,
-  'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
-  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK} ${BROWSER_CHALLENGE_LINK}`,
-  compliance: `${MICROVM_LINK} ${LEAVE_GREGALE_LINK}`,
-  account: `${LEAVE_GREGALE_LINK} ${SEAT_PRICING_LINK}`,
+  'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK} ${FEATURE_FLAGS_LINK}`,
+  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK} ${BROWSER_CHALLENGE_LINK} ${ANUBIS_ALT_LINK} ${PG_ROLE_SEPARATION_LINK} ${AUDIT_LOGS_LINK}`,
+  compliance: `${MICROVM_LINK} ${LEAVE_GREGALE_LINK} ${AUDIT_LOGS_LINK}`,
+  account: `${LEAVE_GREGALE_LINK} ${SEAT_PRICING_LINK} ${AUDIT_LOGS_LINK}`,
   build: PIP_BUILD_LINK,
   'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK} ${PRIVATE_REGISTRY_LINK} ${EXEC_FORMAT_LINK}`,
   'registry-credentials': `${PRIVATE_REGISTRY_LINK} ${CONTAINER_COMPAT_LINK} ${IMAGE_PULL_LINK}`,
@@ -8638,10 +8894,12 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       DATABASE_ROLLBACK_SLUG,
       PG_BRANCH_SLUG,
       PG_UNDO_DELETE_SLUG,
+      PG_ROLE_SEPARATION_SLUG,
       RELEASE_CONTROLS_SLUG,
       BINDING_VERIFICATION_SLUG,
       ENV_PROMOTION_SLUG,
       OPENAPI_GATE_SLUG,
+      FEATURE_FLAGS_SLUG,
       SECRET_ROTATION_SLUG,
       DEPLOY_ALIAS_SLUG,
     ],
@@ -8657,7 +8915,9 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       COLD_START_TIMES_SLUG,
       STATELESS_SLUG,
       SPEND_CAPS_SLUG,
+      PAUSE_RAM_BILLING_SLUG,
       REALTIME_SCALE_ZERO_SLUG,
+      WS_OFFLOAD_SLUG,
       INBOUND_WEBHOOKS_SLUG,
       TELEGRAM_SLUG,
       'free-telegram-bot-hosting-24-7',
@@ -8692,6 +8952,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       APPROVAL_SLUG,
       BUDGET_SLUG,
       UNDO_SLUG,
+      AUDIT_LOGS_SLUG,
       MCP_OPERATIONS_SLUG,
       'what-is-an-mcp-server',
       'mcp-server-hosting',
@@ -8718,7 +8979,9 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       BLOCK_COUNTRIES_SLUG,
       OWASP_WAF_SLUG,
       SAAS_DOMAINS_SLUG,
+      PLATFORM_TENANTS_SLUG,
       BROWSER_CHALLENGE_SLUG,
+      ANUBIS_ALT_SLUG,
       OUTBOUND_RELAY_SLUG,
       EDGE_RULES_TRACE_SLUG,
       ACCESS_CONTROL_SLUG,
@@ -8735,6 +8998,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'Temporal, Inngest, Trigger.dev, Vercel Workflow and Cloudflare Workflows alternatives, what a sleeping workflow costs, approval steps, AI agent approvals, webhook waits, polling, step retries, multi-day sleeps, Node, Python and Go workflows, moving from Celery or BullMQ, changing code while runs are in flight, and scheduled workflows.',
     slugs: [
       CODE_WORKFLOWS_SLUG,
+      EXCLUSIVE_OPS_SLUG,
       'temporal-alternatives',
       'inngest-alternatives',
       'trigger-dev-alternatives',

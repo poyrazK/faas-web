@@ -152,7 +152,7 @@ For scrapers that run a real browser, pair the challenge with
 in request content, add the
 [OWASP WAF rule](/articles/add-owasp-waf-to-api-without-code). For what bot
 traffic costs on platforms that bill per request, see
-[stop bot traffic from running up your cloud bill](/articles/stop-bot-traffic-cloud-bill-shock).
+[stop bot traffic from running up your cloud bill](/articles/stop-bot-traffic-cloud-bill-shock), or see our dedicated comparison on why self-hosted [Anubis breaks scale-to-zero idle sleep](/articles/anubis-alternative-managed-proof-of-work-scale-to-zero).
 
 ## Sources
 

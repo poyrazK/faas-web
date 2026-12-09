@@ -139,7 +139,7 @@ costs $0.25 a month.
 - A wildcard issues at most 40 new subdomain certificates in any 7 days.
   For fast onboarding of many subdomains, plan around it or use the host
   allowlist so random names don't use the budget.
-- A custom domain can be attached once the app has a live deployment.
+- A custom domain can be attached once the app has a live deployment. For atomic multi-tenant customer onboarding bundles, reconciliation plans, and single-transaction offboarding receipts, see [Multi-tenant SaaS customer lifecycle](/articles/multi-tenant-saas-customer-onboarding-and-offboarding).
 
 ## Sources
 
