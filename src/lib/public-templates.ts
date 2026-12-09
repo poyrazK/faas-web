@@ -19,7 +19,7 @@ export interface PublicTemplateEntry {
 
 export const TEMPLATES_TITLE = 'Templates & Starters';
 export const TEMPLATES_DESCRIPTION =
-  'Runnable open-source application starters, scale-to-zero remote MCP servers, IDE plugins, and GitHub Actions integrations hosted on github.com/gregale-dev.';
+  'Deploy 11 open-source FastAPI, Next.js, Bun/Hono, Postgres rollback, and remote OAuth 2.1 MCP server starters in one command on Gregale.';
 
 export const TEMPLATE_CATEGORIES: readonly PublicTemplateCategory[] = [
   'Application Starters',

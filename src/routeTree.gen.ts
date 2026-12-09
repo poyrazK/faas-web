@@ -89,6 +89,7 @@ import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as StatusIndexRouteImport } from './routes/status.index'
 import { Route as TemplatesIndexRouteImport } from './routes/templates.index'
+import { Route as ToolsIndexRouteImport } from './routes/tools.index'
 import { Route as ToolsCronRouteImport } from './routes/tools.cron'
 import { Route as ToolsCurlConverterRouteImport } from './routes/tools.curl-converter'
 import { Route as ToolsJwtDecoderRouteImport } from './routes/tools.jwt-decoder'
@@ -521,6 +522,11 @@ const TemplatesIndexRoute = TemplatesIndexRouteImport.update({
   path: '/',
   getParentRoute: () => TemplatesRoute,
 } as any)
+const ToolsIndexRoute = ToolsIndexRouteImport.update({
+  id: '/tools/',
+  path: '/tools/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsCronRoute = ToolsCronRouteImport.update({
   id: '/tools/cron',
   path: '/tools/cron',
@@ -771,6 +777,7 @@ export interface FileRoutesByFullPath {
   '/solutions/': typeof SolutionsIndexRoute
   '/status/': typeof StatusIndexRoute
   '/templates/': typeof TemplatesIndexRoute
+  '/tools/': typeof ToolsIndexRoute
   '/dashboard/agents/$agentId': typeof DashboardAgentsAgentIdRoute
   '/dashboard/agents/policy': typeof DashboardAgentsPolicyRoute
   '/dashboard/apps/$appSlug': typeof DashboardAppsAppSlugRoute
@@ -873,6 +880,7 @@ export interface FileRoutesByTo {
   '/solutions': typeof SolutionsIndexRoute
   '/status': typeof StatusIndexRoute
   '/templates': typeof TemplatesIndexRoute
+  '/tools': typeof ToolsIndexRoute
   '/dashboard/agents/$agentId': typeof DashboardAgentsAgentIdRoute
   '/dashboard/agents/policy': typeof DashboardAgentsPolicyRoute
   '/dashboard/apps/$appSlug': typeof DashboardAppsAppSlugRoute
@@ -987,6 +995,7 @@ export interface FileRoutesById {
   '/solutions/': typeof SolutionsIndexRoute
   '/status/': typeof StatusIndexRoute
   '/templates/': typeof TemplatesIndexRoute
+  '/tools/': typeof ToolsIndexRoute
   '/dashboard/agents/$agentId': typeof DashboardAgentsAgentIdRoute
   '/dashboard/agents/policy': typeof DashboardAgentsPolicyRoute
   '/dashboard/apps/$appSlug': typeof DashboardAppsAppSlugRoute
@@ -1102,6 +1111,7 @@ export interface FileRouteTypes {
     | '/solutions/'
     | '/status/'
     | '/templates/'
+    | '/tools/'
     | '/dashboard/agents/$agentId'
     | '/dashboard/agents/policy'
     | '/dashboard/apps/$appSlug'
@@ -1204,6 +1214,7 @@ export interface FileRouteTypes {
     | '/solutions'
     | '/status'
     | '/templates'
+    | '/tools'
     | '/dashboard/agents/$agentId'
     | '/dashboard/agents/policy'
     | '/dashboard/apps/$appSlug'
@@ -1317,6 +1328,7 @@ export interface FileRouteTypes {
     | '/solutions/'
     | '/status/'
     | '/templates/'
+    | '/tools/'
     | '/dashboard/agents/$agentId'
     | '/dashboard/agents/policy'
     | '/dashboard/apps/$appSlug'
@@ -1369,6 +1381,7 @@ export interface RootRouteChildren {
   ToolsJwtDecoderRoute: typeof ToolsJwtDecoderRoute
   ToolsWebhookTesterRoute: typeof ToolsWebhookTesterRoute
   VsSlugRoute: typeof VsSlugRoute
+  ToolsIndexRoute: typeof ToolsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1933,6 +1946,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TemplatesIndexRouteImport
       parentRoute: typeof TemplatesRoute
     }
+    '/tools/': {
+      id: '/tools/'
+      path: '/tools'
+      fullPath: '/tools/'
+      preLoaderRoute: typeof ToolsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/cron': {
       id: '/tools/cron'
       path: '/tools/cron'
@@ -2469,6 +2489,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsJwtDecoderRoute: ToolsJwtDecoderRoute,
   ToolsWebhookTesterRoute: ToolsWebhookTesterRoute,
   VsSlugRoute: VsSlugRoute,
+  ToolsIndexRoute: ToolsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -270,6 +270,55 @@ function DeployPage() {
               </div>
             </div>
           )}
+
+          <section
+            aria-labelledby="how-one-click-deploy-works"
+            className="mt-14 space-y-6 border-t border-border pt-10"
+          >
+            <h2 id="how-one-click-deploy-works" className="text-2xl font-medium tracking-tight">
+              How one-click repository deploy works
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Paste any public GitHub URL or{' '}
+              <span className="font-mono text-foreground">owner/repo</span> slug above to inspect
+              the repository, verify compatibility, and generate a shareable deploy link, CLI
+              command, and README badge. Signed-in developers go straight into project creation with
+              the repository and branch prefilled.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-border p-4">
+                <h3 className="text-sm font-medium text-foreground">
+                  Supported runtimes &amp; builds
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  Detects Node.js, Python, Go, Rust, Ruby, Java, .NET, and custom{' '}
+                  <span className="font-mono text-foreground">Dockerfile</span> or{' '}
+                  <span className="font-mono text-foreground">docker-compose.yml</span> projects
+                  automatically. Each service runs inside its own Firecracker microVM with TLS and
+                  health checks configured before traffic shifts.
+                </p>
+              </div>
+              <div className="rounded-xl border border-border p-4">
+                <h3 className="text-sm font-medium text-foreground">
+                  Safe releases, previews &amp; CLI parity
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  Every deploy runs through canary checks and rolls back automatically on 5xx
+                  spikes. Prefer the terminal or CI? Run{' '}
+                  <span className="font-mono text-foreground">gregale deploy</span> from a clone, or
+                  check compatibility before signing up with{' '}
+                  <Link
+                    to="/will-it-run"
+                    search={{ source: undefined, ref: undefined }}
+                    className="text-brand underline-offset-4 hover:underline"
+                  >
+                    Will it run here?
+                  </Link>
+                  .
+                </p>
+              </div>
+            </div>
+          </section>
         </main>
         <Footer />
       </div>

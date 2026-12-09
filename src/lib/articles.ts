@@ -29,9 +29,9 @@ export interface ArticleTopic {
   slugs: readonly string[];
 }
 
-export const ARTICLES_TITLE = 'Articles';
-export const ARTICLES_DESCRIPTION =
-  'Plain answers about deploying and running backends on Gregale: errors, migrations, costs and scaling, with how other platforms compare.';
+import { ARTICLES_DESCRIPTION, ARTICLES_TITLE } from './collection-meta.ts';
+
+export { ARTICLES_DESCRIPTION, ARTICLES_TITLE };
 
 const CANARY_SLUG = 'canary-deploys';
 const MICROVM_SLUG = 'microvm-isolation';
@@ -812,9 +812,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'cloud-run-timeout-limit',
     title: 'Cloud Run timeout: the 60-minute request limit, WebSockets, and longer jobs',
     summary:
-      'Cloud Run requests time out after 5 minutes by default and 60 at most. How to raise it, what a 504 leaves running, WebSockets, and jobs that run for days.',
+      'Cloud Run times out HTTP/gRPC/WebSocket requests after 5 min by default (60 min max). How to raise --timeout, what HTTP 504 leaves running, and 7-day Jobs.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-09',
     faq: [
       {
         question: 'What is the maximum timeout for Cloud Run?',
@@ -4587,7 +4587,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Streamlit Community Cloud sleeps an idle app after 12 hours, Hugging Face Spaces after 48, Render Free after 15 minutes. How each host wakes it, and how fast.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-09',
     faq: [
       {
         question: 'Why does my Streamlit app keep going to sleep?',
@@ -7149,9 +7149,9 @@ export const ARTICLES: readonly Article[] = [
     slug: RAILWAY_CONFIG_SLUG,
     title: 'railway.json (Config as Code) is deprecated: migrate before 2027',
     summary:
-      'Railway stops reading railway.json and railway.toml on January 1, 2027. What breaks, how railway config migrate writes railway.ts, and where each field goes.',
+      'Railway stops reading railway.json and railway.toml on January 1, 2027. Exact railway config migrate commands, cutover traps, and gregale.yaml equivalents.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-09',
     faq: [
       {
         question: 'What is Railway Config as Code?',

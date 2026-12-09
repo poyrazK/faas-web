@@ -4,38 +4,38 @@ import { Footer } from '@/components/landing/footer';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
 import { alternativesArticle, comparisonArticles, comparisonGuides } from '@/lib/articles';
-import { COMPARISONS_CHECKED, comparisons, type Comparison } from '@/lib/compare';
-import { PLAN_CATALOG } from '@/lib/plan-catalog';
+import { type Comparison } from '@/lib/compare';
+import { comparisonPageTitle } from '@/lib/collection-meta';
 import { START_FREE_CTA } from '@/lib/platform-claims';
 import { pageHead } from '@/lib/seo';
 import { metaDescriptionFor } from '@/lib/meta-descriptions';
-
-const ALL = comparisons(PLAN_CATALOG);
-const bySlug = (slug: string) => ALL.find((c) => c.slug === slug);
-
-const CHECKED = new Date(`${COMPARISONS_CHECKED}T00:00:00Z`).toLocaleDateString('en-US', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-  timeZone: 'UTC',
-});
 
 /**
  * One page per competitor, from `src/lib/compare.ts`. Prerendered for each
  * slug in `COMPARISON_SLUGS`; an unknown slug is a 404, not an empty page.
  */
 export const Route = createFileRoute('/vs/$slug')({
-  loader: ({ params }) => {
-    const comparison = bySlug(params.slug);
+  loader: async ({ params }) => {
+    const [{ COMPARISONS_CHECKED, comparisons }, { PLAN_CATALOG }] = await Promise.all([
+      import('@/lib/compare'),
+      import('@/lib/plan-catalog'),
+    ]);
+    const comparison = comparisons(PLAN_CATALOG).find((c) => c.slug === params.slug);
     if (!comparison) throw notFound();
-    return comparison;
+    const checked = new Date(`${COMPARISONS_CHECKED}T00:00:00Z`).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'UTC',
+    });
+    return { comparison, checked };
   },
-  head: ({ params }) => {
-    const comparison = bySlug(params.slug);
+  head: ({ loaderData }) => {
+    const comparison = loaderData?.comparison;
     return pageHead(
       comparison
         ? {
-            title: `Gregale vs ${comparison.competitor}`,
+            title: comparisonPageTitle(comparison.competitor),
             description: metaDescriptionFor(`/vs/${comparison.slug}`, comparison.summary),
           }
         : { title: 'Comparison not found' }
@@ -45,7 +45,7 @@ export const Route = createFileRoute('/vs/$slug')({
 });
 
 function ComparisonPage() {
-  const comparison = Route.useLoaderData();
+  const { comparison, checked } = Route.useLoaderData();
   const roundup = alternativesArticle(comparison.slug);
   const headToHeads = comparisonArticles(comparison.slug);
   return (
@@ -176,7 +176,7 @@ function ComparisonPage() {
               </a>
             </span>
           ))}
-          , checked {CHECKED}. Gregale figures are from{' '}
+          , checked {checked}. Gregale figures are from{' '}
           <Link to="/pricing" className="underline underline-offset-4">
             current pricing
           </Link>

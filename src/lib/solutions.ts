@@ -33,9 +33,9 @@ export interface Solution {
   faq: readonly FaqEntry[];
 }
 
-export const SOLUTIONS_TITLE = 'Solutions';
-export const SOLUTIONS_DESCRIPTION =
-  'Backend, deployment, cost-control and AI-agent problems Gregale solves out of the box, each with how it works and where to start.';
+import { SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE } from './collection-meta.ts';
+
+export { SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE };
 
 export const SOLUTIONS: readonly Solution[] = [
   {

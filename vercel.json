@@ -106,6 +106,9 @@
       "src": "^/\\.well-known/security\\.txt$",
       "methods": ["GET", "HEAD"],
       "dest": "https://api.gregale.dev/.well-known/security.txt",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      },
       "transforms": [
         {
           "type": "request.headers",
@@ -277,7 +280,7 @@
       "continue": true
     },
     {
-      "src": "^/(llms\\.txt|llms-full\\.txt|llms-small\\.txt|pricing\\.json|feed\\.xml|sitemap\\.xml|robots\\.txt|openapi\\.yaml|openapi\\.json|\\.well-known/mcp/server-card\\.json|(?:index|pricing|docs|solutions|articles|research|features|templates)\\.md|(?:docs|solutions|articles|research|features|vs)/[a-z0-9_-]+\\.md)$",
+      "src": "^/(llms\\.txt|llms-full\\.txt|llms-small\\.txt|llms-benchmarks\\.txt|pricing\\.json|feed\\.xml|sitemap\\.xml|robots\\.txt|openapi\\.yaml|openapi\\.json|\\.well-known/mcp/server-card\\.json|(?:index|pricing|docs|solutions|articles|research|features|templates|about|tools)\\.md|(?:docs|solutions|articles|research|features|vs)/[a-z0-9_-]+\\.md)$",
       "headers": {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS"
@@ -299,7 +302,7 @@
       "continue": true
     },
     {
-      "src": "^/(?:(?:docs/(?!api$)|(?:solutions|articles|research|features|vs)/)[a-z0-9_-]+|pricing|docs|solutions|articles|research|features|templates)?$",
+      "src": "^/(?:(?:docs/(?!api$)|(?:solutions|articles|research|features|vs)/)[a-z0-9_-]+|pricing|docs|solutions|articles|research|features|templates|about|tools)?$",
       "headers": {
         "Vary": "Accept"
       },
@@ -397,10 +400,24 @@
       }
     },
     {
+      "src": "^/docs/api-monetization/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/docs/billing"
+      }
+    },
+    {
       "src": "^/docs/(?!api/)([^/]+)/.+$",
       "status": 308,
       "headers": {
         "Location": "/docs/$1"
+      }
+    },
+    {
+      "src": "^/(.+)/$",
+      "status": 308,
+      "headers": {
+        "Location": "/$1"
       }
     },
     {
@@ -438,7 +455,7 @@
       "dest": "/$1/$2.md"
     },
     {
-      "src": "^/(pricing|docs|solutions|articles|research|features|templates)$",
+      "src": "^/(pricing|docs|solutions|articles|research|features|templates|about|tools)$",
       "has": [
         {
           "type": "header",
@@ -472,6 +489,20 @@
       "dest": "/index.md"
     },
     {
+      "src": "^/(?:llms\\.txt|llms-full\\.txt|llms-small\\.txt|llms-benchmarks\\.txt|pricing\\.json|openapi\\.yaml|openapi\\.json)$",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/(?:|(?:about|pricing|templates|deploy|will-it-run|status|tools(?:/(?:cron(?:/[a-z0-9-]+)?|webhook-tester|jwt-decoder|curl-converter(?:/[a-z]+)?))?|docs(?:/(?:api(?:/[a-z0-9_-]+)?|[a-z0-9_-]+))?|(?:articles|features|solutions|research)(?:/[a-z0-9_-]+)?|vs/[a-z0-9_-]+))$",
+      "headers": {
+        "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"
+      },
+      "continue": true
+    },
+    {
       "handle": "filesystem"
     },
     {
@@ -492,7 +523,10 @@
     },
     {
       "src": "^/invite/[^/]+/?$",
-      "dest": "/index.html"
+      "dest": "/index.html",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
     },
     {
       "src": "^/(.*)$",

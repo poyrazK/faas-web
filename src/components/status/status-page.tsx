@@ -39,7 +39,7 @@ export function StatusHeader() {
     <header className="status-header">
       <div className="status-header-inner">
         <a href="/status" className="status-wordmark" aria-label="Gregale Status home">
-          <img src="/favicon.png" alt="" />
+          <img src="/favicon.png" alt="" width={26} height={26} />
           <span>Gregale</span>
           <Separator orientation="vertical" className="status-wordmark-separator" />
           <strong>Status</strong>

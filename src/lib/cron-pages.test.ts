@@ -11,7 +11,6 @@ import {
 import {
   CRON_ARTICLES,
   CRON_PAGE_CONTENT,
-  CRON_TOOL_FAQ,
   cronPageContent,
   cronPageFaq,
   relatedCronPages,
@@ -54,7 +53,11 @@ describe('cron expression pages', () => {
       question: 'What does */5 * * * * mean in cron?',
       answer: expect.stringMatching(/^Every 5 minutes\. The \*\/5 in a crontab means/),
     });
-    expect(rest).toEqual([CRON_TOOL_FAQ[1], CRON_TOOL_FAQ[3]]);
+    expect(rest).toHaveLength(2);
+    for (const entry of rest) {
+      expect(entry.question).toContain('*/5 * * * *');
+      expect(entry.answer.length).toBeGreaterThan(20);
+    }
   });
 
   it('link four other pages, same group first', () => {

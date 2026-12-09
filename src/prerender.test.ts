@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { FEATURED_ARTICLE_SLUGS, LLMS_INDEX_MAX_BYTES } from './lib/agent-docs';
 import { ARTICLES, ARTICLES_TITLE, latestArticles } from './lib/articles';
 import { COMPARISON_SLUGS, COMPARISONS_CHECKED, comparisons } from './lib/compare';
 import { CRON_PAGES } from './lib/cron-pages';
@@ -27,8 +28,16 @@ const PAGES = [
   },
   { route: '/login', file: 'dist/login/index.html', title: 'Sign in · Gregale' },
   { route: '/signup', file: 'dist/signup/index.html', title: 'Create account · Gregale' },
-  { route: '/status', file: 'dist/status/index.html', title: 'Status · Gregale' },
-  { route: '/pricing', file: 'dist/pricing/index.html', title: 'Pricing · Gregale' },
+  {
+    route: '/status',
+    file: 'dist/status/index.html',
+    title: 'System Status &amp; Uptime · Gregale',
+  },
+  {
+    route: '/pricing',
+    file: 'dist/pricing/index.html',
+    title: 'Gregale Pricing: Free Tier, Compute &amp; Managed Postgres',
+  },
   {
     route: '/status/incidents/:id',
     file: 'dist/status/incidents/index.html',
@@ -56,7 +65,11 @@ describeBuilt('prerendered pages', () => {
     const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
     expect(json).toBeDefined();
     const graph = JSON.parse(json!)['@graph'] as { '@type': string; offers?: unknown[] }[];
-    expect(graph.map((node) => node['@type'])).toEqual(['SoftwareApplication', 'FAQPage']);
+    expect(graph.map((node) => node['@type'])).toEqual([
+      'SoftwareApplication',
+      'FAQPage',
+      'Organization',
+    ]);
     expect(graph[0].offers?.length).toBeGreaterThan(0);
   });
 
@@ -188,7 +201,8 @@ describeBuilt('prerendered pages', () => {
     expect(report).toContain(summary.platform_ms.p95.toFixed(3) + ' ms');
     expect(summary).not.toHaveProperty('public_request_ms');
     expect(readFileSync(`dist${route}/samples.csv`, 'utf8')).not.toContain('public_request_us');
-    expect(JSON.parse(json!)).toMatchObject({
+    const ldGraph = JSON.parse(json!)['@graph'] as Record<string, unknown>[];
+    expect(ldGraph.find((node) => node['@type'] === 'TechArticle')).toMatchObject({
       '@type': 'TechArticle',
       datePublished: '2026-11-24',
       mainEntityOfPage: `https://gregale.dev${route}`,
@@ -203,10 +217,9 @@ describeBuilt('prerendered pages', () => {
       expect(report).toContain(`href="${route}/${file}"`);
       expect(existsSync(`dist${route}/${file}`)).toBe(true);
     }
-    const ldBlocks = [
-      ...report.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
-    ].map((match) => JSON.parse(match[1]));
-    const dataset = ldBlocks.find((node) => node['@type'] === 'Dataset');
+    const dataset = ldGraph.find((node) => node['@type'] === 'Dataset') as {
+      distribution: { contentUrl: string }[];
+    };
     expect(dataset).toMatchObject({
       '@type': 'Dataset',
       '@id': `https://gregale.dev${route}#dataset`,
@@ -268,10 +281,12 @@ describeBuilt('prerendered pages', () => {
       expect(existsSync(`dist${route}/${file}`)).toBe(true);
     }
     expect(existsSync(`dist${route}/README.md`)).toBe(true);
-    const ldBlocks = [
-      ...report.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
-    ].map((match) => JSON.parse(match[1]));
-    const dataset = ldBlocks.find((node) => node['@type'] === 'Dataset');
+    const ldGraph = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(report)![1]
+    )['@graph'] as Record<string, unknown>[];
+    const dataset = ldGraph.find((node) => node['@type'] === 'Dataset') as {
+      distribution: { contentUrl: string }[];
+    };
     expect(dataset).toMatchObject({
       '@type': 'Dataset',
       '@id': `https://gregale.dev${route}#dataset`,
@@ -339,7 +354,7 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
         `<loc>https://gregale.dev${route}</loc>`
       );
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
       expect(readFileSync(`dist${route}.md`, 'utf8')).toContain(questions[0]);
     }
     expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/articles"');
@@ -411,7 +426,7 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     expect(readFileSync('dist/docs/multi-service/index.html', 'utf8')).toContain(`href="${route}"`);
   });
 
@@ -428,7 +443,7 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     expect(readFileSync('dist/docs/alerts/index.html', 'utf8')).toContain(`href="${route}"`);
   });
 
@@ -448,7 +463,7 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     expect(readFileSync('dist/docs/crons/index.html', 'utf8')).toContain(`href="${route}"`);
   });
 
@@ -465,7 +480,7 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
   it('publishes the deployment recovery answer and runnable starter', () => {
@@ -480,7 +495,7 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
   it('publishes the 4 framework + Postgres answer articles with doc cross-links and /deploy links', () => {
@@ -532,7 +547,7 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
         `<loc>https://gregale.dev${route}</loc>`
       );
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     }
   });
 
@@ -577,7 +592,7 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
         `<loc>https://gregale.dev${route}</loc>`
       );
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     }
   });
 
@@ -605,7 +620,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
   it('publishes the /features hub and all 8 flagship feature pages with schema and Markdown', () => {
@@ -656,7 +671,9 @@ describeBuilt('prerendered pages', () => {
     }
 
     const vercel = readFileSync('vercel.json', 'utf8');
-    expect(vercel).toContain('^/(pricing|docs|solutions|articles|research|features|templates)$');
+    expect(vercel).toContain(
+      '^/(pricing|docs|solutions|articles|research|features|templates|about|tools)$'
+    );
     expect(vercel).toContain('^/(solutions|articles|research|features|vs)/([a-z0-9_-]+)$');
     expect(readFileSync('dist/features/database-rollbacks/index.html', 'utf8')).toContain(
       'https://github.com/gregale-dev/postgres-migration-rollback-demo'
@@ -762,7 +779,7 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
         `<loc>https://gregale.dev${route}</loc>`
       );
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     }
   });
 
@@ -830,7 +847,7 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
         `<loc>https://gregale.dev${route}</loc>`
       );
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     }
   });
 
@@ -1025,7 +1042,7 @@ describeBuilt('prerendered pages', () => {
       const agentGraph = JSON.parse(agentJson!)['@graph'];
       expect(agentGraph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-07' });
       expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${agentRoute}"`);
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(
         `https://gregale.dev${agentRoute}.md`
       );
     }
@@ -1130,7 +1147,7 @@ describeBuilt('prerendered pages', () => {
     const articlesIndex = readFileSync('dist/articles/index.html', 'utf8');
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     const feed = readFileSync('dist/feed.xml', 'utf8');
-    const llms = readFileSync('dist/llms.txt', 'utf8');
+    const articlesMd = readFileSync('dist/articles.md', 'utf8');
 
     for (const { slug, doc, modified } of cases) {
       const route = `/articles/${slug}`;
@@ -1151,7 +1168,7 @@ describeBuilt('prerendered pages', () => {
       expect(articlesIndex).toContain(`href="${route}"`);
       expect(sitemap).toContain(`<loc>https://gregale.dev${route}</loc>`);
       expect(feed).toContain(`<id>https://gregale.dev${route}</id>`);
-      expect(llms).toContain(`https://gregale.dev${route}.md`);
+      expect(articlesMd).toContain(`https://gregale.dev${route}.md`);
       expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${route}"`);
       expect(readFileSync(`dist/docs/${doc}.md`, 'utf8')).toContain(`https://gregale.dev${route}`);
     }
@@ -1172,7 +1189,7 @@ describeBuilt('prerendered pages', () => {
     const articlesIndex = readFileSync('dist/articles/index.html', 'utf8');
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     const feed = readFileSync('dist/feed.xml', 'utf8');
-    const llms = readFileSync('dist/llms.txt', 'utf8');
+    const articlesMd = readFileSync('dist/articles.md', 'utf8');
 
     expect(articlesIndex).toContain('How-to guides');
     for (const { slug, doc, modified = '2026-11-27' } of cases as {
@@ -1195,7 +1212,7 @@ describeBuilt('prerendered pages', () => {
       expect(articlesIndex).toContain(`href="${route}"`);
       expect(sitemap).toContain(`<loc>https://gregale.dev${route}</loc>`);
       expect(feed).toContain(`<id>https://gregale.dev${route}</id>`);
-      expect(llms).toContain(`https://gregale.dev${route}.md`);
+      expect(articlesMd).toContain(`https://gregale.dev${route}.md`);
       expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${route}"`);
       expect(readFileSync(`dist/docs/${doc}.md`, 'utf8')).toContain(`https://gregale.dev${route}`);
     }
@@ -1216,7 +1233,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const vendor of ['fly', 'cloud-run', 'railway', 'koyeb', 'render']) {
       expect(readFileSync(`dist/vs/${vendor}/index.html`, 'utf8'), vendor).toContain(
         `href="${route}"`
@@ -1242,7 +1259,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const vendor of [
       'cloud-run',
       'aws',
@@ -1322,7 +1339,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const vendor of ['render', 'railway', 'fly', 'heroku', 'digitalocean']) {
       expect(readFileSync(`dist/vs/${vendor}/index.html`, 'utf8'), vendor).toContain(
         `href="${route}"`
@@ -1346,7 +1363,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const vendor of ['cloudflare-workers', 'aws', 'cloud-run', 'fly', 'vercel']) {
       expect(readFileSync(`dist/vs/${vendor}/index.html`, 'utf8'), vendor).toContain(
         `href="${route}"`
@@ -1373,7 +1390,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     expect(readFileSync('dist/docs/deploy-laravel/index.html', 'utf8')).toContain(
       `href="${route}"`
     );
@@ -1387,7 +1404,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-11-28' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-09' });
     expect(faq.mainEntity.length).toBe(4);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1419,7 +1436,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const page of ['docs/mcp-hosting', 'articles/mcp-server-hosting']) {
       expect(readFileSync(`dist/${page}/index.html`, 'utf8'), page).toContain(`href="${route}"`);
     }
@@ -1440,7 +1457,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const page of ['docs/scale-to-zero', 'articles/scale-to-zero-without-cold-starts']) {
       expect(readFileSync(`dist/${page}/index.html`, 'utf8'), page).toContain(`href="${route}"`);
     }
@@ -1461,7 +1478,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const page of [
       'docs/crons',
       'articles/scale-to-zero-cron-jobs-event-triggers',
@@ -1580,6 +1597,7 @@ describeBuilt('prerendered pages', () => {
         'Article',
         'FAQPage',
         'BreadcrumbList',
+        'Organization',
       ]);
       expect(graph[0]).toMatchObject({
         '@id': `https://gregale.dev/vs/${slug}#article`,
@@ -1850,15 +1868,17 @@ describeBuilt('prerendered pages', () => {
       expect(existsSync(`dist${route}/${file}`)).toBe(true);
     }
 
-    const ldBlocks = [
-      ...report.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
-    ].map((match) => JSON.parse(match[1]));
-    expect(ldBlocks[0]).toMatchObject({
+    const ldGraph = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(report)![1]
+    )['@graph'] as Record<string, unknown>[];
+    expect(ldGraph.find((node) => node['@type'] === 'TechArticle')).toMatchObject({
       '@type': 'TechArticle',
       datePublished: '2026-11-25',
       mainEntityOfPage: `https://gregale.dev${route}`,
     });
-    const dataset = ldBlocks.find((node) => node['@type'] === 'Dataset');
+    const dataset = ldGraph.find((node) => node['@type'] === 'Dataset') as {
+      distribution: { contentUrl: string }[];
+    };
     expect(dataset).toMatchObject({
       '@type': 'Dataset',
       '@id': `https://gregale.dev${route}#dataset`,
@@ -1915,15 +1935,17 @@ describeBuilt('prerendered pages', () => {
       expect(existsSync(`dist${route}/${file}`)).toBe(true);
     }
 
-    const ldBlocks = [
-      ...report.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
-    ].map((match) => JSON.parse(match[1]));
-    expect(ldBlocks[0]).toMatchObject({
+    const ldGraph = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(report)![1]
+    )['@graph'] as Record<string, unknown>[];
+    expect(ldGraph.find((node) => node['@type'] === 'TechArticle')).toMatchObject({
       '@type': 'TechArticle',
       datePublished: '2026-11-25',
       mainEntityOfPage: `https://gregale.dev${route}`,
     });
-    const dataset = ldBlocks.find((node) => node['@type'] === 'Dataset');
+    const dataset = ldGraph.find((node) => node['@type'] === 'Dataset') as {
+      distribution: { contentUrl: string }[];
+    };
     expect(dataset).toMatchObject({
       '@type': 'Dataset',
       '@id': `https://gregale.dev${route}#dataset`,
@@ -1984,15 +2006,17 @@ describeBuilt('prerendered pages', () => {
       expect(existsSync(`dist${route}/${file}`)).toBe(true);
     }
 
-    const ldBlocks = [
-      ...report.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
-    ].map((match) => JSON.parse(match[1]));
-    expect(ldBlocks[0]).toMatchObject({
+    const ldGraph = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(report)![1]
+    )['@graph'] as Record<string, unknown>[];
+    expect(ldGraph.find((node) => node['@type'] === 'TechArticle')).toMatchObject({
       '@type': 'TechArticle',
       datePublished: '2026-11-26',
       mainEntityOfPage: `https://gregale.dev${route}`,
     });
-    const dataset = ldBlocks.find((node) => node['@type'] === 'Dataset');
+    const dataset = ldGraph.find((node) => node['@type'] === 'Dataset') as {
+      distribution: { contentUrl: string }[];
+    };
     expect(dataset).toMatchObject({
       '@type': 'Dataset',
       '@id': `https://gregale.dev${route}#dataset`,
@@ -2038,7 +2062,7 @@ describeBuilt('prerendered pages', () => {
       '*',
     ])('lets %s crawl public pages and excludes the auth-gated console', (agent) => {
       expect(robots.split('\n\n')).toContain(
-        `User-agent: ${agent}\nDisallow: /dashboard\nDisallow: /onboarding\nAllow: /`
+        `User-agent: ${agent}\nDisallow: /dashboard\nDisallow: /onboarding\nDisallow: /invite\nAllow: /`
       );
     });
   });
@@ -2287,7 +2311,11 @@ describeBuilt('structured data', () => {
     expect(org?.sameAs).toContain('https://github.com/gregale-dev/community');
     const software = graph.find((node) => node['@type'] === 'SoftwareApplication');
     expect(software?.offers).toMatchObject({ '@type': 'AggregateOffer', lowPrice: 0 });
-    expect(software?.featureList?.length).toBeGreaterThanOrEqual(5);
+    expect(software?.featureList?.length).toBeGreaterThanOrEqual(9);
+    const featureText = software?.featureList?.join(' | ') ?? '';
+    for (const term of ['WebSockets', 'WAF', 'outbound API relay', 'tools/list']) {
+      expect(featureText).toContain(term);
+    }
   });
 
   it('gives every article, feature, solution, report, comparison and tool a breadcrumb trail', () => {
@@ -2330,9 +2358,17 @@ describeBuilt('structured data', () => {
     ];
     trails.push(
       [
+        '/tools',
+        [
+          ['Home', ''],
+          ['Free tools', '/tools'],
+        ],
+      ],
+      [
         '/tools/cron',
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['Cron expression generator', '/tools/cron'],
         ],
       ],
@@ -2340,6 +2376,7 @@ describeBuilt('structured data', () => {
         `/tools/cron/${slug}`,
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['Cron expression generator', '/tools/cron'],
           [expression, `/tools/cron/${slug}`],
         ],
@@ -2348,6 +2385,7 @@ describeBuilt('structured data', () => {
         '/tools/webhook-tester',
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['Webhook tester', '/tools/webhook-tester'],
         ],
       ],
@@ -2355,6 +2393,7 @@ describeBuilt('structured data', () => {
         '/tools/jwt-decoder',
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['JWT decoder', '/tools/jwt-decoder'],
         ],
       ],
@@ -2362,6 +2401,7 @@ describeBuilt('structured data', () => {
         '/tools/curl-converter',
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['curl converter', '/tools/curl-converter'],
         ],
       ],
@@ -2369,6 +2409,7 @@ describeBuilt('structured data', () => {
         `/tools/curl-converter/${slug}`,
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['curl converter', '/tools/curl-converter'],
           [`curl to ${language}`, `/tools/curl-converter/${slug}`],
         ],
@@ -2402,11 +2443,13 @@ describeBuilt('structured data', () => {
 
     const about = readFileSync('dist/about/index.html', 'utf8');
     expect(about).not.toContain('noindex');
+    expect(about).toContain('type="text/markdown" href="/about.md"');
     const aboutGraph = ldOf(about);
     expect(aboutGraph.find((node) => node['@type'] === 'AboutPage')).toBeTruthy();
     const people = aboutGraph.filter((node) => node['@type'] === 'Person');
     expect(people.map((person) => person.name)).toEqual(names);
     expect(people[0]['@id']).toBe('https://gregale.dev/about#poyraz-kucukarslan');
+    expect(people[0].sameAs).toEqual(['https://github.com/poyrazK']);
     expect(about).toContain('id="how-we-test"');
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain('https://gregale.dev/about<');
 
@@ -2482,5 +2525,82 @@ describeBuilt('structured data', () => {
     const llms = readFileSync('dist/llms.txt', 'utf8');
     expect(llms).toContain('https://gregale.dev/docs/deploy-button.md');
     expect(llms).toContain('https://gregale.dev/deploy?repo=');
+  });
+
+  it('ships valid JSON-LD graphs with no dangling @id refs and required Article fields', () => {
+    const files = readdirSync('dist', { recursive: true, encoding: 'utf8' }).filter((name) =>
+      name.endsWith('index.html')
+    );
+    const dangling: string[] = [];
+    const missingImage: string[] = [];
+    const missingDatePub: string[] = [];
+    const nonHomeWebSites: string[] = [];
+
+    const collect = (
+      obj: unknown,
+      defined: Set<string>,
+      refs: Set<string>,
+      nodes: Record<string, unknown>[]
+    ) => {
+      if (Array.isArray(obj)) {
+        for (const item of obj) collect(item, defined, refs, nodes);
+        return;
+      }
+      if (!obj || typeof obj !== 'object') return;
+      const rec = obj as Record<string, unknown>;
+      if ('@type' in rec && typeof rec['@id'] === 'string') defined.add(rec['@id']);
+      else if (Object.keys(rec).length === 1 && typeof rec['@id'] === 'string')
+        refs.add(rec['@id']);
+      if (typeof rec['@type'] === 'string') nodes.push(rec);
+      for (const value of Object.values(rec)) collect(value, defined, refs, nodes);
+    };
+
+    for (const file of files) {
+      const html = readFileSync(`dist/${file}`, 'utf8');
+      const defined = new Set<string>();
+      const refs = new Set<string>();
+      const nodes: Record<string, unknown>[] = [];
+      for (const match of html.matchAll(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g
+      )) {
+        collect(JSON.parse(match[1]), defined, refs, nodes);
+      }
+      for (const ref of refs) {
+        if (!defined.has(ref)) dangling.push(`${file}: ${ref}`);
+      }
+      for (const node of nodes) {
+        if (node['@type'] === 'WebSite' && file !== 'index.html') {
+          nonHomeWebSites.push(file);
+        }
+        if (node['@type'] === 'Article' || node['@type'] === 'TechArticle') {
+          if (!node.image) missingImage.push(`${file} (${String(node['@type'])})`);
+          if (node.dateModified && !node.datePublished) {
+            missingDatePub.push(`${file} (${String(node['@type'])})`);
+          }
+        }
+      }
+    }
+
+    expect(dangling).toEqual([]);
+    expect(missingImage).toEqual([]);
+    expect(missingDatePub).toEqual([]);
+    expect(nonHomeWebSites).toEqual([]);
+  });
+
+  it('ships compact llms.txt, llms-benchmarks.txt, /about.md, and /tools.md', () => {
+    const llms = readFileSync('dist/llms.txt', 'utf8');
+    expect(Buffer.byteLength(llms, 'utf8')).toBeLessThanOrEqual(LLMS_INDEX_MAX_BYTES);
+    expect(llms).toContain('https://gregale.dev/articles.md');
+    expect(llms).toContain('https://gregale.dev/tools.md');
+    expect(llms).toContain('https://gregale.dev/llms-benchmarks.txt');
+    for (const slug of FEATURED_ARTICLE_SLUGS) {
+      expect(llms, slug).toContain(`https://gregale.dev/articles/${slug}.md`);
+    }
+    expect(existsSync('dist/llms-benchmarks.txt')).toBe(true);
+    expect(existsSync('dist/about.md')).toBe(true);
+    expect(existsSync('dist/tools.md')).toBe(true);
+    expect(readFileSync('dist/tools/index.html', 'utf8')).toContain(
+      'type="text/markdown" href="/tools.md"'
+    );
   });
 });

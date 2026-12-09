@@ -63,7 +63,7 @@ function ApiGroupPage() {
           <Link to="/docs/api" className="docs-breadcrumb">
             Documentation <span aria-hidden="true">/</span> API reference
           </Link>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">{group.title}</h1>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight">{group.title} API</h1>
           {group.description && (
             <p className="mt-3 text-balance text-muted-foreground">{group.description}</p>
           )}

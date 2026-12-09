@@ -17,11 +17,11 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/atomic-multi-service-releases':
     'Stop microservice version drift with atomic project releases',
   '/articles/aws-lambda-timeout-limit':
-    'AWS Lambda timeout: the 30-minute limit and jobs that need longer',
+    'AWS Lambda Timeout Limit (2026): 30 Min Max, 29s API Gateway Cap',
   '/articles/checkout-maintenance-without-taking-website-offline':
     'Put checkout in maintenance mode without taking your site offline',
   '/articles/cloud-run-timeout-limit':
-    'Cloud Run timeout limit: 60 min max request, 5 min default, job limits',
+    'Cloud Run Timeout Limit (2026): 60m Max, 5m Default & 7-Day Jobs',
   '/articles/cloudflare-workers-free-tier-limits':
     'Cloudflare Workers free tier: 100,000 requests a day, 10 ms of CPU',
   '/articles/custom-domain-stuck-pending-dns-ssl':
@@ -59,7 +59,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/host-python-fastmcp-server':
     'Host a Python FastMCP remote MCP server with auth and scale to zero',
   '/articles/host-streamlit-app-without-sleeping':
-    'Streamlit Community Cloud app sleeping? 5 hosts compared on wake time',
+    'Host a Streamlit App Without Sleeping (2026): 5 Hosts Compared',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Hosting platforms whose MCP server deploys, reads logs and rolls back',
   '/articles/is-heroku-free': 'Is Heroku free in 2026? Cheapest plans and free alternatives',

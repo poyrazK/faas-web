@@ -48,9 +48,11 @@ import {
 import type { Comparison } from './compare.ts';
 import type { FaqEntry } from './faq.ts';
 import { formatCatalogPrice, type CatalogPlan } from './plan-catalog-parser.ts';
+import { ABOUT_DESCRIPTION, ABOUT_TITLE, FOUNDERS, founderPath } from './founders.ts';
 import {
   PLATFORM_AVAILABILITY,
   INSTALL_COMMAND,
+  IDLE_BILLING_CLAIM,
   RESTORE_CONTEXT,
   RESTORE_TARGET,
 } from './platform-claims.ts';
@@ -104,6 +106,38 @@ export const AGENT_CORE_SLUGS = [
 
 /** About 34k tokens at four bytes a token. */
 export const LLMS_SMALL_MAX_BYTES = 136_000;
+
+/** Curated index target so agents can scan `/llms.txt` in a single fetch. */
+export const LLMS_INDEX_MAX_BYTES = 55_000;
+
+/**
+ * Core wedge and high-intent engineering guides highlighted directly in
+ * `/llms.txt`. All 265 articles remain indexed in `/articles.md`.
+ */
+export const FEATURED_ARTICLE_SLUGS = [
+  'best-cloud-for-ai-coding-agents',
+  'mcp-server-hosting',
+  'canary-deploys',
+  'rollback-code-and-database',
+  'railway-json-config-as-code-deprecated',
+  'cloud-run-timeout-limit',
+  'aws-lambda-timeout-limit',
+  'host-streamlit-app-without-sleeping',
+  'railway-alternatives',
+  'cloudflare-workers-alternatives',
+  'deploy-docker-compose-app-to-production',
+  'preview-environments',
+  'why-is-replit-so-expensive',
+  'custom-domains-for-saas-customers',
+  'private-cron-endpoint',
+] as const;
+
+const ARTICLE_BY_SLUG = new Map(ARTICLES.map((entry) => [entry.slug, entry]));
+for (const slug of FEATURED_ARTICLE_SLUGS) {
+  if (!ARTICLE_BY_SLUG.has(slug)) {
+    throw new Error(`llms.txt: featured article slug ${slug} is not published`);
+  }
+}
 
 export const markdownUrl = (siteUrl: string, slug: string): string => `${siteUrl}/docs/${slug}.md`;
 
@@ -221,6 +255,7 @@ export function llmsIndex(
     parts.push(
       `Coding agents: start with [Use Gregale from coding agents](${markdownUrl(siteUrl, AGENTS_SLUG)}). ` +
         `[llms-small.txt](${siteUrl}/llms-small.txt) holds the pages needed to deploy and debug an app in one file; ` +
+        `[llms-benchmarks.txt](${siteUrl}/llms-benchmarks.txt) holds pricing, benchmarks and vendor comparisons; ` +
         `[llms-full.txt](${siteUrl}/llms-full.txt) holds every page below, over 1 MB.`
     );
   }
@@ -238,15 +273,20 @@ export function llmsIndex(
   parts.push(
     `## ${TEMPLATES_TITLE}\n\n- [All templates & starters](${siteUrl}/templates.md): ${TEMPLATES_DESCRIPTION}\n- [Community Q&A Discussions](https://github.com/gregale-dev/community/discussions): Public architecture guides, troubleshooting, and answered Q&A threads on GitHub.\n${templates.join('\n')}`
   );
-  parts.push(`## ${TOOLS_TITLE}\n\n${toolLinks(siteUrl)}`);
+  parts.push(
+    `## ${TOOLS_TITLE}\n\n- [All ${TOOLS_TITLE.toLowerCase()}](${siteUrl}/tools.md): Browser-based developer tools from Gregale.\n${toolLinks(siteUrl)}`
+  );
   const research = RESEARCH_PUBLICATIONS.map(
     (entry) => `- [${entry.title}](${siteUrl}/research/${entry.slug}.md): ${entry.summary}`
   );
   parts.push(`## ${RESEARCH_TITLE}\n\n${research.join('\n')}`);
-  const articles = ARTICLES.map(
-    (entry) => `- [${entry.title}](${siteUrl}/articles/${entry.slug}.md): ${entry.summary}`
+  const featuredArticles = FEATURED_ARTICLE_SLUGS.map((slug) => {
+    const entry = ARTICLE_BY_SLUG.get(slug)!;
+    return `- [${entry.title}](${siteUrl}/articles/${entry.slug}.md): ${entry.summary}`;
+  });
+  parts.push(
+    `## ${ARTICLES_TITLE}\n\n- [All ${ARTICLES.length} engineering articles](${siteUrl}/articles.md): ${ARTICLES_DESCRIPTION}\n${featuredArticles.join('\n')}`
   );
-  parts.push(`## ${ARTICLES_TITLE}\n\n${articles.join('\n')}`);
   if (comparisons.length) {
     const links = comparisons.map(
       (entry) => `- [${comparisonTitle(entry)}](${siteUrl}/vs/${entry.slug}.md): ${entry.summary}`
@@ -289,7 +329,9 @@ export function homePage(intro: string, faq: readonly FaqEntry[], siteUrl: strin
     `- [${SOLUTIONS_TITLE}](${siteUrl}/solutions.md): ${SOLUTIONS_DESCRIPTION}`,
     `- [${ARTICLES_TITLE}](${siteUrl}/articles.md): ${ARTICLES_DESCRIPTION}`,
     `- [${RESEARCH_TITLE}](${siteUrl}/research.md): ${RESEARCH_DESCRIPTION}`,
-    `- [llms.txt](${siteUrl}/llms.txt): every page on this site, as Markdown links`,
+    `- [${TOOLS_TITLE}](${siteUrl}/tools.md): free browser-based cron, webhook, JWT and curl tools`,
+    `- [${ABOUT_TITLE}](${siteUrl}/about.md): ${ABOUT_DESCRIPTION}`,
+    `- [llms.txt](${siteUrl}/llms.txt): curated Markdown index for coding agents`,
   ];
   return page([
     renderIntro(intro),
@@ -431,6 +473,49 @@ export function researchIndexPage(siteUrl: string): string {
     ).join('\n'),
     `Canonical URL: ${siteUrl}/research`,
   ]);
+}
+
+/** The free tools hub as Markdown. */
+export function toolsIndexPage(siteUrl: string): string {
+  return page([
+    `# ${TOOLS_TITLE}`,
+    '> Free browser-based developer tools from Gregale: cron expression generator, webhook request inspector, JWT decoder, and curl converter.',
+    toolLinks(siteUrl),
+    `Canonical URL: ${siteUrl}/tools`,
+  ]);
+}
+
+/** The About page as Markdown. */
+export function aboutPage(siteUrl: string): string {
+  const founders = FOUNDERS.map((founder) => {
+    const profileLinks = [
+      `[Profile](${siteUrl}${founderPath(founder)})`,
+      ...(founder.sameAs ?? []).map((url) => `[GitHub](${url})`),
+      ...founder.links.map((link) => `[${link.label}](${link.href})`),
+    ];
+    return `- **${founder.name}** (${founder.role}): ${founder.bio} (${profileLinks.join(' · ')})`;
+  }).join('\n');
+  return page([
+    `# ${ABOUT_TITLE}`,
+    `> ${ABOUT_DESCRIPTION}`,
+    `Gregale hosts web apps, APIs and MCP servers on Firecracker microVMs that scale to zero. ${IDLE_BILLING_CLAIM} ${PLATFORM_AVAILABILITY}`,
+    `## Founders\n\n${founders}`,
+    `## Where Gregale runs\n\nDedicated bare-metal servers from OVHcloud in Beauharnois, Quebec, Canada. See [Subprocessors](${markdownUrl(siteUrl, 'subprocessors')}) and [Security](${markdownUrl(siteUrl, 'security')}).`,
+    `Canonical URL: ${siteUrl}/about`,
+  ]);
+}
+
+/**
+ * Pricing, benchmark research studies and vendor comparisons bundled together
+ * so agents evaluating platforms can read facts without loading all 265 articles.
+ */
+export function llmsBenchmarks(
+  intro: string,
+  pricingMd: string,
+  researchPages: string[],
+  comparisonPages: string[]
+): string {
+  return llmsFull(intro, [pricingMd, ...researchPages, ...comparisonPages]);
 }
 
 export function llmsFull(intro: string, pages: string[]): string {

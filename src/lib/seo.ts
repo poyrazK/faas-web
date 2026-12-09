@@ -29,7 +29,10 @@ export const META_DESCRIPTION_MAX = 160;
  * is the net for generated text such as the API reference.
  */
 export function fitMetaDescription(text: string): string {
-  const clean = text.replace(/\s+/g, ' ').trim();
+  const clean = text
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (clean.length <= META_DESCRIPTION_MAX) return clean;
   let fitted = '';
   for (const sentence of clean.split(/(?<=[.!?])\s+(?=[A-Z0-9"'`(])/)) {
@@ -57,6 +60,7 @@ export const TITLE_MAX = 70;
  */
 export function withSiteName(title?: string): string {
   if (!title) return `${SITE_NAME} — ${SITE_TAGLINE}`;
+  if (/\bgregale\b/i.test(title)) return title;
   const branded = `${title} · ${SITE_NAME}`;
   return branded.length > TITLE_MAX ? title : branded;
 }
