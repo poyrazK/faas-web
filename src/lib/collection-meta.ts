@@ -17,7 +17,7 @@ export const SOLUTIONS_DESCRIPTION =
 
 export const RESEARCH_TITLE = 'Research & Benchmarks';
 export const RESEARCH_DESCRIPTION =
-  'Measurements from Gregale infrastructure, such as snapshot restore timing and hosting costs, with test conditions, raw data and analysis scripts.';
+  'Reproducible PaaS benchmarks, Firecracker restore timings, intermittent FastAPI cost models, and 8-platform rollback matrices with raw CSV/JSON data.';
 
 export const ROLLBACK_RECOVERY_SLUG = 'paas-rollback-and-migration-recovery-matrix-2026-11-26';
 export const AGENT_GUARDRAILS_SLUG = 'agent-ops-guardrails-matrix-2026-11-25';

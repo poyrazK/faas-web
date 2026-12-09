@@ -19,6 +19,14 @@ If you saw December 1, 2026 in earlier guidance, check the current
 [Config as Code overview](https://docs.railway.com/config-as-code)
 before scheduling a migration. It also lists January 1, 2027 for legacy services.
 
+| Item                  | Detail                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| Cutoff date           | **January 1, 2027** for legacy services; new services cannot opt in                   |
+| Replacement           | Project-wide `.railway/railway.ts` (apply with `railway config apply`)                |
+| Generate file         | `railway config migrate --apply`                                                      |
+| Stop reading old file | `railway config migrate cutover` (run per environment before deleting old file)       |
+| Roll back cutover     | `railway config migrate undo` (restores snapshot from `.railway/.cac-migration.json`) |
+
 ## What changes at the cutoff
 
 - **The file stops being read.** Today Railway reads `railway.json` or

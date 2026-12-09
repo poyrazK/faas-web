@@ -301,7 +301,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'show-waking-up-page-during-cold-start',
         'fastapi-background-jobs-postgres',
         'preview-environments',
-        'fix-cors-errors-without-changing-backend-code',
+        'host-streamlit-app-without-sleeping',
         'does-render-free-tier-sleep',
       ],
       faq: [
@@ -652,6 +652,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'static-egress-ip-scale-to-zero',
         'synthetic-uptime-checks-scale-to-zero',
         'zero-secret-outbound-api-relay',
+        'cloud-run-timeout-limit',
       ],
       faq: [
         {
@@ -1576,6 +1577,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'best-cloud-for-ai-coding-agents',
         'ai-agent-production-approval',
         'undo-ai-agent-changes',
+        'why-is-replit-so-expensive',
       ],
       faq: [
         {

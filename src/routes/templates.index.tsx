@@ -14,7 +14,11 @@ import { pageHead } from '@/lib/seo';
 import { DEPLOYMENT_GUIDES_ANCHOR } from '@/lib/deployment-guide-hub';
 
 export const Route = createFileRoute('/templates/')({
-  head: () => pageHead({ title: TEMPLATES_TITLE, description: TEMPLATES_DESCRIPTION }),
+  head: () =>
+    pageHead({
+      title: '11 Free Backend & MCP Server Starters: One-Click Deploy',
+      description: TEMPLATES_DESCRIPTION,
+    }),
   component: TemplatesIndex,
 });
 

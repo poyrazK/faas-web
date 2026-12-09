@@ -27,6 +27,7 @@ export interface FooterLink {
     | '/about'
     | '/features'
     | '/templates'
+    | '/deploy'
     | '/will-it-run'
     | '/tools'
     | '/tools/cron'
@@ -91,6 +92,7 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       { label: 'Solutions', href: '/solutions', publicRoute: '/solutions' },
       { label: 'Features', href: '/features', publicRoute: '/features' },
       { label: 'Templates', href: '/templates', publicRoute: '/templates' },
+      { label: 'Deploy from GitHub URL', href: '/deploy', publicRoute: '/deploy' },
       { label: 'Pricing', href: '/pricing', publicRoute: '/pricing' },
       { label: 'Will it run?', href: '/will-it-run', publicRoute: '/will-it-run' },
       { label: 'Free tools', href: '/tools', publicRoute: '/tools' },
@@ -148,6 +150,26 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
         label: 'Firecracker restore study',
         href: '/research/firecracker-snapshot-restore-ssd-2026-09-09',
         research: 'firecracker-snapshot-restore-ssd-2026-09-09',
+      },
+      {
+        label: 'railway.json migration',
+        href: '/articles/railway-json-config-as-code-deprecated',
+        article: 'railway-json-config-as-code-deprecated',
+      },
+      {
+        label: 'Cloud Run timeout limit',
+        href: '/articles/cloud-run-timeout-limit',
+        article: 'cloud-run-timeout-limit',
+      },
+      {
+        label: 'Scale-to-zero pricing',
+        href: '/articles/scale-to-zero-pricing-compared',
+        article: 'scale-to-zero-pricing-compared',
+      },
+      {
+        label: 'Streamlit without sleeping',
+        href: '/articles/host-streamlit-app-without-sleeping',
+        article: 'host-streamlit-app-without-sleeping',
       },
     ],
   },

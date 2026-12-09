@@ -812,7 +812,7 @@ export const ARTICLES: readonly Article[] = [
     slug: 'cloud-run-timeout-limit',
     title: 'Cloud Run timeout: the 60-minute request limit, WebSockets, and longer jobs',
     summary:
-      'Cloud Run requests time out after 5 minutes by default and 60 at most. How to raise it, what a 504 leaves running, WebSockets, and jobs that run for days.',
+      'Cloud Run times out HTTP/gRPC/WebSocket requests after 5 min by default (60 min max). How to raise --timeout, what HTTP 504 leaves running, and 7-day Jobs.',
     publishedOn: '2026-12-03',
     updatedOn: '2026-12-09',
     faq: [
@@ -6934,9 +6934,9 @@ export const ARTICLES: readonly Article[] = [
     slug: RAILWAY_CONFIG_SLUG,
     title: 'railway.json (Config as Code) is deprecated: migrate before 2027',
     summary:
-      'Railway stops reading railway.json and railway.toml on January 1, 2027. What breaks, how railway config migrate writes railway.ts, and where each field goes.',
+      'Railway stops reading railway.json and railway.toml on January 1, 2027. Exact railway config migrate commands, cutover traps, and gregale.yaml equivalents.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-09',
     faq: [
       {
         question: 'What is Railway Config as Code?',
