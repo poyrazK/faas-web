@@ -14,7 +14,7 @@ December 2, 2026: [function timeout](https://docs.aws.amazon.com/lambda/latest/d
 and the [November 19 announcement](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-lambda-30-minute-ondemand-event-functions/).
 Gregale’s limits come from its [plans page](/docs/plans)._
 
-## AWS Lambda timeout limits
+## AWS Lambda timeout limits and maximum duration
 
 | What                                 | Limit                                                                                                   |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
@@ -117,7 +117,9 @@ computation than your tests used. Before raising the limit:
 If an API starts the job, don’t make the client wait for it. Return `202` with
 a job ID, run the work in the background, and let the client poll for the
 result. [The Vercel timeout guide](/articles/vercel-function-timeout-limit)
-shows the same pattern.
+shows the same pattern, and
+[the Cloud Run timeout guide](/articles/cloud-run-timeout-limit) covers Cloud
+Run’s 60-minute request limit and its 7-day jobs.
 
 ## Where Gregale fits
 

@@ -116,6 +116,9 @@ $10 a month for 512 MB and 200 GB-RAM-hours, and they still scale to zero.
   a sleep.
 - **You use Render’s other services** and want them in one place.
 
+If none of these apply, [Render alternatives](/articles/render-alternatives)
+compares other platforms on free plans, prices and idle billing.
+
 ## What we verified
 
 Render’s spin-down, wake time, hours, Postgres expiry and `robots.txt`
