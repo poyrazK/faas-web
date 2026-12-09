@@ -137,9 +137,14 @@ report those with their own codes.
 | NET::ERR_CERT_AUTHORITY_INVALID    | Chrome                            | [The certificate's signer isn't trusted](/articles/err-cert-authority-invalid)     |
 | NET::ERR_CERT_DATE_INVALID         | Chrome                            | [Expired certificate, or a wrong clock](/articles/err-cert-date-invalid)           |
 | Cloudflare error 1016              | Cloudflare error page             | [Cloudflare can't resolve the origin](/articles/cloudflare-error-1016)             |
+| Cloudflare error 524               | Cloudflare error page             | [The origin took over 125 seconds](/articles/cloudflare-error-524)                 |
 | ERR_TOO_MANY_REDIRECTS             | Chrome                            | [A redirect loop](/articles/err-too-many-redirects)                                |
 | ECONNREFUSED                       | Node.js, Python, database clients | [Nothing listening at that address](/articles/econnrefused)                        |
 | ECONNRESET, socket hang up         | Node.js, Python                   | [The connection closed mid-request](/articles/econnreset-socket-hang-up)           |
+| ETIMEDOUT                          | Node.js                           | [Nothing answered the connection](/articles/etimedout)                             |
+| getaddrinfo ENOTFOUND              | Node.js                           | [The hostname didn't resolve](/articles/getaddrinfo-enotfound)                     |
+| context deadline exceeded          | Go programs and tools             | [A Go deadline ran out](/articles/context-deadline-exceeded)                       |
+| ModuleNotFoundError                | Python                            | [The module isn't installed](/articles/modulenotfounderror-no-module-named)        |
 | Exit code 137, OOMKilled           | Docker, Kubernetes, shells        | [Killed for using too much memory](/articles/exit-code-137-oomkilled)              |
 | JavaScript heap out of memory      | Node.js                           | [V8 hit its heap limit](/articles/javascript-heap-out-of-memory)                   |
 | No space left on device (ENOSPC)   | Any process writing files         | [A full disk, or no inodes left](/articles/no-space-left-on-device)                |

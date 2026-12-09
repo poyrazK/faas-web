@@ -2127,6 +2127,176 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'cloudflare-error-524',
+    title: 'Cloudflare error 524: a timeout occurred, and how to fix it',
+    summary:
+      'Cloudflare error 524 means your origin took longer than 125 seconds to answer. Return a 202 and poll, start the response sooner, or find the slow request.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What does Cloudflare error 524 mean?',
+        answer:
+          'Cloudflare connected to the origin server, but the origin did not send an HTTP response within the 125-second Proxy Read Timeout.',
+      },
+      {
+        question: 'Is the Cloudflare 524 timeout 100 or 125 seconds?',
+        answer:
+          'Cloudflare’s documentation gives 125 seconds as the default Proxy Read Timeout. Enterprise zones can raise it up to 6,000 seconds.',
+      },
+      {
+        question: 'How do I fix a 524 for a long-running request?',
+        answer:
+          'Return 202 Accepted with a job ID and let the client poll a status URL, or start the response early and stream progress so the request does not sit silent.',
+      },
+      {
+        question: 'What is the difference between 522 and 524?',
+        answer:
+          'A 522 means Cloudflare could not open a connection to the origin. A 524 means the connection opened but the response took too long.',
+      },
+      {
+        question: 'Can a visitor fix a 524 error?',
+        answer:
+          'No. Retrying later can work if the server was only busy, but the fix belongs to the site’s owner or host.',
+      },
+    ],
+  },
+  {
+    slug: 'context-deadline-exceeded',
+    title: 'context deadline exceeded: what it means in Go and how to fix it',
+    summary:
+      "context deadline exceeded is Go's error when a deadline passes before the work ends: a slow upstream, a dropped connection, a pool wait or a deadline too short.",
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What does context deadline exceeded mean?',
+        answer:
+          'It is the message of Go’s context.DeadlineExceeded error: the deadline attached to a call passed before the call finished.',
+      },
+      {
+        question: 'What does Client.Timeout exceeded while awaiting headers mean?',
+        answer:
+          'The http.Client Timeout ran out before the server sent response headers, so the server was slow or the connection never opened.',
+      },
+      {
+        question: 'What is the difference between context deadline exceeded and context canceled?',
+        answer:
+          'Deadline exceeded means time ran out. Canceled means something called cancel() first, often because the client of an HTTP handler went away.',
+      },
+      {
+        question: 'How do I find which step timed out?',
+        answer:
+          'Use net/http/httptrace to log when DNS, connect, the TLS handshake and the first response byte finished, then fix the step where the time went.',
+      },
+      {
+        question: 'Why do kubectl, Docker or Terraform show context deadline exceeded?',
+        answer:
+          'They are written in Go, so a network call that runs out of time reports the same error. Check connectivity to the API or registry they call.',
+      },
+    ],
+  },
+  {
+    slug: 'etimedout',
+    title: 'connect ETIMEDOUT in Node.js: causes and how to fix it',
+    summary:
+      'ETIMEDOUT means a connection got no answer in time: a firewall or IP allowlist dropping traffic, a blocked port such as SMTP 25, or a wrong address.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What does connect ETIMEDOUT mean?',
+        answer:
+          'The TCP connection to the address in the message never completed: no machine accepted or refused it before the operating system gave up.',
+      },
+      {
+        question: 'What is the difference between ETIMEDOUT and ECONNREFUSED?',
+        answer:
+          'ECONNREFUSED means a machine answered and refused the connection. ETIMEDOUT means nothing answered, usually because a firewall dropped the packets or the address is wrong.',
+      },
+      {
+        question: 'Why does it work locally but time out on the server?',
+        answer:
+          'The server’s outbound traffic is blocked or not on the destination’s IP allowlist, as with many database services and partner APIs.',
+      },
+      {
+        question: 'Why does nodemailer time out with ETIMEDOUT?',
+        answer:
+          'Most cloud providers block or restrict outbound port 25. Send through the mail provider’s submission port 587 or 465, or its HTTP API.',
+      },
+      {
+        question: 'What is UND_ERR_CONNECT_TIMEOUT?',
+        answer:
+          'Node’s built-in fetch, through undici, gave up connecting after its default 10 seconds. The causes are the same as for connect ETIMEDOUT.',
+      },
+    ],
+  },
+  {
+    slug: 'getaddrinfo-enotfound',
+    title: 'getaddrinfo ENOTFOUND: what it means and how to fix it',
+    summary:
+      'getaddrinfo ENOTFOUND means Node.js could not resolve a hostname: a typo, a URL where a host belongs, an unset variable or a name that only resolves elsewhere.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What does getaddrinfo ENOTFOUND mean?',
+        answer:
+          'Node.js asked the operating system for the address of the hostname in the message and got none, so it could not connect.',
+      },
+      {
+        question: 'Why does the error say getaddrinfo ENOTFOUND undefined?',
+        answer:
+          'The hostname came from an environment variable that is not set where the code runs, and JavaScript turned undefined into a string.',
+      },
+      {
+        question: 'Why do I get ENOTFOUND with a Docker Compose service name?',
+        answer:
+          'Compose service names such as db or postgres resolve only between containers on the Compose network, not from your host or another platform.',
+      },
+      {
+        question: 'What is the difference between ENOTFOUND and EAI_AGAIN?',
+        answer:
+          'ENOTFOUND means the name has no address. EAI_AGAIN means the lookup failed temporarily because the DNS server did not answer.',
+      },
+    ],
+  },
+  {
+    slug: 'modulenotfounderror-no-module-named',
+    title: 'ModuleNotFoundError: No module named: how to fix it in Python',
+    summary:
+      "ModuleNotFoundError means Python can't find a module: installed for another Python, a different pip name, missing from requirements.txt, or a bad start path.",
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What does ModuleNotFoundError: No module named mean?',
+        answer:
+          'Python searched every directory on its import path and did not find the module, usually because the package is not installed for the interpreter that runs.',
+      },
+      {
+        question: 'Why do I get ModuleNotFoundError after pip install?',
+        answer:
+          'pip installed the package for a different Python or virtual environment. Install with python -m pip using the interpreter that runs the code.',
+      },
+      {
+        question: 'Why does it work locally but fail after deploying?',
+        answer:
+          'The package is installed on your machine but missing from requirements.txt or pyproject.toml, so the server’s fresh install does not include it.',
+      },
+      {
+        question: 'Why does pip install cv2 or yaml fail?',
+        answer:
+          'Some import names differ from package names: cv2 is opencv-python, yaml is PyYAML, PIL is Pillow and sklearn is scikit-learn.',
+      },
+      {
+        question: 'What does "is not a package" mean in the error?',
+        answer:
+          'A file in your project has the same name as the library, so Python imported it instead. Rename the file and delete its __pycache__ directory.',
+      },
+    ],
+  },
+  {
     slug: '504-gateway-timeout',
     title: '504 Gateway Timeout: what it means and how to fix it',
     summary:
@@ -2937,6 +3107,46 @@ export const ARTICLES: readonly Article[] = [
         question: 'How do I test a webhook?',
         answer:
           'Point the sender at a webhook tester URL, trigger an event and read the request. Gregale’s free webhook tester shows the headers and body and copies the request as a curl command to replay against your local server.',
+      },
+    ],
+  },
+  {
+    slug: 'env-file',
+    title: 'What is a .env file? Format, loading and keeping secrets safe',
+    summary:
+      'A .env file holds KEY=value environment variables. How the format works, how Node.js, Python, Docker Compose, Vite and Next.js load it, and what not to commit.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What is a .env file?',
+        answer:
+          'A plain-text file of KEY=value lines that a library or tool loads into environment variables, so configuration and secrets stay out of the code.',
+      },
+      {
+        question: 'Should I commit my .env file to Git?',
+        answer:
+          'No. Add .env to .gitignore and commit a .env.example with placeholder values. Rotate any secret that was ever committed, because Git history keeps it.',
+      },
+      {
+        question: 'Does Node.js read .env files without dotenv?',
+        answer:
+          'Yes, from Node.js 20.6: node --env-file=.env app.js. From 20.12, process.loadEnvFile() loads it from code. Variables already set in the environment win.',
+      },
+      {
+        question: 'Does Docker Compose pass .env variables into the container?',
+        answer:
+          'Not by itself. A .env beside compose.yaml fills ${VAR} references in the Compose file; the env_file or environment keys put variables inside the container.',
+      },
+      {
+        question: 'Are VITE_ and NEXT_PUBLIC_ variables secret?',
+        answer:
+          'No. Vite and Next.js copy them into the JavaScript sent to every browser, so they must never hold secrets.',
+      },
+      {
+        question: 'How do I use a .env file in production?',
+        answer:
+          'Set the values in the hosting platform’s environment variables or secret store instead of shipping the file. Render and Railway can import a .env file’s contents.',
       },
     ],
   },
@@ -8139,6 +8349,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     slugs: [
       'backend-without-devops',
       'what-is-a-webhook',
+      'env-file',
       NEXTJS_POSTGRES_SLUG,
       BUN_HONO_SLUG,
       DJANGO_POSTGRES_SLUG,
@@ -8238,6 +8449,11 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'err-cert-authority-invalid',
       'err-cert-date-invalid',
       'cloudflare-error-1016',
+      'cloudflare-error-524',
+      'context-deadline-exceeded',
+      'etimedout',
+      'getaddrinfo-enotfound',
+      'modulenotfounderror-no-module-named',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',

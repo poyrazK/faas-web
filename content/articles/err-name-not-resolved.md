@@ -65,7 +65,7 @@ change. See [custom domains](/docs/custom-domains).
 If the name resolves but the browser then can't connect, the error changes:
 [ERR_CONNECTION_REFUSED](/articles/err-connection-refused) or
 [ERR_CONNECTION_TIMED_OUT](/articles/err-connection-timed-out). In Node.js,
-the same failure is `getaddrinfo ENOTFOUND`; the
+the same failure is [`getaddrinfo ENOTFOUND`](/articles/getaddrinfo-enotfound); the
 [ECONNREFUSED guide](/articles/econnrefused) compares it with the other
 connection errors. For other browser errors, see the
 [HTTP status codes reference](/articles/http-status-codes#errors-that-arent-status-codes).
