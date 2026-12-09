@@ -103,7 +103,9 @@ In the API, a restore without `point_in_time` is a branch from the latest
 point, and `ttl_seconds` sets its expiry. In a pull-request pipeline, create
 a branch named after the pull request with a TTL a little longer than the
 pipeline, run the migrations and tests, and delete it in the last step. If
-the job dies halfway, the TTL still cleans up.
+the job dies halfway, the TTL still cleans up. To give each reviewed pull
+request its own app as well as its own branch, see
+[test each pull request against its own PostgreSQL branch](/docs/postgres-branch-per-pr).
 
 ## How other platforms handle it
 

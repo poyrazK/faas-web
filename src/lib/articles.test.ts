@@ -22,6 +22,8 @@ const body = (slug: string) => bodies[`../../content/articles/${slug}.md`];
 const sources = import.meta.glob<string>(
   [
     '../../content/docs/postgres.md',
+    '../../content/docs/migrate-from-koyeb.md',
+    '../../content/docs/networking.md',
     '../../content/docs/realtime.md',
     '../../content/docs/inbound-webhooks.md',
     '../../content/docs/outbound-integrations.md',
@@ -65,6 +67,9 @@ const sources = import.meta.glob<string>(
     '../../content/docs/plans.md',
     '../../content/docs/multi-service.md',
     '../../content/docs/cli-command-tree.md',
+    '../../content/docs/account.md',
+    '../../content/docs/env.md',
+    '../../content/docs/dpa.md',
     '../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json',
   ],
   { query: '?raw', import: 'default', eager: true }
@@ -154,6 +159,47 @@ describe('articles', () => {
         for (const shingle of first) if (second.has(shingle)) shared += 1;
         const jaccard = shared / (first.size + second.size - shared);
         expect(jaccard, `${a} vs ${b}`).toBeLessThan(0.3);
+      }
+    }
+  });
+
+  it('states Gregale plan prices and workflow wait limits on the workflow pages as the catalog and docs do', () => {
+    // If a plan price or the per-plan workflow wait changes, these pages go stale.
+    const [, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const docs = sources['../../content/docs/code-workflows.md'];
+    expect(docs).toContain('30 days on Hobby, 90 on Pro, 365 on Scale');
+    const slugs = [
+      'temporal-alternatives',
+      'inngest-alternatives',
+      'trigger-dev-alternatives',
+      'workflow-sleep-3-days-cost-compared',
+      'workflow-human-approval-step',
+      'retry-failed-workflow-step',
+      'workflow-sleep-days-without-idle-server',
+      'durable-workflows-python-fastapi',
+      'durable-workflows-go',
+      'scheduled-workflow-retries-overlap',
+      'durable-workflows-nodejs',
+      'ai-agent-workflow-human-approval',
+      'workflow-wait-for-webhook',
+      'poll-api-until-job-done-workflow',
+      'vercel-workflow-cloudflare-workflows-alternatives',
+      'change-workflow-code-while-runs-in-flight',
+      'celery-bullmq-to-durable-workflows',
+    ];
+    // Gregale plans are written as "Hobby ($10 a month)"; vendor plans never in parentheses.
+    const prices = { Hobby: hobby.monthly, Pro: pro.monthly, Scale: scale.monthly };
+    for (const slug of slugs) {
+      const text = body(slug).replace(/\s+/g, ' ');
+      for (const [plan, monthly] of Object.entries(prices)) {
+        for (const match of text.matchAll(new RegExp(`${plan} \\((\\$\\d+)`, 'g'))) {
+          expect(match[1], `${slug}: ${match[0]}`).toBe(formatPlanPrice(monthly));
+        }
+      }
+      for (const match of text.matchAll(
+        /(\d+) days on Hobby, (\d+) on Pro,? and (\d+) on Scale/g
+      )) {
+        expect(match.slice(1), `${slug}: ${match[0]}`).toEqual(['30', '90', '365']);
       }
     }
   });
@@ -443,6 +489,21 @@ describe('articles', () => {
     );
   });
 
+  it('ties the request analytics article to the plan catalog, the DPA and its own run', () => {
+    const text = body('request-analytics-route-country-referrer-no-script').replace(/\s+/g, ' ');
+    const [, hobby] = PLAN_CATALOG.plans;
+    expect(text).toContain(`Hobby costs ${formatPlanPrice(hobby.monthly)} a month`);
+    expect(readFileSync('content/docs/dpa.md', 'utf8')).toContain('Customer request analytics');
+    for (const step of [
+      '| `GET /api/orders/{id}` | 3 | 0 | 5 ms |',
+      '`news.ycombinator.com` 6, `www.google.com` 4 and `chatgpt.com` 3',
+      '`chrome` 14, `bot` 8',
+      'The test sent 21 requests',
+    ]) {
+      expect(text).toContain(step);
+    }
+  });
+
   it('quotes Hobby in the API and worker pages exactly as the plan catalog states it', () => {
     const [, hobby] = PLAN_CATALOG.plans;
     const usd = formatPlanPrice;
@@ -496,6 +557,136 @@ describe('articles', () => {
     expect(text).toContain('/examples/railway-config-to-gregale.zip');
     expect(text).toContain('leave Railway serving at its current hostname');
     expect(text).not.toContain('railway variables --kv');
+  });
+
+  it('ties the Koyeb article to the migration guide and its own production run', () => {
+    const text = body('koyeb-mistral-starter-plan-removed').replace(/\s+/g, ' ');
+    const koyebDoc = sources['../../content/docs/migrate-from-koyeb.md'].replace(/\s+/g, ' ');
+    const networking = sources['../../content/docs/networking.md'].replace(/\s+/g, ' ');
+    expect(koyebDoc).toContain('koyeb service describe');
+    expect(koyebDoc).toContain('--access migration --env MIGRATION_DATABASE_URL');
+    expect(networking).toContain(
+      'An app can open TCP connections to public hosts on ports 80 and 443. Pro and Scale apps can add'
+    );
+    expect(text).toContain('gregale deploy --dry-run --name koyeb-move-demo');
+    expect(text).toContain('gregale deploy --name koyeb-move-demo --secrets-file koyeb.env');
+    expect(text).toContain('inferred start: uvicorn main:app --port ${PORT:-8000} --host 0.0.0.0');
+    expect(text).toContain('{"item_id":42,"q":"koyeb"}');
+    expect(text).toContain('gregale app egress-ports add 5432');
+    expect(text).toContain('`x-faas-wake: restored`');
+  });
+
+  it('ties the Postgres undo-a-DELETE article to the plans, the Postgres doc and its own run', () => {
+    const text = body('undo-bad-delete-postgres-point-in-time-restore').replace(/ +/g, ' ');
+    const plans = readFileSync('content/docs/plans.md', 'utf8');
+    const postgres = sources['../../content/docs/postgres.md'].replace(/\s+/g, ' ');
+    const [, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const branches = /short-lived branches at once: Hobby (\d+), Pro (\d+), Scale (\d+)\./.exec(
+      postgres
+    )!;
+    [hobby, pro, scale].forEach((plan, i) => {
+      const [, dbs, history] = new RegExp(
+        `\\| \\*\\*${plan.name}\\*\\* \\| (\\d+) \\| [\\d.]+ GiB \\| \\d+ CU-hours \\| ([\\d.]+) GiB \\|`
+      ).exec(plans)!;
+      expect(text, `${plan.name} row`).toContain(
+        `| ${plan.name} | ${formatPlanPrice(plan.monthly)} a month | ${dbs} | ${history} GiB | ${branches[i + 1]} |`
+      );
+    });
+    expect(postgres).toMatch(/^.*\| Hobby \| 1 \|.*\| 7 days \|/);
+    expect(postgres).toContain(
+      'A restore creates a new database from any moment inside the restore window.'
+    );
+    expect(postgres).toContain(
+      'A branch with a TTL of 7 days or less does not count toward your plan'
+    );
+    expect(postgres).toContain('billed at $0.21 per GB-month for restore history');
+    const flat = text.replace(/\s+/g, ' ');
+    expect(flat).toContain('costs $0.21 per GB-month');
+    expect(flat).toContain('`restored 500 rows; now 1001`');
+    expect(flat).toContain('`{"orders":1001,"total_cents":4989111}`');
+    // 4,984,869 cents restored plus the 4,242-cent order placed after the mistake.
+    expect(4984869 + 4242).toBe(4989111);
+    expect(flat).not.toContain('--switch');
+  });
+
+  it('ties the gRPC hosting article to the plan catalog, the docs and its own run', () => {
+    const text = body('where-to-host-grpc-api').replace(/\s+/g, ' ');
+    const [, hobby] = PLAN_CATALOG.plans;
+    expect(text).toContain(`Hobby costs ${formatPlanPrice(hobby.monthly)} a month`);
+    const networking = readFileSync('content/docs/networking.md', 'utf8').replace(/\s+/g, ' ');
+    expect(networking).toContain('gRPC server, client and bidirectional streams');
+    expect(networking).toContain('about 15 minutes (900 seconds)');
+    expect(networking).toContain('gRPC-Web requests are not translated.');
+    expect(networking).toContain('http://APP_SLUG.svc.gregale:10081');
+    expect(readFileSync('content/docs/error-codes.md', 'utf8')).toContain(
+      '### `plan_app_protocol_grpc_not_allowed`'
+    );
+    expect(readFileSync('content/docs/container-compatibility.md', 'utf8')).toContain(
+      '--healthcheck-grpc'
+    );
+    const plans = readFileSync('content/docs/plans.md', 'utf8');
+    for (const [plan, timeout] of [
+      ['Hobby', '1m'],
+      ['Pro', '5m'],
+      ['Scale', '15m'],
+    ]) {
+      expect(plans, plan).toMatch(
+        new RegExp(`\\| \\*\\*${plan}\\*\\* \\|.*\\| ${timeout} \\|\\s*$`, 'm')
+      );
+    }
+    for (const step of [
+      '`INVALID_ARGUMENT`, `name is required`',
+      '`UNIMPLEMENTED`, `Method not found!`',
+      '162, 1,162, 2,163, 3,163 and 4,164 ms',
+      'gregale deploy --name my-grpc-api --app-protocol grpc --healthcheck-grpc',
+      '`grpc-greeter.svc.gregale:10081`',
+      'returned `OK` in 1,063 ms',
+    ]) {
+      expect(text).toContain(step);
+    }
+  });
+
+  it('ties the Redis cache article to the plan catalog, the cache VM formula and its own run', () => {
+    const text = body('redis-compatible-cache-scale-to-zero').replace(/\s+/g, ' ');
+    const [, hobby] = PLAN_CATALOG.plans;
+    expect(text).toContain(
+      `Hobby costs ${formatPlanPrice(hobby.monthly)} a month and includes ${hobby.includedGbHours} GB-RAM-hours`
+    );
+    expect(text).toContain(
+      `Usage past the allowance costs $${PLAN_CATALOG.overagePerGbHour.toFixed(2)} per GB-RAM-hour`
+    );
+    // The cache VM is size + 64 MB + size/8, billed with 8 MB per running
+    // second over an average month of 730 hours (pkg/api/managed_valkey.go).
+    for (const size of [32, 128, 256]) {
+      const vm = size + 64 + Math.floor(size / 8);
+      const gbHours = Math.round(((vm + 8) * 730) / 1024);
+      expect(text, `${size} MB row`).toContain(`| ${size} MB | ${vm} MB | about ${gbHours} |`);
+    }
+    expect(text).toContain(
+      'Billed: 208 MB VM while running (about 154 GB-h a month if it never parks)'
+    );
+    expect(text).toContain(
+      'redis: redis-cache-test-redis as REDIS_URL (created at 128 MB if missing)'
+    );
+    expect(text).toContain('gregale add redis --app my-api');
+    expect(text).toContain('retry=Retry(ExponentialBackoff(), 3)');
+    expect(text).toContain('`x-faas-wake: restored`');
+  });
+
+  it('ties the Nixpacks article to the Railway migration doc and its own dry run', () => {
+    const text = body('nixpacks-deprecated-move-to-railpack').replace(/\s+/g, ' ');
+    const railwayDoc = sources['../../content/docs/migrate-from-railway.md'].replace(/\s+/g, ' ');
+    for (const claim of [
+      "`deploy.startCommand` becomes the app's start command",
+      '`packages` pin',
+    ]) {
+      expect(railwayDoc, claim).toContain(claim);
+    }
+    expect(text).toContain("`deploy.startCommand` becomes the app's start command");
+    expect(text).toContain('`packages` pins the Node and Python versions');
+    expect(text).toContain('gregale deploy --dry-run --name nixpacks-move-demo');
+    expect(text).toContain('"startCommand": "node src/server.js --from=railpack"');
+    expect(text).toContain('{"ok":true,"node":"v22.23.5","started_by":"railpack"}');
   });
 
   it('quotes the snapshot restore benchmark as its published summary rounds it', () => {
@@ -946,6 +1137,24 @@ describe('articles', () => {
         new RegExp(`${free.includedGbHours} (included )?GB-RAM-hours`)
       );
     }
+    const koyebMistral = text('koyeb-mistral-starter-plan-removed');
+    expect(koyebMistral).toContain(
+      `Gregale Free covers ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
+    );
+    expect(koyebMistral).toContain(
+      `Hobby costs ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
+    );
+    expect(koyebMistral).toContain(
+      `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each, ${hobby.includedGbHours} GB-RAM-hours`
+    );
+    const nixpacks = text('nixpacks-deprecated-move-to-railpack');
+    expect(nixpacks).toContain(
+      `Gregale Free covers ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
+    );
+    expect(nixpacks).toContain(
+      `Hobby costs ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
+    );
+    expect(nixpacks).toContain('includes one managed PostgreSQL database');
     const railwayConfig = text('railway-json-config-as-code-deprecated');
     expect(railwayConfig).toContain(
       `Gregale Free covers ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
@@ -1854,6 +2063,40 @@ describe('articles', () => {
     );
     expect(page).toContain('The same bot used 68 MB of memory');
     expect(page).toContain('(https://github.com/gregale-dev/discord-bot-interactions)');
+  });
+
+  it('ties the leaving-Gregale guide to the account, env, storage and DPA docs and its own run', () => {
+    const page = body('leave-gregale-export-data').replace(/\s+/g, ' ');
+    const account = sources['../../content/docs/account.md'].replace(/\s+/g, ' ');
+    const env = sources['../../content/docs/env.md'].replace(/\s+/g, ' ');
+    const storage = sources['../../content/docs/object-storage.md'];
+    const dpa = sources['../../content/docs/dpa.md'].replace(/\s+/g, ' ');
+
+    expect(account).toContain('gregale account export -o export.json');
+    expect(account).toContain('Deletion waits 30 days');
+    expect(page).toContain('Deletion waits 30 days, and `gregale account restore` cancels it');
+    expect(env).toContain('pull never returns sealed secret values');
+    expect(page).toContain("`gregale env pull` wrote the app's 9 secret names with blank values");
+    expect(storage).toContain('endpoint: `https://s3.gregale.dev`');
+    expect(page).toContain('Any S3 tool against `https://s3.gregale.dev`');
+    expect(dpa).toContain('until the deletion grace expires');
+    expect(dpa).toContain('within 30 days');
+
+    expect(page).toContain('streamed a 292 KB SQL dump to a laptop in Turkey in 4.1 seconds');
+    expect(page).toContain('the same 24,662,500 cents in total');
+    expect(page).toContain('`aws s3 sync` copied all three objects, 2,000,261 bytes');
+  });
+
+  it('keeps the replay window and the commands-only install in the Discord endpoint guide', () => {
+    const page = body('discord-bot-interactions-endpoint-serverless');
+    expect(page).toContain('const MAX_AGE_SECONDS = 300;');
+    expect(page).toContain('if (!Number.isFinite(age) || age > MAX_AGE_SECONDS) return false;');
+    const prose = page.replace(/\s+/g, ' ');
+    expect(prose).toContain(
+      "refuses a request whose timestamp is more than 5 minutes from the server's clock"
+    );
+    expect(prose).toContain('give **Guild Install** that scope alone');
+    expect(prose).toContain('a fresh `PING` woke the app from its snapshot and got `PONG`');
   });
 
   it('quotes Gregale idle timeouts and restore times in the scale-to-zero platforms page as published', () => {

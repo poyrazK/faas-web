@@ -54,4 +54,6 @@ Schedules only raise your warm floor during the declared window (`1m` to `7d`, b
 - **Preventing park/wake churn on `custom` metrics:** If a pushed gauge reflects background work that does not generate invocations to keep instances busy, instances can idle out and wake again every timeout cycle; tie that work to a queue binding or use a scheduled `min_instances` window instead.
 - **No `p99_latency_ms` target:** Legacy `p99_latency_ms` targets return `422` pointing to `concurrent_requests`, which rises immediately when instances start queueing.
 
+For HTTP apps, [autoscale on requests per second, CPU or a schedule](/articles/autoscale-requests-per-second-cpu-schedule).
+
 See [Tune scaling](/docs/scaling-policy), [How scaling to zero works](/docs/scale-to-zero), [Pull queue leases](/docs/queue-pull-leases), [Scale to zero without slow cold starts](/articles/scale-to-zero-without-cold-starts), and [Gregale pricing](/pricing).

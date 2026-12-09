@@ -8,7 +8,8 @@ dead-letter lifecycle. An explicitly bound workflow callback is completed
 directly instead of creating an app invocation.
 
 Use an inbound webhook endpoint to receive Stripe webhooks or any other signed
-webhook. The providers are `stripe` and `generic`. Inbound webhooks are available on
+webhook. To see what a sender's requests look like before you build the
+receiver, point it at the free [webhook tester](/tools/webhook-tester) first. The providers are `stripe` and `generic`. Inbound webhooks are available on
 the Hobby, Pro, and Scale plans.
 
 ## Generic provider

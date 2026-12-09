@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { components } from '../src/lib/api/schema';
 
 type S = components['schemas'];
@@ -139,6 +139,10 @@ export function requestVersioning(
 
 const versions = new Map<string, Version[]>();
 const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+const SEEDED_LIFECYCLE_DEFERRAL = {
+  key: 'tmp/import-2026-10-19.csv',
+  version_id: '93000000-0000-4000-8000-000000000002',
+} as const;
 
 /** Seed once from the bucket's current objects, plus some history for `assets`. */
 export function ensureVersions(where: string, bucket: BucketRef, current: StoredObject[]) {
@@ -153,9 +157,9 @@ export function ensureVersions(where: string, bucket: BucketRef, current: Stored
     last_modified: o.last_modified,
   }));
   if (bucket.name === 'assets') {
-    const older = (key: string, size: number, age: number): Version => ({
+    const older = (key: string, size: number, age: number, versionId = randomUUID()): Version => ({
       key,
-      version_id: randomUUID(),
+      version_id: versionId,
       is_latest: false,
       delete_marker: false,
       size_bytes: size,
@@ -166,6 +170,7 @@ export function ensureVersions(where: string, bucket: BucketRef, current: Stored
       older('manifest.json', 655, 15),
       older('robots.txt', 41, 20),
       older('images/banner-2025.png', 118_904, 30),
+      older(SEEDED_LIFECYCLE_DEFERRAL.key, 2_841, 21, SEEDED_LIFECYCLE_DEFERRAL.version_id),
       {
         key: 'images/banner-2025.png',
         version_id: randomUUID(),
@@ -193,6 +198,18 @@ const byKeyThenNewest = (a: Version, b: Version) =>
   a.key === b.key
     ? Number(b.is_latest) - Number(a.is_latest) || b.last_modified.localeCompare(a.last_modified)
     : a.key.localeCompare(b.key);
+
+export function versionInventory(where: string): S['ObjectVersionInventoryBreakdown'] | undefined {
+  const list = versions.get(where);
+  if (!list) return undefined;
+  const totals = { current_bytes: 0, retained_version_bytes: 0, delete_marker_bytes: 0 };
+  for (const v of list) {
+    if (v.delete_marker) totals.delete_marker_bytes += Buffer.byteLength(v.key, 'utf8');
+    else if (v.is_latest) totals.current_bytes += v.size_bytes;
+    else totals.retained_version_bytes += v.size_bytes;
+  }
+  return totals;
+}
 
 export function listVersions(where: string, query: URLSearchParams): S['ObjectVersionList'] {
   const prefix = query.get('prefix') ?? '';
@@ -341,6 +358,157 @@ export function readLifecycle(bucket: BucketRef): Lifecycle {
   return lifecycles.get(bucket.id)!;
 }
 
+function lifecyclePage(query: URLSearchParams, ...filters: string[]) {
+  for (const name of query.keys()) {
+    if (
+      (name !== 'cursor' && name !== 'limit' && !filters.includes(name)) ||
+      query.getAll(name).length !== 1
+    ) {
+      throw invalid('Invalid cleanup history page.');
+    }
+  }
+  const limit = Number(query.get('limit') ?? '10');
+  const cursor = query.get('cursor');
+  if (
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 25 ||
+    (cursor !== null && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(cursor))
+  ) {
+    throw invalid('Invalid cleanup history page.');
+  }
+  return { limit, cursor };
+}
+
+export function readLifecycleHistory(
+  bucket: BucketRef,
+  query: URLSearchParams
+): S['ObjectLifecycleScanList'] {
+  const { limit, cursor } = lifecyclePage(query);
+  if (bucket.name !== 'assets') return { items: [] };
+  const finished = bucket.created_at ?? '2026-11-01T00:00:00Z';
+  const runs: S['ObjectLifecycleScanSummary'][] = [
+    {
+      scan: {
+        id: '91000000-0000-4000-8000-000000000002',
+        bucket_id: bucket.id,
+        revision: 1,
+        state: 'completed',
+        phase: 'multipart',
+        scanned_keys: 9,
+        scanned_uploads: 4,
+        created_at: finished,
+        updated_at: finished,
+        finished_at: finished,
+      },
+      pending_multipart_aborts: 1,
+      verified_multipart_aborts: 2,
+      released_part_bytes: '16777216',
+      object_outcomes: {
+        permanent_deletions: 3,
+        delete_markers_created: 2,
+        expired_delete_markers_removed: 1,
+        noncurrent_delete_markers_removed: 0,
+        current_expirations_without_marker: 0,
+        exact_version_absences_verified: 1,
+        pending: 1,
+        deferred_by_object_lock: 1,
+      },
+    },
+    {
+      scan: {
+        id: '91000000-0000-4000-8000-000000000001',
+        bucket_id: bucket.id,
+        revision: 1,
+        state: 'completed',
+        phase: 'multipart',
+        scanned_keys: 7,
+        scanned_uploads: 2,
+        created_at: finished,
+        updated_at: finished,
+        finished_at: finished,
+      },
+      pending_multipart_aborts: 0,
+      verified_multipart_aborts: 1,
+    },
+  ];
+  const anchor = cursor === null ? -1 : runs.findIndex((item) => item.scan.id === cursor);
+  if (cursor !== null && anchor === -1) return { items: [] };
+  const end = anchor + 1 + limit;
+  return {
+    items: runs.slice(anchor + 1, end),
+    next_cursor: end < runs.length ? runs[end - 1].scan.id : undefined,
+  };
+}
+
+export function readLifecycleDeletions(
+  bucket: BucketRef,
+  scan: string,
+  query: URLSearchParams
+): S['ObjectLifecycleDeletionList'] {
+  const { limit, cursor } = lifecyclePage(query, 'prefix', 'outcome');
+  const prefix = query.get('prefix') ?? '';
+  const outcome = query.get('outcome') ?? '';
+  if (
+    Buffer.byteLength(prefix, 'utf8') > 1024 ||
+    [...prefix].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ||
+    !['', 'pending', 'deferred', 'completed', 'failed'].includes(outcome)
+  ) {
+    throw invalid('Invalid cleanup history filters.');
+  }
+  const run = readLifecycleHistory(bucket, new URLSearchParams()).items.find(
+    (item) => item.scan.id === scan
+  );
+  if (!run) throw new StorageRefusal(404, 'object_storage_not_found', 'Cleanup run not found.');
+  if (!run.object_outcomes) return { items: [] };
+  type Receipt = S['ObjectLifecycleDeletionEntry'];
+  const examples: (Pick<Receipt, 'key' | 'outcome'> & Partial<Receipt>)[] = [
+    {
+      key: 'tmp/archive.csv',
+      outcome: 'completed',
+      rule_kind: 'noncurrent',
+      effect: 'permanent_delete',
+      verified: true,
+      version_id: '93000000-0000-4000-8000-000000000001',
+    },
+    { key: 'tmp/draft.txt', outcome: 'completed', effect: 'create_delete_marker' },
+    {
+      ...SEEDED_LIFECYCLE_DEFERRAL,
+      outcome: 'deferred',
+      rule_kind: 'noncurrent',
+      reason: 'object_protected',
+      protection_deferral: { reason: 'legal_hold', observed_at: run.scan.updated_at },
+    },
+    {
+      key: 'tmp/obsolete.csv',
+      outcome: 'completed',
+      rule_kind: 'expired_marker',
+      effect: 'remove_expired_delete_marker',
+    },
+    { key: 'tmp/old-a.txt', outcome: 'completed', effect: 'permanent_delete' },
+    { key: 'tmp/old-b.txt', outcome: 'completed', effect: 'permanent_delete' },
+    { key: 'tmp/old-c.txt', outcome: 'completed', effect: 'create_delete_marker' },
+    { key: 'tmp/queued.txt', outcome: 'pending', reason: 'provider_uncertain' },
+  ];
+  const receipts = examples.map<Receipt>((entry, index) => ({
+    id: `92000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+    rule_id: 'expire-tmp',
+    rule_kind: 'current',
+    verified: false,
+    updated_at: run.scan.updated_at,
+    ...entry,
+  }));
+  const anchor = cursor === null ? -1 : receipts.findIndex((r) => r.id === cursor);
+  if (cursor !== null && anchor === -1) return { items: [] };
+  const matches = receipts
+    .slice(anchor + 1)
+    .filter((r) => r.key.startsWith(prefix) && (!outcome || r.outcome === outcome));
+  return {
+    items: matches.slice(0, limit),
+    next_cursor: matches.length > limit ? matches[limit - 1].id : undefined,
+  };
+}
+
 function validRule(rule: S['ObjectLifecycleRule']) {
   const e = rule.expiration;
   const actions = [e, rule.noncurrent_version_expiration, rule.abort_incomplete_multipart_days];
@@ -352,21 +520,197 @@ function validRule(rule: S['ObjectLifecycleRule']) {
   return !(tagged && (rule.abort_incomplete_multipart_days || e?.expired_object_delete_marker));
 }
 
-export function writeLifecycle(bucket: BucketRef, body: Record<string, unknown>): Lifecycle {
+function lifecycleRules(body: Record<string, unknown>): S['ObjectLifecycleRule'][] {
   const rules = body.rules as S['ObjectLifecycleRule'][] | undefined;
   if (!Array.isArray(rules) || rules.length === 0 || rules.length > 1000)
     throw invalid('rules must hold one to a thousand rules; clear the policy with DELETE.');
   if (!rules.every(validRule)) throw invalid('Invalid object storage request.');
   const named = rules.map((r, i) => ({
     ...r,
-    id: r.id || `rule-${i + 1}-${randomUUID().slice(0, 8)}`,
+    id:
+      r.id ||
+      `rule-${i + 1}-${createHash('sha256').update(JSON.stringify(r)).digest('hex').slice(0, 8)}`,
   }));
   if (new Set(named.map((r) => r.id)).size !== named.length)
     throw invalid('Rule IDs must be unique.');
-  const next = { ...readLifecycle(bucket), rules: named, updated_at: now() };
+  return named;
+}
+
+export function writeLifecycle(bucket: BucketRef, body: Record<string, unknown>): Lifecycle {
+  const next = { ...readLifecycle(bucket), rules: lifecycleRules(body), updated_at: now() };
   next.revision += 1;
   lifecycles.set(bucket.id, next);
   return next;
+}
+
+export function previewLifecycle(
+  bucket: BucketRef,
+  where: string,
+  body: Record<string, unknown>
+): S['ObjectLifecyclePreview'] {
+  const enabled = lifecycleRules(body).filter((r) => r.status === 'Enabled');
+  const rules = enabled.filter(
+    (r) =>
+      r.expiration?.days ||
+      r.expiration?.date ||
+      r.expiration?.expired_object_delete_marker ||
+      r.noncurrent_version_expiration
+  );
+  const abortRules = enabled.filter((r) => r.abort_incomplete_multipart_days);
+  if (!rules.length && !abortRules.length) throw invalid('An enabled cleanup rule is required.');
+  const evaluatedAt = now();
+  const evaluatedMs = Date.parse(evaluatedAt);
+  const multipart = abortRules.length
+    ? previewMultipartSessions(where, abortRules, evaluatedMs)
+    : undefined;
+  if (!rules.length) {
+    return {
+      evaluated_at: evaluatedAt,
+      scanned_objects: 0,
+      matches: [],
+      partial: false,
+      ...multipart,
+    };
+  }
+  const version = readVersioning(bucket);
+  if (version.state !== 'ready') throw conflict('Bucket versioning is changing.');
+  const action =
+    version.observed_status === 'Enabled'
+      ? 'create_delete_marker'
+      : version.observed_status === 'Suspended'
+        ? 'create_null_delete_marker'
+        : 'permanently_delete';
+  const prefix = rules.slice(1).reduce((common, rule) => {
+    const next = rule.filter?.prefix ?? '';
+    if (common.startsWith(next)) return next;
+    return next.startsWith(common) ? common : '';
+  }, rules[0].filter?.prefix ?? '');
+  const page = listVersions(where, new URLSearchParams({ prefix, limit: '50' }));
+  const current = rules.some((r) => r.expiration?.days || r.expiration?.date)
+    ? page.items.filter((v) => v.is_latest && !v.delete_marker)
+    : [];
+  const matches = current.flatMap<S['ObjectLifecyclePreviewMatch']>((v) => {
+    const rule = rules.find((r) => {
+      return (
+        mockCurrentExpirationDue(r.expiration, v.last_modified, evaluatedMs) &&
+        v.key.startsWith(r.filter?.prefix ?? '') &&
+        Object.entries(r.filter?.tags ?? {}).every(
+          ([key, value]) => readTags(where, v.key).tags[key] === value
+        )
+      );
+    });
+    return rule ? [{ key: v.key, rule_id: rule.id!, action }] : [];
+  });
+  const markerRules = rules.filter(
+    (r) =>
+      !Object.keys(r.filter?.tags ?? {}).length &&
+      (r.expiration?.days || r.expiration?.date || r.expiration?.expired_object_delete_marker)
+  );
+  const markers = page.items.filter(
+    (v) =>
+      v.is_latest &&
+      v.delete_marker &&
+      markerRules.some((r) => v.key.startsWith(r.filter?.prefix ?? ''))
+  );
+  const deleteMarkers = markers.flatMap<S['ObjectLifecycleDeleteMarkerPreview']>((v) => {
+    const rule = markerRules.find(
+      (r) =>
+        v.key.startsWith(r.filter?.prefix ?? '') &&
+        (r.expiration?.expired_object_delete_marker ||
+          mockCurrentExpirationDue(r.expiration, v.last_modified, evaluatedMs))
+    );
+    if (!rule) return [];
+    const alongsideOtherVersions = (versions.get(where) ?? []).some(
+      (entry) => entry.key === v.key && entry.version_id !== v.version_id
+    );
+    return [
+      {
+        key: v.key,
+        last_modified: v.last_modified,
+        rule_id: rule.id!,
+        status: alongsideOtherVersions ? 'older_versions_remain' : 'eligible',
+      },
+    ];
+  });
+  const olderRules = rules.filter((r) => r.noncurrent_version_expiration);
+  const older = page.items.filter(
+    (v) =>
+      !v.is_latest &&
+      !v.delete_marker &&
+      olderRules.some((rule) => v.key.startsWith(rule.filter?.prefix ?? ''))
+  );
+  const olderVersions = older.flatMap<S['ObjectLifecycleVersionPreview']>((v) => {
+    const row = { key: v.key, last_modified: v.last_modified, size_bytes: v.size_bytes };
+    const newer = (versions.get(where) ?? [])
+      .filter(
+        (entry) =>
+          entry.key === v.key && Date.parse(entry.last_modified) > Date.parse(v.last_modified)
+      )
+      .sort((a, b) => Date.parse(a.last_modified) - Date.parse(b.last_modified));
+    const successor = newer[0];
+    if (!successor) return [{ ...row, status: 'unverified', reason: 'history_unavailable' }];
+    const since = successor.last_modified;
+    const rule = olderRules.find((r) => {
+      const config = r.noncurrent_version_expiration!;
+      return (
+        v.key.startsWith(r.filter?.prefix ?? '') &&
+        newer.filter((entry) => !entry.is_latest).length >=
+          (config.newer_noncurrent_versions ?? 0) &&
+        mockLifecycleDeadline(since, config.noncurrent_days) <= Date.parse(evaluatedAt)
+      );
+    });
+    if (!rule) return [];
+    if (Object.keys(rule.filter?.tags ?? {}).length)
+      return [
+        { ...row, noncurrent_since: since, status: 'unverified', reason: 'metadata_unavailable' },
+      ];
+    const matched = { ...row, rule_id: rule.id!, noncurrent_since: since };
+    const { legal_hold, retention } = protection(where, v.key, v.version_id);
+    if (legal_hold === 'ON') return [{ ...matched, status: 'protected', reason: 'legal_hold' }];
+    if (retention.event_hold === 'ON')
+      return [{ ...matched, status: 'protected', reason: 'event_hold' }];
+    if (
+      retention.retain_until_date &&
+      Date.parse(retention.retain_until_date) > Date.parse(evaluatedAt)
+    )
+      return [
+        {
+          ...matched,
+          status: 'protected',
+          reason: 'retention',
+          retain_until: retention.retain_until_date,
+        },
+      ];
+    return [{ ...matched, status: 'eligible' }];
+  });
+  return {
+    ...multipart,
+    evaluated_at: evaluatedAt,
+    scanned_objects: current.length,
+    partial:
+      Boolean(multipart?.partial || page.next_key_marker) ||
+      olderVersions.some((v) => v.reason === 'history_unavailable'),
+    matches,
+    ...(olderRules.length ? { scanned_versions: older.length, older_versions: olderVersions } : {}),
+    ...(markerRules.length
+      ? { scanned_delete_markers: markers.length, delete_markers: deleteMarkers }
+      : {}),
+  };
+}
+
+function mockCurrentExpirationDue(
+  expiration: S['ObjectLifecycleExpiration'] | undefined,
+  modified: string,
+  now: number
+) {
+  if (expiration?.date) return Date.parse(expiration.date) <= now;
+  return Boolean(expiration?.days && mockLifecycleDeadline(modified, expiration.days) <= now);
+}
+
+function mockLifecycleDeadline(timestamp: string, days: number) {
+  const date = new Date(timestamp);
+  date.setUTCHours(0, 0, 0, 0);
+  return date.getTime() + (days + 1) * 86_400_000;
 }
 
 export function clearLifecycle(bucket: BucketRef): Lifecycle {
@@ -784,6 +1128,38 @@ type Session = S['ObjectMultipartUpload'] & {
 };
 const sessions = new Map<string, Session>();
 const view = ({ where: _w, parts: _p, ...session }: Session): S['ObjectMultipartUpload'] => session;
+
+function previewMultipartSessions(where: string, rules: Lifecycle['rules'], evaluatedMs: number) {
+  const active = [...sessions.values()]
+    .filter(
+      (s) => s.where === where && s.state === 'active' && Date.parse(s.created_at) <= evaluatedMs
+    )
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const checked = active.slice(0, 32);
+  const matches = checked.flatMap<S['ObjectLifecycleMultipartUploadPreview']>((s) => {
+    const rule = rules.find(
+      (r) =>
+        s.key.startsWith(r.filter?.prefix ?? '') &&
+        mockLifecycleDeadline(s.created_at, r.abort_incomplete_multipart_days!) <= evaluatedMs
+    );
+    if (!rule) return [];
+    return [
+      {
+        upload_id: s.id,
+        key: s.key,
+        created_at: s.created_at,
+        rule_id: rule.id!,
+        status: 'eligible',
+        reserved_part_bytes: [...s.parts.values()].reduce((sum, part) => sum + part.size_bytes, 0),
+      },
+    ];
+  });
+  return {
+    scanned_uploads: checked.length,
+    multipart_uploads: matches,
+    partial: active.length > checked.length,
+  };
+}
 
 function session(where: string, id: string) {
   const s = sessions.get(id);

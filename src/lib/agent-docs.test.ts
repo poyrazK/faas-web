@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AGENT_CORE_SLUGS,
   COMPARISONS_TITLE,
+  TOOLS_TITLE,
   LLMS_SMALL_MAX_BYTES,
   absoluteLinks,
   articlesIndexPage,
@@ -23,6 +24,10 @@ import {
   solutionsIndexPage,
 } from './agent-docs';
 import { ARTICLES } from './articles';
+import { CRON_PAGES, CRON_TOOL_ROUTE, cronPageRoute } from './cron-pages';
+import { WEBHOOK_TESTER_ROUTE } from './webhook-tester';
+import { JWT_DECODER_ROUTE } from './jwt-decoder';
+import { CURL_CONVERTER_ROUTE, CURL_LANGUAGE_PAGES, curlLanguageRoute } from './curl-converter';
 import { FEATURES } from './features';
 import { SOLUTIONS } from './solutions';
 import { LANDING_FAQ, pricingDescription, pricingFaq } from './faq';
@@ -90,6 +95,8 @@ describe('markdownPage', () => {
         'Attach [a domain](https://gregale.dev/docs/deploy-from-github.md).',
         '## Related articles',
         '[Custom domain stuck on pending DNS or SSL](https://gregale.dev/articles/custom-domain-stuck-pending-dns-ssl) maps each domain doctor check to the record to fix and compares other platforms.',
+        '## Related pages',
+        '- API reference: [Domains API](https://gregale.dev/docs/api/domains)\n- API reference: [Tenant surfaces API](https://gregale.dev/docs/api/tenant-surfaces)',
         'Source: https://gregale.dev/docs/custom-domains',
       ].join('\n\n') + '\n'
     );
@@ -121,6 +128,22 @@ describe('llmsIndex', () => {
     expect(index.lastIndexOf('\n## ')).toBe(index.indexOf('\n## Optional\n'));
     expect(optional).toContain(markdownUrl(SITE, 'dpa'));
     expect(index).not.toContain('## Trust');
+  });
+
+  it('lists the free tools and every cron expression page once, before the docs', () => {
+    const section = index.indexOf(`\n## ${TOOLS_TITLE}\n`);
+    expect(section).toBeGreaterThan(-1);
+    expect(section).toBeLessThan(index.indexOf('\n## Optional\n'));
+    for (const route of [
+      CRON_TOOL_ROUTE,
+      WEBHOOK_TESTER_ROUTE,
+      JWT_DECODER_ROUTE,
+      CURL_CONVERTER_ROUTE,
+      ...CURL_LANGUAGE_PAGES.map((page) => curlLanguageRoute(page)),
+      ...CRON_PAGES.map((page) => cronPageRoute(page)),
+    ]) {
+      expect(index.split(`](${SITE}${route}): `).length - 1, route).toBe(1);
+    }
   });
 
   it('lists each comparison page once, as Markdown, before the docs', () => {

@@ -62,5 +62,22 @@ It doesn't persist writes, simulate authentication or replace backend
 integration tests. Prefer a stateful mock or a real test backend when you
 need a sequence of requests to change data.
 
+## How other platforms compare
+
+| Option                        | How the mock is served                                                                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mock Service Worker (MSW)** | A library in your frontend code. It uses the Service Worker API to intercept requests in the browser, and works with `fetch`, Axios and other clients         |
+| **Vercel Routing Middleware** | Code that runs before a request and can return its own response. `VERCEL_ENV` is `preview` on preview deployments, so the code can limit the mock to previews |
+| **Netlify Edge Functions**    | Code at the edge that can modify network requests. `context.deploy.context` names the deploy context, such as `deploy-preview`                                |
+| **Gregale**                   | A `respond` edge rule set from the CLI with no code change. Gregale accepts it only on preview apps, and one command disables it                              |
+
+MSW runs in the browser or Node.js process that loads it, so it needs a change to your code and only affects clients that start it. A platform-side mock answers the shared preview URL instead, with no change to the frontend bundle.
+
+Checked against each vendor's public documentation on December 7, 2026:
+[MSW](https://mswjs.io/docs/),
+[Vercel Routing Middleware](https://vercel.com/docs/routing-middleware),
+[Vercel system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables),
+[Netlify Edge Functions API](https://docs.netlify.com/build/edge-functions/api/).
+
 If the frontend and API will eventually run as separate services, see
 [how to put them behind one hostname](/articles/host-frontend-and-api-on-same-domain).

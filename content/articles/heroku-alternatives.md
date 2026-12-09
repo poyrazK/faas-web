@@ -1,5 +1,6 @@
 **The main Heroku alternatives in 2026 are Render, Railway, Fly.io,
-Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale.** For the
+Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale, plus AWS
+Elastic Beanstalk and self-hosted Dokku or Coolify.** For the
 least change from Heroku, Render keeps the same shape: Git deploys, managed
 Postgres and a fixed monthly price per instance, with a $7 Starter instance in
 place of a $7 Basic dyno. Railway swaps database add-ons for one-click
@@ -7,12 +8,15 @@ Postgres, Redis, MySQL and MongoDB, billed by usage. Fly.io trades dynos for
 Machines you place in many regions. Cloud Run is the pick for teams already on
 Google Cloud. Gregale keeps the `Procfile` workflow but drops the per-dyno
 bill: apps stop billing when idle, each in its own microVM, and releases roll
-out gradually and roll back on their own.
+out gradually and roll back on their own. [What is PaaS?](/articles/what-is-paas)
+explains what a platform like Heroku does for you and how it differs from
+IaaS and serverless.
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
 own pricing page or docs, checked on November 24, 2026. Heroku’s 2026 update
-and its stack dates were checked again on December 4, 2026._
+and its stack dates were checked again on December 4, 2026. Dokku, Coolify,
+AWS Elastic Beanstalk and Fly.io's free plan were checked on December 6, 2026._
 
 ## Why teams look for a Heroku alternative
 
@@ -65,15 +69,17 @@ test, which makes it a natural point to compare hosts.
 
 ## At a glance
 
-| Platform                      | Free option                                                              | Cheapest paid option                                     | How compute is billed                                                     | Idle apps                                                               |
-| ----------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month              | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
-| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle          | Render Starter: $7 a month, 512 MB, always on            | Monthly price per instance, plus a workspace plan                         | Only free web services spin down; waking takes about a minute           |
-| **Railway**                   | Railway Free: $5 of usage a month                                        | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; the Serverless setting sleeps a service when quiet |
-| **Fly.io**                    | Fly.io Free plan: $5 of usage a month, up to 3 Machines                  | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
-| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on         | Northflank 0.5 vCPU / 1 GB plan: $12 a month             | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
-| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month | No plan: pay per use                                     | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
-| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                         | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
+| Platform                         | Free option                                                                 | Cheapest paid option                                            | How compute is billed                                                     | Idle apps                                                               |
+| -------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Gregale**                      | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                           | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
+| **Render**                       | Free web services (512 MB) that spin down after 15 minutes idle             | Render Starter: $7 a month, 512 MB, always on                   | Monthly price per instance, plus a workspace plan                         | Only free web services spin down; waking takes about a minute           |
+| **Railway**                      | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; the Serverless setting sleeps a service when quiet |
+| **Fly.io**                       | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB         | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
+| **Northflank**                   | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                    | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
+| **Google Cloud Run**             | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                            | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
+| **DigitalOcean App Platform**    | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB        | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
+| **Dokku, Coolify (self-hosted)** | Free and open source (you pay for your servers)                             | Coolify Cloud: $5 a month for 2 servers, plus your server bills | Fixed monthly bill for each server you rent                               | Always running on your servers                                          |
+| **AWS Elastic Beanstalk**        | No charge for Beanstalk itself                                              | The EC2 instances and other AWS resources it creates            | By the AWS resources your environment runs                                | Instances bill while they run, idle or not                              |
 
 ## The alternatives
 
@@ -124,7 +130,7 @@ Where Heroku sells databases as add-ons, Railway adds Postgres, Redis, MySQL
 or MongoDB to a project in one click. It bills by the second instead of per
 dyno: Railway Hobby is $5 a month including $5 of usage, then $10 per GB of
 memory and $20 per vCPU a month. Free services sleep when idle, and Railway's
-Serverless setting sleeps a service after about 10 minutes without outbound
+Serverless setting sleeps a service 5 to 10 minutes after its last outbound
 traffic. Rolling back is manual, as on Heroku.
 
 - **Better than Heroku when:** you want several kinds of database next to your
@@ -175,6 +181,28 @@ static sites only.
 - **Better than Heroku when:** you want a similar fixed-price model at a lower
   entry price, or you already use DigitalOcean Droplets or managed databases.
 
+### Dokku and Coolify (self-hosted)
+
+Dokku is an open-source PaaS that calls itself an alternative to Heroku: you
+`git push` to your own server, it builds the app with Heroku buildpacks and
+runs it in containers. Coolify does the same from a web dashboard, with
+one-click databases. Both are free to self-host; Coolify Cloud runs the
+dashboard for you at $5 a month for 2 servers, plus $3 for each additional
+server. Either way, you rent, pay for and patch the servers.
+
+- **Better than Heroku when:** you want the Heroku `git push` workflow on a
+  server of your own and are happy to run that server.
+
+### AWS Elastic Beanstalk
+
+AWS's own PaaS: upload your code and it runs the app on a single EC2 instance
+or an Auto Scaling group in your AWS account. Beanstalk itself has no charge;
+you pay for the EC2 instances and other AWS resources it creates, and they bill
+while they run.
+
+- **Better than Heroku when:** your company already runs on AWS and you want
+  apps inside your own AWS account, next to RDS and your other services.
+
 ## How to choose
 
 - **Least change from Heroku, same $7 entry price:** Render.
@@ -182,6 +210,8 @@ static sites only.
 - **Users on several continents:** Fly.io or Google Cloud Run.
 - **A path into your own cloud account:** Northflank.
 - **Already on Google Cloud or DigitalOcean:** Cloud Run or App Platform.
+- **The `git push` workflow on your own server:** Dokku or Coolify.
+- **Apps inside your own AWS account:** AWS Elastic Beanstalk.
 - **Keep your `Procfile`, drop the per-dyno bill, and get gradual releases
   with automatic rollback:** Gregale.
 
@@ -219,7 +249,8 @@ gregale app health my-api --errors
 
 Checked against each vendor's own pages on November 24, 2026, and the
 Heroku-22 FAQ, Heroku stacks page and Dev Center changelog on December 4,
-2026:
+2026, and Dokku, Coolify, AWS Elastic Beanstalk and the Fly.io free plan on
+December 6, 2026:
 [Heroku pricing](https://www.heroku.com/pricing/),
 [An update on Heroku](https://www.heroku.com/blog/an-update-on-heroku/),
 [Heroku preboot](https://devcenter.heroku.com/articles/preboot),
@@ -237,4 +268,7 @@ Heroku-22 FAQ, Heroku stacks page and Dev Center changelog on December 4,
 [Cloud Run pricing](https://cloud.google.com/run/pricing),
 [Cloud Run traffic migration](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
+[Dokku](https://dokku.com/),
+[Coolify pricing](https://coolify.io/pricing),
+[AWS Elastic Beanstalk pricing](https://aws.amazon.com/elasticbeanstalk/pricing/),
 [Gregale pricing](/pricing).

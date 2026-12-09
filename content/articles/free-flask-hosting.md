@@ -1,9 +1,9 @@
 **You can host a Flask app for free on PythonAnywhere, Render, Vercel,
-Koyeb, Railway, Google Cloud Run, Fly.io, Oracle Cloud or Gregale. What
+Railway, Google Cloud Run, Fly.io, Oracle Cloud or Gregale. What
 separates them is what happens while nobody is visiting. PythonAnywhere keeps
 the app loaded but expires it after a month. Render puts it to sleep after 15
-minutes and takes about a minute to wake it. Koyeb’s Free Instance sleeps
-after an hour and wakes in 1 to 5 seconds. Gregale parks it after a minute,
+minutes and takes about a minute to wake it. Koyeb still has a Free Instance,
+but new Koyeb accounts must subscribe to Pro ($29 a month) first. Gregale parks it after a minute,
 and in our test a parked app sent its first byte about half a second after a
 request reached it. Heroku has no free plan.**
 
@@ -23,17 +23,17 @@ on December 4._
 
 ## Free Flask hosts compared
 
-| Free plan                | What you get                                                                  | While nobody visits                                                                         | The catch                                                                                  |
-| ------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| **Gregale Free**         | 1 app with 256 MB and 20 GB-RAM-hours a month, requests up to 30 seconds      | Parks after 1 minute; our parked Flask app sent its first byte in 450 to 510 ms             | HTTP only, and no managed Postgres on Free                                                 |
-| PythonAnywhere Beginner  | 1 web app at your-username.pythonanywhere.com, with 1 worker                  | Stays loaded                                                                                | Expires after 1 month; your code reaches only allowlisted sites; no custom domain          |
-| Render Free              | 750 instance hours a month per workspace                                      | Spins down after 15 minutes without inbound traffic; about a minute to wake                 | Local files are lost at every spin-down; free Postgres expires after 30 days               |
-| Vercel Hobby             | Flask as a Python function: 4 hours of Active CPU and 1 million invocations   | A request with no warm instance starts one; a function unused for 2 weeks adds at least 1 s | 300 seconds per request, and a read-only file system apart from `/tmp`                     |
-| Koyeb Free Instance      | 1 web service with 512 MB and 0.1 vCPU, in Frankfurt or Washington, D.C.      | Scales to zero after 1 hour without traffic; Koyeb’s default wake takes 1 to 5 seconds      | One per organization, meant for testing; no volumes                                        |
-| Railway Free             | $5 of usage a month, up to 3 services with 0.5 GB and 1 vCPU each             | Sleeps 5 to 10 minutes after its last outbound traffic; Railway gives no wake time          | Services stop until the next billing cycle when the $5 runs out                            |
-| Google Cloud Run         | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month      | Scales to zero; the next request starts an instance                                         | Sign-up needs a card, and usage past the free tier is billed                               |
-| Fly.io Free plan         | $5 of usage a month with a card ($1 once, for 7 days, without one)            | Runs all the time ($2.19 a month for 256 MB), or stops when idle                            | Past $5 the whole month is billed                                                          |
-| Oracle Cloud Always Free | VMs of your own: 2 AMD micro VMs with 1 GB each, and Arm VMs with up to 12 GB | Always on                                                                                   | You run gunicorn, a reverse proxy, TLS and updates yourself; Oracle may reclaim an idle VM |
+| Free plan                | What you get                                                                  | While nobody visits                                                                         | The catch                                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Gregale Free**         | 1 app with 256 MB and 20 GB-RAM-hours a month, requests up to 30 seconds      | Parks after 1 minute; our parked Flask app sent its first byte in 450 to 510 ms             | HTTP only, and no managed Postgres on Free                                                                  |
+| PythonAnywhere Beginner  | 1 web app at your-username.pythonanywhere.com, with 1 worker                  | Stays loaded                                                                                | Expires after 1 month; your code reaches only allowlisted sites; no custom domain                           |
+| Render Free              | 750 instance hours a month per workspace                                      | Spins down after 15 minutes without inbound traffic; about a minute to wake                 | Local files are lost at every spin-down; free Postgres expires after 30 days                                |
+| Vercel Hobby             | Flask as a Python function: 4 hours of Active CPU and 1 million invocations   | A request with no warm instance starts one; a function unused for 2 weeks adds at least 1 s | 300 seconds per request, and a read-only file system apart from `/tmp`                                      |
+| Koyeb Free Instance      | 1 web service with 512 MB and 0.1 vCPU, in Frankfurt or Washington, D.C.      | Scales to zero after 1 hour without traffic; Koyeb’s default wake takes 1 to 5 seconds      | One per organization, meant for testing; no volumes; new accounts must subscribe to Pro ($29 a month) first |
+| Railway Free             | $5 of usage a month, up to 3 services with 0.5 GB and 1 vCPU each             | Sleeps 5 to 10 minutes after its last outbound traffic; Railway gives no wake time          | Services stop until the next billing cycle when the $5 runs out                                             |
+| Google Cloud Run         | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month      | Scales to zero; the next request starts an instance                                         | Sign-up needs a card, and usage past the free tier is billed                                                |
+| Fly.io Free plan         | $5 of usage a month with a card ($1 once, for 7 days, without one)            | Runs all the time ($2.19 a month for 256 MB), or stops when idle                            | Past $5 the whole month is billed                                                                           |
+| Oracle Cloud Always Free | VMs of your own: 2 AMD micro VMs with 1 GB each, and Arm VMs with up to 12 GB | Always on                                                                                   | You run gunicorn, a reverse proxy, TLS and updates yourself; Oracle may reclaim an idle VM                  |
 
 Heroku isn’t on the list: it has had no free plan since November 2022, and its
 cheapest dyno, Eco, costs $5 a month and sleeps after 30 minutes.

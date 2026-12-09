@@ -1,4 +1,6 @@
 import { ApiError } from '@/lib/api/errors';
+import type { ObjectBucketUploadCapacity } from '@/lib/api/object-storage';
+import { formatUsageBytes } from '@/lib/usage-format';
 
 /**
  * What a storage refusal means for the change someone just tried, by the
@@ -28,4 +30,41 @@ export function storageRefusal(error: unknown, conflict?: string): string | unde
     default:
       return undefined;
   }
+}
+
+export function uploadQuotaRefusal(
+  error: unknown,
+  billingScope?: ObjectBucketUploadCapacity['billing_scope']
+): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  if (error.code === 'object_storage_usage_stale') return storageRefusal(error);
+  const capacity = error.code === 'object_storage_capacity_reserved';
+  if (!capacity && error.code !== 'object_storage_budget_reached') return undefined;
+
+  const { limit_kind: kind, limit, observed } = error.problem;
+  const shared =
+    billingScope === 'organization'
+      ? 'Organization'
+      : billingScope === 'account'
+        ? 'Account'
+        : 'Shared';
+  const labels: Record<string, string> = {
+    account_bytes: `${shared} storage`,
+    bucket_bytes: 'Bucket storage',
+    account_keys: `${shared} object count`,
+    requests: 'Monthly storage request',
+    egress_bytes: 'Monthly storage download',
+    authorizations: 'Monthly upload and download authorization',
+  };
+  if (kind === 'cost_millicents') return 'The monthly storage cost limit has been reached.';
+  if (!kind || !Object.hasOwn(labels, kind) || limit == null || observed == null)
+    return capacity
+      ? 'This upload would exceed the storage capacity limit.'
+      : storageRefusal(error);
+
+  const format = kind.endsWith('_bytes')
+    ? formatUsageBytes
+    : (value: number) => value.toLocaleString();
+  const usage = capacity ? 'This upload would bring usage to' : 'Current usage is';
+  return `${labels[kind]} limit is ${format(limit)}. ${usage} ${format(observed)}.`;
 }

@@ -94,7 +94,10 @@ function OnboardingPage() {
         <ConfirmProvider>
           <NewAppWizard
             onboarding
-            search={{ ...search, source: 'git' }}
+            // Git leads onboarding; a starter is the one other way in, offered
+            // from the Git source when the catalog has starters that deploy
+            // on create.
+            search={{ ...search, source: search.source === 'template' ? 'template' : 'git' }}
             onSearchChange={(next, options) => void navigate({ search: next, ...options })}
             onDeploymentAccepted={finishDeployment}
             onAppCreated={markOnboarded}

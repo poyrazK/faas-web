@@ -7,6 +7,8 @@ import {
   pageHead,
   SITE_DESCRIPTION,
   SITE_NAME,
+  TITLE_MAX,
+  withSiteName,
 } from './seo';
 import { NAV_ITEMS } from '@/components/dashboard/nav-config';
 
@@ -61,6 +63,14 @@ describe('pageHead', () => {
   it('suffixes the brand so the distinguishing half survives a narrow tab', () => {
     expect(titleOf(pageHead({ title: 'Sign in' }))).toBe('Sign in · Gregale');
     expect(titleOf(pageHead({ title: 'Sign in' })).startsWith('Sign in')).toBe(true);
+  });
+
+  it('drops the brand when it would push a title past TITLE_MAX', () => {
+    const fits = 'a'.repeat(TITLE_MAX - ' · Gregale'.length);
+    expect(withSiteName(fits)).toBe(`${fits} · Gregale`);
+    expect(withSiteName(fits).length).toBe(TITLE_MAX);
+    const long = `${fits}b`;
+    expect(withSiteName(long)).toBe(long);
   });
 
   it('always carries a description', () => {

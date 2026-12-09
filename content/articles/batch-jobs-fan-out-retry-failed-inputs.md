@@ -8,6 +8,8 @@ Failed tasks retry within their budget under rules you set, and
 `gregale job replay` starts a new run that contains only the inputs that
 failed. Jobs are in beta, on the Hobby, Pro and Scale plans.
 
+For a runnable example, [try the three-input replay drill](#try-it-replay-one-failed-input).
+
 ## The trouble with numbered tasks
 
 When tasks only have numbers, task 7 of 400 handles "the seventh slice", and
@@ -113,6 +115,50 @@ ship a fixed image and start a new run.
 Whatever the platform does, the tasks themselves should be safe to run twice.
 A lost completion receipt cannot tell anyone whether the write it was about
 to report actually committed.
+
+## Try it: Replay one failed input
+
+Download the [batch replay starter](/examples/replay-failed-batch-tasks.zip), extract it, and run from its root. You need Python 3.9 or later, the Gregale CLI on PATH, and a deploy-capable `FAAS_TOKEN` for a disposable workspace with Jobs enabled.
+
+```bash
+python3 drill.py
+```
+
+The drill uses the same test token for API and CLI calls. It requires a create-only HTTP 201 receipt for the new app and Job, checks the recorded app ID again before opening public access or deploying, and only serves synthetic data. It uses an immediate rollout **only on the disposable input server** to switch it from unavailable to available. It does not change the Job image.
+
+The original batch must finish with two successful inputs and one failed input. Before replay, the script checks for a terminal failure and reads the retained task log to confirm that `bravo` got HTTP 503. A timeout, API error, or a different failure stops the drill without submitting a replay. The replay dry run should show one unsuccessful task; it reports a count, not the input name.
+
+### Read the exact recovery receipts
+
+The drill prints its private receipt directory. The replay must have a different run ID and point back to the exact original run. To inspect the same checks after cleanup, use the JSON receipts in that directory (these examples use jq):
+
+```bash
+RECEIPTS="/path/to/the-printed-receipt-directory"
+jq -e -s '
+  .[0] as $source | .[1] as $replay |
+  $source.id != $replay.id and $replay.source_run_id == $source.id
+  and $replay.job_id == $source.job_id
+  and $replay.aggregate_status == "succeeded"
+  and ($source.image_resolved_digest_snapshot | type) == "string"
+  and $source.image_resolved_digest_snapshot == $replay.image_resolved_digest_snapshot
+' "$RECEIPTS/source-finished.json" "$RECEIPTS/replay-finished.json"
+jq -e '
+  map({input_id, status, source_task_index, task_index})
+  == [{input_id:"bravo", status:"succeeded", source_task_index:1, task_index:0}]
+' "$RECEIPTS/replay-tasks.json"
+```
+
+The recovery index is `0` because the new run has one task. The source index is still `1`, which identifies the unsuccessful task in the original run.
+
+### What we verified on Gregale
+
+The original run finished with two successful inputs. Only `bravo` failed, after the input server returned a deliberate 503. After we made it available, the linked recovery run contained exactly one successful task: `bravo`, at new index `0` with original index `1`. The two successful inputs did not appear in the recovery run. The original outcomes and the image digest stayed unchanged. We removed the test Job and app.
+
+If a submission response is lost, inspect the Job's run history before sending another request. A wait timeout isn't proof that submission failed. Cleanup checks the exact Job and app IDs, and refuses to remove a resource if it cannot prove ownership from its create receipt. If cleanup is interrupted, keep the directory and retry cleanup with the same test token:
+
+```bash
+python3 drill.py cleanup "$RECEIPTS"
+```
 
 ## Collect results
 

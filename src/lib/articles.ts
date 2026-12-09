@@ -31,7 +31,7 @@ export interface ArticleTopic {
 
 export const ARTICLES_TITLE = 'Articles';
 export const ARTICLES_DESCRIPTION =
-  'Plain answers about how Gregale works, with how other platforms compare.';
+  'Plain answers about deploying and running backends on Gregale: errors, migrations, costs and scaling, with how other platforms compare.';
 
 const CANARY_SLUG = 'canary-deploys';
 const MICROVM_SLUG = 'microvm-isolation';
@@ -95,6 +95,16 @@ const SECURITY_HEADERS_SLUG = 'add-security-headers-hsts-csp-without-code';
 const RATE_LIMIT_SLUG = 'rate-limit-api-per-ip-without-code';
 const RAILWAY_CONFIG_SLUG = 'railway-json-config-as-code-deprecated';
 const HEROKU_PG15_SLUG = 'heroku-postgres-15-end-of-life';
+const KOYEB_MISTRAL_SLUG = 'koyeb-mistral-starter-plan-removed';
+const REDIS_CACHE_SLUG = 'redis-compatible-cache-scale-to-zero';
+const LOG_DRAINS_SLUG = 'log-drains-forward-app-logs';
+const EGRESS_ALLOWLIST_SLUG = 'restrict-outbound-traffic-egress-allowlist';
+const BLOCK_COUNTRIES_SLUG = 'block-countries-ip-ranges-edge';
+const PG_FIRST_QUERY_SLUG = 'postgres-slow-first-query-after-idle';
+const AUTOSCALE_TARGETS_SLUG = 'autoscale-requests-per-second-cpu-schedule';
+const DEPLOY_ALIAS_SLUG = 'stable-url-for-one-deployment-alias';
+const PG_UNDO_DELETE_SLUG = 'undo-bad-delete-postgres-point-in-time-restore';
+const NIXPACKS_SLUG = 'nixpacks-deprecated-move-to-railpack';
 const RUST_AXUM_SLUG = 'host-rust-axum-postgres-scale-to-zero';
 const TS_MCP_OAUTH_SLUG = 'host-typescript-mcp-server-oauth-scale-to-zero';
 const DIRECT_UPLOADS_SLUG = 'direct-browser-uploads-resumable-multipart-storage';
@@ -105,6 +115,7 @@ const NOT_SCALING_SLUG = 'why-app-not-scaling-to-zero';
 const DOMAIN_PENDING_SLUG = 'custom-domain-stuck-pending-dns-ssl';
 const ENV_UNDO_SLUG = 'undo-bad-environment-variable-change';
 const BILL_DRIVER_SLUG = 'find-which-app-endpoint-drives-cloud-bill';
+const REQUEST_ANALYTICS_SLUG = 'request-analytics-route-country-referrer-no-script';
 const ONE_OFF_SLUG = 'run-one-off-command-in-production';
 const CI_DEPLOY_SLUG = 'deploy-from-github-actions-without-api-key';
 const ACCESS_CONTROL_SLUG = 'password-protect-app-basic-auth-ip-allowlist';
@@ -114,6 +125,8 @@ const S2Z_PRICING_SLUG = 'scale-to-zero-pricing-compared';
 const FREE_TIERS_SLUG = 'free-backend-hosting-tiers-compared';
 const PG_PRICING_SLUG = 'managed-postgres-pricing-compared';
 const WS_PLATFORMS_SLUG = 'websockets-scale-to-zero-platforms-compared';
+const GRPC_PLATFORMS_SLUG = 'where-to-host-grpc-api';
+const LEAVE_GREGALE_SLUG = 'leave-gregale-export-data';
 const STREAMLIT_SLUG = 'host-streamlit-app-without-sleeping';
 const LARAVEL_HOSTING_SLUG = 'host-laravel-app-queue-worker-database';
 const CRON_SCRIPT_SLUG = 'run-python-script-on-schedule-without-server';
@@ -146,7 +159,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Protect one API route by verifying a bearer access token’s signature, issuer, audience and expiry before it reaches the app.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-08',
     faq: [
       {
         question: 'Does edge JWT verification replace backend authorization?',
@@ -176,7 +189,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Find the original deployment request in workspace Activity and distinguish the requester from later traffic changes.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I find who triggered a deployment?',
@@ -216,12 +229,112 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
-    slug: 'why-cron-job-did-not-run',
-    title: 'Why didn’t my cron job run? Trace a scheduled job on Gregale',
+    slug: 'change-app-cpu-limit-without-redeploy',
+    title: 'How to change an app’s CPU limit without redeploying',
     summary:
-      'Find whether a cron was skipped, queued, or failed in the app. Use Gregale occurrence history, run outcomes, and a manual check after a fix.',
+      'Change a Gregale app’s host CPU cap, verify the compute node applied it, and confirm the same deployment and process keep serving.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Can I change an app’s CPU limit without redeploying?',
+        answer:
+          'Gregale can apply a CPU cap to a live instance. Update cpu-millicores and check the CPU policy status. In the documented test, the node applied 500m to 250m and back without a new deployment or process.',
+      },
+      {
+        question: 'How do I tell whether the CPU limit took effect?',
+        answer:
+          'Read the cpu_limit policy status and require a newer active revision with all serving nodes applied. The saved app setting alone is not a runtime confirmation.',
+      },
+      {
+        question: 'Does changing a CPU cap change RAM or the guest vCPU count?',
+        answer:
+          'No. A CPU cap controls available CPU time. The walkthrough does not cover changing the memory size or the number of virtual CPUs assigned to the guest.',
+      },
+    ],
+  },
+  {
+    slug: 'deploy-only-changed-monorepo-services',
+    title: 'How to deploy only changed services in a monorepo',
+    summary:
+      'Use separate Docker Compose build contexts so a frontend change can ship without redeploying the API. Rebuild both when they share build inputs.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I deploy only changed services in a monorepo?',
+        answer:
+          'For Gregale production Docker Compose projects, give each independent service its own Docker build context. Run a dry run to see which services would deploy before applying the source.',
+      },
+      {
+        question: 'What happens when both services use a shared package?',
+        answer:
+          'Include the shared package in the build contexts of the services that copy it. Changes in a shared repository-root context can rebuild both services; Gregale does not infer the dependency graph from imports.',
+      },
+      {
+        question: 'How can I tell whether the API was skipped?',
+        answer:
+          'Compare the API’s deployment history before and after applying the frontend change. The existing API deployment ID should stay the same; a fast build alone is not evidence.',
+      },
+    ],
+  },
+  {
+    slug: 'alert-on-application-error-logs',
+    title: 'How to get alerted when your app starts logging errors',
+    summary:
+      'Send a signed webhook when runtime error logs cross a threshold, even if the API still returns HTTP 200.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How can I get an alert when an application logs errors?',
+        answer:
+          'On Gregale, create an app-scoped log_error_lines rule and choose a count and time window. Point it at a signed webhook receiver or a supported notification channel.',
+      },
+      {
+        question: 'Does a log alert require the API to return HTTP 500?',
+        answer:
+          'No. Runtime error log counts and HTTP status codes are separate signals. A background task can log an error while the API continues to return HTTP 200.',
+      },
+      {
+        question: 'Does the word error in an info log count?',
+        answer:
+          'No. Use an error-level runtime record, such as JSON with level set to error. An info record mentioning an error and build logs do not count for this metric.',
+      },
+    ],
+  },
+  {
+    slug: 'prevent-overlapping-cron-jobs',
+    title: 'How to stop cron jobs from overlapping without Redis',
+    summary:
+      'Skip a scheduled run when the previous one is still active, then verify the skipped tick and the next successful run in Gregale.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I stop scheduled cron jobs from overlapping?',
+        answer:
+          'Set the schedule policy for the Gregale cron to overlap: skip. If an earlier scheduled run is still active, Gregale skips the new tick and records skipped_overlap in occurrence history.',
+      },
+      {
+        question: 'Does skipping an overlapping cron run stop the current run?',
+        answer:
+          'No. Skip leaves the current run alone. It drops the overlapping scheduled tick and does not replay that tick later.',
+      },
+      {
+        question: 'Do I still need idempotency if cron overlap is disabled?',
+        answer:
+          'Yes. The policy applies to scheduled occurrences of one cron, not all paths that can trigger the work. Retries, manual runs or another scheduler can still cause repeated work.',
+      },
+    ],
+  },
+  {
+    slug: 'why-cron-job-did-not-run',
+    title: 'Why didn’t my cron job run? Find skipped, late and failed runs',
+    summary:
+      'Find whether a cron was skipped, queued, or failed, and compare how Render, Railway, Vercel, Heroku and Cloud Scheduler handle overlaps and missed runs.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'Why did my cron job not run?',
@@ -271,7 +384,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Subscribe to a Gregale deployment event, verify its signature, and follow a failed attempt and successful retry under the same delivery ID.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I tell whether an outbound webhook was delivered?',
@@ -322,7 +435,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Return sample JSON from the Gregale edge on a PR preview, test loading and error states, then switch the same route back to the app.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'How can I mock an API for frontend development without a mock server?',
@@ -372,7 +485,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Deploy a FastAPI app on Gregale, reject a revision that returns 503 on readiness, and verify a fixed candidate before it gets traffic.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What does a deployment health check do?',
@@ -397,7 +510,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Use Prisma ORM v7 with a pooled runtime URL and a direct migration URL. Apply committed PostgreSQL migrations as a release step before the new container serves.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Where should I run prisma migrate deploy in production?',
@@ -722,6 +835,1339 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: '502-bad-gateway',
+    title: '502 Bad Gateway: what it means and how to fix it',
+    summary:
+      'A 502 Bad Gateway means a proxy got no valid response from your app: it refused, crashed or closed the connection. How to find the cause and fix it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 502 Bad Gateway mean?',
+        answer:
+          'A server in front of the app, such as a proxy, load balancer or CDN, tried to get a response from the app and got a broken one or none at all: the connection was refused or closed, the app crashed, or the response was malformed.',
+      },
+      {
+        question: 'How do I fix a 502 Bad Gateway?',
+        answer:
+          'Find which hop returned it and read that hop’s error log. Then fix the cause: start the app or correct its port and address, stop it crashing, keep idle connections open longer than the proxy does, or shrink oversized headers.',
+      },
+      {
+        question: 'Why do I get intermittent 502 errors?',
+        answer:
+          'Most often the app server closes idle keep-alive connections before the proxy does, so a reused connection fails. Set the app’s keep-alive timeout longer than the proxy’s idle timeout, which is 60 seconds by default on an AWS load balancer.',
+      },
+      {
+        question: 'What is the difference between 502 and 504?',
+        answer:
+          'A 502 means the proxy got a broken response or none, usually quickly. A 504 means the proxy waited for the app and gave up when its time limit ran out.',
+      },
+      {
+        question: 'What is the difference between Cloudflare 502 and 521?',
+        answer:
+          'A 521 means your server refused Cloudflare’s connection. A Cloudflare 502 means Cloudflare couldn’t reach your server, or your server returned 502 itself.',
+      },
+      {
+        question: 'Is a 502 error my fault as a visitor?',
+        answer:
+          'No. A 502 is a problem between the site’s own servers, not your browser or connection. Reloading later may work; if it keeps happening, the site’s owner has to fix it.',
+      },
+    ],
+  },
+  {
+    slug: '503-service-unavailable',
+    title: '503 Service Unavailable: what it means and how to fix it',
+    summary:
+      'A 503 means the server can’t handle the request right now: overload, maintenance, no healthy backend or a rate limit. How to find the cause and retry safely.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 503 Service Unavailable mean?',
+        answer:
+          'The server can’t handle the request right now but expects to later: it is overloaded, in maintenance, has no healthy app behind it, is rate-limiting, or is reporting a platform error.',
+      },
+      {
+        question: 'How do I fix a 503 error?',
+        answer:
+          'Find which layer sent it, then check instance health and health checks, capacity limits such as maximum instances, and recent deploys. If a rate limiter sends it, make it answer 429 instead.',
+      },
+      {
+        question: 'Is a 503 error temporary?',
+        answer:
+          'By definition, yes. Clients should retry after the Retry-After delay or with exponential backoff. A 503 that lasts means the service has no healthy capacity and needs a fix.',
+      },
+      {
+        question: 'What is the difference between 503 and 502?',
+        answer:
+          'A 502 means a proxy got an invalid response from the app. A 503 means the server or proxy couldn’t serve the request at all right now, for example because no healthy instance was available.',
+      },
+      {
+        question: 'Does a 503 error hurt SEO?',
+        answer:
+          'Not a short one: Google treats 5xx errors as temporary, slows its crawling and keeps indexed pages. If the errors persist, those pages are eventually dropped from the index.',
+      },
+      {
+        question: 'Should rate limiting return 503 or 429?',
+        answer:
+          '429, which tells the client that its own request rate is the problem. nginx’s limit_req and limit_conn answer 503 by default; set limit_req_status and limit_conn_status to 429.',
+      },
+    ],
+  },
+  {
+    slug: 'http-status-codes',
+    title: 'HTTP status codes: list, meanings and common fixes',
+    summary:
+      'Every HTTP status code you meet in web apps and APIs: what 2xx, 3xx, 4xx and 5xx mean, which code to send, which errors to retry, and fix guides.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What are HTTP status codes?',
+        answer:
+          'Three-digit numbers at the start of every HTTP response that say how the request went. 2xx means success, 3xx redirection, 4xx a problem with the request, and 5xx a server failure.',
+      },
+      {
+        question: 'What is the difference between 4xx and 5xx errors?',
+        answer:
+          'A 4xx means the request has a problem the client must fix, such as bad input, missing credentials or a rate limit. A 5xx means the server failed to handle a valid request.',
+      },
+      {
+        question: 'Which HTTP errors should a client retry?',
+        answer:
+          'Retry 408, 429 after its Retry-After, 502, 503 and 504 with exponential backoff, and only for requests that are safe to repeat. Don’t retry 400, 403, 404, 409, 413 or 422 without changing the request.',
+      },
+      {
+        question: 'What status code should an API return for a validation error?',
+        answer:
+          '400 Bad Request for malformed input such as invalid JSON, and 422 Unprocessable Content, or 400, for well-formed input that fails validation. Put a stable error code in the body.',
+      },
+      {
+        question: 'What is the difference between 301 and 308?',
+        answer:
+          'Both are permanent redirects. With 301 a browser may change a POST to a GET; with 308 the method and body must stay the same. 302 and 307 are the temporary pair.',
+      },
+      {
+        question: 'What is a 499 status code?',
+        answer:
+          'nginx logs 499 when the client closed the connection before nginx answered. It is not a standard code and is never sent to the client.',
+      },
+    ],
+  },
+  {
+    slug: '500-internal-server-error',
+    title: '500 Internal Server Error: what it means and how to fix it',
+    summary:
+      'A 500 means your app hit an error it didn’t handle, usually an uncaught exception. How to find the failed request in the logs and fix the cause.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 500 Internal Server Error mean?',
+        answer:
+          'The server hit a condition it didn’t handle and couldn’t finish the request. Usually the app threw an exception that nothing caught, so the framework sent a generic 500.',
+      },
+      {
+        question: 'How do I fix a 500 Internal Server Error?',
+        answer:
+          'Find the failed request in the app’s logs by its request ID and read the error or stack trace logged with it. Then fix the code or configuration it points to, or roll back if a deploy caused it.',
+      },
+      {
+        question: 'What causes a 500 error?',
+        answer:
+          'An unhandled exception, missing or wrong configuration such as an environment variable, a failed database or API call, a bad deploy, or on Apache a broken .htaccess file or a PHP fatal error.',
+      },
+      {
+        question: 'What is the difference between 500 and 502?',
+        answer:
+          'A 500 comes from the app itself: it failed while handling the request. A 502 comes from a proxy in front of the app that got no valid response from it.',
+      },
+      {
+        question: 'Should a client retry a 500 error?',
+        answer:
+          'Only if the request is safe to repeat, such as a GET or a write with an idempotency key, and with backoff. A write may have partly run before it failed.',
+      },
+      {
+        question: 'Is a 500 error my fault as a visitor?',
+        answer:
+          'No. A 500 is a problem in the site’s own code or configuration. Reloading later may work; if it keeps happening, the site’s owner has to fix it.',
+      },
+    ],
+  },
+  {
+    slug: '403-forbidden',
+    title: '403 Forbidden: what it means and how to fix it',
+    summary:
+      'A 403 means the server refuses the request: missing permission, file permissions, a firewall, IP or country block, or CSRF. How to find the cause and fix it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 403 Forbidden mean?',
+        answer:
+          'The server understood the request and refuses to serve it. Signing in again won’t help: the credentials lack permission, or a rule such as an IP, country or firewall block refuses the client.',
+      },
+      {
+        question: 'How do I fix a 403 Forbidden error?',
+        answer:
+          'Find which layer sent it, then check that layer: file permissions or a missing index file on nginx or Apache, a WAF or IP rule, the role or scope of the credentials, or a CSRF token.',
+      },
+      {
+        question: 'Why does nginx return 403 Forbidden?',
+        answer:
+          'Usually because the directory has no index file and listing is off, or the nginx worker can’t read the file or a parent directory. The error log names which.',
+      },
+      {
+        question: 'What is the difference between 401 and 403?',
+        answer:
+          '401 means no valid credentials were sent, so signing in may help. 403 means the request is refused even with credentials: they don’t allow it, or the client is blocked.',
+      },
+      {
+        question: 'Why does S3 return 403 for a file that doesn’t exist?',
+        answer:
+          'When the caller lacks s3:ListBucket on the bucket, S3 answers a missing object with 403 Access Denied rather than 404, so it doesn’t reveal which keys exist.',
+      },
+      {
+        question: 'How do I fix 403 Forbidden as a visitor?',
+        answer:
+          'Try without a VPN, proxy or browser extension, and clear the site’s cookies. If it still happens, the site is refusing you on purpose or is misconfigured, and only its owner can fix it.',
+      },
+    ],
+  },
+  {
+    slug: '401-vs-403',
+    title: '401 vs 403: Unauthorized vs Forbidden, and which to send',
+    summary:
+      '401 means no valid credentials; 403 means valid credentials without permission, or a blocked client. Which one an API should send, and how clients react.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is the difference between 401 and 403?',
+        answer:
+          '401 Unauthorized means the request had no valid credentials, so the client should sign in or refresh its token. 403 Forbidden means the server knows who is asking and refuses the action.',
+      },
+      {
+        question: 'Should an expired token return 401 or 403?',
+        answer:
+          '401. The credentials are no longer valid, and 401 tells the client to refresh the token or sign in again. RFC 6750 uses 401 with error="invalid_token" for this.',
+      },
+      {
+        question: 'When should an API return 403?',
+        answer:
+          'When the credentials are valid but don’t allow the action, such as a missing role or scope, or when the request is blocked by an IP, country or firewall rule.',
+      },
+      {
+        question: 'Does a 401 response need a WWW-Authenticate header?',
+        answer:
+          'Yes. RFC 9110 requires a 401 response to include WWW-Authenticate, naming how to authenticate, for example Bearer.',
+      },
+      {
+        question: 'Should I return 403 or 404 for another user’s resource?',
+        answer:
+          'Either is valid. 404 hides that the resource exists, which is often safer; 403 is clearer when users can know it exists but may not open it.',
+      },
+      {
+        question: 'Should a client log the user out on a 403?',
+        answer:
+          'No. A 403 means the user is signed in but lacks access. Show that they don’t have permission. Only a 401 that a token refresh can’t fix means signing in again.',
+      },
+    ],
+  },
+  {
+    slug: '429-too-many-requests',
+    title: '429 Too Many Requests: what it means and how to fix it',
+    summary:
+      'A 429 means you hit a rate limit. How to read Retry-After and rate-limit headers, retry with backoff, send fewer requests, and send 429 from your own API.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 429 Too Many Requests mean?',
+        answer:
+          'You sent more requests than the server allows in a period of time: you hit a rate limit. The same request will work later.',
+      },
+      {
+        question: 'How do I fix a 429 error?',
+        answer:
+          'Wait as long as the Retry-After header says, then send requests more slowly: back off exponentially with jitter, cap concurrency, cache responses and batch requests.',
+      },
+      {
+        question: 'How long should I wait after a 429?',
+        answer:
+          'As long as the Retry-After header says, in seconds or until the date it gives. Without it, back off exponentially, for example 0.5, 1, 2 and 4 seconds, with random jitter.',
+      },
+      {
+        question: 'What does "exceeded retry limit, last status: 429" mean?',
+        answer:
+          'The client already retried the rate-limited request several times and gave up. Retrying more won’t help: send fewer requests or wait for the limit to reset.',
+      },
+      {
+        question: 'What is the difference between 429 and 503?',
+        answer:
+          '429 means this client is sending too much and should slow down. 503 means the server can’t take requests right now, whoever sends them.',
+      },
+      {
+        question: 'Should my API return 429 or 503 for rate limiting?',
+        answer:
+          '429, with a Retry-After header. nginx’s limit_req answers 503 by default; set limit_req_status 429.',
+      },
+    ],
+  },
+  {
+    slug: '413-request-entity-too-large',
+    title: '413 Request Entity Too Large: causes and fixes',
+    summary:
+      'A 413 means the request body is over a size limit on the way: CDN, nginx, platform or framework. Each hop’s default limit and how to raise it or avoid it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 413 Request Entity Too Large mean?',
+        answer:
+          'The request body is bigger than a server on the way will accept: the CDN, the reverse proxy, the platform or the app’s framework. RFC 9110 now calls the status Content Too Large.',
+      },
+      {
+        question: 'How do I fix 413 Request Entity Too Large in nginx?',
+        answer:
+          'Raise client_max_body_size, which defaults to 1 MB, in the http, server or location block that handles the upload, for example client_max_body_size 50m, then reload nginx.',
+      },
+      {
+        question: 'How do I fix "request entity too large" in Express?',
+        answer:
+          'Pass a limit to the body parser, for example express.json({ limit: "5mb" }); the default is 100 KB. For file uploads, use a streaming multipart parser instead.',
+      },
+      {
+        question: 'What is the maximum upload size on Cloudflare?',
+        answer:
+          '100 MB on the Free and Pro plans and 200 MB on Business, with larger limits on Enterprise. Bigger requests get 413 from Cloudflare before they reach your server.',
+      },
+      {
+        question: 'How do I upload files larger than the limit?',
+        answer:
+          'Upload them straight to object storage with a short-lived signed URL from your API, using multipart uploads for very large files, so the file never passes through your app.',
+      },
+      {
+        question: 'What is the difference between 413 and 414?',
+        answer:
+          '413 means the request body is too large. 414 URI Too Long means the URL itself is too long, often from a large query string; send that data in the body instead.',
+      },
+    ],
+  },
+  {
+    slug: '400-bad-request',
+    title: '400 Bad Request: what it means and how to fix it',
+    summary:
+      'A 400 means the request itself is wrong: invalid JSON, a cookie or header that’s too large, plain HTTP to an HTTPS port, a host the app rejects. How to fix it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 400 Bad Request mean?',
+        answer:
+          'The server won’t process the request because something in it is wrong, such as invalid JSON, a malformed header, a cookie that’s too large or a badly encoded URL. Sending it again unchanged fails the same way.',
+      },
+      {
+        question: 'How do I fix a 400 Bad Request error?',
+        answer:
+          'Read the response body, which usually names the field or rule that failed, then fix the request. Compare it with a request that works using curl -v, changing one thing at a time.',
+      },
+      {
+        question: 'Why does nginx say Request Header Or Cookie Too Large?',
+        answer:
+          'A request header, usually the Cookie header, is longer than nginx’s header buffer, 8 KB by default. Clear the site’s cookies, keep cookies small, or raise large_client_header_buffers.',
+      },
+      {
+        question: 'What is the difference between 400 and 422?',
+        answer:
+          '400 means the request is malformed or can’t be parsed. 422 means it parses but the values fail validation. Many APIs use 400 for both.',
+      },
+      {
+        question: 'Why does Django return Bad Request (400)?',
+        answer:
+          'Usually because the Host header isn’t in ALLOWED_HOSTS. Django raises SuspiciousOperation and answers 400. Add the domain, including any custom domain, to ALLOWED_HOSTS.',
+      },
+    ],
+  },
+  {
+    slug: '404-not-found',
+    title: '404 Not Found: what it means and how to fix it',
+    summary:
+      'A 404 means nothing is at that URL: a moved page, a single-page app route on reload, a case or slash mismatch, a missing file or route. How to fix each.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 404 Not Found mean?',
+        answer:
+          'The server has nothing at that URL, or won’t say whether it does. It doesn’t tell whether the page is gone for good; 410 Gone is for pages removed permanently.',
+      },
+      {
+        question: 'Why does my React or Vue app return 404 on refresh?',
+        answer:
+          'The browser asks the server for the route’s path, and the server has no such file. Send unknown paths to index.html, for example with try_files $uri $uri/ /index.html in nginx.',
+      },
+      {
+        question: 'How do I fix 404 errors after moving pages?',
+        answer:
+          'Redirect each old URL to its new one with a 301, so links, bookmarks and search results keep working and the old page’s ranking moves to the new URL.',
+      },
+      {
+        question: 'Do 404 errors hurt SEO?',
+        answer:
+          'Google’s guidance is that 404s for pages that no longer exist are normal and don’t harm a site. Google drops those URLs from its index. A page that should exist needs fixing or a redirect.',
+      },
+      {
+        question: 'What is the difference between 404 and 410?',
+        answer:
+          '404 says nothing is here now. 410 Gone says it existed and was removed for good. Both tell search engines not to index the URL.',
+      },
+    ],
+  },
+  {
+    slug: '405-method-not-allowed',
+    title: '405 Method Not Allowed: what it means and how to fix it',
+    summary:
+      'A 405 means the URL exists but not for that HTTP method. Read the Allow header, then check the route, redirects that turn POST into GET, and CORS preflights.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 405 Method Not Allowed mean?',
+        answer:
+          'The URL exists but doesn’t accept the HTTP method you used, such as a POST to a GET-only route. The server must list the methods it accepts in the Allow header.',
+      },
+      {
+        question: 'How do I fix a 405 error?',
+        answer:
+          'Read the Allow header and send one of the methods it lists, or add the method to the route. If you sent a POST and the server saw a GET, a redirect changed it.',
+      },
+      {
+        question: 'Why does a POST become a GET and return 405?',
+        answer:
+          'Browsers and many clients follow a 301 or 302 redirect with GET. A POST to http:// redirected to https://, or to a URL without its trailing slash, arrives as a GET. Post to the final URL, or redirect with 307 or 308.',
+      },
+      {
+        question: 'Why does nginx return 405 Not Allowed?',
+        answer:
+          'nginx serves static files only for GET and HEAD, and answers a POST to a static file with 405. Send the request to the app, or proxy that path to it.',
+      },
+      {
+        question: 'Why does Express return 404 instead of 405?',
+        answer:
+          'Express doesn’t send 405. A known path with an unhandled method falls through to its 404 page, Cannot POST /path.',
+      },
+    ],
+  },
+  {
+    slug: '422-unprocessable-entity',
+    title: '422 Unprocessable Entity: what it means and how to fix it',
+    summary:
+      'A 422 means the request parsed but its data fails validation: a missing field, a wrong type, a value out of range. How to read FastAPI and Laravel 422 errors.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 422 Unprocessable Entity mean?',
+        answer:
+          'The server could read the request, but the data in it fails validation, such as a missing field or a value of the wrong type. RFC 9110 now calls it 422 Unprocessable Content.',
+      },
+      {
+        question: 'How do I fix a 422 error?',
+        answer:
+          'Read the response body: it names the field and what’s wrong. Change the request to match the API’s schema; sending it again unchanged fails the same way.',
+      },
+      {
+        question: 'Why does FastAPI return 422?',
+        answer:
+          'FastAPI answers every request that fails Pydantic validation with 422. Each item in the detail list has a loc that names where the bad value is, such as body and quantity, and a msg.',
+      },
+      {
+        question: 'What is the difference between 400 and 422?',
+        answer:
+          '400 means the request is malformed or can’t be parsed, like invalid JSON. 422 means it parses but its values fail validation. Many APIs use 400 for both.',
+      },
+      {
+        question: 'Should a client retry a 422?',
+        answer: 'No. A 422 needs a different request, not a later one.',
+      },
+    ],
+  },
+  {
+    slug: '499-client-closed-request',
+    title: '499 Client Closed Request: what it means and how to fix it',
+    summary:
+      'nginx logs 499 when the client closed the connection before the server answered. Find who gave up, usually a timeout in front of a slow response, and fix it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does status 499 mean?',
+        answer:
+          'nginx logs 499 when the client closed the connection before nginx sent a response. It isn’t a standard HTTP status, and no client ever receives it.',
+      },
+      {
+        question: 'Is 499 a client or a server error?',
+        answer:
+          'The client closed the connection, but the reason is often the server: a response slow enough that a browser, load balancer or other client gave up.',
+      },
+      {
+        question: 'How do I fix 499 errors in nginx?',
+        answer:
+          'Log $request_time to see how long clients waited. If the 499s share one duration, that’s the timeout of something in front. Make the response faster, move long work to a background job, or raise that timeout.',
+      },
+      {
+        question: 'What does proxy_ignore_client_abort do?',
+        answer:
+          'With proxy_ignore_client_abort on, nginx keeps the connection to the app open after the client leaves, so the app can finish the request. By default nginx closes it.',
+      },
+      {
+        question: 'What is the AWS load balancer equivalent of 499?',
+        answer:
+          'An AWS Application Load Balancer logs 460 when the client closed the connection before the load balancer’s idle timeout ran out.',
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-error-520',
+    title: 'Cloudflare error 520: unknown error, and how to fix it',
+    summary:
+      'Cloudflare shows 520 when the origin sends an empty, malformed or unexpected response: a crash, headers over 128 KB, broken HTTP/2. How to find the cause.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does Cloudflare error 520 mean?',
+        answer:
+          'Your origin server answered Cloudflare with something it couldn’t use: an empty response, a connection closed before the headers, or headers larger than Cloudflare accepts.',
+      },
+      {
+        question: 'How do I fix Cloudflare error 520?',
+        answer:
+          'Check the origin’s error logs at the time of the error for a crash, then request the origin directly with curl --resolve to see what it returns. Cloudflare also lists oversized headers and broken HTTP/2 setups as causes.',
+      },
+      {
+        question: 'Can too many cookies cause a 520?',
+        answer:
+          'Yes. Cloudflare returns 520 when the response headers exceed 128 KB, which is often caused by too many or too-large cookies.',
+      },
+      {
+        question: 'Can a visitor fix a 520 error?',
+        answer:
+          'No. It’s about the connection between Cloudflare and the site’s server, so only the site’s owner or host can fix it.',
+      },
+      {
+        question: 'What is the difference between 520 and 521?',
+        answer:
+          '520 means the origin answered with something unusable. 521 means the origin refused the connection.',
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-error-521',
+    title: 'Cloudflare error 521: web server is down, how to fix it',
+    summary:
+      'Cloudflare shows 521 when the origin refuses its connection: a stopped web server, a port that doesn’t match the SSL mode, or a firewall rejecting Cloudflare.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does Cloudflare error 521 mean?',
+        answer:
+          'Your origin server refused Cloudflare’s connection: nothing listens on the port Cloudflare uses, or a firewall rejects Cloudflare’s IP addresses.',
+      },
+      {
+        question: 'How do I fix Cloudflare error 521?',
+        answer:
+          'Start the web server and check it listens on port 80 for Flexible SSL or 443 for Full and Full (strict). Then allow all of Cloudflare’s IP ranges in every firewall in front of the server.',
+      },
+      {
+        question: 'Can fail2ban cause Cloudflare errors?',
+        answer:
+          'Yes. Behind Cloudflare, every visitor reaches your server from Cloudflare’s IP addresses, so a tool that bans by IP can ban Cloudflare itself: a 521 if the ban rejects connections, a 522 if it drops them.',
+      },
+      {
+        question: 'What is the difference between 521 and 522?',
+        answer:
+          '521 means the origin refused the connection. 522 means it didn’t answer in time. A firewall that rejects packets gives a 521; one that drops them gives a 522.',
+      },
+      {
+        question: 'Can a visitor fix a 521 error?',
+        answer:
+          'No. Only the site’s owner or host can, by bringing the web server back or unblocking Cloudflare.',
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-error-522',
+    title: 'Cloudflare error 522: connection timed out, how to fix it',
+    summary:
+      'Cloudflare shows 522 when the origin doesn’t complete a connection in time: a firewall dropping Cloudflare’s traffic, an overloaded server or a wrong origin IP.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does Cloudflare error 522 mean?',
+        answer:
+          'Cloudflare couldn’t complete a connection to your origin: no answer to its connection attempt within 19 seconds, or no data within 90 seconds after connecting.',
+      },
+      {
+        question: 'How do I fix Cloudflare error 522?',
+        answer:
+          'Allow all of Cloudflare’s IP ranges at the origin, check that the DNS record points at the server’s current IP, and check the server isn’t overloaded.',
+      },
+      {
+        question: 'What is the most common cause of a 522?',
+        answer:
+          'Cloudflare names a firewall at the origin that blocks or rate-limits Cloudflare’s IP addresses as the most common cause.',
+      },
+      {
+        question: 'What is the difference between 522 and 524?',
+        answer:
+          '522 means the connection itself didn’t complete. 524 means it connected but the response didn’t start within Cloudflare’s 125 seconds.',
+      },
+      {
+        question: 'Can a visitor fix a 522 error?',
+        answer:
+          'No. It’s about the connection between Cloudflare and the site’s server, so only the site’s owner or host can fix it.',
+      },
+    ],
+  },
+  {
+    slug: 'err-connection-refused',
+    title: 'ERR_CONNECTION_REFUSED: what it means and how to fix it',
+    summary:
+      'Chrome shows ERR_CONNECTION_REFUSED when nothing accepts the connection: a stopped server, one bound to 127.0.0.1, the wrong port, or a rejecting firewall.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_CONNECTION_REFUSED mean?',
+        answer:
+          'The browser reached the server’s address, but nothing there accepted a connection on that port: no program listening, a server bound to 127.0.0.1 only, or a firewall rejecting the connection.',
+      },
+      {
+        question: 'How do I fix ERR_CONNECTION_REFUSED on localhost?',
+        answer:
+          'Check the server is running and listening on the port you open (ss -ltnp shows it). Use http:// for a plain development server, since https:// connects to port 443.',
+      },
+      {
+        question: 'Why can I connect from the server but not from outside?',
+        answer:
+          'The server listens on 127.0.0.1, which only accepts local connections. Bind it to 0.0.0.0, or check for a firewall rule that rejects outside connections.',
+      },
+      {
+        question: 'What is the difference between connection refused and timed out?',
+        answer:
+          'Refused means the address answered and turned the connection down. Timed out means nothing answered at all, usually a firewall dropping packets or a wrong IP address.',
+      },
+      {
+        question: 'Can a visitor fix ERR_CONNECTION_REFUSED?',
+        answer:
+          'Only by checking the URL and turning off a VPN or proxy. If the server isn’t listening, only its owner can fix it.',
+      },
+    ],
+  },
+  {
+    slug: 'err-ssl-protocol-error',
+    title: 'ERR_SSL_PROTOCOL_ERROR: what causes it and how to fix it',
+    summary:
+      'ERR_SSL_PROTOCOL_ERROR means the HTTPS handshake broke: https:// to a port that speaks plain HTTP, or a server with no certificate for the name.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_SSL_PROTOCOL_ERROR mean?',
+        answer:
+          'Chrome started an HTTPS handshake and the server broke it, either by answering with something that isn’t TLS or by aborting the handshake with an alert.',
+      },
+      {
+        question: 'Why do I get ERR_SSL_PROTOCOL_ERROR on localhost?',
+        answer:
+          'The development server speaks plain HTTP and the browser asked for https://. Use http://, or delete the name’s HSTS entry at chrome://net-internals/#hsts if Chrome keeps upgrading it.',
+      },
+      {
+        question: 'How do I find the cause of ERR_SSL_PROTOCOL_ERROR?',
+        answer:
+          'Run openssl s_client -connect host:443 -servername host. “wrong version number” means the port speaks plain HTTP; an internal-error alert with no certificate means the server has none for that name.',
+      },
+      {
+        question: 'Can a new custom domain cause ERR_SSL_PROTOCOL_ERROR?',
+        answer:
+          'Yes. A platform that issues certificates on demand aborts the handshake until it can issue one, for example before the domain verifies or while DNS points elsewhere.',
+      },
+      {
+        question: 'Is ERR_SSL_PROTOCOL_ERROR the same as ERR_SSL_VERSION_OR_CIPHER_MISMATCH?',
+        answer:
+          'No. Chrome shows the cipher mismatch error when the server only offers old TLS versions or ciphers; the protocol error is its catch-all for other handshake failures.',
+      },
+    ],
+  },
+  {
+    slug: 'err-too-many-redirects',
+    title: 'ERR_TOO_MANY_REDIRECTS: how to find and fix a redirect loop',
+    summary:
+      'ERR_TOO_MANY_REDIRECTS is a redirect loop: usually force-HTTPS behind a proxy the app doesn’t trust, or Cloudflare’s Flexible SSL. How to find and fix it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_TOO_MANY_REDIRECTS mean?',
+        answer:
+          'The page redirects in a loop, and the browser stopped following it. Chrome gives up after 20 redirects.',
+      },
+      {
+        question: 'Why does forcing HTTPS cause a redirect loop?',
+        answer:
+          'Behind a proxy that ends TLS, the app receives plain HTTP. If it doesn’t trust the proxy’s X-Forwarded-Proto header, it redirects every request to HTTPS, forever.',
+      },
+      {
+        question: 'How do I fix ERR_TOO_MANY_REDIRECTS with Cloudflare?',
+        answer:
+          'Set the SSL/TLS mode to Full (strict) with a valid certificate on the server, or remove the server’s own HTTPS redirect. Flexible mode talks to the server over HTTP, which a server redirect sends back to HTTPS.',
+      },
+      {
+        question: 'How do I see the redirect chain?',
+        answer:
+          'Run curl -sIL --max-redirs 10 on the URL and read each Location header. The pattern of the hops points at the rule that loops.',
+      },
+      {
+        question: 'Does clearing cookies fix ERR_TOO_MANY_REDIRECTS?',
+        answer:
+          'Only when a cookie causes the loop, such as a session cookie the browser refuses to keep. Otherwise the fix is on the server.',
+      },
+    ],
+  },
+  {
+    slug: 'err-cert-common-name-invalid',
+    title: 'NET::ERR_CERT_COMMON_NAME_INVALID: causes and how to fix it',
+    summary:
+      'Chrome shows NET::ERR_CERT_COMMON_NAME_INVALID when the certificate doesn’t list the name you visited: www vs apex, or DNS still pointing at another server.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does NET::ERR_CERT_COMMON_NAME_INVALID mean?',
+        answer:
+          'The server sent a valid certificate, but not for the name in the address bar: the name isn’t in the certificate’s Subject Alternative Name list.',
+      },
+      {
+        question: 'Why does my site work without www but not with www?',
+        answer:
+          'The certificate covers one name and not the other. Add both names to the certificate, and redirect one to the other from a server that holds a certificate for both.',
+      },
+      {
+        question: 'Does a wildcard certificate cover the bare domain?',
+        answer:
+          'No. *.example.com covers api.example.com, but not example.com itself and not names two levels down such as v2.api.example.com.',
+      },
+      {
+        question: 'How do I see which names a certificate covers?',
+        answer:
+          'Pipe openssl s_client -connect host:443 -servername host into openssl x509 -noout -subject -ext subjectAltName, and compare the list with the name you visited.',
+      },
+      {
+        question: 'Can DNS cause NET::ERR_CERT_COMMON_NAME_INVALID?',
+        answer:
+          'Yes. A record still pointing at an old host or at a platform without your domain reaches a server that answers with its own certificate.',
+      },
+    ],
+  },
+  {
+    slug: 'econnrefused',
+    title: 'ECONNREFUSED: connection refused, and how to fix it',
+    summary:
+      'ECONNREFUSED means nothing listens at that address and port: the service is down or still starting, on another host, or localhost means the container itself.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ECONNREFUSED mean?',
+        answer:
+          'Your program tried to open a connection and the other side refused it at once: nothing was listening at that address and port, or a firewall rejected it.',
+      },
+      {
+        question: 'Why do I get ECONNREFUSED 127.0.0.1 in Docker?',
+        answer:
+          'Inside a container, localhost is the container itself. Use the Compose service name, such as db:5432, or host.docker.internal for a service on the host.',
+      },
+      {
+        question: 'What does ECONNREFUSED ::1 mean?',
+        answer:
+          'Node resolved localhost to the IPv6 address while the service listens on IPv4 only. Connect to 127.0.0.1, or make the service listen on both.',
+      },
+      {
+        question: 'What is the difference between ECONNREFUSED and ETIMEDOUT?',
+        answer:
+          'ECONNREFUSED is an immediate refusal from a machine that answered. ETIMEDOUT means no answer at all, usually a firewall dropping packets or a wrong address.',
+      },
+      {
+        question: 'How do I stop ECONNREFUSED when the database starts slowly?',
+        answer:
+          'Wait for the database’s health check before starting the app (depends_on with condition: service_healthy in Compose), and retry the first connection with a short backoff.',
+      },
+    ],
+  },
+  {
+    slug: 'econnreset-socket-hang-up',
+    title: 'ECONNRESET and socket hang up: causes and fixes',
+    summary:
+      'ECONNRESET and socket hang up mean the connection closed mid-request: a reused idle keep-alive socket, a proxy timeout, a crashed server or a stale pool.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ECONNRESET mean?',
+        answer:
+          'The other side closed the connection abruptly, with a reset, while your program was still using it.',
+      },
+      {
+        question: 'What is socket hang up in Node.js?',
+        answer:
+          'An ECONNRESET from the http client: the connection closed before a response arrived. Node also reports a request your own code destroyed this way.',
+      },
+      {
+        question: 'Why does ECONNRESET happen after the app was idle?',
+        answer:
+          'A keep-alive or pooled connection was closed by the server, a pooler or a firewall while idle, and the next request reused it. Keep client idle timeouts shorter than the server’s and retry idempotent requests once.',
+      },
+      {
+        question: 'Why does ECONNRESET happen after exactly 30 or 60 seconds?',
+        answer:
+          'A proxy or load balancer timed the request out and closed the connection. Raise its timeout, or move slow work to a background job.',
+      },
+      {
+        question: 'How do I stop ECONNRESET from database connection pools?',
+        answer:
+          'Set the pool’s idle timeout below the server’s, such as idleTimeoutMillis in node-postgres, and handle the pool’s error event so an idle client’s error doesn’t crash the process.',
+      },
+    ],
+  },
+  {
+    slug: 'exit-code-137-oomkilled',
+    title: 'Exit code 137 (OOMKilled): why the process was killed, and the fix',
+    summary:
+      'Exit code 137 means SIGKILL (128 + 9), usually from the out-of-memory killer. How to confirm it was memory, and fix it with more memory or less use.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does exit code 137 mean?',
+        answer:
+          'The process was killed with SIGKILL. Shells and container runtimes report death by signal N as 128 + N, and SIGKILL is 9.',
+      },
+      {
+        question: 'Is exit code 137 always out of memory?',
+        answer:
+          'No, but usually. kill -9, docker kill and a stop that runs past its grace period send SIGKILL too. docker inspect’s State.OOMKilled or Kubernetes’ OOMKilled reason confirms memory.',
+      },
+      {
+        question: 'What is the difference between exit codes 137 and 143?',
+        answer:
+          '137 is SIGKILL, which can’t be caught. 143 is SIGTERM, a normal stop request. A 137 after a stop request means the app ignored SIGTERM until it was killed.',
+      },
+      {
+        question: 'How do I fix OOMKilled?',
+        answer:
+          'Raise the memory limit if the normal working set doesn’t fit, find what grows if memory climbs steadily, and cap runtime heaps below the limit, such as Node’s --max-old-space-size.',
+      },
+      {
+        question: 'Why does the log show nothing before exit code 137?',
+        answer:
+          'SIGKILL can’t be caught, so the process gets no chance to log. Look at the kernel log or the orchestrator’s events instead.',
+      },
+    ],
+  },
+  {
+    slug: 'javascript-heap-out-of-memory',
+    title: 'JavaScript heap out of memory in Node.js: how to fix it',
+    summary:
+      'Node.js crashes with JavaScript heap out of memory when V8 hits its heap limit. Raise it with --max-old-space-size, or find the leak with heap snapshots.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does JavaScript heap out of memory mean?',
+        answer:
+          'V8 hit its heap limit: the program needed more memory for JavaScript objects than allowed, and garbage collection couldn’t free enough.',
+      },
+      {
+        question: 'How do I increase the Node.js heap size?',
+        answer:
+          'Pass --max-old-space-size with a size in MiB, such as node --max-old-space-size=4096 server.js, or set NODE_OPTIONS=--max-old-space-size=4096 for npm scripts.',
+      },
+      {
+        question: 'How much heap should I give Node?',
+        answer:
+          'Less than the memory the process really has. Node’s docs suggest 1536 MiB on a 2 GiB machine, leaving room for buffers and native memory.',
+      },
+      {
+        question: 'Why does my build run out of JavaScript heap?',
+        answer:
+          'Bundlers and compilers hold large graphs in memory, and big projects outgrow the default. Raise the limit, or reduce the build’s parallelism if the machine is short of memory.',
+      },
+      {
+        question: 'How do I find a memory leak in Node.js?',
+        answer:
+          'Run with --heapsnapshot-near-heap-limit=1 and open the snapshot in Chrome DevTools’ Memory tab; compare it with an earlier snapshot to see which objects keep growing.',
+      },
+    ],
+  },
+  {
+    slug: 'no-space-left-on-device',
+    title: 'No space left on device (ENOSPC): find what filled it and fix it',
+    summary:
+      'ENOSPC, no space left on device, means a filesystem ran out of space or inodes. Find what filled it with df and du, then clear logs, Docker data or open files.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does no space left on device mean?',
+        answer:
+          'A write failed because the filesystem had no free space left, or no free inodes, the entries that track each file.',
+      },
+      {
+        question: 'Why does it say no space left when df shows free space?',
+        answer:
+          'The filesystem is out of inodes (check df -i), a deleted file is still held open by a process (lsof +L1), or the error is about inotify file watchers.',
+      },
+      {
+        question: 'How do I free space used by Docker?',
+        answer:
+          'docker system df shows what Docker uses; docker builder prune and docker system prune remove build cache, stopped containers and dangling images. Check volumes before using --volumes.',
+      },
+      {
+        question: 'What is ENOSPC: System limit for number of file watchers reached?',
+        answer:
+          'Linux ran out of inotify watches, which watch-mode tools use. Raise fs.inotify.max_user_watches with sysctl.',
+      },
+      {
+        question: 'Why isn’t space freed after deleting a log file?',
+        answer:
+          'A process still has the file open. The space returns when it closes it: restart the process, or truncate the file instead of deleting it.',
+      },
+    ],
+  },
+  {
+    slug: 'dns-probe-finished-nxdomain',
+    title: 'DNS_PROBE_FINISHED_NXDOMAIN: what it means and how to fix it',
+    summary:
+      "DNS_PROBE_FINISHED_NXDOMAIN means DNS says the name doesn't exist: a typo, a missing record, records at the wrong DNS provider, or an expired domain.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does DNS_PROBE_FINISHED_NXDOMAIN mean?',
+        answer:
+          "Chrome couldn't resolve the name, ran a DNS probe, and found the DNS servers working, so the name itself doesn't exist in DNS.",
+      },
+      {
+        question: 'How do I fix DNS_PROBE_FINISHED_NXDOMAIN on my own domain?',
+        answer:
+          "Ask the domain's authoritative nameservers for the name with dig. If they answer NXDOMAIN, create the record there, at the provider the domain's NS records point to.",
+      },
+      {
+        question: 'Why does a record I just added still give NXDOMAIN?',
+        answer:
+          'Resolvers cache a “doesn’t exist” answer for a time set by the zone’s SOA record. Query a resolver that hasn’t seen it, such as 1.1.1.1, and clear Chrome’s host cache.',
+      },
+      {
+        question: 'Can a CNAME cause DNS_PROBE_FINISHED_NXDOMAIN?',
+        answer:
+          'Yes. If the CNAME’s target doesn’t exist, the lookup for your name ends in NXDOMAIN even though your own record is there.',
+      },
+      {
+        question: 'What is the difference from ERR_NAME_NOT_RESOLVED?',
+        answer:
+          'ERR_NAME_NOT_RESOLVED is the lookup failure itself. DNS_PROBE_FINISHED_NXDOMAIN is the more specific result Chrome shows when its follow-up probe finds DNS working.',
+      },
+    ],
+  },
+  {
+    slug: 'err-name-not-resolved',
+    title: "ERR_NAME_NOT_RESOLVED: why the site can't be found, and the fix",
+    summary:
+      "ERR_NAME_NOT_RESOLVED means the name didn't resolve to an IP address: a missing DNS record, or a local cache, VPN or DNS setting blocking the lookup.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_NAME_NOT_RESOLVED mean?',
+        answer:
+          'The browser couldn’t turn the host name into an IP address, so it never tried to connect.',
+      },
+      {
+        question: 'How do I tell a DNS problem from a problem on my computer?',
+        answer:
+          'Run dig against public resolvers such as 1.1.1.1 and 8.8.8.8. If they answer and your machine doesn’t, the problem is local; if nobody answers, the domain’s DNS is the problem.',
+      },
+      {
+        question: 'How do I clear the DNS cache for ERR_NAME_NOT_RESOLVED?',
+        answer:
+          'Clear Chrome’s cache at chrome://net-internals/#dns, then the system’s: dscacheutil -flushcache on macOS, ipconfig /flushdns on Windows, resolvectl flush-caches on Linux.',
+      },
+      {
+        question: 'Can a VPN or ad blocker cause ERR_NAME_NOT_RESOLVED?',
+        answer:
+          'Yes. VPNs, filtering DNS services and ad blockers can refuse to resolve names. Turn them off and retry.',
+      },
+      {
+        question: 'What does Node.js show for the same failure?',
+        answer: 'getaddrinfo ENOTFOUND, which means DNS has no address for the host name.',
+      },
+    ],
+  },
+  {
+    slug: 'err-connection-timed-out',
+    title: 'ERR_CONNECTION_TIMED_OUT: what it means and how to fix it',
+    summary:
+      "ERR_CONNECTION_TIMED_OUT means nothing answered: a firewall dropping packets, DNS pointing at the wrong IP, a server that's down, or a blocked port.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_CONNECTION_TIMED_OUT mean?',
+        answer:
+          'The browser asked to connect and got no answer at all before it gave up: no acceptance and no refusal.',
+      },
+      {
+        question: 'What is the difference between timed out and refused?',
+        answer:
+          'A refusal means a machine answered and turned the connection down. A timeout means nothing answered, usually because a firewall dropped the packets or the address is wrong.',
+      },
+      {
+        question: 'Why does my new server time out?',
+        answer:
+          'Usually port 80 or 443 is missing from the cloud provider’s security group or the server’s firewall, which drop traffic silently.',
+      },
+      {
+        question: 'Why does a site time out on one network only?',
+        answer:
+          'That network blocks the port or address, as work, school and public Wi-Fi networks sometimes do.',
+      },
+      {
+        question: 'Does a slow app cause ERR_CONNECTION_TIMED_OUT?',
+        answer:
+          'Not usually. The connection is accepted first; a slow app makes the page load slowly or ends in a gateway timeout from a proxy instead.',
+      },
+    ],
+  },
+  {
+    slug: 'err-connection-reset',
+    title: 'ERR_CONNECTION_RESET: causes and how to fix it',
+    summary:
+      'ERR_CONNECTION_RESET means the connection was cut off with a TCP reset: a crashed server process, a firewall, antivirus or VPN, or a proxy timing out.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_CONNECTION_RESET mean?',
+        answer:
+          'The connection was opened, then the server or a device in between ended it abruptly with a TCP reset.',
+      },
+      {
+        question: 'Why do I get ERR_CONNECTION_RESET on one network only?',
+        answer:
+          'A firewall or filter on that network resets connections it blocks. Try another network or turn off the VPN, proxy or antivirus web scanning.',
+      },
+      {
+        question: 'Can a crashed server cause ERR_CONNECTION_RESET?',
+        answer:
+          'Yes. When the process handling the connection dies or closes it with unread data waiting, the operating system sends a reset.',
+      },
+      {
+        question: 'How do I find who sends the reset?',
+        answer:
+          'Reproduce with curl -v to see when it happens, then capture packets with tcpdump filtered on the RST flag to see which address sends it.',
+      },
+      {
+        question: 'Is ERR_CONNECTION_RESET the same as ECONNRESET?',
+        answer:
+          'It’s the same TCP event seen by a browser. ECONNRESET is how Node.js and other runtimes report it to server code.',
+      },
+    ],
+  },
+  {
+    slug: 'err-connection-closed',
+    title: 'ERR_CONNECTION_CLOSED: what it means and how to fix it',
+    summary:
+      "ERR_CONNECTION_CLOSED means the connection was closed before the page arrived, often in the HTTPS handshake by a server, proxy or filter that won't serve it.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_CONNECTION_CLOSED mean?',
+        answer:
+          'The server, or something between you and it, closed the connection normally (a TCP FIN) before the page arrived.',
+      },
+      {
+        question: 'Why does ERR_CONNECTION_CLOSED happen during HTTPS?',
+        answer:
+          'Some servers and load balancers close the TLS connection when asked for a name they have no site or certificate for. Chrome reports that close as ERR_CONNECTION_CLOSED.',
+      },
+      {
+        question: 'How is it different from ERR_CONNECTION_RESET?',
+        answer:
+          'A reset is an abrupt TCP RST. ERR_CONNECTION_CLOSED is an orderly close at the wrong moment.',
+      },
+      {
+        question: 'Can antivirus cause ERR_CONNECTION_CLOSED?',
+        answer:
+          'Yes. HTTPS-scanning antivirus, corporate proxies and network filters close connections they block. Test with them turned off.',
+      },
+      {
+        question: 'Does a closed keep-alive connection cause this error?',
+        answer:
+          'Rarely. Chrome resends a request once when a reused connection closes before any response arrives.',
+      },
+    ],
+  },
+  {
+    slug: 'err-empty-response',
+    title: 'ERR_EMPTY_RESPONSE: why the server sent nothing, and the fix',
+    summary:
+      'ERR_EMPTY_RESPONSE means the server closed the connection without sending any data: a crash mid-request, HTTP sent to an HTTPS port, or oversized headers.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_EMPTY_RESPONSE mean?',
+        answer:
+          'The server accepted the connection, then closed it without sending any data, not even a status line.',
+      },
+      {
+        question: 'What causes ERR_EMPTY_RESPONSE most often?',
+        answer:
+          'A server process that crashed or was killed while handling the request, often a memory kill on one heavy page.',
+      },
+      {
+        question: 'Can cookies cause ERR_EMPTY_RESPONSE?',
+        answer:
+          'Yes. Some servers close the connection when request headers are too large, and oversized cookies are a common cause. Test in a private window.',
+      },
+      {
+        question: 'How do I check whether the request reached my app?',
+        answer:
+          'Look for it in the app’s access log, and check the process manager or orchestrator for a restart at that moment.',
+      },
+      {
+        question: 'What does curl show for ERR_EMPTY_RESPONSE?',
+        answer: 'curl reports “Empty reply from server”.',
+      },
+    ],
+  },
+  {
+    slug: 'err-http2-protocol-error',
+    title: 'ERR_HTTP2_PROTOCOL_ERROR: causes and how to fix it',
+    summary:
+      'ERR_HTTP2_PROTOCOL_ERROR means an HTTP/2 stream was reset or broke the protocol: often a response cut off mid-way by a crash, timeout or proxy limit.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_HTTP2_PROTOCOL_ERROR mean?',
+        answer:
+          'The HTTP/2 stream carrying the page was reset by the server or a proxy, or the response broke HTTP/2’s rules.',
+      },
+      {
+        question: 'Why does ERR_HTTP2_PROTOCOL_ERROR happen on large downloads?',
+        answer:
+          'The response started and couldn’t finish: the app crashed, ran out of memory or hit a timeout, and the server reset the stream rather than send half a file as if it were whole.',
+      },
+      {
+        question: 'Can headers cause ERR_HTTP2_PROTOCOL_ERROR?',
+        answer:
+          'Yes. HTTP/2 forbids connection-specific headers such as Connection and Transfer-Encoding and requires lowercase names; a response with them is malformed.',
+      },
+      {
+        question: 'How do I debug ERR_HTTP2_PROTOCOL_ERROR?',
+        answer:
+          'Fetch the URL with curl --http2 and with --http1.1, compare where each fails, and read the app and proxy logs at that moment.',
+      },
+      {
+        question: 'Does Chrome show this error for every stream reset?',
+        answer:
+          'For most of them. A reset with NO_ERROR after a complete response, REFUSED_STREAM, and HTTP_1_1_REQUIRED are handled separately.',
+      },
+    ],
+  },
+  {
+    slug: 'err-ssl-version-or-cipher-mismatch',
+    title: 'ERR_SSL_VERSION_OR_CIPHER_MISMATCH: causes and fixes',
+    summary:
+      'ERR_SSL_VERSION_OR_CIPHER_MISMATCH means no shared TLS version or cipher: a server stuck on TLS 1.0 or 1.1, or a CDN with no certificate for the name.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does ERR_SSL_VERSION_OR_CIPHER_MISMATCH mean?',
+        answer:
+          'The browser and server had no TLS version and cipher suite in common, or the server had no certificate it could use for the name.',
+      },
+      {
+        question: 'Why does Cloudflare show ERR_SSL_VERSION_OR_CIPHER_MISMATCH?',
+        answer:
+          'Cloudflare lists a certificate that isn’t active yet, an unproxied record, an expired custom certificate, and multi-level subdomains its default certificate doesn’t cover.',
+      },
+      {
+        question: 'Does TLS 1.0 or 1.1 cause this error?',
+        answer:
+          'Yes. TLS 1.0 and 1.1 are deprecated and current browsers no longer offer them, so a server that only supports them fails with this error.',
+      },
+      {
+        question: 'How do I test which TLS versions a server supports?',
+        answer:
+          'Run openssl s_client with -tls1_2 and with -tls1_3 against the host and see which connects.',
+      },
+      {
+        question: 'What does Firefox show instead?',
+        answer: 'SSL_ERROR_NO_CYPHER_OVERLAP.',
+      },
+    ],
+  },
+  {
+    slug: 'err-cert-authority-invalid',
+    title: 'NET::ERR_CERT_AUTHORITY_INVALID: causes and how to fix it',
+    summary:
+      "NET::ERR_CERT_AUTHORITY_INVALID means the browser doesn't trust the certificate's signer: self-signed, a private CA, a staging cert, or a missing intermediate.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does NET::ERR_CERT_AUTHORITY_INVALID mean?',
+        answer: 'The certificate doesn’t lead back to a certificate authority the browser trusts.',
+      },
+      {
+        question: 'Why does a Let’s Encrypt certificate give ERR_CERT_AUTHORITY_INVALID?',
+        answer:
+          'Usually it’s a staging certificate, whose issuer name starts with (STAGING) and whose roots browsers don’t trust, or the server isn’t sending the intermediate certificate.',
+      },
+      {
+        question: 'How do I fix a missing intermediate certificate?',
+        answer:
+          'Configure the server with the full chain file, often fullchain.pem, instead of the certificate alone.',
+      },
+      {
+        question: 'Why do I see ERR_CERT_AUTHORITY_INVALID on every site?',
+        answer:
+          'Something on your machine or network re-signs HTTPS traffic, such as antivirus scanning, corporate inspection or a Wi-Fi login page.',
+      },
+      {
+        question: 'Is it safe to click through ERR_CERT_AUTHORITY_INVALID?',
+        answer:
+          'Not on a site that handles logins or payments. The error can mean someone is intercepting the connection.',
+      },
+    ],
+  },
+  {
+    slug: 'err-cert-date-invalid',
+    title: 'NET::ERR_CERT_DATE_INVALID: expired certificate or wrong clock',
+    summary:
+      "NET::ERR_CERT_DATE_INVALID means the certificate is expired or not yet valid by your clock: renewal stopped, or the computer's date and time are wrong.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does NET::ERR_CERT_DATE_INVALID mean?',
+        answer: 'By the computer’s clock, the site’s certificate has expired or isn’t valid yet.',
+      },
+      {
+        question: 'How do I know whether it’s my clock or the site?',
+        answer:
+          'If many HTTPS sites fail at once, check your date and time. If only one site fails and your clock is right, its certificate expired.',
+      },
+      {
+        question: 'Why did my certificate expire when renewal is automated?',
+        answer:
+          'The renewal job was removed, the ACME challenge started failing after a DNS or firewall change, or the server renewed the file but never reloaded it.',
+      },
+      {
+        question: 'How do I check when a certificate expires?',
+        answer:
+          'Pipe openssl s_client -connect host:443 -servername host into openssl x509 -noout -dates and read notAfter.',
+      },
+      {
+        question: 'How long do Let’s Encrypt certificates last?',
+        answer: '90 days by default, with newer profiles at 45 days and about 160 hours.',
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-error-1016',
+    title: 'Cloudflare error 1016 (Origin DNS error): causes and fix',
+    summary:
+      "Cloudflare error 1016 means it can't resolve your origin: a proxied CNAME to a hostname that doesn't exist, or a missing A record. How to find and fix it.",
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is Cloudflare error 1016?',
+        answer:
+          'An Origin DNS error: Cloudflare couldn’t find an IP address for the origin behind a proxied record.',
+      },
+      {
+        question: 'What causes error 1016?',
+        answer:
+          'Usually a CNAME whose target doesn’t resolve, or a missing A record with an origin IP. Load Balancer pools, Workers and Cloudflare for SaaS setups can cause it too.',
+      },
+      {
+        question: 'How do I fix Cloudflare error 1016?',
+        answer:
+          'Copy the record’s target from the Cloudflare dashboard, resolve it with dig, and fix the record if the target doesn’t resolve.',
+      },
+      {
+        question: 'Can a visitor fix error 1016?',
+        answer:
+          'No. It’s a DNS problem in the site’s Cloudflare zone, so only the owner can fix it.',
+      },
+      {
+        question: 'Why did error 1016 appear after a migration?',
+        answer:
+          'The record still points at a target on the old platform, which no longer exists. Point it at the new host’s target.',
+      },
+    ],
+  },
+  {
+    slug: '504-gateway-timeout',
+    title: '504 Gateway Timeout: what it means and how to fix it',
+    summary:
+      'A 504 means a proxy, load balancer or CDN gave up waiting for your app. Find the hop that timed out, its limit, and how to fix or raise it.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What does 504 Gateway Timeout mean?',
+        answer:
+          'A server in front of the app, such as a proxy, load balancer or CDN, waited for the app to respond and gave up when its time limit ran out. The app may still be working on the request.',
+      },
+      {
+        question: 'What is the difference between a 502 and a 504?',
+        answer:
+          'A 502 means the proxy got no valid response: the app crashed, refused the connection or sent a broken reply. A 504 means the proxy waited and the app took longer than the proxy’s limit.',
+      },
+      {
+        question: 'What is the difference between Cloudflare 504 and 524?',
+        answer:
+          'A Cloudflare 524 means Cloudflare reached your server but got no HTTP response within 125 seconds. A Cloudflare 502 or 504 means it couldn’t reach your server, or your server itself returned that status.',
+      },
+      {
+        question: 'How do I fix a 504 in nginx?',
+        answer:
+          'Find why the upstream is slow first. If the request really needs longer, raise proxy_read_timeout, or fastcgi_read_timeout for PHP-FPM; both default to 60 seconds between two reads. Keep any proxy in front of nginx on a longer limit.',
+      },
+      {
+        question: 'Does a 504 stop the request on the server?',
+        answer:
+          'Usually not. The proxy stops waiting, but the app can finish the work after the client got the 504. Make writes that clients may retry idempotent, and move long work to a background job.',
+      },
+      {
+        question: 'Is a 504 error my fault as a visitor?',
+        answer:
+          'No. A 504 comes from the site’s servers, not your browser or connection. Reloading later may work; if it keeps happening, the site’s owner has to fix the slow request or raise the limit.',
+      },
+    ],
+  },
+  {
     slug: 'cloudflare-workers-free-tier-limits',
     title:
       'Cloudflare Workers free tier limits: 100,000 requests a day, 10 ms of CPU, and what happens past them',
@@ -801,7 +2247,7 @@ export const ARTICLES: readonly Article[] = [
           'Not when a request comes in. Python is in Netlify’s build image for building sites, but functions run TypeScript, JavaScript or Go and Netlify Server runs Node.js, so a Flask, Django or FastAPI backend needs another host.',
       },
       {
-        question: 'Does Netlify support PHP?',
+        question: 'Can Netlify host PHP?',
         answer:
           'Only during the build. PHP 7.4 to 8.3 is in the build image, but nothing runs PHP when a request comes in, so Laravel or WordPress need another host.',
       },
@@ -1174,7 +2620,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Run pypdf behind an authenticated FastAPI endpoint, pass a binary PDF from an n8n Cloud workflow, and verify the page order.',
     publishedOn: '2026-11-30',
-    updatedOn: '2026-11-30',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'Can I import pypdf inside the n8n Cloud Python Code node?',
@@ -1214,7 +2660,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Keep your Cloudflare Worker and public URL. Send one path to FastAPI on Gregale and verify the PDF response and origin authentication.',
     publishedOn: '2026-11-30',
-    updatedOn: '2026-11-30',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'Can a Cloudflare Worker call a FastAPI backend?',
@@ -1234,7 +2680,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Test database changes on an isolated Supabase branch, explicitly bind the FastAPI preview, and verify that misrouted writes are rejected.',
     publishedOn: '2026-11-30',
-    updatedOn: '2026-11-30',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'Can a FastAPI pull-request preview use its own Supabase branch?',
@@ -1274,7 +2720,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Every production release on Gregale goes to 1% of traffic first, moves up in stages on clean evidence, and rolls back on its own on 5xx errors, crash loops or a latency regression.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-05',
     faq: [
       {
         question:
@@ -1290,7 +2736,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What happens to users who hit the new version before a rollback?',
         answer:
-          'The new version keeps serving until the previous one is ready again, so there is no window with nothing serving. Send a `Gregale-Version-Key` header if a user must stay on one version for a whole session.',
+          'The new version keeps serving until the previous one is ready again, so there is no window with nothing serving. A Gregale-Version-Key keeps the user in a cohort at a fixed split. It does not keep an aborted candidate serving after rollback.',
       },
       {
         question: 'Can I turn it off for an urgent hotfix?',
@@ -1342,6 +2788,11 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'No. Gregale isolates workloads and filters network egress; you still own application authorization, dependency hygiene and data classification.',
       },
+      {
+        question: 'Which platforms give containers VM-level isolation at near-native performance?',
+        answer:
+          'Platforms built on Firecracker microVMs. Gregale runs every app instance in one by default, Fly.io runs each Machine in one, and AWS Lambda and Fargate use them under the hood. Google Cloud Run’s second-generation environment is also a microVM. Heroku, Render and Railway run services in containers.',
+      },
     ],
   },
   {
@@ -1350,7 +2801,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Set up GitHub PR previews for a Docker Compose API and its private service, then verify each preview gets the right data without calling production.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I create Docker Compose preview environments for GitHub pull requests?',
@@ -1374,14 +2825,19 @@ export const ARTICLES: readonly Article[] = [
     slug: 'preview-environments',
     title: 'Preview environments for every pull request',
     summary:
-      'Gregale gives every pull request its own live copy of the app, rebuilt on every push and torn down after the pull request closes, with no CI workflow to write. On every plan, including Free.',
+      'Gregale gives eligible pull requests their own live copy of the app, including same-repository PRs into an unbound feature branch. No CI workflow required.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-11-24',
+    updatedOn: '2026-12-05',
     faq: [
       {
         question: 'Do I need a CI workflow for Gregale preview environments?',
         answer:
-          'No. Connect the repository through the Gregale GitHub App and every pull request into the production branch gets a preview at `pr-<number>-<app>.gregale.dev`, with a status comment and a `gregale-preview` check on the pull request.',
+          'No. Connect the repository through the Gregale GitHub App and eligible same-repository pull requests get a preview at `pr-<number>-<app>.gregale.dev`, with a status comment and a `gregale-preview` check on the pull request.',
+      },
+      {
+        question: 'Can Gregale preview a stacked pull request that targets another feature branch?',
+        answer:
+          'Yes. An eligible same-repository PR gets a preview using the target branch binding if one exists, or the production app binding otherwise. Check the reported commit again after a PR is retargeted.',
       },
       {
         question: 'Do previews get production secrets or databases?',
@@ -1398,20 +2854,155 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'Until 24 hours after the pull request closes, or until its time to live runs out: 7 days by default, settable from 1 hour to 30 days. Reopening the pull request within those 24 hours brings it back.',
       },
+      {
+        question: 'How can I get a separate database for every pull request?',
+        answer:
+          'Previews don’t get a database of their own automatically, and they never get production database credentials. Give previews a test database URL in the pr-preview scope. To test a migration against a copy of real data, branch the managed PostgreSQL database with a time limit, for example gregale postgres branch orders pr-42 --ttl 2h; the branch deletes itself when the time is up.',
+      },
+    ],
+  },
+  {
+    slug: 'what-is-an-mcp-server',
+    title: 'What is an MCP server? How MCP works, with examples',
+    summary:
+      'An MCP server gives Claude, ChatGPT, Cursor and other AI apps tools and data over the Model Context Protocol. How it works, local vs remote, and 2026 changes.',
+    publishedOn: '2026-12-07',
+    updatedOn: '2026-12-07',
+    faq: [
+      {
+        question: 'What is an MCP server?',
+        answer:
+          'A program that gives AI applications such as Claude, ChatGPT, Cursor and VS Code tools to call, data to read and prompts to use, through the Model Context Protocol. The application connects to the server, lists what it offers, and lets the model call its tools.',
+      },
+      {
+        question: 'What does MCP stand for?',
+        answer:
+          'Model Context Protocol: an open protocol, released by Anthropic in November 2024 and now part of the Agentic AI Foundation under the Linux Foundation, for connecting AI applications to tools and data.',
+      },
+      {
+        question: 'Is an MCP server the same as an API?',
+        answer:
+          'No. An MCP server often wraps an API, but it describes each tool with a JSON Schema in a standard format, so any MCP application can find the tools and call them without integration code written for that API.',
+      },
+      {
+        question: 'Do MCP servers run locally or in the cloud?',
+        answer:
+          'Either. A local server runs on the user’s machine and talks to the application over stdio. A remote server runs as a web service over Streamable HTTP, usually behind OAuth, so many users and cloud agents can reach it.',
+      },
+      {
+        question: 'What changed in MCP in 2026?',
+        answer:
+          'The 2026-07-28 specification made MCP stateless: no initialize handshake and no protocol sessions. Every request carries its protocol version, servers implement server/discover, and roots, sampling, logging and the HTTP+SSE transport are deprecated.',
+      },
+      {
+        question: 'Are MCP servers safe to use?',
+        answer:
+          'Only as safe as the server you connect. The specification treats tools as arbitrary code execution: applications must ask before running a tool, and a tool’s description is untrusted unless the server is. Connect servers you trust, and give remote servers only the access they need.',
+      },
+    ],
+  },
+  {
+    slug: 'what-is-a-webhook',
+    title: 'What is a webhook? How webhooks work, with examples',
+    summary:
+      'A webhook is an HTTP request an app sends to your URL when something happens. How webhooks work, how to verify them, and how Stripe, GitHub and Shopify retry.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is a webhook in simple terms?',
+        answer:
+          'A webhook is a message one application sends to another when something happens, as an HTTP request to a URL you registered. Instead of asking over and over whether anything changed, your app is told.',
+      },
+      {
+        question: 'What is the difference between a webhook and an API?',
+        answer:
+          'With an API, your code calls the other service when it wants something. With a webhook, the other service calls your endpoint when an event happens. The endpoint is itself a small API that the sender calls.',
+      },
+      {
+        question: 'Is a webhook a GET or a POST request?',
+        answer:
+          'Almost always a POST with a JSON body that describes the event. The sender’s documentation says which method, content type and headers it uses.',
+      },
+      {
+        question: 'How do I secure a webhook endpoint?',
+        answer:
+          'Verify the signature on every request: usually an HMAC-SHA256 of the raw body, keyed with a secret you share with the sender, compared in constant time. Reject old timestamps, use HTTPS, and trust nothing in the body until it checks out.',
+      },
+      {
+        question: 'What happens if my webhook endpoint is down?',
+        answer:
+          'It depends on the sender. Stripe retries for up to three days in live mode, Shopify up to eight times over four hours, and GitHub doesn’t retry on its own but lets you redeliver deliveries from the past 3 days.',
+      },
+      {
+        question: 'How do I test a webhook?',
+        answer:
+          'Point the sender at a webhook tester URL, trigger an event and read the request. Gregale’s free webhook tester shows the headers and body and copies the request as a curl command to replay against your local server.',
+      },
+    ],
+  },
+  {
+    slug: 'what-is-paas',
+    title: 'What is PaaS? Platform as a service explained, with examples',
+    summary:
+      'PaaS (platform as a service) runs your app without you managing servers or operating systems. How it compares with IaaS, SaaS and serverless, with examples.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is PaaS in simple terms?',
+        answer:
+          'PaaS is a cloud service that runs your application for you. You provide the code or a container image; the provider handles the servers, operating system, networking, scaling and deploys.',
+      },
+      {
+        question: 'What is the difference between IaaS and PaaS?',
+        answer:
+          'With IaaS you rent virtual machines and manage the operating system, runtime, scaling and deploys yourself. With PaaS you hand over an application and the provider runs everything under it.',
+      },
+      {
+        question: 'What is the difference between PaaS and SaaS?',
+        answer:
+          'A PaaS runs software you build. SaaS is finished software you use, such as Gmail or Slack, where you manage only your settings and data.',
+      },
+      {
+        question: 'Is serverless the same as PaaS?',
+        answer:
+          'Not quite. Serverless functions run single functions per request and bill per execution, while a PaaS runs a whole long-lived application. Some platforms, such as Cloud Run and Gregale, run whole apps but stop billing when they are idle.',
+      },
+      {
+        question: 'What are examples of PaaS?',
+        answer:
+          'Heroku, Render, Railway, Fly.io, Google App Engine, AWS Elastic Beanstalk, Azure App Service and Gregale. Dokku and Coolify are open-source PaaS software you run on your own server.',
+      },
+      {
+        question: 'Is AWS a PaaS?',
+        answer:
+          'AWS is a cloud provider that offers every model: EC2 is IaaS, Elastic Beanstalk is a PaaS, and Lambda runs serverless functions.',
+      },
     ],
   },
   {
     slug: 'mcp-server-hosting',
-    title: 'Where to host an MCP server',
+    title: 'MCP server hosting: 8 platforms to host a remote MCP server compared',
     summary:
-      'Gregale hosts remote MCP servers over Streamable HTTP, checks every new version as an MCP client before it takes traffic, supports OAuth with per-tool scopes, and parks idle servers. In beta on Hobby, Pro and Scale.',
+      'MCP server hosting compared: Cloudflare Workers, Vercel, Cloud Run, Azure Functions, AgentCore, Fly.io, Render and Gregale on deploy, auth and idle cost.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Where should I host a remote MCP server?',
         answer:
-          'On a platform that serves Streamable HTTP over HTTPS, lets you require OAuth access tokens, and allows long tool calls. Gregale does all three and checks each new version as an MCP client before it takes traffic. Cloudflare Workers, Vercel, Google Cloud Run and AWS Bedrock AgentCore Runtime also host remote MCP servers.',
+          'On a platform that serves Streamable HTTP over HTTPS, lets you require OAuth access tokens, and allows long tool calls. Gregale does all three and checks each new version as an MCP client before it takes traffic. Cloudflare Workers, Vercel, Google Cloud Run, Azure Functions, AWS Bedrock AgentCore Runtime, Fly.io and Render also document hosting remote MCP servers.',
+      },
+      {
+        question: 'What is MCP server hosting?',
+        answer:
+          'Running an MCP server as a web service that clients reach over HTTPS with the Streamable HTTP transport, instead of as a local process the client starts over stdio. The host gives the server a URL and TLS, and you add a way to check access tokens and enough request time for long tool calls.',
+      },
+      {
+        question: 'Can I host a stdio MCP server remotely?',
+        answer:
+          'Not as it is: a stdio server is a local process. Wrap it in a gateway that serves Streamable HTTP, such as supergateway, as Fly.io’s guide shows, or move the server to Streamable HTTP. Google Cloud Run, for example, does not support stdio servers.',
       },
       {
         question: 'Can an MCP server scale to zero on Gregale?',
@@ -1606,6 +3197,12 @@ export const ARTICLES: readonly Article[] = [
         answer:
           "The exact method, path and body the agent will send, and the reason the agent gave, if any. You approve the request itself, not the agent's description of it.",
       },
+      {
+        question:
+          'Which AI development platforms require developer approval before deploying agent-generated changes?',
+        answer:
+          'Most leave it to you to set up, and each setting covers one path: Claude Code asks before commands that match its ask rules, and GitHub Actions can require a reviewer on a production environment. Gregale enforces it on the credential: an agent key gets 428 approval_required for any production deploy, promotion, rollback or settings change, from any tool, until a person approves that exact request.',
+      },
     ],
   },
   {
@@ -1722,12 +3319,22 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DATABASE_ROLLBACK_SLUG,
-    title: 'Roll back a bad migration: code and database together',
+    title: 'Undo a database migration: rollback commands for 12 tools',
     summary:
-      'Rolling back code after a migration runs old code on the new schema. On Gregale, `gregale rollback --restore-databases` restores the managed PostgreSQL database to the moment before the migration as a new database and switches the app to it with the earlier code, keeping the original and its writes. Expand and contract migrations keep most rollbacks from needing it.',
+      'The undo command for Rails, Django, Laravel, Sequelize, Knex, Alembic, Prisma and 5 more, why the data does not come back, and rolling back the code with it.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'How do I undo the last database migration?',
+        answer:
+          'Run your migration tool’s down command: bin/rails db:rollback in Rails, python manage.py migrate <app> <previous migration> in Django, php artisan migrate:rollback in Laravel, npx sequelize-cli db:migrate:undo in Sequelize, knex migrate:rollback in Knex, alembic downgrade -1 in Alembic. Prisma Migrate has no down command; you generate a down script with prisma migrate diff and run it with prisma db execute.',
+      },
+      {
+        question: 'Does a down migration restore deleted data?',
+        answer:
+          'No. It changes the schema back, so a dropped column or table can come back, but not the values that were in it. Lost rows come back only from a backup or a point-in-time restore of the database.',
+      },
       {
         question: 'How do I roll back a bad database migration in production?',
         answer:
@@ -1846,7 +3453,7 @@ export const ARTICLES: readonly Article[] = [
     comparison: ['fly', 'cloud-run', 'railway', 'koyeb', 'render'],
     title: 'Scale-to-zero pricing in 2026: Fly.io vs Cloud Run vs Railway vs Koyeb vs Render',
     summary:
-      'When Fly.io, Cloud Run, Railway, Koyeb, Render and Gregale stop billing an idle app, what they charge while it sleeps, and three monthly bills worked out.',
+      'Cloud Run stops billing when a request ends, Gregale about a second later, Koyeb after 5 minutes, Railway 5 to 10, Render Free 15. Three bills worked out.',
     publishedOn: '2026-11-28',
     updatedOn: '2026-12-04',
     faq: [
@@ -1900,9 +3507,9 @@ export const ARTICLES: readonly Article[] = [
     title:
       'Managed Postgres pricing in 2026: Neon vs Supabase vs Render vs Railway vs Fly.io vs Heroku vs DigitalOcean',
     summary:
-      'What a small managed Postgres database costs on Neon, Supabase, Render, Railway, Fly.io, Heroku, DigitalOcean and Gregale, idle or always on, worked out.',
+      'Always-on managed Postgres starts at $4 a month on Fly.io, $5 on Heroku and $6.30 on Render; Neon, Railway and Gregale stop idle compute. Two bills worked out.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-08',
     faq: [
       {
         question: 'What is the cheapest managed Postgres?',
@@ -1959,6 +3566,78 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: GRPC_PLATFORMS_SLUG,
+    comparison: ['cloud-run', 'heroku', 'koyeb'],
+    title: 'Where to host a gRPC API in 2026, and which hosts scale it to zero',
+    summary:
+      'Which hosts pass gRPC through to your server, from Cloud Run and Fly.io to Render, Railway, Heroku and Koyeb, and which wake on a gRPC call. Tested on Gregale.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Which hosting platforms support gRPC?',
+        answer:
+          "Google Cloud Run, Fly.io and Gregale serve gRPC on an app's public URL. Fly.io needs h2_backend = true and Gregale needs --app-protocol grpc; Cloud Run needs its HTTP/2 end-to-end setting for streaming calls. Render's docs say it doesn't yet support gRPC over external connections, and Heroku ends HTTP/2 at its router and sends HTTP/1.1 to the app.",
+      },
+      {
+        question: 'Can a gRPC server scale to zero?',
+        answer:
+          'On Cloud Run, Fly.io and Gregale, yes. Koyeb can scale a service to zero, but its docs say an HTTP/2 request cannot wake a sleeping service. On Gregale the first gRPC call wakes a parked app: in a production run on December 5, 2026, it returned OK in about a second.',
+      },
+      {
+        question: 'Does my gRPC server need TLS?',
+        answer:
+          'No. Cloud Run, Fly.io and Gregale end TLS at their edge and talk to your server over HTTP/2 without TLS (h2c), so the server listens in plaintext on its port and clients connect with TLS on port 443.',
+      },
+      {
+        question: 'How long can a gRPC stream stay open?',
+        answer:
+          'On Gregale, about 15 minutes on every plan; clients should open a new stream and resume where they left off. Cloud Run ends a call at its request timeout, 5 minutes by default and up to 60. Railway keeps a request for up to 15 minutes while data flows.',
+      },
+      {
+        question: 'Can I call a gRPC service from another service on Gregale?',
+        answer:
+          'Yes. Other apps in the account reach it at APP.svc.gregale:10081 with a plaintext channel. In the production run, a health check over that address took 39 ms and a unary call 8 ms.',
+      },
+    ],
+  },
+  {
+    slug: LEAVE_GREGALE_SLUG,
+    comparison: ['heroku'],
+    title: 'Leaving Gregale: export your database, files and settings',
+    summary:
+      'Take everything out of Gregale: pg_dump your Postgres, sync buckets with any S3 tool, export Compose and account records. Tested, with what stays behind.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Can I export my Postgres database from Gregale?',
+        answer:
+          'Yes. Run pg_dump inside the app with gregale app exec, where DATABASE_URL is already set, and stream the dump to your machine. In a production run on December 5, 2026, a 292 KB dump took 4.1 seconds and restored into another PostgreSQL with every row count matching.',
+      },
+      {
+        question: 'Can I get my secret values back from Gregale?',
+        answer:
+          'No. Sealed values are never returned or logged once set, and gregale env pull writes secret names with blank values. Keep the source of truth in your own password manager or secrets store. Fly.io and Railway sealed variables work the same way; Heroku shows config var values.',
+      },
+      {
+        question: 'How do I copy files out of Gregale object storage?',
+        answer:
+          'Buckets speak the S3 API at https://s3.gregale.dev, so aws s3 sync or rclone copy a whole bucket with its S3 credentials. For one object, gregale bucket download needs no S3 credentials. In our run, a 2 MB file downloaded in 2.6 seconds with a matching SHA-256.',
+      },
+      {
+        question: 'Can I download the container image Gregale built?',
+        answer:
+          'No. Gregale does not offer image downloads, and the account export lists image digests only. An app with a Dockerfile rebuilds anywhere; for one deployed without a Dockerfile, gregale deploy --preview shows the detected runtime, port and health path to write one from.',
+      },
+      {
+        question: 'What happens to my data when I delete my Gregale account?',
+        answer:
+          'Deletion waits 30 days, and gregale account restore cancels it until then. The Data Processing Addendum keeps the account export available until that grace period ends, and personal data is deleted within 30 days after it.',
+      },
+    ],
+  },
+  {
     slug: CRON_SCRIPT_SLUG,
     title:
       'How to run a Python script on a schedule without a server: GitHub Actions vs Render vs Railway vs Heroku Scheduler',
@@ -1995,7 +3674,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Failure alerts miss a cron job that stops running. Alert on scheduled times since the last success instead, with no ping code in the job.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Why did my cron job stop running without any error?',
@@ -2070,7 +3749,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Use a failed request ID to find its exact deployment and runtime log on Gregale, even after a newer revision goes live.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I find the logs for one HTTP request?',
@@ -2090,12 +3769,87 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'cancel-stuck-deployment',
+    title: 'How to cancel a stuck deployment without taking your app offline',
+    summary:
+      'Cancel an in-flight Gregale deployment by ID, verify the previous release still has traffic, and know when to abort or roll back instead.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Can I cancel a deployment without stopping my app?',
+        answer:
+          'Use gregale release cancel with the exact pending, building, imaging, or snapshotting deployment ID. Check that the previous release still holds its traffic allocation after cancellation.',
+      },
+      {
+        question: 'Can I cancel a live deployment at 0% traffic?',
+        answer:
+          'No. Live means the release is ready, not necessarily receiving normal requests. Leave a staged release at 0%, abort an active canary, or roll back a completed rollout.',
+      },
+      {
+        question: 'Does cancelling a deployment undo database migrations?',
+        answer:
+          'No. Cancellation or traffic rollback does not undo changes already committed to a database or external service. Check those effects separately before retrying.',
+      },
+    ],
+  },
+  {
+    slug: 'resume-deployment-after-cli-timeout',
+    title: 'Deploy command timed out? Resume it without deploying twice',
+    summary:
+      'Tell a local wait timeout from a failed deployment, then resume the original Gregale deployment by ID from a fresh terminal.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Does a CLI deploy timeout mean the deployment failed?',
+        answer:
+          'No. A timeout may only have stopped your local wait. If Gregale accepted the deployment, inspect its own state with release get before deciding whether to start another attempt.',
+      },
+      {
+        question: 'Can I resume a Gregale deployment from another terminal?',
+        answer:
+          'Yes. Authenticate to the same workspace and run gregale release wait with the original deployment ID. This observes the existing deployment without submitting another build or needing the source checkout.',
+      },
+      {
+        question: 'What if the deploy command did not return a deployment ID?',
+        answer:
+          'Use release resume with a saved session ID if you have it. Otherwise inspect the correct app and environment history and match available evidence before resubmitting.',
+      },
+    ],
+  },
+  {
+    slug: 'deploy-specific-git-commit',
+    title: 'How to deploy a specific Git commit without changing your branch',
+    summary:
+      'Build an exact Git commit by SHA on Gregale, stage it before serving traffic, and know when to roll back an existing release instead.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Can I deploy a Git commit that was never deployed before?',
+        answer:
+          'Yes. Select the repository and paste its full 40-character SHA into Ref for an existing Gregale app. This builds a new deployment, unlike a rollback to a retained revision.',
+      },
+      {
+        question: 'Does deploying by SHA change the production branch?',
+        answer:
+          'No. A reviewed deployment of an exact SHA does not move your Git branch or change an existing Gregale branch binding. Future eligible pushes still follow your normal deployment policy.',
+      },
+      {
+        question: 'How can I verify a pinned commit before it serves traffic?',
+        answer:
+          'For an eligible request-mode app, stage the reviewed commit at 0% or deploy a detached checkout with --source=head --no-traffic. Verify the candidate by deployment ID and check the traffic table before promoting it.',
+      },
+    ],
+  },
+  {
     slug: 'verify-production-deployment',
     title: 'How to verify which version is running in production',
     summary:
       'Verify the exact deployment in CI, then check production traffic separately. Follow a real Gregale release from 0% traffic to a guarded promotion.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I check which Git commit is deployed to production?',
@@ -2119,9 +3873,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
     title: 'How to fix Vite’s “Failed to fetch dynamically imported module” after a deploy',
     summary:
-      'Diagnose a missing lazy JavaScript chunk after a Vite deployment, retain the original hashed assets, and check both old and fresh browser tabs.',
+      'Fix “Failed to fetch dynamically imported module” after a Vite deploy: find the missing chunk, keep old hashed assets, and handle vite:preloadError once.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Why does Vite fail to fetch a dynamically imported module after a deploy?',
@@ -2132,6 +3886,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does Cache-Control: no-cache on index.html fix old tabs?',
         answer:
           'It makes new navigations revalidate HTML. It does not replace HTML and JavaScript in a tab that is already open. Retain the old hashed assets or provide a bounded recovery flow.',
+      },
+      {
+        question: 'What is vite:preloadError?',
+        answer:
+          'An event Vite dispatches on window when a dynamic import fails. event.payload holds the original error, and calling event.preventDefault() stops Vite from throwing it. A handler can reload the page once so the tab picks up the new build, but keep the old hashed assets too, because a reload can lose unsaved work.',
+      },
+      {
+        question: 'What does the error say in Safari and Firefox?',
+        answer:
+          'Chrome and Edge say “Failed to fetch dynamically imported module”, Firefox says “error loading dynamically imported module”, and Safari says “Importing a module script failed”. All three are a TypeError from the same failed import, so check the failed request in the Network panel the same way.',
       },
       {
         question: 'Does session affinity keep old Vite assets after the rollout?',
@@ -2166,7 +3930,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Verify the exact Docker image and checksum a file without starting the container, then confirm the stable app URL serves the expected deployment after rollback.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How can I verify a file in a Docker image without SSH?',
@@ -2271,7 +4035,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Catch a localhost bind, a wrong port, a missing env var, an out-of-memory crash or a failing health check locally, before the deploy fails.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Why does my container work with docker run but fail to deploy?',
@@ -2393,7 +4157,7 @@ export const ARTICLES: readonly Article[] = [
     title:
       'Where to host a Streamlit app in 2026 so it does not sleep: Community Cloud vs Hugging Face Spaces vs Render vs Modal',
     summary:
-      'When Streamlit Community Cloud, Hugging Face Spaces, Render, Modal and Gregale put an idle app to sleep, how each wakes it, and why an open tab keeps it awake.',
+      'Streamlit Community Cloud sleeps an idle app after 12 hours, Hugging Face Spaces after 48, Render Free after 15 minutes. How each host wakes it, and how fast.',
     publishedOn: '2026-11-28',
     updatedOn: '2026-11-28',
     faq: [
@@ -2453,11 +4217,11 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'railway-alternatives',
     alternativesTo: 'railway',
-    title: 'Railway alternatives in 2026',
+    title: 'Railway alternatives in 2026: 8 options compared on price',
     summary:
-      'Render, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform, Heroku and Gregale compared on free plans, prices, idle billing and releases, with where each one fits better than Railway.',
+      'Render, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform, Heroku, Gregale and self-hosted Coolify compared on free plans, prices, idle billing and releases, with where each one fits better than Railway.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Railway alternative?',
@@ -2481,10 +4245,15 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'heroku',
     title: 'Heroku alternatives in 2026',
     summary:
-      'Render, Railway, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale compared on free plans, prices, idle billing and releases, with where each one fits better than Heroku.',
+      'Render, Railway, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale, AWS Elastic Beanstalk and self-hosted Dokku compared on free plans, prices, idle billing and releases, with where each one fits better than Heroku.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'Is there a self-hosted Heroku alternative?',
+        answer:
+          'Yes. Dokku is an open-source PaaS that calls itself an alternative to Heroku: you git push to your own server and it builds the app with Heroku buildpacks. Coolify does the same from a web dashboard. Both are free to self-host, but you rent, pay for and patch the server.',
+      },
       {
         question: 'What is the best Heroku alternative now that Heroku is in sustaining mode?',
         answer:
@@ -2515,11 +4284,11 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'render-alternatives',
     alternativesTo: 'render',
-    title: 'Render alternatives in 2026',
+    title: 'Render alternatives in 2026: 8 options compared on price',
     summary:
-      'Railway, Fly.io, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale compared on free plans, prices, idle billing and releases, with where each one fits better than Render.',
+      'Railway, Fly.io, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale and self-hosted Coolify and Dokploy compared on free plans, prices, idle billing and releases, with where each one fits better than Render.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Render alternative?',
@@ -2543,9 +4312,9 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'fly',
     title: 'Fly.io alternatives in 2026',
     summary:
-      'Render, Railway, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale compared on free plans, prices, idle billing and releases, with where each one fits better than Fly.io.',
+      'Render, Railway, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale and self-hosted Coolify compared on free plans, prices, idle billing and releases, with where each one fits better than Fly.io.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Fly.io alternative?',
@@ -2587,16 +4356,21 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'Every doc, article, research study and comparison is available at a `.md` URL and via `Accept: text/markdown` content negotiation, indexed in `/llms.txt` and `/llms-small.txt`, paired with a hosted MCP server (`https://api.gregale.dev/mcp`, discovered via `/.well-known/mcp/server-card.json`) and `gregale --non-interactive --json`.',
       },
+      {
+        question: 'How can an AI coding agent run database schema migrations safely?',
+        answer:
+          'Test the migration on a copy of the data, deploy it through a gate, and keep a way back. On Gregale, the agent can branch the managed PostgreSQL database with a time limit to test on real data, a production deploy from an agent key waits for a person’s approval, and gregale rollback --restore-databases puts code and the database back together if the migration breaks.',
+      },
     ],
   },
   {
     slug: 'cloud-run-alternatives',
     alternativesTo: 'cloud-run',
-    title: 'Google Cloud Run alternatives in 2026',
+    title: 'Google Cloud Run alternatives in 2026: 7 platforms compared',
     summary:
-      'Gregale, Fly.io, Render, Railway, Northflank, DigitalOcean App Platform and Heroku compared on free tiers, prices, idle billing, bundled Postgres and releases.',
+      'Cloud Run alternatives: Gregale, Fly.io, Render, Railway, Northflank, DigitalOcean and Heroku compared on free tiers, idle billing, Postgres and releases.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Google Cloud Run alternative?',
@@ -2620,10 +4394,15 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'vercel',
     title: 'Vercel alternatives for backends and full-stack apps in 2026',
     summary:
-      'Gregale, Render, Railway, Fly.io, Google Cloud Run, Northflank and DigitalOcean App Platform compared on per-seat pricing, duration limits, bundled Postgres and releases.',
+      'Gregale, Render, Railway, Fly.io, Google Cloud Run, Northflank, DigitalOcean App Platform, Netlify and Cloudflare Workers compared on per-seat pricing, duration limits, bundled Postgres and releases.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'Is Netlify a good Vercel alternative?',
+        answer:
+          'For frontends, yes: Netlify has the same Git deploys, deploy previews and serverless functions. Its Free plan has a 300-credit monthly limit, after which a project pauses until the next month; Personal is $9 a month and Pro is $20 a month with unlimited team members. For backends with workers, crons and Postgres, look at Gregale, Render or Railway.',
+      },
       {
         question: 'What is the best Vercel alternative for backend APIs and workers?',
         answer:
@@ -2644,11 +4423,11 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'koyeb-alternatives',
     alternativesTo: 'koyeb',
-    title: 'Koyeb alternatives in 2026',
+    title: 'Koyeb alternatives in 2026: 9 options compared on price',
     summary:
-      'Gregale, Fly.io, Render, Railway, Northflank, Google Cloud Run and DigitalOcean App Platform compared on Firecracker scale-to-zero, managed Postgres pricing, volumes and canary rollbacks.',
+      'Gregale, Fly.io, Render, Railway, Northflank, Google Cloud Run, DigitalOcean App Platform, Cloudflare Containers and self-hosted Coolify compared on scale-to-zero, managed Postgres pricing, volumes and canary rollbacks.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Koyeb alternative?',
@@ -2665,6 +4444,11 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'Yes. Both Fly.io and Gregale isolate each app instance in its own Firecracker microVM. Gregale manages instances automatically and pauses billing ~1s after each request.',
       },
+      {
+        question: 'We’re replacing Koyeb. What should we consider?',
+        answer:
+          'Start with what you rely on. If it is global edge regions, Light Sleep or serverless GPUs, staying on Koyeb may be right. Otherwise: Northflank for an always-on free sandbox or your own cloud account, Render for fixed monthly instance bills, Cloudflare Containers next to Workers, Coolify or Kamal on your own servers, and Gregale for Firecracker microVMs with about 1-second idle billing, bundled Postgres, PR previews and canary rollbacks.',
+      },
     ],
   },
   {
@@ -2672,9 +4456,9 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'northflank',
     title: 'Northflank alternatives in 2026',
     summary:
-      'Gregale, Railway, Render, Fly.io, Koyeb, Google Cloud Run and DigitalOcean App Platform compared on idle billing, Kubernetes complexity, BYOC, Postgres and automatic rollbacks.',
+      'Gregale, Railway, Render, Fly.io, Koyeb, Google Cloud Run, DigitalOcean App Platform, Porter and Qovery compared on idle billing, Kubernetes complexity, BYOC, Postgres and automatic rollbacks.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Northflank alternative?',
@@ -2689,19 +4473,29 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Do these alternatives support Bring-Your-Own-Cloud (BYOC)?',
         answer:
-          'Most managed PaaS options run on their own cloud rather than inside your AWS or GCP account. Stay on Northflank if BYOC inside EKS, GKE or AKS is a hard requirement.',
+          'Most managed PaaS options run on their own cloud rather than inside your AWS or GCP account. Porter and Qovery both deploy into your own cloud account: Porter charges $13 per vCPU and $6 per GB of RAM a month for the resources you request, and Qovery is free on a Kubernetes cluster you already run. Stay on Northflank if you want BYOC and a managed cloud in one tool.',
       },
     ],
   },
   {
     slug: 'coolify-alternatives',
     alternativesTo: 'coolify',
-    title: 'Coolify alternatives in 2026',
+    title: 'Coolify alternatives in 2026: self-hosted and managed',
     summary:
-      'Gregale, Dokploy, Railway, Render and Fly.io compared against self-hosted Coolify on maintenance, idle billing, Firecracker isolation, WAF and rollbacks.',
+      'Self-hosted Dokploy, Dokku, CapRover and Kamal, and managed Gregale, Railway, Render, Fly.io and Northflank, compared with Coolify on cost and server upkeep.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'How much does Coolify cost?',
+        answer:
+          'Self-hosted Coolify is free, with every feature included. Coolify Cloud costs $5 a month for up to 2 connected servers plus $3 a month for each additional server, or 20% less billed yearly. Either way, you also pay for the servers your apps run on.',
+      },
+      {
+        question: 'What is the best self-hosted alternative to Coolify?',
+        answer:
+          'Dokploy is the closest match: an open-source dashboard for Docker and Compose apps on your own servers, with a managed Dokploy Cloud from $19.99 a month, server included. Dokku suits git push deploys on one server from the command line, CapRover adds Docker Swarm clustering with a small footprint, and Kamal deploys containers over SSH from a config file with no control plane.',
+      },
       {
         question: 'What is the best managed alternative to Coolify?',
         answer:
@@ -2724,10 +4518,15 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'cloudflare-workers',
     title: 'Cloudflare Workers alternatives in 2026',
     summary:
-      'Gregale, Google Cloud Run, Fly.io, Railway and Render compared against Cloudflare Workers when you need full CPython/Docker, bundled Postgres and automatic canary rollbacks.',
+      'Gregale, Google Cloud Run, Fly.io, Vercel, AWS Lambda, Railway and Render compared against Cloudflare Workers when you need full CPython/Docker, bundled Postgres and automatic canary rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'Is Deno Deploy still a Cloudflare Workers alternative?',
+        answer:
+          'Not for a new app. The Deno team announced on October 9, 2026 that it is joining Cloudflare, and Deno Deploy will be shut down in April 2027. Google Cloud Run, Fly.io, Vercel and AWS Lambda are the other common choices, and Gregale runs full Python, Node and Go apps that pause billing about a second after each request.',
+      },
       {
         question: 'What is the best Cloudflare Workers alternative for Python and Docker APIs?',
         answer:
@@ -2768,16 +4567,21 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'aws-app-runner-alternatives',
     alternativesTo: 'aws',
-    title: 'AWS App Runner alternatives in 2026',
+    title: 'AWS App Runner alternatives and replacements in 2026',
     summary:
       'AWS App Runner closed to new customers on April 30, 2026. Amazon ECS Express Mode, Gregale, Google Cloud Run, Render, Railway, Fly.io, DigitalOcean App Platform and Northflank compared on idle billing, bundled Postgres, previews and automatic rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Is AWS App Runner still available?',
         answer:
           'Only to existing customers. AWS closed App Runner to new customers on April 30, 2026; existing customers can keep using it, including creating new services, but AWS plans no new features and recommends Amazon ECS Express Mode for new users.',
+      },
+      {
+        question: 'What replaces AWS App Runner?',
+        answer:
+          'Inside AWS, Amazon ECS Express Mode: one API call with a container image and two IAM roles sets up an ECS service on Fargate with a load balancer and auto scaling, and you pay for the resources it creates. Outside AWS, Gregale, Google Cloud Run, Render, Railway, Fly.io, DigitalOcean App Platform and Northflank run the same container.',
       },
       {
         question: 'What is the best AWS App Runner alternative with bundled PostgreSQL?',
@@ -2802,9 +4606,9 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'digitalocean',
     title: 'DigitalOcean App Platform alternatives in 2026',
     summary:
-      'Gregale, Render, Railway, Fly.io, Heroku, Koyeb and Northflank compared against DigitalOcean App Platform on backend free tiers, ~1s idle pause, Postgres pricing and canary rollbacks.',
+      'Gregale, Render, Railway, Fly.io, Heroku, Koyeb, Northflank, Google Cloud Run and self-hosted Coolify compared against DigitalOcean App Platform on backend free tiers, ~1s idle pause, Postgres pricing and canary rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question:
@@ -2831,7 +4635,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean App Platform compared for moving Replit and AI-built backends into Git-owned production with spend caps and automatic rollbacks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What is the best Replit alternative once my app moves to GitHub?',
@@ -2856,7 +4660,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Give Cursor a scoped Gregale `--agent` token via `GREGALE_TOKEN` and project rules in `AGENTS.md`, or connect it via `gregale mcp connect --client cursor`, with server-side approval gates, budgets, undo and canary rollbacks.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'How do I let Cursor deploy to Gregale without risking production?',
@@ -2881,7 +4685,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Configure Codex with a scoped `gregale key create --agent` token in `GREGALE_TOKEN`, sandbox network access in `~/.codex/config.toml`, and `AGENTS.md` deploy rules enforced by Gregale API guardrails.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'How do I connect OpenAI Codex to Gregale safely?',
@@ -2906,7 +4710,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Authenticate Gemini CLI with a scoped Gregale `--agent` key, load `AGENTS.md` via `.gemini/settings.json`, and let Gregale enforce human approvals, budget previews, undo and 5xx canary rollbacks in production.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'How does Gemini CLI load Gregale deployment instructions?',
@@ -3024,7 +4828,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale outbound integrations (in preview per account on Hobby, Pro and Scale) inject sealed `Authorization` credentials outside your microVM at `$GREGALE_OUTBOUND_URL`, enforcing method/path allowlists, circuit breakers and daily request budgets.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question:
@@ -3106,12 +4910,437 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'temporal-alternatives',
+    title: 'Temporal alternatives in 2026: durable workflows without Workers',
+    summary:
+      'Temporal, Inngest, Trigger.dev, Hatchet, Restate, DBOS, Cloudflare, AWS and Gregale compared by where your code runs, what they bill and how long a run sleeps.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'Do I have to run my own servers with Temporal Cloud?',
+        answer:
+          'Temporal Cloud runs the Temporal Service, but you run the Workers that execute your workflow and activity code. Serverless Workers, which Temporal starts on AWS Lambda or Google Cloud Run when a task queue has work, were in public preview on December 6, 2026.',
+      },
+      {
+        question: 'What is a Temporal alternative that does not need Workers?',
+        answer:
+          'Inngest, Hatchet and Upstash Workflow call code you host over HTTP; Trigger.dev runs your TypeScript tasks on its own machines; Cloudflare Workflows and AWS Lambda durable functions run the code on their serverless platforms; DBOS is a library on your Postgres. On Gregale, workflows run inside your Node, Python or Go app, which scales to zero between calls.',
+      },
+      {
+        question: 'How does Temporal Cloud bill a workflow that sleeps?',
+        answer:
+          'It bills Actions, from $50 per million: a workflow start, each activity started or retried, and each timer started. A run with three activities and one sleep is 5 Actions. Storage is billed separately.',
+      },
+      {
+        question: 'Can a Gregale workflow sleep as long as a Temporal workflow?',
+        answer:
+          'A Gregale sleep or wait can last 30 days on Hobby, 90 on Pro and 365 on Scale. Temporal’s pricing pages do not state a maximum.',
+      },
+    ],
+  },
+  {
+    slug: 'inngest-alternatives',
+    title: 'Inngest alternatives in 2026: compared by what each one bills',
+    summary:
+      'Inngest bills executions; Trigger.dev, Hatchet, Upstash, Cloudflare, Vercel, Temporal and Gregale bill seconds, runs, steps, events or Actions, compared.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'What counts as an Inngest execution?',
+        answer:
+          'Inngest says an execution is one function run or one step execution, so a run with five steps uses six. The Free plan includes 50,000 a month; Pro is $99 a month for 1 million, then $50 per million.',
+      },
+      {
+        question: 'Which Inngest alternative bills least for many-step runs?',
+        answer:
+          'Engines that do not bill per step: Trigger.dev bills compute seconds plus $0.000025 a run, and Gregale bills the seconds the app is awake. Hatchet bills runs, but its pricing page does not say how a multi-step workflow counts.',
+      },
+      {
+        question: 'Is there an Inngest alternative for Python and Go apps?',
+        answer:
+          'Yes. Temporal, DBOS and Gregale support Python and Go; Inngest itself links Python and Go SDKs too. Trigger.dev tasks are TypeScript.',
+      },
+    ],
+  },
+  {
+    slug: 'trigger-dev-alternatives',
+    title: 'Trigger.dev alternatives in 2026 for Python, Go and in-app workflows',
+    summary:
+      'Trigger.dev runs TypeScript tasks on its machines. For Python, Go or code in your own app: Inngest, Hatchet, Temporal, DBOS, Cloudflare, AWS Lambda, Gregale.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'Does Trigger.dev bill for waits?',
+        answer:
+          'No. Trigger.dev says a wait longer than 5 seconds does not count towards compute usage at all, and runs have no maximum duration.',
+      },
+      {
+        question: 'Can Trigger.dev run Python?',
+        answer:
+          'Tasks are TypeScript; Trigger.dev supports running Python scripts from inside a TypeScript task. For workflows written in Python, look at Inngest, DBOS, Temporal or Gregale.',
+      },
+      {
+        question: 'What is a Trigger.dev alternative that runs inside my own app?',
+        answer:
+          'Inngest calls functions in your app over HTTP, DBOS is a library on your Postgres, and on Gregale the workflow is a handler in your own Node, Python or Go app that scales to zero between calls.',
+      },
+    ],
+  },
+  {
+    slug: 'workflow-sleep-3-days-cost-compared',
+    title: 'What a workflow that sleeps for 3 days costs on 10 engines',
+    summary:
+      'A run with 3 steps and a 3-day sleep, priced on Temporal, Inngest, Trigger.dev, Cloudflare, Vercel, AWS, Upstash and Gregale at 1,000 and 10,000 runs a month.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'Do workflow engines bill compute while a workflow sleeps?',
+        answer:
+          'None of the engines compared does. Some bill the sleep as a unit: an Upstash sleep is one billed step, a Vercel sleep is 2 events, a Temporal timer is one Action, and a Step Functions Wait state is one state transition. Cloudflare counts a sleeping instance’s state as storage.',
+      },
+      {
+        question: 'What does a workflow with a 3-day sleep cost at 10,000 runs a month?',
+        answer:
+          'At list prices on December 6, 2026, the engine fee is $0 on the free tiers of Inngest, Trigger.dev, Hatchet and Cloudflare Workers, $0.40 on Upstash or Lambda durable functions, $1.40 on Step Functions, $2.50 on Temporal Cloud and $2.80 on Vercel Workflow. Hosting for the step code is extra on most of them.',
+      },
+      {
+        question: 'What does a sleeping workflow cost on Gregale?',
+        answer:
+          'Nothing while it sleeps: the app pauses about a second after its last call and is not billed. A 4-step run with a 90-second sleep was billed 0.0010 GB-hours, about 7 seconds of a 520 MB instance. Workflows need Hobby ($10 a month); one Hobby app holds 100 sleeping runs, Pro 1,000.',
+      },
+    ],
+  },
+  {
+    slug: 'workflow-human-approval-step',
+    title: 'Add a human approval step to a workflow that waits for days',
+    summary:
+      'Pause a workflow until a person approves with waitForEvent: the run parks with no server for up to 365 days and resumes on an event. Node, Python, Go.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I make a workflow wait for a human approval on Gregale?',
+        answer:
+          'Call wf.waitForEvent with an event name and a timeout (wait_for_event in Python, faas.WorkflowWaitForEvent in Go). The run parks with no instance held. gregale workflow events RUN_ID approved --payload JSON resumes it with that payload; on timeout the wait returns null.',
+      },
+      {
+        question: 'How long can a workflow wait for approval?',
+        answer:
+          'Up to 30 days on Hobby, 90 on Pro and 365 on Scale. Without a timeout, the wait lasts the plan maximum.',
+      },
+      {
+        question: 'What happens if the approval arrives before the workflow reaches the wait?',
+        answer:
+          'The event is kept for the wait that asks for it. In the December 6, 2026 test the event was sent during a sleep, and the wait took it the moment the sleep ended.',
+      },
+    ],
+  },
+  {
+    slug: 'retry-failed-workflow-step',
+    title: 'Retry one failed workflow step without re-running the others',
+    summary:
+      'Retry a failed step in place with gregale workflow retry, or catch WorkflowStepError in a code-first workflow. Earlier steps don’t run again. Tested.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I retry only the failed step of a workflow on Gregale?',
+        answer:
+          'For a workflow declared as a step list, run gregale workflow retry RUN_ID STEP --wait. It keeps the run ID, input and attempt history, adds one attempt, and reopens the steps that depend on it. The API is POST /v1/workflows/runs/{id}/steps/{step}/retry.',
+      },
+      {
+        question: 'Can I retry a step of a code-first workflow?',
+        answer:
+          'Not with gregale workflow retry, which only accepts steps that call an HTTP handler. Catch WorkflowStepError in the workflow and run the step again under a new name, after a sleep or an operator event, or start a new run.',
+      },
+      {
+        question: 'Does a retried step run the earlier steps again?',
+        answer:
+          'No. Their results are recorded, so a retry runs the failed step and the steps after it. In the December 6, 2026 test the extract step did not run again when load was retried.',
+      },
+    ],
+  },
+  {
+    slug: 'workflow-sleep-days-without-idle-server',
+    title: 'Sleep a workflow for days without paying for an idle server',
+    summary:
+      'Use a durable sleep instead of setTimeout or a polling cron: the run parks, the app scales to zero, and the code resumes after the sleep. Tested on Gregale.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I wait 3 days between two steps without a server running?',
+        answer:
+          "Put the wait in a durable workflow: await wf.sleep('reminder', '3d') on Gregale. The call records a timer and returns, the app pauses and later parks, and Gregale calls the workflow again when the timer fires.",
+      },
+      {
+        question: 'Is a sleeping workflow billed on Gregale?',
+        answer:
+          'No. The app pauses about a second after its last call and parks after its idle timeout; neither state is billed. A run with a 90-second sleep was billed about 7 seconds of compute in total.',
+      },
+      {
+        question: 'How many workflows can sleep at once on Gregale?',
+        answer:
+          'Per app, Hobby holds 100 runs that are sleeping or waiting for an event beyond the 10 it runs at once, Pro 1,000 beyond 50, and Scale 10,000 beyond 200.',
+      },
+    ],
+  },
+  {
+    slug: 'durable-workflows-python-fastapi',
+    title: 'Durable workflows in Python with FastAPI, without Celery or Temporal',
+    summary:
+      'Write retries, multi-day sleeps and approval waits as one async function in FastAPI: the full app, deploy, production run and local test with the Python SDK.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I install the Gregale Python SDK?',
+        answer:
+          'Install gregale-sdk from GitHub pinned to a commit (gregale-sdk @ git+https://github.com/gregale-dev/gregale-python@COMMIT) and import faas_sdk. Do not pip install faas-sdk or faas_sdk: that PyPI name belongs to an unrelated package.',
+      },
+      {
+        question: 'How do I serve a workflow from a FastAPI app?',
+        answer:
+          'serve_workflows([...]) returns an ASGI app. Route POST /WORKFLOW_NAME to it and everything else to FastAPI, and declare the workflow in gregale.yaml with code: run: WORKFLOW_NAME.',
+      },
+      {
+        question: 'Can I test a Python workflow without deploying it?',
+        answer:
+          'Yes. run_workflow_locally(definition, input, events={...}) runs it in-process: sleeps finish at once and waits take the events you pass or time out.',
+      },
+    ],
+  },
+  {
+    slug: 'durable-workflows-go',
+    title: 'Durable workflows in Go without a Temporal cluster',
+    summary:
+      'A complete Go net/http program with parallel steps, a sleep, retries and an operator-approved retry, deployed and run on Gregale. No Workers to operate.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do durable workflows work in Go without suspendable functions?',
+        answer:
+          'The Gregale Go SDK unwinds the workflow function at its first new step, sleep or wait, and Gregale calls it again when the next piece is due. Recorded steps return their saved results, so code outside steps must be deterministic.',
+      },
+      {
+        question: 'How do I run steps in parallel in a Go workflow?',
+        answer:
+          'faas.WorkflowParallel(wf, steps...) runs them concurrently in one call and returns their results in order; decode each with faas.WorkflowDecode.',
+      },
+      {
+        question: 'How do I install the Gregale Go SDK?',
+        answer:
+          'go get github.com/gregale-dev/gregale-go@latest. The v0.1.0 release has DefineWorkflow, WorkflowStep, WorkflowParallel, Sleep, WorkflowWaitForEvent and ServeWorkflows.',
+      },
+    ],
+  },
+  {
+    slug: 'scheduled-workflow-retries-overlap',
+    title: 'Scheduled multi-step workflows with retries and overlap protection',
+    summary:
+      'Put a schedule on a multi-step workflow: steps retry on their own, overlap: skip records skipped_overlap, and schedule replay runs a skipped occurrence later.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'What happens when a scheduled workflow is still running at its next fire?',
+        answer:
+          'With overlap: skip, the default, Gregale skips that minute and records it as skipped_overlap in gregale workflow schedule history. overlap: allow lets runs overlap up to the app’s concurrent-run limit.',
+      },
+      {
+        question: 'Can I run a skipped scheduled occurrence later?',
+        answer:
+          'Yes. gregale workflow schedule replay --app APP --occurrence-id ID starts it with the current workflow; add --dry-run to check first. While the overlapping run is still going, the dry run answers overlap_active.',
+      },
+      {
+        question: 'Are missed schedules caught up after downtime?',
+        answer:
+          'No. Minutes missed while the scheduler was down are discarded rather than queued; replay a skipped occurrence explicitly if it must run.',
+      },
+    ],
+  },
+  {
+    slug: 'durable-workflows-nodejs',
+    title: 'Durable workflows in Node.js with Hono or Express',
+    summary:
+      'A Node.js workflow with steps, parallel calls, a sleep and an event, served from Hono or Express, deployed on Gregale and tested with node --test.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I add durable workflows to an Express app?',
+        answer:
+          'Wrap serveWorkflows([...]) with toNodeListener and mount it on POST /WORKFLOW_NAME before express.json(). If the JSON parser runs first, it consumes the request body and the workflow call hangs.',
+      },
+      {
+        question: 'How do I install the Gregale Node SDK?',
+        answer:
+          'It is not on npm yet. Clone gregale-dev/gregale-js, build packages/sdk-node, npm pack it, commit the tarball as packages/gregale-sdk.tgz and npm install it. The SDK needs Node 22.10 or newer.',
+      },
+      {
+        question: 'Can I test a Node workflow without deploying it?',
+        answer:
+          'Yes. runWorkflowLocally(definition, input, { events }) runs it in-process: sleeps finish at once and waits take the events you pass or time out. It works with node --test.',
+      },
+    ],
+  },
+  {
+    slug: 'ai-agent-workflow-human-approval',
+    title: 'AI agent workflow with human approval and retried tool calls',
+    summary:
+      "Run an AI agent as a durable workflow: model and tool calls are recorded steps, risky actions wait for approval, and a crash doesn't repeat a refund.",
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I stop an AI agent from repeating actions after a crash?',
+        answer:
+          'Put each model call and each tool call in a workflow step. A finished step returns its recorded result when the run resumes, so the model is not called again for the same plan. Pass the step idempotency key to payment and email APIs, because a step can run more than once.',
+      },
+      {
+        question: 'How does an AI agent wait for a person to approve an action?',
+        answer:
+          'Call waitForEvent with an event name such as decision and a timeout. The reviewer’s button sends that event to the run through the events API; each wait takes the next decision in arrival order, and null means the timeout passed.',
+      },
+      {
+        question: 'What happens when the model API rate-limits a workflow step?',
+        answer:
+          'The step throws and is retried with exponential back-off. In our test the model answered 429 twice and the third attempt succeeded, with the step set to 4 attempts.',
+      },
+    ],
+  },
+  {
+    slug: 'workflow-wait-for-webhook',
+    title: 'Pause a workflow until a webhook arrives (Stripe, GitHub, any API)',
+    summary:
+      'Start the payment in a step, pass the run ID as metadata, wait for an event, and let your verified webhook handler send it. Timeout path included.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How does a webhook find the right workflow run?',
+        answer:
+          'Give the provider the run ID as metadata, for example metadata.run_id on a Stripe PaymentIntent. The webhook handler verifies the signature, reads the run ID back and sends the event to /v1/workflows/runs/RUN_ID/events.',
+      },
+      {
+        question: 'What if the webhook arrives before the workflow starts waiting?',
+        answer:
+          'Gregale keeps an event sent before the wait starts, and the wait returns it as soon as it begins.',
+      },
+      {
+        question: 'How do I keep a resent webhook from counting twice?',
+        answer:
+          'Send the event with the provider’s event ID as the Idempotency-Key header. A repeat with the same key and body is the same event.',
+      },
+    ],
+  },
+  {
+    slug: 'poll-api-until-job-done-workflow',
+    title: 'Poll an API until a job finishes, without a cron or a worker',
+    summary:
+      'A durable workflow loop that checks an export in a step, sleeps between checks and stops when it is done or after a set number of checks.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'How do I poll an API from a durable workflow?',
+        answer:
+          'Loop: check the status in a step, return when it is done, otherwise sleep and check again. Names repeat in a loop, so Gregale records check, check#2, check#3, and earlier checks are not repeated on replay.',
+      },
+      {
+        question: 'How many times can one workflow run poll?',
+        answer:
+          'A run records at most 1,000 operations and each loop turn uses 2, a check and a sleep, so just under 500 checks. Every 5 minutes for a day fits; every minute for a day does not.',
+      },
+    ],
+  },
+  {
+    slug: 'vercel-workflow-cloudflare-workflows-alternatives',
+    title: 'Vercel Workflow and Cloudflare Workflows alternatives in 2026',
+    summary:
+      'Where the workflow code runs, how it bills, steps per run and the longest sleep for Vercel Workflow, Cloudflare Workflows, Inngest, Trigger.dev and Gregale.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'Can Vercel Workflow run outside Vercel?',
+        answer:
+          'Yes, through another World. The Workflow SDK uses the Vercel World on Vercel; elsewhere you pick one such as the Postgres World and run it yourself.',
+      },
+      {
+        question: 'Does Cloudflare Workflows charge while a workflow sleeps?',
+        answer:
+          'A sleeping or waiting workflow uses no CPU time. Steps and storage are billed: Workers Paid includes 500,000 steps a month, then $0.80 per 100,000.',
+      },
+      {
+        question: 'Is there a Vercel Workflow alternative for Python or Go?',
+        answer:
+          'Vercel’s Python support is in beta. Gregale runs code-first workflows inside Node, Python and Go apps, and Inngest has TypeScript, Python, Go and Kotlin SDKs.',
+      },
+    ],
+  },
+  {
+    slug: 'change-workflow-code-while-runs-in-flight',
+    title: 'Change workflow code safely while runs are in flight',
+    summary:
+      'A deploy that renames workflow steps leaves sleeping runs on the old code. What still breaks replay, the nondeterministic workflow error, and how to ship.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'What happens to running workflows when I deploy new code on Gregale?',
+        answer:
+          'Each run stays pinned to the deployment that started it, so a sleeping or waiting run resumes on its old code and finishes there. Runs started after the deploy use the new code.',
+      },
+      {
+        question: 'What is a nondeterministic workflow error?',
+        answer:
+          'The workflow function replayed and asked for a different operation than the one recorded at that position, for example because it branched on Math.random() outside a step. Gregale stops the run as dead instead of returning a wrong result.',
+      },
+      {
+        question: 'How do I move a waiting run onto fixed workflow code?',
+        answer:
+          'Pinned runs keep their code, bugs included. Cancel the run with gregale workflow cancel RUN_ID and start a new one; it gets a new run ID and new idempotency keys, so check its steps are safe to repeat.',
+      },
+    ],
+  },
+  {
+    slug: 'celery-bullmq-to-durable-workflows',
+    title: 'Move from Celery or BullMQ to durable workflows',
+    summary:
+      'Port a Celery chain or a BullMQ flow to one workflow function: tasks become steps, groups become gather, countdowns become sleeps. Both ports tested.',
+    publishedOn: '2026-12-06',
+    updatedOn: '2026-12-06',
+    faq: [
+      {
+        question: 'What replaces a Celery chord in a durable workflow?',
+        answer:
+          'Run the header tasks as steps inside asyncio.gather, then put the chord body after the gather. The gathered results are what the body received.',
+      },
+      {
+        question: 'Why not use a long Celery countdown for a 3-day delay?',
+        answer:
+          'Celery’s docs say ETA and countdown tasks wait in the worker’s memory and are not recommended for the distant future. With Redis, a countdown longer than the 1-hour visibility timeout is delivered again. A workflow sleep holds no worker and no message.',
+      },
+      {
+        question: 'What replaces a BullMQ FlowProducer parent and getChildrenValues?',
+        answer:
+          'Run the children as steps inside Promise.all; the array it returns is what getChildrenValues gave the parent. The parent’s work is the code after it.',
+      },
+    ],
+  },
+  {
     slug: SECRET_ROTATION_SLUG,
     title: 'Rotate your database password and secrets without restarting your app',
     summary:
       'Every secret mutation on Gregale invalidates memory snapshots so restored VMs never serve stale keys, `--restart` performs a draining rolling replacement, and images with `com.gregale.secret-reload-signal` hot-reload in-process with verifiable acknowledgements.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I rotate my database password without restarting or taking down my app?',
@@ -3226,11 +5455,16 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'The platform tracks lease ownership to avoid stopping busy instances first during scale-in, and if an instance stops or fails, its leases end so messages redeliver cleanly.',
       },
+      {
+        question: 'Which platforms scale queue workers automatically when the queue grows?',
+        answer:
+          'On Kubernetes, KEDA scales a deployment on queue length, down to zero. On Gregale, a worker app declares how much backlog one instance should carry: queue_depth for jobs in Gregale’s own queues, or queue_lag for a backlog still waiting on Kafka, AMQP, NATS, Redis Streams or SQS. Gregale adds or removes instances to hold that target.',
+      },
     ],
   },
   {
     slug: SPEND_CAPS_SLUG,
-    title: 'Hard cloud spend caps that actually stop runaway bills',
+    title: 'Which clouds have a hard spending cap that stops the bill?',
     summary:
       'Every paid Gregale plan enforces a hard monthly overage cap from day one (Hobby $10 default, Pro $50, Scale $150), stopping compute at the ceiling with HTTP 402 instead of alerting after a runaway loop or DDoS spike racks up charges.',
     publishedOn: '2026-11-26',
@@ -3238,9 +5472,9 @@ export const ARTICLES: readonly Article[] = [
     faq: [
       {
         question:
-          'Which cloud providers let me set a hard spending limit that actually stops the charges?',
+          'Which platforms enforce a hard spend cap so a runaway loop can’t drain the budget?',
         answer:
-          'Many clouds only send budget alerts. Gregale stops: every paid plan has a hard monthly overage cap from day one. At the cap, running instances stop within one scheduler tick, new requests get `HTTP 402`, managed PostgreSQL pauses without losing data, and charges stop until you raise the cap or the month resets.',
+          'Few do by default. AWS Budgets and Vercel send alerts unless you set up a stop, and Fly.io and Render document no spend cap. Gregale stops: every paid plan has a hard monthly overage cap from day one. At the cap, running instances stop within one scheduler tick, new requests get `HTTP 402`, managed PostgreSQL pauses without losing data, and charges stop until you raise the cap or the month resets.',
       },
       {
         question: 'Do Gregale spend caps actually stop billing or only send email alerts?',
@@ -3331,7 +5565,7 @@ export const ARTICLES: readonly Article[] = [
     faq: [
       {
         question:
-          'How do I ship exactly what I tested in staging to production without rebuilding it?',
+          'How do I promote the same build artifact from staging to production without rebuilding?',
         answer:
           'Promote the build instead of rebuilding from Git. On Gregale, `gregale environment promote --from staging --to production --sync-config` reuses the exact staging build artifact and its pinned non-secret settings, while production keeps its own secrets and credentials.',
       },
@@ -3439,7 +5673,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Probe `.internal` service routes, managed PostgreSQL (`SELECT 1`), object storage (`ListObjectsV2`) and push-queue consumers on your exact candidate release with `gregale app binding verify` and enforce gates inside promotion transactions.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'What does gregale app binding verify test before production traffic shifts?',
@@ -3589,7 +5823,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Inspect failed DAG blockers with `gregale workflow diagnose`, resume mid-run preserving completed steps (`expected_resume_count`, up to 16 resumptions), opt into `catch_up: latest` schedules and run rate-limited recovery batches.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Does resuming a failed stored workflow re-run already completed steps?',
@@ -3642,7 +5876,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Wire Google Antigravity IDE or agy to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own Streamable HTTP MCP server at $0 idle.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-07',
     faq: [
       {
         question: 'How do I connect Gregale’s MCP server inside Antigravity IDE?',
@@ -3815,12 +6049,22 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DJANGO_POSTGRES_SLUG,
-    title: 'Host Django and Postgres with safe pre-traffic migrations and rollback',
+    title: 'Roll back a Django migration: the command, the data and the code',
     summary:
-      'Run Gunicorn, separate read/write DATABASE_URL from pre-traffic MIGRATION_DATABASE_URL, and recover code plus PostgreSQL state together on Gregale.',
+      'Undo a Django migration with manage.py migrate app 0002, what happens to the data, and hosting Django on Postgres so code and database roll back together.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'How do I roll back a Django migration?',
+        answer:
+          'Run python manage.py migrate with the app and the last migration to keep: python manage.py migrate shop 0002 unapplies every shop migration after 0002, and python manage.py migrate shop zero unapplies all of them. python manage.py showmigrations shop shows which are applied.',
+      },
+      {
+        question: 'Why does a Django migration rollback raise IrreversibleError?',
+        answer:
+          'The migration has an operation Django can’t reverse, such as a RunPython step without a reverse function. Add a second function that undoes it, even one that does nothing, and run the rollback again.',
+      },
       {
         question: 'How does Gregale separate Django runtime and migration database credentials?',
         answer:
@@ -3929,7 +6173,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Run one microVM task per named input from the CLI or a checksummed manifest, classify failures by exit or outcome code, and replay only the inputs that failed.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-05',
     faq: [
       {
         question: 'How do I run one task per input in a Gregale job?',
@@ -4094,7 +6338,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Give a Discord app an Interactions Endpoint URL, verify each Ed25519 signature, and answer slash commands within 3 seconds from an app that scales to zero.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-05',
     faq: [
       {
         question: 'Does a Discord bot need to run all the time?',
@@ -4105,6 +6349,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Why does Discord reject my interactions endpoint URL?',
         answer:
           'When you save the URL, Discord sends a PING and also checks that the endpoint verifies signatures. The endpoint must answer the PING with {"type": 1} and answer a request with a bad X-Signature-Ed25519 signature with 401.',
+      },
+      {
+        question: 'How do I stop replayed Discord interactions?',
+        answer:
+          'Check X-Signature-Timestamp as well as the signature, and refuse a request whose timestamp is more than a few minutes from your server’s clock. Discord signs the timestamp with the body, so it can’t be changed, and a captured request stops working once the window passes. For commands with side effects, also skip an interaction id you have already handled.',
       },
       {
         question: 'What if a command takes longer than 3 seconds?',
@@ -4154,8 +6403,13 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Deploy Rails 8 from its own Dockerfile, migrate with a separate credential despite Rails’ DATABASE_URL precedence, and fit 512 MB. Measured on Gregale.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-29',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'How do I deploy a Rails 8 app with PostgreSQL?',
+        answer:
+          'Build the production Dockerfile Rails generates, give the app a PostgreSQL DATABASE_URL and its RAILS_MASTER_KEY, and run bin/rails db:migrate before the new version serves traffic. With Kamal, Rails’ default, bin/kamal setup and bin/kamal deploy ship the image to your own servers and the entrypoint runs db:prepare when the server starts; Heroku, Render, Railway, Fly.io and Gregale run the migration as a step before each release.',
+      },
       {
         question: 'How much memory does a Rails 8 app need on Gregale?',
         answer:
@@ -4395,12 +6649,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: RAILWAY_CONFIG_SLUG,
-    title: "railway.json is deprecated: what to do before Railway's 2027 cutoff",
+    title: 'railway.json (Config as Code) is deprecated: migrate before 2027',
     summary:
-      'Railway stops reading railway.json and railway.toml on January 1, 2027. Migrate to Railway IaC or try one service on Gregale with a runnable example.',
+      'Railway stops reading railway.json and railway.toml on January 1, 2027. What breaks, how railway config migrate writes railway.ts, and where each field goes.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-02',
+    updatedOn: '2026-12-06',
     faq: [
+      {
+        question: 'What is Railway Config as Code?',
+        answer:
+          'Railway’s name for a railway.json or railway.toml file in the repository that sets one service’s build and deploy settings, such as the builder, start command, pre-deploy command and health check path. Railway has deprecated it in favor of Infrastructure as Code in .railway/railway.ts.',
+      },
       {
         question: 'When does Railway stop reading railway.json?',
         answer:
@@ -4455,6 +6714,356 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can I move a Heroku Postgres 15 database to Gregale?',
         answer:
           'Yes, if Heroku PGBackups can back it up (up to 20 GB) and it fits your plan’s pooled PostgreSQL storage. Capture a backup with heroku pg:backups:capture, pass the URL from heroku pg:backups:url, which expires after 60 minutes, to the app as DUMP_URL, and let a release command run pg_restore into an empty managed PostgreSQL database. We tested this with a 241 MB stand-in database, not a real Heroku one.',
+      },
+    ],
+  },
+  {
+    slug: NIXPACKS_SLUG,
+    title: 'Nixpacks is deprecated: move nixpacks.toml to Railpack',
+    summary:
+      'Railpack ignores nixpacks.toml. Map each Nixpacks setting to railpack.json, see where Railway, Coolify and Dokploy stand, and test the app on Gregale.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Is Nixpacks deprecated?',
+        answer:
+          'Nixpacks is in maintenance mode and not under active development; its README recommends Railpack. Railway’s docs list Railpack (the default) and Dockerfile as builders. No end date has been announced, and Coolify and Dokploy still offer Nixpacks.',
+      },
+      {
+        question: 'Does Railpack read nixpacks.toml?',
+        answer:
+          'No. Railpack reads railpack.json, RAILPACK_ variables and Mise config files. A start command, build step or package that lives only in nixpacks.toml or a NIXPACKS_ variable is dropped on the first Railpack build.',
+      },
+      {
+        question: 'How do I convert nixpacks.toml to railpack.json?',
+        answer:
+          '[start] cmd becomes deploy.startCommand, [phases.build] cmds becomes steps.build.commands, [phases.install] cmds becomes steps.install.commands, nixPkgs becomes packages (Mise names) and aptPkgs becomes buildAptPackages or deploy.aptPackages. Each NIXPACKS_ variable has a RAILPACK_ counterpart, such as RAILPACK_START_CMD.',
+      },
+      {
+        question: 'Why does my app build but not start after switching to Railpack?',
+        answer:
+          'Its start command probably lived in nixpacks.toml. On Gregale, a Node app whose start was only there built in 28.6 seconds and then exited with status 0 before serving. Add deploy.startCommand to railpack.json or a start script to package.json.',
+      },
+      {
+        question: 'Can I move a Nixpacks app to Gregale?',
+        answer:
+          'Yes. Gregale’s source builds detect Node, Python and Go and read railpack.json’s deploy.startCommand and packages; anything else Railpack would install goes in a Dockerfile. In our test the same railpack.json deployed in 77 seconds.',
+      },
+    ],
+  },
+  {
+    slug: PG_UNDO_DELETE_SLUG,
+    title: 'Undo a bad DELETE in Postgres without losing later writes',
+    summary:
+      'Branch the database from before the mistake and copy the missing rows back while the app keeps serving. Tested on Gregale, with how other hosts restore.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I recover rows deleted by mistake in managed Postgres?',
+        answer:
+          'Make a copy of the database as it was before the DELETE, then insert the rows the live database is missing. On Gregale: gregale postgres branch orders orders-before-delete --from <time> --ttl 2h, attach the branch to the app as RESTORED_DATABASE_URL, and run a script with gregale app exec that inserts each row with ON CONFLICT DO NOTHING.',
+      },
+      {
+        question: 'Why not just restore the whole database to before the mistake?',
+        answer:
+          'Because everything written after that moment would disappear from what the app sees: new orders, sign-ups and job updates. Copying back only the missing rows keeps those writes. Restore the whole database when the mistake ruined everything after it, such as a migration that rewrote a table.',
+      },
+      {
+        question: 'How far back can Gregale restore a Postgres database?',
+        answer:
+          'Any moment in the last 7 days, on Hobby, Pro and Scale. gregale postgres get shows the range you can restore from. Hobby includes 1 GiB of restore history, Pro 5 GiB and Scale 20 GiB; history grows with how much the database writes, not with its size.',
+      },
+      {
+        question: 'Does a Postgres branch count toward my database limit?',
+        answer:
+          'Not if its TTL is 7 days or less. Hobby can have 2 such branches at once, Pro 5 and Scale 20, and each is purged at its TTL with no undo. A branch with a longer TTL, or a gregale postgres restore, is an ordinary database and counts toward the limit.',
+      },
+      {
+        question: 'How long does a point-in-time restore take on Gregale?',
+        answer:
+          'In a production run on December 5, 2026, the branch command returned in 3 seconds and its connection was ready within about 15 seconds; a restore to a new database was ready 15 seconds after the command started. Copying 1,000 rows back with gregale app exec took 3 seconds, VM start included.',
+      },
+    ],
+  },
+  {
+    slug: REDIS_CACHE_SLUG,
+    title: 'A Redis-compatible cache that scales to zero and keeps its keys',
+    summary:
+      'Add a Valkey cache to an app with two commands: private address, REDIS_URL set before the first start, keys kept when it parks. Tested on Gregale, with costs.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Is a Gregale cache real Redis?',
+        answer:
+          'It is Valkey, the BSD-licensed fork of Redis, so Redis client libraries and Redis commands work unchanged. Lua scripts, pub/sub, streams and transactions work; commands that change the server, such as CONFIG, SAVE and REPLICAOF, are refused.',
+      },
+      {
+        question: 'Does the cache keep its data when it scales to zero?',
+        answer:
+          'Yes. A cache that parks saves its memory with it, and the keys are back when the next command wakes it. A restart, a resize and a Valkey update keep the data too. A crash or a machine failure loses it, because a cache has no disk persistence or replica.',
+      },
+      {
+        question: 'How much does a Redis cache cost on Gregale?',
+        answer:
+          'A running cache is billed like an app, by its VM memory plus 8 MB per running second, against your plan’s GB-RAM-hours. A 128 MB cache runs in a 208 MB VM, about 154 GB-RAM-hours a month if it never parks; Hobby includes 200 for $10 a month. A parked cache costs only snapshot storage.',
+      },
+      {
+        question: 'Can I connect to the cache from my laptop?',
+        answer:
+          'Not directly: a cache has no public address, only a private one your bound apps reach. gregale redis exec sends one command from a short task inside a bound app and prints the reply, for example gregale redis exec my-cache GET hits.',
+      },
+      {
+        question: 'Which Gregale plans include a cache?',
+        answer:
+          'Hobby includes one cache of up to 384 MB, Pro three and Scale ten of up to 512 MB each. Free has none. Caches have their own limit and do not use any of the plan’s app slots.',
+      },
+    ],
+  },
+  {
+    slug: LOG_DRAINS_SLUG,
+    title: 'Log drains: forward app logs over HTTPS or OpenTelemetry',
+    summary:
+      'Send every line a Gregale app writes to your logging service, as JSON over HTTPS or as OTLP. Tested in production, compared with Render, Vercel and Railway.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is a log drain?',
+        answer:
+          'A setting that forwards the lines your app writes to stdout and stderr to a logging service of your own as they are written. On Gregale, gregale logs drain create points an app at a public HTTPS URL, as one JSON object per line or as OTLP/HTTP log records.',
+      },
+      {
+        question: 'Which Gregale plans include log drains?',
+        answer:
+          'Hobby and above: 3 drains per app and 10 per account on Hobby, 10 and 30 on Pro, 25 and 100 on Scale. Free has none. Drains have no separate charge; the bytes they deliver count toward the app’s monthly egress.',
+      },
+      {
+        question: 'How fast are logs delivered?',
+        answer:
+          'In a production run on December 8, 2026, three lines arrived at the destination 5.2 seconds after the app wrote them, one POST per line, each with the Authorization header the drain was created with.',
+      },
+      {
+        question: 'What happens if my logging service is down?',
+        answer:
+          'Lines the destination keeps refusing are retried and then dead-lettered, so a broken drain never holds up the app. gregale logs drain health shows the queue, the delivered, failed and dropped counts and the last error.',
+      },
+      {
+        question: 'Can I send logs to an OpenTelemetry collector?',
+        answer:
+          'Yes. --kind otlp sends OTLP/HTTP log records in batches of up to 100 lines, with the request’s trace id as traceId, the level as severityText and the app’s slug as service.name.',
+      },
+    ],
+  },
+  {
+    slug: EGRESS_ALLOWLIST_SLUG,
+    title: 'Restrict an app’s outbound traffic with an egress allowlist',
+    summary:
+      'Let an app connect only to the address ranges you list, and see each blocked attempt with the command that would allow it. Tested on Gregale, with other hosts.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is an egress allowlist?',
+        answer:
+          'A per-app list of address ranges the app may connect to. With one set, every other destination is refused, hostnames included, so a compromised dependency cannot send your data anywhere else.',
+      },
+      {
+        question: 'Can I allowlist a domain name instead of an IP range?',
+        answer:
+          'No. Entries are CIDR ranges, so list every range a service publishes, such as GitHub’s at api.github.com/meta. A service behind a CDN with changing addresses is hard to pin this way.',
+      },
+      {
+        question: 'How do I see what my app was blocked from reaching?',
+        answer:
+          'gregale app my-api network blocked lists each refused destination with the reason, such as outside_allowlist, and the command that would allow it. In a December 8, 2026 test it showed the attempts about 20 seconds after they happened.',
+      },
+      {
+        question: 'Which Gregale plans include an egress allowlist?',
+        answer:
+          'Hobby (8 entries per app), Pro (16) and Scale (64). Without one, an app can reach public hosts on ports 80 and 443 by hostname, on every plan.',
+      },
+      {
+        question: 'Does an allowlist entry open private networks or port 25?',
+        answer:
+          'No. Private ranges, link-local and cloud metadata addresses, port 25 and the other ports closed on every plan stay refused even when an entry covers them.',
+      },
+    ],
+  },
+  {
+    slug: BLOCK_COUNTRIES_SLUG,
+    title: 'Block countries and IP ranges at the edge, without code',
+    summary:
+      'Refuse requests from chosen countries or IP ranges at Gregale’s gateway with one command, or keep them in a list rules share. Tested from a blocked country.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'How do I block a country on Gregale?',
+        answer:
+          "Create a geo rule: gregale edge rule create --app my-api --kind geo --match-host @app --match-path '/**' --geo-deny KP. Requests from that country get 403 geo_denied at the gateway, and the app never wakes for them.",
+      },
+      {
+        question: 'Is country blocking available on the Free plan?',
+        answer:
+          'Yes: one geo rule per app on Free, 5 on Hobby, 25 on Pro and 100 on Scale. ip rules and reusable lists start at Hobby.',
+      },
+      {
+        question: 'How does Gregale know a visitor’s country?',
+        answer:
+          'From the DB-IP country database the platform installs and updates monthly, applied to the client IP the platform’s proxy chain vouches for, not to headers the client or a CDN sends.',
+      },
+      {
+        question: 'Can several apps share one list of blocked countries?',
+        answer:
+          'Yes. gregale edge rule-list create holds countries, IP ranges, ASNs, hosts or strings, and rules can use it with an in_list match. Editing the list updates every rule that uses it; in a December 8, 2026 test a country removed from the list got through 2 seconds later.',
+      },
+      {
+        question: 'Does blocking a country stop VPN users?',
+        answer:
+          'No. A VPN or proxy in an allowed country gets through. Country blocking filters on network location, not on identity.',
+      },
+    ],
+  },
+  {
+    slug: PG_FIRST_QUERY_SLUG,
+    title: 'Slow first query after Postgres scales to zero: what to do',
+    summary:
+      'A suspended database makes the first query wait. Measured on Gregale: 1.1 to 1.75 s to connect cold, 0.26 s awake, 0.92 s with app-wake on, and the trade-offs.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'Why is the first Postgres query slow after idle?',
+        answer:
+          'The database’s compute suspended while it was idle, and the first connection has to start it again. If the app scaled to zero too, the request waits for the app’s wake and then for the database’s.',
+      },
+      {
+        question: 'How long does a suspended Gregale database take to answer?',
+        answer:
+          'In a production run on December 8, 2026, connecting to a suspended database took 1.1 to 1.75 seconds, against 0.26 seconds when it was awake, with the database in a different region from the app. A query on an open connection took 25 ms.',
+      },
+      {
+        question: 'What does app-wake do?',
+        answer:
+          'It starts the database as soon as an app bound to it starts waking, so the two starts overlap; in the same test the cold connect took 0.92 seconds with it on. Every app wake then starts the database, and each start bills at least one suspend timeout of compute.',
+      },
+      {
+        question: 'Can I stop a Gregale database from suspending?',
+        answer:
+          'Not entirely: always-on compute is not part of the plans. Raise the suspend timeout up to 1 hour with gregale postgres suspend-timeout set, so a database used every few minutes stays up between uses.',
+      },
+      {
+        question: 'How do I find what keeps waking my database?',
+        answer:
+          'gregale postgres activity orders-db --since 7d lists the starts with a likely cause for each and prints the setting that would fix the largest. Starts are recorded from the usage sweep and can lag by up to an hour.',
+      },
+    ],
+  },
+  {
+    slug: AUTOSCALE_TARGETS_SLUG,
+    title: 'Autoscale on requests per second, CPU or a schedule',
+    summary:
+      'Declare per-instance targets for requests per second or CPU in gregale.yaml, add warm windows in your time zone, keep a minimum of zero. Tested in production.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'How do I autoscale on requests per second on Gregale?',
+        answer:
+          'Add a scaling block to gregale.yaml with min_instances, max_instances and a target such as metric: rps, value: 20. Each target is the load one instance should carry, and Gregale adds instances up to the maximum when it is exceeded.',
+      },
+      {
+        question: 'Can I combine CPU and request targets?',
+        answer:
+          'Yes. List several targets and the app gets as many instances as the most demanding one needs. The targets are concurrent_requests, rps, cpu, queue_depth, queue_lag and custom.',
+      },
+      {
+        question: 'How do I keep instances warm during business hours?',
+        answer:
+          'Add a schedule with a cron time, a duration and a min_instances, in any IANA time zone. In a December 8, 2026 test, a 5-minute window started an instance at its first minute with no traffic, and the instance was gone 3 seconds after the window closed.',
+      },
+      {
+        question: 'Does an autoscaled app still scale to zero?',
+        answer:
+          'Yes, if min_instances is 0. Outside every schedule window the app falls back to its minimum and parks when idle. Scheduled instances are billed like any running instance, whether or not traffic arrives.',
+      },
+      {
+        question: 'How many instances can an app scale to?',
+        answer:
+          'Up to the plan’s instances per app: 1 on Free, 2 on Hobby, 5 on Pro and 20 on Scale. One instance takes up to 80 requests at once before Gregale starts another.',
+      },
+    ],
+  },
+  {
+    slug: DEPLOY_ALIAS_SLUG,
+    title: 'A stable URL for one exact deployment: deployment aliases',
+    summary:
+      'Name a deployment and get a URL that keeps serving it after newer releases go live. Tested on Gregale, compared with Cloud Run revision tags and Vercel URLs.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-08',
+    faq: [
+      {
+        question: 'What is a deployment alias?',
+        answer:
+          'A name you give one deployment, with a URL of its own that keeps serving that deployment after newer ones go live. gregale release alias set --app my-api --name candidate --release v44 creates it.',
+      },
+      {
+        question: 'Can I point an alias at an old deployment?',
+        answer:
+          'Only at a live or in-progress one: a superseded deployment is refused, so roll back to it or redeploy it first. Once set, the alias keeps its deployment’s build, so it keeps working after newer releases.',
+      },
+      {
+        question: 'Does an alias change where production traffic goes?',
+        answer:
+          'No. It adds a URL and moves none of the main URL’s traffic. To split traffic between two deployments, use a canary deploy.',
+      },
+      {
+        question: 'How many aliases can an app have?',
+        answer:
+          '5 on Free, 10 on Hobby, 25 on Pro and 50 on Scale. Above the limit, a new alias fails with 403 plan_limit_deployment_aliases; moving an existing alias always works.',
+      },
+      {
+        question: 'How is this different from Vercel’s deployment URLs?',
+        answer:
+          'Vercel gives every deployment a unique generated URL, kept as long as its retention policy allows. A Gregale alias is a name you choose and can move to another deployment, like a Cloud Run revision tag.',
+      },
+    ],
+  },
+  {
+    slug: KOYEB_MISTRAL_SLUG,
+    title: 'Koyeb after Mistral: no Starter plan for new users',
+    summary:
+      'Koyeb is joining Mistral AI, and new users must subscribe to Pro at $29 a month. What changed, who should stay, and a Koyeb app moved to Gregale.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Did Mistral AI buy Koyeb?',
+        answer:
+          'Koyeb announced a definitive agreement to join Mistral AI on February 17, 2026, subject to closing conditions. Koyeb expects the platform to become a core component of Mistral Compute. As of December 5, 2026, neither Koyeb’s blog nor its changelog had announced that the deal closed.',
+      },
+      {
+        question: 'Does Koyeb still have a free plan?',
+        answer:
+          'Not for new users. New organizations need a payment method and a Pro, Scale or Enterprise subscription; Pro is $29 a month with $10 of compute included. Each organization still gets one Free Instance (512 MB, 0.1 vCPU) and a free database type limited to 5 hours of compute a month.',
+      },
+      {
+        question: 'What happens to my Koyeb Starter plan?',
+        answer:
+          'Nothing, according to Koyeb: an organization already on Starter keeps it, Koyeb keeps billing it directly, and no Mistral account is needed. Koyeb has not announced an end date for Starter.',
+      },
+      {
+        question: 'Can I move a Koyeb app to Gregale without code changes?',
+        answer:
+          'Usually. Gregale reads a Procfile, detects Node, Python and Go, and builds a Dockerfile as is. Koyeb’s own example-fastapi repository deployed unchanged: the image built in 36.4 seconds and the deploy returned after 58 seconds.',
+      },
+      {
+        question: 'How do I move a Koyeb Postgres database?',
+        answer:
+          'Dump it with pg_dump from your machine, put the file at an HTTPS URL that expires, and restore it in a release command with a migration login. To keep the Koyeb database during the move instead, a Gregale app needs outbound port 5432, which Pro and Scale apps can open.',
       },
     ],
   },
@@ -4532,9 +7141,9 @@ export const ARTICLES: readonly Article[] = [
     slug: COMPOSE_SLUG,
     title: 'How to deploy a Docker Compose app to production',
     summary:
-      'Deploy a docker-compose.yml to production as it is: each service becomes an app and postgres becomes managed PostgreSQL. Compared with Railway, Fly.io, Render.',
+      'Deploy a docker-compose.yml to production as it is, with database migrations that run before the app starts. Compared with Railway, Fly.io and Render.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Can I deploy a docker-compose.yml to production as it is?',
@@ -4552,9 +7161,9 @@ export const ARTICLES: readonly Article[] = [
           'No. volumes and tmpfs get a warning: there are no persistent volumes or bind mounts, and each start gets a fresh filesystem. Keep data in the managed database or in object storage.',
       },
       {
-        question: 'How does a migration step in my Compose file run?',
+        question: 'How do I run database migrations with Docker Compose in production?',
         answer:
-          'A step that other services wait for with condition: service_completed_successfully runs as the waiting service’s release command, once before each release goes live. It is not deployed as a service of its own.',
+          'Run the migration as its own Compose service that waits for the database with condition: service_healthy, and make the app wait for it with condition: service_completed_successfully. Compose then starts the app only if the migration exits with status 0. On Gregale that step runs as the waiting service’s release command, once before each release goes live, and a failed migration leaves the previous release serving.',
       },
       {
         question: 'Which Gregale plan does a Compose project need?',
@@ -4722,9 +7331,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DOMAIN_PENDING_SLUG,
     title: 'Custom domain stuck on pending DNS or SSL: how to find the missing record',
     summary:
-      'Find why a custom domain is stuck on pending: one command checks DNS, ownership and the certificate and prints the record to fix. Compared with Vercel, Fly.io.',
+      'Why a custom domain is stuck on pending DNS or SSL: the dig commands that show the missing record, the usual causes, and a one-command check on Gregale.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'Why is my custom domain stuck on pending?',
@@ -4740,6 +7349,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'How long does custom domain verification take?',
         answer:
           'Gregale checks a pending domain automatically, and gregale domain verify checks at once, at most every fifteen seconds. Once ownership and routing check out, the certificate is issued on the first HTTPS connection, usually within a minute.',
+      },
+      {
+        question: 'How do I check the DNS records for a custom domain?',
+        answer:
+          'Ask a public resolver with dig: dig +short CNAME api.example.com @1.1.1.1 shows where the name points, dig +short TXT _faas-verify.api.example.com @1.1.1.1 shows Gregale’s ownership record, and dig +short CAA example.com @1.1.1.1 shows which certificate authorities may issue. Empty output means public DNS doesn’t have the record yet.',
+      },
+      {
+        question: 'Why does dig return SERVFAIL for my domain?',
+        answer:
+          'If dig +cd returns an answer for the same name, DNSSEC validation is failing, usually because a DS record from your previous DNS provider is still at the registrar. Update the DS record for the new provider or remove it.',
       },
       {
         question: 'Which Gregale plans include custom domains?',
@@ -4944,7 +7563,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Schedule an HTTP task on an internal-only Gregale worker and verify that public requests are denied while the internal scheduled run succeeds.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How do I keep a cron endpoint private on Gregale?',
@@ -5019,7 +7638,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Check whether the edge is serving old content, require matching version headers on a group of public pages, and verify the cache receipt and response bodies.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-06',
     faq: [
       {
         question: 'How can I tell if a CDN is still serving old content after a deployment?',
@@ -5068,6 +7687,41 @@ export const ARTICLES: readonly Article[] = [
       },
     ],
   },
+  {
+    slug: REQUEST_ANALYTICS_SLUG,
+    title: 'See which routes, countries and referrers send your traffic',
+    summary:
+      'gregale metric requests breaks traffic down by route, country, referrer, client type or status, with errors and p95 per group, counted at the gateway. Tested.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'How do I see which pages or API routes get the most traffic on Gregale?',
+        answer:
+          'Run gregale metric requests APP --since 24h --by route. The gateway counts every request that reaches the app through its public URL, so there is nothing to add to your code or pages, and IDs are folded into route templates such as GET /api/orders/{id}.',
+      },
+      {
+        question: 'Can I see where my traffic comes from without Google Analytics?',
+        answer:
+          'Yes. gregale metric requests APP --by referrer_host groups requests by the host of the Referer header, such as news.ycombinator.com or chatgpt.com, and --by country groups them by country. No script, cookie or IP address is involved.',
+      },
+      {
+        question: 'Does it separate bots from people?',
+        answer:
+          'Yes. --by ua_family groups requests into kinds of client such as chrome, safari, curl and bot. In the production run, 8 crawler requests were counted as bot, apart from the 16 browser requests.',
+      },
+      {
+        question: 'How long does Gregale keep request analytics?',
+        answer:
+          '3 days on Hobby, 7 on Pro and 14 on Scale. The Free plan keeps none. For months of history or visitor counts, use a script-based analytics tool alongside it.',
+      },
+      {
+        question: 'What does each breakdown show?',
+        answer:
+          'For each route, country, referrer, client type or status: the number of requests, the errors (status 400 and above) and the p50, p95 and p99 latency, plus the cold starts and latency of the whole window.',
+      },
+    ],
+  },
 ];
 
 /** FAQ answers as plain text, for structured data: no Markdown code spans. */
@@ -5090,6 +7744,9 @@ const VERCEL_ALTERNATIVES_LINK =
   '[Vercel alternatives in 2026](/articles/vercel-alternatives) compares the main platforms people move to from Vercel for backends.';
 const CLOUD_RUN_ALTERNATIVES_LINK =
   '[Google Cloud Run alternatives in 2026](/articles/cloud-run-alternatives) compares the main platforms people move to from Cloud Run.';
+const KOYEB_MISTRAL_LINK = `[Koyeb after Mistral: no Starter plan for new users](/articles/${KOYEB_MISTRAL_SLUG}) explains what changed for new and existing Koyeb users and moves Koyeb's own FastAPI example to Gregale unchanged.`;
+const PG_UNDO_DELETE_LINK = `[Undo a bad DELETE in Postgres without losing later writes](/articles/${PG_UNDO_DELETE_SLUG}) branches the database from before the mistake and copies the missing rows back while the app keeps serving.`;
+const REDIS_CACHE_LINK = `[A Redis-compatible cache that scales to zero and keeps its keys](/articles/${REDIS_CACHE_SLUG}) adds a Valkey cache to an app with \`gregale add redis\`, then measures it parking and waking with its keys.`;
 const KOYEB_ALTERNATIVES_LINK =
   '[Koyeb alternatives in 2026](/articles/koyeb-alternatives) compares the main platforms people move to from Koyeb.';
 const NORTHFLANK_ALTERNATIVES_LINK =
@@ -5164,7 +7821,8 @@ const BATCH_JOBS_LINK = `[Fan out a batch job, one task per input, and re-run on
 const DEPLOY_GUARD_LINK = `[Block deploys of vulnerable or unsigned images with a per-app policy](/articles/${DEPLOY_GUARD_SLUG}) explains the off, warn and enforce policies, quarantine and recovery.`;
 const BOTS_LINK = `[Telegram bots by webhook](/articles/${TELEGRAM_SLUG}), [Discord interactions endpoints](/articles/${DISCORD_SLUG}) and [Slack Bolt apps in HTTP mode](/articles/${SLACK_SLUG}) show chat bots that answer within each platform's deadline and cost nothing between messages.`;
 const RAILS_LINK = `[Deploy Rails 8 with PostgreSQL and migrations that run before traffic](/articles/${RAILS_SLUG}) shows the changes a generated Rails app needs, the release script that migrates with the migration credential, and measured memory and image size.`;
-const RAILWAY_CONFIG_LINK = `[railway.json is deprecated: what to do before Railway's 2027 cutoff](/articles/${RAILWAY_CONFIG_SLUG}) shows the migration to .railway/railway.ts, the steps that can go wrong, and the same settings in gregale.yaml.`;
+const RAILWAY_CONFIG_LINK = `[railway.json (Config as Code) is deprecated](/articles/${RAILWAY_CONFIG_SLUG}) shows the migration to .railway/railway.ts, the steps that can go wrong, and the same settings in gregale.yaml.`;
+const NIXPACKS_LINK = `[Nixpacks is deprecated: move nixpacks.toml to Railpack](/articles/${NIXPACKS_SLUG}) maps each nixpacks.toml setting to railpack.json and shows what Railpack silently drops.`;
 const RUST_AXUM_LINK = `[Host a Rust Axum API with PostgreSQL on scale-to-zero microVMs](/articles/${RUST_AXUM_SLUG}) shows the two-stage Dockerfile, sqlx migrations with their own credential and measured wake times.`;
 const TS_MCP_OAUTH_LINK = `[Host a TypeScript MCP server with OAuth 2.1](/articles/${TS_MCP_OAUTH_SLUG}) shows the protected resource metadata, audience checks and 401 and 403 answers the MCP spec asks for, tested on Gregale.`;
 const COMPOSE_LINK = `[How to deploy a Docker Compose app to production](/articles/${COMPOSE_SLUG}) shows how each Compose key maps, how migrations run, and how other platforms handle a Compose file.`;
@@ -5185,6 +7843,7 @@ const NOT_SCALING_LINK = `[Why isn't my app scaling to zero?](/articles/${NOT_SC
 const DOMAIN_PENDING_LINK = `[Custom domain stuck on pending DNS or SSL](/articles/${DOMAIN_PENDING_SLUG}) maps each domain doctor check to the record to fix and compares other platforms.`;
 const ENV_UNDO_LINK = `[How to undo a bad environment variable change](/articles/${ENV_UNDO_SLUG}) shows the config guard restoring a breaking change, env history, and what env rollback can't restore.`;
 const BILL_DRIVER_LINK = `[Which app or endpoint is driving my cloud bill?](/articles/${BILL_DRIVER_SLUG}) shows how to rank apps by cost, split one by deployment and find the route behind memory peaks.`;
+const REQUEST_ANALYTICS_LINK = `[See which routes, countries and referrers send your app traffic](/articles/${REQUEST_ANALYTICS_SLUG}) breaks requests down by route, referrer, client type and status without a script.`;
 const ONE_OFF_LINK = `[Run a one-off command in production](/articles/${ONE_OFF_SLUG}) shows migrations and scripts in a fresh VM of the live deployment, exit codes and timeouts, compared with heroku run.`;
 const CI_DEPLOY_LINK = `[Deploy from GitHub Actions without storing an API key](/articles/${CI_DEPLOY_SLUG}) shows the OIDC workflow, per-app deploy tokens for other CI, and what a token can't do.`;
 
@@ -5195,6 +7854,8 @@ const FREE_TIERS_LINK = `[Free backend hosting in 2026](/articles/${FREE_TIERS_S
 const PG_PRICING_LINK = `[Managed Postgres pricing in 2026](/articles/${PG_PRICING_SLUG}) compares what a small database costs on Neon, Supabase, Render, Railway, Fly.io, Heroku and DigitalOcean, idle or always on.`;
 
 const WS_PLATFORMS_LINK = `[Where to host a WebSocket server in 2026](/articles/${WS_PLATFORMS_SLUG}) compares which hosts run one and what an open WebSocket or SSE connection costs on Cloudflare Durable Objects, API Gateway, Cloud Run, Fly.io, Vercel and Railway.`;
+const GRPC_PLATFORMS_LINK = `[Where to host a gRPC API in 2026](/articles/${GRPC_PLATFORMS_SLUG}) compares gRPC on Cloud Run, Fly.io, Render, Railway, Heroku and Koyeb, and measures a parked gRPC server waking on Gregale.`;
+const LEAVE_GREGALE_LINK = `[Leaving Gregale](/articles/${LEAVE_GREGALE_SLUG}) shows how to export your Postgres, buckets, settings and account records, tested in production, and compares Heroku, Render, Railway and Fly.io.`;
 
 const SCHEDULED_SCRIPTS_LINK = `[Cron job hosting compared](/articles/${SCHEDULED_SCRIPTS_SLUG}) shows how often and how punctually GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Gregale run scheduled jobs, and what they cost.`;
 
@@ -5230,6 +7891,10 @@ const VERCEL_TIMEOUT_LINK =
   '[Vercel function timeout](/articles/vercel-function-timeout-limit) lists the limit on each plan and where to run longer work.';
 const LAMBDA_TIMEOUT_LINK =
   '[AWS Lambda timeout](/articles/aws-lambda-timeout-limit) covers the 30-minute limit and what to do when a job needs longer.';
+const CLOUD_RUN_TIMEOUT_LINK =
+  '[Cloud Run timeout](/articles/cloud-run-timeout-limit) covers the 60-minute request limit, what a 504 leaves running, WebSockets and jobs that need longer.';
+const VITE_CHUNK_LINK =
+  '[Fix Vite’s “Failed to fetch dynamically imported module” after deploy](/articles/vite-failed-to-fetch-dynamically-imported-module-after-deploy) keeps the old hashed chunks for tabs opened before a release.';
 const FREE_TELEGRAM_LINK =
   '[Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7) compares which free plans keep a webhook or polling bot online.';
 const FREE_FLASK_LINK =
@@ -5250,22 +7915,47 @@ const FASTAPI_POOL_LINK = `[How to fix too many connections in FastAPI and Postg
 const FASTAPI_WS_RESUME_LINK = `[FastAPI WebSockets that recover after a restart](/articles/fastapi-websocket-reconnect-after-redeploy) saves progress in PostgreSQL and replays the events a client missed during a redeploy.`;
 const SPRING_MEMORY_LINK = `[Spring Boot Docker memory: 256 MB vs 512 MB](/articles/spring-boot-docker-memory) runs the same Java 21 image at both sizes with a bounded heap and Actuator readiness.`;
 const GITHUB_REDELIVERY_LINK = `[Handle GitHub webhook redeliveries without running a job twice](/articles/github-webhook-redelivery-idempotency) verifies the signature, saves a receipt before responding and deduplicates jobs.`;
+const LOG_DRAINS_LINK = `[Log drains: forward app logs over HTTPS or OpenTelemetry](/articles/${LOG_DRAINS_SLUG}) forwards an app's output to your own logging service as JSON over HTTPS or as OTLP, with a production run and how other hosts do it.`;
+const EGRESS_ALLOWLIST_LINK = `[Restrict an app’s outbound traffic with an egress allowlist](/articles/${EGRESS_ALLOWLIST_SLUG}) limits an app to the address ranges you list and shows every blocked attempt, tested with GitHub's API as the only allowed destination.`;
+const BLOCK_COUNTRIES_LINK = `[Block countries and IP ranges at the edge, without code](/articles/${BLOCK_COUNTRIES_SLUG}) refuses chosen countries or IP ranges at the gateway, before the app wakes, and keeps them in lists many rules share.`;
+const PG_FIRST_QUERY_LINK = `[Slow first query after Postgres scales to zero: what to do](/articles/${PG_FIRST_QUERY_SLUG}) measures the wait for a suspended database and shows the settings that trade first-query latency against compute cost.`;
+const AUTOSCALE_TARGETS_LINK = `[Autoscale on requests per second, CPU or a schedule](/articles/${AUTOSCALE_TARGETS_SLUG}) declares requests-per-second and CPU targets plus timezone-aware warm windows in gregale.yaml, with a production run of a scheduled window.`;
+const DEPLOY_ALIAS_LINK = `[A stable URL for one exact deployment: deployment aliases](/articles/${DEPLOY_ALIAS_SLUG}) gives one deployment a named URL that keeps serving it after newer releases go live, for testing candidates and side-by-side checks.`;
+
+const NETLIFY_BACKEND_LINK =
+  '[Can Netlify host a backend?](/articles/can-netlify-host-a-backend) covers what Netlify Functions run, and where a Python or PHP backend goes instead.';
+const WHATSAPP_BOT_LINK =
+  '[Host a WhatsApp bot with the Cloud API webhook](/articles/host-whatsapp-bot-cloud-api-webhook) shows the code, the signature check and what Meta charges per message.';
+const CDN_REFRESH_LINK =
+  '[Verify your CDN is serving the new version after a deploy](/articles/verify-cdn-cache-refresh-after-deploy) checks version headers on a group of public pages and the cache receipt.';
+const ORIGIN_503_LINK =
+  '[What happens to a cached API response when the origin returns 503?](/articles/public-api-cache-origin-503) tests when the cache serves an older response and how to verify recovery.';
+const CORS_ALLOWLIST_LINK =
+  '[Manage CORS for multiple APIs from one allowlist](/articles/shared-cors-allowlist-multiple-apis) changes an allowed origin for two APIs without redeploying either.';
+const JWT_EDGE_LINK =
+  '[Validate JWTs at the edge](/articles/validate-jwt-at-the-edge) checks a bearer token’s signature, issuer, audience and expiry before the request reaches the app.';
+const WHICH_SCALE_TO_ZERO_LINK =
+  '[Which hosting platforms scale to zero?](/articles/which-hosting-platforms-scale-to-zero) compares when Cloud Run, Fly.io, Railway, Render, App Runner and others stop and wake.';
+const WHO_TRIGGERED_LINK =
+  '[Who triggered this deployment?](/articles/who-triggered-my-deployment) finds the original request in workspace Activity and tells it apart from later traffic changes.';
+const REPLIT_COST_LINK =
+  '[Why is Replit so expensive?](/articles/why-is-replit-so-expensive) breaks down where a Replit bill goes and how to spend less.';
 
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
-  postgres: `${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK}`,
-  'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK}`,
+  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK}`,
+  'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK} ${WHICH_SCALE_TO_ZERO_LINK}`,
   'custom-domains': DOMAIN_PENDING_LINK,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
-  networking: `${WS_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK}`,
+  networking: `${WS_PLATFORMS_LINK} ${GRPC_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK} ${EGRESS_ALLOWLIST_LINK}`,
   'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FLASK_LINK} ${FREE_FASTAPI_LINK}`,
   'deploy-flask': FREE_FLASK_LINK,
   'deploy-nestjs': NESTJS_LINK,
-  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK} ${FREE_DISCORD_LINK} ${GITHUB_REDELIVERY_LINK}`,
-  cache: EDGE_CACHE_LINK,
+  'inbound-webhooks': `${INBOUND_WEBHOOKS_LINK} ${BOTS_LINK} ${FREE_TELEGRAM_LINK} ${FREE_DISCORD_LINK} ${GITHUB_REDELIVERY_LINK} ${WHATSAPP_BOT_LINK}`,
+  cache: `${EDGE_CACHE_LINK} ${ORIGIN_503_LINK} ${CDN_REFRESH_LINK}`,
   'outbound-integrations': OUTBOUND_RELAY_LINK,
   'api-hosting-openapi': OPENAPI_GATE_LINK,
-  'code-workflows': CODE_WORKFLOWS_LINK,
+  'code-workflows': `${CODE_WORKFLOWS_LINK} [Durable workflows in Python with FastAPI](/articles/durable-workflows-python-fastapi) [Durable workflows in Go](/articles/durable-workflows-go) [Add a human approval step](/articles/workflow-human-approval-step) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Sleep a workflow for days](/articles/workflow-sleep-days-without-idle-server) [Durable workflows in Node.js](/articles/durable-workflows-nodejs) [AI agent workflow with human approval](/articles/ai-agent-workflow-human-approval) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow) [Change workflow code while runs are in flight](/articles/change-workflow-code-while-runs-in-flight) [Move from Celery or BullMQ](/articles/celery-bullmq-to-durable-workflows)`,
   secrets: SECRET_ROTATION_LINK,
   'internal-services': INTERNAL_SERVICES_LINK,
   companions: COMPANIONS_LINK,
@@ -5273,11 +7963,11 @@ const RELATED_ARTICLES: Record<string, string> = {
   'cost-controls': `${BILL_DRIVER_LINK} ${SPEND_CAPS_LINK} ${BOT_BILL_SHOCK_LINK}`,
   billing: BILL_DRIVER_LINK,
   apps: ONE_OFF_LINK,
-  'deploy-from-github': CI_DEPLOY_LINK,
-  logs: '[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500)',
+  'deploy-from-github': `${CI_DEPLOY_LINK} ${DEPLOY_ALIAS_LINK}`,
+  logs: `[Trace an HTTP 500 by request ID](/articles/find-which-deployment-caused-a-500) ${REQUEST_ANALYTICS_LINK} ${LOG_DRAINS_LINK}`,
   tracing: `${OTEL_TRACING_LINK} ${CRASH_SNAPSHOTS_LINK}`,
   troubleshooting: `[Deployment health checks](/articles/deployment-health-checks) ${NOT_SCALING_LINK} ${DOMAIN_PENDING_LINK} ${ENV_UNDO_LINK} ${CRASH_SNAPSHOTS_LINK}`,
-  'scaling-policy': AUTOSCALE_LAG_LINK,
+  'scaling-policy': `[Change a live CPU cap without redeploying](/articles/change-app-cpu-limit-without-redeploy) ${AUTOSCALE_LAG_LINK} ${AUTOSCALE_TARGETS_LINK}`,
   'environment-promotion': ENV_PROMOTION_LINK,
   'synthetic-checks': SYNTHETIC_CHECKS_LINK,
   'static-egress-ip': STATIC_EGRESS_IP_LINK,
@@ -5285,14 +7975,14 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK}`,
+  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK} ${BLOCK_COUNTRIES_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `[Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
-  'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK}`,
+  crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} [Scheduled multi-step workflows with retries and overlap protection](/articles/scheduled-workflow-retries-overlap) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow)`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
-  storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK}`,
-  alerts: CRON_MISSED_LINK,
-  'egress-denylist': EGRESS_DENYLIST_LINK,
+  storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK} ${REDIS_CACHE_LINK}`,
+  alerts: `[Alert on application error logs](/articles/alert-on-application-error-logs) ${CRON_MISSED_LINK}`,
+  'egress-denylist': `${EGRESS_DENYLIST_LINK} ${EGRESS_ALLOWLIST_LINK}`,
   'stored-workflows': STORED_WORKFLOW_RECOVERY_LINK,
   'stored-workflows-recovery': STORED_WORKFLOW_RECOVERY_LINK,
   agents: `${AGENT_SAFETY_LINK} ${VIBE_DEPLOY_LINK}`,
@@ -5303,9 +7993,11 @@ const RELATED_ARTICLES: Record<string, string> = {
   cursor: CURSOR_LINK,
   'gemini-cli': GEMINI_CLI_LINK,
   'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK} ${FASTAPI_POOL_LINK} ${FASTAPI_WS_RESUME_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FASTAPI_LINK}`,
-  jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${LAMBDA_TIMEOUT_LINK}`,
-  'deploy-express': NODE_WORKER_LINK,
+  jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${LAMBDA_TIMEOUT_LINK} ${CLOUD_RUN_TIMEOUT_LINK}`,
+  'deploy-express': `${NODE_WORKER_LINK} ${NETLIFY_BACKEND_LINK}`,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
+  'deploy-nuxt': VITE_CHUNK_LINK,
+  'deploy-sveltekit': VITE_CHUNK_LINK,
   'deploy-bun': `${BUN_HONO_LINK} ${VAL_TOWN_MIGRATION_LINK}`,
   'deploy-django': DJANGO_POSTGRES_LINK,
   'deploy-go': GO_API_LINK,
@@ -5313,27 +8005,29 @@ const RELATED_ARTICLES: Record<string, string> = {
   stacks: LARAVEL_RUST_DOC_LINK,
   'deploy-laravel': `${LARAVEL_HOSTING_LINK} ${LARAVEL_RUST_DOC_LINK}`,
   'deploy-spring-boot': `${SPRING_MEMORY_LINK} ${SPRING_HOSTING_LINK}`,
-  'multi-service': `${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
+  'multi-service': `[Deploy only changed monorepo services](/articles/deploy-only-changed-monorepo-services) ${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
   'getting-started': NO_DEVOPS_LINK,
   'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
   'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
-  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${HEROKU_PG15_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK}`,
+  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${HEROKU_PG15_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK} ${REDIS_CACHE_LINK}`,
   'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
-  'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${RAILWAY_ALTERNATIVES_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
+  'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${NIXPACKS_LINK} ${RAILWAY_ALTERNATIVES_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${REDIS_CACHE_LINK}`,
+  'migrate-from-coolify': NIXPACKS_LINK,
   'migrate-from-fly': FLY_ALTERNATIVES_LINK,
   'migrate-from-vercel': `${VERCEL_ALTERNATIVES_LINK} ${VERCEL_PAYLOAD_LINK} ${VERCEL_TIMEOUT_LINK}`,
   'migrate-cloudflare-workers-static-site': `${WORKERS_FREE_TIER_LINK} ${CF_PROXY_FASTAPI_LINK}`,
-  'migrate-from-cloud-run': CLOUD_RUN_ALTERNATIVES_LINK,
-  'migrate-from-koyeb': KOYEB_ALTERNATIVES_LINK,
+  'migrate-from-cloud-run': `${CLOUD_RUN_ALTERNATIVES_LINK} ${CLOUD_RUN_TIMEOUT_LINK}`,
+  'migrate-from-koyeb': `${KOYEB_MISTRAL_LINK} ${KOYEB_ALTERNATIVES_LINK}`,
   'migrate-from-northflank': NORTHFLANK_ALTERNATIVES_LINK,
   'migrate-from-digitalocean': DIGITALOCEAN_ALTERNATIVES_LINK,
-  'migrate-from-replit': REPLIT_ALTERNATIVES_LINK,
+  'migrate-from-replit': `${REPLIT_ALTERNATIVES_LINK} ${REPLIT_COST_LINK}`,
   rollouts: `${MIRRORING_LINK} ${CANARY_LINK}`,
-  releases: `${ROLLBACK_PROOF_LINK} ${CANARY_LINK} ${DEPLOY_DIFF_LINK}`,
+  releases: `${ROLLBACK_PROOF_LINK} ${CANARY_LINK} ${DEPLOY_DIFF_LINK} ${VITE_CHUNK_LINK} ${WHO_TRIGGERED_LINK} ${DEPLOY_ALIAS_LINK}`,
   env: `${ENV_UNDO_LINK} ${DEPLOY_DIFF_LINK}`,
   'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
-  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK}`,
-  compliance: MICROVM_LINK,
+  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${BLOCK_COUNTRIES_LINK}`,
+  compliance: `${MICROVM_LINK} ${LEAVE_GREGALE_LINK}`,
+  account: LEAVE_GREGALE_LINK,
   'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK}`,
   'registry-credentials': CONTAINER_COMPAT_LINK,
   auth: ACCESS_CONTROL_LINK,
@@ -5354,11 +8048,13 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CRASH_SNAPSHOTS_SLUG,
       DATABASE_ROLLBACK_SLUG,
       PG_BRANCH_SLUG,
+      PG_UNDO_DELETE_SLUG,
       RELEASE_CONTROLS_SLUG,
       BINDING_VERIFICATION_SLUG,
       ENV_PROMOTION_SLUG,
       OPENAPI_GATE_SLUG,
       SECRET_ROTATION_SLUG,
+      DEPLOY_ALIAS_SLUG,
     ],
   },
   {
@@ -5385,6 +8081,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       DELAYED_TASKS_SLUG,
       SYNTHETIC_CHECKS_SLUG,
       WAKE_AHEAD_SLUG,
+      PG_FIRST_QUERY_SLUG,
+      AUTOSCALE_TARGETS_SLUG,
       'stop-bot-traffic-cloud-bill-shock',
     ],
   },
@@ -5406,6 +8104,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       BUDGET_SLUG,
       UNDO_SLUG,
       MCP_OPERATIONS_SLUG,
+      'what-is-an-mcp-server',
       'mcp-server-hosting',
       MCP_COST_SLUG,
       TS_MCP_OAUTH_SLUG,
@@ -5425,14 +8124,41 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       INTERNAL_SERVICES_SLUG,
       STATIC_EGRESS_IP_SLUG,
       EGRESS_DENYLIST_SLUG,
+      EGRESS_ALLOWLIST_SLUG,
+      BLOCK_COUNTRIES_SLUG,
       OUTBOUND_RELAY_SLUG,
       EDGE_RULES_TRACE_SLUG,
       ACCESS_CONTROL_SLUG,
       PULL_QUEUE_WORKERS_SLUG,
       AUTOSCALE_LAG_SLUG,
-      CODE_WORKFLOWS_SLUG,
       STORED_WORKFLOW_RECOVERY_SLUG,
       BATCH_JOBS_SLUG,
+    ],
+  },
+  {
+    id: 'durable-workflows',
+    title: 'Durable workflows',
+    description:
+      'Temporal, Inngest, Trigger.dev, Vercel Workflow and Cloudflare Workflows alternatives, what a sleeping workflow costs, approval steps, AI agent approvals, webhook waits, polling, step retries, multi-day sleeps, Node, Python and Go workflows, moving from Celery or BullMQ, changing code while runs are in flight, and scheduled workflows.',
+    slugs: [
+      CODE_WORKFLOWS_SLUG,
+      'temporal-alternatives',
+      'inngest-alternatives',
+      'trigger-dev-alternatives',
+      'workflow-sleep-3-days-cost-compared',
+      'workflow-human-approval-step',
+      'retry-failed-workflow-step',
+      'workflow-sleep-days-without-idle-server',
+      'durable-workflows-python-fastapi',
+      'durable-workflows-go',
+      'scheduled-workflow-retries-overlap',
+      'durable-workflows-nodejs',
+      'ai-agent-workflow-human-approval',
+      'workflow-wait-for-webhook',
+      'poll-api-until-job-done-workflow',
+      'vercel-workflow-cloudflare-workflows-alternatives',
+      'change-workflow-code-while-runs-in-flight',
+      'celery-bullmq-to-durable-workflows',
     ],
   },
   {
@@ -5443,6 +8169,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     solutionSlug: 'backend-without-devops',
     slugs: [
       'backend-without-devops',
+      'what-is-a-webhook',
       NEXTJS_POSTGRES_SLUG,
       BUN_HONO_SLUG,
       DJANGO_POSTGRES_SLUG,
@@ -5457,7 +8184,10 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       OBJECT_STORAGE_SLUG,
       DIRECT_UPLOADS_SLUG,
       UPLOAD_TRIGGER_SLUG,
+      REDIS_CACHE_SLUG,
       OTEL_TRACING_SLUG,
+      REQUEST_ANALYTICS_SLUG,
+      LOG_DRAINS_SLUG,
       COMPANIONS_SLUG,
       CONTAINER_COMPAT_SLUG,
     ],
@@ -5472,6 +8202,10 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'validate-jwt-at-the-edge',
       'shared-cors-allowlist-multiple-apis',
       'per-tenant-api-rate-limiting-without-redis',
+      'change-app-cpu-limit-without-redeploy',
+      'deploy-only-changed-monorepo-services',
+      'alert-on-application-error-logs',
+      'prevent-overlapping-cron-jobs',
       'why-cron-job-did-not-run',
       'spring-boot-docker-memory',
       'vercel-cron-timeout-background-export',
@@ -5484,6 +8218,9 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'per-route-request-timeout',
       'mock-api-in-pr-preview',
       'host-frontend-and-api-on-same-domain',
+      'cancel-stuck-deployment',
+      'resume-deployment-after-cli-timeout',
+      'deploy-specific-git-commit',
       'verify-production-deployment',
       'find-which-deployment-caused-a-500',
       'who-triggered-my-deployment',
@@ -5495,6 +8232,43 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'vercel-function-timeout-limit',
       'aws-lambda-timeout-limit',
       'cloud-run-timeout-limit',
+      '504-gateway-timeout',
+      '502-bad-gateway',
+      '503-service-unavailable',
+      'http-status-codes',
+      '500-internal-server-error',
+      '403-forbidden',
+      '401-vs-403',
+      '429-too-many-requests',
+      '413-request-entity-too-large',
+      '400-bad-request',
+      '404-not-found',
+      '405-method-not-allowed',
+      '422-unprocessable-entity',
+      '499-client-closed-request',
+      'cloudflare-error-520',
+      'cloudflare-error-521',
+      'cloudflare-error-522',
+      'err-connection-refused',
+      'err-ssl-protocol-error',
+      'err-too-many-redirects',
+      'err-cert-common-name-invalid',
+      'econnrefused',
+      'econnreset-socket-hang-up',
+      'exit-code-137-oomkilled',
+      'javascript-heap-out-of-memory',
+      'no-space-left-on-device',
+      'dns-probe-finished-nxdomain',
+      'err-name-not-resolved',
+      'err-connection-timed-out',
+      'err-connection-reset',
+      'err-connection-closed',
+      'err-empty-response',
+      'err-http2-protocol-error',
+      'err-ssl-version-or-cipher-mismatch',
+      'err-cert-authority-invalid',
+      'err-cert-date-invalid',
+      'cloudflare-error-1016',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',
@@ -5538,12 +8312,15 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     description:
       'Side-by-side pricing, idle billing, isolation and rollback comparisons against Heroku, Render, Railway, Fly.io, Cloud Run, Vercel, Koyeb, Northflank, Coolify, Cloudflare Workers, AWS App Runner, DigitalOcean App Platform and Replit, Streamlit and Gradio hosting on Community Cloud, Hugging Face Spaces and Modal, Laravel hosting on Laravel Cloud and Forge, and scheduled jobs on GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Heroku Scheduler.',
     slugs: [
+      'what-is-paas',
       'render-vs-railway-vs-flyio',
       S2Z_PRICING_SLUG,
       'which-hosting-platforms-scale-to-zero',
       FREE_TIERS_SLUG,
       PG_PRICING_SLUG,
       WS_PLATFORMS_SLUG,
+      GRPC_PLATFORMS_SLUG,
+      LEAVE_GREGALE_SLUG,
       STREAMLIT_SLUG,
       GRADIO_SLUG,
       LARAVEL_HOSTING_SLUG,
@@ -5556,6 +8333,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'does-render-free-tier-sleep',
       'railway-alternatives',
       RAILWAY_CONFIG_SLUG,
+      NIXPACKS_SLUG,
       REDEPLOY_DATA_LOSS_SLUG,
       'flyio-alternatives',
       'cloud-run-alternatives',
@@ -5569,6 +8347,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'free-fastapi-hosting',
       'where-to-host-spring-boot',
       'koyeb-alternatives',
+      KOYEB_MISTRAL_SLUG,
       'northflank-alternatives',
       'coolify-alternatives',
       'cloudflare-workers-alternatives',
@@ -5618,6 +8397,33 @@ export function alternativesArticle(comparisonSlug: string): Article | undefined
 export function withRelatedArticles(slug: string, source: string): string {
   const related = RELATED_ARTICLES[slug];
   return related ? `${source.trimEnd()}\n\n## Related articles\n\n${related}\n` : source;
+}
+
+/** How many of the newest articles the site and docs footers link. */
+export const LATEST_ARTICLE_COUNT = 12;
+/** The most they link when a busy publish day runs past the count. */
+export const LATEST_ARTICLE_MAX = 24;
+
+/**
+ * The newest articles by publish date: at least `count`, plus every other
+ * article from the same day as the last one, up to `max`. Cutting inside a day
+ * would drop articles by registry position, and the next day's articles push
+ * the rest of that day out, so some would never be listed. Articles from one
+ * day keep their registry order, so every build of one commit lists the same.
+ */
+export function latestArticles(
+  count = LATEST_ARTICLE_COUNT,
+  articles: readonly Article[] = ARTICLES,
+  max = LATEST_ARTICLE_MAX
+): Article[] {
+  const newest = articles
+    .map((article, index) => ({ article, index }))
+    .sort((a, b) => b.article.publishedOn.localeCompare(a.article.publishedOn) || a.index - b.index)
+    .map(({ article }) => article);
+  const lastDay = newest[Math.min(count, newest.length) - 1]?.publishedOn;
+  return newest
+    .filter((article, index) => index < count || article.publishedOn === lastDay)
+    .slice(0, max);
 }
 
 export function articleDate(date: string): string {

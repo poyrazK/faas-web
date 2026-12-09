@@ -1,4 +1,5 @@
 import type { AppSource } from './new-app-source';
+import { publicAccessSummary } from './new-app-settings';
 import { sourceName } from './new-app-sources';
 
 export interface SummaryRow {
@@ -16,6 +17,8 @@ export interface SummaryInput {
   repo: string;
   ref: string;
   templateName?: string;
+  /** A starter the wizard deploys on create (ADR-20261206162856). */
+  starterDeploys?: boolean;
   /** A function written in the console: the file its first deploy carries. */
   handlerFile?: string;
   name: string;
@@ -27,6 +30,8 @@ export interface SummaryInput {
   memoryMb: number;
   scaleToZero: boolean;
   visibility: 'public' | 'internal';
+  /** The account's plan: it decides whether a public URL wants an API key. */
+  plan?: string;
   predictedUrl?: string;
 }
 
@@ -70,9 +75,7 @@ export function summaryRows(i: SummaryInput): SummaryRow[] {
       key: 'visibility',
       label: 'Access',
       value:
-        i.visibility === 'internal'
-          ? 'Internal only. No public URL.'
-          : 'Public URL. Your app controls authentication.',
+        i.visibility === 'internal' ? 'Internal only. No public URL.' : publicAccessSummary(i.plan),
     });
   }
   if (i.step >= 2) {
@@ -91,7 +94,14 @@ export function summaryRows(i: SummaryInput): SummaryRow[] {
               value: `${i.handlerFile}, right after create`,
               mono: true,
             }
-          : { key: 'first-deploy', label: 'First deploy', value: 'Later, from the CLI' }
+          : i.source === 'template' && i.starterDeploys && i.templateName
+            ? {
+                key: 'first-deploy',
+                label: 'First deploy',
+                value: `${i.templateName} starter, right after create`,
+                mono: true,
+              }
+            : { key: 'first-deploy', label: 'First deploy', value: 'Later, from the CLI' }
     );
     rows.push(
       i.visibility === 'internal'

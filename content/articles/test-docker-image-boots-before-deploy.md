@@ -167,6 +167,26 @@ opt into. See [container compatibility](/docs/container-compatibility),
 [Deploy a Docker container](/articles/deploy-docker-container-scale-to-zero-no-rewrite)
 and [pricing](/pricing).
 
+## How other platforms compare
+
+| Platform             | Catching an image that won't start                                                                                                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**          | `gregale doctor --image IMAGE --boot` runs the image with local Docker the way Gregale starts it, and `gregale deploy --local-image IMAGE --boot` stops the deploy with the finding before anything is uploaded |
+| **Heroku**           | A web process that doesn't bind to `$PORT` within 60 seconds gets error R10 (boot timeout), which isn't emitted for Fir-generation apps                                                                         |
+| **Render**           | A web service must bind to a port on `0.0.0.0` (10000 by default); the start command times out after 15 minutes, and a failed deploy leaves the last successful deploy running                                  |
+| **Railway**          | With a healthcheck path set, a deployment that doesn't return 2xx within the timeout (300 seconds by default) is marked failed                                                                                  |
+| **Fly.io**           | Smoke checks watch each Machine for about 10 seconds after it starts during a deploy; if it keeps restarting with a non-zero exit code, the deployment stops                                                    |
+| **Google Cloud Run** | A container that doesn't start and listen on `PORT` within the allocated time leaves the revision not ready, and it can't serve traffic                                                                         |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Heroku error codes](https://devcenter.heroku.com/articles/error-codes),
+[Render port binding](https://render.com/docs/web-services),
+[Render deploy steps](https://render.com/docs/deploys),
+[Railway healthchecks](https://docs.railway.com/deployments/healthchecks),
+[Fly.io smoke checks](https://fly.io/docs/launch/deploy/),
+[Cloud Run troubleshooting](https://cloud.google.com/run/docs/troubleshooting).
+Gregale: [Container compatibility](/docs/container-compatibility).
+
 For code rollback, see [how to verify the exact container image before rollback](/articles/verify-container-image-before-rollback), including a file checksum and a check of the stable URL.
 
 For a complete port and readiness example, see [deploy an ASP.NET Core .NET 10 API with Docker](/articles/deploy-aspnet-core-docker).

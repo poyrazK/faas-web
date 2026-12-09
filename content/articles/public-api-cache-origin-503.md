@@ -27,7 +27,7 @@ If the request returns tagged `503` after expiry, the app's failure reached the 
 
 - **Fresh hit:** cache a public read with an explicit freshness limit. That hit is served without consulting the application.
 - **Slow refresh:** stale-while-revalidate permits an immediate older response while a refresh runs; it does not wait for an origin error. Use it only when the consumer can tolerate stale values.
-- **Application returns 503:** verify what clients actually get. A valid HTTP response from a running app isn't the same as failing to wake it.
+- **Application returns 503:** verify what clients actually get. A valid HTTP response from a running app isn't the same as failing to wake it. [503 Service Unavailable](/articles/503-service-unavailable) covers the other common causes and how clients should retry.
 - **No cached copy:** there is no fallback payload. Leave personalized data, mutations, and sensitive responses out of shared caching.
 
 See [Gregale cache controls](https://gregale.dev/docs/cache). Delete the disposable app and its rule after the drill.

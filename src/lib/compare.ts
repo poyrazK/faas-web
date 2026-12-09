@@ -89,7 +89,8 @@ function gregaleFacts(catalog: Catalog) {
         `${usd(catalog.overagePerGbHour)} per GB-RAM-hour, up to a spend cap you set.`,
       idle:
         'About a second after its last request, an idle app pauses and stops being billed; the ' +
-        'next request resumes it in milliseconds. After 10 minutes it parks to a snapshot. An ' +
+        'next request resumes it in milliseconds. If it stays quiet, it parks to a snapshot on ' +
+        'disk, by default within 10 minutes and sooner when the node needs the memory. An ' +
         'app doing background work keeps running, and billed, while it works. On every plan.',
       isolation: 'A Firecracker microVM per instance.',
       postgres: `Managed PostgreSQL on ${hobby.name} and above, bound to the app as DATABASE_URL.`,
@@ -319,8 +320,9 @@ export function comparisons(catalog: Catalog): Comparison[] {
           answer:
             'Yes, and much sooner: on every plan, an idle app pauses about a second after its ' +
             'last request and stops being billed, then resumes in milliseconds. Render free ' +
-            'services wait 15 minutes and take about a minute to spin back up. After 10 minutes ' +
-            'a Gregale app parks to a snapshot of its running state instead of shutting down.',
+            'services wait 15 minutes and take about a minute to spin back up. A Gregale app that ' +
+            'stays quiet parks to a snapshot of its running state, by default within 10 minutes, ' +
+            'instead of shutting down.',
         },
         {
           question: 'What happens if a release breaks?',
@@ -387,7 +389,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       theyFit: [
         'Your app runs all day: Railway charges less per GB of memory for a process that never stops.',
-        'You want Redis, MySQL or MongoDB alongside Postgres in one click.',
+        'You want MySQL or MongoDB alongside Postgres in one click.',
         'You need a volume for files that survive restarts.',
       ],
       gregaleFits: [
@@ -400,6 +402,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       migrateLabel: 'Migrate from Railway',
       articles: [
         'railway-json-config-as-code-deprecated',
+        'nixpacks-deprecated-move-to-railpack',
         'rate-limit-api-per-ip-without-code',
         'hard-cloud-spend-caps',
         'nodejs-api-and-worker',
@@ -822,15 +825,17 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Free plan',
           gregale: g.rows.free,
           them:
-            '1 Free web service (0.1 vCPU, 512 MB RAM, scales to zero after 1h) plus Free ' +
-            'Postgres (0.25 vCPU, 1 GB, capped at 50 active compute hours/mo, sleeps after 5m).',
+            'None for new organizations since February 2026: they must subscribe to Pro. Each ' +
+            'organization gets 1 Free web service (0.1 vCPU, 512 MB RAM, scales to zero after 1h) ' +
+            'and free Postgres (0.25 vCPU, 1 GB, 5 compute hours/mo, sleeps after 5m).',
         },
         {
           topic: 'Cheapest paid option',
           gregale: g.rows.paid,
           them:
-            'Pay-as-you-go Eco Nano from $1.61 a month (0.1 vCPU, 256 MB) or Eco Micro at ' +
-            '$2.68 a month (0.25 vCPU, 512 MB). Koyeb Pro is $29 a month including $10 credit.',
+            'Koyeb Pro: $29 a month including $10 of compute, required for new organizations. ' +
+            'Instances from Eco Nano at $1.61 a month (0.1 vCPU, 256 MB) or Eco Micro at $2.68 ' +
+            'a month (0.25 vCPU, 512 MB).',
         },
         {
           topic: 'How compute is billed',
@@ -860,7 +865,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Postgres',
           gregale: g.rows.postgres,
           them:
-            'Managed PostgreSQL: Free tier has 50 compute hours/month; paid Small Postgres ' +
+            'Managed PostgreSQL: Free tier has 5 compute hours/month; paid Small Postgres ' +
             'starts at $29.76 a month (~$0.04/hr for 0.25 vCPU, 1 GB).',
         },
         {
@@ -882,7 +887,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       theyFit: [
         'You need multi-region edge placement or serverless GPU instances.',
         'You want NVMe persistent volumes on Koyeb Pro ($29/mo).',
-        'Your database workload fits Koyeb’s free 50 compute-hour monthly Postgres cap or always-on needs global proximity.',
+        'You already have a Koyeb organization on the Starter plan, which Koyeb says keeps working.',
       ],
       gregaleFits: [
         'You want always-available managed PostgreSQL bundled into a $10 Hobby plan without jumping to $29.76/mo for Postgres.',
@@ -892,6 +897,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       migrateDoc: 'migrate-from-koyeb',
       migrateLabel: 'Migrate from Koyeb',
       articles: [
+        'koyeb-mistral-starter-plan-removed',
         'what-breaks-when-app-scales-to-zero',
         'durable-inbound-webhooks-scale-to-zero',
         'host-python-fastmcp-server',
@@ -901,9 +907,9 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           question: 'Is Gregale cheaper than Koyeb?',
           answer: costAnswer(
-            'Koyeb’s Eco Micro (512 MB) is $2.68 a month on compute alone, though paid Koyeb ' +
-              'Managed Postgres starts at $29.76 a month compared with Gregale Hobby at $10 a month ' +
-              'including 1 managed Postgres database.'
+            'New Koyeb organizations pay $29 a month for Pro, which includes $10 of compute, and ' +
+              'an always-on Koyeb Small Postgres is $29.76 a month, compared with Gregale Hobby at ' +
+              '$10 a month including 1 managed Postgres database.'
           ),
         },
         {
@@ -1131,6 +1137,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       migrateDoc: 'migrate-from-coolify',
       migrateLabel: 'Container compatibility',
       articles: [
+        'nixpacks-deprecated-move-to-railpack',
         'backend-without-devops',
         'password-protect-app-basic-auth-ip-allowlist',
         'block-insecure-deploys-security-policy',
