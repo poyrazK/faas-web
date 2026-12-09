@@ -36,7 +36,13 @@ export function ReleaseFacts({
   deployment,
   build,
   onOpenDetails,
-}: Pick<ReleaseContext, 'deployment' | 'build'> & { onOpenDetails: () => void }) {
+  requester,
+  onOpenRequest,
+}: Pick<ReleaseContext, 'deployment' | 'build'> & {
+  onOpenDetails: () => void;
+  requester: string;
+  onOpenRequest?: () => void;
+}) {
   const buildId = deployment.build_id ?? build?.id;
   return (
     <section
@@ -56,6 +62,20 @@ export function ReleaseFacts({
           <CopyableId value={deployment.image_digest} label="image digest" />
         </Fact>
       )}
+      <Fact label="Requested by">
+        {onOpenRequest ? (
+          <button
+            type="button"
+            className="min-w-0 text-left text-brand underline-offset-4 hover:underline [overflow-wrap:anywhere]"
+            aria-label={`View deployment request by ${requester}`}
+            onClick={onOpenRequest}
+          >
+            {requester}
+          </button>
+        ) : (
+          <span>{requester}</span>
+        )}
+      </Fact>
       <Fact label="Created">{relativeTime(deployment.created_at)}</Fact>
       <button
         type="button"
