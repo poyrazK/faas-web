@@ -7475,7 +7475,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: WS_OFFLOAD_SLUG,
-    title: 'WebSocket & SSE offload compared: Durable Objects, Fastly Fanout, Pushpin and Gregale',
+    title: 'WebSocket & SSE offload: Durable Objects, Fanout, Pushpin',
     summary:
       'Compare edge socket offload on Cloudflare Durable Objects WebSocket Hibernation, Fastly Fanout, Pushpin GRIP, AWS API Gateway, and Gregale Managed Realtime.',
     publishedOn: '2026-12-09',
@@ -7505,7 +7505,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: ANUBIS_ALT_SLUG,
-    title: 'Anubis alternative for scale-to-zero apps: managed pre-wake proof of work',
+    title: 'Anubis alternative: pre-wake proof of work at the edge',
     summary:
       'Compare self-hosted Anubis against Gregale gateway challenge + OWASP WAF rules that reject scrapers with 403 challenge_required before waking idle microVMs.',
     publishedOn: '2026-12-09',
@@ -7535,7 +7535,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: PAUSE_RAM_BILLING_SLUG,
-    title: 'Why request timing changes microVM bills: pause-in-RAM vs Fly, Koyeb and Unikraft',
+    title: 'MicroVM pause-in-RAM vs Fly, Koyeb and Unikraft billing',
     summary:
       'Reproducible benchmarks showing why burst vs 30-second traffic changes bills by 42.9% on 1s pause-in-RAM microVMs compared to 5-minute idle timers.',
     publishedOn: '2026-12-09',
@@ -7566,7 +7566,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: PG_ROLE_SEPARATION_SLUG,
-    title: 'Separate Postgres migration role vs app role: block DDL in production',
+    title: 'Separate Postgres migration role vs app role in prod',
     summary:
       'Attach managed Postgres twice with MIGRATION_DATABASE_URL in release steps and non-owner DATABASE_URL in serving instances so runtime ALTER/DROP returns 42501.',
     publishedOn: '2026-12-09',
@@ -7597,7 +7597,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: EXCLUSIVE_OPS_SLUG,
-    title: 'Prevent concurrent jobs without Redis: platform exclusive operation policies',
+    title: 'Prevent concurrent jobs without Redis: exclusive policies',
     summary:
       'Replace Redis/Redlock and advisory locks with Gregale Exclusive Operation Policies supporting queue, reject, and join_existing contention at trigger admission.',
     publishedOn: '2026-12-09',
@@ -7627,8 +7627,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: FEATURE_FLAGS_SLUG,
-    title:
-      'Built-in feature flags without LaunchDarkly: versioned rollouts, inspection and rollback',
+    title: 'Built-in feature flags without LaunchDarkly on Gregale',
     summary:
       'Environment-scoped feature flags on Gregale with expected_version atomic updates, immutable version rollback, and zero-exposure customer inspection.',
     publishedOn: '2026-12-09',
@@ -7660,8 +7659,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: PLATFORM_TENANTS_SLUG,
-    title:
-      'Multi-tenant SaaS customer lifecycle: atomic tenant onboarding, reconciliation and offboarding',
+    title: 'Multi-tenant SaaS onboarding and atomic offboarding',
     summary:
       'Use Gregale Platform Tenants API and CLI for dry-run SaaS onboarding bundles, reconciliation plans, and single-transaction expected_plan_hash offboarding.',
     publishedOn: '2026-12-09',
@@ -7691,7 +7689,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: AUDIT_LOGS_SLUG,
-    title: 'Immutable PaaS audit logs: tracking human, API key and AI coding-agent actions',
+    title: 'Immutable PaaS audit logs for humans and AI agents',
     summary:
       'Review live auth events, MFA-gated ISO 27001 post-deletion audit logs, deployment/secret trails, and opt-in gateway request audits on Gregale.',
     publishedOn: '2026-12-09',
