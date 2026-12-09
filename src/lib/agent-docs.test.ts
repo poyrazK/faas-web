@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest';
 import {
   AGENT_CORE_SLUGS,
   COMPARISONS_TITLE,
+  FEATURED_ARTICLE_SLUGS,
   TOOLS_TITLE,
+  LLMS_INDEX_MAX_BYTES,
   LLMS_SMALL_MAX_BYTES,
+  aboutPage,
   absoluteLinks,
   articlesIndexPage,
   comparisonPage,
@@ -13,6 +16,7 @@ import {
   docsIndexPage,
   featuresIndexPage,
   homePage,
+  llmsBenchmarks,
   llmsFull,
   llmsIndex,
   llmsSmall,
@@ -22,6 +26,7 @@ import {
   renderIntro,
   researchIndexPage,
   solutionsIndexPage,
+  toolsIndexPage,
 } from './agent-docs';
 import { ARTICLES } from './articles';
 import { CRON_PAGES, CRON_TOOL_ROUTE, cronPageRoute } from './cron-pages';
@@ -113,7 +118,19 @@ describe('llmsIndex', () => {
 
   it('names the small and full bundles', () => {
     expect(index).toContain(`[llms-small.txt](${SITE}/llms-small.txt)`);
+    expect(index).toContain(`[llms-benchmarks.txt](${SITE}/llms-benchmarks.txt)`);
     expect(index).toContain(`[llms-full.txt](${SITE}/llms-full.txt)`);
+  });
+
+  it('keeps llms.txt compact, highlights featured articles and links /articles.md and /tools.md', () => {
+    expect(index).toContain(`(${SITE}/articles.md)`);
+    expect(index).toContain(`(${SITE}/tools.md)`);
+    for (const slug of FEATURED_ARTICLE_SLUGS) {
+      expect(index, slug).toContain(`(${SITE}/articles/${slug}.md)`);
+    }
+    const all = comparisons(CATALOG);
+    const fullIndex = llmsIndex('# Gregale\n\n> Summary.\n', SITE, all);
+    expect(Buffer.byteLength(fullIndex, 'utf8')).toBeLessThanOrEqual(LLMS_INDEX_MAX_BYTES);
   });
 
   it('links every published page exactly once, as Markdown', () => {
@@ -201,6 +218,8 @@ describe('site pages as Markdown', () => {
       '/solutions.md',
       '/articles.md',
       '/research.md',
+      '/tools.md',
+      '/about.md',
       '/llms.txt',
     ]) {
       expect(page).toContain(`](${SITE}${path})`);
@@ -258,6 +277,15 @@ describe('site pages as Markdown', () => {
       expect(research).toContain(`](${SITE}/research/${entry.slug}.md)`);
     }
     expect(endsWithCanonical(research, '/research')).toBe(true);
+    const tools = toolsIndexPage(SITE);
+    expect(tools).toContain(`](${SITE}${CRON_TOOL_ROUTE})`);
+    expect(endsWithCanonical(tools, '/tools')).toBe(true);
+    const about = aboutPage(SITE);
+    expect(about).toContain('Poyraz Küçükarslan');
+    expect(about).toContain('https://github.com/poyrazK');
+    expect(endsWithCanonical(about, '/about')).toBe(true);
+    const benchmarks = llmsBenchmarks('# Gregale\n', '# Pricing\n', ['# Study\n'], ['# Vs\n']);
+    expect(benchmarks).toBe('# Gregale\n\n# Pricing\n\n# Study\n\n# Vs\n');
   });
 });
 

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { FEATURED_ARTICLE_SLUGS, LLMS_INDEX_MAX_BYTES } from './lib/agent-docs';
 import { ARTICLES, ARTICLES_TITLE, latestArticles } from './lib/articles';
 import { COMPARISON_SLUGS, COMPARISONS_CHECKED, comparisons } from './lib/compare';
 import { CRON_PAGES } from './lib/cron-pages';
@@ -353,7 +354,7 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
         `<loc>https://gregale.dev${route}</loc>`
       );
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
       expect(readFileSync(`dist${route}.md`, 'utf8')).toContain(questions[0]);
     }
     expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/articles"');
@@ -425,7 +426,7 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     expect(readFileSync('dist/docs/multi-service/index.html', 'utf8')).toContain(`href="${route}"`);
   });
 
@@ -442,7 +443,7 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     expect(readFileSync('dist/docs/alerts/index.html', 'utf8')).toContain(`href="${route}"`);
   });
 
@@ -462,7 +463,7 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     expect(readFileSync('dist/docs/crons/index.html', 'utf8')).toContain(`href="${route}"`);
   });
 
@@ -479,7 +480,7 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
   it('publishes the deployment recovery answer and runnable starter', () => {
@@ -494,7 +495,7 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
   it('publishes the 4 framework + Postgres answer articles with doc cross-links and /deploy links', () => {
@@ -546,7 +547,7 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
         `<loc>https://gregale.dev${route}</loc>`
       );
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     }
   });
 
@@ -591,7 +592,7 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
         `<loc>https://gregale.dev${route}</loc>`
       );
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     }
   });
 
@@ -619,7 +620,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
   it('publishes the /features hub and all 8 flagship feature pages with schema and Markdown', () => {
@@ -670,7 +671,9 @@ describeBuilt('prerendered pages', () => {
     }
 
     const vercel = readFileSync('vercel.json', 'utf8');
-    expect(vercel).toContain('^/(pricing|docs|solutions|articles|research|features|templates)$');
+    expect(vercel).toContain(
+      '^/(pricing|docs|solutions|articles|research|features|templates|about|tools)$'
+    );
     expect(vercel).toContain('^/(solutions|articles|research|features|vs)/([a-z0-9_-]+)$');
     expect(readFileSync('dist/features/database-rollbacks/index.html', 'utf8')).toContain(
       'https://github.com/gregale-dev/postgres-migration-rollback-demo'
@@ -776,7 +779,7 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
         `<loc>https://gregale.dev${route}</loc>`
       );
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     }
   });
 
@@ -844,7 +847,7 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
         `<loc>https://gregale.dev${route}</loc>`
       );
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     }
   });
 
@@ -1039,7 +1042,7 @@ describeBuilt('prerendered pages', () => {
       const agentGraph = JSON.parse(agentJson!)['@graph'];
       expect(agentGraph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-07' });
       expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${agentRoute}"`);
-      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(
+      expect(readFileSync('dist/articles.md', 'utf8')).toContain(
         `https://gregale.dev${agentRoute}.md`
       );
     }
@@ -1144,7 +1147,7 @@ describeBuilt('prerendered pages', () => {
     const articlesIndex = readFileSync('dist/articles/index.html', 'utf8');
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     const feed = readFileSync('dist/feed.xml', 'utf8');
-    const llms = readFileSync('dist/llms.txt', 'utf8');
+    const articlesMd = readFileSync('dist/articles.md', 'utf8');
 
     for (const { slug, doc, modified } of cases) {
       const route = `/articles/${slug}`;
@@ -1165,7 +1168,7 @@ describeBuilt('prerendered pages', () => {
       expect(articlesIndex).toContain(`href="${route}"`);
       expect(sitemap).toContain(`<loc>https://gregale.dev${route}</loc>`);
       expect(feed).toContain(`<id>https://gregale.dev${route}</id>`);
-      expect(llms).toContain(`https://gregale.dev${route}.md`);
+      expect(articlesMd).toContain(`https://gregale.dev${route}.md`);
       expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${route}"`);
       expect(readFileSync(`dist/docs/${doc}.md`, 'utf8')).toContain(`https://gregale.dev${route}`);
     }
@@ -1186,7 +1189,7 @@ describeBuilt('prerendered pages', () => {
     const articlesIndex = readFileSync('dist/articles/index.html', 'utf8');
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     const feed = readFileSync('dist/feed.xml', 'utf8');
-    const llms = readFileSync('dist/llms.txt', 'utf8');
+    const articlesMd = readFileSync('dist/articles.md', 'utf8');
 
     expect(articlesIndex).toContain('How-to guides');
     for (const { slug, doc, modified = '2026-11-27' } of cases as {
@@ -1209,7 +1212,7 @@ describeBuilt('prerendered pages', () => {
       expect(articlesIndex).toContain(`href="${route}"`);
       expect(sitemap).toContain(`<loc>https://gregale.dev${route}</loc>`);
       expect(feed).toContain(`<id>https://gregale.dev${route}</id>`);
-      expect(llms).toContain(`https://gregale.dev${route}.md`);
+      expect(articlesMd).toContain(`https://gregale.dev${route}.md`);
       expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${route}"`);
       expect(readFileSync(`dist/docs/${doc}.md`, 'utf8')).toContain(`https://gregale.dev${route}`);
     }
@@ -1230,7 +1233,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const vendor of ['fly', 'cloud-run', 'railway', 'koyeb', 'render']) {
       expect(readFileSync(`dist/vs/${vendor}/index.html`, 'utf8'), vendor).toContain(
         `href="${route}"`
@@ -1256,7 +1259,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const vendor of [
       'cloud-run',
       'aws',
@@ -1336,7 +1339,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const vendor of ['render', 'railway', 'fly', 'heroku', 'digitalocean']) {
       expect(readFileSync(`dist/vs/${vendor}/index.html`, 'utf8'), vendor).toContain(
         `href="${route}"`
@@ -1360,7 +1363,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const vendor of ['cloudflare-workers', 'aws', 'cloud-run', 'fly', 'vercel']) {
       expect(readFileSync(`dist/vs/${vendor}/index.html`, 'utf8'), vendor).toContain(
         `href="${route}"`
@@ -1387,7 +1390,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     expect(readFileSync('dist/docs/deploy-laravel/index.html', 'utf8')).toContain(
       `href="${route}"`
     );
@@ -1433,7 +1436,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const page of ['docs/mcp-hosting', 'articles/mcp-server-hosting']) {
       expect(readFileSync(`dist/${page}/index.html`, 'utf8'), page).toContain(`href="${route}"`);
     }
@@ -1454,7 +1457,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const page of ['docs/scale-to-zero', 'articles/scale-to-zero-without-cold-starts']) {
       expect(readFileSync(`dist/${page}/index.html`, 'utf8'), page).toContain(`href="${route}"`);
     }
@@ -1475,7 +1478,7 @@ describeBuilt('prerendered pages', () => {
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
-    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
+    expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     for (const page of [
       'docs/crons',
       'articles/scale-to-zero-cron-jobs-event-triggers',
@@ -2436,11 +2439,13 @@ describeBuilt('structured data', () => {
 
     const about = readFileSync('dist/about/index.html', 'utf8');
     expect(about).not.toContain('noindex');
+    expect(about).toContain('type="text/markdown" href="/about.md"');
     const aboutGraph = ldOf(about);
     expect(aboutGraph.find((node) => node['@type'] === 'AboutPage')).toBeTruthy();
     const people = aboutGraph.filter((node) => node['@type'] === 'Person');
     expect(people.map((person) => person.name)).toEqual(names);
     expect(people[0]['@id']).toBe('https://gregale.dev/about#poyraz-kucukarslan');
+    expect(people[0].sameAs).toEqual(['https://github.com/poyrazK']);
     expect(about).toContain('id="how-we-test"');
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain('https://gregale.dev/about<');
 
@@ -2525,6 +2530,7 @@ describeBuilt('structured data', () => {
     const dangling: string[] = [];
     const missingImage: string[] = [];
     const missingDatePub: string[] = [];
+    const nonHomeWebSites: string[] = [];
 
     const collect = (
       obj: unknown,
@@ -2559,6 +2565,9 @@ describeBuilt('structured data', () => {
         if (!defined.has(ref)) dangling.push(`${file}: ${ref}`);
       }
       for (const node of nodes) {
+        if (node['@type'] === 'WebSite' && file !== 'index.html') {
+          nonHomeWebSites.push(file);
+        }
         if (node['@type'] === 'Article' || node['@type'] === 'TechArticle') {
           if (!node.image) missingImage.push(`${file} (${String(node['@type'])})`);
           if (node.dateModified && !node.datePublished) {
@@ -2571,5 +2580,23 @@ describeBuilt('structured data', () => {
     expect(dangling).toEqual([]);
     expect(missingImage).toEqual([]);
     expect(missingDatePub).toEqual([]);
+    expect(nonHomeWebSites).toEqual([]);
+  });
+
+  it('ships compact llms.txt, llms-benchmarks.txt, /about.md, and /tools.md', () => {
+    const llms = readFileSync('dist/llms.txt', 'utf8');
+    expect(Buffer.byteLength(llms, 'utf8')).toBeLessThanOrEqual(LLMS_INDEX_MAX_BYTES);
+    expect(llms).toContain('https://gregale.dev/articles.md');
+    expect(llms).toContain('https://gregale.dev/tools.md');
+    expect(llms).toContain('https://gregale.dev/llms-benchmarks.txt');
+    for (const slug of FEATURED_ARTICLE_SLUGS) {
+      expect(llms, slug).toContain(`https://gregale.dev/articles/${slug}.md`);
+    }
+    expect(existsSync('dist/llms-benchmarks.txt')).toBe(true);
+    expect(existsSync('dist/about.md')).toBe(true);
+    expect(existsSync('dist/tools.md')).toBe(true);
+    expect(readFileSync('dist/tools/index.html', 'utf8')).toContain(
+      'type="text/markdown" href="/tools.md"'
+    );
   });
 });

@@ -33,7 +33,8 @@ Machine-readable entry points:
   ([openapi.yaml](https://gregale.dev/openapi.yaml),
   [openapi.json](https://gregale.dev/openapi.json)).
 - Every page in one file: [llms-full.txt](https://gregale.dev/llms-full.txt);
-  the deploy-and-debug subset: [llms-small.txt](https://gregale.dev/llms-small.txt).
+  the deploy-and-debug subset: [llms-small.txt](https://gregale.dev/llms-small.txt);
+  pricing, benchmarks, and comparisons: [llms-benchmarks.txt](https://gregale.dev/llms-benchmarks.txt).
 - New articles and research: [Atom feed](https://gregale.dev/feed.xml).
 - Starter repositories & one-click GitHub deploys: browse all 11 starters on
   [Templates](https://gregale.dev/templates.md) (`https://gregale.dev/templates`),

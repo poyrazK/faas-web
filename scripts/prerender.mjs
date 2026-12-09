@@ -150,6 +150,8 @@ const SITE_MARKDOWN = new Map([
   ['/features', '/features.md'],
   ['/templates', '/templates.md'],
   ['/research', '/research.md'],
+  ['/about', '/about.md'],
+  ['/tools', '/tools.md'],
 ]);
 const PLAN_DOC_ROUTE = '/docs/plans';
 const PRICING_FEED = '/pricing.json';
@@ -250,13 +252,6 @@ const orgEntity = (full = false) => ({
           'https://github.com/gregale-dev',
           'https://github.com/gregale-dev/community',
           'https://github.com/gregale-dev/benchmarks',
-          'https://github.com/gregale-dev/gregale-js',
-          'https://github.com/gregale-dev/gregale-python',
-          'https://github.com/gregale-dev/gregale-go',
-          'https://github.com/gregale-dev/gregale-cursor-plugin',
-          'https://github.com/gregale-dev/gregale-antigravity-plugin',
-          'https://github.com/gregale-dev/gregale-claude-code-plugin',
-          'https://github.com/gregale-dev/setup-gregale',
           'https://www.linkedin.com/company/gregale/',
           'https://www.producthunt.com/products/gregale',
           'https://www.crunchbase.com/organization/gregale',
@@ -396,7 +391,7 @@ for (const route of ROUTES) {
           author: { '@type': 'Organization', name: 'Gregale', url: `${SITE_URL}/` },
           publisher: { '@id': `${SITE_URL}/#org` },
           isPartOf: {
-            '@type': 'WebSite',
+            '@type': 'CollectionPage',
             name: 'Gregale Documentation',
             url: absolute('/docs'),
           },
@@ -431,7 +426,7 @@ for (const route of ROUTES) {
           author: { '@type': 'Organization', name: 'Gregale', url: `${SITE_URL}/` },
           publisher: { '@id': `${SITE_URL}/#org` },
           isPartOf: {
-            '@type': 'WebSite',
+            '@type': 'CollectionPage',
             name: 'Gregale Documentation',
             url: absolute('/docs'),
           },
@@ -469,7 +464,7 @@ for (const route of ROUTES) {
               url: absolute('/research'),
             },
             publisher: { '@id': `${SITE_URL}/#org` },
-            isPartOf: { '@type': 'WebSite', name: RESEARCH_TITLE, url: absolute('/research') },
+            isPartOf: { '@type': 'CollectionPage', name: RESEARCH_TITLE, url: absolute('/research') },
           },
           {
             '@type': 'Dataset',
@@ -525,7 +520,7 @@ for (const route of ROUTES) {
             ...(OG_IMAGE_URL ? { image: OG_IMAGE_URL } : {}),
             author: founderRefs(SITE_URL),
             publisher: { '@id': `${SITE_URL}/#org` },
-            isPartOf: { '@type': 'WebSite', name: ARTICLES_TITLE, url: absolute('/articles') },
+            isPartOf: { '@type': 'CollectionPage', name: ARTICLES_TITLE, url: absolute('/articles') },
           },
           { ...faqJsonLd(plainFaq(article.faq)), '@id': `${absolute(route)}#faq` },
           breadcrumbs(route, [
@@ -558,7 +553,7 @@ for (const route of ROUTES) {
             ...(OG_IMAGE_URL ? { image: OG_IMAGE_URL } : {}),
             author: { '@id': `${SITE_URL}/#org` },
             publisher: { '@id': `${SITE_URL}/#org` },
-            isPartOf: { '@type': 'WebSite', name: FEATURES_TITLE, url: absolute('/features') },
+            isPartOf: { '@type': 'CollectionPage', name: FEATURES_TITLE, url: absolute('/features') },
           },
           { ...faqJsonLd(plainFaq(feature.faq)), '@id': `${absolute(route)}#faq` },
           breadcrumbs(route, [
@@ -592,7 +587,7 @@ for (const route of ROUTES) {
             ...(OG_IMAGE_URL ? { image: OG_IMAGE_URL } : {}),
             author: { '@id': `${SITE_URL}/#org` },
             publisher: { '@id': `${SITE_URL}/#org` },
-            isPartOf: { '@type': 'WebSite', name: SOLUTIONS_TITLE, url: absolute('/solutions') },
+            isPartOf: { '@type': 'CollectionPage', name: SOLUTIONS_TITLE, url: absolute('/solutions') },
           },
           { ...faqJsonLd(plainFaq(solution.faq)), '@id': `${absolute(route)}#faq` },
           breadcrumbs(route, [
@@ -1336,12 +1331,14 @@ console.log('  wrote .well-known/mcp/server-card.json');
  * ------------------------------------------------------------------ */
 
 const {
+  aboutPage,
   absoluteLinks,
   articlesIndexPage,
   comparisonPage,
   docsIndexPage,
   featuresIndexPage,
   homePage,
+  llmsBenchmarks,
   llmsFull,
   llmsIndex,
   llmsSmall,
@@ -1350,6 +1347,7 @@ const {
   researchIndexPage,
   solutionsIndexPage,
   templatesIndexPage,
+  toolsIndexPage,
 } = await import('../src/lib/agent-docs.ts');
 const llmsIntro = readFileSync(join('content', 'llms-intro.md'), 'utf8');
 const pagesBySlug = new Map();
@@ -1428,6 +1426,8 @@ const sitePages = new Map([
   ['/features', featuresIndexPage(SITE_URL)],
   ['/templates', templatesIndexPage(SITE_URL)],
   ['/research', researchIndexPage(SITE_URL)],
+  ['/about', aboutPage(SITE_URL)],
+  [TOOLS_HUB_ROUTE, toolsIndexPage(SITE_URL)],
 ]);
 for (const [route, path] of SITE_MARKDOWN) writeFileSync(join(DIST, path), sitePages.get(route));
 
@@ -1572,8 +1572,12 @@ writeFileSync(
   ])
 );
 writeFileSync(join(DIST, 'llms-small.txt'), llmsSmall(llmsIntro, pagesBySlug));
+writeFileSync(
+  join(DIST, 'llms-benchmarks.txt'),
+  llmsBenchmarks(llmsIntro, sitePages.get(PRICING_ROUTE), researchPages, comparisonPages)
+);
 console.log(
-  `  wrote llms.txt, llms-full.txt, llms-small.txt and ${markdownPages.length + featurePages.length + solutionPages.length + researchPages.length + articlePages.length + comparisonPages.length + sitePages.size} Markdown pages`
+  `  wrote llms.txt, llms-full.txt, llms-small.txt, llms-benchmarks.txt and ${markdownPages.length + featurePages.length + solutionPages.length + researchPages.length + articlePages.length + comparisonPages.length + sitePages.size} Markdown pages`
 );
 
 if (productionSite && process.env.INDEXNOW_KEY) {

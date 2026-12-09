@@ -280,7 +280,7 @@
       "continue": true
     },
     {
-      "src": "^/(llms\\.txt|llms-full\\.txt|llms-small\\.txt|pricing\\.json|feed\\.xml|sitemap\\.xml|robots\\.txt|openapi\\.yaml|openapi\\.json|\\.well-known/mcp/server-card\\.json|(?:index|pricing|docs|solutions|articles|research|features|templates)\\.md|(?:docs|solutions|articles|research|features|vs)/[a-z0-9_-]+\\.md)$",
+      "src": "^/(llms\\.txt|llms-full\\.txt|llms-small\\.txt|llms-benchmarks\\.txt|pricing\\.json|feed\\.xml|sitemap\\.xml|robots\\.txt|openapi\\.yaml|openapi\\.json|\\.well-known/mcp/server-card\\.json|(?:index|pricing|docs|solutions|articles|research|features|templates|about|tools)\\.md|(?:docs|solutions|articles|research|features|vs)/[a-z0-9_-]+\\.md)$",
       "headers": {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS"
@@ -302,7 +302,7 @@
       "continue": true
     },
     {
-      "src": "^/(?:(?:docs/(?!api$)|(?:solutions|articles|research|features|vs)/)[a-z0-9_-]+|pricing|docs|solutions|articles|research|features|templates)?$",
+      "src": "^/(?:(?:docs/(?!api$)|(?:solutions|articles|research|features|vs)/)[a-z0-9_-]+|pricing|docs|solutions|articles|research|features|templates|about|tools)?$",
       "headers": {
         "Vary": "Accept"
       },
@@ -455,7 +455,7 @@
       "dest": "/$1/$2.md"
     },
     {
-      "src": "^/(pricing|docs|solutions|articles|research|features|templates)$",
+      "src": "^/(pricing|docs|solutions|articles|research|features|templates|about|tools)$",
       "has": [
         {
           "type": "header",
@@ -489,7 +489,7 @@
       "dest": "/index.md"
     },
     {
-      "src": "^/(?:llms\\.txt|llms-full\\.txt|llms-small\\.txt|pricing\\.json|openapi\\.yaml|openapi\\.json)$",
+      "src": "^/(?:llms\\.txt|llms-full\\.txt|llms-small\\.txt|llms-benchmarks\\.txt|pricing\\.json|openapi\\.yaml|openapi\\.json)$",
       "headers": {
         "X-Robots-Tag": "noindex"
       },

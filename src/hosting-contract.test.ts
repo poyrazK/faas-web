@@ -199,6 +199,7 @@ describe('public hosting contract', () => {
       '/llms.txt',
       '/llms-full.txt',
       '/llms-small.txt',
+      '/llms-benchmarks.txt',
       '/pricing.json',
       '/.well-known/mcp/server-card.json',
       '/openapi.yaml',
@@ -211,6 +212,8 @@ describe('public hosting contract', () => {
       '/docs.md',
       '/articles.md',
       '/research.md',
+      '/about.md',
+      '/tools.md',
     ]) {
       expect(new RegExp(corsRule!.src!).test(path), path).toBe(true);
     }
@@ -228,7 +231,7 @@ describe('public hosting contract', () => {
     expect(mdRewrite('/articles/best-cloud-for-ai-coding-agents')?.dest).toBe('/$1/$2.md');
     expect(mdRewrite('/vs/cloud-run')?.dest).toBe('/$1/$2.md');
     expect(mdRewrite('/')?.dest).toBe('/index.md');
-    for (const path of ['/pricing', '/docs', '/articles', '/research']) {
+    for (const path of ['/pricing', '/docs', '/articles', '/research', '/about', '/tools']) {
       expect(mdRewrite(path)?.dest, path).toBe('/$1.md');
     }
     expect(mdRewrite('/dashboard')).toBeUndefined();
@@ -242,7 +245,16 @@ describe('public hosting contract', () => {
         (route) =>
           route.continue && route.headers?.Vary === 'Accept' && new RegExp(route.src!).test(path)
       );
-    for (const path of ['/', '/pricing', '/docs', '/articles', '/research', '/docs/quickstart']) {
+    for (const path of [
+      '/',
+      '/pricing',
+      '/docs',
+      '/articles',
+      '/research',
+      '/about',
+      '/tools',
+      '/docs/quickstart',
+    ]) {
       expect(varies(path), path).toBe(true);
     }
 
@@ -320,6 +332,7 @@ describe('public hosting contract', () => {
     for (const file of [
       '/llms.txt',
       '/llms-small.txt',
+      '/llms-benchmarks.txt',
       '/llms-full.txt',
       '/openapi.yaml',
       '/openapi.json',
