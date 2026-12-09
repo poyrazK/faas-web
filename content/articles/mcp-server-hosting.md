@@ -101,7 +101,8 @@ tool code still checks that the caller owns the records it asks for.
   60 seconds or more, and an alert can tell you when it stops answering.
 - **Catalog changes.** `gregale mcp server lock` saves the current tool
   definitions and `gregale mcp server watch` reports changes you didn't
-  review.
+  review. A production run of both is in
+  [monitor an MCP server](/articles/monitor-mcp-server-readiness-tool-drift).
 - **Logs and status.** `gregale logs my-mcp --follow` and
   `gregale mcp server status --app my-mcp` show what every replica is doing.
 

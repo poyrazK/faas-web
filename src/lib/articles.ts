@@ -134,6 +134,7 @@ const GRADIO_SLUG = 'host-gradio-demo-scale-to-zero';
 const NESTJS_SLUG = 'deploy-nestjs-postgres';
 const SCHEDULED_SCRIPTS_SLUG = 'run-script-on-schedule-cron-hosting-compared';
 const MCP_COST_SLUG = 'mcp-server-hosting-cost';
+const MCP_MONITORING_SLUG = 'monitor-mcp-server-readiness-tool-drift';
 const CRON_MISSED_SLUG = 'alert-when-cron-job-stops-running';
 const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
@@ -3254,6 +3255,40 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does an idle MCP server cost money?',
         answer:
           'Not between requests on Cloudflare Workers, Vercel or Cloud Run with request-based billing. Fly.io and Render Free bill until they stop the server, several minutes or 15 minutes after the last call, and Render Starter never stops. Gregale stops billing when the server pauses: in our test each session was billed 2 to 5.4 seconds of a 256 MB instance, depending on the gap between calls and its pause setting.',
+      },
+    ],
+  },
+  {
+    slug: MCP_MONITORING_SLUG,
+    title: 'Monitor an MCP server: readiness checks and tool drift',
+    summary:
+      'Check that an MCP server initializes and lists the right tools before each deploy and every minute, and catch changed tool descriptions. Tested in production.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How do I monitor an MCP server in production?',
+        answer:
+          'Check the protocol, not just HTTP: initialize, ping and tools/list. On Gregale, gregale mcp readiness --app my-mcp --release DEPLOYMENT_ID runs those checks against a deployment, and a readiness policy with monitor enabled probes the live server every 60 seconds or more. The mcp_readiness_unhealthy alert preset sends failures to a webhook, Slack, PagerDuty or email.',
+      },
+      {
+        question: 'Why is an HTTP health check not enough for an MCP server?',
+        answer:
+          'A 200 from /healthz only says the process is up. The MCP initialize handshake can still fail, tools/list can be empty, or a tool description can change, and MCP clients break or behave differently while the uptime monitor stays green.',
+      },
+      {
+        question: 'How do I detect a changed MCP tool description?',
+        answer:
+          'Pin the catalog with gregale mcp server lock, then compare: gregale mcp readiness --baseline gregale-mcp.lock.json fails on any difference, descriptions included. gregale mcp server diff names each change; it marks a removed tool as breaking and a changed description as informational.',
+      },
+      {
+        question: 'Do readiness checks call my MCP tools?',
+        answer:
+          'No. They initialize the server, ping it and list tools, resources and prompts without calling any tool, so they have no side effects. A tool with a broken handler still passes; test handlers with fixtures or in CI.',
+      },
+      {
+        question: 'Which plans include MCP hosting and monitoring?',
+        answer: 'Hobby ($10 a month), Pro and Scale.',
       },
     ],
   },
@@ -7976,6 +8011,7 @@ const PREVIEW_LINK =
 const MCP_LINK =
   '[Where to host an MCP server](/articles/mcp-server-hosting) explains what an MCP server needs from a host, and compares the options.';
 const MCP_COST_LINK = `[How much does it cost to host an MCP server?](/articles/${MCP_COST_SLUG}) works out a month at 100, 1,000 and 10,000 tool calls a day on Cloudflare Workers, Vercel, Cloud Run, Fly.io, Render and Gregale, with measured cold starts.`;
+const MCP_MONITORING_LINK = `[Monitor an MCP server](/articles/${MCP_MONITORING_SLUG}) checks initialize and the tool catalog before each deploy and every minute, and fails on changed tool descriptions.`;
 const NO_DEVOPS_LINK =
   '[Hosting a startup backend without a DevOps engineer](/articles/backend-without-devops) lists the operations work Gregale does and what your team still owns.';
 
@@ -8223,7 +8259,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'deploy-spring-boot': `${SPRING_MEMORY_LINK} ${SPRING_HOSTING_LINK}`,
   'multi-service': `[Deploy only changed monorepo services](/articles/deploy-only-changed-monorepo-services) ${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
   'getting-started': NO_DEVOPS_LINK,
-  'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
+  'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${MCP_MONITORING_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
   'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
   'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK} ${REDIS_CACHE_LINK}`,
   'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
@@ -8325,6 +8361,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       MCP_COST_SLUG,
       TS_MCP_OAUTH_SLUG,
       'host-python-fastmcp-server',
+      MCP_MONITORING_SLUG,
     ],
   },
   {
