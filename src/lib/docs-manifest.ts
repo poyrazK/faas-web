@@ -549,6 +549,110 @@ export const DOC_SECTIONS: DocSection[] = [
         summary:
           'Private S3-compatible buckets for your app: signed URLs, any S3 SDK, and the plan limits.',
       },
+      {
+        slug: 'object-storage-s3-api',
+        source: 'docs/object-storage-s3-api.md',
+        title: 'Use the S3 API with Gregale object storage',
+        summary:
+          'Endpoint, region and path-style settings, standalone S3 credentials, and what differs from AWS S3.',
+      },
+      {
+        slug: 'object-storage-boto3',
+        source: 'docs/object-storage-boto3.md',
+        title: 'Use boto3 with Gregale object storage',
+        summary:
+          'A boto3 client on Gregale and elsewhere, large uploads, and presigned URLs that work.',
+      },
+      {
+        slug: 'object-storage-aws-sdk-js',
+        source: 'docs/object-storage-aws-sdk-js.md',
+        title: 'Use the AWS SDK for JavaScript with Gregale object storage',
+        summary:
+          'AWS SDK v3 client settings, lib-storage uploads, and the checksum setting presigned URLs need.',
+      },
+      {
+        slug: 'object-storage-aws-cli',
+        source: 'docs/object-storage-aws-cli.md',
+        title: 'Use the AWS CLI with Gregale object storage',
+        summary:
+          'A profile for s3.gregale.dev, cp, ls and sync, and the commands that do not work.',
+      },
+      {
+        slug: 'object-storage-app-access',
+        source: 'docs/object-storage-app-access.md',
+        title: 'Give an app access to a bucket',
+        summary:
+          'Bind a bucket with gregale add bucket or gregale.yaml, read the six variables, rotate the key.',
+      },
+      {
+        slug: 'object-storage-key-prefix',
+        source: 'docs/object-storage-key-prefix.md',
+        title: 'Limit an app to one key prefix of a bucket',
+        summary: 'Key-prefix bindings: how the prefix matches and what the limited key can do.',
+      },
+      {
+        slug: 'object-storage-signed-urls',
+        source: 'docs/object-storage-signed-urls.md',
+        title: 'Share and upload single objects with signed URLs',
+        summary:
+          'Signed download and upload URLs from the CLI or API: write-once, key reservation and limits.',
+      },
+      {
+        slug: 'object-storage-upload-routes',
+        source: 'docs/object-storage-upload-routes.md',
+        title: "Accept uploads on your app's hostname with upload routes",
+        summary:
+          'POST files to /uploads/<name> with an API key, without waking your app; retries and receipts.',
+      },
+      {
+        slug: 'object-storage-multipart-uploads',
+        source: 'docs/object-storage-multipart-uploads.md',
+        title: 'Upload large objects with the multipart API',
+        summary:
+          'Start a session, sign and send parts, complete, resume or abort, with optional SHA-256 checks.',
+      },
+      {
+        slug: 'object-storage-cli-transfers',
+        source: 'docs/object-storage-cli-transfers.md',
+        title: 'Upload and download large files with the Gregale CLI',
+        summary:
+          'Parallel and resumable uploads and downloads, checksums, conditional writes and purge.',
+      },
+      {
+        slug: 'object-storage-sync',
+        source: 'docs/object-storage-sync.md',
+        title: 'Sync a local directory to a bucket',
+        summary:
+          'Plan, review and apply a directory upload with gregale bucket sync, then resume if interrupted.',
+      },
+      {
+        slug: 'object-storage-upload-triggers',
+        source: 'docs/object-storage-upload-triggers.md',
+        title: 'Run code when a file is uploaded to a bucket',
+        summary:
+          'Bucket triggers in gregale.yaml: the event your app receives and how to handle repeats.',
+      },
+      {
+        slug: 'object-storage-public-buckets',
+        source: 'docs/object-storage-public-buckets.md',
+        title: 'Serve static files from a public bucket',
+        summary:
+          "Mount a bucket on your app's hostname: caching, cache busting, rate limits and security.",
+      },
+      {
+        slug: 'object-storage-copy-objects',
+        source: 'docs/object-storage-copy-objects.md',
+        title: 'Copy objects between buckets',
+        summary:
+          'CopyObject within a bucket, and copy-source grants to copy from another of your buckets.',
+      },
+      {
+        slug: 'object-storage-troubleshooting',
+        source: 'docs/object-storage-troubleshooting.md',
+        title: 'Fix common object storage errors',
+        summary:
+          'SignatureDoesNotMatch, SlowDown, NotImplemented, CORS, 409 and 402 errors, and their fixes.',
+      },
       // `docs/executions.md` (slug `executions`) was published here until
       // 2026-10-20. Upstream marks it an internal capability, so it stays in
       // `UNPUBLISHED_DOCS` with that reason. `object-storage` came back once
