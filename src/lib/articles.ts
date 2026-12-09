@@ -100,6 +100,7 @@ const LOG_DRAINS_SLUG = 'log-drains-forward-app-logs';
 const EGRESS_ALLOWLIST_SLUG = 'restrict-outbound-traffic-egress-allowlist';
 const BLOCK_COUNTRIES_SLUG = 'block-countries-ip-ranges-edge';
 const OWASP_WAF_SLUG = 'add-owasp-waf-to-api-without-code';
+const BROWSER_CHALLENGE_SLUG = 'block-scrapers-without-captcha-proof-of-work';
 const PG_FIRST_QUERY_SLUG = 'postgres-slow-first-query-after-idle';
 const AUTOSCALE_TARGETS_SLUG = 'autoscale-requests-per-second-cpu-schedule';
 const DEPLOY_ALIAS_SLUG = 'stable-url-for-one-deployment-alias';
@@ -7143,6 +7144,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: BROWSER_CHALLENGE_SLUG,
+    title: 'Block scrapers without a CAPTCHA: a proof-of-work challenge',
+    summary:
+      'Make browsers solve a small proof of work at Gregale’s gateway and refuse scripts with 403, no CAPTCHA. Tested in production, vs Anubis, Cloudflare, Vercel.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How do I block scrapers without a CAPTCHA on Gregale?',
+        answer:
+          'Create a challenge edge rule: gregale edge rule create --app my-site --kind challenge --match-host @app --match-path \'/*\' --match \'{"field":"verified_bot","op":"missing"}\' --mode log, check the logged events, then switch it on with gregale edge rule update RULE_ID --app my-site --mode enforce. Browsers solve a short proof of work; scripts get 403 challenge_required.',
+      },
+      {
+        question: 'Does the challenge block my API clients or search engines?',
+        answer:
+          'No. Requests with a verified Gregale API key, consumer key or JWT are never challenged, and the verified_bot missing condition leaves verified search crawlers out of the rule. A request that only claims to be Googlebot in its User-Agent is still challenged.',
+      },
+      {
+        question: 'How long does the challenge take?',
+        answer:
+          'At the default difficulty of 16 bits, a laptop solves it in a fraction of a second. In a December 9, 2026 production run, a browser on a MacBook Pro was challenged and passed within the same second. The pass then lasts an hour by default.',
+      },
+      {
+        question: 'Which plans include the browser challenge?',
+        answer:
+          'Hobby ($10 a month) and above: 3 challenge rules per app on Hobby, 10 on Pro and 25 on Scale. Free has none.',
+      },
+      {
+        question: 'How is this different from Anubis?',
+        answer:
+          'Both make the browser find a SHA-256 hash with leading zeros. Anubis is an open-source reverse proxy you run yourself in front of your app; the Gregale challenge is a rule on the gateway, so there is nothing to run and challenged requests never wake an app that has scaled to zero.',
+      },
+    ],
+  },
+  {
     slug: PG_FIRST_QUERY_SLUG,
     title: 'Slow first query after Postgres scales to zero: what to do',
     summary:
@@ -8133,6 +8169,7 @@ const LOG_DRAINS_LINK = `[Log drains: forward app logs over HTTPS or OpenTelemet
 const EGRESS_ALLOWLIST_LINK = `[Restrict an app’s outbound traffic with an egress allowlist](/articles/${EGRESS_ALLOWLIST_SLUG}) limits an app to the address ranges you list and shows every blocked attempt, tested with GitHub's API as the only allowed destination.`;
 const BLOCK_COUNTRIES_LINK = `[Block countries and IP ranges at the edge, without code](/articles/${BLOCK_COUNTRIES_SLUG}) refuses chosen countries or IP ranges at the gateway, before the app wakes, and keeps them in lists many rules share.`;
 const OWASP_WAF_LINK = `[Add an OWASP Core Rule Set WAF to your API without code](/articles/${OWASP_WAF_SLUG}) blocks SQL injection, XSS and path traversal at the gateway, after an observe period to find false positives.`;
+const BROWSER_CHALLENGE_LINK = `[Block scrapers without a CAPTCHA](/articles/${BROWSER_CHALLENGE_SLUG}) makes browsers solve a short proof of work at the gateway and refuses scripts with 403, while API keys and verified crawlers pass.`;
 const PG_FIRST_QUERY_LINK = `[Slow first query after Postgres scales to zero: what to do](/articles/${PG_FIRST_QUERY_SLUG}) measures the wait for a suspended database and shows the settings that trade first-query latency against compute cost.`;
 const AUTOSCALE_TARGETS_LINK = `[Autoscale on requests per second, CPU or a schedule](/articles/${AUTOSCALE_TARGETS_SLUG}) declares requests-per-second and CPU targets plus timezone-aware warm windows in gregale.yaml, with a production run of a scheduled window.`;
 const DEPLOY_ALIAS_LINK = `[A stable URL for one exact deployment: deployment aliases](/articles/${DEPLOY_ALIAS_SLUG}) gives one deployment a named URL that keeps serving it after newer releases go live, for testing candidates and side-by-side checks.`;
@@ -8190,7 +8227,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK}`,
+  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK} ${BROWSER_CHALLENGE_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} [Scheduled multi-step workflows with retries and overlap protection](/articles/scheduled-workflow-retries-overlap) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow)`,
@@ -8241,7 +8278,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   releases: `${ROLLBACK_PROOF_LINK} ${CANARY_LINK} ${DEPLOY_DIFF_LINK} ${VITE_CHUNK_LINK} ${WHO_TRIGGERED_LINK} ${DEPLOY_ALIAS_LINK}`,
   env: `${ENV_UNDO_LINK} ${DEPLOY_DIFF_LINK}`,
   'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
-  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK}`,
+  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK} ${BROWSER_CHALLENGE_LINK}`,
   compliance: `${MICROVM_LINK} ${LEAVE_GREGALE_LINK}`,
   account: LEAVE_GREGALE_LINK,
   'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK}`,
@@ -8343,6 +8380,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       EGRESS_ALLOWLIST_SLUG,
       BLOCK_COUNTRIES_SLUG,
       OWASP_WAF_SLUG,
+      BROWSER_CHALLENGE_SLUG,
       OUTBOUND_RELAY_SLUG,
       EDGE_RULES_TRACE_SLUG,
       ACCESS_CONTROL_SLUG,
