@@ -99,6 +99,7 @@ const REDIS_CACHE_SLUG = 'redis-compatible-cache-scale-to-zero';
 const LOG_DRAINS_SLUG = 'log-drains-forward-app-logs';
 const EGRESS_ALLOWLIST_SLUG = 'restrict-outbound-traffic-egress-allowlist';
 const BLOCK_COUNTRIES_SLUG = 'block-countries-ip-ranges-edge';
+const OWASP_WAF_SLUG = 'add-owasp-waf-to-api-without-code';
 const PG_FIRST_QUERY_SLUG = 'postgres-slow-first-query-after-idle';
 const AUTOSCALE_TARGETS_SLUG = 'autoscale-requests-per-second-cpu-schedule';
 const DEPLOY_ALIAS_SLUG = 'stable-url-for-one-deployment-alias';
@@ -7107,6 +7108,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: OWASP_WAF_SLUG,
+    title: 'Add an OWASP Core Rule Set WAF to your API without code',
+    summary:
+      'Block SQL injection, XSS and path traversal at Gregale’s gateway with the OWASP Core Rule Set: observe, tune, then block. Tested in production, vs Vercel.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How do I add a WAF to an API on Gregale?',
+        answer:
+          'Create a waf edge rule: gregale edge rule create --app my-api --kind waf --match-host @app. It starts in observe mode; review detections with gregale edge rule waf-review, then switch it to block with gregale edge rule update RULE_ID --app my-api --kind waf --waf-mode block. Attacks then get 403 waf_blocked at the gateway.',
+      },
+      {
+        question: 'Which plans include the Gregale WAF?',
+        answer:
+          'Pro ($30 a month) and Scale. On Free and Hobby, geo and ip edge rules still refuse traffic by country or IP range at the gateway.',
+      },
+      {
+        question: 'What does the WAF block?',
+        answer:
+          'In block mode it checks the URL, query and headers of every request against the OWASP Core Rule Set at paranoia level 1: SQL injection, cross-site scripting, path traversal, command injection, remote file inclusion, scanners and header injection. In a December 9, 2026 production run, all of these got 403 while a normal request got 200.',
+      },
+      {
+        question: 'How do I fix a WAF false positive?',
+        answer:
+          'Run gregale edge rule waf-review to see which CRS rule fired on which path, then exclude that rule with gregale edge rule waf-exclude RULE_ID --add 942100. Keep the rule in observe or warn mode until the review shows no legitimate traffic would be blocked.',
+      },
+      {
+        question: 'Does Vercel or Railway have an OWASP WAF?',
+        answer:
+          'Vercel’s OWASP core ruleset is on Enterprise, and on Pro only for a Priority project. Railway’s WAF is Under Attack Mode, a browser check that turns away non-browser clients, so it doesn’t suit an API. Checked December 9, 2026.',
+      },
+    ],
+  },
+  {
     slug: PG_FIRST_QUERY_SLUG,
     title: 'Slow first query after Postgres scales to zero: what to do',
     summary:
@@ -8096,6 +8132,7 @@ const GITHUB_REDELIVERY_LINK = `[Handle GitHub webhook redeliveries without runn
 const LOG_DRAINS_LINK = `[Log drains: forward app logs over HTTPS or OpenTelemetry](/articles/${LOG_DRAINS_SLUG}) forwards an app's output to your own logging service as JSON over HTTPS or as OTLP, with a production run and how other hosts do it.`;
 const EGRESS_ALLOWLIST_LINK = `[Restrict an app’s outbound traffic with an egress allowlist](/articles/${EGRESS_ALLOWLIST_SLUG}) limits an app to the address ranges you list and shows every blocked attempt, tested with GitHub's API as the only allowed destination.`;
 const BLOCK_COUNTRIES_LINK = `[Block countries and IP ranges at the edge, without code](/articles/${BLOCK_COUNTRIES_SLUG}) refuses chosen countries or IP ranges at the gateway, before the app wakes, and keeps them in lists many rules share.`;
+const OWASP_WAF_LINK = `[Add an OWASP Core Rule Set WAF to your API without code](/articles/${OWASP_WAF_SLUG}) blocks SQL injection, XSS and path traversal at the gateway, after an observe period to find false positives.`;
 const PG_FIRST_QUERY_LINK = `[Slow first query after Postgres scales to zero: what to do](/articles/${PG_FIRST_QUERY_SLUG}) measures the wait for a suspended database and shows the settings that trade first-query latency against compute cost.`;
 const AUTOSCALE_TARGETS_LINK = `[Autoscale on requests per second, CPU or a schedule](/articles/${AUTOSCALE_TARGETS_SLUG}) declares requests-per-second and CPU targets plus timezone-aware warm windows in gregale.yaml, with a production run of a scheduled window.`;
 const DEPLOY_ALIAS_LINK = `[A stable URL for one exact deployment: deployment aliases](/articles/${DEPLOY_ALIAS_SLUG}) gives one deployment a named URL that keeps serving it after newer releases go live, for testing candidates and side-by-side checks.`;
@@ -8153,7 +8190,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'service-release-graphs': ATOMIC_RELEASES_LINK,
   'service-bindings': BINDING_VERIFICATION_LINK,
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
-  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK} ${BLOCK_COUNTRIES_LINK}`,
+  'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
   crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} [Scheduled multi-step workflows with retries and overlap protection](/articles/scheduled-workflow-retries-overlap) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow)`,
@@ -8204,7 +8241,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   releases: `${ROLLBACK_PROOF_LINK} ${CANARY_LINK} ${DEPLOY_DIFF_LINK} ${VITE_CHUNK_LINK} ${WHO_TRIGGERED_LINK} ${DEPLOY_ALIAS_LINK}`,
   env: `${ENV_UNDO_LINK} ${DEPLOY_DIFF_LINK}`,
   'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
-  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${BLOCK_COUNTRIES_LINK}`,
+  security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK}`,
   compliance: `${MICROVM_LINK} ${LEAVE_GREGALE_LINK}`,
   account: LEAVE_GREGALE_LINK,
   'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK}`,
@@ -8305,6 +8342,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       EGRESS_DENYLIST_SLUG,
       EGRESS_ALLOWLIST_SLUG,
       BLOCK_COUNTRIES_SLUG,
+      OWASP_WAF_SLUG,
       OUTBOUND_RELAY_SLUG,
       EDGE_RULES_TRACE_SLUG,
       ACCESS_CONTROL_SLUG,
