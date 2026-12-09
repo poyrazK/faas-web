@@ -12,16 +12,27 @@ step needs its own runtime or Python dependencies.
 
 ## Send a receipt, then check the result
 
-| Request                                                      | What it returns                                                                           |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `POST /webhook/gregale-pdf-batch` with a stable `request_id` | `202` and a `job_id` after the batch is recorded. It does not wait for Python to finish.  |
-| `GET /webhook/gregale-pdf-batch-status?jobId=JOB_ID`         | `200` and `accepted` while waiting, then `succeeded` with the checksum and synthetic PDF. |
+| Request                                                      | What it returns                                                                                                                       |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /webhook/gregale-pdf-batch` with a stable `request_id` | `202` and a `job_id` after the batch is recorded. It does not wait for Python to finish.                                              |
+| `GET /webhook/gregale-pdf-batch-status?jobId=JOB_ID`         | `200` and `accepted` with a poll hint while waiting, then `succeeded` with the checksum and synthetic PDF, or `failed` with an error. |
 
 The first n8n Webhook forwards a short submission to FastAPI. The
 second forwards a status check. Both use **Respond to Webhook** so
 they can return the backend's status code. No node holds the original
 connection open while the PDF is being built. Poll with backoff and
 stop at a deadline rather than leaving a loop running indefinitely.
+
+`succeeded` and `failed` are both final, so stop polling at either.
+Without a `failed` state, a job that dies in the worker would stay
+`accepted` and its callers would poll forever. The worker marks a job
+failed when rendering raises. It claims each job with a 2-minute
+lease, so a job whose worker died is retried on the next run and
+marked failed after 3 attempts. While a job is pending, the status
+body carries `retry_after_seconds: 5`, and the backend also sends a
+`Retry-After` header. Through n8n, rely on the body field. Every
+status poll is an n8n execution, so a client that polls every second
+uses up the plan's executions quickly.
 
 Keep the same request ID if the initial request times out or its
 response is lost. A unique PostgreSQL constraint returns the original
@@ -46,8 +57,8 @@ a preview feature that requires app tasks. Use an eligible test app.
    `SECOND BATCH PAGE`, the second `FIRST BATCH PAGE`, and the file
    matches the returned SHA-256.
 
-A 202 only proves the job was recorded. Track jobs that stay pending
-too long and report processing failures separately. For bigger files,
+A 202 only proves the job was recorded. Alert on jobs that stay
+`accepted` longer than you expect. For bigger files,
 return a short-lived download URL instead of base64, and keep any
 customer data out of execution logs.
 
@@ -66,3 +77,14 @@ PostgreSQL and fired a command cron. The private HTTPS endpoint
 returned the same ID on retry, then served the expected two page
 labels and matching SHA-256. We disabled the test cron afterwards.
 We did not run the workflow in a hosted n8n Cloud workspace.
+
+On December 9, 2026, after a reader pointed out the missing failure
+state, we added the `failed` state, the lease and the poll hint, and
+re-ran the backend locally against PostgreSQL 16. The smoke test
+passed, with `Retry-After: 5` while pending. A job whose render raised
+returned `failed` with no PDF, and resubmitting its request ID returned
+the same failed job. A job left with an expired lease after 3 attempts
+was marked failed, and one with attempts left was retried and
+completed. A table from the earlier version upgraded in place. The
+n8n workflow file is unchanged, and the hosted Gregale run above used
+the earlier backend.
