@@ -39,12 +39,14 @@ const DOCS_DATES = docsLastModified();
 const {
   AGENT_GUARDRAILS_SLUG,
   FASTAPI_COST_SLUG,
+  MCP_HOSTING_MATRIX_SLUG,
   PAAS_COST_MODEL_SLUG,
   RESEARCH_DESCRIPTION,
   RESEARCH_PUBLICATIONS,
   RESEARCH_TITLE,
   ROLLBACK_RECOVERY_SLUG,
   SNAPSHOT_RESTORE_SLUG,
+  WEBSOCKET_IDLE_COST_SLUG,
 } = await import('../src/lib/research.ts');
 const { ARTICLES, ARTICLES_DESCRIPTION, ARTICLES_TITLE, plainFaq } =
   await import('../src/lib/articles.ts');
@@ -1576,6 +1578,46 @@ execFileSync(
     '-C',
     join(DIST, 'research'),
     ...rollbackRecoveryReproductionFiles.map((file) => join(ROLLBACK_RECOVERY_SLUG, file)),
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: '1' } }
+);
+
+const websocketIdleCostReproductionFiles = [
+  'README.md',
+  'analyze.py',
+  'scenarios.json',
+  'vendors.json',
+  'summary.json',
+];
+execFileSync(
+  'tar',
+  [
+    '--format=ustar',
+    '-czf',
+    join(DIST, 'research', WEBSOCKET_IDLE_COST_SLUG, 'reproduction.tar.gz'),
+    '-C',
+    join(DIST, 'research'),
+    ...websocketIdleCostReproductionFiles.map((file) => join(WEBSOCKET_IDLE_COST_SLUG, file)),
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: '1' } }
+);
+
+const mcpHostingMatrixReproductionFiles = [
+  'README.md',
+  'analyze.py',
+  'criteria.json',
+  'vendors.json',
+  'summary.json',
+];
+execFileSync(
+  'tar',
+  [
+    '--format=ustar',
+    '-czf',
+    join(DIST, 'research', MCP_HOSTING_MATRIX_SLUG, 'reproduction.tar.gz'),
+    '-C',
+    join(DIST, 'research'),
+    ...mcpHostingMatrixReproductionFiles.map((file) => join(MCP_HOSTING_MATRIX_SLUG, file)),
   ],
   { env: { ...process.env, COPYFILE_DISABLE: '1' } }
 );

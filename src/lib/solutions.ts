@@ -86,6 +86,7 @@ export const SOLUTIONS: readonly Solution[] = [
     researchSlugs: [
       'firecracker-snapshot-restore-ssd-2026-09-09',
       'intermittent-fastapi-cost-2026-11-24',
+      'websocket-sse-idle-cost-matrix-2026-12-09',
     ],
     faq: [
       {
@@ -220,7 +221,10 @@ export const SOLUTIONS: readonly Solution[] = [
       { slug: 'gemini-cli', label: 'Gemini CLI guide' },
       { slug: 'mcp-hosting', label: 'Host remote MCP servers' },
     ],
-    researchSlugs: ['agent-ops-guardrails-matrix-2026-11-25'],
+    researchSlugs: [
+      'agent-ops-guardrails-matrix-2026-11-25',
+      'mcp-server-hosting-matrix-2026-12-09',
+    ],
     faq: [
       {
         question: 'How does Gregale stop an AI coding agent from deleting production services?',
