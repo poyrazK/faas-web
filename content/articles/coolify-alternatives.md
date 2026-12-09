@@ -121,6 +121,7 @@ travel with your Dockerfile.
 ## Full side-by-side comparison
 
 - [Gregale vs Coolify](/vs/coolify)
+- [Dokploy alternatives: managed PaaS vs self-hosted VPS](/articles/dokploy-alternatives)
 - [Container compatibility docs](/docs/container-compatibility)
 
 ## Sources

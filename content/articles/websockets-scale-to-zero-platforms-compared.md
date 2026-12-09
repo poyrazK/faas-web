@@ -167,7 +167,7 @@ Streamlit apps hold one WebSocket per open browser tab, so the same rules
 decide when they can sleep; see
 [Where to host a Streamlit app in 2026](/articles/host-streamlit-app-without-sleeping).
 For a deeper side-by-side look at connection-offload proxies (Cloudflare Durable Objects Hibernation, Fastly Fanout, Pushpin GRIP, AWS API Gateway, and Gregale Managed Realtime), see
-[WebSocket & SSE offload compared](/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives).
+[WebSocket & SSE offload compared](/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives), and for external messaging SaaS see [Pusher & Ably alternatives](/articles/pusher-ably-alternatives-websockets-scale-to-zero).
 
 ## Sources
 

@@ -110,6 +110,15 @@ const EXCLUSIVE_OPS_SLUG = 'distributed-lock-without-redis-exclusive-operations'
 const FEATURE_FLAGS_SLUG = 'built-in-feature-flags-without-launchdarkly';
 const PLATFORM_TENANTS_SLUG = 'multi-tenant-saas-customer-onboarding-and-offboarding';
 const AUDIT_LOGS_SLUG = 'immutable-paas-audit-log-ai-coding-agents';
+const HEROKU_PG15_SLUG = 'heroku-postgres-15-eol-migration-guide';
+const PUSHER_ABLY_ALT_SLUG = 'pusher-ably-alternatives-websockets-scale-to-zero';
+const DOKPLOY_ALT_SLUG = 'dokploy-alternatives';
+const MODAL_ALT_SLUG = 'modal-alternatives';
+const ACA_ALT_SLUG = 'azure-container-apps-alternatives';
+const DENO_SUNSET_SLUG = 'deno-deploy-shutdown-april-2027-alternatives';
+const MCP_CORS_SLUG = 'mcp-streamable-http-cors-session-id-error';
+const MCP_OAUTH_401_SLUG = 'mcp-oauth-401-unauthorized-protected-resource-metadata';
+const MCP_TOOLS_TIMEOUT_SLUG = 'mcp-tools-list-timeout-schema-drift-deploy';
 const PG_FIRST_QUERY_SLUG = 'postgres-slow-first-query-after-idle';
 const AUTOSCALE_TARGETS_SLUG = 'autoscale-requests-per-second-cpu-schedule';
 const DEPLOY_ALIAS_SLUG = 'stable-url-for-one-deployment-alias';
@@ -7718,6 +7727,281 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: HEROKU_PG15_SLUG,
+    title: 'Heroku Postgres 15 EOL (Feb 2027): upgrade or migrate',
+    summary:
+      'Heroku Postgres 15 forced upgrades start Jan 28, 2027 before Feb 28 deletion. Upgrade steps and a verified 13.2s zero-laptop 241 MB pg_restore path.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'When does Heroku Postgres 15 reach end of life?',
+        answer:
+          'Heroku disabled new Postgres 15 database creation on November 11, 2026, begins forced upgrades on January 28, 2027, and restricts access and deletes remaining Postgres 15 databases starting February 28, 2027.',
+      },
+      {
+        question: 'What limits apply to Heroku PGBackups signed URLs?',
+        answer:
+          'Per Heroku Dev Center docs, PGBackups handles moderately loaded databases up to 20 GB (not supported on Heroku Postgres Advanced) and heroku pg:backups:url returns a public signed custom-format URL expiring after 60 minutes.',
+      },
+      {
+        question: 'Why does Gregale restore inside the release command instead of from a laptop?',
+        answer:
+          'gregale postgres connect --access migration is blocked from laptops because schema-owning migration credentials are scoped to release commands, while runtime read_write logins cannot create tables in public.',
+      },
+      {
+        question: 'How fast was Gregale’s verified Postgres 15 dump and restore?',
+        answer:
+          'In a December 4, 2026 verification run (241 MB, 1,100,000 rows), pg_dump took 6s (39,915,512 bytes) and the release task downloaded the archive in 3s and finished pg_restore into PostgreSQL 18.7 in 8s (13.2s total release task).',
+      },
+      {
+        question: 'Does Gregale include managed Redis or Valkey for Heroku Key-Value Store?',
+        answer:
+          'No. Gregale has no managed Redis or Valkey equivalent (Heroku Valkey 7 faces EOL on February 19, 2027), so keep external Redis/Valkey over TLS or upgrade in place on Heroku.',
+      },
+    ],
+  },
+  {
+    slug: PUSHER_ABLY_ALT_SLUG,
+    title: 'Pusher & Ably alternatives: WebSockets at $0 idle compute',
+    summary:
+      'Compare Pusher ($49/mo Startup) and Ably ($29/mo Pro) with Durable Objects, Fastly Fanout, Soketi, Centrifugo, and Gregale Managed Realtime.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How do Pusher Channels and Ably price real-time connections?',
+        answer:
+          'Pusher Channels uses fixed tiers (Free Sandbox with 100 connections and 200,000 messages/day; Startup $49/mo for 500 connections) counting every fan-out delivery, while Ably includes 200 connections and 500 MAUs free before MAU-based Pro plans starting at $29/mo billed annually.',
+      },
+      {
+        question: 'How does Gregale Managed Realtime price WebSockets and SSE?',
+        answer:
+          'Gregale Free has no WebSockets. Managed Realtime is in Beta on Hobby ($10/mo, 200 connections), Pro ($30/mo, 1,000), and Scale ($99/mo, 5,000) with no per-connection fee beyond app egress while your backend parks at $0 idle compute.',
+      },
+      {
+        question: 'When should I stay on Pusher or Ably?',
+        answer:
+          'Keep Pusher or Ably if you need GA global edge POP delivery, mature presence SDKs, or strict multi-region SLAs today; Gregale’s resumable cursors, 24h retained history, and presence are in per-account Preview.',
+      },
+      {
+        question: 'Which open-source Pusher replacement runs on my own server?',
+        answer:
+          'Soketi implements a Pusher-compatible protocol and Centrifugo provides standalone pub/sub/presence, though both require keeping a broker container running.',
+      },
+    ],
+  },
+  {
+    slug: DOKPLOY_ALT_SLUG,
+    title: 'Dokploy alternatives: managed PaaS vs self-hosted VPS',
+    summary:
+      'Compare Dokploy (OSS & Cloud) with Coolify, Railway, Render, Fly.io, and Gregale on idle sleep, VPS upkeep, managed Postgres, and pricing.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'Does Dokploy Cloud include compute servers or just the control plane?',
+        answer:
+          'Dokploy is free open-source software you host on your own VPS, and Dokploy Cloud starts at ~$4.50/mo per connected server—you still supply and pay for the underlying VPS.',
+      },
+      {
+        question: 'How do managed PaaS platforms differ on idle billing?',
+        answer:
+          'A VPS running Dokploy or Coolify bills 24/7 even with zero traffic. Gregale pauses Firecracker microVMs ~1s after requests end, Railway Serverless sleeps after 5–10m outbound idle, and Fly.io autostops Machines.',
+      },
+      {
+        question: 'What does Gregale trade off against Dokploy?',
+        answer:
+          'Gregale has a proprietary control plane, single Canada region, no host volumes, and no managed Redis, in exchange for zero VPS maintenance, 7-day Postgres PITR, and coordinated code + DB rollbacks.',
+      },
+      {
+        question: 'Which plan on Gregale includes managed PostgreSQL?',
+        answer:
+          'Managed PostgreSQL starts on Hobby ($10/mo for 5 apps and 1 DB); Free covers 1 app with no database.',
+      },
+    ],
+  },
+  {
+    slug: MODAL_ALT_SLUG,
+    title: 'Modal alternatives for Python APIs, jobs and MCP servers',
+    summary:
+      'Compare Modal ($30/mo credit, serverless GPUs) with RunPod, Fly.io, Cloud Run, Railway, and Gregale for Python FastAPI APIs, jobs, and MCP servers.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'Does Gregale offer serverless GPUs like Modal or RunPod?',
+        answer:
+          'No. Gregale runs CPU-only Firecracker microVMs and has no GPUs—stay on Modal (which includes $30/mo Starter credit) or RunPod for GPU inference.',
+      },
+      {
+        question: 'When does moving CPU Python APIs off Modal make sense?',
+        answer:
+          'When you run PostgreSQL-backed FastAPI backends, non-Python services, or OAuth remote MCP servers where bundled 7-day PITR Postgres, standard Dockerfiles, WAF/PoW edge rules, and hard spend caps simplify operations.',
+      },
+      {
+        question: 'How do Cloud Run and Fly.io compare for CPU Python APIs?',
+        answer:
+          'Cloud Run bills purely per request with an always-free monthly allowance (separate Cloud SQL), while Fly.io gives multi-region Firecracker Machines and $4+/mo Managed Postgres.',
+      },
+      {
+        question: 'Can Gregale run Python source deploys without Dockerfiles?',
+        answer:
+          'Yes—Gregale detects Python requirements/Procfile apps directly and supports standard Dockerfiles.',
+      },
+    ],
+  },
+  {
+    slug: ACA_ALT_SLUG,
+    title: 'Azure Container Apps alternatives for scale-to-zero APIs',
+    summary:
+      'Compare Azure Container Apps (180k vCPU-s free grant, Dapr, KEDA) with Cloud Run, Fly.io, Railway, Render, and Gregale for scale-to-zero APIs.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What is included in Azure Container Apps free tier and scale-to-zero?',
+        answer:
+          'Azure Container Apps Consumption includes 180,000 vCPU-seconds, 360,000 GiB-seconds, and 2 million HTTP requests free monthly, billing $0 when minReplicas is set to 0.',
+      },
+      {
+        question: 'Which alternatives reduce Azure VNet, ACR, and IAM setup overhead?',
+        answer:
+          'Fly.io, Railway, Render, and Gregale deploy directly from source or Dockerfiles without setting up Azure Resource Groups, ACR registries, Entra ID, or separate database firewalls.',
+      },
+      {
+        question: 'When should a team stay on Azure Container Apps?',
+        answer:
+          'Stay on ACA when you need Azure VNet peering, Entra ID managed identities, KEDA custom event scalers, Dapr sidecars, or multi-region Azure compliance.',
+      },
+      {
+        question: 'How does Gregale handle outbound service bindings compared to Dapr?',
+        answer:
+          'Gregale’s Zero-Secret Outbound Relay checks upstream connectivity before releasing traffic without storing third-party tokens inside container env vars.',
+      },
+    ],
+  },
+  {
+    slug: DENO_SUNSET_SLUG,
+    title: 'Deno Deploy sunset (April 2027): Workers vs container PaaS',
+    summary:
+      'Deno Deploy sunsets in April 2027 after joining Cloudflare. Compare migrating to Workers + Durable Objects vs Deno containers on Fly, Cloud Run, or Gregale.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'When is Deno Deploy shutting down?',
+        answer:
+          'Following Deno’s October 9, 2026 announcement joining Cloudflare, Deno Deploy documentation states it will be sunset in April 2027.',
+      },
+      {
+        question: 'What breaks if I move Deno KV to Cloudflare Workers KV?',
+        answer:
+          'Deno KV supports strongly consistent atomic transactions, whereas Cloudflare Workers KV is eventually consistent. Move transactional state to Cloudflare Durable Objects or D1 instead.',
+      },
+      {
+        question: 'Can I run Deno unmodified on Gregale via Docker?',
+        answer:
+          'Yes—container deployments are GA, though Gregale has no native Deno buildpack, runs in one Canada region, and Deno containers have not been benchmarked on Gregale production.',
+      },
+      {
+        question: 'Is Math.random() safe in Deno containers after a Gregale snapshot restore?',
+        answer:
+          'No. Deno and Bun do not load Gregale’s Node Math.random PRNG reseed after snapshot wake—always use crypto.randomUUID() or crypto.getRandomValues() for tokens and IDs.',
+      },
+    ],
+  },
+  {
+    slug: MCP_CORS_SLUG,
+    title: 'Fix MCP Streamable HTTP CORS, 406 and session ID errors',
+    summary:
+      'Debug remote MCP browser CORS failures, missing Mcp-Session-Id Expose-Headers, 406 Accept errors, and empty allowed_origins in gregale-mcp.json.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'Why does my MCP server work in Claude Code but fail in browser clients?',
+        answer:
+          'Browser clients send an Origin header, and gregale-mcp.json defaults allowed_origins to empty ([]), which rejects every request carrying a browser Origin. Add your exact trusted browser origins and redeploy.',
+      },
+      {
+        question: 'Why does initialize succeed in browser DevTools but the next call fails?',
+        answer:
+          'Browser fetch() hides the Mcp-Session-Id header unless your CORS response explicitly includes Access-Control-Expose-Headers: Mcp-Session-Id.',
+      },
+      {
+        question: 'What causes HTTP 406 Not Acceptable on POST /mcp?',
+        answer:
+          'MCP Streamable HTTP transports expect Accept: application/json, text/event-stream. Scripts or health checks sending Accept: */* or application/json alone often trigger 406—keep readiness probes on /healthz.',
+      },
+      {
+        question: 'How do I test Streamable HTTP discovery and origin rules locally?',
+        answer:
+          'Run gregale mcp server doctor --url http://127.0.0.1:8080/mcp --legacy locally or gregale mcp server doctor --app my-mcp against the live URL.',
+      },
+    ],
+  },
+  {
+    slug: MCP_OAUTH_401_SLUG,
+    title: 'Fix MCP OAuth 401 and protected resource metadata errors',
+    summary:
+      'Fix 401 Bearer realm="apps", /.well-known/oauth-protected-resource --resource mismatches, and 403 tool_access_denied scope errors on remote MCP servers.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'Why does my MCP endpoint return 401 with Bearer realm="apps"?',
+        answer:
+          'The app was first deployed via generic gregale deploy, enabling Gregale’s API-key gate. Clear it with gregale app my-mcp --no-require-authn so gregale-mcp.json controls auth instead.',
+      },
+      {
+        question: 'Why do OAuth MCP clients reject valid JWTs at discovery?',
+        answer:
+          'The --resource flag in gregale-mcp.json must match the exact final public URL (including https:// and /mcp) returned in /.well-known/oauth-protected-resource.',
+      },
+      {
+        question: 'Why is a newly added MCP tool missing or returning 403 tool_access_denied?',
+        answer:
+          'auth.tool_scopes in gregale-mcp.json acts as an allowlist even on open servers—every registered tool must be listed (empty array [] for open access, or scope strings) or calls return 403 tool_access_denied.',
+      },
+      {
+        question: 'How do I deploy an external-oauth MCP server through pre-cutover checks?',
+        answer:
+          'Pass a valid client token via --token-env MCP_ACCESS_TOKEN on gregale mcp server deploy so the pre-traffic catalog probe authenticates.',
+      },
+    ],
+  },
+  {
+    slug: MCP_TOOLS_TIMEOUT_SLUG,
+    title: 'Fix MCP tools/list timeouts and schema drift on deploy',
+    summary:
+      'Fix request_budget_exceeded timeouts on slow MCP tools, failed pre-cutover catalog probes, and schema drift using lock, watch, and readiness alerts.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'Why do slow MCP tools fail at 30s or 60s with request_budget_exceeded?',
+        answer:
+          'Hobby caps request timeouts at 60s; first mcp server deploy sets 300s on Pro and Scale, and Scale supports up to 900s via gregale app my-mcp --request-timeout 900.',
+      },
+      {
+        question: 'What happens if a new deploy fails tools/list discovery?',
+        answer:
+          'Gregale connects as an MCP client before shifting traffic; if initialize or tools/list fails, promotion stops and the previously healthy version keeps serving.',
+      },
+      {
+        question: 'How do I catch accidental tool-schema changes?',
+        answer:
+          'Generate gregale-mcp.lock.json with gregale mcp server lock --app my-mcp and run gregale mcp server watch or gregale mcp readiness --baseline gregale-mcp.lock.json.',
+      },
+      {
+        question: 'How do I alert when a live MCP server stops responding?',
+        answer:
+          'Enable monitor on PUT /v1/apps/my-mcp/mcp-readiness-policy (60s+ probes) and create an alert on the mcp_readiness_unhealthy metric.',
+      },
+    ],
+  },
+  {
     slug: PG_FIRST_QUERY_SLUG,
     title: 'Slow first query after Postgres scales to zero: what to do',
     summary:
@@ -8755,6 +9039,15 @@ const EXCLUSIVE_OPS_LINK = `[Prevent concurrent jobs without Redis](/articles/${
 const FEATURE_FLAGS_LINK = `[Built-in feature flags without LaunchDarkly](/articles/${FEATURE_FLAGS_SLUG}) covers atomic expected_version rollouts, zero-exposure customer inspection, and instant version rollback.`;
 const PLATFORM_TENANTS_LINK = `[Multi-tenant SaaS customer lifecycle](/articles/${PLATFORM_TENANTS_SLUG}) covers atomic onboarding apply, reconciliation previews, and hash-verified single-transaction offboarding.`;
 const AUDIT_LOGS_LINK = `[Immutable PaaS audit logs](/articles/${AUDIT_LOGS_SLUG}) details live security events, MFA-gated post-deletion audit rows, agent undo trails, and opt-in request audits.`;
+const HEROKU_PG15_LINK = `[Heroku Postgres 15 EOL: upgrade or migrate](/articles/${HEROKU_PG15_SLUG}) covers the January 28 forced upgrades and February 28, 2027 deletion dates plus a verified 241 MB (1.1M-row) zero-laptop pg_restore path.`;
+const PUSHER_ABLY_ALT_LINK = `[Pusher & Ably alternatives](/articles/${PUSHER_ABLY_ALT_SLUG}) compares Pusher and Ably tiers against Durable Objects, Fastly Fanout, Soketi, Centrifugo and Gregale Managed Realtime.`;
+const DOKPLOY_ALT_LINK = `[Dokploy alternatives](/articles/${DOKPLOY_ALT_SLUG}) compares self-hosted VPS PaaS control panels against idle-sleeping managed PaaS platforms and Postgres PITR.`;
+const MODAL_ALT_LINK = `[Modal alternatives](/articles/${MODAL_ALT_SLUG}) contrasts serverless GPUs on Modal and RunPod against CPU FastAPI, managed Postgres, and MCP hosting.`;
+const ACA_ALT_LINK = `[Azure Container Apps alternatives](/articles/${ACA_ALT_SLUG}) compares ACA consumption grants and Dapr/VNet setups against Cloud Run, Fly.io, Railway, Render and Gregale.`;
+const DENO_SUNSET_LINK = `[Deno Deploy sunset (April 2027)](/articles/${DENO_SUNSET_SLUG}) covers migrating to Cloudflare Workers + Durable Objects versus running Deno containers (with crypto.randomUUID caveat).`;
+const MCP_CORS_LINK = `[Fix MCP Streamable HTTP CORS & 406 errors](/articles/${MCP_CORS_SLUG}) resolves empty allowed_origins, hidden Mcp-Session-Id headers, and 406 Accept mismatches.`;
+const MCP_OAUTH_401_LINK = `[Fix MCP OAuth 401 & metadata errors](/articles/${MCP_OAUTH_401_SLUG}) fixes Bearer realm="apps", --resource URL mismatches, and 403 tool_access_denied.`;
+const MCP_TOOLS_TIMEOUT_LINK = `[Fix MCP tools/list timeouts & schema drift](/articles/${MCP_TOOLS_TIMEOUT_SLUG}) raises request_budget_exceeded ceilings and verifies catalogs with lock/watch/readiness alerts.`;
 const PG_FIRST_QUERY_LINK = `[Slow first query after Postgres scales to zero: what to do](/articles/${PG_FIRST_QUERY_SLUG}) measures the wait for a suspended database and shows the settings that trade first-query latency against compute cost.`;
 const AUTOSCALE_TARGETS_LINK = `[Autoscale on requests per second, CPU or a schedule](/articles/${AUTOSCALE_TARGETS_SLUG}) declares requests-per-second and CPU targets plus timezone-aware warm windows in gregale.yaml, with a production run of a scheduled window.`;
 const DEPLOY_ALIAS_LINK = `[A stable URL for one exact deployment: deployment aliases](/articles/${DEPLOY_ALIAS_SLUG}) gives one deployment a named URL that keeps serving it after newer releases go live, for testing candidates and side-by-side checks.`;
@@ -8790,10 +9083,10 @@ const PIP_BUILD_LINK = `[subprocess-exited-with-error](/articles/subprocess-exit
 
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
-  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${PG_ROLE_SEPARATION_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK} ${NEON_ALT_LINK}`,
+  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${PG_ROLE_SEPARATION_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK} ${NEON_ALT_LINK} ${HEROKU_PG15_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK} ${WHICH_SCALE_TO_ZERO_LINK} ${PAUSE_RAM_BILLING_LINK}`,
   'custom-domains': `${SAAS_DOMAINS_LINK} ${PLATFORM_TENANTS_LINK} ${DOMAIN_PENDING_LINK}`,
-  realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK} ${WS_OFFLOAD_LINK}`,
+  realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK} ${WS_OFFLOAD_LINK} ${PUSHER_ABLY_ALT_LINK}`,
   networking: `${WS_PLATFORMS_LINK} ${WS_OFFLOAD_LINK} ${GRPC_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK} ${EGRESS_ALLOWLIST_LINK}`,
   'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FLASK_LINK} ${FREE_FASTAPI_LINK}`,
   'deploy-flask': FREE_FLASK_LINK,
@@ -8839,7 +9132,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   codex: CODEX_LINK,
   cursor: CURSOR_LINK,
   'gemini-cli': GEMINI_CLI_LINK,
-  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK} ${FASTAPI_POOL_LINK} ${FASTAPI_WS_RESUME_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FASTAPI_LINK}`,
+  'deploy-fastapi': `${FASTAPI_JOBS_LINK} ${N8N_PYTHON_LINK} ${CF_PROXY_FASTAPI_LINK} ${FASTAPI_PR_PREVIEW_LINK} ${FASTAPI_POOL_LINK} ${FASTAPI_WS_RESUME_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FASTAPI_LINK} ${MODAL_ALT_LINK}`,
   jobs: `${BATCH_JOBS_LINK} ${FASTAPI_JOBS_LINK} ${EXCLUSIVE_OPS_LINK} ${LAMBDA_TIMEOUT_LINK} ${CLOUD_RUN_TIMEOUT_LINK}`,
   'deploy-express': `${NODE_WORKER_LINK} ${NETLIFY_BACKEND_LINK}`,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
@@ -8855,16 +9148,16 @@ const RELATED_ARTICLES: Record<string, string> = {
   'deploy-spring-boot': `${SPRING_MEMORY_LINK} ${SPRING_HOSTING_LINK}`,
   'multi-service': `[Deploy only changed monorepo services](/articles/deploy-only-changed-monorepo-services) ${ATOMIC_RELEASES_LINK} ${NODE_WORKER_LINK} ${WAKE_AHEAD_LINK}`,
   'getting-started': NO_DEVOPS_LINK,
-  'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${MCP_MONITORING_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK}`,
+  'mcp-hosting': `${MCP_LINK} ${MCP_COST_LINK} ${MCP_MONITORING_LINK} ${TS_MCP_OAUTH_LINK} ${PYTHON_FASTMCP_LINK} ${MCP_CORS_LINK} ${MCP_OAUTH_401_LINK} ${MCP_TOOLS_TIMEOUT_LINK}`,
   'preview-environments': `${PREVIEW_LINK} ${FASTAPI_PR_PREVIEW_LINK}`,
-  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK} ${REDIS_CACHE_LINK}`,
+  'migrate-from-heroku': `${HEROKU_ALTERNATIVES_LINK} ${HEROKU_PG15_LINK} ${IS_HEROKU_FREE_LINK} ${ONE_OFF_LINK} ${REDIS_CACHE_LINK}`,
   'migrate-from-render': `${RENDER_ALTERNATIVES_LINK} ${RENDER_SLEEP_LINK} ${REDEPLOY_DATA_LOSS_LINK}`,
   'migrate-from-railway': `${RAILWAY_CONFIG_LINK} ${NIXPACKS_LINK} ${RAILWAY_ALTERNATIVES_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${REDIS_CACHE_LINK}`,
-  'migrate-from-coolify': NIXPACKS_LINK,
+  'migrate-from-coolify': `${NIXPACKS_LINK} ${DOKPLOY_ALT_LINK}`,
   'migrate-from-fly': FLY_ALTERNATIVES_LINK,
   'migrate-from-vercel': `${VERCEL_ALTERNATIVES_LINK} ${VERCEL_PAYLOAD_LINK} ${VERCEL_TIMEOUT_LINK}`,
   'migrate-cloudflare-workers-static-site': `${WORKERS_FREE_TIER_LINK} ${CF_PROXY_FASTAPI_LINK}`,
-  'migrate-from-cloud-run': `${CLOUD_RUN_ALTERNATIVES_LINK} ${CLOUD_RUN_TIMEOUT_LINK}`,
+  'migrate-from-cloud-run': `${CLOUD_RUN_ALTERNATIVES_LINK} ${CLOUD_RUN_TIMEOUT_LINK} ${ACA_ALT_LINK}`,
   'migrate-from-koyeb': `${KOYEB_MISTRAL_LINK} ${KOYEB_ALTERNATIVES_LINK}`,
   'migrate-from-northflank': NORTHFLANK_ALTERNATIVES_LINK,
   'migrate-from-digitalocean': DIGITALOCEAN_ALTERNATIVES_LINK,
@@ -8877,7 +9170,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   compliance: `${MICROVM_LINK} ${LEAVE_GREGALE_LINK} ${AUDIT_LOGS_LINK}`,
   account: `${LEAVE_GREGALE_LINK} ${SEAT_PRICING_LINK} ${AUDIT_LOGS_LINK}`,
   build: PIP_BUILD_LINK,
-  'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK} ${PRIVATE_REGISTRY_LINK} ${EXEC_FORMAT_LINK}`,
+  'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK} ${PRIVATE_REGISTRY_LINK} ${EXEC_FORMAT_LINK} ${DENO_SUNSET_LINK}`,
   'registry-credentials': `${PRIVATE_REGISTRY_LINK} ${CONTAINER_COMPAT_LINK} ${IMAGE_PULL_LINK}`,
   auth: ACCESS_CONTROL_LINK,
 };
@@ -8964,6 +9257,9 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       TS_MCP_OAUTH_SLUG,
       'host-python-fastmcp-server',
       MCP_MONITORING_SLUG,
+      MCP_CORS_SLUG,
+      MCP_OAUTH_401_SLUG,
+      MCP_TOOLS_TIMEOUT_SLUG,
     ],
   },
   {
@@ -9200,6 +9496,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       CRON_SCRIPT_SLUG,
       SCHEDULED_SCRIPTS_SLUG,
       'heroku-alternatives',
+      HEROKU_PG15_SLUG,
       'is-heroku-free',
       'render-alternatives',
       'does-render-free-tier-sleep',
@@ -9229,6 +9526,11 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'digitalocean-app-platform-alternatives',
       'replit-alternatives',
       'why-is-replit-so-expensive',
+      PUSHER_ABLY_ALT_SLUG,
+      DOKPLOY_ALT_SLUG,
+      MODAL_ALT_SLUG,
+      ACA_ALT_SLUG,
+      DENO_SUNSET_SLUG,
     ],
   },
 ];

@@ -2174,4 +2174,70 @@ describe('articles', () => {
     expect(audit).toContain('/v1/audit-log');
     expect(audit).toContain('/v1/apps/{slug}/audit/requests');
   });
+
+  it('ties the Heroku Postgres 15 EOL guide to the changelog dates, PGBackups limits and its production run', () => {
+    const page = body('heroku-postgres-15-eol-migration-guide');
+    const hobby = PLAN_CATALOG.plans.find((plan) => plan.name === 'Hobby')!;
+
+    expect(page).toContain('January 28, 2027');
+    expect(page).toContain('February 28, 2027');
+    expect(page).toContain('February 19, 2027');
+    expect(page).toContain('20 GB');
+    expect(page).toContain('60 minutes');
+    expect(page).toContain(`Hobby (\`${formatPlanPrice(hobby.monthly)}\`/mo`);
+    expect(page).toContain('241 MB');
+    expect(page).toContain('39,915,512');
+    expect(page).toContain('13.2 seconds');
+    expect(page).toContain('13.2s');
+  });
+
+  it('grounds the 8 competitor, deprecation and MCP error articles in docs and vendor facts', () => {
+    const mcpDoc = sources['../../content/docs/mcp-hosting.md'];
+    const compatDoc = sources['../../content/docs/container-compatibility.md'];
+
+    const pusher = body('pusher-ably-alternatives-websockets-scale-to-zero');
+    expect(pusher).toContain('$49');
+    expect(pusher).toContain('200,000');
+    expect(pusher).toContain('$29');
+    expect(pusher).toContain('500');
+    expect(pusher).toContain('1,000');
+    expect(pusher).toContain('5,000');
+
+    const dokploy = body('dokploy-alternatives');
+    expect(dokploy).toContain('$4.50');
+
+    const modal = body('modal-alternatives');
+    expect(modal).toContain('$30');
+    expect(modal).toContain('No GPUs');
+
+    const aca = body('azure-container-apps-alternatives');
+    expect(aca).toContain('180,000');
+    expect(aca).toContain('360,000');
+    expect(aca).toContain('minReplicas: 0');
+
+    const deno = body('deno-deploy-shutdown-april-2027-alternatives');
+    expect(compatDoc).toContain('Bun and Deno');
+    expect(deno).toContain('April 2027');
+    expect(deno).toContain('crypto.randomUUID');
+    expect(deno).toContain('no native Deno buildpack');
+
+    const cors = body('mcp-streamable-http-cors-session-id-error');
+    expect(mcpDoc).toContain('allowed_origins');
+    expect(cors).toContain('allowed_origins');
+    expect(cors).toContain('Mcp-Session-Id');
+
+    const oauth = body('mcp-oauth-401-unauthorized-protected-resource-metadata');
+    expect(mcpDoc).toContain('Bearer realm="apps"');
+    expect(mcpDoc).toContain('403 tool_access_denied');
+    expect(oauth).toContain('Bearer realm="apps"');
+    expect(oauth).toContain('403 tool_access_denied');
+
+    const timeout = body('mcp-tools-list-timeout-schema-drift-deploy');
+    expect(mcpDoc).toContain('request_budget_exceeded');
+    expect(mcpDoc).toContain('gregale mcp server lock');
+    expect(mcpDoc).toContain('mcp_readiness_unhealthy');
+    expect(timeout).toContain('request_budget_exceeded');
+    expect(timeout).toContain('gregale mcp server lock');
+    expect(timeout).toContain('mcp_readiness_unhealthy');
+  });
 });

@@ -297,7 +297,10 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
       'scale-to-zero-without-cold-starts',
       'hard-cloud-spend-caps',
     ],
-    researchSlugs: ['paas-intermittent-api-cost-model-2026-11-25'],
+    researchSlugs: [
+      'websocket-sse-idle-cost-matrix-2026-12-09',
+      'paas-intermittent-api-cost-model-2026-11-25',
+    ],
     faq: [
       {
         question: 'Which parts of Managed Realtime are Beta today vs. Preview?',
@@ -678,7 +681,10 @@ gregale mcp server init --path ./my-mcp
       'hosting-mcp-server-deploy-logs-rollback',
       'best-cloud-for-ai-coding-agents',
     ],
-    researchSlugs: ['agent-ops-guardrails-matrix-2026-11-25'],
+    researchSlugs: [
+      'mcp-server-hosting-matrix-2026-12-09',
+      'agent-ops-guardrails-matrix-2026-11-25',
+    ],
     faq: [
       {
         question: 'Which MCP transport and runtimes does Gregale support?',
