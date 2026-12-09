@@ -11,6 +11,7 @@ import {
 import { SOLUTIONS } from './solutions';
 import { COMPARISON_SLUGS } from './compare';
 import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
+import { DOC_ENTRIES } from './docs-manifest';
 
 const bodies = import.meta.glob<string>('../../content/articles/*.md', {
   query: '?raw',
@@ -22,6 +23,7 @@ const body = (slug: string) => bodies[`../../content/articles/${slug}.md`];
 const sources = import.meta.glob<string>(
   [
     '../../content/docs/postgres.md',
+    '../../content/docs/postgres-*.md',
     '../../content/docs/migrate-from-koyeb.md',
     '../../content/docs/networking.md',
     '../../content/docs/realtime.md',
@@ -80,6 +82,15 @@ const sources = import.meta.glob<string>(
   ],
   { query: '?raw', import: 'default', eager: true }
 );
+
+/** The Postgres overview and its task guides, which together state the Postgres facts. */
+const postgresDocs = (): string =>
+  [
+    sources['../../content/docs/postgres.md'],
+    ...DOC_ENTRIES.filter((entry) => entry.guideOf === 'postgres').map(
+      (entry) => sources[`../../content/docs/${entry.slug}.md`]
+    ),
+  ].join('\n\n');
 
 const ROUNDUPS = ARTICLES.filter((article) => article.alternativesTo);
 
@@ -270,7 +281,7 @@ describe('articles', () => {
     const [, hobby, pro, scale] = PLAN_CATALOG.plans;
     const text = body('managed-postgres-pricing-compared').replace(/\s+/g, ' ');
     const plans = readFileSync('content/docs/plans.md', 'utf8');
-    const postgres = readFileSync('content/docs/postgres.md', 'utf8');
+    const postgres = postgresDocs();
     const row = (name: string) =>
       new RegExp(
         `\\| \\*\\*${name}\\*\\* \\| (\\d+) \\| ([\\d.]+) GiB \\| (\\d+) CU-hours \\| ([\\d.]+) GiB \\|`
@@ -585,11 +596,9 @@ describe('articles', () => {
   it('ties the Postgres undo-a-DELETE article to the plans, the Postgres doc and its own run', () => {
     const text = body('undo-bad-delete-postgres-point-in-time-restore').replace(/ +/g, ' ');
     const plans = readFileSync('content/docs/plans.md', 'utf8');
-    const postgres = sources['../../content/docs/postgres.md'].replace(/\s+/g, ' ');
+    const postgres = postgresDocs().replace(/\s+/g, ' ');
     const [, hobby, pro, scale] = PLAN_CATALOG.plans;
-    const branches = /short-lived branches at once: Hobby (\d+), Pro (\d+), Scale (\d+)\./.exec(
-      postgres
-    )!;
+    const branches = /a few at once \(Hobby (\d+), Pro (\d+), Scale (\d+)\)\./.exec(postgres)!;
     [hobby, pro, scale].forEach((plan, i) => {
       const [, dbs, history] = new RegExp(
         `\\| \\*\\*${plan.name}\\*\\* \\| (\\d+) \\| [\\d.]+ GiB \\| \\d+ CU-hours \\| ([\\d.]+) GiB \\|`
@@ -600,10 +609,10 @@ describe('articles', () => {
     });
     expect(postgres).toMatch(/^.*\| Hobby \| 1 \|.*\| 7 days \|/);
     expect(postgres).toContain(
-      'A restore creates a new database from any moment inside the restore window.'
+      'A restore creates a new database from any moment inside the 7-day restore window.'
     );
     expect(postgres).toContain(
-      'A branch with a TTL of 7 days or less does not count toward your plan'
+      "Branches with a TTL of 7 days or less don't count toward your database limit"
     );
     expect(postgres).toContain('billed at $0.21 per GB-month for restore history');
     const flat = text.replace(/\s+/g, ' ');
@@ -971,7 +980,11 @@ describe('articles', () => {
   });
 
   it('quotes commands, limits and maturity labels in the feature articles as the docs state them', () => {
-    const doc = (name: string) => sources[`../../content/docs/${name}.md`].replace(/\s+/g, ' ');
+    const doc = (name: string) =>
+      (name === 'postgres' ? postgresDocs() : sources[`../../content/docs/${name}.md`]).replace(
+        /\s+/g,
+        ' '
+      );
     const text = (slug: string) => body(slug).replace(/\s+/g, ' ');
     const cases: { slug: string; docs: string[]; snippets: string[]; label?: string }[] = [
       {
@@ -1205,7 +1218,7 @@ describe('articles', () => {
     const postgres = sources['../../content/docs/postgres.md'];
     const branches = text('test-migration-postgres-branch-ttl');
     expect(doc('postgres')).toContain('Hobby 2, Pro 5, Scale 20');
-    expect(doc('postgres')).toContain('`--ttl` (5m to 30d');
+    expect(doc('postgres')).toContain('`--ttl` takes a duration between `5m` and `30d`');
     for (const [plan, databases, branchesAtOnce] of [
       ['Hobby', '1', '2'],
       ['Pro', '3', '5'],
