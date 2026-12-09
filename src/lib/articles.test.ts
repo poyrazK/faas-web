@@ -70,7 +70,13 @@ const sources = import.meta.glob<string>(
     '../../content/docs/account.md',
     '../../content/docs/env.md',
     '../../content/docs/dpa.md',
+    '../../content/docs/sdks.md',
+    '../../content/docs/postgres-migration-role-vs-app-role.md',
+    '../../content/docs/postgres-custom-roles.md',
     '../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json',
+    '../../public/research/intermittent-fastapi-cost-2026-11-24/summary.json',
+    '../../public/research/paas-intermittent-api-cost-model-2026-11-25/summary.json',
+    '../../api/openapi.yaml',
   ],
   { query: '?raw', import: 'default', eager: true }
 );
@@ -2089,5 +2095,83 @@ describe('articles', () => {
       'About a second after its last request, with nothing in flight, Gregale pauses its VM in memory'
     );
     expect(docs).toContain('resumes it in about a millisecond');
+  });
+
+  it('grounds the 8 niche capability and AEO comparison articles in docs, research and OpenAPI', () => {
+    const openapi = sources['../../api/openapi.yaml'];
+    const realtimeDoc = sources['../../content/docs/realtime.md'];
+    const roleDoc = sources['../../content/docs/postgres-migration-role-vs-app-role.md'];
+    const customRolesDoc = sources['../../content/docs/postgres-custom-roles.md'];
+    const sdksDoc = sources['../../content/docs/sdks.md'];
+    const cliDoc = sources['../../content/docs/cli-command-tree.md'];
+    const fastapiStudy = JSON.parse(
+      sources['../../public/research/intermittent-fastapi-cost-2026-11-24/summary.json']
+    ) as { burst_compute_reduction_percent: number };
+    const costModel = JSON.parse(
+      sources['../../public/research/paas-intermittent-api-cost-model-2026-11-25/summary.json']
+    ) as {
+      scenarios: {
+        id: string;
+        offers: Record<string, { billed_hours_per_app: string; gb_ram_hours: string }>;
+      }[];
+    };
+
+    const ws = body('websocket-hibernation-fastly-fanout-pushpin-alternatives');
+    expect(realtimeDoc).toContain('**Beta:**');
+    expect(ws).toContain('Beta');
+    expect(ws).toContain('`200`');
+    expect(ws).toContain('`1,000`');
+    expect(ws).toContain('`5,000`');
+
+    const anubis = body('anubis-alternative-managed-proof-of-work-scale-to-zero');
+    expect(anubis).toContain('403 challenge_required');
+    expect(anubis).toContain('422 edge_feature_unavailable');
+    expect(anubis).toContain('--challenge-difficulty');
+
+    const timing = body('microvm-suspend-vs-pause-in-ram-fly-koyeb-unikraft');
+    expect(fastapiStudy.burst_compute_reduction_percent.toFixed(2)).toBe('42.86');
+    expect(timing).toContain('42.86%');
+    const s24x7 = costModel.scenarios.find((s) => s.id === 'evenly_spaced_24x7_single_with_db')!;
+    expect(timing).toContain(s24x7.offers.gregale_hobby.billed_hours_per_app);
+    expect(timing).toContain(s24x7.offers.gregale_hobby.gb_ram_hours);
+
+    const pgRole = body('postgres-separate-migration-role-vs-app-role');
+    expect(roleDoc).toContain('MIGRATION_DATABASE_URL');
+    expect(roleDoc).toContain('42501');
+    expect(customRolesDoc).toContain('postgres_bypass_rls_conflict');
+    expect(pgRole).toContain('SQLSTATE 42501');
+    expect(pgRole).toContain('MIGRATION_DATABASE_URL');
+    expect(pgRole).toContain('postgres_bypass_rls_conflict');
+
+    const excl = body('distributed-lock-without-redis-exclusive-operations');
+    expect(openapi).toContain('/v1/account/operation-policies:');
+    expect(openapi).toContain('/v1/account/operation-trigger-bindings/{source}/{id}:');
+    expect(cliDoc).toContain('gregale job lock-policy set');
+    expect(excl).toContain('gregale job lock-policy set');
+    expect(excl).toContain('join_existing');
+    expect(excl).toContain('equivalence_key');
+
+    const flags = body('built-in-feature-flags-without-launchdarkly');
+    expect(openapi).toContain('/v1/projects/{slug}/environments/{environment}/flags:');
+    expect(openapi).toContain('FAAS_FLAGS_ENABLED');
+    expect(sdksDoc).toContain('not on npm or PyPI yet');
+    expect(flags).toContain('FAAS_FLAGS_ENABLED');
+    expect(flags).toContain('expected_version');
+    expect(flags).toContain('not on npm or PyPI yet');
+
+    const tenants = body('multi-tenant-saas-customer-onboarding-and-offboarding');
+    expect(openapi).toContain('/v1/account/platform-tenants/apply:');
+    expect(openapi).toContain('/v1/account/platform-tenants/{id}/offboarding-plan/apply:');
+    expect(openapi).toContain('FAAS_TENANT_SURFACES_ENABLED');
+    expect(tenants).toContain('expected_plan_hash');
+    expect(tenants).toContain('FAAS_TENANT_SURFACES_ENABLED');
+
+    const audit = body('immutable-paas-audit-log-ai-coding-agents');
+    expect(openapi).toContain('/v1/audit-events:');
+    expect(openapi).toContain('/v1/audit-log:');
+    expect(openapi).toContain('/v1/apps/{slug}/audit/requests:');
+    expect(cliDoc).toContain('gregale audit');
+    expect(audit).toContain('/v1/audit-log');
+    expect(audit).toContain('/v1/apps/{slug}/audit/requests');
   });
 });

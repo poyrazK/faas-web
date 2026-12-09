@@ -190,7 +190,7 @@ Busier traffic changes the picture. An API that never goes quiet for more than
 a second or two bills all month on Gregale too. In
 [the PaaS cost model](/research/paas-intermittent-api-cost-model-2026-11-25), a
 continuously busy API with Postgres costs $18.54 a month on Gregale Hobby,
-more than on Fly.io, Railway or Render.
+more than on Fly.io, Railway or Render. For the measured effect of burst vs evenly spaced 30-second traffic and how Koyeb Light Sleep and Unikraft Cloud cooldowns compare, see [Why request timing changes microVM bills](/articles/microvm-suspend-vs-pause-in-ram-fly-koyeb-unikraft).
 
 ## Sources
 
