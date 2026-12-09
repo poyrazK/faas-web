@@ -1,3 +1,4 @@
+import { SupabasePreviewBinding } from './supabase-preview-binding';
 import { Button } from '@/components/ui/button';
 import { FieldError, Select } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -588,6 +589,18 @@ function PreviewDetail({
             </Link>
             <TearDownPreviewButton slug={slug} onDone={onClose} />
           </div>
+          {!org &&
+            data.app.preview_pr_state === 'open' &&
+            typeof data.app.preview_pr_number === 'number' &&
+            data.app.preview_pr_number > 0 &&
+            data.app.id && (
+              <SupabasePreviewBinding
+                key={data.app.id}
+                slug={slug}
+                id={data.app.id}
+                pr={data.app.preview_pr_number}
+              />
+            )}
         </>
       )}
     </section>
