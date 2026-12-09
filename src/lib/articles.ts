@@ -7965,6 +7965,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'deploy-express': `${NODE_WORKER_LINK} ${NETLIFY_BACKEND_LINK}`,
   'deploy-nextjs': NEXTJS_POSTGRES_LINK,
   'deploy-nuxt': VITE_CHUNK_LINK,
+  'deploy-astro': VITE_CHUNK_LINK,
   'deploy-sveltekit': VITE_CHUNK_LINK,
   'deploy-bun': `${BUN_HONO_LINK} ${VAL_TOWN_MIGRATION_LINK}`,
   'deploy-django': DJANGO_POSTGRES_LINK,
