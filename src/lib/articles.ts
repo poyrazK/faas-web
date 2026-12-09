@@ -2301,6 +2301,146 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'exec-format-error',
+    title: 'exec format error: what it means and how to fix it',
+    summary:
+      'exec format error means the kernel refused to run a file: usually an arm64 image on an amd64 server, a script without a shebang, or a broken download.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What does exec format error mean?',
+        answer:
+          'The kernel refused to run the file because it is not a program for this machine: execve returned ENOEXEC. In containers it is usually an image built for another CPU architecture.',
+      },
+      {
+        question: 'Why do I get exec format error after building on an M1 or M2 Mac?',
+        answer:
+          'Docker on Apple silicon builds linux/arm64 images by default. An amd64 server cannot run them. Build with docker buildx build --platform linux/amd64.',
+      },
+      {
+        question: 'How do I check which architecture an image is?',
+        answer:
+          "Run docker image inspect --format '{{.Os}}/{{.Architecture}}' IMAGE, or docker buildx imagetools inspect IMAGE to list every platform a tag offers. For a single binary, use file.",
+      },
+      {
+        question: 'Can a missing shebang cause exec format error?',
+        answer:
+          'Yes. A script used as the entrypoint must start with a #! line such as #!/bin/sh, or the kernel does not know how to run it.',
+      },
+      {
+        question: 'Does Gregale run arm64 images?',
+        answer:
+          'No. Gregale runs Linux/amd64. From a multi-platform tag it picks the amd64 image, and an image with no amd64 variant is rejected before it deploys.',
+      },
+    ],
+  },
+  {
+    slug: 'subprocess-exited-with-error',
+    title: 'error: subprocess-exited-with-error: how to fix it in pip',
+    summary:
+      'subprocess-exited-with-error means pip tried to build a package from source and the build failed. Find the real error above the box, then fix the build.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What does error: subprocess-exited-with-error mean?',
+        answer:
+          'pip had to build a package from source because no wheel matched your Python version or platform, and the build failed. The real cause is in the output above the error box.',
+      },
+      {
+        question: 'How do I fix pg_config executable not found?',
+        answer:
+          'psycopg2 needs PostgreSQL client headers to build. Install psycopg[binary] or psycopg2-binary instead, or install libpq-dev.',
+      },
+      {
+        question: 'Why does pip install fail on a new Python version?',
+        answer:
+          'An old pin, such as an old numpy or pandas, has no wheel for the newer Python and its source no longer builds. Upgrade the pin or use the Python version it supports.',
+      },
+      {
+        question: 'Why does pip build from source on Alpine?',
+        answer:
+          'Alpine uses musl instead of glibc, so many wheels do not apply and pip falls back to building. A slim Debian-based image usually gets wheels.',
+      },
+      {
+        question: 'What happens on Gregale when pip fails during a build?',
+        answer:
+          "The deploy fails with 422 dep_install_failed and the version already serving keeps serving. gregale logs APP --latest-failure shows pip's full output.",
+      },
+    ],
+  },
+  {
+    slug: 'externally-managed-environment',
+    title: 'error: externally-managed-environment: how to fix pip install',
+    summary:
+      'externally-managed-environment means pip refused to install into a Python the OS manages (PEP 668). Use a venv, pipx or apt instead of turning it off.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What does error: externally-managed-environment mean?',
+        answer:
+          'The operating system manages that Python, so pip refuses to install packages into it. Debian 12, Ubuntu 23.04 and later, and Homebrew mark their Python this way under PEP 668.',
+      },
+      {
+        question: 'How do I fix externally-managed-environment?',
+        answer:
+          'Create a virtual environment with python3 -m venv .venv, activate it, and install there. Use pipx for command-line tools and apt for packages the distribution ships.',
+      },
+      {
+        question: 'Is --break-system-packages safe?',
+        answer:
+          'Only in a throwaway container where nothing else uses the system Python. On a real machine it can break tools the operating system relies on.',
+      },
+      {
+        question: 'How do I fix it in a Dockerfile?',
+        answer:
+          'Start from an official python:3.x-slim image, whose Python is not marked as managed, or create a venv in the image and put its bin directory first on PATH.',
+      },
+      {
+        question: 'Does Gregale hit this error?',
+        answer:
+          'Not without a Dockerfile: Python projects build from requirements.txt or pyproject.toml. With your own Dockerfile it builds as it does locally, so the same fixes apply.',
+      },
+    ],
+  },
+  {
+    slug: 'imagepullbackoff',
+    title: 'ImagePullBackOff: what it means and how to fix it',
+    summary:
+      'ImagePullBackOff means Kubernetes could not pull an image and is waiting to retry: a wrong tag, missing registry credentials, a rate limit or no matching arch.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What does ImagePullBackOff mean?',
+        answer:
+          'Kubernetes failed to pull the container image and is waiting before it tries again. The first failure shows as ErrImagePull, then the kubelet backs off up to five minutes.',
+      },
+      {
+        question: 'How do I find why an image pull failed?',
+        answer:
+          'Run kubectl describe pod POD and read the Events at the bottom, or kubectl get events for the pod. The event names the reason.',
+      },
+      {
+        question: 'What is the difference between ErrImagePull and ImagePullBackOff?',
+        answer:
+          'ErrImagePull is the failed pull itself. ImagePullBackOff is the state that follows while Kubernetes waits longer between retries.',
+      },
+      {
+        question: 'How do I pull from a private registry in Kubernetes?',
+        answer:
+          'Create a docker-registry secret with a read-only token and list it under imagePullSecrets in the pod spec.',
+      },
+      {
+        question: 'What happens on Gregale when an image cannot be pulled?',
+        answer:
+          'The deploy fails with an error such as 422 image_not_found or 400 registry_credential_not_found, and the version already serving keeps serving.',
+      },
+    ],
+  },
+  {
     slug: '504-gateway-timeout',
     title: '504 Gateway Timeout: what it means and how to fix it',
     summary:
@@ -3776,6 +3916,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'neon-alternatives',
+    title: 'Neon alternatives: serverless Postgres that scales to zero',
+    summary:
+      'Neon alternatives compared by scale to zero, wake time, branches and price: Xata, Aurora Serverless v2, Supabase, Prisma Postgres, PlanetScale, Gregale.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'What is the best alternative to Neon?',
+        answer:
+          'It depends on what you would miss. Xata keeps scale to zero and branches, PlanetScale Postgres is the cheapest always-on database, and Supabase has branches with a full backend.',
+      },
+      {
+        question: 'Which Postgres services scale to zero like Neon?',
+        answer:
+          'Xata, Aurora Serverless v2 and Gregale. Aurora takes about 15 seconds to resume, so it is a poor fit for a user-facing first request.',
+      },
+      {
+        question: 'Is there a cheaper alternative to Neon?',
+        answer:
+          'For a database alone, Neon Free is hard to beat. PlanetScale Postgres starts at $5 a month for a single node that is always on.',
+      },
+      {
+        question: 'Does Supabase scale to zero?',
+        answer:
+          'No. A paid Supabase database runs all the time. Free projects pause after a week of inactivity.',
+      },
+      {
+        question: 'How does Gregale Postgres compare with Neon?',
+        answer:
+          'It suspends after 2 minutes idle by default, has branches with a TTL and 7 days of point-in-time restore, and comes with app hosting from $10 a month. It has no free plan and runs in one zone.',
+      },
+    ],
+  },
+  {
     slug: WS_PLATFORMS_SLUG,
     comparison: ['cloudflare-workers', 'aws', 'cloud-run', 'fly', 'vercel'],
     title:
@@ -4374,7 +4549,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'How Laravel Cloud, Forge, Railway, Fly.io, Render, Vercel and Gregale run a Laravel app with a queue worker, what each costs, and what idle apps do.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-09',
     faq: [
       {
         question:
@@ -4396,6 +4571,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'How do I run Laravel queues on a host that scales to zero?',
         answer:
           "Use a queue that wakes the app, such as Laravel Cloud's managed queues, or call a route on a schedule that runs schedule:run and then queue:work --stop-when-empty, as a Gregale cron does once a minute. A queue:work process that waits for jobs either keeps the app awake or is stopped with it. A database queue checked every minute also keeps a database that suspends when idle from suspending.",
+      },
+      {
+        question: 'Laravel Cloud vs Vercel: which is better for a Laravel app?',
+        answer:
+          'Laravel Cloud for an app with queues and a scheduler: its managed queues and scheduler wake a sleeping app. Vercel runs Laravel only as a container, with no worker running and a 300-second request limit on Hobby.',
       },
     ],
   },
@@ -4664,6 +4844,41 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can I run Next.js and a persistent worker together outside Vercel?',
         answer:
           'Yes. Gregale, Render, Railway and Fly.io all run Next.js servers alongside background worker processes and managed databases with no serverless 300s or 800s execution cutoff.',
+      },
+    ],
+  },
+  {
+    slug: 'hosting-per-seat-pricing-compared',
+    title: 'Per-seat pricing compared: Vercel, Netlify, Render, Railway, Fly.io',
+    summary:
+      'Which hosting platforms charge per developer seat? Vercel Pro adds $20 a month per extra seat; Netlify, Render, Railway, Fly.io and Supabase do not.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'Does Vercel charge per seat?',
+        answer:
+          'Yes. Pro is $20 a month with one deploying seat included, and each additional Owner or Member seat is $20 a month. Viewer seats are free.',
+      },
+      {
+        question: 'Which hosting platforms do not charge per seat?',
+        answer:
+          'Netlify Pro, Render Pro, Railway, Fly.io pay-as-you-go and Supabase list no per-seat fee. Gregale charges per organization, not per seat.',
+      },
+      {
+        question: 'How much does a five-person team pay for seats on Vercel?',
+        answer:
+          'On Pro, $100 a month before usage: $20 including one seat plus four extra seats at $20 each. Members who only read can take free Viewer seats.',
+      },
+      {
+        question: 'How many members can a Gregale organization have?',
+        answer:
+          'Hobby ($10 a month) seats 10 members, Pro ($30) 50 and Scale ($99) 200. The Free plan has no team seats.',
+      },
+      {
+        question: 'What roles does a Gregale organization have?',
+        answer:
+          "Owner, admin, developer, viewer and billing. CI and agents use organization API keys instead of a person's key.",
       },
     ],
   },
@@ -8266,9 +8481,19 @@ const WHO_TRIGGERED_LINK =
 const REPLIT_COST_LINK =
   '[Why is Replit so expensive?](/articles/why-is-replit-so-expensive) breaks down where a Replit bill goes and how to spend less.';
 
+const NEON_ALT_LINK = `[Neon alternatives](/articles/neon-alternatives) compares Xata, Aurora Serverless v2, Supabase, Prisma Postgres, PlanetScale and Gregale by scale to zero, wake time, branches and price.`;
+
+const SEAT_PRICING_LINK = `[Per-seat pricing compared](/articles/hosting-per-seat-pricing-compared) shows which hosts charge per developer seat, what a five-person team pays, and how Gregale organization seats work.`;
+
+const EXEC_FORMAT_LINK = `[exec format error](/articles/exec-format-error) explains the architecture mismatch behind it and how to build images for linux/amd64.`;
+
+const IMAGE_PULL_LINK = `[ImagePullBackOff](/articles/imagepullbackoff) lists why image pulls fail, in Kubernetes and on Gregale, and how to fix each one.`;
+
+const PIP_BUILD_LINK = `[subprocess-exited-with-error](/articles/subprocess-exited-with-error) and [externally-managed-environment](/articles/externally-managed-environment) explain the two most common pip failures in a build.`;
+
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
-  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK}`,
+  postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK} ${NEON_ALT_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK} ${WHICH_SCALE_TO_ZERO_LINK}`,
   'custom-domains': `${SAAS_DOMAINS_LINK} ${DOMAIN_PENDING_LINK}`,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
@@ -8353,9 +8578,10 @@ const RELATED_ARTICLES: Record<string, string> = {
   'release-controls': `${RELEASE_CONTROLS_LINK} ${CANARY_LINK}`,
   security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK}`,
   compliance: `${MICROVM_LINK} ${LEAVE_GREGALE_LINK}`,
-  account: LEAVE_GREGALE_LINK,
-  'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK} ${PRIVATE_REGISTRY_LINK}`,
-  'registry-credentials': `${PRIVATE_REGISTRY_LINK} ${CONTAINER_COMPAT_LINK}`,
+  account: `${LEAVE_GREGALE_LINK} ${SEAT_PRICING_LINK}`,
+  build: PIP_BUILD_LINK,
+  'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK} ${PRIVATE_REGISTRY_LINK} ${EXEC_FORMAT_LINK}`,
+  'registry-credentials': `${PRIVATE_REGISTRY_LINK} ${CONTAINER_COMPAT_LINK} ${IMAGE_PULL_LINK}`,
   auth: ACCESS_CONTROL_LINK,
 };
 
@@ -8605,6 +8831,10 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'etimedout',
       'getaddrinfo-enotfound',
       'modulenotfounderror-no-module-named',
+      'exec-format-error',
+      'subprocess-exited-with-error',
+      'externally-managed-environment',
+      'imagepullbackoff',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',
@@ -8654,6 +8884,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'which-hosting-platforms-scale-to-zero',
       FREE_TIERS_SLUG,
       PG_PRICING_SLUG,
+      'neon-alternatives',
       WS_PLATFORMS_SLUG,
       GRPC_PLATFORMS_SLUG,
       LEAVE_GREGALE_SLUG,
@@ -8673,6 +8904,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'flyio-alternatives',
       'cloud-run-alternatives',
       'vercel-alternatives',
+      'hosting-per-seat-pricing-compared',
       'does-vercel-have-cold-starts',
       'can-vercel-run-python-go-docker',
       'can-netlify-host-a-backend',
