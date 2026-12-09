@@ -2914,7 +2914,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Keep n8n Cloud, return a 202 with a job ID, and poll for a slow Python job rather than waiting on the original webhook request.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-09',
     faq: [
       {
         question: 'Why does my n8n Cloud webhook return 524?',
@@ -2925,6 +2925,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does this guide host n8n on Gregale?',
         answer:
           'No. Keep the n8n workflow in n8n Cloud. Gregale runs only the separate FastAPI job service and worker.',
+      },
+      {
+        question: 'How does the caller know a long-running job failed?',
+        answer:
+          'The status endpoint returns failed with a short error, which is final like succeeded. While a job is pending it returns a 5-second poll hint, so callers neither poll forever nor every second.',
       },
     ],
   },
