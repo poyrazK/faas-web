@@ -143,4 +143,4 @@ parked server costs nothing. For a month worked out at 100, 1,000 and 10,000
 tool calls a day on each platform, with measured cold starts, see
 [How much does it cost to host an MCP server?](/articles/mcp-server-hosting-cost).
 See [Gregale pricing](/pricing) and [Host an MCP server](/docs/mcp-hosting)
-for the full guide.
+for the full guide, plus troubleshooting guides for [Streamable HTTP CORS & 406 errors](/articles/mcp-streamable-http-cors-session-id-error), [OAuth 401 & metadata mismatches](/articles/mcp-oauth-401-unauthorized-protected-resource-metadata), and [`tools/list` timeouts & schema drift](/articles/mcp-tools-list-timeout-schema-drift-deploy).

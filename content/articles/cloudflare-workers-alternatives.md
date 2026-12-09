@@ -112,6 +112,7 @@ gregale add postgres --app my-api --region <region>   # in place of D1 or Hyperd
 ## Full side-by-side comparison
 
 - [Gregale vs Cloudflare Workers](/vs/cloudflare-workers)
+- [Deno Deploy sunset (April 2027): Workers vs container PaaS](/articles/deno-deploy-shutdown-april-2027-alternatives)
 - [Container compatibility docs](/docs/container-compatibility)
 
 ## Sources
