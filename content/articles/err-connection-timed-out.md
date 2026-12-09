@@ -82,7 +82,8 @@ blocked --since 7d` lists those attempts.
 
 Related: [ERR_CONNECTION_REFUSED](/articles/err-connection-refused),
 [Cloudflare error 522](/articles/cloudflare-error-522) (the same timeout seen
-through Cloudflare), and the
+through Cloudflare), [connect ETIMEDOUT](/articles/etimedout) (the same failure
+in Node.js), and the
 [HTTP status codes reference](/articles/http-status-codes#errors-that-arent-status-codes).
 
 Sources: Chromium's [network error list](https://github.com/chromium/chromium/blob/main/net/base/net_error_list.h)

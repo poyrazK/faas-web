@@ -101,7 +101,8 @@ See [networking](/docs/networking#see-what-was-blocked) and the
 [blocked destinations](/docs/egress-denylist).
 
 Related: [ECONNRESET and socket hang up](/articles/econnreset-socket-hang-up)
-for connections that open and then break, and
+for connections that open and then break,
+[connect ETIMEDOUT](/articles/etimedout) for connections nothing answers, and
 [ERR_CONNECTION_REFUSED](/articles/err-connection-refused) for the browser's
 version of this error.
 
