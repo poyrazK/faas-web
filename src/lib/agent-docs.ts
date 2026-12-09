@@ -299,14 +299,18 @@ export function llmsIndex(
   ];
   for (const section of sections) {
     const heading = section.title === OPTIONAL_SECTION ? 'Optional' : section.title;
-    parts.push(`## ${heading}\n\n${docLinks(section, siteUrl)}`);
+    parts.push(`## ${heading}\n\n${docLinks(section, siteUrl, true)}`);
   }
   return parts.join('\n\n') + '\n';
 }
 
-/** A docs section's pages as a Markdown list of their Markdown copies. */
-function docLinks(section: DocSection, siteUrl: string): string {
+/**
+ * A docs section's pages as a Markdown list of their Markdown copies. With
+ * `skipGuides`, task guides are left out: their overview page links them.
+ */
+function docLinks(section: DocSection, siteUrl: string, skipGuides = false): string {
   return section.entries
+    .filter((entry) => !(skipGuides && entry.guideOf))
     .map((entry) => `- [${entry.title}](${markdownUrl(siteUrl, entry.slug)}): ${entry.summary}`)
     .join('\n');
 }
