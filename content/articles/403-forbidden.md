@@ -96,7 +96,8 @@ app, with a code in the body and in the `X-Faas-Error-Code` header:
 
 `gregale edge rule list --app my-api` shows which rules apply to the app; see
 [edge rules](/docs/edge-rules). To see what a `waf` rule matched and stop false positives, see
-[OWASP WAF without code](/articles/add-owasp-waf-to-api-without-code). A 403 your own app sends is passed through
+[OWASP WAF without code](/articles/add-owasp-waf-to-api-without-code). For `challenge_required`, see
+[block scrapers without a CAPTCHA](/articles/block-scrapers-without-captcha-proof-of-work). A 403 your own app sends is passed through
 unchanged. Gregale's API also uses 403 for plan limits, such as
 `plan_limit_apps`; the body carries the limit and your current count, as
 listed in [Gregale's error reference](/docs/errors).

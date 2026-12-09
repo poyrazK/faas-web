@@ -14,7 +14,7 @@
 Gregale evaluates edge protection rules before waking any parked Firecracker microVM, and explicitly charges **$0** for requests refused at the edge:
 
 1. **In-path OWASP WAF (`kind=waf`, Pro & Scale):** Checks matched headers and URLs against the OWASP Core Rule Set for SQLi, XSS, path traversal, command injection, and vulnerability scanners. In `block` mode (paranoia level 1), malicious probes receive `403` without waking your app.
-2. **Proof-of-work browser challenge (`kind=challenge`, Hobby & above):** Stops scrapers cleanly with a lightweight client proof-of-work pass cookie (no third-party CAPTCHA scripts) while exempting API callers that send a verified API key, consumer key, or JWT.
+2. **Proof-of-work browser challenge (`kind=challenge`, Hobby & above):** Stops scrapers cleanly with a lightweight client proof-of-work pass cookie (no third-party CAPTCHA scripts) while exempting API callers that send a verified API key, consumer key, or JWT. Setup and a production run: [block scrapers without a CAPTCHA](/articles/block-scrapers-without-captcha-proof-of-work).
 3. **Rate limits, IP/country blocks, and edge response caching:** Throttle abusive IPs or cache repeated `GET`/`HEAD` responses at the edge so bots or repeat polling never start a microVM.
 4. **Hard monthly spend caps by default:** Every paid plan still starts with a hard overage cap (Hobby `$10` default, Pro `$50`, Scale `$150`) plus automatic PR preview stops so even a legitimate viral spike cannot trigger an uncapped bill.
 
