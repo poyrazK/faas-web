@@ -74,6 +74,7 @@ const OBJECT_STORAGE_SLUG = 'private-object-storage-without-s3-iam';
 const EGRESS_DENYLIST_SLUG = 'ssrf-protection-egress-denylist-paas';
 const STORED_WORKFLOW_RECOVERY_SLUG = 'stored-workflow-recovery-missed-schedules';
 const CONTAINER_COMPAT_SLUG = 'deploy-docker-container-scale-to-zero-no-rewrite';
+const PRIVATE_REGISTRY_SLUG = 'deploy-private-docker-image-ghcr-ecr-docker-hub';
 const NEXTJS_POSTGRES_SLUG = 'host-nextjs-postgres-outside-vercel';
 const BUN_HONO_SLUG = 'host-bun-hono-postgres-api';
 const DJANGO_POSTGRES_SLUG = 'host-django-postgres-migrations-rollback';
@@ -114,6 +115,7 @@ const DEPLOY_DIFF_SLUG = 'preview-deploy-diff-and-environment-drift';
 const CRASH_SNAPSHOTS_SLUG = 'debug-production-5xx-crash-snapshots-and-profile-diffs';
 const NOT_SCALING_SLUG = 'why-app-not-scaling-to-zero';
 const DOMAIN_PENDING_SLUG = 'custom-domain-stuck-pending-dns-ssl';
+const SAAS_DOMAINS_SLUG = 'custom-domains-for-saas-customers';
 const ENV_UNDO_SLUG = 'undo-bad-environment-variable-change';
 const BILL_DRIVER_SLUG = 'find-which-app-endpoint-drives-cloud-bill';
 const REQUEST_ANALYTICS_SLUG = 'request-analytics-route-country-referrer-no-script';
@@ -6082,6 +6084,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: PRIVATE_REGISTRY_SLUG,
+    title: 'Deploy a private Docker image from GHCR, ECR or Docker Hub',
+    summary:
+      'Pull a private image from GHCR, Amazon ECR, Docker Hub, Artifact Registry or ACR with one stored credential, and no 12-hour ECR refresh. Vs Render and Railway.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How do I deploy a private GHCR image on Gregale?',
+        answer:
+          'Create a classic GitHub personal access token with read:packages, store it with printf "%s\\n" "$TOKEN" | gregale registry set --app my-api --registry ghcr.io --user my-github-user --password-stdin, then run gregale deploy --image ghcr.io/acme/api@sha256:<digest>.',
+      },
+      {
+        question: 'Do I have to refresh ECR credentials every 12 hours?',
+        answer:
+          'No. Store an IAM access key with only the AmazonEC2ContainerRegistryReadOnly policy; Gregale exchanges it for ECR’s 12-hour registry password each time it pulls. Render and Railway take the get-login-password output, which expires after 12 hours.',
+      },
+      {
+        question: 'Can Gregale reuse my docker login?',
+        answer:
+          'Yes. gregale registry set --app my-api --registry ghcr.io --docker-config ~/.docker copies the credential docker login stored, including from credential helpers such as osxkeychain, desktop and ecr-login. A config holding only an identity token can’t be used.',
+      },
+      {
+        question: 'Which plans can pull private images?',
+        answer:
+          'Registry credentials are on Hobby ($10 a month), Pro and Scale. An image that only exists on your machine can also be deployed without a registry with gregale deploy --local-image.',
+      },
+      {
+        question: 'Can a Dockerfile build use a private base image?',
+        answer:
+          'Yes. A Dockerfile build uses the app’s registry credentials for its FROM images. For ECR base images, store an ECR password with the username AWS, because an ECR access key can’t be used for FROM images.',
+      },
+    ],
+  },
+  {
     slug: 'antigravity-ide-mcp-server-deploy',
     title: 'Connect Antigravity IDE to an MCP server and deploy backends safely',
     summary:
@@ -7619,6 +7656,41 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: SAAS_DOMAINS_SLUG,
+    title: 'Custom domains for SaaS customers: wildcards and tenant domains',
+    summary:
+      'Give each SaaS customer a subdomain or their own domain on one Gregale app, with automatic HTTPS. Limits and costs vs Vercel, Cloudflare for SaaS and Render.',
+    publishedOn: '2026-12-09',
+    updatedOn: '2026-12-09',
+    faq: [
+      {
+        question: 'How do I give every SaaS customer a subdomain on Gregale?',
+        answer:
+          "Add one wildcard domain to the app with gregale domain create --app my-saas --domain '*.yourapp.com', publish the TXT record at _faas-verify.yourapp.com and the wildcard CNAME it prints, and each subdomain gets its own certificate on its first HTTPS connection. Wildcard domains are on Pro and Scale.",
+      },
+      {
+        question: 'How do customers bring their own domain?',
+        answer:
+          'Your onboarding calls POST /v1/domains with the domain and your app id. The response lists a TXT record and a CNAME for the customer to publish; GET /v1/domains/{domain}/status reports ownership, routing and HTTPS until the status is ready. Custom domains work on every plan.',
+      },
+      {
+        question: 'Does Gregale charge per custom domain?',
+        answer:
+          'No. There is no per-domain or per-certificate fee. Only domains still waiting for verification are limited: 20 per app and 100 per account on Pro, 100 and 500 on Scale. Cloudflare for SaaS charges $0.10 a month per hostname past 100, and Render $0.25 a month per domain past the plan allowance.',
+      },
+      {
+        question: 'How many wildcard subdomains can get a certificate?',
+        answer:
+          'At most 40 new subdomains per wildcard get a certificate in any 7 days, and subdomains that already have one keep it. gregale domain host set lists up to 100 names you serve, so random names can’t use that budget.',
+      },
+      {
+        question: 'How does my app know which customer a request is for?',
+        answer:
+          'Gregale routes every hostname to the same app, and the app maps the Host header to a tenant. Refuse unknown hosts, keep session cookies host-only, and check that the signed-in user belongs to that tenant on every request.',
+      },
+    ],
+  },
+  {
     slug: ENV_UNDO_SLUG,
     title: 'How to undo a bad environment variable change',
     summary:
@@ -8052,6 +8124,7 @@ const OBJECT_STORAGE_LINK = `[Private app object storage and direct browser uplo
 const EGRESS_DENYLIST_LINK = `[Default SSRF protection with platform egress denylists across every plan](/articles/${EGRESS_DENYLIST_SLUG}) explains blocked RFC1918/metadata/NAT64 ranges, closed ports and registry SSRF guards.`;
 const STORED_WORKFLOW_RECOVERY_LINK = `[Diagnose and recover failed stored workflows and missed schedules safely](/articles/${STORED_WORKFLOW_RECOVERY_SLUG}) explains recovery diagnostics, generation-fenced resumes, schedule catch-up and batch jobs.`;
 const CONTAINER_COMPAT_LINK = `[Deploy any Docker container at scale-to-zero without rewriting for serverless](/articles/${CONTAINER_COMPAT_SLUG}) explains the Linux/amd64 OCI contract, snapshot PRNG reseeding and private registry pulls.`;
+const PRIVATE_REGISTRY_LINK = `[Deploy a private Docker image from GHCR, ECR or Docker Hub](/articles/${PRIVATE_REGISTRY_SLUG}) stores one read-only credential per app, reuses docker login, and exchanges ECR access keys at pull time.`;
 const ANTIGRAVITY_LINK =
   '[Connect Antigravity IDE to an MCP server and deploy backends safely](/articles/antigravity-ide-mcp-server-deploy) covers browser OAuth MCP setup, `AGENTS.md`, scoped CI keys and hosting custom Streamable HTTP MCP servers.';
 const BOT_BILL_SHOCK_LINK =
@@ -8092,6 +8165,7 @@ const WAKE_AHEAD_LINK = `[Stop cold starts from stacking up across services](/ar
 const CRASH_SNAPSHOTS_LINK = `[Capture production 5xx crash snapshots and diff CPU or heap profiles](/articles/${CRASH_SNAPSHOTS_SLUG}) explains auto 5xx memory captures, isolated crash forks and differential flamegraphs.`;
 const NOT_SCALING_LINK = `[Why isn't my app scaling to zero?](/articles/${NOT_SCALING_SLUG}) maps each reason the debugger reports to its fix, with what kept a test app running.`;
 const DOMAIN_PENDING_LINK = `[Custom domain stuck on pending DNS or SSL](/articles/${DOMAIN_PENDING_SLUG}) maps each domain doctor check to the record to fix and compares other platforms.`;
+const SAAS_DOMAINS_LINK = `[Custom domains for SaaS customers](/articles/${SAAS_DOMAINS_SLUG}) gives each customer a wildcard subdomain or their own domain on one app, with per-hostname HTTPS and no per-domain fee.`;
 const ENV_UNDO_LINK = `[How to undo a bad environment variable change](/articles/${ENV_UNDO_SLUG}) shows the config guard restoring a breaking change, env history, and what env rollback can't restore.`;
 const BILL_DRIVER_LINK = `[Which app or endpoint is driving my cloud bill?](/articles/${BILL_DRIVER_SLUG}) shows how to rank apps by cost, split one by deployment and find the route behind memory peaks.`;
 const REQUEST_ANALYTICS_LINK = `[See which routes, countries and referrers send your app traffic](/articles/${REQUEST_ANALYTICS_SLUG}) breaks requests down by route, referrer, client type and status without a script.`;
@@ -8197,7 +8271,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
   postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK} ${WHICH_SCALE_TO_ZERO_LINK}`,
-  'custom-domains': DOMAIN_PENDING_LINK,
+  'custom-domains': `${SAAS_DOMAINS_LINK} ${DOMAIN_PENDING_LINK}`,
   realtime: `${REALTIME_SCALE_ZERO_LINK} ${WS_PLATFORMS_LINK}`,
   networking: `${WS_PLATFORMS_LINK} ${GRPC_PLATFORMS_LINK} ${STREAMLIT_LINK} ${FASTAPI_WS_RESUME_LINK} ${EGRESS_ALLOWLIST_LINK}`,
   'runtime-python': `${STREAMLIT_LINK} ${GRADIO_LINK} ${PYTHONANYWHERE_LINK} ${FREE_FLASK_LINK} ${FREE_FASTAPI_LINK}`,
@@ -8281,8 +8355,8 @@ const RELATED_ARTICLES: Record<string, string> = {
   security: `${DEPLOY_GUARD_LINK} ${MICROVM_LINK} ${BOT_BILL_SHOCK_LINK} ${SECURITY_HEADERS_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK} ${BROWSER_CHALLENGE_LINK}`,
   compliance: `${MICROVM_LINK} ${LEAVE_GREGALE_LINK}`,
   account: LEAVE_GREGALE_LINK,
-  'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK}`,
-  'registry-credentials': CONTAINER_COMPAT_LINK,
+  'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK} ${PRIVATE_REGISTRY_LINK}`,
+  'registry-credentials': `${PRIVATE_REGISTRY_LINK} ${CONTAINER_COMPAT_LINK}`,
   auth: ACCESS_CONTROL_LINK,
 };
 
@@ -8380,6 +8454,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       EGRESS_ALLOWLIST_SLUG,
       BLOCK_COUNTRIES_SLUG,
       OWASP_WAF_SLUG,
+      SAAS_DOMAINS_SLUG,
       BROWSER_CHALLENGE_SLUG,
       OUTBOUND_RELAY_SLUG,
       EDGE_RULES_TRACE_SLUG,
@@ -8446,6 +8521,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       LOG_DRAINS_SLUG,
       COMPANIONS_SLUG,
       CONTAINER_COMPAT_SLUG,
+      PRIVATE_REGISTRY_SLUG,
     ],
   },
   {
