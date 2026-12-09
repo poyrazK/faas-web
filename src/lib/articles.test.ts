@@ -2174,4 +2174,20 @@ describe('articles', () => {
     expect(audit).toContain('/v1/audit-log');
     expect(audit).toContain('/v1/apps/{slug}/audit/requests');
   });
+
+  it('ties the Heroku Postgres 15 EOL guide to the changelog dates, PGBackups limits and its production run', () => {
+    const page = body('heroku-postgres-15-eol-migration-guide');
+    const hobby = PLAN_CATALOG.plans.find((plan) => plan.name === 'Hobby')!;
+
+    expect(page).toContain('January 28, 2027');
+    expect(page).toContain('February 28, 2027');
+    expect(page).toContain('February 19, 2027');
+    expect(page).toContain('20 GB');
+    expect(page).toContain('60 minutes');
+    expect(page).toContain(`Hobby (\`${formatPlanPrice(hobby.monthly)}\`/mo`);
+    expect(page).toContain('241 MB');
+    expect(page).toContain('39,915,512');
+    expect(page).toContain('13.2 seconds');
+    expect(page).toContain('13.2s');
+  });
 });
