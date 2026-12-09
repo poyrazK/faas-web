@@ -51,6 +51,10 @@ describe('fitMetaDescription', () => {
       META_DESCRIPTION_MAX
     );
   });
+
+  it('strips inline markdown backticks from meta descriptions', () => {
+    expect(fitMetaDescription('Run `gregale start` on `main`.')).toBe('Run gregale start on main.');
+  });
 });
 
 describe('pageHead', () => {
@@ -71,6 +75,12 @@ describe('pageHead', () => {
     expect(withSiteName(fits).length).toBe(TITLE_MAX);
     const long = `${fits}b`;
     expect(withSiteName(long)).toBe(long);
+  });
+
+  it('does not repeat the brand when the title already names Gregale', () => {
+    expect(withSiteName('About Gregale')).toBe('About Gregale');
+    expect(withSiteName('Deploy on Gregale')).toBe('Deploy on Gregale');
+    expect(withSiteName('Gregale vs Vercel')).toBe('Gregale vs Vercel');
   });
 
   it('always carries a description', () => {

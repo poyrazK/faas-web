@@ -7,7 +7,7 @@ import { Reveal } from './reveal';
 import { TextReveal } from './text-reveal';
 import { FloorGlow } from './floor-glow';
 import { FooterStatusLink } from './footer-status';
-import { latestArticles } from '@/lib/articles';
+import { LATEST_ARTICLES } from 'virtual:latest-articles';
 
 // The directory uses landing anchors, public routes, and published docs.
 export interface FooterLink {
@@ -15,6 +15,8 @@ export interface FooterLink {
   href: string;
   /** Leaves the site. Gets an icon and the usual rel hardening. */
   external?: boolean;
+  /** Hint to crawlers not to follow machine-readable downloads (e.g. 7 MB OpenAPI spec). */
+  nofollow?: boolean;
   /** An app route rather than an anchor, so the router handles it. */
   route?: '/login' | '/signup' | '/dashboard';
   /** A public app route without the marketing-to-product sweep. */
@@ -26,6 +28,7 @@ export interface FooterLink {
     | '/features'
     | '/templates'
     | '/will-it-run'
+    | '/tools'
     | '/tools/cron'
     | '/tools/webhook-tester'
     | '/tools/jwt-decoder'
@@ -74,7 +77,7 @@ export const COMPARE_LINKS: FooterLink[] = [
  * new article is one link away from the pages search engines revisit most: the
  * home page, the docs and each /vs page.
  */
-export const LATEST_ARTICLE_LINKS: FooterLink[] = latestArticles().map(({ slug, title }) => ({
+export const LATEST_ARTICLE_LINKS: FooterLink[] = LATEST_ARTICLES.map(({ slug, title }) => ({
   label: title,
   href: `/articles/${slug}`,
   article: slug,
@@ -90,6 +93,7 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       { label: 'Templates', href: '/templates', publicRoute: '/templates' },
       { label: 'Pricing', href: '/pricing', publicRoute: '/pricing' },
       { label: 'Will it run?', href: '/will-it-run', publicRoute: '/will-it-run' },
+      { label: 'Free tools', href: '/tools', publicRoute: '/tools' },
       { label: 'Cron expression generator', href: '/tools/cron', publicRoute: '/tools/cron' },
       {
         label: 'Webhook tester',
@@ -159,7 +163,7 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       },
       { label: 'CLI guide', href: '/docs/cli', doc: 'cli' },
       { label: 'API reference', href: '/docs/api', publicRoute: '/docs/api' },
-      { label: 'OpenAPI spec (YAML)', href: '/openapi.yaml' },
+      { label: 'OpenAPI spec (YAML)', href: '/openapi.yaml', nofollow: true },
       {
         label: 'Cloud for AI coding agents',
         href: '/articles/best-cloud-for-ai-coding-agents',
@@ -285,13 +289,18 @@ export function FooterAnchor({ link }: { link: FooterLink }) {
     );
   }
 
+  const rel = [
+    ...(link.external ? ['noopener', 'noreferrer'] : []),
+    ...(link.nofollow ? ['nofollow'] : []),
+  ];
   return (
     <a
       href={link.href}
       className={LINK_CLASS}
       // noopener is the security-relevant half; noreferrer keeps the referrer
       // off third parties.
-      {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      {...(link.external ? { target: '_blank' } : {})}
+      {...(rel.length ? { rel: rel.join(' ') } : {})}
     >
       {link.label}
       {icon}
@@ -429,7 +438,7 @@ export function Footer() {
               below it start clean. */}
           <div className="col-span-2 sm:col-span-3 lg:col-span-1 lg:pr-10">
             <Link to="/" className="inline-flex items-center" aria-label="Gregale home">
-              <img src="/logo.png" alt="Gregale" className="h-7 w-auto" />
+              <img src="/logo.png" alt="Gregale" width={75} height={28} className="h-7 w-auto" />
             </Link>
             {/* The copyright rides with the mark. Below the columns it landed
                 three quarters of the way down the footer, which is inside the

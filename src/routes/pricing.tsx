@@ -6,7 +6,7 @@ import { Footer } from '@/components/landing/footer';
 import { pricingDescription, pricingFaq } from '@/lib/faq';
 import { FREE_PLAN, PLAN_CATALOG } from '@/lib/plan-catalog';
 import { IDLE_BILLING_CLAIM } from '@/lib/platform-claims';
-import { FASTAPI_COST_SLUG } from '@/lib/research';
+import { FASTAPI_COST_SLUG } from '@/lib/collection-meta';
 import { pageHead } from '@/lib/seo';
 
 /**
@@ -17,7 +17,11 @@ import { pageHead } from '@/lib/seo';
  * changes when the API's limits do.
  */
 export const Route = createFileRoute('/pricing')({
-  head: () => pageHead({ title: 'Pricing', description: pricingDescription(PLAN_CATALOG) }),
+  head: () =>
+    pageHead({
+      title: 'Gregale Pricing: Free Tier, Compute & Managed Postgres',
+      description: pricingDescription(PLAN_CATALOG),
+    }),
   component: PricingPage,
 });
 

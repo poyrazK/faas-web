@@ -1,11 +1,10 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
-import { ARTICLES, articleDate } from '@/lib/articles';
-import { findFeature, FEATURES_TITLE } from '@/lib/features';
+import { articleDate } from '@/lib/articles';
+import { FEATURES_TITLE } from '@/lib/features';
 import { vendorsForFeature } from '@/lib/feature-vendors';
 import { START_FREE_CTA } from '@/lib/platform-claims';
-import { RESEARCH_PUBLICATIONS } from '@/lib/research';
 import { templatesForFeature } from '@/lib/public-templates';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
@@ -13,7 +12,12 @@ import { pageHead } from '@/lib/seo';
 import { metaDescriptionFor } from '@/lib/meta-descriptions';
 
 export const Route = createFileRoute('/features/$slug')({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
+    const [{ findFeature }, { ARTICLES }, { RESEARCH_PUBLICATIONS }] = await Promise.all([
+      import('@/lib/features'),
+      import('@/lib/articles'),
+      import('@/lib/research'),
+    ]);
     const feature = findFeature(params.slug);
     if (!feature) throw notFound();
     const articlesBySlug = new Map(ARTICLES.map((article) => [article.slug, article]));

@@ -1,5 +1,8 @@
 import { formatCatalogPrice, type CatalogPlan } from './plan-catalog-parser.ts';
 import type { FaqEntry } from './faq.ts';
+import { comparisonPageTitle } from './collection-meta.ts';
+
+export { comparisonPageTitle };
 
 /**
  * Comparison pages: /vs/<slug>.

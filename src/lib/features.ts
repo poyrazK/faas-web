@@ -46,9 +46,9 @@ export interface Feature {
   faq: readonly FaqEntry[];
 }
 
-export const FEATURES_TITLE = 'Features';
-export const FEATURES_DESCRIPTION =
-  'The platform capabilities that set Gregale apart: database-synced rollbacks, pre-wake edge WAF, scale-to-zero realtime, durable webhooks, Firecracker snapshot restore, zero-secret outbound relays, hosted MCP servers, and hard spend caps.';
+import { FEATURES_DESCRIPTION, FEATURES_TITLE } from './collection-meta.ts';
+
+export { FEATURES_DESCRIPTION, FEATURES_TITLE };
 
 export const FEATURES: readonly Feature[] = [
   {

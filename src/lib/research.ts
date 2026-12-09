@@ -13,15 +13,25 @@ interface ResearchPublication {
   datasetDownloads: readonly DatasetDownload[];
 }
 
-export const RESEARCH_TITLE = 'Research & Benchmarks';
-export const RESEARCH_DESCRIPTION =
-  'Measurements from Gregale infrastructure, such as snapshot restore timing and hosting costs, with test conditions, raw data and analysis scripts.';
+import {
+  AGENT_GUARDRAILS_SLUG,
+  FASTAPI_COST_SLUG,
+  PAAS_COST_MODEL_SLUG,
+  RESEARCH_DESCRIPTION,
+  RESEARCH_TITLE,
+  ROLLBACK_RECOVERY_SLUG,
+  SNAPSHOT_RESTORE_SLUG,
+} from './collection-meta.ts';
 
-export const ROLLBACK_RECOVERY_SLUG = 'paas-rollback-and-migration-recovery-matrix-2026-11-26';
-export const AGENT_GUARDRAILS_SLUG = 'agent-ops-guardrails-matrix-2026-11-25';
-export const PAAS_COST_MODEL_SLUG = 'paas-intermittent-api-cost-model-2026-11-25';
-export const FASTAPI_COST_SLUG = 'intermittent-fastapi-cost-2026-11-24';
-export const SNAPSHOT_RESTORE_SLUG = 'firecracker-snapshot-restore-ssd-2026-09-09';
+export {
+  AGENT_GUARDRAILS_SLUG,
+  FASTAPI_COST_SLUG,
+  PAAS_COST_MODEL_SLUG,
+  RESEARCH_DESCRIPTION,
+  RESEARCH_TITLE,
+  ROLLBACK_RECOVERY_SLUG,
+  SNAPSHOT_RESTORE_SLUG,
+};
 
 export const RESEARCH_PUBLICATIONS: readonly ResearchPublication[] = [
   {

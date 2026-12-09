@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARTICLES } from './articles';
-import { comparisons } from './compare';
+import { comparisonPageTitle, comparisons } from './compare';
 import { DOC_SECTIONS } from './docs-manifest';
 import { FEATURES } from './features';
 import { PAGE_TITLES, pageTitleFor } from './page-titles';
@@ -16,7 +16,7 @@ const PAGES = new Map<string, string>([
   ...SOLUTIONS.map((page) => [`/solutions/${page.slug}`, page.title] as const),
   ...RESEARCH_PUBLICATIONS.map((page) => [`/research/${page.slug}`, page.title] as const),
   ...comparisons(PLAN_CATALOG).map(
-    (page) => [`/vs/${page.slug}`, `Gregale vs ${page.competitor}`] as const
+    (page) => [`/vs/${page.slug}`, comparisonPageTitle(page.competitor)] as const
   ),
   ...DOC_SECTIONS.flatMap((section) => section.entries).map(
     (page) => [`/docs/${page.slug}`, page.title] as const

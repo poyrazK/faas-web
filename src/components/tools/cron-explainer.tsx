@@ -61,9 +61,11 @@ function fromNow(date: Date, now: Date): string {
 export function CronExplainer({
   value,
   onChange,
+  compact = false,
 }: {
   value: string;
   onChange: (value: string) => void;
+  compact?: boolean;
 }) {
   const inputId = useId();
   const resultId = useId();
@@ -96,12 +98,12 @@ export function CronExplainer({
           <p className="text-base text-status-critical">{result.error}</p>
         )}
       </div>
-      {result.ok && <CronDetails cron={result.cron} />}
+      {result.ok && <CronDetails cron={result.cron} compact={compact} />}
     </div>
   );
 }
 
-function CronDetails({ cron }: { cron: ParsedCron }) {
+function CronDetails({ cron, compact }: { cron: ParsedCron; compact: boolean }) {
   const notes = cronNotes(cron);
   return (
     <>
@@ -127,7 +129,7 @@ function CronDetails({ cron }: { cron: ParsedCron }) {
         </div>
       )}
       <NextRuns cron={cron} />
-      <CronPlatformTable cron={cron} />
+      <CronPlatformTable cron={cron} compact={compact} />
     </>
   );
 }
@@ -175,13 +177,15 @@ function NextRuns({ cron }: { cron: ParsedCron }) {
                 </option>
               ))}
             </optgroup>
-            <optgroup label="All time zones">
-              {zones.map((zone) => (
-                <option key={zone} value={zone}>
-                  {zone}
-                </option>
-              ))}
-            </optgroup>
+            {now && (
+              <optgroup label="All time zones">
+                {zones.map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
       </div>

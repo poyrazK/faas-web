@@ -116,6 +116,7 @@ function TemplatesIndex() {
                         <Link
                           to="/deploy"
                           search={deployButtonSearch(item.repoUrl)}
+                          rel="nofollow"
                           className="inline-flex items-center gap-1 rounded-full bg-brand px-3 py-1 font-medium text-brand-foreground transition-opacity hover:opacity-90"
                         >
                           Deploy on Gregale

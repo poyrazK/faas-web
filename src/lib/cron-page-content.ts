@@ -6,7 +6,16 @@
  *
  * Loaded by `scripts/prerender.mjs` with plain Node: no JSX, no `?raw`.
  */
-import { describeCron, parseCron } from './cron-explain.ts';
+import {
+  awsCron,
+  cloudflareCron,
+  describeCron,
+  fieldBreakdown,
+  numericCron,
+  parseCron,
+  runsPerDay,
+  shortestGapMinutes,
+} from './cron-explain.ts';
 import type { FaqEntry } from './faq.ts';
 import { CRON_PAGES, type CronExpressionPage } from './cron-pages.ts';
 
@@ -277,22 +286,51 @@ export const CRON_TOOL_FAQ: readonly FaqEntry[] = [
   },
 ];
 
-const [, TIME_ZONE_QUESTION, , WRONG_HOUR_QUESTION] = CRON_TOOL_FAQ;
-
-function meaning(expression: string): string {
+function parsedExpression(expression: string) {
   const result = parseCron(expression);
   if (!result.ok) throw new Error(`cron page ${expression}: ${result.error}`);
-  return describeCron(result.cron);
+  return result.cron;
 }
 
-/** The page's own question first, then the two that apply to every schedule. */
+/** Expression-specific questions so every cron page carries distinct Q&A. */
 export function cronPageFaq(page: CronExpressionPage): FaqEntry[] {
+  const cron = parsedExpression(page.expression);
+  const daily = runsPerDay(cron);
+  const gap = shortestGapMinutes(cron);
+  const fields = fieldBreakdown(cron)
+    .map((field) => `${field.label.toLowerCase()}: ${field.meaning}`)
+    .join('; ');
+  const aws = awsCron(cron);
+  const cf = cloudflareCron(cron);
+  const num = numericCron(cron);
+
+  const cadenceAnswer =
+    daily !== undefined
+      ? `On days it matches, ${page.expression} fires ${daily} ${daily === 1 ? 'time' : 'times'} per day${gap !== undefined ? ` (shortest interval: ${gap} ${gap === 1 ? 'minute' : 'minutes'})` : ''}. Field breakdown — ${fields}.`
+      : `Field breakdown for ${page.expression} — ${fields}.`;
+
+  const awsText =
+    'expression' in aws
+      ? `AWS EventBridge Scheduler writes it in six fields as ${aws.expression}.`
+      : aws.reason;
+  const cfText =
+    cf === page.expression
+      ? `Cloudflare Workers accepts ${cf} directly.`
+      : `Cloudflare Workers uses weekday names (${cf}) because its week starts on Sunday = 1.`;
+  const numericText = num !== page.expression ? ` Standard numeric five-field form: ${num}.` : '';
+
   return [
     {
       question: `What does ${page.expression} mean in cron?`,
-      answer: `${meaning(page.expression)}. ${cronPageContent(page).intro}`,
+      answer: `${describeCron(cron)}. ${cronPageContent(page).intro}`,
     },
-    TIME_ZONE_QUESTION,
-    WRONG_HOUR_QUESTION,
+    {
+      question: `How often does ${page.expression} run?`,
+      answer: cadenceAnswer,
+    },
+    {
+      question: `How do you write ${page.expression} for AWS EventBridge and Cloudflare Workers?`,
+      answer: `${awsText} ${cfText}${numericText}`,
+    },
   ];
 }

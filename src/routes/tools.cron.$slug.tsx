@@ -2,28 +2,24 @@ import { useState } from 'react';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { pageHead } from '@/lib/seo';
 import { describeCron, parseCron } from '@/lib/cron-explain';
-import { CRON_PAGE_BY_SLUG, cronPageDescription, cronPageTitle } from '@/lib/cron-pages';
+import { cronPageDescription, cronPageTitle } from '@/lib/cron-pages';
 import { cronPageContent, cronPageFaq, relatedCronPages } from '@/lib/cron-page-content';
 import { CronExplainer } from '@/components/tools/cron-explainer';
-import {
-  CronFaq,
-  CronOnGregale,
-  CronPageLinks,
-  CronReading,
-} from '@/components/tools/cron-sections';
+import { CronFaq, CronPageLinks } from '@/components/tools/cron-sections';
 
 /**
  * One page per common expression, from `src/lib/cron-pages.ts`. The
  * explainer starts on the page's expression and stays editable.
  */
 export const Route = createFileRoute('/tools/cron/$slug')({
-  loader: ({ params }) => {
-    const page = CRON_PAGE_BY_SLUG.get(params.slug);
+  loader: async ({ params }) => {
+    const { CRON_PAGE_BY_SLUG: bySlug } = await import('@/lib/cron-pages');
+    const page = bySlug.get(params.slug);
     if (!page) throw notFound();
     return page;
   },
-  head: ({ params }) => {
-    const page = CRON_PAGE_BY_SLUG.get(params.slug);
+  head: ({ loaderData }) => {
+    const page = loaderData;
     return pageHead(
       page
         ? { title: cronPageTitle(page), description: cronPageDescription(page) }
@@ -63,7 +59,7 @@ function CronExpressionPage() {
       </header>
 
       <div className="mt-10">
-        <CronExplainer value={expression} onChange={setExpression} />
+        <CronExplainer value={expression} onChange={setExpression} compact />
       </div>
 
       <section aria-labelledby="cron-uses-title" className="mt-16">
@@ -78,13 +74,25 @@ function CronExpressionPage() {
       </section>
 
       <CronPageLinks pages={relatedCronPages(page)} title="Similar schedules" />
-      <p className="mt-6 text-sm">
+      <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <Link to="/tools/cron" className="text-brand underline-offset-4 hover:underline">
           Explain or build any other cron expression
         </Link>
+        <Link
+          to="/docs/$slug"
+          params={{ slug: 'crons' }}
+          className="text-brand underline-offset-4 hover:underline"
+        >
+          Run {page.expression} on Gregale
+        </Link>
+        <Link
+          to="/tools/cron"
+          hash="cron-faq-title"
+          className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          Cron time zone &amp; DST rules
+        </Link>
       </p>
-      <CronOnGregale expression={page.expression} />
-      <CronReading />
       <CronFaq entries={cronPageFaq(page)} />
     </>
   );

@@ -27,8 +27,16 @@ const PAGES = [
   },
   { route: '/login', file: 'dist/login/index.html', title: 'Sign in · Gregale' },
   { route: '/signup', file: 'dist/signup/index.html', title: 'Create account · Gregale' },
-  { route: '/status', file: 'dist/status/index.html', title: 'Status · Gregale' },
-  { route: '/pricing', file: 'dist/pricing/index.html', title: 'Pricing · Gregale' },
+  {
+    route: '/status',
+    file: 'dist/status/index.html',
+    title: 'System Status &amp; Uptime · Gregale',
+  },
+  {
+    route: '/pricing',
+    file: 'dist/pricing/index.html',
+    title: 'Gregale Pricing: Free Tier, Compute &amp; Managed Postgres',
+  },
   {
     route: '/status/incidents/:id',
     file: 'dist/status/incidents/index.html',
@@ -56,7 +64,11 @@ describeBuilt('prerendered pages', () => {
     const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
     expect(json).toBeDefined();
     const graph = JSON.parse(json!)['@graph'] as { '@type': string; offers?: unknown[] }[];
-    expect(graph.map((node) => node['@type'])).toEqual(['SoftwareApplication', 'FAQPage']);
+    expect(graph.map((node) => node['@type'])).toEqual([
+      'SoftwareApplication',
+      'FAQPage',
+      'Organization',
+    ]);
     expect(graph[0].offers?.length).toBeGreaterThan(0);
   });
 
@@ -188,7 +200,8 @@ describeBuilt('prerendered pages', () => {
     expect(report).toContain(summary.platform_ms.p95.toFixed(3) + ' ms');
     expect(summary).not.toHaveProperty('public_request_ms');
     expect(readFileSync(`dist${route}/samples.csv`, 'utf8')).not.toContain('public_request_us');
-    expect(JSON.parse(json!)).toMatchObject({
+    const ldGraph = JSON.parse(json!)['@graph'] as Record<string, unknown>[];
+    expect(ldGraph.find((node) => node['@type'] === 'TechArticle')).toMatchObject({
       '@type': 'TechArticle',
       datePublished: '2026-11-24',
       mainEntityOfPage: `https://gregale.dev${route}`,
@@ -203,10 +216,9 @@ describeBuilt('prerendered pages', () => {
       expect(report).toContain(`href="${route}/${file}"`);
       expect(existsSync(`dist${route}/${file}`)).toBe(true);
     }
-    const ldBlocks = [
-      ...report.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
-    ].map((match) => JSON.parse(match[1]));
-    const dataset = ldBlocks.find((node) => node['@type'] === 'Dataset');
+    const dataset = ldGraph.find((node) => node['@type'] === 'Dataset') as {
+      distribution: { contentUrl: string }[];
+    };
     expect(dataset).toMatchObject({
       '@type': 'Dataset',
       '@id': `https://gregale.dev${route}#dataset`,
@@ -268,10 +280,12 @@ describeBuilt('prerendered pages', () => {
       expect(existsSync(`dist${route}/${file}`)).toBe(true);
     }
     expect(existsSync(`dist${route}/README.md`)).toBe(true);
-    const ldBlocks = [
-      ...report.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
-    ].map((match) => JSON.parse(match[1]));
-    const dataset = ldBlocks.find((node) => node['@type'] === 'Dataset');
+    const ldGraph = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(report)![1]
+    )['@graph'] as Record<string, unknown>[];
+    const dataset = ldGraph.find((node) => node['@type'] === 'Dataset') as {
+      distribution: { contentUrl: string }[];
+    };
     expect(dataset).toMatchObject({
       '@type': 'Dataset',
       '@id': `https://gregale.dev${route}#dataset`,
@@ -1387,7 +1401,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-11-28' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-09' });
     expect(faq.mainEntity.length).toBe(4);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1580,6 +1594,7 @@ describeBuilt('prerendered pages', () => {
         'Article',
         'FAQPage',
         'BreadcrumbList',
+        'Organization',
       ]);
       expect(graph[0]).toMatchObject({
         '@id': `https://gregale.dev/vs/${slug}#article`,
@@ -1850,15 +1865,17 @@ describeBuilt('prerendered pages', () => {
       expect(existsSync(`dist${route}/${file}`)).toBe(true);
     }
 
-    const ldBlocks = [
-      ...report.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
-    ].map((match) => JSON.parse(match[1]));
-    expect(ldBlocks[0]).toMatchObject({
+    const ldGraph = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(report)![1]
+    )['@graph'] as Record<string, unknown>[];
+    expect(ldGraph.find((node) => node['@type'] === 'TechArticle')).toMatchObject({
       '@type': 'TechArticle',
       datePublished: '2026-11-25',
       mainEntityOfPage: `https://gregale.dev${route}`,
     });
-    const dataset = ldBlocks.find((node) => node['@type'] === 'Dataset');
+    const dataset = ldGraph.find((node) => node['@type'] === 'Dataset') as {
+      distribution: { contentUrl: string }[];
+    };
     expect(dataset).toMatchObject({
       '@type': 'Dataset',
       '@id': `https://gregale.dev${route}#dataset`,
@@ -1915,15 +1932,17 @@ describeBuilt('prerendered pages', () => {
       expect(existsSync(`dist${route}/${file}`)).toBe(true);
     }
 
-    const ldBlocks = [
-      ...report.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
-    ].map((match) => JSON.parse(match[1]));
-    expect(ldBlocks[0]).toMatchObject({
+    const ldGraph = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(report)![1]
+    )['@graph'] as Record<string, unknown>[];
+    expect(ldGraph.find((node) => node['@type'] === 'TechArticle')).toMatchObject({
       '@type': 'TechArticle',
       datePublished: '2026-11-25',
       mainEntityOfPage: `https://gregale.dev${route}`,
     });
-    const dataset = ldBlocks.find((node) => node['@type'] === 'Dataset');
+    const dataset = ldGraph.find((node) => node['@type'] === 'Dataset') as {
+      distribution: { contentUrl: string }[];
+    };
     expect(dataset).toMatchObject({
       '@type': 'Dataset',
       '@id': `https://gregale.dev${route}#dataset`,
@@ -1984,15 +2003,17 @@ describeBuilt('prerendered pages', () => {
       expect(existsSync(`dist${route}/${file}`)).toBe(true);
     }
 
-    const ldBlocks = [
-      ...report.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
-    ].map((match) => JSON.parse(match[1]));
-    expect(ldBlocks[0]).toMatchObject({
+    const ldGraph = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(report)![1]
+    )['@graph'] as Record<string, unknown>[];
+    expect(ldGraph.find((node) => node['@type'] === 'TechArticle')).toMatchObject({
       '@type': 'TechArticle',
       datePublished: '2026-11-26',
       mainEntityOfPage: `https://gregale.dev${route}`,
     });
-    const dataset = ldBlocks.find((node) => node['@type'] === 'Dataset');
+    const dataset = ldGraph.find((node) => node['@type'] === 'Dataset') as {
+      distribution: { contentUrl: string }[];
+    };
     expect(dataset).toMatchObject({
       '@type': 'Dataset',
       '@id': `https://gregale.dev${route}#dataset`,
@@ -2038,7 +2059,7 @@ describeBuilt('prerendered pages', () => {
       '*',
     ])('lets %s crawl public pages and excludes the auth-gated console', (agent) => {
       expect(robots.split('\n\n')).toContain(
-        `User-agent: ${agent}\nDisallow: /dashboard\nDisallow: /onboarding\nAllow: /`
+        `User-agent: ${agent}\nDisallow: /dashboard\nDisallow: /onboarding\nDisallow: /invite\nAllow: /`
       );
     });
   });
@@ -2330,9 +2351,17 @@ describeBuilt('structured data', () => {
     ];
     trails.push(
       [
+        '/tools',
+        [
+          ['Home', ''],
+          ['Free tools', '/tools'],
+        ],
+      ],
+      [
         '/tools/cron',
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['Cron expression generator', '/tools/cron'],
         ],
       ],
@@ -2340,6 +2369,7 @@ describeBuilt('structured data', () => {
         `/tools/cron/${slug}`,
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['Cron expression generator', '/tools/cron'],
           [expression, `/tools/cron/${slug}`],
         ],
@@ -2348,6 +2378,7 @@ describeBuilt('structured data', () => {
         '/tools/webhook-tester',
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['Webhook tester', '/tools/webhook-tester'],
         ],
       ],
@@ -2355,6 +2386,7 @@ describeBuilt('structured data', () => {
         '/tools/jwt-decoder',
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['JWT decoder', '/tools/jwt-decoder'],
         ],
       ],
@@ -2362,6 +2394,7 @@ describeBuilt('structured data', () => {
         '/tools/curl-converter',
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['curl converter', '/tools/curl-converter'],
         ],
       ],
@@ -2369,6 +2402,7 @@ describeBuilt('structured data', () => {
         `/tools/curl-converter/${slug}`,
         [
           ['Home', ''],
+          ['Free tools', '/tools'],
           ['curl converter', '/tools/curl-converter'],
           [`curl to ${language}`, `/tools/curl-converter/${slug}`],
         ],
@@ -2482,5 +2516,60 @@ describeBuilt('structured data', () => {
     const llms = readFileSync('dist/llms.txt', 'utf8');
     expect(llms).toContain('https://gregale.dev/docs/deploy-button.md');
     expect(llms).toContain('https://gregale.dev/deploy?repo=');
+  });
+
+  it('ships valid JSON-LD graphs with no dangling @id refs and required Article fields', () => {
+    const files = readdirSync('dist', { recursive: true, encoding: 'utf8' }).filter((name) =>
+      name.endsWith('index.html')
+    );
+    const dangling: string[] = [];
+    const missingImage: string[] = [];
+    const missingDatePub: string[] = [];
+
+    const collect = (
+      obj: unknown,
+      defined: Set<string>,
+      refs: Set<string>,
+      nodes: Record<string, unknown>[]
+    ) => {
+      if (Array.isArray(obj)) {
+        for (const item of obj) collect(item, defined, refs, nodes);
+        return;
+      }
+      if (!obj || typeof obj !== 'object') return;
+      const rec = obj as Record<string, unknown>;
+      if ('@type' in rec && typeof rec['@id'] === 'string') defined.add(rec['@id']);
+      else if (Object.keys(rec).length === 1 && typeof rec['@id'] === 'string')
+        refs.add(rec['@id']);
+      if (typeof rec['@type'] === 'string') nodes.push(rec);
+      for (const value of Object.values(rec)) collect(value, defined, refs, nodes);
+    };
+
+    for (const file of files) {
+      const html = readFileSync(`dist/${file}`, 'utf8');
+      const defined = new Set<string>();
+      const refs = new Set<string>();
+      const nodes: Record<string, unknown>[] = [];
+      for (const match of html.matchAll(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g
+      )) {
+        collect(JSON.parse(match[1]), defined, refs, nodes);
+      }
+      for (const ref of refs) {
+        if (!defined.has(ref)) dangling.push(`${file}: ${ref}`);
+      }
+      for (const node of nodes) {
+        if (node['@type'] === 'Article' || node['@type'] === 'TechArticle') {
+          if (!node.image) missingImage.push(`${file} (${String(node['@type'])})`);
+          if (node.dateModified && !node.datePublished) {
+            missingDatePub.push(`${file} (${String(node['@type'])})`);
+          }
+        }
+      }
+    }
+
+    expect(dangling).toEqual([]);
+    expect(missingImage).toEqual([]);
+    expect(missingDatePub).toEqual([]);
   });
 });

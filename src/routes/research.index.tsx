@@ -1,11 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
-import {
-  RESEARCH_DESCRIPTION,
-  RESEARCH_PUBLICATIONS,
-  RESEARCH_TITLE,
-  researchDate,
-} from '@/lib/research';
+import { RESEARCH_PUBLICATIONS, researchDate } from '@/lib/research';
+import { RESEARCH_DESCRIPTION, RESEARCH_TITLE } from '@/lib/collection-meta';
 import { pageHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/research/')({

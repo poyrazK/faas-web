@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
-import { ARTICLES, ARTICLES_TITLE, articleDate } from '@/lib/articles';
+import { ARTICLES_TITLE, articleDate } from '@/lib/articles';
 import { START_FREE_CTA } from '@/lib/platform-claims';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
@@ -17,6 +17,7 @@ const bodies = import.meta.glob<string>('../../content/articles/*.md', {
 
 export const Route = createFileRoute('/articles/$slug')({
   loader: async ({ params }) => {
+    const { ARTICLES } = await import('@/lib/articles');
     const article = ARTICLES.find((entry) => entry.slug === params.slug);
     const load = bodies[`../../content/articles/${params.slug}.md`];
     if (!article || !load) throw notFound();

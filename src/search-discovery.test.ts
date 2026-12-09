@@ -321,9 +321,9 @@ it('submits the free tools and the about page when their sources change', () => 
       script.changedPaths(['src/lib/curl-converter-content.ts'], paths),
       script.changedPaths(['src/lib/founders.ts'], paths),
       script.changedPaths(['src/routes/will-it-run.tsx'], paths),
-      ['/about', '/will-it-run', '/tools/cron', '/tools/cron/every-5-minutes', '/tools/webhook-tester', '/tools/jwt-decoder', '/tools/curl-converter', '/tools/curl-converter/go']
+      ['/about', '/will-it-run', '/tools', '/tools/cron', '/tools/cron/every-5-minutes', '/tools/webhook-tester', '/tools/jwt-decoder', '/tools/curl-converter', '/tools/curl-converter/go']
         .every((path) => script.releasePath.test(path)),
-      ['/tools', '/tools/other', '/tools/cron/a/b', '/tools/curl-converter/a/b', '/contact'].some((path) => script.releasePath.test(path)),
+      ['/tools/other', '/tools/cron/a/b', '/tools/curl-converter/a/b', '/contact'].some((path) => script.releasePath.test(path)),
     ]));
   `;
   expect(JSON.parse(runScript('submit-research-indexnow.mjs', code, fixture))).toEqual([
@@ -422,6 +422,7 @@ it('accepts every path the release file can submit', () => {
     '/docs/api/apps',
     '/about',
     '/will-it-run',
+    '/tools',
     '/tools/cron',
     '/tools/cron/every-5-minutes',
     '/tools/webhook-tester',

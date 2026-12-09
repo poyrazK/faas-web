@@ -29,9 +29,9 @@ export interface ArticleTopic {
   slugs: readonly string[];
 }
 
-export const ARTICLES_TITLE = 'Articles';
-export const ARTICLES_DESCRIPTION =
-  'Plain answers about deploying and running backends on Gregale: errors, migrations, costs and scaling, with how other platforms compare.';
+import { ARTICLES_DESCRIPTION, ARTICLES_TITLE } from './collection-meta.ts';
+
+export { ARTICLES_DESCRIPTION, ARTICLES_TITLE };
 
 const CANARY_SLUG = 'canary-deploys';
 const MICROVM_SLUG = 'microvm-isolation';
@@ -814,7 +814,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Cloud Run requests time out after 5 minutes by default and 60 at most. How to raise it, what a 504 leaves running, WebSockets, and jobs that run for days.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-09',
     faq: [
       {
         question: 'What is the maximum timeout for Cloud Run?',
@@ -4407,7 +4407,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Streamlit Community Cloud sleeps an idle app after 12 hours, Hugging Face Spaces after 48, Render Free after 15 minutes. How each host wakes it, and how fast.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-09',
     faq: [
       {
         question: 'Why does my Streamlit app keep going to sleep?',
