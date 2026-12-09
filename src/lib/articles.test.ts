@@ -2109,7 +2109,12 @@ describe('articles', () => {
     ) as { burst_compute_reduction_percent: number };
     const costModel = JSON.parse(
       sources['../../public/research/paas-intermittent-api-cost-model-2026-11-25/summary.json']
-    ) as { scenarios: { id: string; offers: Record<string, { billed_hours_per_app: string; gb_ram_hours: string }> }[] };
+    ) as {
+      scenarios: {
+        id: string;
+        offers: Record<string, { billed_hours_per_app: string; gb_ram_hours: string }>;
+      }[];
+    };
 
     const ws = body('websocket-hibernation-fastly-fanout-pushpin-alternatives');
     expect(realtimeDoc).toContain('**Beta:**');

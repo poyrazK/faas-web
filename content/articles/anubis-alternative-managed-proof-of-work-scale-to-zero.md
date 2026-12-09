@@ -38,13 +38,13 @@ Pair browser challenges with `--kind waf` (OWASP Core Rule Set) and rate-limitin
 
 Checked December 9, 2026:
 
-| Capability | Gregale `challenge` edge rule | Self-hosted Anubis (`TecharoHQ/anubis`) | Cloudflare Managed Challenge / Turnstile |
-|---|---|---|---|
-| **Where the check runs** | Built-in Gregale edge gateway | Separate reverse-proxy container you operate | Cloudflare edge proxy in front of origin |
-| **Effect on scale-to-zero origin** | Origin microVM never wakes for blocked/challenged bots | Proxy container stays awake 24/7 or wakes on every bot request | Origin does not wake for Cloudflare-blocked requests |
-| **Proof-of-work mechanism** | Zero-third-party SHA-256 challenge (`10..22` bits) | Zero-third-party SHA-256 challenge (`botPolicies.yaml`) | Proprietary Cloudflare challenge / Turnstile widget |
-| **Authorized API bypass** | Automatic for verified API keys, consumer keys & JWTs | Manual policy expressions | Custom WAF rule expressions |
-| **Minimum cost** | Included on Hobby (`$10`/mo: `3` rules/app), Pro (`10`), Scale (`25`) | Free OSS, plus compute cost of proxy instance | Free tier includes `5` custom rules / Turnstile free |
+| Capability                         | Gregale `challenge` edge rule                                         | Self-hosted Anubis (`TecharoHQ/anubis`)                        | Cloudflare Managed Challenge / Turnstile             |
+| ---------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
+| **Where the check runs**           | Built-in Gregale edge gateway                                         | Separate reverse-proxy container you operate                   | Cloudflare edge proxy in front of origin             |
+| **Effect on scale-to-zero origin** | Origin microVM never wakes for blocked/challenged bots                | Proxy container stays awake 24/7 or wakes on every bot request | Origin does not wake for Cloudflare-blocked requests |
+| **Proof-of-work mechanism**        | Zero-third-party SHA-256 challenge (`10..22` bits)                    | Zero-third-party SHA-256 challenge (`botPolicies.yaml`)        | Proprietary Cloudflare challenge / Turnstile widget  |
+| **Authorized API bypass**          | Automatic for verified API keys, consumer keys & JWTs                 | Manual policy expressions                                      | Custom WAF rule expressions                          |
+| **Minimum cost**                   | Included on Hobby (`$10`/mo: `3` rules/app), Pro (`10`), Scale (`25`) | Free OSS, plus compute cost of proxy instance                  | Free tier includes `5` custom rules / Turnstile free |
 
 ## Limits
 

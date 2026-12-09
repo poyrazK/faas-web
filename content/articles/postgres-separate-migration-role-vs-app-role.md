@@ -26,13 +26,13 @@ Point your `gregale.yaml` pre-traffic `release.command` at `MIGRATION_DATABASE_U
 
 ```yaml
 release:
-  command: npx prisma migrate deploy   # or python /app/migrate.py reading MIGRATION_DATABASE_URL
+  command: npx prisma migrate deploy # or python /app/migrate.py reading MIGRATION_DATABASE_URL
 ```
 
-| Execution phase | Injected env var | Access mode | What Postgres allows | Verified runtime `ALTER TABLE` result |
-|---|---|---|---|---|
-| **Pre-traffic release command** | `MIGRATION_DATABASE_URL` | `migration` | Owns schema; creates tables, indexes, enums & runs DDL | Succeeds inside release container |
-| **Serving app / worker** | `DATABASE_URL` | `read_write` (or `read_only`) | `SELECT` / `INSERT` / `UPDATE` / `DELETE` rows only | Rejected with Postgres **`SQLSTATE 42501`** (`insufficient_privilege`); `MIGRATION_DATABASE_URL` absent from env |
+| Execution phase                 | Injected env var         | Access mode                   | What Postgres allows                                   | Verified runtime `ALTER TABLE` result                                                                            |
+| ------------------------------- | ------------------------ | ----------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| **Pre-traffic release command** | `MIGRATION_DATABASE_URL` | `migration`                   | Owns schema; creates tables, indexes, enums & runs DDL | Succeeds inside release container                                                                                |
+| **Serving app / worker**        | `DATABASE_URL`           | `read_write` (or `read_only`) | `SELECT` / `INSERT` / `UPDATE` / `DELETE` rows only    | Rejected with Postgres **`SQLSTATE 42501`** (`insufficient_privilege`); `MIGRATION_DATABASE_URL` absent from env |
 
 This boundary is verified in [Run Postgres migrations without giving your app schema permissions](/docs/postgres-migration-role-vs-app-role) with the downloadable starter (`/examples/postgres-migration-role-demo.zip`) on managed PostgreSQL 17.
 

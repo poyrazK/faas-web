@@ -22,12 +22,12 @@ Every publication works with strict version control rather than untracked dashbo
 
 ## Built-in flags vs external flag SaaS
 
-| Capability | Gregale Feature Flags (`gregale flag`) | LaunchDarkly / External Flag SaaS | DIY Postgres / JSON env var |
-|---|---|---|---|
-| **Atomic multi-flag versions + rollback** | Built in (`expected_version` CAS + immutable version history) | Paid tiers / per-project audit logs | Manual DB migrations or redeploy required |
-| **Dry-run customer rule simulation** | Built in (`POST .../flags/{key}/inspect`, zero exposure logged) | Available inside vendor console | None |
-| **Per-seat SaaS bill** | None beyond Gregale plan | Per-seat + MAU / client connection pricing | `$0` SaaS cost |
-| **SDK distribution today** | From `github.com/gregale-dev/gregale-*` repos (not on npm/PyPI yet) | Public npm / PyPI / Maven packages | Custom code |
+| Capability                                | Gregale Feature Flags (`gregale flag`)                              | LaunchDarkly / External Flag SaaS          | DIY Postgres / JSON env var               |
+| ----------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------- |
+| **Atomic multi-flag versions + rollback** | Built in (`expected_version` CAS + immutable version history)       | Paid tiers / per-project audit logs        | Manual DB migrations or redeploy required |
+| **Dry-run customer rule simulation**      | Built in (`POST .../flags/{key}/inspect`, zero exposure logged)     | Available inside vendor console            | None                                      |
+| **Per-seat SaaS bill**                    | None beyond Gregale plan                                            | Per-seat + MAU / client connection pricing | `$0` SaaS cost                            |
+| **SDK distribution today**                | From `github.com/gregale-dev/gregale-*` repos (not on npm/PyPI yet) | Public npm / PyPI / Maven packages         | Custom code                               |
 
 ## Limits (read carefully before adopting)
 

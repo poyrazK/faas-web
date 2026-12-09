@@ -4,13 +4,13 @@ _Gregale publishes this page. Every platform limit and billing metric below name
 
 ## How connection-offload platforms compare
 
-| Architecture | Where sockets terminate | App compute while clients are idle | Protocols offloaded | Heartbeat / keep-alive handling | Where it fits best |
-|---|---|---|---|---|---|
-| **Cloudflare Durable Objects (Hibernation API)** | Edge Durable Object (evicted from memory while idle) | `$0` duration while hibernating (`setWebSocketAutoResponse` for pings); `$0` egress for outgoing messages | WebSockets (Hibernation handles WebSocket servers; SSE does not hibernate) | Automatic ping/pong response configured once on the object | Apps already running on Cloudflare Workers seeking minimal marginal socket cost |
-| **Fastly Fanout + Compute** | Fastly global edge POPs via GRIP handoff | `$0` origin compute; billed per connection-minute, message, and bandwidth plus Fastly Compute | WebSockets, SSE, HTTP long-polling | Managed at edge POPs | Globally distributed CDN fan-out in front of any HTTP origin |
-| **Pushpin (self-hosted GRIP)** | Your own Pushpin reverse-proxy cluster | Origin can scale down, but Pushpin itself runs 24/7 on your VMs/containers | WebSockets, SSE, HTTP streaming | Handled by Pushpin via GRIP `Grip-Keep-Alive` | Teams wanting open-source, cloud-agnostic GRIP routing they operate themselves |
-| **AWS API Gateway WebSocket APIs** | AWS API Gateway edge | `$0` Lambda compute when idle; `$0.25`/million connection-minutes + `$1.00`/million messages | WebSockets (2h max lifetime, 10m idle timeout) | App/client must reconnect <= 2h and send heartbeats <= 10m | Serverless AWS workloads triggering Lambda per `$connect` / `$default` / message |
-| **Gregale Managed Realtime** (Beta) | Gregale edge gateway | `$0` app compute (microVM parks after idle timeout); delivered messages count toward monthly egress | WebSockets and HTTPS SSE (`1 MiB` max message) | Handled at Gregale edge while app stays parked | Existing HTTP backends in any language wanting zero separate realtime vendor or Worker rewrite |
+| Architecture                                     | Where sockets terminate                              | App compute while clients are idle                                                                        | Protocols offloaded                                                        | Heartbeat / keep-alive handling                            | Where it fits best                                                                             |
+| ------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Cloudflare Durable Objects (Hibernation API)** | Edge Durable Object (evicted from memory while idle) | `$0` duration while hibernating (`setWebSocketAutoResponse` for pings); `$0` egress for outgoing messages | WebSockets (Hibernation handles WebSocket servers; SSE does not hibernate) | Automatic ping/pong response configured once on the object | Apps already running on Cloudflare Workers seeking minimal marginal socket cost                |
+| **Fastly Fanout + Compute**                      | Fastly global edge POPs via GRIP handoff             | `$0` origin compute; billed per connection-minute, message, and bandwidth plus Fastly Compute             | WebSockets, SSE, HTTP long-polling                                         | Managed at edge POPs                                       | Globally distributed CDN fan-out in front of any HTTP origin                                   |
+| **Pushpin (self-hosted GRIP)**                   | Your own Pushpin reverse-proxy cluster               | Origin can scale down, but Pushpin itself runs 24/7 on your VMs/containers                                | WebSockets, SSE, HTTP streaming                                            | Handled by Pushpin via GRIP `Grip-Keep-Alive`              | Teams wanting open-source, cloud-agnostic GRIP routing they operate themselves                 |
+| **AWS API Gateway WebSocket APIs**               | AWS API Gateway edge                                 | `$0` Lambda compute when idle; `$0.25`/million connection-minutes + `$1.00`/million messages              | WebSockets (2h max lifetime, 10m idle timeout)                             | App/client must reconnect <= 2h and send heartbeats <= 10m | Serverless AWS workloads triggering Lambda per `$connect` / `$default` / message               |
+| **Gregale Managed Realtime** (Beta)              | Gregale edge gateway                                 | `$0` app compute (microVM parks after idle timeout); delivered messages count toward monthly egress       | WebSockets and HTTPS SSE (`1 MiB` max message)                             | Handled at Gregale edge while app stays parked             | Existing HTTP backends in any language wanting zero separate realtime vendor or Worker rewrite |
 
 ## Why container autosleep fails on open sockets
 
@@ -48,12 +48,12 @@ gregale realtime publish my-app EP_ID orders --data '{"id":42}'
 gregale realtime send my-app EP_ID CONNECTION_ID --data 'hi'
 ```
 
-| Gregale Plan | Price | Realtime availability | Endpoints per app / account | Concurrent connections per account |
-|---|---:|---|---:|---:|
-| **Free** | `$0`/mo | Not available | — | — |
-| **Hobby** | `$10`/mo | Beta included | `2` / `10` | `200` |
-| **Pro** | `$30`/mo | Beta included | `10` / `50` | `1,000` |
-| **Scale** | `$99`/mo | Beta included | `25` / `250` | `5,000` |
+| Gregale Plan |    Price | Realtime availability | Endpoints per app / account | Concurrent connections per account |
+| ------------ | -------: | --------------------- | --------------------------: | ---------------------------------: |
+| **Free**     |  `$0`/mo | Not available         |                           — |                                  — |
+| **Hobby**    | `$10`/mo | Beta included         |                  `2` / `10` |                              `200` |
+| **Pro**      | `$30`/mo | Beta included         |                 `10` / `50` |                            `1,000` |
+| **Scale**    | `$99`/mo | Beta included         |                `25` / `250` |                            `5,000` |
 
 There is no separate per-connection or channel surcharge on Gregale; delivered messages count toward your app's monthly egress allowance. Single realtime nodes cap at `512` concurrent connections per client IP, and original-protocol clients allow `20` frames/sec (`40` burst) up to `1 MiB` per message.
 

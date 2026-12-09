@@ -13,11 +13,11 @@ Platform-level exclusive operation policies move the serialization boundary up t
 
 An account-owned policy (`PUT /v1/account/operation-policies/{name}` or `gregale job lock-policy set`) attaches a concurrency contract to an explicit security scope (`account` or `platform-tenant`) and a business coordination key:
 
-| Contention mode | Behavior when a second run arrives for the same key | Required extra field |
-|---|---|---|
-| **`queue`** | Enqueues the incoming run to execute after the active operation finishes | — |
-| **`reject`** | Rejects the overlapping invocation immediately without running a duplicate worker | — |
-| **`join_existing`** | Coalesces equivalent requests onto the active in-flight execution | `equivalence_key` (max `128` chars) to verify matching invocation intent |
+| Contention mode     | Behavior when a second run arrives for the same key                               | Required extra field                                                     |
+| ------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **`queue`**         | Enqueues the incoming run to execute after the active operation finishes          | —                                                                        |
+| **`reject`**        | Rejects the overlapping invocation immediately without running a duplicate worker | —                                                                        |
+| **`join_existing`** | Coalesces equivalent requests onto the active in-flight execution                 | `equivalence_key` (max `128` chars) to verify matching invocation intent |
 
 Manage policies cleanly via the CLI or `/v1/account/operation-policies`:
 
@@ -34,11 +34,11 @@ Attach the policy to any account-owned trigger (`cron`, `inbound_webhook`, `brok
 
 ## Distributed lock options compared
 
-| Mechanism | Extra infrastructure required | Scope & coordination modes | Duplicate wakeups avoided |
-|---|---|---|---|
-| **Gregale Exclusive Operation Policies** | None (built into scheduler/trigger admission) | `account` or `platform-tenant`; `queue`, `reject`, `join_existing` | Yes—resolved before starting duplicate worker instances |
-| **Redis + Redlock** | Dedicated Redis instance(s) | App-managed keys, TTL leases & retry loops | No—worker wakes, acquires connection, then exits if locked |
-| **PostgreSQL `pg_advisory_lock`** | Existing Postgres DB (holds open session per lock) | Session/transaction level integer key | No—worker must boot and hold DB pool connection open |
+| Mechanism                                | Extra infrastructure required                      | Scope & coordination modes                                         | Duplicate wakeups avoided                                  |
+| ---------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------- |
+| **Gregale Exclusive Operation Policies** | None (built into scheduler/trigger admission)      | `account` or `platform-tenant`; `queue`, `reject`, `join_existing` | Yes—resolved before starting duplicate worker instances    |
+| **Redis + Redlock**                      | Dedicated Redis instance(s)                        | App-managed keys, TTL leases & retry loops                         | No—worker wakes, acquires connection, then exits if locked |
+| **PostgreSQL `pg_advisory_lock`**        | Existing Postgres DB (holds open session per lock) | Session/transaction level integer key                              | No—worker must boot and hold DB pool connection open       |
 
 ## Limits
 

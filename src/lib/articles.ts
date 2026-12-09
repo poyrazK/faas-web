@@ -7547,7 +7547,8 @@ export const ARTICLES: readonly Article[] = [
           'On a 256 MB FastAPI container in Gregale’s reproducible 2026-11-24 study, 8 spread requests took 14 awake seconds (3,696 MB-s) versus 8 awake seconds (2,112 MB-s) in bursts because grouped requests share a single ~1-second post-request pause transition.',
       },
       {
-        question: 'Why do Fly.io autostop, Koyeb Standard, and Railway Serverless stay billed at 1 req / 30s?',
+        question:
+          'Why do Fly.io autostop, Koyeb Standard, and Railway Serverless stay billed at 1 req / 30s?',
         answer:
           'Platforms using 5- to 10-minute idle timers reset their timer on every request arriving every 30 seconds, so the VM stays active for all 730 hours per month.',
       },
@@ -7572,7 +7573,8 @@ export const ARTICLES: readonly Article[] = [
     updatedOn: '2026-12-09',
     faq: [
       {
-        question: 'How do I prevent a web app from running ALTER TABLE or DROP TABLE in PostgreSQL?',
+        question:
+          'How do I prevent a web app from running ALTER TABLE or DROP TABLE in PostgreSQL?',
         answer:
           'Attach the database twice: bind DATABASE_URL with --access read_write for runtime traffic and MIGRATION_DATABASE_URL with --access migration for release.command. Runtime DDL fails with SQLSTATE 42501 (insufficient_privilege).',
       },
@@ -7625,19 +7627,22 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: FEATURE_FLAGS_SLUG,
-    title: 'Built-in feature flags without LaunchDarkly: versioned rollouts, inspection and rollback',
+    title:
+      'Built-in feature flags without LaunchDarkly: versioned rollouts, inspection and rollback',
     summary:
       'Environment-scoped feature flags on Gregale with expected_version atomic updates, immutable version rollback, and zero-exposure customer inspection.',
     publishedOn: '2026-12-09',
     updatedOn: '2026-12-09',
     faq: [
       {
-        question: 'How do Gregale feature flags prevent conflicting updates from teammates or agents?',
+        question:
+          'How do Gregale feature flags prevent conflicting updates from teammates or agents?',
         answer:
           'PUT /v1/projects/{slug}/environments/{environment}/flags enforces optimistic concurrency via expected_version (0 for initial creation) and returns 409 Conflict if another publish advanced the version.',
       },
       {
-        question: 'Can I test which rule matches a customer without logging an experiment exposure?',
+        question:
+          'Can I test which rule matches a customer without logging an experiment exposure?',
         answer:
           'Yes. POST .../flags/{key}/inspect simulates evaluation for a customer_id or subject_id against the current or historical version, returning the matching reason and bucket without recording exposure.',
       },
@@ -7655,7 +7660,8 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: PLATFORM_TENANTS_SLUG,
-    title: 'Multi-tenant SaaS customer lifecycle: atomic tenant onboarding, reconciliation and offboarding',
+    title:
+      'Multi-tenant SaaS customer lifecycle: atomic tenant onboarding, reconciliation and offboarding',
     summary:
       'Use Gregale Platform Tenants API and CLI for dry-run SaaS onboarding bundles, reconciliation plans, and single-transaction expected_plan_hash offboarding.',
     publishedOn: '2026-12-09',

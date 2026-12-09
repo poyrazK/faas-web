@@ -1,6 +1,6 @@
 **Shipping B2B multi-tenant SaaS on a PaaS breaks down when onboarding, hostname binding, rate cards, and customer churn are scattered across ad-hoc API scripts that leave orphaned credentials behind on offboarding. Gregale's Platform Tenants API (`gregale api tenant`) provides atomic additive onboarding with `dry_run` preview, deterministic reconciliation plans, and single-transaction offboarding with hash verification and durable receipts.**
 
-*(For DNS TXT/CNAME setup, wildcard certificates, and host-header tenant routing in app code, see [Custom domains for your SaaS customers](/articles/custom-domains-for-saas-customers).)*
+_(For DNS TXT/CNAME setup, wildcard certificates, and host-header tenant routing in app code, see [Custom domains for your SaaS customers](/articles/custom-domains-for-saas-customers).)_
 
 ## 1. Atomic additive onboarding (`POST /v1/account/platform-tenants/apply`)
 
@@ -25,6 +25,7 @@ Customer offboarding is two-phase so stale scripts can never revoke active custo
 2. **Apply (`POST /v1/account/platform-tenants/{id}/offboarding-plan/apply`):** Requires `{ "expected_plan_hash": "<sha256>" }` and an `Idempotency-Key` header. If the tenant changed since preview, Gregale rejects with **`409 Conflict`** and applies nothing.
 
 When hashes match, one database transaction atomically:
+
 - Suspends the tenant and disables delegated provisioning policies.
 - Revokes linked consumer keys and tenant-bound access tokens.
 - Detaches only **platform-managed** consumers, tenant surfaces, and hostnames (leaving manually created unmanaged resources untouched).
