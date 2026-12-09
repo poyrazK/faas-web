@@ -1,0 +1,37 @@
+name: Publish two private GHCR examples
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Publish digest-pinned fixture images
+        shell: bash
+        env:
+          GHCR_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          printf '%s\n' "$GHCR_PUSH_TOKEN" |
+            docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          unset GHCR_PUSH_TOKEN
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-example-${GITHUB_RUN_ID}"
+          v1=$(bash publish.sh "$image" v1)
+          v2=$(bash publish.sh "$image" v2)
+          {
+            printf 'Fresh GHCR package: `%s`\n\n' "$image"
+            printf 'V1: `%s`\n\nV2: `%s`\n\n' "$v1" "$v2"
+            printf 'Verify package visibility is Private before the Gregale walkthrough.\n'
+          } >> "$GITHUB_STEP_SUMMARY"
