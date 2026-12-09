@@ -122,6 +122,16 @@ describe('llmsIndex', () => {
     expect(index).toContain(`[llms-full.txt](${SITE}/llms-full.txt)`);
   });
 
+  it('leaves task guides to their overview page', () => {
+    const guides = DOC_ENTRIES.filter((entry) => entry.guideOf);
+    expect(guides.length).toBeGreaterThan(0);
+    for (const guide of guides) {
+      expect(index, guide.slug).not.toContain(`](${markdownUrl(SITE, guide.slug)})`);
+      expect(findDoc(guide.guideOf!), guide.slug).toBeDefined();
+      expect(index, guide.slug).toContain(`](${markdownUrl(SITE, guide.guideOf!)})`);
+    }
+  });
+
   it('keeps llms.txt compact, highlights featured articles and links /articles.md and /tools.md', () => {
     expect(index).toContain(`(${SITE}/articles.md)`);
     expect(index).toContain(`(${SITE}/tools.md)`);
@@ -133,8 +143,8 @@ describe('llmsIndex', () => {
     expect(Buffer.byteLength(fullIndex, 'utf8')).toBeLessThanOrEqual(LLMS_INDEX_MAX_BYTES);
   });
 
-  it('links every published page exactly once, as Markdown', () => {
-    for (const entry of DOC_ENTRIES) {
+  it('links every published page except task guides exactly once, as Markdown', () => {
+    for (const entry of DOC_ENTRIES.filter((doc) => !doc.guideOf)) {
       const link = `](${markdownUrl(SITE, entry.slug)}): `;
       expect(index.split(link).length - 1, entry.slug).toBe(1);
     }
