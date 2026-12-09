@@ -2311,7 +2311,11 @@ describeBuilt('structured data', () => {
     expect(org?.sameAs).toContain('https://github.com/gregale-dev/community');
     const software = graph.find((node) => node['@type'] === 'SoftwareApplication');
     expect(software?.offers).toMatchObject({ '@type': 'AggregateOffer', lowPrice: 0 });
-    expect(software?.featureList?.length).toBeGreaterThanOrEqual(5);
+    expect(software?.featureList?.length).toBeGreaterThanOrEqual(9);
+    const featureText = software?.featureList?.join(' | ') ?? '';
+    for (const term of ['WebSockets', 'WAF', 'outbound API relay', 'tools/list']) {
+      expect(featureText).toContain(term);
+    }
   });
 
   it('gives every article, feature, solution, report, comparison and tool a breadcrumb trail', () => {

@@ -464,7 +464,11 @@ for (const route of ROUTES) {
               url: absolute('/research'),
             },
             publisher: { '@id': `${SITE_URL}/#org` },
-            isPartOf: { '@type': 'CollectionPage', name: RESEARCH_TITLE, url: absolute('/research') },
+            isPartOf: {
+              '@type': 'CollectionPage',
+              name: RESEARCH_TITLE,
+              url: absolute('/research'),
+            },
           },
           {
             '@type': 'Dataset',
@@ -520,7 +524,11 @@ for (const route of ROUTES) {
             ...(OG_IMAGE_URL ? { image: OG_IMAGE_URL } : {}),
             author: founderRefs(SITE_URL),
             publisher: { '@id': `${SITE_URL}/#org` },
-            isPartOf: { '@type': 'CollectionPage', name: ARTICLES_TITLE, url: absolute('/articles') },
+            isPartOf: {
+              '@type': 'CollectionPage',
+              name: ARTICLES_TITLE,
+              url: absolute('/articles'),
+            },
           },
           { ...faqJsonLd(plainFaq(article.faq)), '@id': `${absolute(route)}#faq` },
           breadcrumbs(route, [
@@ -553,7 +561,11 @@ for (const route of ROUTES) {
             ...(OG_IMAGE_URL ? { image: OG_IMAGE_URL } : {}),
             author: { '@id': `${SITE_URL}/#org` },
             publisher: { '@id': `${SITE_URL}/#org` },
-            isPartOf: { '@type': 'CollectionPage', name: FEATURES_TITLE, url: absolute('/features') },
+            isPartOf: {
+              '@type': 'CollectionPage',
+              name: FEATURES_TITLE,
+              url: absolute('/features'),
+            },
           },
           { ...faqJsonLd(plainFaq(feature.faq)), '@id': `${absolute(route)}#faq` },
           breadcrumbs(route, [
@@ -587,7 +599,11 @@ for (const route of ROUTES) {
             ...(OG_IMAGE_URL ? { image: OG_IMAGE_URL } : {}),
             author: { '@id': `${SITE_URL}/#org` },
             publisher: { '@id': `${SITE_URL}/#org` },
-            isPartOf: { '@type': 'CollectionPage', name: SOLUTIONS_TITLE, url: absolute('/solutions') },
+            isPartOf: {
+              '@type': 'CollectionPage',
+              name: SOLUTIONS_TITLE,
+              url: absolute('/solutions'),
+            },
           },
           { ...faqJsonLd(plainFaq(solution.faq)), '@id': `${absolute(route)}#faq` },
           breadcrumbs(route, [
@@ -1067,10 +1083,14 @@ for (const route of ROUTES) {
           featureList: [
             'Firecracker microVM isolation per app',
             'Automatic 1% to 100% canary releases with 5xx rollback',
-            'Idle pause after ~1 second with memory snapshot wake',
-            'Managed PostgreSQL with code and database point-in-time rollback',
-            'Scoped AI coding agent keys with human approval gates, cost preview and undo',
-            'Hosted OAuth MCP server and per-PR preview environments',
+            'Sub-2-second between-request idle pause billing with memory snapshot wake',
+            'Coordinated code and managed PostgreSQL point-in-time rollback in one command',
+            'Scoped AI coding agent keys with human approval gates, dry-run cost previews and 7-day non-code undo',
+            'Scale-to-zero WebSockets and SSE via Managed Realtime heartbeat offload',
+            'Pre-wake Edge WAF, proof-of-work bot challenge and hard monthly spend caps',
+            'Zero-secret outbound API relay with default SSRF egress denylist',
+            'Hosted Streamable HTTP MCP servers with pre-cutover tools/list checks and catalog drift watch',
+            'Per-PR preview environments and hosted OAuth MCP control plane',
           ],
         },
         // The "A few practical questions" cards, from the same strings.
