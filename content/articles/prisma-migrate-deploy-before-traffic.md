@@ -121,7 +121,7 @@ For the last deploy, the release task ran the deliberate failing migration,
 exited with code 1, and Gregale recorded `release_command_failed` and 0%
 candidate traffic. The last good revision stayed at 100%; an owner-authorized
 GET on that exact revision returned the same HTTP 200 JSON after the failure.
-This did not test database rollback or anonymous access.
+This did not test [database rollback](/articles/rollback-code-and-database) or anonymous access.
 
 ## What happens when a migration fails?
 

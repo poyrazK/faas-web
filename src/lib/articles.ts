@@ -3528,11 +3528,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DATABASE_ROLLBACK_SLUG,
-    title: 'Undo a database migration: rollback commands for 12 tools',
+    title: 'Database rollback: undo a migration in Rails, Django and 10 more tools',
     summary:
-      'The undo command for Rails, Django, Laravel, Sequelize, Knex, Alembic, Prisma and 5 more, why the data does not come back, and rolling back the code with it.',
+      "Database rollback commands for Rails (db:rollback), Django, Laravel, Sequelize (db:migrate:undo), Knex, Alembic, Prisma and 5 more, and why data doesn't return.",
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-09',
     faq: [
       {
         question: 'How do I undo the last database migration?',
@@ -4519,7 +4519,7 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'flyio-alternatives',
     alternativesTo: 'fly',
-    title: 'Fly.io alternatives in 2026',
+    title: 'Fly.io alternatives in 2026: 8 platforms compared on price',
     summary:
       'Render, Railway, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale and self-hosted Coolify compared on free plans, prices, idle billing and releases, with where each one fits better than Fly.io.',
     publishedOn: '2026-11-24',
@@ -4663,7 +4663,7 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'northflank-alternatives',
     alternativesTo: 'northflank',
-    title: 'Northflank alternatives in 2026',
+    title: 'Northflank alternatives in 2026: 9 platforms compared',
     summary:
       'Gregale, Railway, Render, Fly.io, Koyeb, Google Cloud Run, DigitalOcean App Platform, Porter and Qovery compared on idle billing, Kubernetes complexity, BYOC, Postgres and automatic rollbacks.',
     publishedOn: '2026-11-25',
@@ -4689,7 +4689,7 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'coolify-alternatives',
     alternativesTo: 'coolify',
-    title: 'Coolify alternatives in 2026: self-hosted and managed',
+    title: 'Coolify alternatives and pricing in 2026: self-hosted and managed',
     summary:
       'Self-hosted Dokploy, Dokku, CapRover and Kamal, and managed Gregale, Railway, Render, Fly.io and Northflank, compared with Coolify on cost and server upkeep.',
     publishedOn: '2026-11-26',
