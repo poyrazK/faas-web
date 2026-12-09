@@ -1,8 +1,9 @@
-**To undo the last database migration, run your migration tool's down
+**To roll back a database migration, run your migration tool's down
 command: `bin/rails db:rollback` in Rails, `python manage.py migrate shop 0002`
-in Django, `php artisan migrate:rollback` in Laravel, `alembic downgrade -1` in
-Alembic.** The table below has the command for 12 tools. A down migration
-changes the schema back. It doesn't bring back data the migration deleted,
+in Django, `php artisan migrate:rollback` in Laravel, `npx sequelize-cli
+db:migrate:undo` in Sequelize, `alembic downgrade -1` in Alembic.** The table
+below has the undo command for 12 tools. A down migration rolls the schema
+back. It doesn't bring back data the migration deleted,
 and it doesn't roll back the code that expects the new schema.
 
 To undo a bad release in production, roll back two things: the code and the

@@ -310,7 +310,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate Django from SQLite to PostgreSQL',
         summary:
-          'Keep Django record URLs, foreign keys, and retired IDs intact when moving a SQLite app to PostgreSQL.',
+          'Move Django data from SQLite to PostgreSQL with dumpdata, migrate and loaddata, keeping record URLs, foreign keys and retired IDs intact.',
       },
       {
         slug: 'migrate-from-fly',
