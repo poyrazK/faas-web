@@ -113,7 +113,9 @@ Cloud Run allows more time than Gregale does. Gregale’s HTTP request timeouts
 are 30 seconds on Free, 1 minute on Hobby, 5 minutes on Pro and 15 minutes on
 Scale, and its jobs run each task for up to 5 minutes on Hobby, 30 minutes on
 Pro and 1 hour on Scale. If your problem is a request or a job that needs more
-time, stay on Cloud Run.
+time, stay on Cloud Run. If you are leaving Cloud Run for other reasons,
+[Cloud Run alternatives](/articles/cloud-run-alternatives) compares seven
+platforms on free tiers, idle billing and Postgres.
 
 Where Gregale differs is long-lived connections. Gregale’s managed realtime
 service holds the client’s WebSocket or SSE connection itself, so a client can

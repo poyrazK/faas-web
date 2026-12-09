@@ -160,6 +160,12 @@ it works.
   [Scale to zero without slow cold starts](/articles/scale-to-zero-without-cold-starts)
   for wake times on each platform.
 
+Postgres is billed separately on most of these platforms.
+[Managed Postgres pricing compared](/articles/managed-postgres-pricing-compared)
+works out the same kind of bills for a small database. For when each platform
+stops an idle app and how it wakes, rather than what it charges, see
+[which hosting platforms scale to zero](/articles/which-hosting-platforms-scale-to-zero).
+
 ## How the numbers were calculated
 
 Every workload uses a 30-day month (720 hours) and 200 ms requests.

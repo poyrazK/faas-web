@@ -152,6 +152,13 @@ that gets a request every minute or two never sleeps there. For what that
 does to a monthly bill on Cloud Run, Fly.io, Railway, Koyeb, Render and
 Gregale, see [Scale-to-zero pricing in 2026](/articles/scale-to-zero-pricing-compared).
 
+Moving off one of these platforms? See
+[Cloud Run alternatives](/articles/cloud-run-alternatives),
+[Fly.io alternatives](/articles/flyio-alternatives),
+[Railway alternatives](/articles/railway-alternatives),
+[Render alternatives](/articles/render-alternatives) and
+[Koyeb alternatives](/articles/koyeb-alternatives).
+
 ## What we verified
 
 Each platform’s docs on the dates above. We didn’t deploy to these platforms

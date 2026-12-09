@@ -137,6 +137,9 @@ We deployed that repository on Gregale on 2026-11-30, at 512 MB:
 - **A CPU demo that should open quickly whenever someone follows the link,
   and cost nothing in between:** Gregale Hobby.
 
+For a Streamlit app, [where to host a Streamlit app so it doesn't sleep](/articles/host-streamlit-app-without-sleeping)
+compares the same hosts plus Streamlit Community Cloud.
+
 ## Sources
 
 Checked on November 28 and 30, 2026:

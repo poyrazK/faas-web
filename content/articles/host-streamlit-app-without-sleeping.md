@@ -180,6 +180,9 @@ far they are from the region.
 - **An internal dashboard people open during the day, that should open
   quickly and cost nothing at night:** Gregale Hobby.
 
+For a Gradio demo, [where to host a Gradio demo so it wakes fast](/articles/host-gradio-demo-scale-to-zero)
+runs the same comparison without Community Cloud.
+
 ## Sources
 
 Checked on November 28, 2026:

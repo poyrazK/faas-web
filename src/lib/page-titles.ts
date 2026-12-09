@@ -21,7 +21,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/checkout-maintenance-without-taking-website-offline':
     'Put checkout in maintenance mode without taking your site offline',
   '/articles/cloud-run-timeout-limit':
-    'Cloud Run request timeout limit: 5 min default, 60 max, longer jobs',
+    'Cloud Run timeout limit: 60 min max request, 5 min default, job limits',
   '/articles/cloudflare-workers-free-tier-limits':
     'Cloudflare Workers free tier: 100,000 requests a day, 10 ms of CPU',
   '/articles/custom-domain-stuck-pending-dns-ssl':
@@ -59,7 +59,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/host-python-fastmcp-server':
     'Host a Python FastMCP remote MCP server with auth and scale to zero',
   '/articles/host-streamlit-app-without-sleeping':
-    'Streamlit app keeps sleeping? 5 hosts compared on sleep and wake time',
+    'Streamlit Community Cloud app sleeping? 5 hosts compared on wake time',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Hosting platforms whose MCP server deploys, reads logs and rolls back',
   '/articles/is-heroku-free': 'Is Heroku free in 2026? Cheapest plans and free alternatives',
