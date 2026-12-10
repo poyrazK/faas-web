@@ -154,6 +154,86 @@ export const DOC_SECTIONS: DocSection[] = [
           'Give Claude Code, Codex, Cursor or Antigravity a scoped key, the non-interactive CLI contract, the management MCP server, and the Gregale plugin.',
       },
       {
+        slug: 'agent-project-instructions',
+        guideOf: 'agents',
+        source: 'docs/agent-project-instructions.md',
+        title: 'Add Gregale deploy instructions to AGENTS.md',
+        summary:
+          'Write a section into AGENTS.md that tells coding agents how to deploy, verify and roll back the project, and point Claude Code and Gemini CLI at it.',
+      },
+      {
+        slug: 'agent-cli',
+        guideOf: 'agents',
+        source: 'docs/agent-cli.md',
+        title: 'Run the Gregale CLI from a coding agent',
+        summary:
+          'Run the CLI with --non-interactive and --json, read its exit codes and errors, and see why deletes still need an explicit flag.',
+      },
+      {
+        slug: 'agent-verify-deploy',
+        guideOf: 'agents',
+        source: 'docs/agent-verify-deploy.md',
+        title: "Check that an agent's deploy works",
+        summary:
+          'Verify an application response from the exact deployment, check the JSON body, wait for the full rollout and recover from a timed-out deploy.',
+      },
+      {
+        slug: 'agent-api-key',
+        guideOf: 'agents',
+        source: 'docs/agent-api-key.md',
+        title: 'Give a coding agent its own API key',
+        summary:
+          'Create an agent key, choose its scopes, keep it out of prompts and bind it to one app.',
+      },
+      {
+        slug: 'agent-approval-settings',
+        guideOf: 'agents',
+        source: 'docs/agent-approval-settings.md',
+        title: 'Choose which agent requests need your approval',
+        summary:
+          'Pick which deletes, production changes, credentials, billing and undo requests ask a person, for the account, one agent, one key or an organization.',
+      },
+      {
+        slug: 'agent-approval-requests',
+        guideOf: 'agents',
+        source: 'docs/agent-approval-requests.md',
+        title: "Approve or deny an agent's request",
+        summary:
+          "Answer a 428 approval request from the dashboard, let the CLI wait for it, read the agent's reason and get notified by webhook.",
+      },
+      {
+        slug: 'agent-budget',
+        guideOf: 'agents',
+        source: 'docs/agent-budget.md',
+        title: 'Limit how much an AI coding agent can spend',
+        summary:
+          'Give each agent a monthly budget for warm instances and replicas, see the defaults per plan and cap every agent in an organization.',
+      },
+      {
+        slug: 'agent-budget-pricing',
+        guideOf: 'agents',
+        source: 'docs/agent-budget-pricing.md',
+        title: 'Which agent changes count against its budget',
+        summary:
+          "The app, scaling, cron and PostgreSQL changes Gregale prices against an agent budget, and how to preview a change's cost.",
+      },
+      {
+        slug: 'agent-activity',
+        guideOf: 'agents',
+        source: 'docs/agent-activity.md',
+        title: 'See what your coding agents did',
+        summary:
+          "See every connected agent on one line, read one agent's 7-day activity log and who can read it.",
+      },
+      {
+        slug: 'agent-undo',
+        guideOf: 'agents',
+        source: 'docs/agent-undo.md',
+        title: 'Undo changes made by an AI coding agent',
+        summary:
+          "Reverse an agent's settings, deploys, traffic changes and created or deleted resources, and see what undo can't reverse.",
+      },
+      {
         slug: 'claude-code',
         source: 'docs/claude-code.md',
         title: 'Deploy with Claude Code',

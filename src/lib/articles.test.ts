@@ -308,9 +308,9 @@ describe('articles', () => {
     expect(postgres).toContain('by default after 2 minutes');
     expect(postgres).toContain('from 1 minute to 1 hour');
     expect(postgres).toContain('Always-on compute is not part of these plans.');
-    expect(readFileSync('content/docs/agents.md', 'utf8').replace(/\s+/g, ' ')).toContain(
-      '0.25 compute units for development'
-    );
+    expect(
+      readFileSync('content/docs/agent-budget-pricing.md', 'utf8').replace(/\s+/g, ' ')
+    ).toContain('0.25 compute units for development');
   });
 
   it('quotes Gregale realtime limits in the WebSockets comparison exactly as the realtime doc does', () => {
