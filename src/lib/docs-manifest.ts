@@ -1111,6 +1111,86 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Redirects, headers, rate limits, IP and geo rules at the edge.',
       },
       {
+        slug: 'edge-redirects',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-redirects.md',
+        title: 'Redirect URLs or a whole domain at the edge',
+        summary:
+          'Redirect one path or move a whole domain with a 301 or 308 that keeps the path, answered at the edge without waking your app.',
+      },
+      {
+        slug: 'edge-rewrites',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-rewrites.md',
+        title: 'Rewrite paths or serve them from another app',
+        summary:
+          'Strip or replace a path prefix, or serve a path from another of your apps, while the client keeps its original URL.',
+      },
+      {
+        slug: 'edge-cors',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-cors.md',
+        title: 'Add CORS headers to an API without changing code',
+        summary:
+          'Allow frontend origins, answer preflights at the edge and send credentials safely, with the origin patterns that are refused.',
+      },
+      {
+        slug: 'edge-jwt',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-jwt.md',
+        title: 'Require a valid JWT before requests reach your API',
+        summary:
+          "Check bearer tokens against your identity provider's JWKS at the edge, read the verified subject in your app, and leave public paths open.",
+      },
+      {
+        slug: 'edge-ip-rules',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-ip-rules.md',
+        title: 'Allow or block IP addresses',
+        summary:
+          'Keep an admin area to your office, block an abusive range for a limited time, and keep addresses in a reusable list.',
+      },
+      {
+        slug: 'edge-geo-blocking',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-geo-blocking.md',
+        title: 'Block or allow countries',
+        summary:
+          'Refuse or allow clients by country at the edge, and see how addresses with no known country are handled.',
+      },
+      {
+        slug: 'edge-rate-limits',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-rate-limits.md',
+        title: 'Rate limit an API without changing code',
+        summary:
+          'Limit requests per client IP, API key or token subject at the edge, start from suggestions, and see the limits for each plan.',
+      },
+      {
+        slug: 'edge-request-validation',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-request-validation.md',
+        title: 'Validate request bodies with JSON Schema at the edge',
+        summary:
+          'Check bodies, path, query and header values against JSON Schema, choose block, observe or warn, and cap request body size.',
+      },
+      {
+        slug: 'edge-maintenance',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-maintenance.md',
+        title: 'Show a maintenance response for part of an app',
+        summary:
+          'Answer one area with 503 and a message, end it on a schedule, keep access for your team, or take the whole app offline.',
+      },
+      {
+        slug: 'edge-rule-testing',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-rule-testing.md',
+        title: 'Test edge rules safely and roll them back',
+        summary:
+          'Trace a request before changing anything, start rules in log mode, watch what they refuse, and restore an earlier version.',
+      },
+      {
         slug: 'cache',
         source: 'docs/cache.md',
         title: 'Cache responses',
@@ -1409,6 +1489,54 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/security.md',
         title: 'Security',
         summary: 'Gregale isolation boundaries and the security responsibilities you retain.',
+      },
+      {
+        slug: 'waf',
+        guideOf: 'security',
+        source: 'docs/waf.md',
+        title: 'Add a web application firewall (WAF) to your app',
+        summary:
+          'Check requests against the OWASP Core Rule Set, review detections in observe mode, then block attacks before your app wakes.',
+      },
+      {
+        slug: 'waf-false-positives',
+        guideOf: 'security',
+        source: 'docs/waf-false-positives.md',
+        title: 'Fix WAF false positives',
+        summary:
+          'Find false positives in the WAF review, exclude the CRS rule that fires, handle GraphQL and long URLs, and turn off an emergency rule.',
+      },
+      {
+        slug: 'browser-challenge',
+        guideOf: 'security',
+        source: 'docs/browser-challenge.md',
+        title: 'Block bots and scrapers with a browser challenge',
+        summary:
+          'Make browsers solve a short proof of work before your pages load, keep search crawlers and API clients working, and tune the difficulty.',
+      },
+      {
+        slug: 'security-headers',
+        guideOf: 'security',
+        source: 'docs/security-headers.md',
+        title: 'Add security headers like HSTS and X-Frame-Options',
+        summary:
+          'See the default security headers, set or remove headers on every response, and send a secret header to your app.',
+      },
+      {
+        slug: 'login-rate-limits',
+        guideOf: 'security',
+        source: 'docs/login-rate-limits.md',
+        title: 'Limit failed login attempts',
+        summary:
+          'Count only failed sign-ins against a rate limit, give the login route a failure budget before authentication, and check before enforcing.',
+      },
+      {
+        slug: 'deploy-security-guard',
+        guideOf: 'security',
+        source: 'docs/deploy-security-guard.md',
+        title: 'Block deploys that fail security checks',
+        summary:
+          'Read the security posture report, refuse deploys with high-severity findings or unscanned images, and recover a quarantined app.',
       },
     ],
   },
