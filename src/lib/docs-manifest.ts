@@ -1542,6 +1542,61 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Alert presets, notification channels and anomaly rules.',
       },
       {
+        slug: 'alerts-presets',
+        guideOf: 'alerts',
+        source: 'docs/alerts-presets.md',
+        title: 'Turn on an alert with a preset',
+        summary:
+          'Enable a ready-made alert rule, send it to a channel or webhook, and tune its threshold and cool-down.',
+      },
+      {
+        slug: 'alerts-channels',
+        guideOf: 'alerts',
+        source: 'docs/alerts-channels.md',
+        title: 'Send alerts to Slack, PagerDuty or email',
+        summary:
+          'Add a notification channel, test it, point rules at it and replace a leaked URL or key in place.',
+      },
+      {
+        slug: 'alerts-webhooks',
+        guideOf: 'alerts',
+        source: 'docs/alerts-webhooks.md',
+        title: 'Verify and handle alert webhooks',
+        summary:
+          'Check the HMAC signature, deduplicate by delivery ID, answer fast and opt in to recovery events.',
+      },
+      {
+        slug: 'alerts-out-of-memory',
+        guideOf: 'alerts',
+        source: 'docs/alerts-out-of-memory.md',
+        title: 'Get alerted when your app runs out of memory',
+        summary:
+          'Alert on out-of-memory kills, then see peak memory and what to change with gregale debug status.',
+      },
+      {
+        slug: 'alerts-boot-failures',
+        guideOf: 'alerts',
+        source: 'docs/alerts-boot-failures.md',
+        title: 'Get alerted when your app fails to start',
+        summary:
+          'Catch an app that crashes on start with the boot_failing preset or your own threshold.',
+      },
+      {
+        slug: 'alerts-job-cron-failures',
+        guideOf: 'alerts',
+        source: 'docs/alerts-job-cron-failures.md',
+        title: 'Get alerted when a job or cron fails',
+        summary:
+          'Alert on failed job runs and failed cron runs, for every job or cron or just one.',
+      },
+      {
+        slug: 'alerts-ai-budget',
+        guideOf: 'alerts',
+        source: 'docs/alerts-ai-budget.md',
+        title: 'Get alerted when an AI budget is nearly spent',
+        summary: 'Send AI gateway budget crossings at 80% and 100% to email, Slack or PagerDuty.',
+      },
+      {
         slug: 'synthetic-checks',
         source: 'docs/synthetic-checks.md',
         title: 'Run synthetic checks',
