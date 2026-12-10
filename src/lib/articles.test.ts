@@ -34,6 +34,7 @@ const sources = import.meta.glob<string>(
     '../../content/docs/outbound-integrations.md',
     '../../content/docs/code-workflows.md',
     '../../content/docs/secrets.md',
+    '../../content/docs/secrets-reload.md',
     '../../content/docs/companions.md',
     '../../content/docs/queue-pull-leases.md',
     '../../content/docs/cost-controls.md',
@@ -780,7 +781,8 @@ describe('articles', () => {
     const secretsText = body('zero-restart-secret-rotation').replace(/\s+/g, ' ');
     expect(secretsDoc).toContain('Free 8, Hobby 25, Pro 50, Scale 100');
     expect(secretsText).toContain('Free 8`, `Hobby 25`, `Pro 50`, `Scale 100');
-    expect(secretsDoc).toContain('com.gregale.secret-reload-signal');
+    const secretsReloadDoc = sources['../../content/docs/secrets-reload.md'].replace(/\s+/g, ' ');
+    expect(secretsReloadDoc).toContain('com.gregale.secret-reload-signal');
     expect(secretsText).toContain('com.gregale.secret-reload-signal');
     const postgresDoc = sources['../../content/docs/postgres.md'].replace(/\s+/g, ' ');
     for (const phrase of [

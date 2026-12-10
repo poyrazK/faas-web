@@ -1298,10 +1298,98 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Set, rotate and hot-reload secrets without restarting the app.',
       },
       {
+        slug: 'secrets-set',
+        guideOf: 'secrets',
+        source: 'docs/secrets-set.md',
+        title: 'Add, change and remove secrets for an app',
+        summary:
+          'Set sealed or plain keys, keep values out of shell history, apply a change now and remove keys.',
+      },
+      {
+        slug: 'secrets-rotate',
+        guideOf: 'secrets',
+        source: 'docs/secrets-rotate.md',
+        title: 'Rotate a secret and undo a bad rotation',
+        summary:
+          'Rotate a key with a rolling restart, undo it within 30 days and destroy old values after a leak.',
+      },
+      {
+        slug: 'secrets-rotation-reminders',
+        guideOf: 'secrets',
+        source: 'docs/secrets-rotation-reminders.md',
+        title: 'Get reminded when a secret is due for rotation',
+        summary:
+          'Set rotation intervals per key or as a default, see overdue keys and fail a CI job on them.',
+      },
+      {
+        slug: 'secrets-import',
+        guideOf: 'secrets',
+        source: 'docs/secrets-import.md',
+        title: 'Import secrets from Doppler, 1Password, AWS Secrets Manager or Vault',
+        summary:
+          "Preview and import another secret manager's keys with the provider's own CLI, without a plaintext file.",
+      },
+      {
+        slug: 'secret-groups',
+        guideOf: 'secrets',
+        source: 'docs/secret-groups.md',
+        title: 'Share one secret across several apps',
+        summary:
+          'Keep a credential once in a secret group, link it into apps and rotate it everywhere at once.',
+      },
+      {
+        slug: 'secrets-build-only',
+        guideOf: 'secrets',
+        source: 'docs/secrets-build-only.md',
+        title: 'Keep build-only tokens out of the running app',
+        summary:
+          'Mark NPM_TOKEN and similar keys build-only and mount them in a Dockerfile build with build.secrets.',
+      },
+      {
+        slug: 'secrets-delivery',
+        guideOf: 'secrets',
+        source: 'docs/secrets-delivery.md',
+        title: 'Check that a new secret value reached your app',
+        summary:
+          'See when a change reaches running instances, read pending, delivered and failed, and wait for it.',
+      },
+      {
+        slug: 'secrets-ci-check',
+        guideOf: 'secrets',
+        source: 'docs/secrets-ci-check.md',
+        title: 'Fail CI when a required secret is missing',
+        summary:
+          'Declare required key names, check them after a deploy and fail on keys overdue for rotation.',
+      },
+      {
+        slug: 'secrets-run-locally',
+        guideOf: 'secrets',
+        source: 'docs/secrets-run-locally.md',
+        title: "Run a command locally with an app's secrets",
+        summary:
+          "Run a dev server or shell with a non-production environment's values, without a .env file.",
+      },
+      {
         slug: 'auth',
         source: 'docs/auth.md',
         title: 'Authentication',
         summary: 'CLI login, scoped tokens for CI, MFA and OIDC token exchange.',
+      },
+      {
+        slug: 'api-keys',
+        guideOf: 'auth',
+        source: 'docs/api-keys.md',
+        title: 'Create, scope and rotate API keys',
+        summary:
+          'Create a key with the narrowest scope, see when it expires, revoke it and rotate it with a grace window.',
+      },
+      {
+        slug: 'app-access-control',
+        guideOf: 'auth',
+        source: 'docs/app-access-control.md',
+        title: 'Make an app private: API key, password or IP allowlist',
+        summary:
+          'Require a Gregale API key, a basic-auth password or an IP allowlist before requests reach the app.',
       },
       {
         slug: 'build',
@@ -1491,6 +1579,13 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/cli-context.md',
         title: 'Linked targets and saved runs',
         summary: 'Which app and environment a command uses, presets, and saved run records.',
+      },
+      {
+        slug: 'secrets-reload',
+        source: 'docs/secrets-reload.md',
+        title: 'Reload secrets without a restart',
+        summary:
+          'Opt in with an image label so a running process adopts a rotated value and acknowledges it.',
       },
       {
         slug: 'cli-secrets',
