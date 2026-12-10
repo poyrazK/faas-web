@@ -600,10 +600,154 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Deploy a Compose project or several services as one project.',
       },
       {
+        slug: 'compose-deploy',
+        guideOf: 'multi-service',
+        source: 'docs/compose-deploy.md',
+        title: 'Deploy a Docker Compose project or monorepo',
+        summary:
+          'Deploy every service of a repository as one project, deploy part of it, and stay within the hourly deploy limit.',
+      },
+      {
+        slug: 'compose-services',
+        guideOf: 'multi-service',
+        source: 'docs/compose-services.md',
+        title: 'How Gregale turns a repository into services',
+        summary:
+          'Which Compose services, workspace members, folders and Go commands become apps, how they are named, and which changes redeploy them.',
+      },
+      {
+        slug: 'compose-public-internal',
+        guideOf: 'multi-service',
+        source: 'docs/compose-public-internal.md',
+        title: 'Public and internal services in a project',
+        summary:
+          'Which services get a public URL, which port each listens on, internal web services versus workers, and API-key access.',
+      },
+      {
+        slug: 'compose-service-calls',
+        guideOf: 'multi-service',
+        source: 'docs/compose-service-calls.md',
+        title: 'Call one Compose service from another',
+        summary:
+          'Service addresses, injected URLs, Docker addresses rewritten for Gregale, the service policy, gRPC and wake-ahead.',
+      },
+      {
+        slug: 'compose-environment-variables',
+        guideOf: 'multi-service',
+        source: 'docs/compose-environment-variables.md',
+        title: 'Environment variables and secrets in a Compose project',
+        summary:
+          'Find variables without a value, set them per service or for the whole project, and import plain values from Compose.',
+      },
+      {
+        slug: 'compose-databases',
+        guideOf: 'multi-service',
+        source: 'docs/compose-databases.md',
+        title: 'Databases, caches and buckets in a Compose project',
+        summary:
+          'A postgres service becomes a managed database; point Redis and other datastores at a provider; declare databases and buckets by name.',
+      },
+      {
+        slug: 'compose-migrations',
+        guideOf: 'multi-service',
+        source: 'docs/compose-migrations.md',
+        title: 'Run migrations and order service releases in Compose',
+        summary:
+          'Hold a release until a dependency is live, and run a migration step before each release of the service that waits for it.',
+      },
+      {
+        slug: 'compose-rename-remove',
+        guideOf: 'multi-service',
+        source: 'docs/compose-rename-remove.md',
+        title: 'Rename, remove or detach a project service',
+        summary:
+          'Remove a service, restore it within 7 days, keep its app through a rename, and delete a project while its services keep running.',
+      },
+      {
+        slug: 'compose-rollback',
+        guideOf: 'multi-service',
+        source: 'docs/compose-rollback.md',
+        title: 'Roll back a multi-service project',
+        summary:
+          'Roll back one service or every service the latest deploy changed, callers first, and finish a rollback that stopped.',
+      },
+      {
         slug: 'container-compatibility',
         source: 'docs/container-compatibility.md',
         title: 'Container compatibility',
         summary: 'Which image, Compose and listener features a container deployment supports.',
+      },
+      {
+        slug: 'container-deploy-image',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-deploy-image.md',
+        title: 'Deploy a Docker image',
+        summary:
+          'Deploy an image from a public or private registry, or straight from your machine without pushing it anywhere.',
+      },
+      {
+        slug: 'container-boot-check',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-boot-check.md',
+        title: 'Check that an image boots before deploying',
+        summary:
+          'Run an image or a whole Compose project with local Docker the way Gregale starts it, and catch crashes, wrong ports and OOM kills.',
+      },
+      {
+        slug: 'container-runtime',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-runtime.md',
+        title: 'How a container runs on Gregale',
+        summary:
+          'The process user, /tmp in memory, the ephemeral filesystem, the listening port and readiness, compared with Docker.',
+      },
+      {
+        slug: 'container-randomness',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-randomness.md',
+        title: 'Random numbers and unique IDs after a snapshot restore',
+        summary:
+          'What Gregale reseeds after a wake for Node, Python and Java, and what Go programs and your own code must handle.',
+      },
+      {
+        slug: 'container-healthchecks',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-healthchecks.md',
+        title: 'Docker health checks on Gregale',
+        summary:
+          'How HEALTHCHECK and Compose healthcheck gate deployments and replace failing instances, and the startup deadline per plan.',
+      },
+      {
+        slug: 'compose-build-options',
+        guideOf: 'container-compatibility',
+        source: 'docs/compose-build-options.md',
+        title: 'Build options in a Compose file',
+        summary:
+          'Build args and targets, build-time secrets, SSH keys for private repositories, inline Dockerfiles, and cache and network keys.',
+      },
+      {
+        slug: 'compose-runtime-settings',
+        guideOf: 'container-compatibility',
+        source: 'docs/compose-runtime-settings.md',
+        title: 'Process, files and limits for a Compose service',
+        summary:
+          'Override entrypoint and user, mount secret and config files, set hosts and ulimits, and size memory, CPU and replicas.',
+      },
+      {
+        slug: 'compose-keys',
+        guideOf: 'container-compatibility',
+        source: 'docs/compose-keys.md',
+        title: 'Which Docker Compose keys Gregale supports',
+        summary:
+          'Which Compose keys are applied, ignored or reported, every x-gregale key, and how extends, include and profiles resolve.',
+      },
+      {
+        slug: 'container-troubleshooting',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-troubleshooting.md',
+        title: 'Fix a container that runs in Docker but not on Gregale',
+        summary:
+          'Fix listeners on the wrong address, permission errors, memory kills, refused images, failing health checks and lost files.',
       },
       {
         slug: 'custom-domains',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARTICLE_TOPICS, ARTICLES } from './articles';
 import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
+import { DOC_ENTRIES } from './docs-manifest';
 
 const bodies = import.meta.glob<string>('../../content/articles/*.md', {
   query: '?raw',
@@ -11,6 +12,8 @@ const sources = import.meta.glob<string>(
   [
     '../../content/docs/multi-service.md',
     '../../content/docs/container-compatibility.md',
+    '../../content/docs/compose-*.md',
+    '../../content/docs/container-*.md',
     '../../content/docs/edge-rules.md',
     '../../content/docs/security.md',
     '../../content/docs/alerts.md',
@@ -24,7 +27,17 @@ const sources = import.meta.glob<string>(
 // Prose wraps, so compare with runs of whitespace collapsed.
 const flat = (text: string) => text.replace(/\s+/g, ' ');
 const body = (slug: string) => flat(bodies[`../../content/articles/${slug}.md`]);
-const doc = (name: string) => flat(sources[`../../content/docs/${name}.md`]);
+// A page that was split into task guides states its facts across the
+// overview and those guides.
+const doc = (name: string) =>
+  flat(
+    [
+      sources[`../../content/docs/${name}.md`],
+      ...DOC_ENTRIES.filter((entry) => entry.guideOf === name).map(
+        (entry) => sources[`../../content/docs/${entry.slug}.md`] ?? ''
+      ),
+    ].join('\n\n')
+  );
 const faq = (slug: string) =>
   ARTICLES.find((article) => article.slug === slug)!
     .faq.map((entry) => entry.answer)
