@@ -88,6 +88,44 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Deploy a source checkout, connect GitHub, or use GitHub Actions.',
       },
       {
+        slug: 'github-connect-repository',
+        guideOf: 'deploy-from-github',
+        source: 'docs/github-connect-repository.md',
+        title: 'Connect a GitHub repository and deploy on push',
+        summary:
+          'Install the GitHub App, bind an app to a repository, deploy on push and on release tags, and disconnect.',
+      },
+      {
+        slug: 'github-deploy-after-ci',
+        guideOf: 'deploy-from-github',
+        source: 'docs/github-deploy-after-ci.md',
+        title: 'Deploy from GitHub Actions or after CI passes',
+        summary: 'Hand production deploys to GitHub Actions, or deploy only after your CI passes.',
+      },
+      {
+        slug: 'github-deploy-tokens',
+        guideOf: 'deploy-from-github',
+        source: 'docs/github-deploy-tokens.md',
+        title: 'Deploy from any CI with a deploy token',
+        summary: 'Create a deploy token, deploy with it from any CI, and rotate or revoke it.',
+      },
+      {
+        slug: 'github-follow-push',
+        guideOf: 'deploy-from-github',
+        source: 'docs/github-follow-push.md',
+        title: 'Follow a GitHub push to its release',
+        summary:
+          'Follow a push through build and rollout to its release, including Actions and CI-gated deploys.',
+      },
+      {
+        slug: 'github-troubleshooting',
+        guideOf: 'deploy-from-github',
+        source: 'docs/github-troubleshooting.md',
+        title: 'Troubleshoot GitHub deploys',
+        summary:
+          'Fix pushes that did not deploy, connection errors, Actions sign-in failures, and double deploys.',
+      },
+      {
         slug: 'deploy-from-source',
         source: 'docs/source-ref.md',
         title: 'Deploy a GitHub source ref',
@@ -498,6 +536,110 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/preview-environments.md',
         title: 'Preview environments',
         summary: 'Per-PR deployments with their own URL, shared app quotas, and cleanup lifecycle.',
+      },
+      {
+        slug: 'pr-preview-create',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-create.md',
+        title: 'Create and follow a pull-request preview',
+        summary:
+          'See which app a pull request previews, create a preview from the CLI, and follow a push until it is ready.',
+      },
+      {
+        slug: 'pr-preview-lifecycle',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-lifecycle.md',
+        title: 'PR preview lifecycle, limits and teardown',
+        summary:
+          'Preview stages, how many previews each plan runs, early teardown, and closed previews that linger.',
+      },
+      {
+        slug: 'pr-preview-settings',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-settings.md',
+        title: 'Choose which pull requests get previews',
+        summary:
+          'Turn previews on or off, choose draft and bot pull requests, set which changes rebuild, and handle forks.',
+      },
+      {
+        slug: 'pr-preview-environment-variables',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-environment-variables.md',
+        title: 'Environment variables and secrets in PR previews',
+        summary:
+          'Which variables a preview gets and which it does not, Compose values, and test secrets for every preview.',
+      },
+      {
+        slug: 'pr-preview-service-calls',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-service-calls.md',
+        title: 'Reach other services from a PR preview',
+        summary:
+          'Which services a preview includes, which preview a request reaches, and calls to production and datastores.',
+      },
+      {
+        slug: 'pr-preview-access',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-access.md',
+        title: 'Protect and share a PR preview',
+        summary:
+          'Previews keep production gates; open a private one in a browser, share one verified route, or review it in chat.',
+      },
+      {
+        slug: 'pr-preview-github-status',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-github-status.md',
+        title: 'PR preview status on GitHub',
+        summary:
+          'The gregale-preview check, the status comment, and the Deployments timeline on a pull request.',
+      },
+      {
+        slug: 'pr-preview-ci',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-ci.md',
+        title: 'Wait for a PR preview in CI',
+        summary:
+          'Read a preview status and wait for it in GitHub Actions without a stored key, or with the CLI.',
+      },
+      {
+        slug: 'pr-preview-verify',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-verify.md',
+        title: "Verify a PR preview's response",
+        summary:
+          'Verify each new pull request head from GitHub Actions, the CLI or your own CI, and act on failures.',
+      },
+      {
+        slug: 'pr-preview-regressions',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-regressions.md',
+        title: 'Find where a preview check began failing',
+        summary:
+          'Find the first revision where a preview check failed, see what changed, and confirm the fix.',
+      },
+      {
+        slug: 'pr-preview-browser-checks',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-browser-checks.md',
+        title: 'Run Playwright browser checks on PR previews',
+        summary:
+          'Add a Playwright browser check, require it for previews, read results, and rerun failed jobs.',
+      },
+      {
+        slug: 'pr-preview-browser-fix',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-browser-fix.md',
+        title: 'Fix a failed preview browser check',
+        summary:
+          'Reproduce a failed browser check locally, test the fix, submit it, and confirm it on the preview.',
+      },
+      {
+        slug: 'pr-preview-debug',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-debug.md',
+        title: 'Debug a PR preview request',
+        summary:
+          'Send requests to a protected preview, trace them, read logs, and run the preview code locally.',
       },
       {
         slug: 'dev',
