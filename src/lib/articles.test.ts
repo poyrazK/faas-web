@@ -24,6 +24,9 @@ const sources = import.meta.glob<string>(
   [
     '../../content/docs/postgres.md',
     '../../content/docs/postgres-*.md',
+    '../../content/docs/compose-*.md',
+    '../../content/docs/container-*.md',
+    '../../content/docs/multi-service.md',
     '../../content/docs/migrate-from-koyeb.md',
     '../../content/docs/networking.md',
     '../../content/docs/realtime.md',
@@ -89,6 +92,15 @@ const postgresDocs = (): string =>
   [
     sources['../../content/docs/postgres.md'],
     ...DOC_ENTRIES.filter((entry) => entry.guideOf === 'postgres').map(
+      (entry) => sources[`../../content/docs/${entry.slug}.md`]
+    ),
+  ].join('\n\n');
+
+/** An overview page and the task guides split out of it, which together state its facts. */
+const withGuides = (slug: string): string =>
+  [
+    sources[`../../content/docs/${slug}.md`],
+    ...DOC_ENTRIES.filter((entry) => entry.guideOf === slug).map(
       (entry) => sources[`../../content/docs/${entry.slug}.md`]
     ),
   ].join('\n\n');
@@ -637,9 +649,7 @@ describe('articles', () => {
     expect(readFileSync('content/docs/error-codes.md', 'utf8')).toContain(
       '### `plan_app_protocol_grpc_not_allowed`'
     );
-    expect(readFileSync('content/docs/container-compatibility.md', 'utf8')).toContain(
-      '--healthcheck-grpc'
-    );
+    expect(withGuides('container-compatibility')).toContain('--healthcheck-grpc');
     const plans = readFileSync('content/docs/plans.md', 'utf8');
     for (const [plan, timeout] of [
       ['Hobby', '1m'],
@@ -966,7 +976,7 @@ describe('articles', () => {
       expect(recoveryText).toContain(snippet);
     }
 
-    const compatDoc = sources['../../content/docs/container-compatibility.md'].replace(/\s+/g, ' ');
+    const compatDoc = withGuides('container-compatibility').replace(/\s+/g, ' ');
     const compatText = body('deploy-docker-container-scale-to-zero-no-rewrite').replace(
       /\s+/g,
       ' '
@@ -1435,7 +1445,7 @@ describe('articles', () => {
     expect(doc('cli-command-tree')).toContain(
       '| `gregale wake-ahead` | `gregale app wake-ahead` |'
     );
-    expect(doc('multi-service')).toContain(
+    expect(withGuides('multi-service').replace(/\s+/g, ' ')).toContain(
       'It is on by default for services under the `project` policy'
     );
     for (const snippet of [
@@ -2208,7 +2218,7 @@ describe('articles', () => {
 
   it('grounds the 8 competitor, deprecation and MCP error articles in docs and vendor facts', () => {
     const mcpDoc = sources['../../content/docs/mcp-hosting.md'];
-    const compatDoc = sources['../../content/docs/container-compatibility.md'];
+    const compatDoc = withGuides('container-compatibility');
 
     const pusher = body('pusher-ably-alternatives-websockets-scale-to-zero');
     expect(pusher).toContain('$49');

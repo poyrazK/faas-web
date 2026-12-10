@@ -600,10 +600,154 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Deploy a Compose project or several services as one project.',
       },
       {
+        slug: 'compose-deploy',
+        guideOf: 'multi-service',
+        source: 'docs/compose-deploy.md',
+        title: 'Deploy a Docker Compose project or monorepo',
+        summary:
+          'Deploy every service of a repository as one project, deploy part of it, and stay within the hourly deploy limit.',
+      },
+      {
+        slug: 'compose-services',
+        guideOf: 'multi-service',
+        source: 'docs/compose-services.md',
+        title: 'How Gregale turns a repository into services',
+        summary:
+          'Which Compose services, workspace members, folders and Go commands become apps, how they are named, and which changes redeploy them.',
+      },
+      {
+        slug: 'compose-public-internal',
+        guideOf: 'multi-service',
+        source: 'docs/compose-public-internal.md',
+        title: 'Public and internal services in a project',
+        summary:
+          'Which services get a public URL, which port each listens on, internal web services versus workers, and API-key access.',
+      },
+      {
+        slug: 'compose-service-calls',
+        guideOf: 'multi-service',
+        source: 'docs/compose-service-calls.md',
+        title: 'Call one Compose service from another',
+        summary:
+          'Service addresses, injected URLs, Docker addresses rewritten for Gregale, the service policy, gRPC and wake-ahead.',
+      },
+      {
+        slug: 'compose-environment-variables',
+        guideOf: 'multi-service',
+        source: 'docs/compose-environment-variables.md',
+        title: 'Environment variables and secrets in a Compose project',
+        summary:
+          'Find variables without a value, set them per service or for the whole project, and import plain values from Compose.',
+      },
+      {
+        slug: 'compose-databases',
+        guideOf: 'multi-service',
+        source: 'docs/compose-databases.md',
+        title: 'Databases, caches and buckets in a Compose project',
+        summary:
+          'A postgres service becomes a managed database; point Redis and other datastores at a provider; declare databases and buckets by name.',
+      },
+      {
+        slug: 'compose-migrations',
+        guideOf: 'multi-service',
+        source: 'docs/compose-migrations.md',
+        title: 'Run migrations and order service releases in Compose',
+        summary:
+          'Hold a release until a dependency is live, and run a migration step before each release of the service that waits for it.',
+      },
+      {
+        slug: 'compose-rename-remove',
+        guideOf: 'multi-service',
+        source: 'docs/compose-rename-remove.md',
+        title: 'Rename, remove or detach a project service',
+        summary:
+          'Remove a service, restore it within 7 days, keep its app through a rename, and delete a project while its services keep running.',
+      },
+      {
+        slug: 'compose-rollback',
+        guideOf: 'multi-service',
+        source: 'docs/compose-rollback.md',
+        title: 'Roll back a multi-service project',
+        summary:
+          'Roll back one service or every service the latest deploy changed, callers first, and finish a rollback that stopped.',
+      },
+      {
         slug: 'container-compatibility',
         source: 'docs/container-compatibility.md',
         title: 'Container compatibility',
         summary: 'Which image, Compose and listener features a container deployment supports.',
+      },
+      {
+        slug: 'container-deploy-image',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-deploy-image.md',
+        title: 'Deploy a Docker image',
+        summary:
+          'Deploy an image from a public or private registry, or straight from your machine without pushing it anywhere.',
+      },
+      {
+        slug: 'container-boot-check',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-boot-check.md',
+        title: 'Check that an image boots before deploying',
+        summary:
+          'Run an image or a whole Compose project with local Docker the way Gregale starts it, and catch crashes, wrong ports and OOM kills.',
+      },
+      {
+        slug: 'container-runtime',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-runtime.md',
+        title: 'How a container runs on Gregale',
+        summary:
+          'The process user, /tmp in memory, the ephemeral filesystem, the listening port and readiness, compared with Docker.',
+      },
+      {
+        slug: 'container-randomness',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-randomness.md',
+        title: 'Random numbers and unique IDs after a snapshot restore',
+        summary:
+          'What Gregale reseeds after a wake for Node, Python and Java, and what Go programs and your own code must handle.',
+      },
+      {
+        slug: 'container-healthchecks',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-healthchecks.md',
+        title: 'Docker health checks on Gregale',
+        summary:
+          'How HEALTHCHECK and Compose healthcheck gate deployments and replace failing instances, and the startup deadline per plan.',
+      },
+      {
+        slug: 'compose-build-options',
+        guideOf: 'container-compatibility',
+        source: 'docs/compose-build-options.md',
+        title: 'Build options in a Compose file',
+        summary:
+          'Build args and targets, build-time secrets, SSH keys for private repositories, inline Dockerfiles, and cache and network keys.',
+      },
+      {
+        slug: 'compose-runtime-settings',
+        guideOf: 'container-compatibility',
+        source: 'docs/compose-runtime-settings.md',
+        title: 'Process, files and limits for a Compose service',
+        summary:
+          'Override entrypoint and user, mount secret and config files, set hosts and ulimits, and size memory, CPU and replicas.',
+      },
+      {
+        slug: 'compose-keys',
+        guideOf: 'container-compatibility',
+        source: 'docs/compose-keys.md',
+        title: 'Which Docker Compose keys Gregale supports',
+        summary:
+          'Which Compose keys are applied, ignored or reported, every x-gregale key, and how extends, include and profiles resolve.',
+      },
+      {
+        slug: 'container-troubleshooting',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-troubleshooting.md',
+        title: 'Fix a container that runs in Docker but not on Gregale',
+        summary:
+          'Fix listeners on the wrong address, permission errors, memory kills, refused images, failing health checks and lost files.',
       },
       {
         slug: 'custom-domains',
@@ -1279,6 +1423,86 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Redirects, headers, rate limits, IP and geo rules at the edge.',
       },
       {
+        slug: 'edge-redirects',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-redirects.md',
+        title: 'Redirect URLs or a whole domain at the edge',
+        summary:
+          'Redirect one path or move a whole domain with a 301 or 308 that keeps the path, answered at the edge without waking your app.',
+      },
+      {
+        slug: 'edge-rewrites',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-rewrites.md',
+        title: 'Rewrite paths or serve them from another app',
+        summary:
+          'Strip or replace a path prefix, or serve a path from another of your apps, while the client keeps its original URL.',
+      },
+      {
+        slug: 'edge-cors',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-cors.md',
+        title: 'Add CORS headers to an API without changing code',
+        summary:
+          'Allow frontend origins, answer preflights at the edge and send credentials safely, with the origin patterns that are refused.',
+      },
+      {
+        slug: 'edge-jwt',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-jwt.md',
+        title: 'Require a valid JWT before requests reach your API',
+        summary:
+          "Check bearer tokens against your identity provider's JWKS at the edge, read the verified subject in your app, and leave public paths open.",
+      },
+      {
+        slug: 'edge-ip-rules',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-ip-rules.md',
+        title: 'Allow or block IP addresses',
+        summary:
+          'Keep an admin area to your office, block an abusive range for a limited time, and keep addresses in a reusable list.',
+      },
+      {
+        slug: 'edge-geo-blocking',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-geo-blocking.md',
+        title: 'Block or allow countries',
+        summary:
+          'Refuse or allow clients by country at the edge, and see how addresses with no known country are handled.',
+      },
+      {
+        slug: 'edge-rate-limits',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-rate-limits.md',
+        title: 'Rate limit an API without changing code',
+        summary:
+          'Limit requests per client IP, API key or token subject at the edge, start from suggestions, and see the limits for each plan.',
+      },
+      {
+        slug: 'edge-request-validation',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-request-validation.md',
+        title: 'Validate request bodies with JSON Schema at the edge',
+        summary:
+          'Check bodies, path, query and header values against JSON Schema, choose block, observe or warn, and cap request body size.',
+      },
+      {
+        slug: 'edge-maintenance',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-maintenance.md',
+        title: 'Show a maintenance response for part of an app',
+        summary:
+          'Answer one area with 503 and a message, end it on a schedule, keep access for your team, or take the whole app offline.',
+      },
+      {
+        slug: 'edge-rule-testing',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-rule-testing.md',
+        title: 'Test edge rules safely and roll them back',
+        summary:
+          'Trace a request before changing anything, start rules in log mode, watch what they refuse, and restore an earlier version.',
+      },
+      {
         slug: 'cache',
         source: 'docs/cache.md',
         title: 'Cache responses',
@@ -1484,6 +1708,86 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Spend caps, usage costs, budgets and invoice exports.',
       },
       {
+        slug: 'billing-change-plan',
+        guideOf: 'billing',
+        source: 'docs/billing-change-plan.md',
+        title: 'Upgrade or downgrade your plan',
+        summary:
+          'Change plan from the CLI, API or dashboard, handle a declined card or bank confirmation, and see when a downgrade applies.',
+      },
+      {
+        slug: 'billing-cancel',
+        guideOf: 'billing',
+        source: 'docs/billing-cancel.md',
+        title: 'Cancel or keep your subscription',
+        summary:
+          'Cancel at the end of the billing period, see what is scheduled, and keep the subscription before it ends.',
+      },
+      {
+        slug: 'billing-failed-payment',
+        guideOf: 'billing',
+        source: 'docs/billing-failed-payment.md',
+        title: 'What happens when a payment fails',
+        summary:
+          'Apps keep running while deploys wait, how to pay the balance, and what changes if it stays unpaid for seven days.',
+      },
+      {
+        slug: 'billing-email',
+        guideOf: 'billing',
+        source: 'docs/billing-email.md',
+        title: 'Change the email that gets your invoices',
+        summary:
+          "Set an organization's billing email, fix billing_email_in_use and billing_contact_member, and see what moves when your sign-in email changes.",
+      },
+      {
+        slug: 'billing-invoices',
+        guideOf: 'billing',
+        source: 'docs/billing-invoices.md',
+        title: 'Download invoices and update your payment card',
+        summary:
+          "Open the billing portal, check or replace the card on file, list invoices and see this month's usage before the invoice.",
+      },
+      {
+        slug: 'billing-credits',
+        guideOf: 'billing',
+        source: 'docs/billing-credits.md',
+        title: 'How credit is applied to your bill',
+        summary:
+          'What Gregale credit covers, when it is taken off a renewal, and when it waits for a later one.',
+      },
+      {
+        slug: 'spend-cap-reached',
+        guideOf: 'billing',
+        source: 'docs/spend-cap-reached.md',
+        title: 'Fix apps stopped at the spend cap (402 admission_refused)',
+        summary:
+          'Confirm the spend cap stopped your apps, raise it to start again, and see what happens to work that waited.',
+      },
+      {
+        slug: 'egress-allowance-reached',
+        guideOf: 'billing',
+        source: 'docs/egress-allowance-reached.md',
+        title: 'Fix apps parked at the egress allowance',
+        summary:
+          'Why apps park at the monthly egress allowance, how to get them running again, and what egress overage bills.',
+      },
+      {
+        slug: 'billing-costs-by-team',
+        guideOf: 'billing',
+        source: 'docs/billing-costs-by-team.md',
+        title: 'See which app, project or team member drives your bill',
+        summary:
+          "Report costs per app, and group an organization's usage by project, the member who created each app, or the member who deployed it.",
+      },
+      {
+        slug: 'billing-focus-export',
+        guideOf: 'billing',
+        source: 'docs/billing-focus-export.md',
+        title: 'Export invoices in FOCUS format for FinOps tools',
+        summary:
+          "Export a month's invoices as a FOCUS 1.4 dataset, read its metadata, and fill in missing invoice details.",
+      },
+      {
         slug: 'cost-controls',
         source: 'docs/cost-controls.md',
         title: 'Cost controls',
@@ -1584,6 +1888,54 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/security.md',
         title: 'Security',
         summary: 'Gregale isolation boundaries and the security responsibilities you retain.',
+      },
+      {
+        slug: 'waf',
+        guideOf: 'security',
+        source: 'docs/waf.md',
+        title: 'Add a web application firewall (WAF) to your app',
+        summary:
+          'Check requests against the OWASP Core Rule Set, review detections in observe mode, then block attacks before your app wakes.',
+      },
+      {
+        slug: 'waf-false-positives',
+        guideOf: 'security',
+        source: 'docs/waf-false-positives.md',
+        title: 'Fix WAF false positives',
+        summary:
+          'Find false positives in the WAF review, exclude the CRS rule that fires, handle GraphQL and long URLs, and turn off an emergency rule.',
+      },
+      {
+        slug: 'browser-challenge',
+        guideOf: 'security',
+        source: 'docs/browser-challenge.md',
+        title: 'Block bots and scrapers with a browser challenge',
+        summary:
+          'Make browsers solve a short proof of work before your pages load, keep search crawlers and API clients working, and tune the difficulty.',
+      },
+      {
+        slug: 'security-headers',
+        guideOf: 'security',
+        source: 'docs/security-headers.md',
+        title: 'Add security headers like HSTS and X-Frame-Options',
+        summary:
+          'See the default security headers, set or remove headers on every response, and send a secret header to your app.',
+      },
+      {
+        slug: 'login-rate-limits',
+        guideOf: 'security',
+        source: 'docs/login-rate-limits.md',
+        title: 'Limit failed login attempts',
+        summary:
+          'Count only failed sign-ins against a rate limit, give the login route a failure budget before authentication, and check before enforcing.',
+      },
+      {
+        slug: 'deploy-security-guard',
+        guideOf: 'security',
+        source: 'docs/deploy-security-guard.md',
+        title: 'Block deploys that fail security checks',
+        summary:
+          'Read the security posture report, refuse deploys with high-severity findings or unscanned images, and recover a quarantined app.',
       },
     ],
   },
