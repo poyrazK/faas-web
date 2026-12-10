@@ -1389,6 +1389,86 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Spend caps, usage costs, budgets and invoice exports.',
       },
       {
+        slug: 'billing-change-plan',
+        guideOf: 'billing',
+        source: 'docs/billing-change-plan.md',
+        title: 'Upgrade or downgrade your plan',
+        summary:
+          'Change plan from the CLI, API or dashboard, handle a declined card or bank confirmation, and see when a downgrade applies.',
+      },
+      {
+        slug: 'billing-cancel',
+        guideOf: 'billing',
+        source: 'docs/billing-cancel.md',
+        title: 'Cancel or keep your subscription',
+        summary:
+          'Cancel at the end of the billing period, see what is scheduled, and keep the subscription before it ends.',
+      },
+      {
+        slug: 'billing-failed-payment',
+        guideOf: 'billing',
+        source: 'docs/billing-failed-payment.md',
+        title: 'What happens when a payment fails',
+        summary:
+          'Apps keep running while deploys wait, how to pay the balance, and what changes if it stays unpaid for seven days.',
+      },
+      {
+        slug: 'billing-email',
+        guideOf: 'billing',
+        source: 'docs/billing-email.md',
+        title: 'Change the email that gets your invoices',
+        summary:
+          "Set an organization's billing email, fix billing_email_in_use and billing_contact_member, and see what moves when your sign-in email changes.",
+      },
+      {
+        slug: 'billing-invoices',
+        guideOf: 'billing',
+        source: 'docs/billing-invoices.md',
+        title: 'Download invoices and update your payment card',
+        summary:
+          "Open the billing portal, check or replace the card on file, list invoices and see this month's usage before the invoice.",
+      },
+      {
+        slug: 'billing-credits',
+        guideOf: 'billing',
+        source: 'docs/billing-credits.md',
+        title: 'How credit is applied to your bill',
+        summary:
+          'What Gregale credit covers, when it is taken off a renewal, and when it waits for a later one.',
+      },
+      {
+        slug: 'spend-cap-reached',
+        guideOf: 'billing',
+        source: 'docs/spend-cap-reached.md',
+        title: 'Fix apps stopped at the spend cap (402 admission_refused)',
+        summary:
+          'Confirm the spend cap stopped your apps, raise it to start again, and see what happens to work that waited.',
+      },
+      {
+        slug: 'egress-allowance-reached',
+        guideOf: 'billing',
+        source: 'docs/egress-allowance-reached.md',
+        title: 'Fix apps parked at the egress allowance',
+        summary:
+          'Why apps park at the monthly egress allowance, how to get them running again, and what egress overage bills.',
+      },
+      {
+        slug: 'billing-costs-by-team',
+        guideOf: 'billing',
+        source: 'docs/billing-costs-by-team.md',
+        title: 'See which app, project or team member drives your bill',
+        summary:
+          "Report costs per app, and group an organization's usage by project, the member who created each app, or the member who deployed it.",
+      },
+      {
+        slug: 'billing-focus-export',
+        guideOf: 'billing',
+        source: 'docs/billing-focus-export.md',
+        title: 'Export invoices in FOCUS format for FinOps tools',
+        summary:
+          "Export a month's invoices as a FOCUS 1.4 dataset, read its metadata, and fill in missing invoice details.",
+      },
+      {
         slug: 'cost-controls',
         source: 'docs/cost-controls.md',
         title: 'Cost controls',
