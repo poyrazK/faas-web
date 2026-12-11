@@ -6,7 +6,9 @@ environment variables. Gregale also reads a `railpack.json`:
 its `deploy.startCommand` becomes the app's start command, and its
 `packages` pin the Node and Python versions. Railway's service settings
 (`railway.json`, `railway.toml` or `.railway/railway.ts`) do not carry over;
-this page maps them to Gregale's and walks through a move.
+this page maps them to Gregale's and walks through a move. Railway itself has
+[deprecated railway.json and railway.toml](/articles/railway-json-config-as-code-deprecated)
+in favor of `.railway/railway.ts`.
 
 ## How Railway maps to Gregale
 

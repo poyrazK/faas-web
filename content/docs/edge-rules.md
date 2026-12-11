@@ -23,6 +23,19 @@ Every flag is listed under [`gregale edge rule create`](cli#edge-rules-create).
 The API is `POST /v1/apps/{slug}/edge-rules`, `GET`, `PATCH` and `DELETE
 /v1/edge-rules/{id}`.
 
+## Guides
+
+- [Redirect URLs or a whole domain at the edge](edge-redirects.md)
+- [Rewrite paths or serve them from another app](edge-rewrites.md)
+- [Add CORS headers to an API without changing code](edge-cors.md)
+- [Require a valid JWT before requests reach your API](edge-jwt.md)
+- [Allow or block IP addresses](edge-ip-rules.md)
+- [Block or allow countries](edge-geo-blocking.md)
+- [Rate limit an API without changing code](edge-rate-limits.md)
+- [Validate request bodies with JSON Schema at the edge](edge-request-validation.md)
+- [Show a maintenance response for part of an app](edge-maintenance.md)
+- [Test edge rules safely and roll them back](edge-rule-testing.md)
+
 ## Matching
 
 A rule applies to a request when every selector it sets matches.
@@ -124,7 +137,10 @@ compare it case-insensitively. `/public/../admin/x`, `//admin/x` and
 `/ADMIN/x` are all covered by a rule on `/admin/*`, because many frameworks
 serve them as `/admin/x`. They also match the path with each segment's `;`
 parameters removed, so `/admin;jsessionid=1/x` is covered too, as Java servlet
-containers and Spring serve it as `/admin/x`. For the same reason, such a rule
+containers and Spring serve it as `/admin/x`. They also match the path with a
+raw `#` and everything after it cut, and each segment's trailing NUL, spaces
+and dots dropped, so `/admin%00`, `/admin%20`, `/admin.` and `/admin#x` are
+covered by a rule on `/admin`. For the same reason, such a rule
 that lists `GET` in `match_methods` also covers `HEAD`, which servers answer
 with the `GET` handler, and one that lists `DELETE`, `PUT` or `PATCH` also
 covers a request that asks the app to run it as that method through an
@@ -340,7 +356,8 @@ header values expands to a request value: `host`, `path`, `method`, `query`,
 `client_ip`, `country`, `asn`, `request_id`, `header:<name>`,
 `query:<name>` or `cookie:<name>` (`$$` is a literal `$`). A templated
 target must start with `/` or `http(s)://`, and only `${host}` may appear
-before the path.
+before the path. To roll back a redirect that sent traffic to the wrong place,
+see [undo a bad redirect without redeploying](/articles/undo-bad-redirect-without-redeploying).
 
 ### headers
 
@@ -458,6 +475,10 @@ before this check keep working until you edit them.
 `require_exp` defaults to true: a token without an `exp` claim is rejected,
 because it never expires. Set `require_exp: false` to accept such tokens.
 Rules saved before this default keep their saved value.
+
+To see a token's `iss`, `aud`, `alg` and `kid` before writing a rule, paste
+it into the [JWT decoder](/tools/jwt-decoder), which runs in your browser and
+writes the `gregale edge rule create` command for it.
 
 `mcp` turns the rule into an MCP resource-server policy, and
 `platform_tenant_external_ref_claim` maps a claim to a

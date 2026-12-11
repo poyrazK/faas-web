@@ -34,3 +34,56 @@ jobs:
       - run: node scripts/run-parallel.mjs build:bundle typecheck lint format:check
 
       - run: npm run test:node && npm run test:jsdom
+
+  feature-starters:
+    name: Feature starter tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Test alert receipts, monorepo starter, wildcard routing, queue trace, and webhook tester
+        run: |
+          node --test \
+            services/webhook-tester/server.test.mjs \
+            examples/alert-on-application-error-logs/server.test.mjs \
+            examples/deploy-only-changed-monorepo-services/starter.test.mjs \
+            examples/wildcard-subdomains-saas/server.test.mjs \
+            examples/trace-http-request-to-queue-worker/*.test.mjs
+          python3 examples/alert-on-application-error-logs/test_drill.py
+          python3 examples/replay-failed-batch-tasks/test_starter.py
+          python3 examples/sticky-canary-cohorts/test_starter.py
+
+      - name: Test cron evidence, queue replay, and wildcard reservations
+        run: |
+          set -euo pipefail
+          bash -n examples/pause-cron-demo/run-demo.sh
+          for starter in pause-cron-demo prevent-overlapping-cron-jobs replay-one-dead-letter-message wildcard-subdomains-saas change-live-cpu-limit; do
+            (cd "examples/$starter" && python3 -m unittest discover && python3 -O -m unittest discover)
+          done
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version: '1.26.11'
+          cache-dependency-path: examples/private-grpc-compose/go.sum
+
+      - name: Fetch and verify pinned Go dependencies
+        working-directory: examples/private-grpc-compose
+        run: go mod download && go mod verify
+
+      - name: Test private gRPC over loopback
+        working-directory: examples/private-grpc-compose
+        env:
+          CGO_ENABLED: '0'
+          GOPROXY: 'off'
+        run: go test -mod=readonly -buildvcs=false -count=1 ./...

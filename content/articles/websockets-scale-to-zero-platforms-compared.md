@@ -1,6 +1,10 @@
-**On most scale-to-zero platforms, an open WebSocket keeps the instance
-running and billed, so an app with connected but quiet users never scales to
-zero.** Cloud Run treats an instance with any open WebSocket as active. Fly.io
+**You can host a WebSocket server on most container hosts: Render, Railway,
+Fly.io, Google Cloud Run, Heroku and Gregale's paid plans all run one, and
+Vercel Functions do in a public beta. Netlify Functions can't hold a
+WebSocket, but Netlify Server can, in Early Access. The harder question is
+what a connected but quiet user costs.** On most of these hosts, an open
+WebSocket keeps the instance running and billed, so the app never scales to
+zero. Cloud Run treats an instance with any open WebSocket as active. Fly.io
 stops the last running Machine only when it has no traffic. Railway's
 Serverless setting waits for 5 to 10 minutes without outbound traffic, and
 Vercel keeps an instance's memory billable until its connections close. Three designs avoid this: Cloudflare Durable Objects
@@ -9,7 +13,47 @@ Gregale managed realtime. Each holds the connection somewhere other than your
 running code.
 
 _Gregale publishes this page. Every limit and price names its vendor and comes
-from that vendor's own docs or pricing page, checked on November 28, 2026._
+from that vendor's own docs or pricing page. The hosting table and free options
+were checked on December 4, 2026, and the cost comparison on November 28, 2026._
+
+## Which hosts can run a WebSocket server
+
+| Host                           | Runs a WebSocket server                                       | How long a connection can stay open                                              | Free option                                                                                       |
+| ------------------------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Render**                     | Yes, on web services                                          | No fixed limit; it closes when the instance is replaced, as in a deploy          | Free web services, which spin down after 15 minutes without inbound traffic                       |
+| **Railway**                    | Yes, over HTTP/1.1                                            | No limit, even while idle                                                        | Free plan with $5 of usage a month; services sleep after 5 to 10 minutes without outbound traffic |
+| **Fly.io**                     | Yes                                                           | Until your app or the client closes it                                           | Free plan: $1 of credit, or $5 of usage a month once you add a card                               |
+| **Google Cloud Run**           | Yes                                                           | The request timeout: 5 minutes by default, up to 60                              | 240,000 vCPU-seconds a month with instance-based billing, about 67 hours of one vCPU              |
+| **Heroku**                     | Yes                                                           | Closed after 55 seconds with no data in either direction                         | None; Eco dynos cost $5 a month and sleep after 30 minutes idle                                   |
+| **Vercel Functions**           | Yes, in public beta on all plans                              | The function's maximum duration: 300 seconds on Hobby, 800 on Pro                | Hobby                                                                                             |
+| **Netlify**                    | Netlify Functions: no. Netlify Server: yes, in Early Access   | Not stated                                                                       | Netlify Server is free during Early Access                                                        |
+| **Cloudflare Durable Objects** | Yes, on Workers; the object hibernates while idle             | Not stated; the socket stays open while the object hibernates                    | Workers Free: 100,000 requests and 13,000 GB-s a day, WebSocket messages counted as requests      |
+| **Amazon API Gateway**         | Managed WebSocket APIs; Lambda runs once per message          | 2 hours, and closed after 10 idle minutes                                        | New AWS accounts get up to $200 in Free Tier credits                                              |
+| **Gregale**                    | Yes, on Hobby and above; managed realtime can hold the socket | 24 hours while it carries traffic; closed after about 100 seconds without frames | None; Free serves no WebSockets, and Hobby is $10 a month                                         |
+
+Render, Railway, Fly.io, Cloud Run, Heroku and Gregale run an ordinary
+WebSocket server, such as `ws`, Socket.IO or a FastAPI endpoint, inside your
+container. Vercel runs it inside a function. Durable Objects and API Gateway
+hold the socket for you and run your code when a message arrives.
+
+## Free WebSocket hosting
+
+Each free option has a catch for a WebSocket server:
+
+- **Render Free** counts WebSocket messages as inbound traffic, so a socket
+  that carries a heartbeat keeps the service up, using the workspace's 750
+  free instance hours a month. A quiet one spins down after 15 minutes, and
+  the next connection waits about a minute while it spins back up.
+- **Railway Free** includes $5 of usage a month. A service that keeps sending
+  heartbeats never sleeps, so it runs all month on that $5; a small one costs
+  about $3.50, worked out below.
+- **Cloud Run's** free tier covers about 67 hours of one vCPU a month, and an
+  instance holding a socket is billed the whole time it is open.
+- **Cloudflare Durable Objects** on Workers Free suit quiet sockets best: an
+  object that can hibernate is not billed for duration, and the daily allowance
+  resets at 00:00 UTC. Your code has to run on Workers.
+- **Gregale Free** serves no WebSockets. Hobby ($10 a month) does, and its
+  managed realtime holds the sockets while the app is parked.
 
 ## At a glance
 
@@ -75,7 +119,7 @@ other designs grows with the hours connected, not the messages sent.
 ## Server-Sent Events
 
 SSE is a long HTTP response, so on Cloud Run, Fly.io, Railway and Vercel it
-keeps an instance busy as a WebSocket does, and Cloud Run's request timeout and
+keeps an instance busy as a WebSocket does, and [Cloud Run's request timeout](/articles/cloud-run-timeout-limit) and
 Vercel's maximum duration end it the same way. Browsers reconnect an `EventSource` on their own and send
 `Last-Event-ID`, so the reconnects are easier than with WebSockets. Durable
 Objects hibernate only as WebSocket servers. Gregale's realtime edge holds
@@ -112,7 +156,9 @@ messages count toward the app's monthly egress.
 
 Managed realtime is not on Gregale Free. An app can also serve WebSockets
 itself with `gregale app <slug> --websocket-enabled`, and then it stays running,
-and billed, while any connection is open. See
+and billed, while any connection is open. Gregale's edge closes such a socket
+after about 100 seconds without frames, so send a ping at least every 60
+seconds, and keeps one that carries traffic open for up to 24 hours. See
 [Hold WebSocket and SSE connections while your backend scales to zero](/articles/websockets-sse-scale-to-zero)
 for the setup. A runnable chat and notifications example is
 [gregale-dev/scale-to-zero-websockets](https://github.com/gregale-dev/scale-to-zero-websockets).
@@ -120,10 +166,27 @@ for the setup. A runnable chat and notifications example is
 Streamlit apps hold one WebSocket per open browser tab, so the same rules
 decide when they can sleep; see
 [Where to host a Streamlit app in 2026](/articles/host-streamlit-app-without-sleeping).
+For a deeper side-by-side look at connection-offload proxies (Cloudflare Durable Objects Hibernation, Fastly Fanout, Pushpin GRIP, AWS API Gateway, and Gregale Managed Realtime), see
+[WebSocket & SSE offload compared](/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives), and for external messaging SaaS see [Pusher & Ably alternatives](/articles/pusher-ably-alternatives-websockets-scale-to-zero).
 
 ## Sources
 
-Checked against each vendor's own pages on November 28, 2026:
+Hosting table and free options, checked on December 4, 2026:
+[Render WebSockets](https://render.com/docs/websocket),
+[Render Free instances](https://render.com/docs/free),
+[Railway public networking limits](https://docs.railway.com/networking/public-networking/specs-and-limits),
+[Railway Free plan](https://docs.railway.com/pricing/free-plan),
+[Fly.io WebSockets](https://fly.io/docs/networking/websockets/),
+[Fly.io pricing](https://fly.io/docs/about/pricing/),
+[Cloud Run pricing](https://cloud.google.com/run/pricing),
+[Heroku WebSockets](https://devcenter.heroku.com/articles/websockets),
+[Heroku HTTP routing](https://devcenter.heroku.com/articles/http-routing),
+[Heroku Eco dyno hours](https://devcenter.heroku.com/articles/eco-dyno-hours),
+[Netlify Server](https://docs.netlify.com/build/server/),
+[Gregale networking](/docs/networking) and
+[Gregale plans](/docs/plans).
+
+Cost comparison, checked against each vendor's own pages on November 28, 2026:
 [Cloudflare Durable Objects WebSockets](https://developers.cloudflare.com/durable-objects/best-practices/websockets/),
 [Cloudflare Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/),
 [Amazon API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/),

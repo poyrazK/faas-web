@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
-import { FEATURES, FEATURES_DESCRIPTION, FEATURES_TITLE } from '@/lib/features';
+import { FEATURES } from '@/lib/features';
+import { FEATURES_DESCRIPTION, FEATURES_TITLE } from '@/lib/collection-meta';
 import { START_FREE_CTA } from '@/lib/platform-claims';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
@@ -10,7 +11,7 @@ import { metaDescriptionFor } from '@/lib/meta-descriptions';
 export const Route = createFileRoute('/features/')({
   head: () =>
     pageHead({
-      title: FEATURES_TITLE,
+      title: 'Backend Cloud Features',
       description: metaDescriptionFor('/features', FEATURES_DESCRIPTION),
     }),
   component: FeaturesIndex,

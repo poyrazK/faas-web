@@ -1,0 +1,13 @@
+*
+!mix.exs
+!mix.lock
+!config/
+!config/**
+!lib/
+!lib/**
+!priv/
+!priv/**
+!pack-assets.sh
+!migrate.sh
+priv/static/assets/phoenix.js
+priv/static/assets/live_view.js

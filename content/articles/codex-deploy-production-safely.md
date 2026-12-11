@@ -47,6 +47,22 @@ gregale --non-interactive --json app health my-api --errors
 `--non-interactive --json` guarantees Codex never stalls on prompts or OAuth
 tabs and always receives structured error codes on stderr.
 
+## How other platforms compare
+
+| Layer                  | What stops a risky production change                                                                                                                                                                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Codex itself**       | The default `workspace-write` sandbox keeps network access off. In the Auto preset, Codex asks before commands that need the network, and MCP tool calls that advertise a destructive annotation always need approval                           |
+| **Render MCP server**  | Codex can trigger deploys and change a service's environment variables. Other changes and deletions, and scaling settings, stay in the Render Dashboard or REST API                                                                             |
+| **Railway MCP server** | `railway mcp install --agent codex` sets it up. Tools marked destructive, such as `accept-deploy`, make clients prompt for confirmation, and Railway asks you to review calls like `redeploy` before approving; project tokens are not accepted |
+| **Gregale**            | The API holds risky production changes for a human approval link, ramps releases with 5xx rollback, and caps each agent key's budget, whatever the agent's own settings allow                                                                   |
+
+Codex's approvals run on your machine and depend on its configuration. Server-side checks still apply when Codex runs with approvals turned off or in a cloud task.
+
+Checked against each vendor's public documentation on December 7, 2026:
+[Codex agent approvals and security](https://developers.openai.com/codex/agent-approvals-security),
+[Render MCP server](https://render.com/docs/mcp-server),
+[Railway MCP server](https://docs.railway.com/reference/mcp-server).
+
 ## Sources
 
 [Deploy with Codex](/docs/codex),

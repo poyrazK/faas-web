@@ -174,6 +174,29 @@ export function useDeploymentCacheRefresh(
   return { receipt, undo, retry };
 }
 
+export function useRecheckCacheRefresh(slug: string, ruleId: string) {
+  return useMutation({
+    mutationFn: ({ receiptId, path }: { receiptId: string; path: string }) =>
+      unwrap(
+        api.POST('/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/recheck', {
+          params: { path: { slug, id: ruleId, receipt_id: receiptId } },
+          body: { path },
+        })
+      ),
+  });
+}
+
+export function useRecheckAllCacheRefreshRoutes(slug: string, ruleId: string) {
+  return useMutation({
+    mutationFn: (receiptId: string) =>
+      unwrap(
+        api.POST('/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/recheck-all', {
+          params: { path: { slug, id: ruleId, receipt_id: receiptId } },
+        })
+      ),
+  });
+}
+
 export function useCacheRefresh(slug: string, ruleId: string, accountId: string) {
   const client = useQueryClient();
   const receipts = ['apps', slug, 'edge-rules', 'cache-refresh', accountId];

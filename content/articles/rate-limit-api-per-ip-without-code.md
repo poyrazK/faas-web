@@ -27,7 +27,8 @@ by rotating addresses inside its block.
 
 ## What a limited caller sees
 
-A request that finds its bucket empty gets `429` with the code
+A request that finds its bucket empty gets
+[`429`](/articles/429-too-many-requests) with the code
 `rate_limited`. Responses on the route carry `X-RouteRateLimit-Limit`,
 `X-RouteRateLimit-Remaining`, `X-RouteRateLimit-Reset` and
 `X-RouteRateLimit-Policy`, so a well-behaved client can slow down before it
@@ -120,3 +121,5 @@ can be; a throttle rule can only tighten the plan's limit:
 | Scale |     $99 |                    100 |                   500 |     2,000 |           10,000 |
 
 See [Edge rules](/docs/edge-rules#throttle) and [Gregale pricing](/pricing).
+
+For authenticated SaaS customers who share an IP, use [a separate rate-limit bucket for each tenant](/articles/per-tenant-api-rate-limiting-without-redis).

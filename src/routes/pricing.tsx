@@ -6,7 +6,7 @@ import { Footer } from '@/components/landing/footer';
 import { pricingDescription, pricingFaq } from '@/lib/faq';
 import { FREE_PLAN, PLAN_CATALOG } from '@/lib/plan-catalog';
 import { IDLE_BILLING_CLAIM } from '@/lib/platform-claims';
-import { FASTAPI_COST_SLUG } from '@/lib/research';
+import { FASTAPI_COST_SLUG, PAAS_COST_MODEL_SLUG } from '@/lib/collection-meta';
 import { pageHead } from '@/lib/seo';
 
 /**
@@ -17,7 +17,11 @@ import { pageHead } from '@/lib/seo';
  * changes when the API's limits do.
  */
 export const Route = createFileRoute('/pricing')({
-  head: () => pageHead({ title: 'Pricing', description: pricingDescription(PLAN_CATALOG) }),
+  head: () =>
+    pageHead({
+      title: 'Gregale Pricing: Free Tier, Compute & Managed Postgres',
+      description: pricingDescription(PLAN_CATALOG),
+    }),
   component: PricingPage,
 });
 
@@ -92,6 +96,49 @@ function PricingPage() {
                 </Link>
                 .
               </p>
+              <div className="mt-8 border-t border-border pt-6">
+                <h3 className="text-sm font-medium text-foreground">
+                  Compare hosting costs and free tiers
+                </h3>
+                <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                  <li>
+                    <Link
+                      to="/articles/$slug"
+                      params={{ slug: 'scale-to-zero-pricing-compared' }}
+                      className="text-brand underline underline-offset-4"
+                    >
+                      Scale-to-zero pricing compared
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/articles/$slug"
+                      params={{ slug: 'free-backend-hosting-tiers-compared' }}
+                      className="text-brand underline underline-offset-4"
+                    >
+                      Free backend hosting tiers compared
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/articles/$slug"
+                      params={{ slug: 'managed-postgres-pricing-compared' }}
+                      className="text-brand underline underline-offset-4"
+                    >
+                      Managed Postgres pricing compared
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/research/$slug"
+                      params={{ slug: PAAS_COST_MODEL_SLUG }}
+                      className="text-brand underline underline-offset-4"
+                    >
+                      6-PaaS intermittent backend cost model
+                    </Link>
+                  </li>
+                </ul>
+              </div>
             </div>
           </section>
         </main>

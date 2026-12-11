@@ -1,9 +1,10 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
-import { RESEARCH_PUBLICATIONS, RESEARCH_TITLE, researchDate } from '@/lib/research';
+import { RESEARCH_TITLE, researchDate } from '@/lib/research';
 import { pageHead } from '@/lib/seo';
 import { metaDescriptionFor } from '@/lib/meta-descriptions';
+import { pageTitleFor } from '@/lib/page-titles';
 
 const reports = import.meta.glob<string>('../../content/research/*.md', {
   query: '?raw',
@@ -12,6 +13,7 @@ const reports = import.meta.glob<string>('../../content/research/*.md', {
 
 export const Route = createFileRoute('/research/$slug')({
   loader: async ({ params }) => {
+    const { RESEARCH_PUBLICATIONS } = await import('@/lib/research');
     const publication = RESEARCH_PUBLICATIONS.find((entry) => entry.slug === params.slug);
     const load = reports[`../../content/research/${params.slug}.md`];
     if (!publication || !load) throw notFound();
@@ -20,7 +22,7 @@ export const Route = createFileRoute('/research/$slug')({
   head: ({ loaderData }) => {
     const publication = loaderData?.publication;
     return pageHead({
-      title: publication?.title,
+      title: pageTitleFor(`/research/${publication?.slug}`, publication?.title),
       description: metaDescriptionFor(`/research/${publication?.slug}`, publication?.summary),
     });
   },

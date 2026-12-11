@@ -7,8 +7,19 @@ vi.mock('@/lib/api/queries', () => ({
   useTemplates: () => ({
     data: [
       { name: 'hello-node', category: 'hello', description: 'minimal Node.js HTTP server' },
-      { name: 'hello-python', category: 'hello', description: 'minimal Python HTTP server' },
+      {
+        name: 'hello-python',
+        category: 'hello',
+        description: 'minimal Python HTTP server',
+        deploy: { type: 'app' },
+      },
       { name: 'function-go', category: 'function', description: 'the Go function contract' },
+      {
+        name: 'function-node99',
+        category: 'function',
+        description: 'a runtime this console does not know',
+        deploy: { type: 'function', runtime: 'node99', handler: 'handler.handler' },
+      },
       {
         name: 'webhook-receiver',
         category: 'stateless-contract',
@@ -81,5 +92,43 @@ describe('TemplateCatalog', () => {
     ).toBeInTheDocument();
     expect(within(next).getByRole('button', { name: 'Continue' })).toBeInTheDocument();
     expect(screen.getAllByText(/gregale init --template/)).toHaveLength(1);
+  });
+
+  it('does not promise a deploy for a function runtime the console does not know', () => {
+    render(
+      <TemplateCatalog
+        selected="function-node99"
+        onSelect={vi.fn()}
+        action={<button type="button">Continue</button>}
+      />
+    );
+    expect(screen.getByText(/Create the app, then write the scaffold/)).toBeInTheDocument();
+    expect(screen.queryByText(/Deploys as soon as you create the app/)).not.toBeInTheDocument();
+  });
+
+  // ADR-20261206162856: a starter that needs no setup deploys on create; the
+  // CLI command stays, for editing it locally first.
+  it('says a one-click starter deploys when the app is created', () => {
+    const { rerender } = render(
+      <TemplateCatalog
+        selected="hello-python"
+        onSelect={vi.fn()}
+        action={<button type="button">Continue</button>}
+      />
+    );
+    const next = screen.getByRole('region', { name: 'Chosen starter' });
+    expect(within(next).getByText(/Deploys as soon as you create the app/)).toBeInTheDocument();
+    expect(
+      within(next).getByText('gregale init --template hello-python --path hello-python')
+    ).toBeInTheDocument();
+    rerender(
+      <TemplateCatalog
+        selected="ai-chat"
+        onSelect={vi.fn()}
+        action={<button type="button">Continue</button>}
+      />
+    );
+    expect(screen.getByText(/Create the app, then write the scaffold/)).toBeInTheDocument();
+    expect(screen.queryByText(/Deploys as soon as you create the app/)).not.toBeInTheDocument();
   });
 });

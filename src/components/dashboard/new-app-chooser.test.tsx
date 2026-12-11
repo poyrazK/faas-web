@@ -74,4 +74,18 @@ describe('NewAppChooser', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(screen.queryByRole('group')).toBeNull();
   });
+
+  // ADR-20261206162856: with starters that deploy on create, Template no longer
+  // always ends in the CLI.
+  it('says some starters deploy on create when the catalog has them', () => {
+    const { unmount } = setup();
+    expect(screen.getByRole('button', { name: 'Template' })).toHaveAccessibleDescription(
+      'Choose starter code. Create the app here, then deploy with the CLI.'
+    );
+    unmount();
+    setup({ oneClickStarters: true });
+    expect(screen.getByRole('button', { name: 'Template' })).toHaveAccessibleDescription(
+      'Choose starter code. Some deploy as soon as the app is created.'
+    );
+  });
 });

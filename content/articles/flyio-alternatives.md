@@ -1,5 +1,6 @@
 **The main Fly.io alternatives in 2026 are Render, Railway, Heroku,
-Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale.** Most of
+Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale, or
+self-hosted Coolify if you would rather run your own servers.** Most of
 them take Machine management off your hands. Render and Railway deploy from
 Git without infrastructure configuration. Google Cloud Run is the closest
 match if you need many regions and want to pay per request. Northflank can run
@@ -10,7 +11,7 @@ app is idle.
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on November 24, 2026._
+own pricing page or docs, checked on December 6, 2026._
 
 ## Why teams look for a Fly.io alternative
 
@@ -31,7 +32,7 @@ own pricing page or docs, checked on November 24, 2026._
 | ----------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month              | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
 | **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle          | Render Starter: $7 a month, 512 MB, always on            | Monthly price per instance, plus a workspace plan                         | Only free web services spin down; waking takes about a minute           |
-| **Railway**                   | Railway Free: $1 of usage a month                                        | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; the Serverless setting sleeps a service when quiet |
+| **Railway**                   | Railway Free: $5 of usage a month                                        | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; the Serverless setting sleeps a service when quiet |
 | **Heroku**                    | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle    | Heroku Basic dyno: $7 a month, 0.5 GB, always on         | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time                |
 | **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on         | Northflank 0.5 vCPU / 1 GB plan: $12 a month             | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
 | **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month | No plan: pay per use                                     | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
@@ -132,6 +133,18 @@ is $7 a month. Its free tier covers static sites only.
 - **Better than Fly.io when:** you want a simple fixed monthly price, or you
   already use DigitalOcean Droplets or managed databases.
 
+### Coolify (self-hosted)
+
+An open-source dashboard for deploying apps and databases on servers you run
+yourself. Self-hosting is free with every feature; Coolify Cloud runs the
+dashboard for you at $5 a month for 2 connected servers, plus $3 for each
+additional server. Either way you bring, pay for and patch the servers, and
+they bill all month whether or not your apps get traffic.
+
+- **Better than Fly.io when:** you run steady 24/7 workloads and want the
+  most RAM and CPU per dollar on your own VPS, with root access and durable
+  local volumes.
+
 ## How to choose
 
 - **Git deploys without `fly.toml`:** Render (fixed price) or Railway (usage).
@@ -139,6 +152,7 @@ is $7 a month. Its free tier covers static sites only.
 - **Heroku add-ons and a `Procfile`:** Heroku.
 - **Per-second billing, with your own cloud account later:** Northflank.
 - **A simple fixed price:** DigitalOcean App Platform.
+- **Your own VPS, with a dashboard:** Coolify.
 - **Firecracker isolation without managing Machines, gradual releases with
   automatic rollback, and idle apps that cost nothing:** Gregale.
 
@@ -161,7 +175,7 @@ gregale add postgres --app my-api --region <region>
 
 ## Sources
 
-Checked against each vendor's own pages on November 24, 2026:
+Checked against each vendor's own pages on December 6, 2026:
 [Fly.io pricing](https://fly.io/pricing/),
 [Fly.io resource pricing](https://fly.io/docs/about/pricing/),
 [Fly.io deploys](https://fly.io/docs/launch/deploy/),
@@ -175,4 +189,5 @@ Checked against each vendor's own pages on November 24, 2026:
 [Cloud Run pricing](https://cloud.google.com/run/pricing),
 [Cloud Run traffic migration](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
+[Coolify pricing](https://coolify.io/pricing),
 [Gregale pricing](/pricing).

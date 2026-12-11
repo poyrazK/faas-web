@@ -1,6 +1,29 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, unwrap } from './client';
+import {
+  completeMultipartWithCheckpoint,
+  hexDigest,
+  multipartCompletionIdentity,
+  recoverMultipartCompletion,
+  checkWriteCondition,
+  saveMultipartRequest,
+  saveMultipartSession,
+  validWriteETag,
+  type MultipartUploadControl,
+  type UploadWriteCondition,
+} from './object-storage-multipart-completion';
+import {
+  listMultipartParts,
+  transferMultipartParts,
+  type MultipartProgress,
+} from './object-storage-multipart-parts';
+import { fetchSigned, uploadSignedObject } from './object-storage-signed-transfer';
+import { getWriteReceipt } from './object-storage-write-receipts';
 import type { components } from './schema';
+
+export { listMultipartParts, type MultipartProgress } from './object-storage-multipart-parts';
+export { getMultipartUpload } from './object-storage-multipart-completion';
+export { StorageUnreachableError, uploadSignedObject } from './object-storage-signed-transfer';
 
 export type ObjectBucket = components['schemas']['ObjectBucket'];
 export const bucketKey = (slug: string) => ['object-buckets', slug] as const;
@@ -12,6 +35,25 @@ export function useObjectBuckets(slug: string) {
     queryKey: bucketKey(slug),
     queryFn: () => unwrap(api.GET('/v1/apps/{slug}/buckets', { params: { path: { slug } } })),
     enabled: !!slug,
+    retry: false,
+  });
+}
+
+export type ObjectBucketUploadCapacity = components['schemas']['ObjectBucketUploadCapacity'];
+
+export const uploadCapacityKey = (slug: string, bucket: string) =>
+  ['object-upload-capacity', slug, bucket] as const;
+
+export function useObjectBucketUploadCapacity(slug: string, bucket: string, enabled: boolean) {
+  return useQuery({
+    queryKey: uploadCapacityKey(slug, bucket),
+    queryFn: () =>
+      unwrap(
+        api.GET('/v1/apps/{slug}/buckets/{bucket}/upload-capacity', {
+          params: { path: { slug, bucket } },
+        })
+      ),
+    enabled: Boolean(enabled && slug && bucket),
     retry: false,
   });
 }
@@ -66,48 +108,26 @@ export function signStoredObject(
   );
 }
 
-/**
- * A request to a signed URL goes to the storage host, not to the API, so a
- * network failure there is not "could not reach the API": the API just
- * answered with the URL. `errorMessage` shows this message as it is.
- */
-export class StorageUnreachableError extends Error {
-  constructor() {
-    super('Could not reach the storage endpoint. Check your connection and try again.');
-    this.name = 'StorageUnreachableError';
-  }
-}
-
-/** fetch against a signed URL, with its network failures named for the storage host. */
-async function fetchSigned(url: string, init: RequestInit) {
-  try {
-    return await fetch(url, init);
-  } catch (error) {
-    // fetch rejects with a TypeError for CORS, DNS and dropped connections.
-    if (error instanceof TypeError) throw new StorageUnreachableError();
-    throw error;
-  }
-}
-
-/** Direct provider request: never use the authenticated Gregale client. */
-export async function uploadSignedObject(
-  signed: components['schemas']['ObjectSignedRequest'],
-  file: Blob
-) {
-  const headers = new Headers(signed.headers);
-  // fetch sets this forbidden header from the File body, matching the signature.
-  headers.delete('Content-Length');
+export async function observeObjectWriteCondition(
+  slug: string,
+  bucket: string,
+  key: string
+): Promise<UploadWriteCondition> {
+  const signed = await signStoredObject(slug, bucket, { method: 'HEAD', key, expires_in: 60 });
   const response = await fetchSigned(signed.url, {
-    method: 'PUT',
-    headers,
-    body: file,
+    method: 'HEAD',
+    headers: new Headers(signed.headers),
     credentials: 'omit',
     redirect: 'error',
     referrerPolicy: 'no-referrer',
+    cache: 'no-store',
   });
-  // Provider error bodies may contain infrastructure details. Do not display them.
-  if (!response.ok)
-    throw new Error(`Upload failed (${response.status}). Request a new upload and try again.`);
+  if (response.status === 404) return { if_none_match: '*' };
+  if (!response.ok) throw new Error(`Could not check the current object (${response.status}).`);
+  const etag = response.headers.get('ETag');
+  if (!validWriteETag(etag))
+    throw new Error('Storage did not return an ETag for the current object.');
+  return { if_match: etag };
 }
 
 /** Read an object through a signed GET URL, with the same provider hygiene as uploads. */
@@ -381,6 +401,8 @@ export async function restoreObjectVersion(slug: string, bucket: string, version
  * ------------------------------------------------------------------ */
 
 export type LifecycleRule = components['schemas']['ObjectLifecycleRule'];
+export type LifecyclePreview = components['schemas']['ObjectLifecyclePreview'];
+export type LifecycleDeletionEntry = components['schemas']['ObjectLifecycleDeletionEntry'];
 export const lifecycleKey = (slug: string, bucket: string) =>
   ['apps', slug, 'buckets', bucket, 'lifecycle'] as const;
 
@@ -398,10 +420,77 @@ export function useBucketLifecycle(slug: string, bucket: string) {
   });
 }
 
+export function useBucketLifecycleHistory(
+  slug: string,
+  bucket: string,
+  cursor: string,
+  open: boolean
+) {
+  return useQuery({
+    queryKey: [...lifecycleKey(slug, bucket), 'scans', cursor],
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans', {
+          params: { path: { slug, bucket }, query: { cursor: cursor || undefined } },
+          signal,
+        })
+      ),
+    enabled: Boolean(open && slug && bucket),
+    retry: false,
+    refetchInterval: (query) =>
+      open &&
+      query.state.data?.items.some(
+        (run) =>
+          run.scan.state === 'scanning' ||
+          run.pending_multipart_aborts > 0 ||
+          (run.object_outcomes?.pending ?? 0) > 0
+      )
+        ? 15_000
+        : false,
+  });
+}
+
+export function useLifecycleDeletions(
+  slug: string,
+  bucket: string,
+  scan: string,
+  filters: { prefix: string; outcome: LifecycleDeletionEntry['outcome'] | ''; cursor: string }
+) {
+  return useQuery({
+    queryKey: [...lifecycleKey(slug, bucket), 'scans', scan, 'deletions', filters],
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans/{scan}/deletions', {
+          params: {
+            path: { slug, bucket, scan },
+            query: {
+              prefix: filters.prefix || undefined,
+              outcome: filters.outcome || undefined,
+              cursor: filters.cursor || undefined,
+            },
+          },
+          signal,
+        })
+      ),
+    retry: false,
+    refetchInterval: (query) =>
+      query.state.data?.items.some((receipt) => receipt.outcome === 'pending') ? 15_000 : false,
+  });
+}
+
 /** Replace the whole policy. apid takes one to a thousand rules; clearing is a DELETE. */
 export function setBucketLifecycle(slug: string, bucket: string, rules: LifecycleRule[]) {
   return unwrap(
     api.PUT('/v1/apps/{slug}/buckets/{bucket}/lifecycle', {
+      params: { path: { slug, bucket } },
+      body: { rules },
+    })
+  );
+}
+
+export function previewBucketLifecycle(slug: string, bucket: string, rules: LifecycleRule[]) {
+  return unwrap(
+    api.POST('/v1/apps/{slug}/buckets/{bucket}/lifecycle/preview', {
       params: { path: { slug, bucket } },
       body: { rules },
     })
@@ -613,12 +702,19 @@ export function setBucketObjectLock(
   );
 }
 
+const onDemandProtectionRead = {
+  refetchOnMount: 'always',
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const;
+
 export function useVersionLegalHold(
   slug: string,
   bucket: string,
   key: string,
   version: string,
-  enabled: boolean
+  enabled: boolean,
+  options?: { onDemand?: boolean }
 ) {
   return useQuery({
     queryKey: [...protectionKey(slug, bucket, key, version), 'legal-hold'],
@@ -630,6 +726,7 @@ export function useVersionLegalHold(
       ),
     enabled: enabled && Boolean(slug && bucket && key && version),
     retry: false,
+    ...(options?.onDemand ? onDemandProtectionRead : {}),
   });
 }
 
@@ -638,7 +735,8 @@ export function useVersionRetention(
   bucket: string,
   key: string,
   version: string,
-  enabled: boolean
+  enabled: boolean,
+  options?: { onDemand?: boolean }
 ) {
   return useQuery({
     queryKey: [...protectionKey(slug, bucket, key, version), 'retention'],
@@ -650,6 +748,7 @@ export function useVersionRetention(
       ),
     enabled: enabled && Boolean(slug && bucket && key && version),
     retry: false,
+    ...(options?.onDemand ? onDemandProtectionRead : {}),
   });
 }
 
@@ -727,19 +826,15 @@ export function useMultipartUploads(slug: string, bucket: string) {
       ),
     enabled: Boolean(slug && bucket),
     retry: false,
+    refetchInterval: (query) =>
+      query.state.data?.items.some((upload) => isSettlingMultipartUpload(upload.state))
+        ? 2_000
+        : false,
   });
 }
 
-/** Parts the storage provider has confirmed, one page. */
-export function listMultipartParts(slug: string, bucket: string, upload: string, marker = 0) {
-  return unwrap(
-    api.GET('/v1/apps/{slug}/buckets/{bucket}/multipart-uploads/{upload}/parts', {
-      params: {
-        path: { slug, bucket, upload },
-        query: { part_number_marker: marker, limit: 1000 },
-      },
-    })
-  );
+export function isSettlingMultipartUpload(state?: MultipartUpload['state']) {
+  return state === 'aborting' || state === 'completing' || state === 'completing_conditional';
 }
 
 export function useMultipartParts(slug: string, bucket: string, upload: string) {
@@ -751,18 +846,6 @@ export function useMultipartParts(slug: string, bucket: string, upload: string) 
   });
 }
 
-/** Every confirmed part, across pages, so completion sends the provider's own ETags. */
-async function confirmedParts(slug: string, bucket: string, upload: string) {
-  const out: components['schemas']['ObjectMultipartPart'][] = [];
-  let marker = 0;
-  for (;;) {
-    const page = await listMultipartParts(slug, bucket, upload, marker);
-    out.push(...page.items);
-    if (!page.next_part_number_marker) return out;
-    marker = page.next_part_number_marker;
-  }
-}
-
 export function abortMultipartUpload(slug: string, bucket: string, upload: string) {
   return unwrap(
     api.DELETE('/v1/apps/{slug}/buckets/{bucket}/multipart-uploads/{upload}', {
@@ -771,66 +854,100 @@ export function abortMultipartUpload(slug: string, bucket: string, upload: strin
   );
 }
 
-/** Where a multipart upload has got to, for a progress line. */
-export interface MultipartProgress {
-  upload: string;
-  part: number;
-  parts: number;
+// Keep this layout stable so a session can resume across dashboard releases.
+const multipartFingerprintChunkBytes = 4 * 1024 * 1024;
+
+async function multipartResumeFingerprint(file: Blob, signal?: AbortSignal) {
+  // Hash each slice, then chain the leaf digests. This is a file identity,
+  // independent of the provider's part sizes, ETags and wire checksums.
+  const pair = new Uint8Array(64);
+  for (let offset = 0; offset < file.size; offset += multipartFingerprintChunkBytes) {
+    if (signal?.aborted) return null;
+    const slice = await file.slice(offset, offset + multipartFingerprintChunkBytes).arrayBuffer();
+    pair.set(new Uint8Array(await crypto.subtle.digest('SHA-256', slice)), 32);
+    pair.set(new Uint8Array(await crypto.subtle.digest('SHA-256', pair)));
+  }
+  return hexDigest(pair.subarray(0, 32));
 }
 
 /**
- * Upload a large file in parts, straight to the storage host. apid reserves
- * the whole size up front and returns the existing session when the same key,
- * size and content type are started again, so choosing the same file after an
- * interruption resumes it: parts the provider already confirmed are skipped.
+ * Upload directly to the storage host. Gregale binds the resumable session to
+ * this file fingerprint before the dashboard can reuse confirmed parts.
  */
 export async function uploadMultipartObject(
   slug: string,
   bucket: string,
   file: Blob,
   key: string,
-  options: { protection?: WriteProtection; onProgress?: (p: MultipartProgress) => void } = {}
+  options: {
+    protection?: WriteProtection;
+    onProgress?: (p: MultipartProgress) => void;
+    confirmRestart?: () => Promise<boolean>;
+    authorizeWrite?: () => Promise<UploadWriteCondition | null>;
+    verifyChecksums?: boolean;
+  } & MultipartUploadControl = {}
 ) {
-  const session = await unwrap(
-    api.POST('/v1/apps/{slug}/buckets/{bucket}/multipart-uploads', {
-      params: { path: { slug, bucket } },
-      body: {
-        key,
-        size_bytes: file.size,
-        content_type: file.type || 'application/octet-stream',
-        ...(options.protection ? { protection: options.protection } : {}),
-      },
-    })
+  const { signal, onActivity } = options;
+  const fingerprint = await multipartResumeFingerprint(file, signal);
+  if (!fingerprint || signal?.aborted) return null;
+  const contentType = file.type || 'application/octet-stream';
+  const { identity, checkpointKey } = await multipartCompletionIdentity(
+    { slug, bucket, key, fingerprint, size: file.size, contentType },
+    options.protection
   );
-  const done = new Set((await confirmedParts(slug, bucket, session.id)).map((p) => p.part_number));
-  for (let part = 1; part <= session.part_count; part++) {
-    options.onProgress?.({ upload: session.id, part, parts: session.part_count });
-    if (done.has(part)) continue;
-    const start = (part - 1) * session.part_size_bytes;
-    const signed = await unwrap(
-      api.POST(
-        '/v1/apps/{slug}/buckets/{bucket}/multipart-uploads/{upload}/parts/{part}/signed-url',
-        {
-          params: { path: { slug, bucket, upload: session.id, part } },
-          body: { expires_in: 300 },
-        }
-      )
-    );
-    await uploadSignedObject(signed, file.slice(start, start + session.part_size_bytes));
+  if (signal?.aborted) return null;
+  const recovered = await recoverMultipartCompletion(
+    identity,
+    checkpointKey,
+    options.confirmRestart,
+    Boolean(options.authorizeWrite),
+    options
+  );
+  if (!recovered || 'id' in recovered) return recovered;
+  if (signal?.aborted) return null;
+  let { raw, condition } = recovered;
+  const checksumAlgorithm =
+    raw === null && options.verifyChecksums ? 'SHA256' : recovered.checksumAlgorithm;
+  if (!condition && options.authorizeWrite) {
+    const authorized = await options.authorizeWrite();
+    if (!authorized || signal?.aborted) return null;
+    condition = authorized;
   }
-  const parts = (await confirmedParts(slug, bucket, session.id))
-    .sort((a, b) => a.part_number - b.part_number)
-    .map(({ part_number, etag }) => ({ part_number, etag }));
-  if (parts.length !== session.part_count)
-    throw new Error(
-      `Storage confirmed ${parts.length} of ${session.part_count} parts. Choose the same file and key to resume.`
-    );
-  return unwrap(
-    api.POST('/v1/apps/{slug}/buckets/{bucket}/multipart-uploads/{upload}/complete', {
-      params: { path: { slug, bucket, upload: session.id } },
-      body: { parts },
-    })
-  );
+  if (raw === null && (condition || checksumAlgorithm))
+    raw = saveMultipartRequest(identity, checkpointKey, condition, checksumAlgorithm);
+  const session =
+    recovered.session ??
+    (await unwrap(
+      api.POST('/v1/apps/{slug}/buckets/{bucket}/multipart-uploads', {
+        params: { path: { slug, bucket } },
+        body: {
+          key,
+          size_bytes: file.size,
+          content_type: contentType,
+          resume_fingerprint: fingerprint,
+          ...(checksumAlgorithm ? { checksum_algorithm: checksumAlgorithm } : {}),
+          ...condition,
+          ...(options.protection ? { protection: options.protection } : {}),
+        },
+      })
+    ));
+  if (session.resume_fingerprint !== fingerprint) {
+    throw new Error('Storage could not confirm the file for this upload. Try again later.');
+  }
+  if (session.checksum_algorithm !== checksumAlgorithm)
+    throw new Error('Storage could not confirm checksum settings for this upload.');
+  checkWriteCondition(session, condition);
+  if (!recovered.session && raw)
+    raw = saveMultipartSession(identity, session, checkpointKey, raw, condition, checksumAlgorithm);
+  if (signal?.aborted) return null;
+  onActivity?.(session, 'uploading');
+  const parts = await transferMultipartParts(slug, bucket, session, file, {
+    onProgress: options.onProgress,
+    signal,
+  });
+  if (!parts || signal?.aborted) return null;
+  onActivity?.(session, 'completing');
+  return completeMultipartWithCheckpoint(identity, session, parts, checkpointKey, raw, condition);
 }
 
 /* ------------------------------------------------------------------ *
@@ -905,7 +1022,7 @@ export function clearBucketNotifications(slug: string, bucket: string) {
  * Write receipts: tracked S3 writes, copies and upload-route uploads
  * ------------------------------------------------------------------ */
 
-export type WriteReceipt = components['schemas']['ObjectWriteReceipt'];
+export type { WriteReceipt } from './object-storage-write-receipts';
 export type ReceiptStatus = 'pending' | 'completed' | 'failed' | 'all';
 export const receiptsKey = (slug: string, bucket: string) =>
   ['apps', slug, 'buckets', bucket, 'write-receipts'] as const;
@@ -936,12 +1053,7 @@ export function useWriteReceipts(
 export function useWriteReceipt(slug: string, bucket: string, receipt: string) {
   return useQuery({
     queryKey: [...receiptsKey(slug, bucket), 'one', receipt],
-    queryFn: () =>
-      unwrap(
-        api.GET('/v1/apps/{slug}/buckets/{bucket}/write-receipts/{receipt}', {
-          params: { path: { slug, bucket, receipt } },
-        })
-      ),
+    queryFn: () => getWriteReceipt({ slug, bucket }, receipt),
     enabled: Boolean(slug && bucket && receipt),
     retry: false,
     // Pending has no confirmed outcome yet; read it again until it settles.

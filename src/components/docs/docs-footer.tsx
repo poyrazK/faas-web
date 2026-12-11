@@ -1,11 +1,16 @@
-import { COMPARE_LINKS, FooterAnchor, type FooterLink } from '@/components/landing/footer';
+import {
+  COMPARE_LINKS,
+  FooterAnchor,
+  LATEST_ARTICLE_LINKS,
+  type FooterLink,
+} from '@/components/landing/footer';
 
 /**
  * Links from every docs page to the product, pricing and comparison pages.
  *
  * The docs are the most crawled part of the site, and before this footer they
  * linked to none of these pages, so search engines reached them only from the
- * landing page and articles.
+ * landing page and articles. The newest articles are here for the same reason.
  */
 export const DOCS_FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
   {
@@ -38,7 +43,7 @@ export const DOCS_FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
         article: 'managed-postgres-pricing-compared',
       },
       {
-        label: 'WebSockets on scale to zero',
+        label: 'Where to host a WebSocket server',
         href: '/articles/websockets-scale-to-zero-platforms-compared',
         article: 'websockets-scale-to-zero-platforms-compared',
       },
@@ -50,6 +55,7 @@ export const DOCS_FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
     ],
   },
   { title: 'Compare', links: COMPARE_LINKS },
+  { title: 'Latest articles', links: LATEST_ARTICLE_LINKS },
 ];
 
 export function DocsFooter() {

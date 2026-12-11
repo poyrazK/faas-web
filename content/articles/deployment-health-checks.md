@@ -114,4 +114,26 @@ gregale app delete "$APP"
 
 On a real app, keep application-level checks and traffic verification separate. A readiness check is not a smoke test for your business logic, a runtime liveness monitor, or a rollback for database side effects.
 
+## How other platforms compare
+
+| Platform             | Holding a new deploy until it reports ready                                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**          | A health check on an app endpoint such as `GET /readyz` decides whether a new revision is ready; a candidate staged at 0% that fails it never takes traffic, and the serving release stays in place |
+| **Render**           | A health check path must answer 2xx or 3xx within 5 seconds; a new deploy that doesn't pass within 15 minutes is canceled, and traffic stays on the existing instances                              |
+| **Railway**          | With a healthcheck path set, a new deployment goes active only after the endpoint returns 2xx, within 300 seconds by default; Railway stops checking once the deployment is live                    |
+| **Fly.io**           | Rolling, canary and blue-green deploys wait for health checks, and machine checks run a command in a temporary Machine during the deploy and stop it if they fail                                   |
+| **Heroku**           | Preboot (Standard and Performance dynos) starts new web dynos and moves traffic about 3 minutes after the deploy; the Preboot docs describe no health check that gates the switch                   |
+| **Vercel**           | Deployment Checks hold a production deployment until its checks pass; the native checks are lint, typecheck and build-output checks, and integrations can add their own                             |
+| **Google Cloud Run** | A startup probe (HTTP, TCP or gRPC) decides when a new container is ready to receive traffic                                                                                                        |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Render health checks](https://render.com/docs/health-checks),
+[Railway healthchecks](https://docs.railway.com/deployments/healthchecks),
+[Fly.io deploy strategies](https://fly.io/docs/reference/configuration/),
+[Fly.io health checks](https://fly.io/docs/reference/health-checks/),
+[Heroku Preboot](https://devcenter.heroku.com/articles/preboot),
+[Vercel Deployment Checks](https://vercel.com/docs/deployment-checks),
+[Cloud Run health checks](https://cloud.google.com/run/docs/configuring/healthchecks).
+Gregale: [Deploy troubleshooting](/docs/troubleshooting).
+
 See [FastAPI deployment](/docs/deploy-fastapi), [deploy troubleshooting](/docs/troubleshooting), and [how to verify which version is running in production](/articles/verify-production-deployment).

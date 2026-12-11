@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orders preview</title>
+<main>
+  <h1>Orders preview</h1>
+  <button type="button">Load orders</button>
+  <p role="status"></p>
+  <ul></ul>
+</main>
+<script>
+  const button = document.querySelector('button');
+  const status = document.querySelector('[role=status]');
+  const list = document.querySelector('ul');
+
+  async function loadOrders() {
+    button.disabled = true;
+    list.replaceChildren();
+    status.textContent = 'Loading orders…';
+    try {
+      const response = await fetch('/api/orders', { cache: 'no-store' });
+      if (!response.ok) {
+        status.textContent = response.status === 503
+          ? 'Orders are unavailable. Try again shortly.'
+          : 'Could not load orders (HTTP ' + response.status + ').';
+        return;
+      }
+      const { orders } = await response.json();
+      for (const order of orders) {
+        const li = document.createElement('li');
+        li.textContent = order.id + ' · ' + order.status;
+        list.append(li);
+      }
+      status.textContent = orders.length ? 'Orders loaded.' : 'No orders yet.';
+    } catch {
+      status.textContent = 'Could not load orders.';
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  button.addEventListener('click', loadOrders);
+  loadOrders();
+</script>
+</html>

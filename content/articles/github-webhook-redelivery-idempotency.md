@@ -2,7 +2,9 @@
 then return `202`. Run the job separately.** That way GitHub gets a
 quick response, and redelivering the same webhook doesn't create a
 second job. The durable database write, not a call to an in-memory
-background task, is what makes it safe to respond.
+background task, is what makes it safe to respond. New to webhooks?
+[What is a webhook?](/articles/what-is-a-webhook) covers signatures, retries
+and duplicates across Stripe, GitHub and Shopify.
 
 Gregale publishes this guide. The example handles a pull request opening
 in one configured repository. It records a synthetic review result and
@@ -47,7 +49,7 @@ failures pile up.
 
 ## Run the job separately
 
-[Download the FastAPI and PostgreSQL example](/examples/github-webhook-redelivery-drill.zip).
+[Download the FastAPI and PostgreSQL example](/examples/github-webhook-redelivery-drill.zip). The same files are on GitHub as [gregale-dev/github-webhook-redelivery](https://github.com/gregale-dev/github-webhook-redelivery).
 The demo worker takes one queued row with `FOR UPDATE SKIP LOCKED`
 and writes the synthetic result in the same transaction as job
 completion. It does not call an external provider. If your real job

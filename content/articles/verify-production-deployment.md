@@ -80,3 +80,26 @@ The test checked a single route. It did not verify anonymous access, custom-doma
 For a follow-up check before a real rollout, see [shadow test a release with traffic mirroring](/articles/shadow-test-release-traffic-mirroring). If you need to validate the artifact itself rather than its response, see [verify a container image before rollback](/articles/verify-container-image-before-rollback).
 
 For a browser regression a 200 alone won’t reveal, see [how to test a Vite tab opened before the deploy](/articles/vite-failed-to-fetch-dynamically-imported-module-after-deploy).
+
+If a past request failed, [use its request ID to identify the deployment that served it](/articles/find-which-deployment-caused-a-500) rather than assuming the current revision was responsible.
+
+## How other platforms compare
+
+| Platform             | Testing a production candidate before it takes traffic                                                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**          | A release can be staged at 0% traffic, called on its exact revision and then promoted; `latest` can be a staged deployment with no traffic                                   |
+| **Vercel**           | With auto-assignment of production domains turned off, a production build waits as a staged deployment until you promote it, without a rebuild                               |
+| **Google Cloud Run** | `gcloud run deploy --no-traffic --tag TAG` creates a revision that serves no traffic and gives it its own URL for testing                                                    |
+| **Heroku**           | Pipelines promote the build artifact tested on a staging app to production, without a rebuild                                                                                |
+| **Fly.io**           | The canary strategy boots one Machine with the new release and checks its health before a rolling restart; blue-green moves traffic once all new Machines pass health checks |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Vercel promoting a deployment](https://vercel.com/docs/deployments/promoting-a-deployment),
+[Cloud Run rollouts and traffic migration](https://cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration),
+[Heroku pipelines](https://devcenter.heroku.com/articles/pipelines),
+[Fly.io deploy strategies](https://fly.io/docs/reference/configuration/).
+Gregale: [Rollouts](/docs/rollouts).
+
+If the CI connection dropped after an accepted deploy, [resume the same deployment by ID](/articles/resume-deployment-after-cli-timeout) instead of rebuilding it.
+
+If the commit you need was never built, [deploy that specific Git commit by SHA](/articles/deploy-specific-git-commit) before verifying its new deployment ID.

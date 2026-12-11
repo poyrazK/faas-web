@@ -32,7 +32,7 @@ A `skipped_overlap` row explains why the scheduled time did not start another ta
 
 ## Make a job fail, then verify the fix
 
-[Download the stateless Python starter](/examples/cron-run-history.zip). It has no database, credentials, or external dependencies at runtime. Use the [Gregale CLI](/docs/install), Bash, `jq`, `curl`, and `openssl`. Export a test-workspace `GREGALE_TOKEN` that can create, deploy, inspect, and delete a disposable app and its schedules. From the extracted folder:
+[Download the stateless Python starter](/examples/cron-run-history.zip). The same files are on GitHub as [gregale-dev/cron-job-not-running](https://github.com/gregale-dev/cron-job-not-running). It has no database, credentials, or external dependencies at runtime. Use the [Gregale CLI](/docs/install), Bash, `jq`, `curl`, and `openssl`. Export a test-workspace `GREGALE_TOKEN` that can create, deploy, inspect, and delete a disposable app and its schedules. From the extracted folder:
 
 ```bash
 bash run-demo.sh
@@ -41,6 +41,25 @@ bash run-demo.sh
 The script creates a new private app with a randomized name, deploys the starter, and creates a cron pointed at `POST /jobs/fail`. The route deliberately returns HTTP 500 only for cron invocations. A manual run with `--wait` reports the failure; `cron runs` records what the app returned. The script then points the same cron to `/jobs/ok` and verifies that a second manual run succeeds. The job isn't made safe by retrying: the same request now goes to a healthy handler.
 
 A manual run is useful for testing a fix, but treat it as a real invocation. A timed-out CLI wait does not tell you the job never ran. Check run history before retrying a job that emails customers, imports data, or charges a card. Give the job a durable business key for the period or batch it processes so that backfills don't repeat work.
+
+## How other platforms compare
+
+| Platform                   | Overlaps, skipped runs and run history                                                                                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**                | Occurrence history records the scheduler's decision for each scheduled time, including `skipped_overlap` with the blocking occurrence; run history records what the app returned               |
+| **Render**                 | At most one run of a cron job is active: the next scheduled run waits for it, an active run is stopped after 12 hours, and the Runs page keeps history and logs per run                        |
+| **Railway**                | The next run is skipped while the previous execution is still `Active`; runs must be at least 5 minutes apart and can start a few minutes late                                                 |
+| **Vercel**                 | Cron Jobs can start a second run while the first is still going and don't retry a failed one; Schedules, in beta, add per-schedule history and skip a run they can't deliver before it expires |
+| **Heroku**                 | Scheduler may rarely skip a job or run it twice; each run appears in the logs as a `scheduler.X` dyno                                                                                          |
+| **Google Cloud Scheduler** | Retry attempts default to 0, so a failed attempt waits for the next scheduled time; retries that run past the next time can cause it to be skipped                                             |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Render cron jobs](https://render.com/docs/cronjobs),
+[Railway cron jobs](https://docs.railway.com/reference/cron-jobs),
+[Vercel: managing cron jobs](https://vercel.com/docs/cron-jobs/manage-cron-jobs),
+[Vercel Schedules concepts](https://vercel.com/docs/schedules/concepts),
+[Heroku Scheduler](https://devcenter.heroku.com/articles/scheduler),
+[Cloud Scheduler: retry jobs](https://cloud.google.com/scheduler/docs/configuring/retry-jobs).
 
 ## Monitor what's missing, not just what's failing
 

@@ -55,6 +55,25 @@ gregale --json release traffic status "$APP"
 
 Confirm checkout is back to 200, the other paths still work, and the serving deployment UUID hasn't changed.
 
+## How other platforms compare
+
+| Platform                          | Pausing one route with a maintenance response                                                                                                                                             |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**                       | A `maintenance` edge rule on a hostname and path answers `503` with `Retry-After` and your message, and can expire on its own; other paths keep serving, with no code change or redeploy  |
+| **Heroku**                        | Maintenance mode serves a static maintenance page to every visitor of the app, not to one route, and is not yet available for Fir-generation apps                                         |
+| **Render**                        | Maintenance mode, for paid web services only, answers every request to the service with `503` and your maintenance page                                                                   |
+| **Cloudflare**                    | A WAF custom rule can match a path and block it; on Pro plans and above the block can carry a custom HTML, text, JSON or XML response with a status code from 400 to 499 (403 by default) |
+| **Vercel**                        | WAF custom rules, on all plans, can match a request path and deny it; a rule takes effect immediately and doesn't need a redeploy                                                         |
+| **AWS Application Load Balancer** | A listener rule's fixed-response action returns a 2XX, 4XX or 5XX status code and an optional message instead of forwarding the request to a target                                       |
+
+Checked against each vendor's public documentation on December 4, 2026:
+[Heroku maintenance mode](https://devcenter.heroku.com/articles/maintenance-mode),
+[Render maintenance mode](https://render.com/docs/maintenance-mode),
+[Cloudflare WAF custom rules](https://developers.cloudflare.com/waf/custom-rules/create-dashboard/),
+[Vercel WAF custom rules](https://vercel.com/docs/vercel-firewall/vercel-waf/custom-rules),
+[AWS listener rule actions](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-action-types.html).
+Gregale: [Maintenance rules](/docs/edge-rules#maintenance).
+
 ## Hosted test results
 
 On one disposable private Gregale app on Scale, authenticated GETs returned:

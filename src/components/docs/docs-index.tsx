@@ -152,6 +152,80 @@ export function DocsIndex() {
           ))}
         </div>
       </section>
+      <section aria-labelledby="docs-popular-guides-title">
+        <div className="docs-section-heading">
+          <h2 id="docs-popular-guides-title">Popular migration &amp; troubleshooting guides</h2>
+          <span>Answers &amp; quickstart</span>
+        </div>
+        <ul className="docs-tasks">
+          <li>
+            <Link to="/articles/$slug" params={{ slug: 'railway-json-config-as-code-deprecated' }}>
+              <span>
+                <strong>railway.json deprecation migration</strong>
+                <span>Move from railway.json before the January 1, 2027 cutoff.</span>
+              </span>
+              <ArrowRight width={18} aria-hidden="true" />
+            </Link>
+          </li>
+          <li>
+            <Link to="/articles/$slug" params={{ slug: 'cloud-run-timeout-limit' }}>
+              <span>
+                <strong>Cloud Run timeout limits</strong>
+                <span>60-minute max request timeout, WebSockets, and 7-day Jobs.</span>
+              </span>
+              <ArrowRight width={18} aria-hidden="true" />
+            </Link>
+          </li>
+          <li>
+            <Link to="/articles/$slug" params={{ slug: 'aws-lambda-timeout-limit' }}>
+              <span>
+                <strong>AWS Lambda timeout limits</strong>
+                <span>30-minute Lambda limit, 29s API Gateway cap, and longer jobs.</span>
+              </span>
+              <ArrowRight width={18} aria-hidden="true" />
+            </Link>
+          </li>
+          <li>
+            <Link to="/articles/$slug" params={{ slug: 'rollback-code-and-database' }}>
+              <span>
+                <strong>Rollback code and database</strong>
+                <span>Undo commands for 12 tools plus coordinated Postgres PITR.</span>
+              </span>
+              <ArrowRight width={18} aria-hidden="true" />
+            </Link>
+          </li>
+          <li>
+            <Link to="/articles/$slug" params={{ slug: 'host-streamlit-app-without-sleeping' }}>
+              <span>
+                <strong>Host Streamlit without sleeping</strong>
+                <span>Wake times compared across 5 platforms.</span>
+              </span>
+              <ArrowRight width={18} aria-hidden="true" />
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/articles/$slug"
+              params={{ slug: 'vite-failed-to-fetch-dynamically-imported-module-after-deploy' }}
+            >
+              <span>
+                <strong>Fix Vite chunk fetch errors after deploy</strong>
+                <span>Keep prior hashed bundles and handle vite:preloadError.</span>
+              </span>
+              <ArrowRight width={18} aria-hidden="true" />
+            </Link>
+          </li>
+          <li>
+            <Link to="/deploy" search={{ repo: undefined }}>
+              <span>
+                <strong>Deploy from GitHub URL</strong>
+                <span>Launch any public GitHub repository with one click.</span>
+              </span>
+              <ArrowRight width={18} aria-hidden="true" />
+            </Link>
+          </li>
+        </ul>
+      </section>
       <aside className="docs-help">
         <div>
           <h2>Stuck on a deployment?</h2>

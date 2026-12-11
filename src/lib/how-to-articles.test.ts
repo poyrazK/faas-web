@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARTICLE_TOPICS, ARTICLES } from './articles';
 import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
+import { DOC_ENTRIES } from './docs-manifest';
 
 const bodies = import.meta.glob<string>('../../content/articles/*.md', {
   query: '?raw',
@@ -11,6 +12,8 @@ const sources = import.meta.glob<string>(
   [
     '../../content/docs/multi-service.md',
     '../../content/docs/container-compatibility.md',
+    '../../content/docs/compose-*.md',
+    '../../content/docs/container-*.md',
     '../../content/docs/edge-rules.md',
     '../../content/docs/security.md',
     '../../content/docs/alerts.md',
@@ -24,7 +27,17 @@ const sources = import.meta.glob<string>(
 // Prose wraps, so compare with runs of whitespace collapsed.
 const flat = (text: string) => text.replace(/\s+/g, ' ');
 const body = (slug: string) => flat(bodies[`../../content/articles/${slug}.md`]);
-const doc = (name: string) => flat(sources[`../../content/docs/${name}.md`]);
+// A page that was split into task guides states its facts across the
+// overview and those guides.
+const doc = (name: string) =>
+  flat(
+    [
+      sources[`../../content/docs/${name}.md`],
+      ...DOC_ENTRIES.filter((entry) => entry.guideOf === name).map(
+        (entry) => sources[`../../content/docs/${entry.slug}.md`] ?? ''
+      ),
+    ].join('\n\n')
+  );
 const faq = (slug: string) =>
   ARTICLES.find((article) => article.slug === slug)!
     .faq.map((entry) => entry.answer)
@@ -54,6 +67,7 @@ const CI_DEPLOY = 'deploy-from-github-actions-without-api-key';
 const CRON_MISSED = 'alert-when-cron-job-stops-running';
 const BOOT_CHECK = 'test-docker-image-boots-before-deploy';
 const CRON_HISTORY = 'why-cron-job-did-not-run';
+const TENANT_THROTTLE = 'per-tenant-api-rate-limiting-without-redis';
 const HOW_TO = [
   COMPOSE,
   WAKE_PAGE,
@@ -71,6 +85,10 @@ const HOW_TO = [
 ];
 
 const DEPLOYMENT_GUIDES = [
+  'change-app-cpu-limit-without-redeploy',
+  'deploy-only-changed-monorepo-services',
+  'alert-on-application-error-logs',
+  'prevent-overlapping-cron-jobs',
   'spring-boot-docker-memory',
   'fastapi-websocket-reconnect-after-redeploy',
   'vercel-cron-timeout-background-export',
@@ -78,6 +96,9 @@ const DEPLOYMENT_GUIDES = [
   'fix-fastapi-postgres-too-many-connections',
   'deployment-health-checks',
   'per-route-request-timeout',
+  'cancel-stuck-deployment',
+  'resume-deployment-after-cli-timeout',
+  'deploy-specific-git-commit',
   'verify-production-deployment',
   '301-redirects-without-redeploying',
   'undo-bad-redirect-without-redeploying',
@@ -92,12 +113,61 @@ const DEPLOYMENT_GUIDES = [
   'vercel-function-timeout-limit',
   'aws-lambda-timeout-limit',
   'cloud-run-timeout-limit',
+  '504-gateway-timeout',
+  '502-bad-gateway',
+  '503-service-unavailable',
+  'http-status-codes',
+  '500-internal-server-error',
+  '403-forbidden',
+  '401-vs-403',
+  '429-too-many-requests',
+  '413-request-entity-too-large',
+  '400-bad-request',
+  '404-not-found',
+  '405-method-not-allowed',
+  '422-unprocessable-entity',
+  '499-client-closed-request',
+  'cloudflare-error-520',
+  'cloudflare-error-521',
+  'cloudflare-error-522',
+  'err-connection-refused',
+  'err-ssl-protocol-error',
+  'err-too-many-redirects',
+  'err-cert-common-name-invalid',
+  'econnrefused',
+  'econnreset-socket-hang-up',
+  'exit-code-137-oomkilled',
+  'javascript-heap-out-of-memory',
+  'no-space-left-on-device',
+  'dns-probe-finished-nxdomain',
+  'err-name-not-resolved',
+  'err-connection-timed-out',
+  'err-connection-reset',
+  'err-connection-closed',
+  'err-empty-response',
+  'err-http2-protocol-error',
+  'err-ssl-version-or-cipher-mismatch',
+  'err-cert-authority-invalid',
+  'err-cert-date-invalid',
+  'cloudflare-error-1016',
+  'cloudflare-error-524',
+  'context-deadline-exceeded',
+  'etimedout',
+  'getaddrinfo-enotfound',
+  'modulenotfounderror-no-module-named',
+  'exec-format-error',
+  'subprocess-exited-with-error',
+  'externally-managed-environment',
+  'imagepullbackoff',
   'migrate-val-town-http-to-gregale',
+  'migrate-val-town-mcp-server-to-gregale',
+  'migrate-aws-app-runner-service',
   'n8n-cloud-python-libraries-fastapi',
   'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
   'verify-cdn-cache-refresh-after-deploy',
   'per-route-upload-size-limits',
+  'cron-404-after-rollback',
   'retry-failed-cron-jobs',
   'private-cron-endpoint',
   'deploy-fastapi-sse-streaming',
@@ -199,11 +269,50 @@ describe('how-to guides', () => {
         ...HOW_TO,
         ...DEPLOYMENT_GUIDES,
         CRON_HISTORY,
+        TENANT_THROTTLE,
+        'mock-api-in-pr-preview',
         'host-frontend-and-api-on-same-domain',
+        'find-which-deployment-caused-a-500',
+        'who-triggered-my-deployment',
         'validate-api-requests-with-json-schema-at-the-edge',
         'send-signed-deployment-webhooks-with-retries',
+        'public-api-cache-origin-503',
+        'shared-cors-allowlist-multiple-apis',
+        'validate-jwt-at-the-edge',
       ].sort()
     );
+  });
+
+  it('publishes only the three hosted API edge scenarios', () => {
+    for (const slug of [
+      'public-api-cache-origin-503',
+      'shared-cors-allowlist-multiple-apis',
+      'validate-jwt-at-the-edge',
+    ]) {
+      expect(body(slug)).toContain('/examples/api-edge-scenarios.zip');
+      expect(body(slug)).toContain('What we verified on Gregale');
+    }
+    for (const slug of [
+      'async-api-202-accepted-status-polling',
+      'rotate-customer-api-keys-without-downtime',
+    ]) {
+      expect(ARTICLES.some((article) => article.slug === slug)).toBe(false);
+      expect(bodies[`../../content/articles/${slug}.md`]).toBeUndefined();
+    }
+    expect(body('public-api-cache-origin-503')).toContain(
+      'did not exercise a gateway wake failure'
+    );
+    expect(body('shared-cors-allowlist-multiple-apis')).toContain('hosted HTTP preflight');
+    expect(body('validate-jwt-at-the-edge')).toContain('throwaway signing keys');
+  });
+
+  it('looks up the exact requester separately from traffic actions', () => {
+    const guide = body('who-triggered-my-deployment');
+    expect(guide).toContain('deploy.requested');
+    expect(guide).toContain('Match both the app ID and the deployment ID');
+    expect(guide).toContain('/v1/deployments/{id}/audit');
+    expect(guide).toContain('/examples/deployment-requester.zip');
+    expect(guide).not.toContain('**Requested by**');
   });
 
   it('keeps Compose preview expectations separate from independently verified results', () => {
@@ -463,6 +572,16 @@ describe('edge JSON Schema request validation', () => {
   });
 });
 
+describe('request-ID deployment troubleshooting', () => {
+  it('separates request lookup from deployment-scoped runtime logs', () => {
+    const page = body('find-which-deployment-caused-a-500');
+    expect(page).toContain('--source http --request');
+    expect(page).toContain('--archive --instance "$INSTANCE_ID"');
+    expect(page).toContain('/examples/request-id-deployment-logs.zip');
+    expect(page).toContain('may not have run a handler');
+  });
+});
+
 describe('outbound webhook retry guide', () => {
   it('distinguishes queue acceptance, delivery retries, and business idempotency', () => {
     const page = body('send-signed-deployment-webhooks-with-retries');
@@ -503,6 +622,16 @@ describe('per-route request timeout guide', () => {
     expect(guide).toContain('--budget-ms 1000');
     expect(guide).toContain('--budget-ms 4000');
     expect(guide).toContain('/examples/route-request-budgets.zip');
+  });
+});
+
+describe('cron 404 after rollback', () => {
+  it('checks a fresh scheduler run and fixes the same cron without redeploying', () => {
+    const guide = body('cron-404-after-rollback');
+    expect(guide).toContain('/examples/cron-rollback-404.zip');
+    expect(guide).toContain('scheduled after the rollback took effect');
+    expect(guide).toContain('cron update CRON_ID --path /jobs/v1');
+    expect(guide).toContain('no manual run and no');
   });
 });
 
@@ -550,5 +679,66 @@ describe('cron run history walkthrough', () => {
     expect(page).toContain('manual run');
     expect(body(CRON_MISSED)).toContain(`/articles/${slug}`);
     expect(ARTICLE_TOPICS.find((topic) => topic.id === 'how-to')?.slugs).toContain(slug);
+  });
+});
+
+describe('preview API mock', () => {
+  it('scopes the mock to a preview and shows how to remove it', () => {
+    const text = body('mock-api-in-pr-preview');
+    expect(text).toContain('/examples/preview-api-mock.zip');
+    expect(text).toContain('--match-method GET');
+    expect(text).toContain('--respond-status 503');
+    expect(text).toContain('--disable');
+    expect(text).toContain('only accepts `respond` rules on preview apps');
+  });
+});
+
+describe('per-tenant rate-limit walkthrough', () => {
+  it('keys on verified tenant identity rather than a client header', () => {
+    const page = body(TENANT_THROTTLE);
+    expect(page).toContain('verified JWT');
+    expect(page).toContain('"key_by": "jwt_claim"');
+    expect(page).toContain('"missing_key_policy": "reject"');
+    expect(page).toContain('/examples/per-tenant-rate-limit.zip');
+    expect(body(RATE_LIMIT)).toContain(`/articles/${TENANT_THROTTLE}`);
+  });
+});
+
+describe('exact commit deploy and stacked PR previews', () => {
+  it('distinguishes a new build from rollback and verifies before promotion', () => {
+    const guide = body('deploy-specific-git-commit');
+    expect(guide).toContain('40-character commit SHA');
+    expect(guide).toContain('**Review first**');
+    expect(guide).toContain('**Stage at 0%**');
+    expect(guide).toContain('bash create-app.sh');
+    expect(guide).toContain('**new internal app**');
+    expect(guide).toContain('triggers, workflows, operations, or release command');
+    expect(guide).toContain('--source=head --no-traffic');
+    expect(guide).toContain('--if-serving "$CURRENT"');
+    expect(guide).toContain('/examples/deploy-specific-git-commit.zip');
+    expect(faq('deploy-specific-git-commit')).toContain('Future eligible pushes');
+  });
+
+  it('describes opening stacked PRs without promising retarget reconciliation', () => {
+    const guide = body('preview-environments');
+    expect(guide).toContain('feature-b → feature-a');
+    expect(guide).toContain('You do not need to bind');
+    expect(guide).toContain('check the preview');
+  });
+});
+
+describe('deployment timeout recovery', () => {
+  it('tells the reader how to recover without a second submission', () => {
+    const slug = 'resume-deployment-after-cli-timeout';
+    const guide = body(slug);
+    expect(guide).toContain('release resume SESSION_ID');
+    expect(guide).toContain('without uploading code or starting a second build');
+    expect(guide).toContain('release list "$APP" --all');
+    expect(guide).toContain('Neither an ID nor a saved session');
+    expect(guide).toContain('keep `--rollout`');
+    expect(guide).toContain('bash create-app.sh');
+    expect(guide).toContain('recovery.submission_outcome');
+    expect(guide).toContain('printed `retry_flag`');
+    expect(faq(slug)).toContain('same workspace');
   });
 });

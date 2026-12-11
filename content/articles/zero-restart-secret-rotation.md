@@ -64,6 +64,24 @@ gregale postgres bindings rotate BINDING_ID --wait
 
 See [Managed PostgreSQL](/docs/postgres) for the binding commands.
 
+## How other platforms compare
+
+| Platform                  | Getting a rotated secret into running instances                                                                                                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**               | Every secret change invalidates memory snapshots; `--restart` drains and replaces instances, and apps that declare a reload signal take the new value in place and acknowledge it (`--wait-for-ack`) |
+| **Heroku**                | Setting or removing a config var restarts the app and creates a new release                                                                                                                          |
+| **AWS ECS**               | Secrets Manager values injected as environment variables are read when the container starts; a rotated value needs a new task or a forced new deployment                                             |
+| **Google Cloud Run**      | Secrets in environment variables are resolved at instance startup, so Google recommends pinning a version; a secret mounted as a volume is read at its latest version, which suits rotation          |
+| **Azure Container Apps**  | A Key Vault reference picks up a newer version within 30 minutes and restarts active revisions that use it in an environment variable; other secret changes need a new revision or a restart         |
+| **HashiCorp Vault Agent** | Re-renders a template when the secret changes and can run a command when the output changes, for example to signal the app to reload                                                                 |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Heroku config vars](https://devcenter.heroku.com/articles/config-vars),
+[Amazon ECS: Secrets Manager environment variables](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/secrets-envvar-secrets-manager.html),
+[Cloud Run secrets](https://cloud.google.com/run/docs/configuring/services/secrets),
+[Azure Container Apps secrets](https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets),
+[Vault Agent templates](https://developer.hashicorp.com/vault/docs/agent-and-proxy/agent/template).
+
 ## What to expect and when to use `--restart`
 
 - **Self-attestation vs memory inspection:** Application acknowledgements reflect trusted app self-reporting; removing a key from the projected file cannot purge credentials your app forgot to drop from heap variables.

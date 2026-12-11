@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import type { Connect, Logger, Plugin } from 'vite';
 import type { components } from '../src/lib/api/schema';
 import * as db from './data';
@@ -584,6 +585,83 @@ const PREFLIGHT_VERDICTS: Record<string, unknown> = {
   },
 };
 
+// A Compose repository is answered per service, the way the real endpoint
+// answers fastapi/full-stack-fastapi-template.
+PREFLIGHT_VERDICTS.services = {
+  level: 'amber',
+  profile: { version: 'v1', framework: 'node', package_manager: 'bun' },
+  services: [
+    {
+      name: 'backend',
+      kind: 'build',
+      path: 'backend',
+      source: 'compose.yml: backend',
+      level: 'amber',
+      profile: { version: 'v1', framework: 'oci', dockerfile_path: 'backend/Dockerfile' },
+      findings: [
+        {
+          code: 'loopback_bind_possible',
+          level: 'amber',
+          title: 'Source may bind to localhost',
+          detail: 'A localhost address appears in the source.',
+          remedy: 'Bind to 0.0.0.0 and read the port from $PORT, or traffic cannot reach the app.',
+          sources: ['backend/app/core/config.py'],
+        },
+      ],
+    },
+    {
+      name: 'adminer',
+      kind: 'image',
+      source: 'compose.yml: adminer',
+      level: 'green',
+      profile: { version: 'v1', framework: 'image' },
+      findings: [
+        {
+          code: 'published_image',
+          level: 'green',
+          title: 'Runs a published image',
+          detail:
+            'adminer deploys adminer as it is. It must answer HTTP on the port it listens on.',
+          remedy: 'Deploy it with `gregale deploy --image` pinned to a digest.',
+        },
+      ],
+    },
+    {
+      name: 'proxy',
+      kind: 'proxy',
+      source: 'compose.yml: proxy',
+      level: 'green',
+      profile: { version: 'v1', framework: 'image' },
+      findings: [
+        {
+          code: 'edge_replaces_proxy',
+          level: 'green',
+          title: 'Not needed on Gregale',
+          detail:
+            "proxy runs traefik:v3.7, a reverse proxy. Gregale's edge routes traffic to each app and terminates TLS, so this service is not deployed and what it needs (such as the Docker socket) does not apply.",
+        },
+      ],
+    },
+    {
+      name: 'db',
+      kind: 'datastore',
+      source: 'compose.yml: db',
+      level: 'green',
+      profile: { version: 'v1', framework: 'postgres' },
+      findings: [
+        {
+          code: 'managed_postgres',
+          level: 'green',
+          title: 'Use managed PostgreSQL',
+          detail:
+            'db runs PostgreSQL in a container. On Gregale, bind a managed PostgreSQL database instead; the app reads its URL from DATABASE_URL.',
+          remedy: 'Create one with `gregale postgres create` and bind it to the app.',
+        },
+      ],
+    },
+  ],
+};
+
 route('GET', '/v1/preflight', ({ query }) => {
   const source = (query.get('source') ?? '').trim();
   if (!source)
@@ -631,7 +709,8 @@ route('GET', '/v1/preflight', ({ query }) => {
     throw new Problem(503, 'preflight_upstream_unavailable', 'Try again shortly.');
 
   let verdict = PREFLIGHT_VERDICTS.green;
-  if (/volume|docker|compose|legacy|red/.test(key)) verdict = PREFLIGHT_VERDICTS.red;
+  if (/services|full-stack|monorepo/.test(key)) verdict = PREFLIGHT_VERDICTS.services;
+  else if (/volume|docker|compose|legacy|red/.test(key)) verdict = PREFLIGHT_VERDICTS.red;
   else if (/express|amber|localhost|dev/.test(key)) verdict = PREFLIGHT_VERDICTS.amber;
 
   // A commit is a stable function of the repository here, so a permalink
@@ -3363,6 +3442,17 @@ route('DELETE', '/v1/apps/{slug}/edge-protection/attack-mode', ({ params }) => {
 
 route('GET', '/v1/templates', () => db.templates);
 
+// ADR-20261206162856: a one-click starter's archive. The mock's upload commit
+// never reads the bytes, so a gzip of a placeholder file stands in.
+route('GET', '/v1/templates/{name}/archive', ({ params, res }) => {
+  if (!db.templates.some((t) => t.name === params.name && t.deploy))
+    throw new Problem(404, 'not_found', `no one-click starter is named "${params.name}"`);
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/gzip');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.end(gzipSync(Buffer.from(`${params.name}/README.md\n`)));
+});
+
 route('POST', '/v1/preview/{slug}/destroy', ({ params }) => {
   if (db.appBySlug(params.slug)) requireCompanyCreator(params.slug);
   const i = db.apps.findIndex((a) => a.slug === params.slug && /^pr-\d+-/.test(a.slug));
@@ -5124,6 +5214,27 @@ route('GET', '/v1/apps/{slug}/buckets/{bucket}/lifecycle', ({ params }) =>
 route('PUT', '/v1/apps/{slug}/buckets/{bucket}/lifecycle', ({ params, body }) =>
   storageCall(() => storageMock.writeLifecycle(storageBucket(params).bucket, body))
 );
+route('POST', '/v1/apps/{slug}/buckets/{bucket}/lifecycle/preview', ({ params, body }) => {
+  const { where, bucket } = storageBucket(params);
+  return storageCall(() => storageMock.previewLifecycle(bucket, where, body));
+});
+route('GET', '/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans', ({ params, query }) =>
+  storageCall(() =>
+    storageMock.readLifecycleHistory(ownedBucket(app(params.slug).slug, params.bucket), query)
+  )
+);
+route(
+  'GET',
+  '/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans/{scan}/deletions',
+  ({ params, query }) =>
+    storageCall(() =>
+      storageMock.readLifecycleDeletions(
+        ownedBucket(app(params.slug).slug, params.bucket),
+        params.scan,
+        query
+      )
+    )
+);
 route('DELETE', '/v1/apps/{slug}/buckets/{bucket}/lifecycle', ({ params }) =>
   storageMock.clearLifecycle(storageBucket(params).bucket)
 );
@@ -5305,6 +5416,62 @@ const listReceipts = (c: StorageCtx) =>
   storageCall(() => storageMock.listReceipts(storageBucket(c.params).bucket, c.query));
 const readReceipt = (c: StorageCtx) =>
   storageCall(() => storageMock.readReceipt(storageBucket(c.params).bucket, c.params.receipt));
+const uploadCapacity = ({ params }: StorageCtx): S_['ObjectBucketUploadCapacity'] => {
+  if (params.organization) requireOrgBillingRole(params.organization, ['owner', 'admin']);
+  const slug = app(params.slug).slug;
+  const bucket = ownedBucket(slug, params.bucket);
+  const where = `${slug}/${bucket.id}`;
+  const { policy } = objectStorageUsage();
+  const usageAt = (name: string, candidate: typeof bucket) => {
+    const uploads = storageMock
+      .listSessions(name)
+      .items.filter((u) => u.state !== 'completed' && u.state !== 'aborted');
+    const current = storageObjects.get(name) ?? [];
+    let versions: S_['ObjectVersionInventoryBreakdown'] | undefined;
+    if (storageMock.versioningStatus(candidate)) {
+      storageMock.ensureVersions(name, candidate, current);
+      versions = storageMock.versionInventory(name);
+    }
+    const inventory = versions
+      ? versions.current_bytes + versions.retained_version_bytes + versions.delete_marker_bytes
+      : current.reduce((total, entry) => total + entry.size_bytes, 0);
+    const fixedSize = uploads.reduce((total, entry) => total + entry.size_bytes, 0);
+    return {
+      inventory,
+      versions,
+      fixedSize,
+      total: inventory + fixedSize,
+      unfinished: uploads.length,
+    };
+  };
+  const selected = usageAt(where, bucket);
+  let sharedBytes = 0;
+  for (const [appSlug, buckets] of storageBuckets) {
+    for (const item of buckets) {
+      const name = `${appSlug}/${item.id}`;
+      sharedBytes += (name === where ? selected : usageAt(name, item)).total;
+    }
+  }
+  return {
+    fresh: true,
+    billing_scope: params.organization ? 'organization' : 'account',
+    bucket_available_bytes: Math.max(0, policy.max_bucket_bytes - selected.total),
+    shared_available_bytes: Math.max(0, policy.max_account_bytes - sharedBytes),
+    unfinished_uploads: selected.unfinished,
+    inventory_bytes: selected.inventory,
+    inventory_observed_at: new Date().toISOString(),
+    bucket_capacity_bytes: selected.total,
+    multipart_reserved_bytes: 0,
+    fixed_multipart_upload_bytes: selected.fixedSize,
+    version_inventory: selected.versions,
+  };
+};
+route('GET', '/v1/apps/{slug}/buckets/{bucket}/upload-capacity', uploadCapacity);
+route(
+  'GET',
+  '/v1/orgs/{organization}/apps/{slug}/buckets/{bucket}/upload-capacity',
+  uploadCapacity
+);
 route('GET', '/v1/apps/{slug}/buckets/{bucket}/multipart-uploads', listUploads);
 route('POST', '/v1/apps/{slug}/buckets/{bucket}/multipart-uploads', startUpload);
 route('GET', '/v1/apps/{slug}/buckets/{bucket}/multipart-uploads/{upload}', readUpload);

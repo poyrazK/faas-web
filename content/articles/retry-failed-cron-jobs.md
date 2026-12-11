@@ -7,11 +7,11 @@ rule tells the scheduler which outcomes are worth another attempt.
 It uses two synthetic imports. Both return HTTP 200 to acknowledge that the
 handler ran. Their application outcomes tell the scheduler what to do next.
 
-| Handler reports | Decision | Why |
-| --- | --- | --- |
-| `upstream_unavailable` | Retry the same invocation within its attempt budget | The upstream may recover. |
-| `invalid_record` | Fail this occurrence without retrying it | The same input will fail again. |
-| No completion receipt | Hold under the example's policy | The scheduler cannot tell whether the operation already took effect. |
+| Handler reports        | Decision                                            | Why                                                                  |
+| ---------------------- | --------------------------------------------------- | -------------------------------------------------------------------- |
+| `upstream_unavailable` | Retry the same invocation within its attempt budget | The upstream may recover.                                            |
+| `invalid_record`       | Fail this occurrence without retrying it            | The same input will fail again.                                      |
+| No completion receipt  | Hold under the example's policy                     | The scheduler cannot tell whether the operation already took effect. |
 
 ## 1. Report the reason the work failed
 
