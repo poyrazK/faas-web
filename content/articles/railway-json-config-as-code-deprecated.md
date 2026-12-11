@@ -78,6 +78,17 @@ What to watch for:
   `railway.json` at the service root or the repository root. Cutover does
   not list that service, so copy those settings into `.railway/railway.ts`
   and apply them before you delete the file.
+- **Check cron schedules separately before cutover.** In
+  Railway CLI v5.77.1, the migration summary
+  [lists `cron`](https://github.com/railwayapp/cli/blob/v5.77.1/src/commands/config/migrate.rs#L464-L466)
+  even though the generated file only
+  [records the old `deploy.cronSchedule` in a comment](https://github.com/railwayapp/cli/blob/v5.77.1/src/commands/config/migrate.rs#L950-L955). The comment does not
+  configure a schedule. Check the service's saved schedule in each target
+  environment. In non-production, wait for a fresh, harmless scheduled run and
+  check it with
+  [`railway cron list`](https://docs.railway.com/cli/cron):
+  `railway cron list --service <service> --environment <environment>`.
+  A manual run shows the job can execute, not that the schedule survived.
 - **Read the plan.** Cutover never touches a volume, but in a file that
   manages the whole project, leaving a resource out means deleting it.
   `railway config apply` deletes a volume the generated file does not

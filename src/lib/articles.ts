@@ -6688,6 +6688,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'download-files-after-a-background-job-finishes',
+    title: 'Download files after a background job finishes',
+    summary:
+      'Save JSON, CSV, and SQLite outputs to private object storage, then collect and verify them after the job exits without starting it again.',
+    publishedOn: '2026-12-05',
+    updatedOn: '2026-12-05',
+    faq: [
+      {
+        question: 'Can I download files after a Gregale Job stops?',
+        answer:
+          'Yes, if the Job uploaded the files before it exited. Pick the exact completed run, find the recorded object keys, and download them from the private bucket. You do not need to start another run.',
+      },
+      {
+        question: 'Can I recover files that a completed job left on its local disk?',
+        answer:
+          'No. The Job filesystem is ephemeral, not a persistent volume you can browse after the worker exits. Keep any output you need in object storage before the task finishes.',
+      },
+      {
+        question: 'How can I tell that a downloaded report came from the right run?',
+        answer:
+          'Read the task manifest for the explicit run ID and compare the exact object key, file size, and SHA-256. Use a different object-key prefix for each new run so they cannot overwrite each other.',
+      },
+    ],
+  },
+  {
     slug: BATCH_JOBS_SLUG,
     title: 'Fan out a batch job, one task per input, and re-run only the failures',
     summary:
@@ -7173,7 +7198,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Railway stops reading railway.json and railway.toml on January 1, 2027. Exact railway config migrate commands, cutover traps, and gregale.yaml equivalents.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-11',
     faq: [
       {
         question: 'What is Railway Config as Code?',
@@ -9319,6 +9344,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       AUTOSCALE_LAG_SLUG,
       STORED_WORKFLOW_RECOVERY_SLUG,
       BATCH_JOBS_SLUG,
+      'download-files-after-a-background-job-finishes',
     ],
   },
   {
