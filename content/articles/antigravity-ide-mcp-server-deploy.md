@@ -58,6 +58,20 @@ gregale mcp server init --runtime go --path ./my-mcp
 
 Every tool must be listed under `auth.tool_scopes` in `gregale-mcp.json` (unlisted tools are hidden and refused with `403 tool_access_denied`), and Gregale parks your MCP server at `$0` idle compute between Antigravity sessions.
 
+## How other platforms compare
+
+| Where you host the MCP server | Transport, sign-in and rollout                                                                                                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cloudflare Workers**        | Streamable HTTP templates built on `createMcpHandler`. Start without sign-in, so anyone can connect, or add OAuth with Workers OAuth Provider and limit tools by user permissions |
+| **Vercel**                    | `mcp-handler` in a Next.js App Router route on Vercel Functions with Fluid compute, OAuth support, and Rolling Releases for a gradual rollout                                     |
+| **Cloud Run**                 | Streamable HTTP. By default every request needs the Cloud Run Invoker IAM role; a local client connects through `gcloud run services proxy` or IAP                                |
+| **Gregale**                   | `gregale mcp server init` starters in Node, Python or Go at `/mcp`. Tools not listed in `auth.tool_scopes` are hidden and refused, and the server parks between sessions          |
+
+Checked against each vendor's public documentation on December 7, 2026:
+[Cloudflare: remote MCP server](https://developers.cloudflare.com/agents/guides/remote-mcp-server/),
+[Vercel: deploy MCP servers](https://vercel.com/docs/mcp/deploy-mcp-servers-to-vercel),
+[Cloud Run: host MCP servers](https://cloud.google.com/run/docs/host-mcp-servers).
+
 ## Sources
 
 - [Deploy with Antigravity](/docs/antigravity)

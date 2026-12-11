@@ -21,6 +21,7 @@ import { useBillingStatus } from '@/lib/api/billing-identity';
 import { OrgPlanSummary } from '@/components/dashboard/org-billing';
 import { CheckoutSalespersonCode } from '@/components/dashboard/checkout-salesperson-code';
 import { planAnswer } from '@/components/dashboard/plan-words';
+import { PLAN_CATALOG } from '@/lib/plan-catalog';
 
 export const Route = createFileRoute('/dashboard/plans')({
   component: PlansPage,
@@ -69,6 +70,14 @@ const PLANS: { id: Plan; name: string; blurb: string; includes: string[] }[] = [
     includes: ['Reserved capacity', 'Highest quotas', '90-day log retention'],
   },
 ];
+
+/** The managed PostgreSQL a plan includes, from the published catalog. */
+function postgresIncluded(id: Plan): string[] {
+  const postgres = PLAN_CATALOG.plans.find((plan) => plan.name.toLowerCase() === id)?.postgres;
+  if (!postgres) return [];
+  const databases = `${postgres.databases} database${postgres.databases === 1 ? '' : 's'}`;
+  return [`Postgres: ${databases}, ${postgres.storageGib} GiB`];
+}
 
 /** Subscription controls the billing portal buries: retry a failed charge
  * without leaving the console, or schedule a cancel that keeps the account
@@ -375,7 +384,7 @@ function PersonalPlans() {
               </div>
 
               <ul className="flex flex-1 flex-col gap-1.5">
-                {plan.includes.map((item) => (
+                {[...postgresIncluded(plan.id), ...plan.includes].map((item) => (
                   <li key={item} className="flex items-start gap-2 text-xs text-muted-foreground">
                     <Check className="mt-px h-3 w-3 shrink-0 text-brand" />
                     {item}

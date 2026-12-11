@@ -1,0 +1,6 @@
+/_build/
+/deps/
+/priv/static/assets/phoenix.js
+/priv/static/assets/live_view.js
+/.env*
+/erl_crash.dump

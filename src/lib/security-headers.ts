@@ -10,9 +10,10 @@
  * Every fetch destination is first-party, with one named exception. The API
  * is rewritten to `apid` same-origin, logs are SSE on the same origin, Vercel
  * Analytics loads and beacons under `/_vercel/insights`, and the fonts are built from
- * `src/fonts` into hashed `/assets`. The exception is the branded S3 gateway: object uploads PUT
- * the file straight to a signed URL there (`lib/api/object-storage.ts`), so
- * `connect-src` names it. Adding a host to any directive is a policy change,
+ * `src/fonts` into hashed `/assets`. There are two named exceptions. Object uploads PUT the
+ * file straight to a signed URL on the branded S3 gateway (`lib/api/object-storage.ts`), and
+ * the public webhook tester polls its own backend app (`lib/webhook-tester.ts`), so
+ * `connect-src` names both. Adding a host to any directive is a policy change,
  * not a tag in `index.html`; say why in a comment, as below.
  *
  * Modes:
@@ -29,6 +30,8 @@ const SELF = "'self'";
 const NONE = "'none'";
 /** Where `POST …/signed-url` sends uploads; see `ObjectSignedRequest` in the spec. */
 const S3_GATEWAY = 'https://s3.gregale.dev';
+/** The webhook tester's backend (`services/webhook-tester`); see `WEBHOOK_TESTER_API`. */
+const WEBHOOK_TESTER = 'https://webhook-tester.gregale.app';
 
 /** A directive's sources, or `true` for a valueless directive. */
 type Directives = Record<string, string[] | true>;
@@ -54,9 +57,10 @@ function directives(mode: HeaderMode): Directives {
     'font-src': [SELF],
     // `data:` is the MFA enrolment QR code; `blob:` covers object URLs.
     'img-src': [SELF, 'data:', 'blob:'],
-    // The S3 gateway receives signed object uploads directly from the browser.
+    // The S3 gateway receives signed object uploads directly from the browser,
+    // and /tools/webhook-tester reads captured requests from its backend app.
     // `ws:` is the dev server's HMR socket.
-    'connect-src': [SELF, S3_GATEWAY, ...(dev ? ['ws:'] : [])],
+    'connect-src': [SELF, S3_GATEWAY, WEBHOOK_TESTER, ...(dev ? ['ws:'] : [])],
     'worker-src': [SELF, 'blob:'],
     'manifest-src': [SELF],
   };

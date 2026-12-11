@@ -2,6 +2,8 @@ A Docker Compose preview environment should run the services from the pull reque
 
 [Download the runnable example](/examples/docker-compose-pr-preview-environments.zip)
 
+To take the same Compose file to production, with database migrations that run before the app starts, see [how to deploy a Docker Compose app to production](/articles/deploy-docker-compose-app-to-production).
+
 ## 1. Declare a public-facing API and a private dependency
 
 The API gets a routable app URL through `ports` (it can still require authentication). The pricing service uses `expose` without `ports`, so it stays internal while serving HTTP. `depends_on` declares the dependency Gregale should include in the preview. The `declared` service policy keeps unrelated services out.
@@ -64,5 +66,23 @@ Close one PR **without merging**. Gregale marks the preview closed, but the URL 
 On a disposable Gregale Scale project, the dry-run classified the pricing service as internal HTTP with no public URL. After deploying with an explicit app prefix, an authenticated GET to the baseline API returned HTTP 200 with `{"price_cents":1000}` through that service.
 
 The local process harness returned the exact three expected prices and produced HTTP 502 when one configured pricing service stopped, while the other two kept serving. That exercises the sample's HTTP behavior, not Gregale's preview isolation. The Scale test account had no Gregale GitHub App installation, so we did not verify the GitHub PR routing or teardown end to end.
+
+## How other platforms compare
+
+| Platform       | Previewing several services from one pull request                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Gregale**    | Reads the Compose file: `depends_on` under the `declared` service policy decides which services join a PR preview, and preview-to-production service calls stay `deny`                                 |
+| **Shipyard**   | Builds an ephemeral copy of the app for each pull request, starting from a Docker Compose file                                                                                                         |
+| **Coolify**    | Preview deployments run a pull request's code apart from production; Docker Compose previews can give each service its own domain, with preview variables kept separate                                |
+| **Render**     | Preview environments copy the services in a `render.yaml` Blueprint for each pull request, update on every commit and are deleted when it's merged or closed; they need a Pro workspace plan or higher |
+| **Railway**    | PR environments are created when a pull request opens and deleted when it's merged or closed; Focused PR environments, in beta, deploy only the services the changed files affect                      |
+| **Northflank** | Preview blueprints are templates that create an environment with its own services, databases and URLs for each pull request or push                                                                    |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Shipyard docs](https://docs.shipyard.build/),
+[Coolify preview deployments](https://coolify.io/docs/applications/ci-cd/github/preview-deploy),
+[Render preview environments](https://render.com/docs/preview-environments),
+[Railway environments](https://docs.railway.com/guides/environments),
+[Northflank preview blueprints](https://northflank.com/docs/v1/application/release/set-up-preview-blueprints).
 
 For scope, setup, and troubleshooting, see the [PR preview docs](/docs/preview-environments) and [multi-service apps guide](/docs/multi-service).

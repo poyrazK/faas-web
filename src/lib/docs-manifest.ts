@@ -35,6 +35,12 @@ export interface DocEntry {
   title: string;
   /** One line, used on the index and as the meta description. */
   summary: string;
+  /**
+   * Slug of the overview page this task guide belongs to. Guides stay on
+   * /docs and /docs.md but are left out of /llms.txt, where the overview
+   * page's own Guides list links them, to keep the index compact.
+   */
+  guideOf?: string;
 }
 
 export interface DocSection {
@@ -46,7 +52,7 @@ export interface DocSection {
 
 /** The docs index page's meta description, which its Markdown copy also opens with. */
 export const DOCS_DESCRIPTION =
-  'Deploy your first Gregale app, connect a repository, and learn how to run, observe, and scale your backend.';
+  'Deploy your first Gregale app, connect a repository, and learn how to run, observe and scale your backend, with a guide for every stack.';
 
 export const DOC_SECTIONS: DocSection[] = [
   {
@@ -82,6 +88,44 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Deploy a source checkout, connect GitHub, or use GitHub Actions.',
       },
       {
+        slug: 'github-connect-repository',
+        guideOf: 'deploy-from-github',
+        source: 'docs/github-connect-repository.md',
+        title: 'Connect a GitHub repository and deploy on push',
+        summary:
+          'Install the GitHub App, bind an app to a repository, deploy on push and on release tags, and disconnect.',
+      },
+      {
+        slug: 'github-deploy-after-ci',
+        guideOf: 'deploy-from-github',
+        source: 'docs/github-deploy-after-ci.md',
+        title: 'Deploy from GitHub Actions or after CI passes',
+        summary: 'Hand production deploys to GitHub Actions, or deploy only after your CI passes.',
+      },
+      {
+        slug: 'github-deploy-tokens',
+        guideOf: 'deploy-from-github',
+        source: 'docs/github-deploy-tokens.md',
+        title: 'Deploy from any CI with a deploy token',
+        summary: 'Create a deploy token, deploy with it from any CI, and rotate or revoke it.',
+      },
+      {
+        slug: 'github-follow-push',
+        guideOf: 'deploy-from-github',
+        source: 'docs/github-follow-push.md',
+        title: 'Follow a GitHub push to its release',
+        summary:
+          'Follow a push through build and rollout to its release, including Actions and CI-gated deploys.',
+      },
+      {
+        slug: 'github-troubleshooting',
+        guideOf: 'deploy-from-github',
+        source: 'docs/github-troubleshooting.md',
+        title: 'Troubleshoot GitHub deploys',
+        summary:
+          'Fix pushes that did not deploy, connection errors, Actions sign-in failures, and double deploys.',
+      },
+      {
         slug: 'deploy-from-source',
         source: 'docs/source-ref.md',
         title: 'Deploy a GitHub source ref',
@@ -108,6 +152,86 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Use Gregale from coding agents',
         summary:
           'Give Claude Code, Codex, Cursor or Antigravity a scoped key, the non-interactive CLI contract, the management MCP server, and the Gregale plugin.',
+      },
+      {
+        slug: 'agent-project-instructions',
+        guideOf: 'agents',
+        source: 'docs/agent-project-instructions.md',
+        title: 'Add Gregale deploy instructions to AGENTS.md',
+        summary:
+          'Write a section into AGENTS.md that tells coding agents how to deploy, verify and roll back the project, and point Claude Code and Gemini CLI at it.',
+      },
+      {
+        slug: 'agent-cli',
+        guideOf: 'agents',
+        source: 'docs/agent-cli.md',
+        title: 'Run the Gregale CLI from a coding agent',
+        summary:
+          'Run the CLI with --non-interactive and --json, read its exit codes and errors, and see why deletes still need an explicit flag.',
+      },
+      {
+        slug: 'agent-verify-deploy',
+        guideOf: 'agents',
+        source: 'docs/agent-verify-deploy.md',
+        title: "Check that an agent's deploy works",
+        summary:
+          'Verify an application response from the exact deployment, check the JSON body, wait for the full rollout and recover from a timed-out deploy.',
+      },
+      {
+        slug: 'agent-api-key',
+        guideOf: 'agents',
+        source: 'docs/agent-api-key.md',
+        title: 'Give a coding agent its own API key',
+        summary:
+          'Create an agent key, choose its scopes, keep it out of prompts and bind it to one app.',
+      },
+      {
+        slug: 'agent-approval-settings',
+        guideOf: 'agents',
+        source: 'docs/agent-approval-settings.md',
+        title: 'Choose which agent requests need your approval',
+        summary:
+          'Pick which deletes, production changes, credentials, billing and undo requests ask a person, for the account, one agent, one key or an organization.',
+      },
+      {
+        slug: 'agent-approval-requests',
+        guideOf: 'agents',
+        source: 'docs/agent-approval-requests.md',
+        title: "Approve or deny an agent's request",
+        summary:
+          "Answer a 428 approval request from the dashboard, let the CLI wait for it, read the agent's reason and get notified by webhook.",
+      },
+      {
+        slug: 'agent-budget',
+        guideOf: 'agents',
+        source: 'docs/agent-budget.md',
+        title: 'Limit how much an AI coding agent can spend',
+        summary:
+          'Give each agent a monthly budget for warm instances and replicas, see the defaults per plan and cap every agent in an organization.',
+      },
+      {
+        slug: 'agent-budget-pricing',
+        guideOf: 'agents',
+        source: 'docs/agent-budget-pricing.md',
+        title: 'Which agent changes count against its budget',
+        summary:
+          "The app, scaling, cron and PostgreSQL changes Gregale prices against an agent budget, and how to preview a change's cost.",
+      },
+      {
+        slug: 'agent-activity',
+        guideOf: 'agents',
+        source: 'docs/agent-activity.md',
+        title: 'See what your coding agents did',
+        summary:
+          "See every connected agent on one line, read one agent's 7-day activity log and who can read it.",
+      },
+      {
+        slug: 'agent-undo',
+        guideOf: 'agents',
+        source: 'docs/agent-undo.md',
+        title: 'Undo changes made by an AI coding agent',
+        summary:
+          "Reverse an agent's settings, deploys, traffic changes and created or deleted resources, and see what undo can't reverse.",
       },
       {
         slug: 'claude-code',
@@ -191,6 +315,13 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Deploy a Nuxt app',
         summary:
           'nuxt build and the self-contained .output server, fitting the Free plan, and PostgreSQL.',
+      },
+      {
+        slug: 'deploy-astro',
+        source: 'docs/deploy-astro.md',
+        title: 'Deploy an Astro site',
+        summary:
+          '@astrojs/node in standalone mode, the start script, fitting the Free plan, and runtime secrets.',
       },
       {
         slug: 'deploy-sveltekit',
@@ -295,7 +426,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/migrate-from-railway.md',
         title: 'Migrate from Railway',
         summary:
-          'Map Railway services, railpack.json, variables, cron services and Postgres to Gregale, step by step.',
+          'Move a Railway service to Gregale, usually without code changes: map railway.json, railpack.json, variables, cron services and Postgres, then switch traffic.',
       },
       {
         slug: 'migrate-django-sqlite-to-postgres',
@@ -303,7 +434,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate Django from SQLite to PostgreSQL',
         summary:
-          'Keep Django record URLs, foreign keys, and retired IDs intact when moving a SQLite app to PostgreSQL.',
+          'Move Django data from SQLite to PostgreSQL with dumpdata, migrate and loaddata, keeping record URLs, foreign keys and retired IDs intact.',
       },
       {
         slug: 'migrate-from-fly',
@@ -358,7 +489,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Koyeb',
         summary:
-          'Map Koyeb services, scaling settings, secrets, Postgres and internal meshes to Gregale.',
+          'Move a Koyeb app to Gregale, usually without code changes: map services, Light and Deep Sleep, secrets, Postgres and workers, then switch traffic.',
       },
       {
         slug: 'migrate-from-northflank',
@@ -366,7 +497,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Northflank',
         summary:
-          'Translate Northflank services, OCI images, Secret Groups, addons and jobs to Gregale step by step.',
+          'Move a Northflank service to Gregale, usually without code changes: map services, OCI images, Secret Groups, addons and jobs, then switch traffic.',
       },
       {
         slug: 'migrate-from-digitalocean',
@@ -452,7 +583,7 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         slug: 'apps',
         source: 'docs/apps.md',
-        title: 'Apps',
+        title: 'Manage apps',
         summary:
           'Create, configure, scale, rename and restore apps, and open a shell in a fresh VM.',
       },
@@ -469,10 +600,154 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Deploy a Compose project or several services as one project.',
       },
       {
+        slug: 'compose-deploy',
+        guideOf: 'multi-service',
+        source: 'docs/compose-deploy.md',
+        title: 'Deploy a Docker Compose project or monorepo',
+        summary:
+          'Deploy every service of a repository as one project, deploy part of it, and stay within the hourly deploy limit.',
+      },
+      {
+        slug: 'compose-services',
+        guideOf: 'multi-service',
+        source: 'docs/compose-services.md',
+        title: 'How Gregale turns a repository into services',
+        summary:
+          'Which Compose services, workspace members, folders and Go commands become apps, how they are named, and which changes redeploy them.',
+      },
+      {
+        slug: 'compose-public-internal',
+        guideOf: 'multi-service',
+        source: 'docs/compose-public-internal.md',
+        title: 'Public and internal services in a project',
+        summary:
+          'Which services get a public URL, which port each listens on, internal web services versus workers, and API-key access.',
+      },
+      {
+        slug: 'compose-service-calls',
+        guideOf: 'multi-service',
+        source: 'docs/compose-service-calls.md',
+        title: 'Call one Compose service from another',
+        summary:
+          'Service addresses, injected URLs, Docker addresses rewritten for Gregale, the service policy, gRPC and wake-ahead.',
+      },
+      {
+        slug: 'compose-environment-variables',
+        guideOf: 'multi-service',
+        source: 'docs/compose-environment-variables.md',
+        title: 'Environment variables and secrets in a Compose project',
+        summary:
+          'Find variables without a value, set them per service or for the whole project, and import plain values from Compose.',
+      },
+      {
+        slug: 'compose-databases',
+        guideOf: 'multi-service',
+        source: 'docs/compose-databases.md',
+        title: 'Databases, caches and buckets in a Compose project',
+        summary:
+          'A postgres service becomes a managed database; point Redis and other datastores at a provider; declare databases and buckets by name.',
+      },
+      {
+        slug: 'compose-migrations',
+        guideOf: 'multi-service',
+        source: 'docs/compose-migrations.md',
+        title: 'Run migrations and order service releases in Compose',
+        summary:
+          'Hold a release until a dependency is live, and run a migration step before each release of the service that waits for it.',
+      },
+      {
+        slug: 'compose-rename-remove',
+        guideOf: 'multi-service',
+        source: 'docs/compose-rename-remove.md',
+        title: 'Rename, remove or detach a project service',
+        summary:
+          'Remove a service, restore it within 7 days, keep its app through a rename, and delete a project while its services keep running.',
+      },
+      {
+        slug: 'compose-rollback',
+        guideOf: 'multi-service',
+        source: 'docs/compose-rollback.md',
+        title: 'Roll back a multi-service project',
+        summary:
+          'Roll back one service or every service the latest deploy changed, callers first, and finish a rollback that stopped.',
+      },
+      {
         slug: 'container-compatibility',
         source: 'docs/container-compatibility.md',
         title: 'Container compatibility',
         summary: 'Which image, Compose and listener features a container deployment supports.',
+      },
+      {
+        slug: 'container-deploy-image',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-deploy-image.md',
+        title: 'Deploy a Docker image',
+        summary:
+          'Deploy an image from a public or private registry, or straight from your machine without pushing it anywhere.',
+      },
+      {
+        slug: 'container-boot-check',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-boot-check.md',
+        title: 'Check that an image boots before deploying',
+        summary:
+          'Run an image or a whole Compose project with local Docker the way Gregale starts it, and catch crashes, wrong ports and OOM kills.',
+      },
+      {
+        slug: 'container-runtime',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-runtime.md',
+        title: 'How a container runs on Gregale',
+        summary:
+          'The process user, /tmp in memory, the ephemeral filesystem, the listening port and readiness, compared with Docker.',
+      },
+      {
+        slug: 'container-randomness',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-randomness.md',
+        title: 'Random numbers and unique IDs after a snapshot restore',
+        summary:
+          'What Gregale reseeds after a wake for Node, Python and Java, and what Go programs and your own code must handle.',
+      },
+      {
+        slug: 'container-healthchecks',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-healthchecks.md',
+        title: 'Docker health checks on Gregale',
+        summary:
+          'How HEALTHCHECK and Compose healthcheck gate deployments and replace failing instances, and the startup deadline per plan.',
+      },
+      {
+        slug: 'compose-build-options',
+        guideOf: 'container-compatibility',
+        source: 'docs/compose-build-options.md',
+        title: 'Build options in a Compose file',
+        summary:
+          'Build args and targets, build-time secrets, SSH keys for private repositories, inline Dockerfiles, and cache and network keys.',
+      },
+      {
+        slug: 'compose-runtime-settings',
+        guideOf: 'container-compatibility',
+        source: 'docs/compose-runtime-settings.md',
+        title: 'Process, files and limits for a Compose service',
+        summary:
+          'Override entrypoint and user, mount secret and config files, set hosts and ulimits, and size memory, CPU and replicas.',
+      },
+      {
+        slug: 'compose-keys',
+        guideOf: 'container-compatibility',
+        source: 'docs/compose-keys.md',
+        title: 'Which Docker Compose keys Gregale supports',
+        summary:
+          'Which Compose keys are applied, ignored or reported, every x-gregale key, and how extends, include and profiles resolve.',
+      },
+      {
+        slug: 'container-troubleshooting',
+        guideOf: 'container-compatibility',
+        source: 'docs/container-troubleshooting.md',
+        title: 'Fix a container that runs in Docker but not on Gregale',
+        summary:
+          'Fix listeners on the wrong address, permission errors, memory kills, refused images, failing health checks and lost files.',
       },
       {
         slug: 'custom-domains',
@@ -485,6 +760,110 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/preview-environments.md',
         title: 'Preview environments',
         summary: 'Per-PR deployments with their own URL, shared app quotas, and cleanup lifecycle.',
+      },
+      {
+        slug: 'pr-preview-create',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-create.md',
+        title: 'Create and follow a pull-request preview',
+        summary:
+          'See which app a pull request previews, create a preview from the CLI, and follow a push until it is ready.',
+      },
+      {
+        slug: 'pr-preview-lifecycle',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-lifecycle.md',
+        title: 'PR preview lifecycle, limits and teardown',
+        summary:
+          'Preview stages, how many previews each plan runs, early teardown, and closed previews that linger.',
+      },
+      {
+        slug: 'pr-preview-settings',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-settings.md',
+        title: 'Choose which pull requests get previews',
+        summary:
+          'Turn previews on or off, choose draft and bot pull requests, set which changes rebuild, and handle forks.',
+      },
+      {
+        slug: 'pr-preview-environment-variables',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-environment-variables.md',
+        title: 'Environment variables and secrets in PR previews',
+        summary:
+          'Which variables a preview gets and which it does not, Compose values, and test secrets for every preview.',
+      },
+      {
+        slug: 'pr-preview-service-calls',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-service-calls.md',
+        title: 'Reach other services from a PR preview',
+        summary:
+          'Which services a preview includes, which preview a request reaches, and calls to production and datastores.',
+      },
+      {
+        slug: 'pr-preview-access',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-access.md',
+        title: 'Protect and share a PR preview',
+        summary:
+          'Previews keep production gates; open a private one in a browser, share one verified route, or review it in chat.',
+      },
+      {
+        slug: 'pr-preview-github-status',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-github-status.md',
+        title: 'PR preview status on GitHub',
+        summary:
+          'The gregale-preview check, the status comment, and the Deployments timeline on a pull request.',
+      },
+      {
+        slug: 'pr-preview-ci',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-ci.md',
+        title: 'Wait for a PR preview in CI',
+        summary:
+          'Read a preview status and wait for it in GitHub Actions without a stored key, or with the CLI.',
+      },
+      {
+        slug: 'pr-preview-verify',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-verify.md',
+        title: "Verify a PR preview's response",
+        summary:
+          'Verify each new pull request head from GitHub Actions, the CLI or your own CI, and act on failures.',
+      },
+      {
+        slug: 'pr-preview-regressions',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-regressions.md',
+        title: 'Find where a preview check began failing',
+        summary:
+          'Find the first revision where a preview check failed, see what changed, and confirm the fix.',
+      },
+      {
+        slug: 'pr-preview-browser-checks',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-browser-checks.md',
+        title: 'Run Playwright browser checks on PR previews',
+        summary:
+          'Add a Playwright browser check, require it for previews, read results, and rerun failed jobs.',
+      },
+      {
+        slug: 'pr-preview-browser-fix',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-browser-fix.md',
+        title: 'Fix a failed preview browser check',
+        summary:
+          'Reproduce a failed browser check locally, test the fix, submit it, and confirm it on the preview.',
+      },
+      {
+        slug: 'pr-preview-debug',
+        guideOf: 'preview-environments',
+        source: 'docs/pr-preview-debug.md',
+        title: 'Debug a PR preview request',
+        summary:
+          'Send requests to a protected preview, trace them, read logs, and run the preview code locally.',
       },
       {
         slug: 'dev',
@@ -514,6 +893,141 @@ export const DOC_SECTIONS: DocSection[] = [
           'A database per app with its URL delivered as a secret, point-in-time restore, compute that stops when idle, and the plan limits.',
       },
       {
+        slug: 'postgres-create',
+        guideOf: 'postgres',
+        source: 'docs/postgres-create.md',
+        title: 'Create a managed PostgreSQL database',
+        summary:
+          'Create a database with your app, on its own or from gregale.yaml, pin the PostgreSQL version, and what each plan includes.',
+      },
+      {
+        slug: 'postgres-connect-app',
+        guideOf: 'postgres',
+        source: 'docs/postgres-connect-app.md',
+        title: 'Connect an app to a managed PostgreSQL database',
+        summary:
+          'Attach a database to an app, read DATABASE_URL from Python or Node.js, choose an access level, and detach.',
+      },
+      {
+        slug: 'postgres-connection-pooling',
+        guideOf: 'postgres',
+        source: 'docs/postgres-connection-pooling.md',
+        title: 'Connection pooling with managed PostgreSQL',
+        summary:
+          'What breaks through the transaction pooler (SET, LISTEN, advisory locks, PREPARE, temp tables) and what to use instead.',
+      },
+      {
+        slug: 'postgres-migrations',
+        guideOf: 'postgres',
+        source: 'docs/postgres-migrations.md',
+        title: 'Run database migrations on deploy',
+        summary:
+          'Run schema migrations as a release task with a migration-only credential, and write migrations that survive a rollback.',
+      },
+      {
+        slug: 'postgres-rotate-credentials',
+        guideOf: 'postgres',
+        source: 'docs/postgres-rotate-credentials.md',
+        title: 'Rotate managed PostgreSQL credentials',
+        summary:
+          "Rotate an app's database login with no downtime, what the app sees, and how to revoke access instead.",
+      },
+      {
+        slug: 'postgres-doctor',
+        guideOf: 'postgres',
+        source: 'docs/postgres-doctor.md',
+        title: 'Diagnose a PostgreSQL connection with doctor',
+        summary:
+          "Check the database, the app's credential and the latest release in one command, without waking the database.",
+      },
+      {
+        slug: 'postgres-scale-to-zero',
+        guideOf: 'postgres',
+        source: 'docs/postgres-scale-to-zero.md',
+        title: 'Scale-to-zero settings for managed PostgreSQL',
+        summary: 'Tune the suspend timeout and app-wake to trade compute cost against cold starts.',
+      },
+      {
+        slug: 'postgres-why-awake',
+        guideOf: 'postgres',
+        source: 'docs/postgres-why-awake.md',
+        title: 'Why is my PostgreSQL database awake?',
+        summary:
+          'Find what keeps a scale-to-zero database awake, from crons to idle pools, and the setting that fixes it.',
+      },
+      {
+        slug: 'postgres-usage-limits',
+        guideOf: 'postgres',
+        source: 'docs/postgres-usage-limits.md',
+        title: 'Managed PostgreSQL usage, limits and overage',
+        summary:
+          'Compute, storage, restore history and egress allowances, what happens at each limit, and what overage costs.',
+      },
+      {
+        slug: 'postgres-point-in-time-restore',
+        guideOf: 'postgres',
+        source: 'docs/postgres-point-in-time-restore.md',
+        title: 'Restore a PostgreSQL database to a point in time',
+        summary:
+          'Restore a database to any moment in the last 7 days as a new database, and read restore readiness.',
+      },
+      {
+        slug: 'postgres-restore-and-switch',
+        guideOf: 'postgres',
+        source: 'docs/postgres-restore-and-switch.md',
+        title: 'Undo bad data: restore and switch an app',
+        summary:
+          'Undo a mistaken DELETE or a bad import: restore to a point in time and move the app to the copy in one step.',
+      },
+      {
+        slug: 'postgres-restore-drills',
+        guideOf: 'postgres',
+        source: 'docs/postgres-restore-drills.md',
+        title: 'Run PostgreSQL restore drills',
+        summary:
+          'Prove a restore works: restore a temporary copy, run a SQL check, clean up, and gate CI on a fresh drill.',
+      },
+      {
+        slug: 'postgres-recovery-monitoring',
+        guideOf: 'postgres',
+        source: 'docs/postgres-recovery-monitoring.md',
+        title: 'Monitor PostgreSQL recovery',
+        summary:
+          'Schedule restore drills, get an email when recovery evidence goes stale, and review every database.',
+      },
+      {
+        slug: 'postgres-branches',
+        guideOf: 'postgres',
+        source: 'docs/postgres-branches.md',
+        title: 'Branch a managed PostgreSQL database',
+        summary:
+          'Copy a database in seconds to test a migration or a destructive job on real data, with an automatic expiry.',
+      },
+      {
+        slug: 'postgres-resize',
+        guideOf: 'postgres',
+        source: 'docs/postgres-resize.md',
+        title: "Change a PostgreSQL database's compute class",
+        summary:
+          'Move a database to the burstable or production compute class, safely retry, and what changes. In beta.',
+      },
+      {
+        slug: 'postgres-delete-recover',
+        guideOf: 'postgres',
+        source: 'docs/postgres-delete-recover.md',
+        title: 'Delete, recover and purge a PostgreSQL database',
+        summary:
+          'Delete with a 7-day undo, recover, purge at once, and what happens to a source with restored copies.',
+      },
+      {
+        slug: 'postgres-troubleshooting',
+        guideOf: 'postgres',
+        source: 'docs/postgres-troubleshooting.md',
+        title: 'Troubleshoot managed PostgreSQL',
+        summary:
+          'Fixes for permission denied, pooler surprises, branch and restore limits, held databases and slow first requests.',
+      },
+      {
         slug: 'postgres-migration-role-vs-app-role',
         source: 'docs/postgres-migration-role-vs-app-role.md',
         title: 'Run Postgres migrations without giving your app schema permissions',
@@ -541,6 +1055,125 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Object storage',
         summary:
           'Private S3-compatible buckets for your app: signed URLs, any S3 SDK, and the plan limits.',
+      },
+      {
+        slug: 'object-storage-s3-api',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-s3-api.md',
+        title: 'Use the S3 API with Gregale object storage',
+        summary:
+          'Endpoint, region and path-style settings, standalone S3 credentials, and what differs from AWS S3.',
+      },
+      {
+        slug: 'object-storage-boto3',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-boto3.md',
+        title: 'Use boto3 with Gregale object storage',
+        summary:
+          'A boto3 client on Gregale and elsewhere, large uploads, and presigned URLs that work.',
+      },
+      {
+        slug: 'object-storage-aws-sdk-js',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-aws-sdk-js.md',
+        title: 'Use the AWS SDK for JavaScript with Gregale object storage',
+        summary:
+          'AWS SDK v3 client settings, lib-storage uploads, and the checksum setting presigned URLs need.',
+      },
+      {
+        slug: 'object-storage-aws-cli',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-aws-cli.md',
+        title: 'Use the AWS CLI with Gregale object storage',
+        summary:
+          'A profile for s3.gregale.dev, cp, ls and sync, and the commands that do not work.',
+      },
+      {
+        slug: 'object-storage-app-access',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-app-access.md',
+        title: 'Give an app access to a bucket',
+        summary:
+          'Bind a bucket with gregale add bucket or gregale.yaml, read the six variables, rotate the key.',
+      },
+      {
+        slug: 'object-storage-key-prefix',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-key-prefix.md',
+        title: 'Limit an app to one key prefix of a bucket',
+        summary: 'Key-prefix bindings: how the prefix matches and what the limited key can do.',
+      },
+      {
+        slug: 'object-storage-signed-urls',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-signed-urls.md',
+        title: 'Share and upload single objects with signed URLs',
+        summary:
+          'Signed download and upload URLs from the CLI or API: write-once, key reservation and limits.',
+      },
+      {
+        slug: 'object-storage-upload-routes',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-upload-routes.md',
+        title: "Accept uploads on your app's hostname with upload routes",
+        summary:
+          'POST files to /uploads/<name> with an API key, without waking your app; retries and receipts.',
+      },
+      {
+        slug: 'object-storage-multipart-uploads',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-multipart-uploads.md',
+        title: 'Upload large objects with the multipart API',
+        summary:
+          'Start a session, sign and send parts, complete, resume or abort, with optional SHA-256 checks.',
+      },
+      {
+        slug: 'object-storage-cli-transfers',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-cli-transfers.md',
+        title: 'Upload and download large files with the Gregale CLI',
+        summary:
+          'Parallel and resumable uploads and downloads, checksums, conditional writes and purge.',
+      },
+      {
+        slug: 'object-storage-sync',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-sync.md',
+        title: 'Sync a local directory to a bucket',
+        summary:
+          'Plan, review and apply a directory upload with gregale bucket sync, then resume if interrupted.',
+      },
+      {
+        slug: 'object-storage-upload-triggers',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-upload-triggers.md',
+        title: 'Run code when a file is uploaded to a bucket',
+        summary:
+          'Bucket triggers in gregale.yaml: the event your app receives and how to handle repeats.',
+      },
+      {
+        slug: 'object-storage-public-buckets',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-public-buckets.md',
+        title: 'Serve static files from a public bucket',
+        summary:
+          "Mount a bucket on your app's hostname: caching, cache busting, rate limits and security.",
+      },
+      {
+        slug: 'object-storage-copy-objects',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-copy-objects.md',
+        title: 'Copy objects between buckets',
+        summary:
+          'CopyObject within a bucket, and copy-source grants to copy from another of your buckets.',
+      },
+      {
+        slug: 'object-storage-troubleshooting',
+        guideOf: 'object-storage',
+        source: 'docs/object-storage-troubleshooting.md',
+        title: 'Fix common object storage errors',
+        summary:
+          'SignatureDoesNotMatch, SlowDown, NotImplemented, CORS, 409 and 402 errors, and their fixes.',
       },
       // `docs/executions.md` (slug `executions`) was published here until
       // 2026-10-20. Upstream marks it an internal capability, so it stays in
@@ -665,10 +1298,98 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Set, rotate and hot-reload secrets without restarting the app.',
       },
       {
+        slug: 'secrets-set',
+        guideOf: 'secrets',
+        source: 'docs/secrets-set.md',
+        title: 'Add, change and remove secrets for an app',
+        summary:
+          'Set sealed or plain keys, keep values out of shell history, apply a change now and remove keys.',
+      },
+      {
+        slug: 'secrets-rotate',
+        guideOf: 'secrets',
+        source: 'docs/secrets-rotate.md',
+        title: 'Rotate a secret and undo a bad rotation',
+        summary:
+          'Rotate a key with a rolling restart, undo it within 30 days and destroy old values after a leak.',
+      },
+      {
+        slug: 'secrets-rotation-reminders',
+        guideOf: 'secrets',
+        source: 'docs/secrets-rotation-reminders.md',
+        title: 'Get reminded when a secret is due for rotation',
+        summary:
+          'Set rotation intervals per key or as a default, see overdue keys and fail a CI job on them.',
+      },
+      {
+        slug: 'secrets-import',
+        guideOf: 'secrets',
+        source: 'docs/secrets-import.md',
+        title: 'Import secrets from Doppler, 1Password, AWS Secrets Manager or Vault',
+        summary:
+          "Preview and import another secret manager's keys with the provider's own CLI, without a plaintext file.",
+      },
+      {
+        slug: 'secret-groups',
+        guideOf: 'secrets',
+        source: 'docs/secret-groups.md',
+        title: 'Share one secret across several apps',
+        summary:
+          'Keep a credential once in a secret group, link it into apps and rotate it everywhere at once.',
+      },
+      {
+        slug: 'secrets-build-only',
+        guideOf: 'secrets',
+        source: 'docs/secrets-build-only.md',
+        title: 'Keep build-only tokens out of the running app',
+        summary:
+          'Mark NPM_TOKEN and similar keys build-only and mount them in a Dockerfile build with build.secrets.',
+      },
+      {
+        slug: 'secrets-delivery',
+        guideOf: 'secrets',
+        source: 'docs/secrets-delivery.md',
+        title: 'Check that a new secret value reached your app',
+        summary:
+          'See when a change reaches running instances, read pending, delivered and failed, and wait for it.',
+      },
+      {
+        slug: 'secrets-ci-check',
+        guideOf: 'secrets',
+        source: 'docs/secrets-ci-check.md',
+        title: 'Fail CI when a required secret is missing',
+        summary:
+          'Declare required key names, check them after a deploy and fail on keys overdue for rotation.',
+      },
+      {
+        slug: 'secrets-run-locally',
+        guideOf: 'secrets',
+        source: 'docs/secrets-run-locally.md',
+        title: "Run a command locally with an app's secrets",
+        summary:
+          "Run a dev server or shell with a non-production environment's values, without a .env file.",
+      },
+      {
         slug: 'auth',
         source: 'docs/auth.md',
         title: 'Authentication',
         summary: 'CLI login, scoped tokens for CI, MFA and OIDC token exchange.',
+      },
+      {
+        slug: 'api-keys',
+        guideOf: 'auth',
+        source: 'docs/api-keys.md',
+        title: 'Create, scope and rotate API keys',
+        summary:
+          'Create a key with the narrowest scope, see when it expires, revoke it and rotate it with a grace window.',
+      },
+      {
+        slug: 'app-access-control',
+        guideOf: 'auth',
+        source: 'docs/app-access-control.md',
+        title: 'Make an app private: API key, password or IP allowlist',
+        summary:
+          'Require a Gregale API key, a basic-auth password or an IP allowlist before requests reach the app.',
       },
       {
         slug: 'build',
@@ -700,6 +1421,86 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/edge-rules.md',
         title: 'Edge rules',
         summary: 'Redirects, headers, rate limits, IP and geo rules at the edge.',
+      },
+      {
+        slug: 'edge-redirects',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-redirects.md',
+        title: 'Redirect URLs or a whole domain at the edge',
+        summary:
+          'Redirect one path or move a whole domain with a 301 or 308 that keeps the path, answered at the edge without waking your app.',
+      },
+      {
+        slug: 'edge-rewrites',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-rewrites.md',
+        title: 'Rewrite paths or serve them from another app',
+        summary:
+          'Strip or replace a path prefix, or serve a path from another of your apps, while the client keeps its original URL.',
+      },
+      {
+        slug: 'edge-cors',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-cors.md',
+        title: 'Add CORS headers to an API without changing code',
+        summary:
+          'Allow frontend origins, answer preflights at the edge and send credentials safely, with the origin patterns that are refused.',
+      },
+      {
+        slug: 'edge-jwt',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-jwt.md',
+        title: 'Require a valid JWT before requests reach your API',
+        summary:
+          "Check bearer tokens against your identity provider's JWKS at the edge, read the verified subject in your app, and leave public paths open.",
+      },
+      {
+        slug: 'edge-ip-rules',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-ip-rules.md',
+        title: 'Allow or block IP addresses',
+        summary:
+          'Keep an admin area to your office, block an abusive range for a limited time, and keep addresses in a reusable list.',
+      },
+      {
+        slug: 'edge-geo-blocking',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-geo-blocking.md',
+        title: 'Block or allow countries',
+        summary:
+          'Refuse or allow clients by country at the edge, and see how addresses with no known country are handled.',
+      },
+      {
+        slug: 'edge-rate-limits',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-rate-limits.md',
+        title: 'Rate limit an API without changing code',
+        summary:
+          'Limit requests per client IP, API key or token subject at the edge, start from suggestions, and see the limits for each plan.',
+      },
+      {
+        slug: 'edge-request-validation',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-request-validation.md',
+        title: 'Validate request bodies with JSON Schema at the edge',
+        summary:
+          'Check bodies, path, query and header values against JSON Schema, choose block, observe or warn, and cap request body size.',
+      },
+      {
+        slug: 'edge-maintenance',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-maintenance.md',
+        title: 'Show a maintenance response for part of an app',
+        summary:
+          'Answer one area with 503 and a message, end it on a schedule, keep access for your team, or take the whole app offline.',
+      },
+      {
+        slug: 'edge-rule-testing',
+        guideOf: 'edge-rules',
+        source: 'docs/edge-rule-testing.md',
+        title: 'Test edge rules safely and roll them back',
+        summary:
+          'Trace a request before changing anything, start rules in log mode, watch what they refuse, and restore an earlier version.',
       },
       {
         slug: 'cache',
@@ -741,6 +1542,61 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Alert presets, notification channels and anomaly rules.',
       },
       {
+        slug: 'alerts-presets',
+        guideOf: 'alerts',
+        source: 'docs/alerts-presets.md',
+        title: 'Turn on an alert with a preset',
+        summary:
+          'Enable a ready-made alert rule, send it to a channel or webhook, and tune its threshold and cool-down.',
+      },
+      {
+        slug: 'alerts-channels',
+        guideOf: 'alerts',
+        source: 'docs/alerts-channels.md',
+        title: 'Send alerts to Slack, PagerDuty or email',
+        summary:
+          'Add a notification channel, test it, point rules at it and replace a leaked URL or key in place.',
+      },
+      {
+        slug: 'alerts-webhooks',
+        guideOf: 'alerts',
+        source: 'docs/alerts-webhooks.md',
+        title: 'Verify and handle alert webhooks',
+        summary:
+          'Check the HMAC signature, deduplicate by delivery ID, answer fast and opt in to recovery events.',
+      },
+      {
+        slug: 'alerts-out-of-memory',
+        guideOf: 'alerts',
+        source: 'docs/alerts-out-of-memory.md',
+        title: 'Get alerted when your app runs out of memory',
+        summary:
+          'Alert on out-of-memory kills, then see peak memory and what to change with gregale debug status.',
+      },
+      {
+        slug: 'alerts-boot-failures',
+        guideOf: 'alerts',
+        source: 'docs/alerts-boot-failures.md',
+        title: 'Get alerted when your app fails to start',
+        summary:
+          'Catch an app that crashes on start with the boot_failing preset or your own threshold.',
+      },
+      {
+        slug: 'alerts-job-cron-failures',
+        guideOf: 'alerts',
+        source: 'docs/alerts-job-cron-failures.md',
+        title: 'Get alerted when a job or cron fails',
+        summary:
+          'Alert on failed job runs and failed cron runs, for every job or cron or just one.',
+      },
+      {
+        slug: 'alerts-ai-budget',
+        guideOf: 'alerts',
+        source: 'docs/alerts-ai-budget.md',
+        title: 'Get alerted when an AI budget is nearly spent',
+        summary: 'Send AI gateway budget crossings at 80% and 100% to email, Slack or PagerDuty.',
+      },
+      {
         slug: 'synthetic-checks',
         source: 'docs/synthetic-checks.md',
         title: 'Run synthetic checks',
@@ -778,6 +1634,13 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/cli-context.md',
         title: 'Linked targets and saved runs',
         summary: 'Which app and environment a command uses, presets, and saved run records.',
+      },
+      {
+        slug: 'secrets-reload',
+        source: 'docs/secrets-reload.md',
+        title: 'Reload secrets without a restart',
+        summary:
+          'Opt in with an image label so a running process adopts a rotated value and acknowledges it.',
       },
       {
         slug: 'cli-secrets',
@@ -900,6 +1763,86 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Spend caps, usage costs, budgets and invoice exports.',
       },
       {
+        slug: 'billing-change-plan',
+        guideOf: 'billing',
+        source: 'docs/billing-change-plan.md',
+        title: 'Upgrade or downgrade your plan',
+        summary:
+          'Change plan from the CLI, API or dashboard, handle a declined card or bank confirmation, and see when a downgrade applies.',
+      },
+      {
+        slug: 'billing-cancel',
+        guideOf: 'billing',
+        source: 'docs/billing-cancel.md',
+        title: 'Cancel or keep your subscription',
+        summary:
+          'Cancel at the end of the billing period, see what is scheduled, and keep the subscription before it ends.',
+      },
+      {
+        slug: 'billing-failed-payment',
+        guideOf: 'billing',
+        source: 'docs/billing-failed-payment.md',
+        title: 'What happens when a payment fails',
+        summary:
+          'Apps keep running while deploys wait, how to pay the balance, and what changes if it stays unpaid for seven days.',
+      },
+      {
+        slug: 'billing-email',
+        guideOf: 'billing',
+        source: 'docs/billing-email.md',
+        title: 'Change the email that gets your invoices',
+        summary:
+          "Set an organization's billing email, fix billing_email_in_use and billing_contact_member, and see what moves when your sign-in email changes.",
+      },
+      {
+        slug: 'billing-invoices',
+        guideOf: 'billing',
+        source: 'docs/billing-invoices.md',
+        title: 'Download invoices and update your payment card',
+        summary:
+          "Open the billing portal, check or replace the card on file, list invoices and see this month's usage before the invoice.",
+      },
+      {
+        slug: 'billing-credits',
+        guideOf: 'billing',
+        source: 'docs/billing-credits.md',
+        title: 'How credit is applied to your bill',
+        summary:
+          'What Gregale credit covers, when it is taken off a renewal, and when it waits for a later one.',
+      },
+      {
+        slug: 'spend-cap-reached',
+        guideOf: 'billing',
+        source: 'docs/spend-cap-reached.md',
+        title: 'Fix apps stopped at the spend cap (402 admission_refused)',
+        summary:
+          'Confirm the spend cap stopped your apps, raise it to start again, and see what happens to work that waited.',
+      },
+      {
+        slug: 'egress-allowance-reached',
+        guideOf: 'billing',
+        source: 'docs/egress-allowance-reached.md',
+        title: 'Fix apps parked at the egress allowance',
+        summary:
+          'Why apps park at the monthly egress allowance, how to get them running again, and what egress overage bills.',
+      },
+      {
+        slug: 'billing-costs-by-team',
+        guideOf: 'billing',
+        source: 'docs/billing-costs-by-team.md',
+        title: 'See which app, project or team member drives your bill',
+        summary:
+          "Report costs per app, and group an organization's usage by project, the member who created each app, or the member who deployed it.",
+      },
+      {
+        slug: 'billing-focus-export',
+        guideOf: 'billing',
+        source: 'docs/billing-focus-export.md',
+        title: 'Export invoices in FOCUS format for FinOps tools',
+        summary:
+          "Export a month's invoices as a FOCUS 1.4 dataset, read its metadata, and fill in missing invoice details.",
+      },
+      {
         slug: 'cost-controls',
         source: 'docs/cost-controls.md',
         title: 'Cost controls',
@@ -922,8 +1865,9 @@ export const DOC_SECTIONS: DocSection[] = [
       {
         slug: 'sdks',
         source: 'docs/sdks.md',
-        title: 'SDKs',
-        summary: 'Install the Node, Python and Go SDKs.',
+        title: 'Install the SDKs',
+        summary:
+          'Install the Gregale SDKs for Node, Python and Go, authenticate with an API key, and verify the installation with a first request.',
       },
     ],
   },
@@ -999,6 +1943,54 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/security.md',
         title: 'Security',
         summary: 'Gregale isolation boundaries and the security responsibilities you retain.',
+      },
+      {
+        slug: 'waf',
+        guideOf: 'security',
+        source: 'docs/waf.md',
+        title: 'Add a web application firewall (WAF) to your app',
+        summary:
+          'Check requests against the OWASP Core Rule Set, review detections in observe mode, then block attacks before your app wakes.',
+      },
+      {
+        slug: 'waf-false-positives',
+        guideOf: 'security',
+        source: 'docs/waf-false-positives.md',
+        title: 'Fix WAF false positives',
+        summary:
+          'Find false positives in the WAF review, exclude the CRS rule that fires, handle GraphQL and long URLs, and turn off an emergency rule.',
+      },
+      {
+        slug: 'browser-challenge',
+        guideOf: 'security',
+        source: 'docs/browser-challenge.md',
+        title: 'Block bots and scrapers with a browser challenge',
+        summary:
+          'Make browsers solve a short proof of work before your pages load, keep search crawlers and API clients working, and tune the difficulty.',
+      },
+      {
+        slug: 'security-headers',
+        guideOf: 'security',
+        source: 'docs/security-headers.md',
+        title: 'Add security headers like HSTS and X-Frame-Options',
+        summary:
+          'See the default security headers, set or remove headers on every response, and send a secret header to your app.',
+      },
+      {
+        slug: 'login-rate-limits',
+        guideOf: 'security',
+        source: 'docs/login-rate-limits.md',
+        title: 'Limit failed login attempts',
+        summary:
+          'Count only failed sign-ins against a rate limit, give the login route a failure budget before authentication, and check before enforcing.',
+      },
+      {
+        slug: 'deploy-security-guard',
+        guideOf: 'security',
+        source: 'docs/deploy-security-guard.md',
+        title: 'Block deploys that fail security checks',
+        summary:
+          'Read the security posture report, refuse deploys with high-severity findings or unscanned images, and recover a quarantined app.',
       },
     ],
   },

@@ -23,6 +23,10 @@ own pricing page or docs, checked on November 25, 2026._
 - **No built-in progressive error rollback.** Cloud Run supports manual traffic
   splitting across revisions; automated percentage canaries with error-based
   rollback require adding Cloud Deploy.
+- **Requests end at 60 minutes.** Cloud Run's request timeout is 5 minutes by
+  default and 60 at most, WebSockets included; see
+  [Cloud Run timeout](/articles/cloud-run-timeout-limit) for what a 504 leaves
+  running and where longer jobs go.
 
 ## At a glance
 
@@ -31,7 +35,7 @@ own pricing page or docs, checked on November 25, 2026._
 | **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month               | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs | Pauses about a second after its last request and stops billing          |
 | **Fly.io**                    | Fly.io Free plan: $5 of usage a month, up to 3 Machines                   | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                            | Machines can stop or suspend when idle and start on the next request    |
 | **Render**                    | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle | Render Starter: $7 a month for 512 MB, 0.5 CPU           | Monthly price per instance, prorated by the second            | Free spins down after 15 minutes; paid instances run all the time       |
-| **Railway**                   | Railway Free: $1 of usage a month                                         | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month  | Free services sleep; Serverless sleeps when quiet                       |
+| **Railway**                   | Railway Free: $5 of usage a month                                         | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month  | Free services sleep; Serverless sleeps when quiet                       |
 | **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on          | Northflank 0.5 vCPU / 1 GB plan: $12 a month             | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour   | Sandbox services are always on                                          |
 | **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                          | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second              | Services bill at their monthly rate; only jobs bill just while they run |
 | **Heroku**                    | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle     | Heroku Basic dyno: $7 a month, 0.5 GB, always on         | Monthly price per dyno                                        | Eco dynos sleep; Basic and larger dynos run all the time                |

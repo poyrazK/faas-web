@@ -1,0 +1,12 @@
+{
+  "name": "gregale-playwright-screenshot-job",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test render.test.mjs",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.64.1"
+  }
+}

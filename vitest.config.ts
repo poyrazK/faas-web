@@ -2,6 +2,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { apiReference } from './src/lib/api-reference/plugin';
+import { latestArticlesPlugin } from './src/lib/latest-articles-plugin';
 
 /**
  * Pure `.test.ts` files that touch browser globals (`window`, `document`,
@@ -39,7 +40,7 @@ const DOM_TS_TESTS = [
  * tests need — React, and the `@` alias.
  */
 export default defineConfig({
-  plugins: [react(), apiReference()],
+  plugins: [react(), apiReference(), latestArticlesPlugin()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

@@ -7,6 +7,8 @@ import {
   pageHead,
   SITE_DESCRIPTION,
   SITE_NAME,
+  TITLE_MAX,
+  withSiteName,
 } from './seo';
 import { NAV_ITEMS } from '@/components/dashboard/nav-config';
 
@@ -49,6 +51,10 @@ describe('fitMetaDescription', () => {
       META_DESCRIPTION_MAX
     );
   });
+
+  it('strips inline markdown backticks from meta descriptions', () => {
+    expect(fitMetaDescription('Run `gregale start` on `main`.')).toBe('Run gregale start on main.');
+  });
 });
 
 describe('pageHead', () => {
@@ -61,6 +67,20 @@ describe('pageHead', () => {
   it('suffixes the brand so the distinguishing half survives a narrow tab', () => {
     expect(titleOf(pageHead({ title: 'Sign in' }))).toBe('Sign in · Gregale');
     expect(titleOf(pageHead({ title: 'Sign in' })).startsWith('Sign in')).toBe(true);
+  });
+
+  it('drops the brand when it would push a title past TITLE_MAX', () => {
+    const fits = 'a'.repeat(TITLE_MAX - ' · Gregale'.length);
+    expect(withSiteName(fits)).toBe(`${fits} · Gregale`);
+    expect(withSiteName(fits).length).toBe(TITLE_MAX);
+    const long = `${fits}b`;
+    expect(withSiteName(long)).toBe(long);
+  });
+
+  it('does not repeat the brand when the title already names Gregale', () => {
+    expect(withSiteName('About Gregale')).toBe('About Gregale');
+    expect(withSiteName('Deploy on Gregale')).toBe('Deploy on Gregale');
+    expect(withSiteName('Gregale vs Vercel')).toBe('Gregale vs Vercel');
   });
 
   it('always carries a description', () => {

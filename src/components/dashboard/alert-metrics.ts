@@ -20,7 +20,8 @@ export type FailureSource = NonNullable<
 >;
 
 /** The extra field a metric needs, mirroring apid's xor checks. */
-export type MetricTarget = 'failure_source' | 'slo' | 'synthetic_check' | 'log_query' | 'custom';
+export type MetricTarget =
+  'failure_source' | 'slo' | 'synthetic_check' | 'log_query' | 'custom' | 'cache_rule';
 
 export interface MetricSpec {
   value: AlertMetric;
@@ -64,6 +65,14 @@ export const FAILURE_SOURCES = [
 ] as const satisfies readonly FailureSource[];
 
 export const METRICS: readonly MetricSpec[] = [
+  {
+    value: 'cache_refresh_wakes',
+    label: 'Cache refresh wakes',
+    group: 'Cache',
+    unit: 'wakes',
+    target: 'cache_rule',
+    windows: ['1h', '6h', '24h', '7d'],
+  },
   { value: 'error_rate_pct', label: 'Error rate', group: 'Requests', unit: '%', baseline: 'above' },
   { value: 'latency_p50_ms', label: 'Latency p50', group: 'Requests', unit: 'ms' },
   {
@@ -249,6 +258,7 @@ export const COMPARISON_SYMBOL: Record<string, string> = {
  * flag (handlers_alerts.go:865) and are refused for other metrics.
  */
 export function comparisonsFor(metric: string, baselines: boolean): AlertComparison[] {
+  if (metric === 'cache_refresh_wakes') return ['gt', 'gte'];
   const fixed: AlertComparison[] = ['gt', 'gte', 'lt', 'lte'];
   const baseline = baselines ? BY_VALUE.get(metric)?.baseline : undefined;
   if (baseline === 'above-and-below') return [...fixed, 'above_baseline', 'below_baseline'];
@@ -256,7 +266,7 @@ export function comparisonsFor(metric: string, baselines: boolean): AlertCompari
   return fixed;
 }
 
-export function isBaseline(comparison: string): boolean {
+export function isBaseline(comparison: string): comparison is 'above_baseline' | 'below_baseline' {
   return comparison === 'above_baseline' || comparison === 'below_baseline';
 }
 

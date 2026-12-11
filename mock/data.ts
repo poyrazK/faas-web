@@ -1040,31 +1040,43 @@ export const templates: S['TemplateView'][] = [
     name: 'hello-node',
     category: 'hello',
     description: 'minimal Node.js HTTP server — first-touch smoke test',
+    // ADR-20261206162856: needs no setup, so the wizard deploys it on create.
+    deploy: { type: 'app' },
   },
   {
     name: 'hello-python',
     category: 'hello',
     description: 'minimal Python HTTP server — first-touch smoke test',
+    // ADR-20261206162856: needs no setup, so the wizard deploys it on create.
+    deploy: { type: 'app' },
   },
   {
     name: 'hello-go',
     category: 'hello',
     description: 'minimal Go HTTP server — first-touch smoke test',
+    // ADR-20261206162856: needs no setup, so the wizard deploys it on create.
+    deploy: { type: 'app' },
   },
   {
     name: 'function-node',
     category: 'function',
     description: 'the Node.js function contract: one handler, one envelope',
+    // ADR-20261206162856: needs no setup, so the wizard deploys it on create.
+    deploy: { type: 'function', runtime: 'node22', handler: 'handler.handler' },
   },
   {
     name: 'function-python',
     category: 'function',
     description: 'the Python function contract: one handler, one envelope',
+    // ADR-20261206162856: needs no setup, so the wizard deploys it on create.
+    deploy: { type: 'function', runtime: 'python312', handler: 'handler.handler' },
   },
   {
     name: 'function-go',
     category: 'function',
     description: 'the Go function contract: one handler, one envelope',
+    // ADR-20261206162856: needs no setup, so the wizard deploys it on create.
+    deploy: { type: 'function', runtime: 'go124', handler: 'handler.go' },
   },
   {
     name: 'cron-example',

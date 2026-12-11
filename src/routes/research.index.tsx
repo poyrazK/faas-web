@@ -1,15 +1,15 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
-import {
-  RESEARCH_DESCRIPTION,
-  RESEARCH_PUBLICATIONS,
-  RESEARCH_TITLE,
-  researchDate,
-} from '@/lib/research';
+import { RESEARCH_PUBLICATIONS, researchDate } from '@/lib/research';
+import { RESEARCH_DESCRIPTION, RESEARCH_TITLE } from '@/lib/collection-meta';
 import { pageHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/research/')({
-  head: () => pageHead({ title: RESEARCH_TITLE, description: RESEARCH_DESCRIPTION }),
+  head: () =>
+    pageHead({
+      title: 'PaaS Benchmarks & Cost Models (2026): Reproducible Data',
+      description: RESEARCH_DESCRIPTION,
+    }),
   component: ResearchIndex,
 });
 
@@ -49,6 +49,64 @@ function ResearchIndex() {
           </li>
         ))}
       </ul>
+      <section aria-labelledby="related-comparisons-title" className="mt-16 max-w-3xl">
+        <h2
+          id="related-comparisons-title"
+          className="text-2xl font-medium tracking-tight sm:text-3xl"
+        >
+          Related pricing &amp; platform comparisons
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Practical guides translating these benchmark models into concrete hosting trade-offs:
+        </p>
+        <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+          <li>
+            <Link
+              to="/articles/$slug"
+              params={{ slug: 'scale-to-zero-pricing-compared' }}
+              className="text-brand underline underline-offset-4"
+            >
+              Scale-to-zero pricing in 2026: Fly.io vs Cloud Run vs Railway
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/articles/$slug"
+              params={{ slug: 'free-backend-hosting-tiers-compared' }}
+              className="text-brand underline underline-offset-4"
+            >
+              Free backend hosting tiers compared
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/articles/$slug"
+              params={{ slug: 'managed-postgres-pricing-compared' }}
+              className="text-brand underline underline-offset-4"
+            >
+              Managed Postgres pricing compared
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/articles/$slug"
+              params={{ slug: 'cloud-run-alternatives' }}
+              className="text-brand underline underline-offset-4"
+            >
+              Google Cloud Run alternatives in 2026
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/articles/$slug"
+              params={{ slug: 'aws-app-runner-alternatives' }}
+              className="text-brand underline underline-offset-4"
+            >
+              AWS App Runner alternatives and replacements
+            </Link>
+          </li>
+        </ul>
+      </section>
     </>
   );
 }

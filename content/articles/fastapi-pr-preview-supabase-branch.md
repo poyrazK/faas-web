@@ -56,4 +56,22 @@ Test wrong bindings only against your disposable branches. Restore the map, rebu
 
 **What was tested:** FastAPI's local test ran the migration in three independent Postgres instances using PGlite, including a stand-in for main. Both intended writes succeeded. Misrouted writes were rejected and the destination rows were unchanged. The HTTP gateway and user session were simulated; hosted provisioning, user authentication and Gregale preview lifecycle were not verified.
 
+## How other platforms compare
+
+| Platform               | Database for each pull request                                                                                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Supabase Branching** | The GitHub integration creates a preview branch per PR and deletes it when the PR is merged or closed. The schema is built from your migrations, and branches start without data unless you seed them       |
+| **Neon with Vercel**   | Optional preview branching creates a copy-on-write Neon branch for each Git branch that gets a Vercel preview deployment; later previews of that Git branch reuse it                                        |
+| **Render**             | Preview environments copy the services, datastores and environment groups for each PR. Datastore copies don't include data; you can seed sample data                                                        |
+| **Railway**            | PR environments copy the base environment's services, variables and configuration, and are deleted when the PR is merged or closed                                                                          |
+| **Heroku**             | Review apps are disposable apps for each PR. Copying a full database isn't supported, so seed the database with a `postdeploy` script                                                                       |
+| **Gregale**            | Built-in PR previews can't own a managed Postgres binding. Bind an external branch by PR number, as in this guide, or [run separate review apps on Gregale Postgres branches](/docs/postgres-branch-per-pr) |
+
+Checked against each vendor's public documentation on December 7, 2026:
+[Supabase Branching](https://supabase.com/docs/guides/deployment/branching),
+[Neon: Vercel integration](https://neon.com/docs/guides/vercel-managed-integration),
+[Render preview environments](https://render.com/docs/preview-environments),
+[Railway environments](https://docs.railway.com/guides/environments),
+[Heroku review apps](https://devcenter.heroku.com/articles/github-integration-review-apps).
+
 For sign-in and row-level data access in a regular backend, see [FastAPI with Supabase Auth and Postgres](/articles/host-python-fastapi-with-supabase).

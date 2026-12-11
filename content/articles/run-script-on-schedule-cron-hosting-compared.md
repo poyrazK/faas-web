@@ -127,7 +127,8 @@ the service's start command, which must exit when it's done. Runs must be at
 least 5 minutes apart, schedules are in UTC, and Railway does not promise the
 minute: a run can start a few minutes late. If the previous run is still
 active, the new one is skipped, so a script that leaves a database connection
-open stops its own schedule.
+open stops its own schedule. When a run is missing, [find whether it was
+skipped, late or failed](/articles/why-cron-job-did-not-run).
 
 Usage is billed per minute: RAM at $10 per GB a month and CPU at $20 per vCPU
 a month. Hobby is $5 a month and includes $5 of usage.

@@ -1,12 +1,14 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
-import { ARTICLES, ARTICLES_TITLE, articleDate } from '@/lib/articles';
+import { ARTICLES_TITLE, articleDate } from '@/lib/articles';
 import { START_FREE_CTA } from '@/lib/platform-claims';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
 import { pageHead } from '@/lib/seo';
 import { metaDescriptionFor } from '@/lib/meta-descriptions';
+import { pageTitleFor } from '@/lib/page-titles';
+import { ABOUT_ROUTE, FOUNDERS, HOW_WE_TEST_ANCHOR } from '@/lib/founders';
 
 const bodies = import.meta.glob<string>('../../content/articles/*.md', {
   query: '?raw',
@@ -15,6 +17,7 @@ const bodies = import.meta.glob<string>('../../content/articles/*.md', {
 
 export const Route = createFileRoute('/articles/$slug')({
   loader: async ({ params }) => {
+    const { ARTICLES } = await import('@/lib/articles');
     const article = ARTICLES.find((entry) => entry.slug === params.slug);
     const load = bodies[`../../content/articles/${params.slug}.md`];
     if (!article || !load) throw notFound();
@@ -23,7 +26,7 @@ export const Route = createFileRoute('/articles/$slug')({
   head: ({ loaderData }) => {
     const article = loaderData?.article;
     return pageHead({
-      title: article?.title,
+      title: pageTitleFor(`/articles/${article?.slug}`, article?.title),
       description: metaDescriptionFor(`/articles/${article?.slug}`, article?.summary),
     });
   },
@@ -49,7 +52,28 @@ function ArticlePage() {
           {article.summary}
         </p>
         <div className="mt-5 text-sm text-muted-foreground">
-          Updated <time dateTime={article.updatedOn}>{articleDate(article.updatedOn)}</time>
+          By{' '}
+          {FOUNDERS.map((founder, index) => (
+            <span key={founder.slug}>
+              {index > 0 && ' and '}
+              <Link
+                to={ABOUT_ROUTE}
+                hash={founder.slug}
+                className="text-foreground underline-offset-4 hover:underline"
+              >
+                {founder.name}
+              </Link>
+            </span>
+          ))}
+          , co-founders of Gregale · Updated{' '}
+          <time dateTime={article.updatedOn}>{articleDate(article.updatedOn)}</time> ·{' '}
+          <Link
+            to={ABOUT_ROUTE}
+            hash={HOW_WE_TEST_ANCHOR}
+            className="underline-offset-4 hover:underline"
+          >
+            How we test
+          </Link>
         </div>
       </header>
       {/* Comparison tables scroll on a phone rather than wrap a word per line,

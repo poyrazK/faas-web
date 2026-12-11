@@ -1,7 +1,24 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Search, Xmark } from 'iconoir-react';
-import { searchDocs } from '@/lib/docs-search';
+import type { searchDocs } from '@/lib/docs-search';
+
+type Search = typeof searchDocs;
+
+/**
+ * The index holds the text of every guide, so it loads when someone reaches
+ * for the search box, not with the page.
+ */
+function useDocsSearch() {
+  const [search, setSearch] = useState<Search | null>(null);
+  const started = useRef(false);
+  const load = useCallback(() => {
+    if (started.current) return;
+    started.current = true;
+    void import('@/lib/docs-search').then((module) => setSearch(() => module.searchDocs));
+  }, []);
+  return { search, load };
+}
 
 export function DocsSearch() {
   const [query, setQuery] = useState('');
@@ -9,7 +26,8 @@ export function DocsSearch() {
   const input = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const id = useId();
-  const results = searchDocs(query);
+  const { search, load } = useDocsSearch();
+  const results = search ? search(query) : null;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (
@@ -22,12 +40,13 @@ export function DocsSearch() {
         ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')
       ) {
         event.preventDefault();
+        load();
         input.current?.focus();
       }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, []);
+  }, [load]);
   return (
     <div
       className="docs-search"
@@ -64,8 +83,13 @@ export function DocsSearch() {
         aria-label="Search documentation"
         placeholder="Search guides, commands, errors…"
         value={query}
-        onFocus={() => setOpen(true)}
+        onPointerEnter={load}
+        onFocus={() => {
+          load();
+          setOpen(true);
+        }}
         onChange={(event) => {
+          load();
           setQuery(event.target.value);
           setOpen(true);
         }}
@@ -88,9 +112,13 @@ export function DocsSearch() {
       {open && query.trim() && (
         <div id={id} ref={resultsRef} className="docs-search-results">
           <p role="status">
-            {results.length ? `${results.length} matching guides` : 'No matching guides'}
+            {!results
+              ? 'Loading the guides…'
+              : results.length
+                ? `${results.length} matching guides`
+                : 'No matching guides'}
           </p>
-          {results.length ? (
+          {!results ? null : results.length ? (
             <ul>
               {results.map(({ entry, section, excerpt }) => (
                 <li key={entry.slug}>

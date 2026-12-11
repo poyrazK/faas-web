@@ -130,7 +130,8 @@ No. A service always keeps at least its minimum number of provisioned
 instances; you pay for the memory of every provisioned instance and the CPU
 of the active ones. App Runner is also closed to new customers: AWS points
 new users to Amazon ECS Express Mode, and existing customers keep using it
-without new features.
+without new features. [AWS App Runner alternatives](/articles/aws-app-runner-alternatives)
+compares the replacements.
 
 ## Where Gregale fits
 
@@ -150,6 +151,13 @@ Most of the platforms above wait minutes before they stop billing, so an app
 that gets a request every minute or two never sleeps there. For what that
 does to a monthly bill on Cloud Run, Fly.io, Railway, Koyeb, Render and
 Gregale, see [Scale-to-zero pricing in 2026](/articles/scale-to-zero-pricing-compared).
+
+Moving off one of these platforms? See
+[Cloud Run alternatives](/articles/cloud-run-alternatives),
+[Fly.io alternatives](/articles/flyio-alternatives),
+[Railway alternatives](/articles/railway-alternatives),
+[Render alternatives](/articles/render-alternatives) and
+[Koyeb alternatives](/articles/koyeb-alternatives).
 
 ## What we verified
 

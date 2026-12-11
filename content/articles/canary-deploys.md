@@ -74,6 +74,30 @@ traffic, whether they come from the CLI, the GitHub App, `gregale project
 apply`, the API or Terraform. First deploys and pull-request previews go out
 directly, and worker, job and service apps keep their own rollout behavior.
 
+## Keep users on the same version during a canary deploy
+
+A traffic percentage is not the same as a user cohort. If requests for the same user bounce between old and new versions, a multi-step flow can behave differently on each step. Send the same opaque, non-sensitive identifier in `Gregale-Version-Key` on every request for that user:
+
+```bash
+curl -fsS -H 'Gregale-Version-Key: demo-user-01' 'https://<your-app-hostname>/checkout'
+```
+
+For a fixed split between two live revisions, the same key selects the same revision. As you increase the candidate weight across the **same two revisions**, users already on the candidate stay there and new users join. A rollback, replacement candidate, or smaller candidate weight can move users. This is a routing hint, not authentication, and it cannot select a particular deployment. Don't use raw email addresses or session tokens as routing keys.
+
+### Verify the split with a disposable app
+
+Download the [sticky canary starter](/examples/sticky-canary-cohorts.zip). From an extracted copy, with Python 3.9+, the Gregale CLI and an account-level `FAAS_TOKEN` with deploy access for a disposable workspace, run:
+
+```bash
+python3 drill.py
+```
+
+The script creates a synthetic public app and checks the creation receipt before changing access. It deploys v1 and stages v2 at zero traffic, then sets two **manual** test splits, 25% and 60% to v2. At each split it checks the exact traffic weights and waits for a newer traffic-policy revision to be applied by the serving gateways. It then sends three requests for each of 32 synthetic keys and checks that the policy revision did not change. The app returns its own version marker at `/checkout`. The test fails if a key switches versions at a fixed, verified split or if a v2 key moves back to v1 as the split widens. It reports an inconclusive result if it cannot confirm policy convergence, either split does not show both versions, or no additional sampled key moves to v2.
+
+This checks routing affinity, not the automatic health gates, timings, or expected percentage in a small sample. It does not cover browser cookies or routing across multiple apps. The script prints a private receipt directory and removes the disposable app. To retry cleanup after interruption, use an account-level token for the same test workspace and run `python3 drill.py cleanup /path/to/receipts`. Cleanup checks the saved workspace identity before treating a not-found response as evidence.
+
+In our hosted drill, no sampled key switched at a fixed split. Every key already on v2 stayed on v2 as its traffic weight widened, and additional keys moved from v1 to v2.
+
 ## The rest of the release toolkit
 
 - **Manual rollback in seconds.** `gregale rollback` reuses the previous
@@ -83,9 +107,12 @@ directly, and worker, job and service apps keep their own rollout behavior.
   `--restore-databases` rolls back the code and the managed Postgres database
   together, to the moment before the release's migrations ran.
 - **Sticky users.** Send a `Gregale-Version-Key` header to keep one user on
-  one version while a rollout runs.
+  one version at a fixed split. [Try the cohort drill](#keep-users-on-the-same-version-during-a-canary-deploy).
 - **Dark deploys.** `--no-traffic` stages a new version beside the live one
   without sending it any requests.
+- **A URL for one deployment.** Point an alias at one exact deployment to
+  test or share it while production traffic stays where it is. See
+  [deployment aliases](/articles/stable-url-for-one-deployment-alias).
 - **Approvals, freezes and schedules.** Require approvals before a release
   goes out, freeze releases for a window (or automatically after a rollback),
   and schedule a release for 02:00. See [Release controls](/docs/release-controls).

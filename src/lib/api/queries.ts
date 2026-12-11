@@ -18,7 +18,7 @@ import { checkoutReferralKey } from './referrals';
 import type { InvocationEnvelope } from './async-invocations';
 import { useWorkspaceTarget } from './workspace-apps';
 import { postgresDatabasesSettling, postgresKey } from './postgres';
-import { uploadTarball, type DeployOptions } from './uploads';
+import { deployStarter, uploadTarball, type DeployOptions } from './uploads';
 
 /**
  * Query hooks over the REST surface.
@@ -3576,6 +3576,26 @@ export function useDeployFunctionSourceFor() {
           },
         })
       ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.apps });
+      void qc.invalidateQueries({ queryKey: keys.deployments });
+    },
+  });
+}
+
+/**
+ * Deploy a one-click starter to an app New app just created: the archive the
+ * CLI's `deploy --template` uploads, fetched from apid (ADR-20261206162856).
+ */
+export function useDeployStarterFor() {
+  const qc = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: (input: {
+      slug: string;
+      template: string;
+      deploy: components['schemas']['TemplateDeploy'];
+    }) => deployStarter(input),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: keys.apps });
       void qc.invalidateQueries({ queryKey: keys.deployments });

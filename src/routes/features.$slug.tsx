@@ -1,10 +1,10 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
-import { ARTICLES, articleDate } from '@/lib/articles';
-import { findFeature, FEATURES_TITLE } from '@/lib/features';
+import { articleDate } from '@/lib/articles';
+import { FEATURES_TITLE } from '@/lib/features';
+import { vendorsForFeature } from '@/lib/feature-vendors';
 import { START_FREE_CTA } from '@/lib/platform-claims';
-import { RESEARCH_PUBLICATIONS } from '@/lib/research';
 import { templatesForFeature } from '@/lib/public-templates';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
@@ -12,13 +12,19 @@ import { pageHead } from '@/lib/seo';
 import { metaDescriptionFor } from '@/lib/meta-descriptions';
 
 export const Route = createFileRoute('/features/$slug')({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
+    const [{ findFeature }, { ARTICLES }, { RESEARCH_PUBLICATIONS }] = await Promise.all([
+      import('@/lib/features'),
+      import('@/lib/articles'),
+      import('@/lib/research'),
+    ]);
     const feature = findFeature(params.slug);
     if (!feature) throw notFound();
     const articlesBySlug = new Map(ARTICLES.map((article) => [article.slug, article]));
     const researchBySlug = new Map(RESEARCH_PUBLICATIONS.map((pub) => [pub.slug, pub]));
     return {
       feature,
+      vendors: vendorsForFeature(feature.slug),
       articles: feature.articleSlugs
         .map((slug) => articlesBySlug.get(slug))
         .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry)),
@@ -38,7 +44,7 @@ export const Route = createFileRoute('/features/$slug')({
 });
 
 function FeaturePage() {
-  const { feature, articles, research } = Route.useLoaderData();
+  const { feature, vendors, articles, research } = Route.useLoaderData();
   const primaryDoc = feature.docSlugs[0];
   const starters = templatesForFeature(feature.slug);
   const codeBlock = `\`\`\`${feature.codeLanguage}\n${feature.codeSnippet}\n\`\`\``;
@@ -139,6 +145,49 @@ function FeaturePage() {
           </table>
         </div>
       </section>
+
+      {vendors ? (
+        <section aria-labelledby="vendors-title" className="mt-12 border-t border-border pt-10">
+          <h2 id="vendors-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
+            {vendors.heading}
+          </h2>
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-border">
+            <table className="w-full border-collapse text-left text-sm sm:text-base">
+              <thead>
+                <tr className="border-b border-border bg-muted/30">
+                  <th className="w-1/4 px-5 py-3.5 font-medium">Platform</th>
+                  <th className="px-5 py-3.5 font-medium">How it works</th>
+                </tr>
+              </thead>
+              <tbody>
+                {vendors.rows.map((row) => (
+                  <tr key={row.platform} className="border-b border-border last:border-b-0">
+                    <td
+                      className={`px-5 py-4 align-top font-medium ${row.platform === 'Gregale' ? 'text-brand' : ''}`}
+                    >
+                      {row.platform}
+                    </td>
+                    <td className="px-5 py-4 text-muted-foreground">{row.approach}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-4 text-sm text-muted-foreground">
+            Checked against each vendor&rsquo;s public documentation on{' '}
+            <time dateTime={vendors.checkedOn}>{articleDate(vendors.checkedOn)}</time>. Sources:{' '}
+            {vendors.sources.map((source, index) => (
+              <span key={source.url}>
+                {index > 0 ? ', ' : ''}
+                <a href={source.url} className="underline underline-offset-4 hover:text-foreground">
+                  {source.label}
+                </a>
+              </span>
+            ))}
+            .
+          </p>
+        </section>
+      ) : null}
 
       <section aria-labelledby="guides-title" className="mt-12 border-t border-border pt-10">
         <h2 id="guides-title" className="text-2xl font-medium tracking-tight sm:text-3xl">

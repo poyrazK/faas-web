@@ -50,4 +50,4 @@ Edge rules apply to public hosts and automatically inherit `@app` security rules
 
 See [Edge rules](/docs/edge-rules), [Reusable edge-rule trace scenarios](/docs/edge-rule-trace), [Security](/docs/security), [Cache public API responses at the edge without waking your app](/articles/declarative-edge-response-cache), and [Gregale pricing](/pricing).
 
-For a focused walkthrough, [roll out JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) in observe, warn and block modes with the same test request.
+For a focused walkthrough, [roll out JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) in observe, warn and block modes with the same test request. To keep whole countries or IP ranges out, [block them at the edge without code](/articles/block-countries-ip-ranges-edge).

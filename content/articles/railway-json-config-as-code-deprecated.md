@@ -19,6 +19,14 @@ If you saw December 1, 2026 in earlier guidance, check the current
 [Config as Code overview](https://docs.railway.com/config-as-code)
 before scheduling a migration. It also lists January 1, 2027 for legacy services.
 
+| Item                  | Detail                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| Cutoff date           | **January 1, 2027** for legacy services; new services cannot opt in                   |
+| Replacement           | Project-wide `.railway/railway.ts` (apply with `railway config apply`)                |
+| Generate file         | `railway config migrate --apply`                                                      |
+| Stop reading old file | `railway config migrate cutover` (run per environment before deleting old file)       |
+| Roll back cutover     | `railway config migrate undo` (restores snapshot from `.railway/.cac-migration.json`) |
+
 ## What changes at the cutoff
 
 - **The file stops being read.** Today Railway reads `railway.json` or
@@ -71,9 +79,10 @@ What to watch for:
   not list that service, so copy those settings into `.railway/railway.ts`
   and apply them before you delete the file.
 - **Check cron schedules separately before cutover.** In
-  [Railway CLI v5.77.1](https://github.com/railwayapp/cli/blob/v5.77.1/src/commands/config/migrate.rs#L891-L902),
-  the migration summary can list `cron` even though the generated file only
-  records the old `deploy.cronSchedule` in a comment. The comment does not
+  Railway CLI v5.77.1, the migration summary
+  [lists `cron`](https://github.com/railwayapp/cli/blob/v5.77.1/src/commands/config/migrate.rs#L464-L466)
+  even though the generated file only
+  [records the old `deploy.cronSchedule` in a comment](https://github.com/railwayapp/cli/blob/v5.77.1/src/commands/config/migrate.rs#L950-L955). The comment does not
   configure a schedule. Check the service's saved schedule in each target
   environment. In non-production, wait for a fresh, harmless scheduled run and
   check it with
@@ -214,8 +223,9 @@ secrets, not in the sample, a committed environment file, or CI logs.
 
 Before you move, check what does not carry over. Gregale has no persistent
 volumes, so state goes in [managed PostgreSQL](/docs/postgres) or
-[object storage](/docs/object-storage), and it has no managed Redis, MySQL or
-MongoDB. The [Railway migration guide](/docs/migrate-from-railway) covers the
+[object storage](/docs/object-storage). It runs
+[Redis-compatible caches](/articles/redis-compatible-cache-scale-to-zero) but
+no managed MySQL or MongoDB. The [Railway migration guide](/docs/migrate-from-railway) covers the
 database, several services and switching your domain.
 
 ## Config files compared

@@ -75,6 +75,112 @@ describe('versions in the mock', () => {
 });
 
 describe('lifecycle in the mock', () => {
+  it('pages through retained runs and preserves unavailable release totals', () => {
+    const assets = bucket('assets');
+    const first = storage.readLifecycleHistory(assets, new URLSearchParams({ limit: '1' }));
+    expect(first.items).toMatchObject([
+      { pending_multipart_aborts: 1, released_part_bytes: '16777216' },
+    ]);
+    expect(first.next_cursor).toBe(first.items[0].scan.id);
+    const older = storage.readLifecycleHistory(
+      assets,
+      new URLSearchParams({ cursor: first.next_cursor! })
+    );
+    expect(older.items).toHaveLength(1);
+    expect(older.items[0].released_part_bytes).toBeUndefined();
+    expect(older.next_cursor).toBeUndefined();
+    expect(storage.readLifecycleHistory(bucket('plain'), new URLSearchParams()).items).toEqual([]);
+  });
+
+  it('resolves the deferred receipt to the exact version after its legal hold was lifted', () => {
+    const assets = bucket('assets');
+    const where = `cleanup-history/${assets.id}`;
+    storage.ensureVersions(where, assets, []);
+    const { scan } = storage.readLifecycleHistory(assets, new URLSearchParams()).items[0];
+    const { items } = storage.readLifecycleDeletions(
+      assets,
+      scan.id,
+      new URLSearchParams({ outcome: 'deferred' })
+    );
+    expect(items).toHaveLength(1);
+    const receipt = items[0];
+    expect(receipt.protection_deferral?.reason).toBe('legal_hold');
+    expect(storage.readLegalHold(where, receipt.key, receipt.version_id!).legal_hold.status).toBe(
+      'OFF'
+    );
+  });
+
+  it('previews unfinished uploads and their recorded parts without changing sessions', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const b = bucket('plain');
+    const where = `multipart-preview/${b.id}`;
+    vi.setSystemTime(new Date('2026-11-23T10:00:00Z'));
+    const older = storage.startSession(where, { key: 'tmp/older', size_bytes: 64 }, 1024).body;
+    storage.recordPart(where, older.id, 1, 32, '"part"');
+    storage.startSession(where, { key: 'keep/older', size_bytes: 64 }, 1024);
+    storage.startSession('another-bucket', { key: 'tmp/other', size_bytes: 64 }, 1024);
+    vi.setSystemTime(new Date('2026-11-27T00:00:00Z'));
+    storage.startSession(where, { key: 'tmp/new', size_bytes: 64 }, 1024);
+    const before = storage.listSessions(where);
+    const report = storage.previewLifecycle(b, where, {
+      rules: [
+        {
+          id: 'abort',
+          status: 'Enabled',
+          filter: { prefix: 'tmp/' },
+          abort_incomplete_multipart_days: 3,
+        },
+      ],
+    });
+    expect(report).toMatchObject({
+      scanned_objects: 0,
+      scanned_uploads: 3,
+      partial: false,
+      multipart_uploads: [
+        {
+          upload_id: older.id,
+          key: older.key,
+          created_at: older.created_at,
+          rule_id: 'abort',
+          status: 'eligible',
+          reserved_part_bytes: 32,
+        },
+      ],
+    });
+    expect(storage.listSessions(where)).toEqual(before);
+  });
+
+  it('previews sole and blocked markers without changing their history', () => {
+    const b = bucket('assets');
+    const where = `app/${b.id}`;
+    storage.ensureVersions(where, b, [
+      { key: 'marker-preview/sole.txt', size_bytes: 2, last_modified: '2026-10-01T00:00:00Z' },
+      { key: 'marker-preview/blocked.txt', size_bytes: 7, last_modified: '2026-10-01T00:00:00Z' },
+    ]);
+    storage.recordDelete(where, b, 'marker-preview/sole.txt');
+    storage.recordDelete(where, b, 'marker-preview/blocked.txt');
+    const history = () => storage.listVersions(where, new URLSearchParams()).items;
+    const data = history().find((v) => v.key === 'marker-preview/sole.txt' && !v.delete_marker)!;
+    storage.deleteVersion(where, data.key, data.version_id);
+    const before = history();
+    const report = storage.previewLifecycle(b, where, {
+      rules: [
+        {
+          id: 'markers',
+          status: 'Enabled',
+          filter: { prefix: 'marker-preview/' },
+          expiration: { expired_object_delete_marker: true },
+        },
+      ],
+    });
+    expect(report.scanned_delete_markers).toBe(2);
+    expect(report.delete_markers).toMatchObject([
+      { key: 'marker-preview/blocked.txt', rule_id: 'markers', status: 'older_versions_remain' },
+      { key: 'marker-preview/sole.txt', rule_id: 'markers', status: 'eligible' },
+    ]);
+    expect(history()).toEqual(before);
+  });
+
   it('replaces the policy, names unnamed rules, and refuses what apid refuses', () => {
     const b = bucket('plain');
     const saved = storage.writeLifecycle(b, {

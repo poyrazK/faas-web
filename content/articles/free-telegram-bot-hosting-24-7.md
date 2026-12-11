@@ -4,7 +4,7 @@ and a free plan that sleeps or scales to zero still answers every message. A
 bot that polls (`getUpdates`, or `run_polling()` in python-telegram-bot)
 needs a process running all the time, and few free plans give you one:
 Fly.io’s Free plan and Oracle Cloud’s Always Free VMs do, Railway Free does
-for a very small bot, and GitHub Actions is not allowed for it.**
+for a small bot, and GitHub Actions is not allowed for it.**
 
 _Gregale publishes this page. Telegram’s rules come from its
 [Bot API docs](https://core.telegram.org/bots/api), checked on December 3,
@@ -19,8 +19,9 @@ The other hosts’ limits come from their own docs, as checked for our pages on
 [free backend tiers](/articles/free-backend-hosting-tiers-compared) (November
 28), [Render’s free tier](/articles/does-render-free-tier-sleep) (December 2),
 [Cloudflare Workers](/articles/cloudflare-workers-free-tier-limits) and
-[Vercel](/articles/can-vercel-run-python-go-docker) (December 3). Gregale’s
-come from its [plans page](/docs/plans)._
+[Vercel](/articles/can-vercel-run-python-go-docker) (December 3), and
+Railway’s [Free plan](https://docs.railway.com/pricing/free-plan) and
+PythonAnywhere’s [free account features](https://help.pythonanywhere.com/pages/FreeAccountsFeatures/) were rechecked on December 4. Gregale’s come from its [plans page](/docs/plans)._
 
 ## Webhook or polling decides it
 
@@ -46,17 +47,17 @@ complete FastAPI version that checks the secret header.
 
 ## Free hosts for a Telegram bot
 
-| Free plan                | Webhook bot                                                                    | Polling bot, all month                                                       | The catch                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale Free**         | Yes: a parked bot restores in 50 to 83 ms                                      | No: 20 GB-RAM-hours run a 256 MB process for about 80 hours                  | 1 app with 256 MB, HTTP only, requests up to 30 seconds                                                                      |
-| Cloudflare Workers Free  | Yes: 100,000 requests a day                                                    | No: a Worker runs only while it handles a request                            | 10 ms of CPU time per request; time spent waiting on Telegram doesn’t count                                                  |
-| Vercel Hobby             | Yes: a Python, Node.js or Go function                                          | No: a function ends at its maximum duration                                  | 4 hours of Active CPU and 1 million invocations a month                                                                      |
-| Render Free              | Yes, but after 15 minutes idle the next update waits about a minute            | Only if an outside ping keeps it awake; one service fits 750 free hours      | The bot must also serve HTTP for the ping, and it loses local files at each spin-down                                        |
-| PythonAnywhere Beginner  | Yes, as a Flask or Django web app; `api.telegram.org` is on the free allowlist | No: always-on tasks are for paid accounts                                    | 100 CPU-seconds a day, and outbound HTTP(S) only to allowlisted sites                                                        |
-| Railway Free             | Yes                                                                            | Only a very small one: Railway says $1 covers about 100 MB running all month | Services stop until the next billing cycle when the $1 runs out                                                              |
-| Fly.io Free plan         | Yes                                                                            | Yes: a 256 MB Machine running all month costs $2.19 of the $5                | $5 a month needs a card ($1 once, for 7 days, without one); past $5 the whole month is billed                                |
-| Oracle Cloud Always Free | Yes                                                                            | Yes: a VM of your own                                                        | Oracle may reclaim an instance whose CPU and network use (and memory, on Arm) stay under 20% for 7 days, as a quiet bot’s do |
-| GitHub Actions           | No                                                                             | No: a job stops after 6 hours                                                | GitHub’s terms rule out using hosted runners for anything unrelated to the repository’s software                             |
+| Free plan                | Webhook bot                                                                    | Polling bot, all month                                                                                  | The catch                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale Free**         | Yes: a parked bot restores in 50 to 83 ms                                      | No: 20 GB-RAM-hours run a 256 MB process for about 80 hours                                             | 1 app with 256 MB, HTTP only, requests up to 30 seconds                                                                      |
+| Cloudflare Workers Free  | Yes: 100,000 requests a day                                                    | No: a Worker runs only while it handles a request                                                       | 10 ms of CPU time per request; time spent waiting on Telegram doesn’t count                                                  |
+| Vercel Hobby             | Yes: a Python, Node.js or Go function                                          | No: a function ends at its maximum duration                                                             | 4 hours of Active CPU and 1 million invocations a month                                                                      |
+| Render Free              | Yes, but after 15 minutes idle the next update waits about a minute            | Only if an outside ping keeps it awake; one service fits 750 free hours                                 | The bot must also serve HTTP for the ping, and it loses local files at each spin-down                                        |
+| PythonAnywhere Beginner  | Yes, as a Flask or Django web app; `api.telegram.org` is on the free allowlist | No: always-on tasks are for paid accounts                                                               | The web app expires after 1 month, and outbound HTTP(S) goes only to allowlisted sites                                       |
+| Railway Free             | Yes                                                                            | Yes, if small: polling is outbound traffic, so it never sleeps; $5 covers 500 MB or 0.25 vCPU all month | Services stop until the next billing cycle when the $5 runs out                                                              |
+| Fly.io Free plan         | Yes                                                                            | Yes: a 256 MB Machine running all month costs $2.19 of the $5                                           | $5 a month needs a card ($1 once, for 7 days, without one); past $5 the whole month is billed                                |
+| Oracle Cloud Always Free | Yes                                                                            | Yes: a VM of your own                                                                                   | Oracle may reclaim an instance whose CPU and network use (and memory, on Arm) stay under 20% for 7 days, as a quiet bot’s do |
+| GitHub Actions           | No                                                                             | No: a job stops after 6 hours                                                                           | GitHub’s terms rule out using hosted runners for anything unrelated to the repository’s software                             |
 
 Three things the table doesn’t show:
 
@@ -110,3 +111,7 @@ plans page on December 3, its restore times from
 the bot’s memory and reply time from our
 [webhook bot guide](/articles/telegram-bot-webhook-scale-to-zero), measured
 on November 27, 2026.
+
+For a Discord bot, [free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7)
+compares which free plans answer slash commands in time or keep a Gateway bot
+online.

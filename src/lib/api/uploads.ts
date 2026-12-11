@@ -91,3 +91,29 @@ export async function uploadTarball(input: {
     }
   }
 }
+
+type StarterDeploy = components['schemas']['TemplateDeploy'];
+
+/**
+ * Deploy a one-click starter (ADR-20261206162856). apid serves the archive
+ * `gregale deploy --template` uploads; it goes through the same resumable
+ * upload, with the runtime and handler the CLI forces for a function starter.
+ */
+export async function deployStarter(input: {
+  slug: string;
+  template: string;
+  deploy: StarterDeploy;
+  signal?: AbortSignal;
+}): Promise<Deployment> {
+  const { slug, template, deploy, signal } = input;
+  const archive = (await unwrap(
+    api.GET('/v1/templates/{name}/archive', {
+      params: { path: { name: template } },
+      parseAs: 'blob',
+      signal,
+    })
+  )) as Blob;
+  const options: DeployOptions | undefined =
+    deploy.type === 'function' ? { runtime: deploy.runtime, handler: deploy.handler } : undefined;
+  return uploadTarball({ slug, file: archive, options, signal });
+}

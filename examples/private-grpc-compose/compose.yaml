@@ -1,0 +1,27 @@
+x-gregale-service-policy: declared
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - '8080:8080'
+    x-gregale-access: key
+    depends_on:
+      - catalog
+    environment:
+      CATALOG_GRPC_ADDR: catalog:8080
+  catalog:
+    build:
+      context: .
+      dockerfile: Dockerfile.catalog
+    expose:
+      - '8080'
+    x-gregale-app-protocol: grpc
+    healthcheck:
+      test: ['CMD', '/demo', 'catalog-health']
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    x-gregale-allow-callers:
+      - gateway

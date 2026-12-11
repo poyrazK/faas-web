@@ -71,5 +71,25 @@ responses and verifies deletion afterward. No existing domain or DNS record
 is touched. The drill is an end-to-end check on one hostname, not a measure
 of global propagation.
 
+## How other platforms compare
+
+| Platform       | Undoing a redirect change                                                                                                                                                                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**    | Every rule change records a version of the app's whole rule set; `gregale edge rule rollback` restores a saved version as a new version, without rebuilding the site or rolling back the app                                                                                              |
+| **Vercel**     | Project-level redirects managed with the `vercel redirects` CLI keep a version history, and `vercel redirects restore` immediately reverts the live redirects to an earlier version; Vercel's bulk redirects, which change at runtime without a redeploy, need the Pro or Enterprise plan |
+| **Cloudflare** | Redirect rules are kept in a ruleset that you change in the Cloudflare dashboard or with the Rulesets API, with no redeploy of your site; the API lists a ruleset's versions and returns any one of them, so you can see what a rule was before a change                                  |
+| **Netlify**    | Redirects ship in a deploy; publishing an earlier deploy brings back its redirects and the rest of the site instantly, without a new build; with auto publishing on, a new Git-triggered production deploy replaces it                                                                    |
+| **Render**     | Static sites' redirect rules are edited in the Render Dashboard; Render's redirects page does not document a history or restore of earlier rules                                                                                                                                          |
+
+Checked against each vendor's public documentation on December 4, 2026:
+[Vercel bulk redirects](https://vercel.com/docs/routing/redirects/bulk-redirects),
+[Vercel managing redirects at scale](https://vercel.com/docs/routing/redirects/manage-redirects-at-scale),
+[Cloudflare redirect rules via API](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/create-api/),
+[Cloudflare ruleset versions](https://developers.cloudflare.com/ruleset-engine/rulesets-api/view/),
+[Netlify redirects and rewrites](https://docs.netlify.com/manage/routing/redirects/overview/),
+[Netlify managing deploys](https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/),
+[Render redirects and rewrites](https://render.com/docs/redirects-rewrites).
+Gregale: [Versions and rollback](/docs/edge-rules#versions-and-rollback).
+
 If you're setting a redirect for the first time, see
 [add a 301 without redeploying](/articles/301-redirects-without-redeploying).

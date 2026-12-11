@@ -39,13 +39,17 @@ function Emblem() {
       className="pointer-events-none absolute inset-x-0 top-[72px] flex justify-center sm:top-[96px]"
       style={{ mixBlendMode: 'overlay', opacity: 1 }}
     >
-      <img
-        src="/gregale-frosted.png"
-        alt=""
-        width={1246}
-        height={1246}
-        className="h-[300px] w-[300px] sm:h-[520px] sm:w-[520px]"
-      />
+      <picture>
+        <source srcSet="/gregale-frosted.webp" type="image/webp" />
+        <img
+          src="/gregale-frosted.png"
+          alt=""
+          width={1040}
+          height={1040}
+          decoding="async"
+          className="h-[300px] w-[300px] sm:h-[520px] sm:w-[520px]"
+        />
+      </picture>
     </div>
   );
 }

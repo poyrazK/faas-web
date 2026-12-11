@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { spyApi } from '@/test/api';
-import { uploadTarball } from './uploads';
+import { deployStarter, uploadTarball } from './uploads';
 
 type Init = {
   params?: { path?: Record<string, string>; header?: Record<string, string | number> };
@@ -168,5 +168,43 @@ describe('uploadTarball when a chunk does not land', () => {
       code: 'upload_session_offset_conflict',
     });
     expect(calls.filter((c) => c.method === 'PATCH').length).toBeLessThanOrEqual(6);
+  });
+});
+
+// ADR-20261206162856: the starter's archive comes from apid and goes through
+// the same resumable upload, with a function starter's runtime and handler.
+describe('deployStarter', () => {
+  function starterServer() {
+    return server((c) => {
+      if (c.method === 'GET' && c.path === '/v1/templates/{name}/archive')
+        return ok(new Blob(['tar-bytes']));
+      if (c.method === 'POST' && c.path === '/v1/uploads')
+        return ok({ upload_id: 'u1', chunk_size: 64, total_size: 9, expires_at: '' }, 201);
+      if (c.method === 'PATCH') return ok(undefined);
+      if (c.path === '/v1/uploads/{id}/commit') return ok({ id: 'dep-1' }, 201);
+      throw new Error(`unexpected ${c.method} ${c.path}`);
+    });
+  }
+
+  it('uploads a function starter with its runtime and handler', async () => {
+    const calls = starterServer();
+    const dep = await deployStarter({
+      slug: 'alpha',
+      template: 'function-go',
+      deploy: { type: 'function', runtime: 'go124', handler: 'handler.go' },
+    });
+    expect(dep.id).toBe('dep-1');
+    expect(calls[0].init.params?.path).toEqual({ name: 'function-go' });
+    expect(calls[1].init.body).toMatchObject({
+      app_slug: 'alpha',
+      total_size: 9,
+      deploy_options: { runtime: 'go124', handler: 'handler.go' },
+    });
+  });
+
+  it('uploads an app starter with no deploy options, so the build detects it', async () => {
+    const calls = starterServer();
+    await deployStarter({ slug: 'alpha', template: 'hello-node', deploy: { type: 'app' } });
+    expect(calls[1].init.body).not.toHaveProperty('deploy_options');
   });
 });

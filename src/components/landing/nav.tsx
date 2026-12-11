@@ -183,7 +183,7 @@ export function Nav() {
             onClick={close}
             className="flex size-9 shrink-0 items-center justify-center rounded-full outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <img src="/favicon.png" alt="" className="size-7" />
+            <img src="/favicon.png" alt="" width={28} height={28} className="size-7" />
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center lg:flex">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARTICLES } from '@/lib/articles';
+import { ARTICLES, latestArticles } from '@/lib/articles';
 import { COMPARISON_SLUGS } from '@/lib/compare';
 import { DOCS_FOOTER_GROUPS } from './docs-footer';
 
@@ -19,6 +19,13 @@ describe('docs footer', () => {
       expect(published.has(link.article!), link.article).toBe(true);
       expect(link.href).toBe(`/articles/${link.article}`);
     }
+  });
+
+  it('links the newest articles by title', () => {
+    const group = DOCS_FOOTER_GROUPS.find((entry) => entry.title === 'Latest articles');
+    expect(group?.links.map((link) => [link.article, link.label])).toEqual(
+      latestArticles().map((article) => [article.slug, article.title])
+    );
   });
 
   it('links the pricing, features and solutions pages', () => {

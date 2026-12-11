@@ -2,7 +2,7 @@ import { indexNowKey } from './indexnow-key.mjs';
 
 const origin = 'https://gregale.dev';
 const publicRoute =
-  /^\/(?:status|will-it-run|pricing|templates|deploy|docs(?:\/[a-z0-9_-]+){0,2}|(?:research|articles|features|solutions)(?:\/[a-z0-9_-]+)?|vs\/[a-z0-9_-]+)?$/;
+  /^\/(?:status|will-it-run|pricing|templates|deploy|docs(?:\/[a-z0-9_-]+){0,2}|(?:research|articles|features|solutions)(?:\/[a-z0-9_-]+)?|vs\/[a-z0-9_-]+|about|tools(?:\/(?:cron(?:\/[a-z0-9-]+)?|webhook-tester|jwt-decoder|curl-converter(?:\/[a-z]+)?))?)?$/;
 
 async function main(paths) {
   if (paths.length === 0 || paths.some((path) => !publicRoute.test(path))) {
