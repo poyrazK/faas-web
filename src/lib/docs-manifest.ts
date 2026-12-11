@@ -567,6 +567,52 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: `Parked apps hold zero resident RAM. ${RESTORE_TARGET}. Measurement boundaries and cold-boot fallback.`,
       },
       {
+        slug: 'scale-to-zero-idle-timeout',
+        guideOf: 'scale-to-zero',
+        source: 'docs/scale-to-zero-idle-timeout.md',
+        title: 'Set how long an app stays up before it scales to zero',
+        summary:
+          'Default idle timeouts by plan, the range you can set, and what runs between requests.',
+      },
+      {
+        slug: 'scale-to-zero-keep-warm',
+        guideOf: 'scale-to-zero',
+        source: 'docs/scale-to-zero-keep-warm.md',
+        title: 'Keep instances warm',
+        summary:
+          'Keep a minimum number of instances running, what each plan allows, and what it costs.',
+      },
+      {
+        slug: 'scale-to-zero-faster-wakes',
+        guideOf: 'scale-to-zero',
+        source: 'docs/scale-to-zero-faster-wakes.md',
+        title: 'Make the first request after a wake faster',
+        summary:
+          'Measure wakes, warm the code a real request runs, and snapshot a warmed-up instance.',
+      },
+      {
+        slug: 'scale-to-zero-reconnect-after-wake',
+        guideOf: 'scale-to-zero',
+        source: 'docs/scale-to-zero-reconnect-after-wake.md',
+        title: 'Reconnect after a wake',
+        summary:
+          'Reopen database connections and refresh unique values after your app restores from a snapshot.',
+      },
+      {
+        slug: 'scale-to-zero-before-snapshot',
+        guideOf: 'scale-to-zero',
+        source: 'docs/scale-to-zero-before-snapshot.md',
+        title: 'Run code before a snapshot of your app',
+        summary: 'Release locks, leases and buffered writes with a before_checkpoint hook.',
+      },
+      {
+        slug: 'service-wake-ahead',
+        guideOf: 'scale-to-zero',
+        source: 'docs/service-wake-ahead.md',
+        title: 'Wake the services an app calls',
+        summary: 'Restore the services an app usually calls while the app itself is still waking.',
+      },
+      {
         slug: 'scaling-policy',
         source: 'docs/scaling-policy.md',
         title: 'Tune scaling',
@@ -586,6 +632,14 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Manage apps',
         summary:
           'Create, configure, scale, rename and restore apps, and open a shell in a fresh VM.',
+      },
+      {
+        slug: 'app-restart',
+        guideOf: 'apps',
+        source: 'docs/app-restart.md',
+        title: 'Restart an app',
+        summary:
+          'Restart an app with a fresh snapshot, or cold-boot it to pick up new environment variables and secrets.',
       },
       {
         slug: 'functions',

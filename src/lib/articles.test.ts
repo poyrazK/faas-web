@@ -61,6 +61,7 @@ const sources = import.meta.glob<string>(
     '../../content/docs/security.md',
     '../../content/docs/storage.md',
     '../../content/docs/scale-to-zero.md',
+    '../../content/docs/scale-to-zero-*.md',
     '../../content/docs/releases.md',
     '../../content/docs/auth.md',
     '../../content/docs/deploy-from-github.md',
@@ -1066,7 +1067,7 @@ describe('articles', () => {
       },
       {
         slug: 'what-breaks-when-app-scales-to-zero',
-        docs: ['storage', 'scale-to-zero'],
+        docs: ['storage', 'scale-to-zero', 'scale-to-zero-reconnect-after-wake'],
         snippets: [
           'stateless_only_violation',
           'gregale audit list --kind-prefix stateless.advisory',

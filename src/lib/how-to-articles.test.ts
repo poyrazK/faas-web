@@ -379,8 +379,8 @@ describe('how-to guides', () => {
     expect(scaleToZero).toContain('`x-faas-wake: hot`');
     expect(text).toContain('--min 1 # always keep 1 instance warm');
     expect(scaleToZero).toContain('--min 1 # always keep 1 instance warm');
-    expect(text).toContain('keep an instance running on Pro or Scale');
-    expect(scaleToZero).toContain('Hobby and Free reject `--min > 0`');
+    expect(text).toContain('keep an instance running on any paid plan');
+    expect(scaleToZero).toContain('Free rejects `--min > 0`');
 
     const summary = JSON.parse(
       sources['../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json']

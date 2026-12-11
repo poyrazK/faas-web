@@ -8282,7 +8282,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Show visitors a waking-up page instead of a blank wait or a 502 while a scaled-to-zero app starts, with no code. How Gregale, Render, Railway and Fly compare.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-11',
     faq: [
       {
         question: 'How do I show a loading page while my app cold-starts?',
@@ -8302,7 +8302,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I make sure no visitor ever waits?',
         answer:
-          'Keep an instance running on Pro or Scale with gregale app my-app --min 1. The app then never parks, and it is billed like any running instance.',
+          'Keep an instance running on any paid plan with gregale app my-app --min 1. The app then never parks, and it is billed like any running instance.',
       },
     ],
   },
@@ -8407,7 +8407,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Find what keeps an app from scaling to zero with one command: requests, open connections, minimums or background work. Compared with Cloud Run, Fly.io, Railway.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-11',
     faq: [
       {
         question: 'How do I find out why my app is not scaling to zero?',
