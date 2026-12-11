@@ -52,17 +52,23 @@ jobs:
         with:
           node-version: 24
 
-      - name: Test wildcard routing and queue trace
+      - name: Test alert receipts, monorepo starter, wildcard routing, queue trace, and webhook tester
         run: |
           node --test \
+            services/webhook-tester/server.test.mjs \
+            examples/alert-on-application-error-logs/server.test.mjs \
+            examples/deploy-only-changed-monorepo-services/starter.test.mjs \
             examples/wildcard-subdomains-saas/server.test.mjs \
             examples/trace-http-request-to-queue-worker/*.test.mjs
+          python3 examples/alert-on-application-error-logs/test_drill.py
+          python3 examples/replay-failed-batch-tasks/test_starter.py
+          python3 examples/sticky-canary-cohorts/test_starter.py
 
       - name: Test cron evidence, queue replay, and wildcard reservations
         run: |
           set -euo pipefail
           bash -n examples/pause-cron-demo/run-demo.sh
-          for starter in pause-cron-demo replay-one-dead-letter-message wildcard-subdomains-saas; do
+          for starter in pause-cron-demo prevent-overlapping-cron-jobs replay-one-dead-letter-message wildcard-subdomains-saas change-live-cpu-limit; do
             (cd "examples/$starter" && python3 -m unittest discover && python3 -O -m unittest discover)
           done
 

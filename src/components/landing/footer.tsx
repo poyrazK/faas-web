@@ -1,5 +1,5 @@
 import { START_FREE_CTA } from '@/lib/platform-claims';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { ArrowRight, ArrowUpRight, Check } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
@@ -7,6 +7,7 @@ import { Reveal } from './reveal';
 import { TextReveal } from './text-reveal';
 import { FloorGlow } from './floor-glow';
 import { FooterStatusLink } from './footer-status';
+import { LATEST_ARTICLES } from 'virtual:latest-articles';
 
 // The directory uses landing anchors, public routes, and published docs.
 export interface FooterLink {
@@ -14,6 +15,8 @@ export interface FooterLink {
   href: string;
   /** Leaves the site. Gets an icon and the usual rel hardening. */
   external?: boolean;
+  /** Hint to crawlers not to follow machine-readable downloads (e.g. 7 MB OpenAPI spec). */
+  nofollow?: boolean;
   /** An app route rather than an anchor, so the router handles it. */
   route?: '/login' | '/signup' | '/dashboard';
   /** A public app route without the marketing-to-product sweep. */
@@ -21,9 +24,16 @@ export interface FooterLink {
     | '/status'
     | '/docs/api'
     | '/contact'
+    | '/about'
     | '/features'
     | '/templates'
+    | '/deploy'
     | '/will-it-run'
+    | '/tools'
+    | '/tools/cron'
+    | '/tools/webhook-tester'
+    | '/tools/jwt-decoder'
+    | '/tools/curl-converter'
     | '/pricing'
     | '/solutions'
     | '/research'
@@ -63,6 +73,17 @@ export const COMPARE_LINKS: FooterLink[] = [
   { label: 'Gregale vs Replit', href: '/vs/replit', compare: 'replit' },
 ];
 
+/**
+ * The newest articles. This footer and the docs footer both list them, so a
+ * new article is one link away from the pages search engines revisit most: the
+ * home page, the docs and each /vs page.
+ */
+export const LATEST_ARTICLE_LINKS: FooterLink[] = LATEST_ARTICLES.map(({ slug, title }) => ({
+  label: title,
+  href: `/articles/${slug}`,
+  article: slug,
+}));
+
 const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
   {
     title: 'Product',
@@ -71,10 +92,25 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       { label: 'Solutions', href: '/solutions', publicRoute: '/solutions' },
       { label: 'Features', href: '/features', publicRoute: '/features' },
       { label: 'Templates', href: '/templates', publicRoute: '/templates' },
+      { label: 'Deploy from GitHub URL', href: '/deploy', publicRoute: '/deploy' },
       { label: 'Pricing', href: '/pricing', publicRoute: '/pricing' },
       { label: 'Will it run?', href: '/will-it-run', publicRoute: '/will-it-run' },
+      { label: 'Free tools', href: '/tools', publicRoute: '/tools' },
+      { label: 'Cron expression generator', href: '/tools/cron', publicRoute: '/tools/cron' },
+      {
+        label: 'Webhook tester',
+        href: '/tools/webhook-tester',
+        publicRoute: '/tools/webhook-tester',
+      },
+      { label: 'JWT decoder', href: '/tools/jwt-decoder', publicRoute: '/tools/jwt-decoder' },
+      {
+        label: 'curl converter',
+        href: '/tools/curl-converter',
+        publicRoute: '/tools/curl-converter',
+      },
       { label: 'FAQ', href: '/#questions' },
       { label: 'Talk to a founder', href: '/contact', publicRoute: '/contact' },
+      { label: 'About', href: '/about', publicRoute: '/about' },
     ],
   },
   { title: 'Compare', links: COMPARE_LINKS },
@@ -115,6 +151,26 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
         href: '/research/firecracker-snapshot-restore-ssd-2026-09-09',
         research: 'firecracker-snapshot-restore-ssd-2026-09-09',
       },
+      {
+        label: 'railway.json migration',
+        href: '/articles/railway-json-config-as-code-deprecated',
+        article: 'railway-json-config-as-code-deprecated',
+      },
+      {
+        label: 'Cloud Run timeout limit',
+        href: '/articles/cloud-run-timeout-limit',
+        article: 'cloud-run-timeout-limit',
+      },
+      {
+        label: 'Scale-to-zero pricing',
+        href: '/articles/scale-to-zero-pricing-compared',
+        article: 'scale-to-zero-pricing-compared',
+      },
+      {
+        label: 'Streamlit without sleeping',
+        href: '/articles/host-streamlit-app-without-sleeping',
+        article: 'host-streamlit-app-without-sleeping',
+      },
     ],
   },
   {
@@ -129,7 +185,7 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       },
       { label: 'CLI guide', href: '/docs/cli', doc: 'cli' },
       { label: 'API reference', href: '/docs/api', publicRoute: '/docs/api' },
-      { label: 'OpenAPI spec (YAML)', href: '/openapi.yaml' },
+      { label: 'OpenAPI spec (YAML)', href: '/openapi.yaml', nofollow: true },
       {
         label: 'Cloud for AI coding agents',
         href: '/articles/best-cloud-for-ai-coding-agents',
@@ -255,13 +311,18 @@ export function FooterAnchor({ link }: { link: FooterLink }) {
     );
   }
 
+  const rel = [
+    ...(link.external ? ['noopener', 'noreferrer'] : []),
+    ...(link.nofollow ? ['nofollow'] : []),
+  ];
   return (
     <a
       href={link.href}
       className={LINK_CLASS}
       // noopener is the security-relevant half; noreferrer keeps the referrer
       // off third parties.
-      {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      {...(link.external ? { target: '_blank' } : {})}
+      {...(rel.length ? { rel: rel.join(' ') } : {})}
     >
       {link.label}
       {icon}
@@ -270,6 +331,10 @@ export function FooterAnchor({ link }: { link: FooterLink }) {
 }
 
 export function Footer() {
+  // An article page leaves itself out of the list rather than linking to itself.
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const current = pathname.replace(/\/$/, '');
+  const latest = LATEST_ARTICLE_LINKS.filter((link) => link.href !== current);
   return (
     <footer className="relative overflow-hidden border-t border-border">
       {/* The floor glow — Dia's footer gradient in the mint ramp. Anchored to
@@ -378,12 +443,24 @@ export function Footer() {
           band of headings rather than a brand block and some lists. No rules
           between columns: the whitespace does that work. */}
       <div className="relative mx-auto max-w-[88rem] px-4 sm:px-8">
+        {/* Full titles need more room than a directory column gives them. */}
+        <nav aria-label="Latest articles" className="border-t border-border py-12">
+          <h3 className="text-sm font-medium text-foreground">Latest articles</h3>
+          <ul className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {latest.map((link) => (
+              <li key={link.href}>
+                <FooterAnchor link={link} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 border-t border-border py-16 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-10 xl:grid-cols-[15rem_repeat(7,minmax(0,1fr))]">
           {/* Brand mark. Spans the full row on small screens so the columns
               below it start clean. */}
           <div className="col-span-2 sm:col-span-3 lg:col-span-1 lg:pr-10">
             <Link to="/" className="inline-flex items-center" aria-label="Gregale home">
-              <img src="/logo.png" alt="Gregale" className="h-7 w-auto" />
+              <img src="/logo.png" alt="Gregale" width={75} height={28} className="h-7 w-auto" />
             </Link>
             {/* The copyright rides with the mark. Below the columns it landed
                 three quarters of the way down the footer, which is inside the

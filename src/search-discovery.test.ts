@@ -119,6 +119,18 @@ it('dates guides from Git and omits dates beyond a shallow checkout boundary', (
   expect(datedXml).toContain('<loc>https://example.test/status</loc>\n  </url>');
 });
 
+it('dates a single source file from Git, but not past a shallow boundary or with local edits', () => {
+  const { source, shallow } = guideHistory();
+  const code = (path: string) =>
+    `process.stdout.write(String(script.fileLastModified(${JSON.stringify(path)})));`;
+  expect(runScript('sitemap.mjs', code('content/docs/recent.md'), source)).toBe('2026-01-03');
+  expect(runScript('sitemap.mjs', code('content/docs/older.md'), source)).toBe('2026-01-01');
+  // In the two-commit clone, older.md was last touched by the boundary commit.
+  expect(runScript('sitemap.mjs', code('content/docs/older.md'), shallow)).toBe('undefined');
+  writeFileSync(join(source, 'content', 'docs', 'recent.md'), 'Edited, not committed');
+  expect(runScript('sitemap.mjs', code('content/docs/recent.md'), source)).toBe('undefined');
+});
+
 it('fetches the whole history on a production build, so older guides keep their dates', () => {
   const { shallow } = guideHistory();
   const { stdout, stderr } = runProductionScript('sitemap.mjs', GUIDES_CODE, shallow);
@@ -294,6 +306,43 @@ it('submits changed docs and comparison pages', () => {
   ]);
 });
 
+it('submits the free tools and the about page when their sources change', () => {
+  const code = `
+    const paths = ['/', '/about', '/will-it-run', '/tools/cron', '/tools/cron/every-5-minutes', '/tools/webhook-tester', '/tools/jwt-decoder', '/tools/curl-converter', '/tools/curl-converter/python', '/articles/one'];
+    process.stdout.write(JSON.stringify([
+      script.changedPaths(['src/lib/cron-explain.ts'], paths),
+      script.changedPaths(['src/routes/tools.cron.$slug.tsx'], paths),
+      script.changedPaths(['src/components/tools/cron-builder.tsx'], paths),
+      script.changedPaths(['src/lib/api/cron-occurrences.ts'], paths),
+      script.changedPaths(['src/lib/webhook-tester-content.ts'], paths),
+      script.changedPaths(['src/lib/jwt-decode.ts'], paths),
+      script.changedPaths(['src/lib/curl-generate.ts'], paths),
+      script.changedPaths(['src/routes/tools.curl-converter.$language.tsx'], paths),
+      script.changedPaths(['src/lib/curl-converter-content.ts'], paths),
+      script.changedPaths(['src/lib/founders.ts'], paths),
+      script.changedPaths(['src/routes/will-it-run.tsx'], paths),
+      ['/about', '/will-it-run', '/tools', '/tools/cron', '/tools/cron/every-5-minutes', '/tools/webhook-tester', '/tools/jwt-decoder', '/tools/curl-converter', '/tools/curl-converter/go']
+        .every((path) => script.releasePath.test(path)),
+      ['/tools/other', '/tools/cron/a/b', '/tools/curl-converter/a/b', '/contact'].some((path) => script.releasePath.test(path)),
+    ]));
+  `;
+  expect(JSON.parse(runScript('submit-research-indexnow.mjs', code, fixture))).toEqual([
+    ['/tools/cron', '/tools/cron/every-5-minutes'],
+    ['/tools/cron', '/tools/cron/every-5-minutes'],
+    ['/tools/cron', '/tools/cron/every-5-minutes'],
+    [],
+    ['/tools/webhook-tester'],
+    ['/tools/jwt-decoder'],
+    ['/tools/curl-converter', '/tools/curl-converter/python'],
+    ['/tools/curl-converter', '/tools/curl-converter/python'],
+    ['/tools/curl-converter', '/tools/curl-converter/python'],
+    ['/about'],
+    ['/will-it-run'],
+    true,
+    false,
+  ]);
+});
+
 it('hashes what a search engine indexes, not the page template', () => {
   const code = `
     const page = (title, main, chrome = 'nav') =>
@@ -371,6 +420,15 @@ it('accepts every path the release file can submit', () => {
     '/docs',
     '/docs/rollouts',
     '/docs/api/apps',
+    '/about',
+    '/will-it-run',
+    '/tools',
+    '/tools/cron',
+    '/tools/cron/every-5-minutes',
+    '/tools/webhook-tester',
+    '/tools/jwt-decoder',
+    '/tools/curl-converter',
+    '/tools/curl-converter/python',
   ]) {
     // Past the path check, it stops at the missing key instead.
     expect(submit(path)).toContain('INDEXNOW_KEY must contain');

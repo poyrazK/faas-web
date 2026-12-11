@@ -1,8 +1,17 @@
-**A Rails 8 app generated with `rails new --database=postgresql` deploys on
+**To deploy a Rails 8 app with PostgreSQL, build the production `Dockerfile`
+Rails generates, give the app a PostgreSQL `DATABASE_URL` and its
+`RAILS_MASTER_KEY`, and run `bin/rails db:migrate` before the new version
+serves traffic.** Rails' own default is Kamal: `bin/kamal setup` and
+`bin/kamal deploy` put the image on servers you run, and the generated
+entrypoint runs `./bin/rails db:prepare` each time the Rails server starts.
+Platforms move the migration into a step that runs once per release instead;
+the table below compares them.
+
+A Rails 8 app generated with `rails new --database=postgresql` deploys on
 Gregale from its own Dockerfile with a few changes: upload the `vendor/`
 folder, start Puma directly, run `db:migrate` from a release script that
 switches to the migration credential, and drop Active Storage so the image
-fits.** Rails used 257 MB of memory in our test, so it needs the Hobby plan's
+fits. Rails used 257 MB of memory in our test, so it needs the Hobby plan's
 512 MB; the Free plan's 256 MB is just too small, and Free has no managed
 PostgreSQL anyway. The working result is public at
 [gregale-dev/rails-postgres](https://github.com/gregale-dev/rails-postgres).
@@ -176,12 +185,14 @@ Gregale on 2026-11-29:
 
 ## How other platforms run Rails migrations
 
-| Platform    | Migration step                                                                      | Credential                                             |
-| ----------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| **Gregale** | `release:` command, before the new version takes traffic                            | A separate migration credential the app never receives |
-| Heroku      | `release:` in the Procfile, run in a one-off dyno for each new release              | The app's own database credential                      |
-| Render      | Pre-deploy command `bin/rails db:migrate`; needs a paid plan, else the build script | The app's own database credential                      |
-| Fly.io      | `release_command` in `fly.toml`, in a temporary Machine with the new image          | The app's own database credential                      |
+| Platform               | Migration step                                                                                                                                | Credential                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Gregale**            | `release:` command, before the new version takes traffic                                                                                      | A separate migration credential the app never receives |
+| Heroku                 | `release:` in the Procfile, run in a one-off dyno for each new release; Heroku's Rails 8 guide runs `heroku run rake db:migrate` by hand      | The app's own database credential                      |
+| Render                 | Pre-deploy command `bin/rails db:migrate`; needs a paid plan, else the build script                                                           | The app's own database credential                      |
+| Fly.io                 | `release_command` in `fly.toml`, in a temporary Machine with the new image                                                                    | The app's own database credential                      |
+| Railway                | `preDeployCommand` `bundle exec rails db:prepare` in `railway.json`, or `bin/rails db:prepare && bin/rails server -b ::` as the start command | The app's own database credential                      |
+| Kamal (Rails' default) | The generated entrypoint runs `./bin/rails db:prepare` whenever the Rails server starts; `bin/kamal deploy` ships the image to your servers   | The app's own database credential                      |
 
 Render's Free PostgreSQL databases expire 30 days after creation. A Gregale
 database on Hobby has no expiry and includes a 7-day restore window.
@@ -191,6 +202,12 @@ Sources, checked 2026-11-27:
 [Render: deploy Rails 8](https://render.com/docs/deploy-rails-8),
 [Render free instances](https://render.com/docs/free),
 [Fly.io app configuration](https://fly.io/docs/reference/configuration/).
+Checked on 2026-12-06:
+[Rails: deploying to production with Kamal](https://guides.rubyonrails.org/getting_started.html#deploying-to-production),
+[Rails' generated `docker-entrypoint`](https://github.com/rails/rails/blob/main/railties/lib/rails/generators/rails/app/templates/docker-entrypoint.tt),
+[Kamal accessories](https://kamal-deploy.org/docs/configuration/accessories/),
+[Railway: deploy a Rails app](https://railway.com/guides/rails),
+[Heroku: getting started with Rails 8](https://devcenter.heroku.com/articles/getting-started-with-rails8).
 
 ## Pricing
 

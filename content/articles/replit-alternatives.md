@@ -11,7 +11,8 @@ recovery.
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on November 26, 2026._
+own pricing page or docs, checked on November 26, 2026. Fly.io's free plan was
+rechecked on December 6, 2026._
 
 ## Why teams look for a Replit alternative for production
 
@@ -30,14 +31,14 @@ own pricing page or docs, checked on November 26, 2026._
 
 ## At a glance
 
-| Platform                      | Free option                                                               | Cheapest paid option                                     | How compute is billed                                         | Idle apps                                                            |
-| ----------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month               | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs | Pauses about a second after its last request and stops billing       |
-| **Railway**                   | Railway Free: $5 of usage a month                                         | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month  | Free services sleep; Serverless sleeps when quiet                    |
-| **Render**                    | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle | Render Starter: $7 a month for 512 MB, 0.5 CPU           | Monthly price per instance, prorated by the second            | Free spins down after 15 minutes; paid instances run all the time    |
-| **Fly.io**                    | Fly.io Free plan: $5 of usage a month, up to 3 Machines                   | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                            | Machines can stop or suspend when idle and start on the next request |
-| **Vercel**                    | Hobby: free for non-commercial personal projects                          | Vercel Pro: $20 per seat a month, $20 usage credit       | Active CPU time and invocations per function                  | Serverless functions scale to zero between requests                  |
-| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                          | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second              | Services bill at their monthly rate; only jobs stop between runs     |
+| Platform                      | Free option                                                                 | Cheapest paid option                                     | How compute is billed                                         | Idle apps                                                            |
+| ----------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs | Pauses about a second after its last request and stops billing       |
+| **Railway**                   | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month  | Free services sleep; Serverless sleeps when quiet                    |
+| **Render**                    | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle   | Render Starter: $7 a month for 512 MB, 0.5 CPU           | Monthly price per instance, prorated by the second            | Free spins down after 15 minutes; paid instances run all the time    |
+| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                            | Machines can stop or suspend when idle and start on the next request |
+| **Vercel**                    | Hobby: free for non-commercial personal projects                            | Vercel Pro: $20 per seat a month, $20 usage credit       | Active CPU time and invocations per function                  | Serverless functions scale to zero between requests                  |
+| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second              | Services bill at their monthly rate; only jobs stop between runs     |
 
 ## The alternatives
 
@@ -128,7 +129,8 @@ and [Gregale vs Replit](/vs/replit).
 
 ## Sources
 
-Checked against each vendor's own pages on November 26, 2026:
+Checked against each vendor's own pages on November 26, 2026, and the Fly.io
+free plan on December 6, 2026:
 [Replit pricing](https://replit.com/pricing),
 [Replit deployments overview](https://docs.replit.com/cloud-services/deployments/about-deployments),
 [Replit Autoscale deployments](https://docs.replit.com/cloud-services/deployments/autoscale-deployments),

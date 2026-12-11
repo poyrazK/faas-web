@@ -55,6 +55,8 @@ export function useCapabilityAccess(id: string) {
   return {
     access: capabilityAccess(query.data, id, phase),
     capability: query.data?.capabilities.find((entry) => entry.key === id),
+    /** The account's plan, as the registry read it. */
+    plan: query.data?.plan,
     refresh: () => void query.refetch(),
   };
 }

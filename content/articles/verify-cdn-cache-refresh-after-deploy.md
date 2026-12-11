@@ -50,4 +50,21 @@ On a disposable Gregale Scale app, the first refresh ended in `failed` with reas
 
 We staged the corrected version at 0%, promoted it, and confirmed it was serving all traffic. The second refresh reached `active` for both paths. Anonymous GETs returned HTTP 200, `X-Content-Version: release-b`, and the matching page bodies. Both requests also returned `X-Faas-Cache: hit`. We restored the test app’s private access afterward. We did not test an external CDN, a second geography, or a browser cache.
 
-For cache eligibility and refresh limits, see [Gregale’s cache documentation](/docs/cache). For tabs still running an old JavaScript build, keep old hashed assets available; a cache refresh on its own cannot fix that problem.
+## How other platforms compare
+
+| Platform              | Refreshing cached pages after a deploy, and confirming it                                                                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Gregale**           | A version-checked refresh publishes a group of cached paths only if every path returns the expected content version; otherwise it fails with `release_version_mismatch`, and its receipt names the path                  |
+| **Vercel**            | The cache key includes the unique deployment URL, so a new deployment doesn't share the previous one's cache; `x-vercel-cache` shows whether a response came from the cache                                              |
+| **Netlify**           | Every new deploy invalidates the cache for its deploy context by default, and the `Cache-Status` header shows how a response was served                                                                                  |
+| **Cloudflare**        | Purge by URL, tag, hostname, prefix or everything; a successful purge response only confirms the request was received, so Cloudflare says to request the asset again and check that `CF-Cache-Status` is no longer `HIT` |
+| **Amazon CloudFront** | Invalidate paths so the next request goes back to the origin, or publish versioned file names instead                                                                                                                    |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Vercel cache keys and purging](https://vercel.com/docs/cdn-cache/purge),
+[Vercel CDN cache](https://vercel.com/docs/cdn-cache),
+[Netlify caching](https://docs.netlify.com/platform/caching/),
+[Cloudflare purge cache](https://developers.cloudflare.com/cache/how-to/purge-cache/),
+[CloudFront invalidation](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
+
+For cache eligibility and refresh limits, see [Gregale’s cache documentation](/docs/cache). For tabs still running an old JavaScript build, keep old hashed assets available; a cache refresh on its own cannot fix that problem. [Fix Vite’s “Failed to fetch dynamically imported module” after deploy](/articles/vite-failed-to-fetch-dynamically-imported-module-after-deploy) shows how.

@@ -5085,6 +5085,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/buckets/{bucket}/upload-capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the available upload capacity for a bucket
+         * @description Requires storage write authority and a matching bucket write grant. Reads the admission ledger without reserving capacity or consuming an object transfer authorization. Capacity figures include reservations and are omitted when accounting is stale.
+         */
+        get: operations["getObjectBucketUploadCapacity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps/{slug}/buckets/{bucket}/objects": {
         parameters: {
             query?: never;
@@ -5600,6 +5623,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/buckets/{bucket}/lifecycle/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview expiration and incomplete multipart cleanup for draft bucket rules
+         * @description Requires storage manage scope and bucket read and write grants. Evaluates enabled expiration rules against a bounded provider listing and multipart abort rules against a bounded page of owned active uploads. Abort-only previews do not contact the provider. Changes no bucket data, uploads, reservations, policy, cleanup journals or version references. Observations may change before cleanup runs.
+         */
+        post: operations["previewObjectBucketLifecycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans": {
         parameters: {
             query?: never;
@@ -5612,7 +5658,11 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List recent lifecycle scans and cleanup outcomes
+         * @description Requires storage manage scope and the bucket write grant. Returns retained history newest first without contacting the storage provider. Discovery progress, object deletion outcomes, and verified multipart aborts update independently. Available while ingress is disabled.
+         */
+        get: operations["listObjectLifecycleScans"];
         put?: never;
         /**
          * Start or resume due lifecycle discovery
@@ -5644,6 +5694,30 @@ export interface paths {
          * @description Requires storage manage scope and the bucket write grant. Returns owned persisted progress without provider credentials, native identifiers, cursors or lease tokens. Available while ingress is disabled.
          */
         get: operations["getObjectLifecycleScan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/buckets/{bucket}/lifecycle/scans/{scan}/deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+                scan: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List recorded object and version deletions for a lifecycle scan
+         * @description Requires storage manage scope and both bucket read and write grants. Returns retained receipts in object key and receipt ID order without contacting the storage provider. Available while ingress is disabled.
+         */
+        get: operations["listObjectLifecycleDeletions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5813,9 +5887,10 @@ export interface paths {
          * Start or recover a resumable multipart upload
          * @description Requires storage:write or admin and a matching bucket grant. Gregale
          *     reserves the complete declared size before creating billable provider
-         *     parts. A retry with the same live bucket/key, size, and content type
-         *     returns the existing session; conflicting parameters return 409. The
-         *     provider upload ID remains private. Sessions expire after 24 hours.
+         *     parts. A retry with the same live bucket/key, size, content type and
+         *     optional resume fingerprint returns the existing session. A different
+         *     or missing fingerprint on a bound upload returns 409. The provider
+         *     upload ID remains private. Sessions expire after 24 hours.
          */
         post: operations["createObjectMultipartUpload"];
         delete?: never;
@@ -5938,9 +6013,10 @@ export interface paths {
          * Assemble all uploaded parts into the final object
          * @description Requires storage:write or admin and a matching bucket grant. Supply one
          *     ETag for every part in ascending order. Completion intent is persisted
-         *     before contacting the provider and recovered after crashes. An identical
-         *     retry after completion returns the completed session without repeating
-         *     the provider operation.
+         *     before contacting the provider and recovered after crashes. The same
+         *     destination condition supplied at initiation applies on every attempt.
+         *     An identical retry returns the stored receipt or the same terminal
+         *     failure without repeating the provider operation.
          */
         post: operations["completeObjectMultipartUpload"];
         delete?: never;
@@ -26527,6 +26603,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/alerts/anomaly-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Test a request-count, error-rate, or p95 latency anomaly rule on recent traffic.
+         * @description Previews seven days of hourly checkpoints by default. An incident replay previews a selected two-hour period at one-minute resolution and groups breaches into incidents with notification eligibility. Either mode can compare a different multiplier. Request-count rules can compare a same-weekday baseline. Error-rate rules can compare a zero-baseline fallback. Error-rate and p95 latency rules use the live traffic and minimum-value guards. P95 uses successful requests only. An incident replay can also compare two-check recovery confirmation. The preview is read-only.
+         */
+        get: operations["previewAlertAnomaly"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps/{slug}/alerts/{id}": {
         parameters: {
             query?: never;
@@ -27304,6 +27403,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect the anonymous GET cache entry without waking the app.
+         * @description Reports metadata for one production URL on one gateway. It neither sends a request to the app nor fills or refreshes the cache.
+         */
+        post: operations["inspectEdgeRuleCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/cache-saved-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        /** List the app's saved cache checks. */
+        get: operations["listCacheSavedChecks"];
+        put?: never;
+        /**
+         * Save a public GET cache inspection.
+         * @description An app can save up to ten checks. Saving the same rule and URL returns the existing check.
+         */
+        post: operations["createCacheSavedCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/cache-saved-checks/{check_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rerun a saved URL inspection while the app stays parked.
+         * @description Revalidates the hostname and rule, reads cache metadata, and records the latest observation. Set all_gateways to inspect the serving gateway roster.
+         */
+        post: operations["runCacheSavedCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/cache-saved-checks/{check_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a saved cache check. */
+        delete: operations["deleteCacheSavedCheck"];
+        options?: never;
+        head?: never;
+        /** Set the expected content version for a saved cache check. */
+        patch: operations["setCacheSavedCheckVersion"];
+        trace?: never;
+    };
     "/v1/apps/{slug}/cache-refresh-plan": {
         parameters: {
             query?: never;
@@ -27477,6 +27671,84 @@ export interface paths {
          *     restore gets its own receipt and requires gateway confirmation.
          */
         post: operations["createCacheRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recheck the cached version of one route from a confirmed publish.
+         * @description Inspects metadata across serving gateways using the receipt's public production hostname and verified version. The check leaves the app parked and the cache untouched.
+         */
+        post: operations["recheckCacheRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/recheck-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recheck every route from a confirmed grouped publish.
+         * @description Inspects cache metadata against one serving-gateway roster and returns results or errors for each route. The check leaves the app parked and the cache untouched.
+         */
+        post: operations["recheckAllCacheRefreshRoutes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/save-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save one confirmed publish route as a cache check.
+         * @description Uses the receipt's hostname, route, rule, and verified version. A different saved version requires confirmation of the check ID and version returned by the previous attempt.
+         */
+        post: operations["saveCacheRefreshCheck"];
         delete?: never;
         options?: never;
         head?: never;
@@ -34452,6 +34724,33 @@ export interface paths {
          *     reference the same source on the CLI side.
          */
         get: operations["listTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/templates/{name}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Archive of a one-click starter, for the console to deploy.
+         * @description Cookie-session-authenticated (NOT API-key), like the catalog
+         *     (ADR-20261206162856). Returns the tar.gz that `gregale deploy
+         *     --template NAME` uploads. The console uploads it through
+         *     `POST /v1/uploads` when a starter's catalog row carries `deploy`.
+         *
+         *     Only a listed starter with a `deploy` hint is served, and only while
+         *     the `one_click_starters` platform flag is on for the account. Any
+         *     other name answers 404 `not_found`.
+         */
+        get: operations["getTemplateArchive"];
         put?: never;
         post?: never;
         delete?: never;
@@ -41878,6 +42177,30 @@ export interface paths {
          * @description Owners and admins can rotate application bindings. Requires the corresponding storage scope and current organization membership. Mutations require organization billing adoption. Atomically replaces the bucket-scoped access key and two sealed app secrets while keeping the binding and environment variable names stable. For a live app, the previous key remains valid until the rolling runtime refresh drains old instances; rotation_pending is true in the response. Retrying during a pending rotation requeues the same refresh. Secret values are never returned.
          */
         post: operations["rotateOrgObjectStorageComputeBinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/apps/{slug}/buckets/{bucket}/upload-capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the available upload capacity for a bucket
+         * @description Requires storage write authority and a matching bucket write grant. Reads the admission ledger without reserving capacity or consuming an object transfer authorization. Capacity figures include reservations and are omitted when accounting is stale.
+         */
+        get: operations["getOrgObjectBucketUploadCapacity"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -55786,9 +56109,35 @@ export interface components {
         };
         /**
          * @description The assessed result for one source tree: a headline level, the findings
-         *     behind it, and the run contract that was inferred.
+         *     behind it, and the run contract that was inferred. A repository that
+         *     declares several services (Compose, a Procfile, workspace apps) or
+         *     keeps its one service below the root is answered per service:
+         *     `services` carries each one's verdict, `level` is the worst of them,
+         *     `findings` holds only repository-wide observations, and `profile`
+         *     still describes the repository root.
          */
         PreflightVerdict: {
+            level: components["schemas"]["PreflightLevel"];
+            findings?: components["schemas"]["PreflightFinding"][];
+            profile: components["schemas"]["PreflightProfile"];
+            services?: components["schemas"]["PreflightService"][];
+        };
+        /** @description One service of a multi-service repository, assessed on its own. */
+        PreflightService: {
+            name: string;
+            /**
+             * @description How the service would reach Gregale: `build` is built from the
+             *     repository's source, `image` runs a published image as it is,
+             *     `proxy` is a reverse proxy Gregale's edge replaces (not deployed),
+             *     and `datastore` is a database or broker the app binds as a managed
+             *     or hosted service instead.
+             * @enum {string}
+             */
+            kind: "build" | "image" | "proxy" | "datastore";
+            /** @description Repository-relative directory the service builds from; absent for the root and for services that build nothing. */
+            path?: string;
+            /** @description Where the repository declares the service, e.g. "compose.yml: api". */
+            source?: string;
             level: components["schemas"]["PreflightLevel"];
             findings?: components["schemas"]["PreflightFinding"][];
             profile: components["schemas"]["PreflightProfile"];
@@ -57152,6 +57501,18 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             retry?: components["schemas"]["ObjectBucketRetry"];
+            /** @description Whether this bucket supports guarded management multipart uploads. */
+            conditional_multipart?: boolean;
+            /** @description Whether this bucket supports SHA-256 checksums on managed multipart uploads. */
+            multipart_checksum_sha256?: boolean;
+            /** @description Whether this bucket supports SHA-256 checksums on managed single-request uploads. */
+            signed_put_checksum_sha256?: boolean;
+            /** @description Whether this bucket supports verified downloads with full-object SHA-256. */
+            verified_download_sha256?: boolean;
+            /** @description Whether verified downloads also support composite SHA-256 from multipart uploads. */
+            verified_multipart_download_sha256?: boolean;
+            /** @description Whether verified multipart downloads can request signed retries from a verified part boundary. */
+            resumable_verified_downloads?: boolean;
         };
         /** @description Set while a bucket create or delete has failed and Gregale is retrying it. Reason is a bounded code, never a provider message. */
         ObjectBucketRetry: {
@@ -57430,6 +57791,70 @@ export interface components {
             /** Format: int64 */
             total_millicents: number;
         };
+        ObjectBucketUploadCapacity: {
+            fresh: boolean;
+            /** @enum {string} */
+            billing_scope: "account" | "organization";
+            /**
+             * Format: int64
+             * @description Remaining bucket capacity after reservations. Omitted when accounting is stale.
+             */
+            bucket_available_bytes?: number;
+            /**
+             * Format: int64
+             * @description Remaining account or organization capacity after reservations. Omitted when accounting is stale.
+             */
+            shared_available_bytes?: number;
+            /**
+             * Format: int64
+             * @description Live multipart uploads in the selected bucket.
+             */
+            unfinished_uploads: number;
+            /**
+             * Format: int64
+             * @description Bytes in the last completed bucket inventory. Omitted until an inventory is recorded.
+             */
+            inventory_bytes?: number;
+            /**
+             * Format: date-time
+             * @description When the last completed bucket inventory was recorded.
+             */
+            inventory_observed_at?: string;
+            /**
+             * Format: int64
+             * @description Bytes counted toward the bucket limit by upload admission including reservations. Omitted when accounting is stale.
+             */
+            bucket_capacity_bytes?: number;
+            /**
+             * Format: int64
+             * @description Bytes held in multipart part reservations in this bucket.
+             */
+            multipart_reserved_bytes?: number;
+            /**
+             * Format: int64
+             * @description Total declared bytes of unfinished fixed-size multipart uploads. Upload admission accounts for these within write reservations.
+             */
+            fixed_multipart_upload_bytes?: number;
+            version_inventory?: components["schemas"]["ObjectVersionInventoryBreakdown"];
+        };
+        /** @description Classified storage bytes from the same completed inventory as inventory_observed_at. Omitted when any data version could not be classified. */
+        ObjectVersionInventoryBreakdown: {
+            /**
+             * Format: int64
+             * @description Bytes in current object data versions.
+             */
+            current_bytes: number;
+            /**
+             * Format: int64
+             * @description Bytes in noncurrent object data versions.
+             */
+            retained_version_bytes: number;
+            /**
+             * Format: int64
+             * @description Delete marker overhead counted toward storage.
+             */
+            delete_marker_bytes: number;
+        };
         /** @description Current UTC-month accounting, customer charge estimate, billing rollout state, and operator safety policy. */
         ObjectStorageUsageResponse: {
             usage: components["schemas"]["ObjectStorageUsage"];
@@ -57509,6 +57934,19 @@ export interface components {
             /** @description Owned public version selector to resume with next_key_marker. */
             next_version_id_marker?: string;
         };
+        /** @description Retry the remaining bytes of a verified multipart GET. Requires checksum_mode ENABLED and verify_multipart true. Use the same exact ETag or immutable version as the original request. */
+        ObjectDownloadResumeRange: {
+            /**
+             * Format: int64
+             * @description Zero-based start of an original upload part.
+             */
+            offset: number;
+            /**
+             * Format: int64
+             * @description Total size of the selected object in bytes.
+             */
+            size_bytes: number;
+        };
         /** @description Exact object operation to authorize at the branded S3 gateway. PUT binds one durable receipt and supports an explicit owned encryption selection. */
         ObjectSignRequest: {
             /** @enum {string} */
@@ -57519,7 +57957,7 @@ export interface components {
              * @description GET/HEAD only. Exact owned immutable public version UUID. Mutable null and native provider selectors are rejected. Omit for the current object.
              */
             version_id?: string;
-            /** @description PUT only. Mutually exclusive with if_none_match. GCS accepts one strong quoted XML ETag or * and binds the observed content generation; a concurrent replacement is rejected even if it has the same ETag. Conditions are fixed in the signed capability. */
+            /** @description For GET with checksum_mode, one strong quoted ETag pins the current object. For PUT, mutually exclusive with if_none_match. GCS accepts one strong quoted XML ETag or * and binds the observed content generation; a concurrent replacement is rejected even if it has the same ETag. Conditions are fixed in the signed capability. */
             if_match?: string;
             /**
              * @description PUT only. Create only if no live object exists. Mutually exclusive with if_match.
@@ -57533,6 +57971,16 @@ export interface components {
              * @description Required for PUT; forbidden for GET.
              */
             size_bytes?: number;
+            /** @description Base64 SHA-256 of the entire body for an enrolled signed PUT. The returned request signs x-amz-checksum-sha256. */
+            checksum_sha256?: string;
+            /**
+             * @description GET only. Requires either an exact If-Match ETag for the current object or a public version ID.
+             * @enum {string}
+             */
+            checksum_mode?: "ENABLED";
+            /** @description Requires checksum_mode ENABLED and a backend with multipart verification. Return the part manifest when the object has composite SHA-256. */
+            verify_multipart?: boolean;
+            resume_range?: components["schemas"]["ObjectDownloadResumeRange"];
             /** @description PUT only. */
             content_type?: string;
             /** @description Cache-Control value for PUT. */
@@ -57570,6 +58018,19 @@ export interface components {
              * @description Durable write receipt for an object PUT URL. Omitted for reads and multipart part URLs.
              */
             upload_id?: string;
+            multipart_checksum?: components["schemas"]["ObjectMultipartDownloadChecksum"];
+        };
+        /** @description Ordered proof for one selected object revision with composite SHA-256. */
+        ObjectMultipartDownloadChecksum: {
+            /** @description Base64 composite SHA-256 with the part count suffix. */
+            checksum_sha256: string;
+            parts: components["schemas"]["ObjectMultipartDownloadPart"][];
+        };
+        ObjectMultipartDownloadPart: {
+            part_number: number;
+            /** Format: int64 */
+            size_bytes: number;
+            checksum_sha256: string;
         };
         /** @description Complete atomic replacement; an empty array clears notification intent. */
         ObjectBucketNotificationsRequest: {
@@ -57658,6 +58119,100 @@ export interface components {
             /** Format: int32 */
             newer_noncurrent_versions?: number;
         };
+        ObjectLifecyclePreview: {
+            /** Format: date-time */
+            evaluated_at: string;
+            /**
+             * Format: int32
+             * @description Current data objects evaluated within the bounded version listing.
+             */
+            scanned_objects: number;
+            /** @description Additional object entries */
+            partial: boolean;
+            matches: components["schemas"]["ObjectLifecyclePreviewMatch"][];
+            /**
+             * Format: int32
+             * @description Older data versions considered when enabled noncurrent expiration rules are present.
+             */
+            scanned_versions?: number;
+            older_versions?: components["schemas"]["ObjectLifecycleVersionPreview"][];
+            /**
+             * Format: int32
+             * @description Latest delete markers considered under applicable expiration rules.
+             */
+            scanned_delete_markers?: number;
+            delete_markers?: components["schemas"]["ObjectLifecycleDeleteMarkerPreview"][];
+            /**
+             * Format: int32
+             * @description Owned active multipart uploads checked when an enabled abort rule is present.
+             */
+            scanned_uploads?: number;
+            multipart_uploads?: components["schemas"]["ObjectLifecycleMultipartUploadPreview"][];
+        };
+        ObjectLifecycleMultipartUploadPreview: {
+            /**
+             * Format: uuid
+             * @description Gregale multipart session ID.
+             */
+            upload_id: string;
+            key: string;
+            /** Format: date-time */
+            created_at: string;
+            rule_id: string;
+            /**
+             * @description Busy means an active session lease would defer abort admission.
+             * @enum {string}
+             */
+            status: "eligible" | "busy";
+            /**
+             * Format: int64
+             * @description Tracked part reservations reclaimed after verified abort cleanup.
+             */
+            reserved_part_bytes: number;
+        };
+        ObjectLifecycleDeleteMarkerPreview: {
+            key: string;
+            /** Format: date-time */
+            last_modified: string;
+            /** @description Rule matching the marker age and key prefix. */
+            rule_id?: string;
+            /** @enum {string} */
+            status: "eligible" | "older_versions_remain" | "unverified";
+            /** @enum {string} */
+            reason?: "history_unavailable" | "protection_unavailable" | "deletion_unavailable";
+        };
+        ObjectLifecyclePreviewMatch: {
+            key: string;
+            rule_id: string;
+            /**
+             * @description Effect of current expiration under the observed versioning state. A null delete marker replaces any existing null version.
+             * @enum {string}
+             */
+            action: "permanently_delete" | "create_delete_marker" | "create_null_delete_marker" | "retain_noncurrent" | "remove_current";
+        };
+        ObjectLifecycleVersionPreview: {
+            key: string;
+            /** Format: date-time */
+            last_modified: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @description A confirmed matching rule ID when eligibility can be evaluated. */
+            rule_id?: string;
+            /**
+             * Format: date-time
+             * @description Noncurrent age basis from validated version history.
+             */
+            noncurrent_since?: string;
+            /** @enum {string} */
+            status: "eligible" | "protected" | "unverified";
+            /** @enum {string} */
+            reason?: "legal_hold" | "event_hold" | "retention" | "history_unavailable" | "metadata_unavailable" | "protection_unavailable" | "deletion_unavailable";
+            /**
+             * Format: date-time
+             * @description Observed deadline for active fixed retention.
+             */
+            retain_until?: string;
+        };
         /** @description Discovery progress; completed discovery does not imply admitted cleanup has completed. */
         ObjectLifecycleScan: {
             /** Format: uuid */
@@ -57680,6 +58235,118 @@ export interface components {
             updated_at: string;
             /** Format: date-time */
             finished_at?: string;
+        };
+        /** @description Recorded lifecycle attempt with a customer-facing key and rule identity. */
+        ObjectLifecycleDeletionEntry: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            rule_id: string;
+            /** @enum {string} */
+            rule_kind: "current" | "noncurrent" | "expired_marker";
+            /** @description Gregale version selector for an exact target when available. */
+            version_id?: string;
+            /** @enum {string} */
+            outcome: "pending" | "deferred" | "completed" | "failed";
+            /**
+             * @description Recorded effect of a completed attempt.
+             * @enum {string}
+             */
+            effect?: "permanent_delete" | "create_delete_marker" | "remove_expired_delete_marker" | "remove_noncurrent_delete_marker" | "expire_current_without_marker" | "remove_version_unknown_type";
+            /** @description The receipt records exact-version absence proof. */
+            verified: boolean;
+            /** @enum {string} */
+            reason?: "object_protected" | "provider_uncertain" | "configuration" | "preparation_failed" | "preparation_expired" | "provider_rejected";
+            /** Format: date-time */
+            updated_at: string;
+            protection_deferral?: components["schemas"]["ObjectLifecycleProtectionDeferral"];
+        };
+        /** @description Protection observed for the exact version when cleanup deferred a deletion. */
+        ObjectLifecycleProtectionDeferral: {
+            /** @enum {string} */
+            reason: "legal_hold" | "event_hold" | "retention";
+            /** Format: date-time */
+            observed_at: string;
+            /**
+             * Format: date-time
+             * @description Observed retain-until deadline for fixed retention.
+             */
+            retain_until?: string;
+        };
+        ObjectLifecycleDeletionList: {
+            items: components["schemas"]["ObjectLifecycleDeletionEntry"][];
+            /** Format: uuid */
+            next_cursor?: string;
+        };
+        /** @description Discovery progress and independent outcomes for lifecycle deletion and multipart cleanup. */
+        ObjectLifecycleScanSummary: {
+            scan: components["schemas"]["ObjectLifecycleScan"];
+            /**
+             * Format: int64
+             * @description Admitted aborts still awaiting verified settlement.
+             */
+            pending_multipart_aborts: number;
+            /**
+             * Format: int64
+             * @description Aborts that reached verified settlement.
+             */
+            verified_multipart_aborts: number;
+            /** @description Exact decimal total of tracked part reservations released by verified aborts. Omitted when any verified abort lacks a recorded release amount. */
+            released_part_bytes?: string;
+            object_outcomes?: components["schemas"]["ObjectLifecycleObjectOutcomes"];
+        };
+        /** @description Retained object deletion journal outcomes for this scan. Empty outcome groups are omitted from the parent summary. */
+        ObjectLifecycleObjectOutcomes: {
+            /**
+             * Format: int64
+             * @description Completed permanent deletions of data objects or versions.
+             */
+            permanent_deletions: number;
+            /**
+             * Format: int64
+             * @description Completed current-object expirations that created delete markers.
+             */
+            delete_markers_created: number;
+            /**
+             * Format: int64
+             * @description Completed removals of expired delete markers.
+             */
+            expired_delete_markers_removed: number;
+            /**
+             * Format: int64
+             * @description Completed removals of noncurrent delete markers.
+             */
+            noncurrent_delete_markers_removed: number;
+            /**
+             * Format: int64
+             * @description Current-object expirations completed using a native generation fence without creating a marker.
+             */
+            current_expirations_without_marker: number;
+            /**
+             * Format: int64
+             * @description Completed noncurrent version removals without a recorded target type.
+             */
+            unclassified_version_removals?: number;
+            /**
+             * Format: int64
+             * @description Subset of completed version and marker removals whose receipt records explicit proof of exact-version absence.
+             */
+            exact_version_absences_verified: number;
+            /**
+             * Format: int64
+             * @description Admitted deletions awaiting completion or confirmation.
+             */
+            pending: number;
+            /**
+             * Format: int64
+             * @description Deletion receipts deferred by Object Lock during this scan.
+             */
+            deferred_by_object_lock: number;
+        };
+        ObjectLifecycleScanList: {
+            items: components["schemas"]["ObjectLifecycleScanSummary"][];
+            /** Format: uuid */
+            next_cursor?: string;
         };
         /** @description A non-empty enrolled default policy without per-object context. */
         ObjectBucketEncryptionRequest: {
@@ -57929,6 +58596,8 @@ export interface components {
             content_type: string;
             /** @description Confirmed ETag; empty until completion. */
             etag: string;
+            /** @description Provider-verified SHA-256 for the completed signed PUT. */
+            checksum_sha256?: string;
             /** @enum {string} */
             status: "pending" | "completed" | "failed";
             /** @enum {string} */
@@ -57953,6 +58622,19 @@ export interface components {
             part_size_bytes: number;
             part_count: number;
             content_type: string;
+            /** @description File fingerprint bound at session creation. */
+            resume_fingerprint?: string;
+            /** @description Checksum algorithm bound when the upload was created. */
+            checksum_algorithm?: string;
+            /** @description Provider-verified composite SHA-256 for a completed upload. */
+            checksum_sha256?: string;
+            /** @description Exact destination ETag bound when the upload was created. */
+            if_match?: string;
+            /**
+             * @description Create-only condition bound when the upload was created.
+             * @enum {string}
+             */
+            if_none_match?: "*";
             /** @enum {string} */
             state: "initiating" | "active" | "completing" | "completing_conditional" | "aborting" | "completed" | "aborted";
             /** @description Persisted conditional completion rejection; retries retain the outcome. */
@@ -57979,6 +58661,20 @@ export interface components {
             /** Format: int64 */
             size_bytes: number;
             content_type?: string;
+            /** @description Optional client file fingerprint. Retries must supply the same fingerprint to reuse an active upload. */
+            resume_fingerprint?: string;
+            /**
+             * @description Require SHA-256 for every part on a supported bucket.
+             * @enum {string}
+             */
+            checksum_algorithm?: "SHA256";
+            /** @description A single strong quoted ETag. The provider must match it at completion. Mutually exclusive with if_none_match. */
+            if_match?: string;
+            /**
+             * @description The provider must find no current object at completion. Mutually exclusive with if_match.
+             * @enum {string}
+             */
+            if_none_match?: "*";
             protection?: components["schemas"]["ObjectWriteProtection"];
             encryption?: components["schemas"]["ObjectEncryption"];
         };
@@ -57986,11 +58682,15 @@ export interface components {
         ObjectMultipartPartSignRequest: {
             /** @default 300 */
             expires_in?: number;
+            /** @description Base64 SHA-256 of the part. Required for SHA-256 sessions and signed into the returned request. */
+            checksum_sha256?: string;
         };
         /** @description Provider ETag returned after uploading one numbered part. */
         ObjectMultipartCompletedPart: {
             part_number: number;
             etag: string;
+            /** @description Expected base64 SHA-256 of the part. Required for SHA-256 sessions. */
+            checksum_sha256?: string;
         };
         /** @description A part confirmed by the upstream object storage provider. */
         ObjectMultipartPart: {
@@ -58000,6 +58700,8 @@ export interface components {
             size_bytes: number;
             /** Format: date-time */
             last_modified: string;
+            /** @description Provider-confirmed base64 SHA-256 of the part */
+            checksum_sha256?: string;
         };
         /** @description A page of provider-confirmed parts for an active upload. */
         ObjectMultipartPartList: {
@@ -75668,6 +76370,28 @@ export interface components {
              * @example minimal Node.js HTTP server — first-touch smoke test
              */
             description: string;
+            deploy?: components["schemas"]["TemplateDeploy"];
+        };
+        /**
+         * @description How the console deploys a starter that needs no setup (ADR-20261206162856):
+         *     upload GET /v1/templates/{name}/archive, setting runtime and handler
+         *     for a function starter. Present only on such starters, and only while
+         *     the one_click_starters platform flag is on; absent, the starter keeps
+         *     the CLI step.
+         */
+        TemplateDeploy: {
+            /** @enum {string} */
+            type: "app" | "function";
+            /**
+             * @description The function runtime, e.g. node22. Function starters only.
+             * @example node22
+             */
+            runtime?: string;
+            /**
+             * @description The function handler. Function starters only.
+             * @example handler.handler
+             */
+            handler?: string;
         };
         /** @description A tenant surface: a multi-hostname SAN bundle attached to one app. managed_by_platform_tenant is true only when created by a platform-tenant bundle apply. */
         TenantSurfaceResponse: {
@@ -79492,11 +80216,256 @@ export interface components {
             /** @description Staging or enqueue error message; partial-failure rows carry this in lieu of IDs. */
             error?: string;
         };
+        /** @description One preview checkpoint that met the anomaly comparison and minimum impact requirement. */
+        AlertAnomalyPreviewBreach: {
+            /** Format: date-time */
+            evaluated_at: string;
+            /**
+             * Format: double
+             * @description Observed request count, error rate in percent, or p95 latency in milliseconds.
+             */
+            observed: number;
+            /**
+             * Format: double
+             * @description Median metric value of qualifying historical windows at the same time of day.
+             */
+            baseline: number;
+            /**
+             * Format: double
+             * @description Baseline-derived trigger or the absolute rate threshold for a zero-baseline fallback.
+             */
+            trigger_value: number;
+            /**
+             * Format: int64
+             * @description Eligible request count for an error-rate or p95 latency check. For p95 this counts successful requests only.
+             */
+            eligible_requests?: number;
+            /**
+             * Format: int64
+             * @description Failed requests for a zero-baseline fallback breach.
+             */
+            failed_requests?: number;
+            /** @description True when the absolute fallback threshold triggered this breach. */
+            zero_baseline_fallback?: boolean;
+        };
+        AlertAnomalyPreviewCandidate: {
+            /**
+             * Format: double
+             * @description Candidate baseline multiplier.
+             */
+            threshold: number;
+            breaches: components["schemas"]["AlertAnomalyPreviewBreach"][];
+            weekday_baseline?: components["schemas"]["AlertAnomalyWeekdayPreview"];
+            zero_baseline_fallback?: components["schemas"]["AlertAnomalyZeroBaselineFallback"];
+        };
+        AlertAnomalyZeroBaselineFallback: {
+            /**
+             * Format: double
+             * @description Minimum absolute error rate expressed as a percent.
+             */
+            minimum_error_rate_pct: number;
+            /**
+             * Format: int64
+             * @description Minimum failed requests in the evaluation window.
+             */
+            minimum_failed_requests: number;
+        };
+        AlertAnomalyPreviewSkippedWindow: {
+            /** Format: date-time */
+            evaluated_at: string;
+            /** @enum {string} */
+            reason: "telemetry_missing_or_stale" | "insufficient_history" | "insufficient_traffic";
+            /**
+             * Format: int64
+             * @description Eligible request count when error-rate or p95 latency telemetry is covered. For p95 this counts successful requests only.
+             */
+            eligible_requests?: number;
+            /** @description Minimum eligible request count for a check skipped for insufficient traffic. */
+            required_requests?: number;
+        };
+        /** @description Coverage for the same-weekday candidate. */
+        AlertAnomalyWeekdayPreview: {
+            /** @description Checks the candidate could evaluate, including checks using the seven-day fallback. */
+            evaluated: number;
+            skipped_windows: components["schemas"]["AlertAnomalyPreviewSkippedWindow"][];
+            /** @description Covered check times where fewer than three usable matching weekdays caused the candidate to use the seven-day baseline. Includes any checks with insufficient seven-day history. */
+            fallback_at: string[];
+        };
+        AlertAnomalyIncidentReplay: {
+            cooldown_minutes: number;
+            /** @description Incidents for the selected multiplier, newest first. An incident is open at the end of the replay when ended_at is absent. */
+            incidents: components["schemas"]["AlertObservedIncident"][];
+            /** @description Incidents for the candidate, newest first. Omitted when the candidate has no incidents or is absent. */
+            candidate_incidents?: components["schemas"]["AlertObservedIncident"][];
+            recovery_confirmation?: components["schemas"]["AlertAnomalyRecoveryComparison"];
+            deployment_context?: components["schemas"]["AlertAnomalyDeploymentContext"];
+        };
+        /** @description Recorded full-traffic promotions for the selected environment. An app-wide replay includes default-environment promotions. */
+        AlertAnomalyDeploymentContext: {
+            /** @description Deployment environment scope. */
+            scope: string;
+            /** @description Recorded promotions, newest first. Includes up to 100 in the selected two hours and the latest one before the window when available. */
+            promotions: components["schemas"]["AlertAnomalyDeploymentPromotion"][];
+            /** @description True when more than 100 recorded promotions fall within the replay window. */
+            truncated?: boolean;
+        };
+        AlertAnomalyDeploymentPromotion: {
+            /** Format: uuid */
+            deployment_id: string;
+            /** @description Upstream commit SHA when recorded. */
+            commit_sha?: string;
+            /**
+             * Format: date-time
+             * @description When a traffic change last took this deployment to 100 percent of the scope.
+             */
+            promoted_at: string;
+        };
+        AlertAnomalyRecoveryComparison: {
+            /** @enum {integer} */
+            required_healthy_checks: 2;
+            /** @description Incidents for the selected multiplier with recovery confirmation, newest first. */
+            incidents: components["schemas"]["AlertObservedIncident"][];
+            /** @description Incidents for the candidate with recovery confirmation, newest first. Omitted when the candidate has no incidents or is absent. */
+            candidate_incidents?: components["schemas"]["AlertObservedIncident"][];
+        };
+        AlertAnomalyPreviewResponse: {
+            /** @description Environment used for both observed traffic and historical baselines. Present for environment-specific replays. */
+            environment_scope?: string;
+            /** @description Environments available for incident replay. Present in the hourly overview. Recent telemetry may still be unavailable. */
+            environment_scopes?: string[];
+            /** Format: date-time */
+            first_check_at: string;
+            /** Format: date-time */
+            last_check_at: string;
+            /** @enum {integer} */
+            step_seconds: 60 | 3600;
+            /** @description Windows with enough data to evaluate */
+            evaluated: number;
+            /** @description Checks with missing telemetry, insufficient baseline history, or too few eligible requests. */
+            skipped: number;
+            skipped_windows: components["schemas"]["AlertAnomalyPreviewSkippedWindow"][];
+            breaches: components["schemas"]["AlertAnomalyPreviewBreach"][];
+            candidate?: components["schemas"]["AlertAnomalyPreviewCandidate"];
+            incident_replay?: components["schemas"]["AlertAnomalyIncidentReplay"];
+        };
+        AlertObservedIncident: {
+            opening_evidence?: components["schemas"]["AlertObservedIncidentOpeningEvidence"];
+            /** @description Environment of this observation when scoped. */
+            environment_scope?: string;
+            /** Format: date-time */
+            opened_at: string;
+            /** Format: date-time */
+            ended_at?: string;
+            /** @enum {string} */
+            outcome?: "recovered" | "observation_ended";
+            /** @description Notification opportunities for this incident under the rule's cooldown. */
+            eligible_notifications: number;
+            /** Format: date-time */
+            last_eligible_at: string;
+        };
+        /** @description Values captured at the first breach of a live observed incident. */
+        AlertObservedIncidentOpeningEvidence: {
+            /** @description Metric the rule evaluated when the incident opened. */
+            metric: string;
+            /** @description Rolling metric window in use when the incident opened. */
+            window: string;
+            /** @enum {string} */
+            comparison: "above_baseline" | "below_baseline";
+            /**
+             * Format: double
+             * @description Observed value in the metric's units.
+             */
+            observed: number;
+            /**
+             * Format: double
+             * @description Historical median in the metric's units.
+             */
+            baseline: number;
+            /**
+             * Format: double
+             * @description Trigger derived from the baseline and rule threshold at opening.
+             */
+            trigger_value: number;
+            /** @description Number of days that qualified for the baseline. */
+            baseline_days?: number;
+        };
+        /** @description Recorded live Observe only checks during the 24 hours before this response. */
+        AlertObservationCoverage: {
+            /** @description Recorded checks including skipped checks. */
+            attempted: number;
+            /** @description Checks that evaluated the condition. */
+            completed: number;
+            /** @description Recorded skips grouped by reason. */
+            skipped?: components["schemas"]["AlertObservationSkipCount"][];
+            /**
+             * Format: date-time
+             * @description Most recent recorded check for this observation even if older than 24 hours.
+             */
+            last_checked_at?: string;
+        };
+        AlertObservationSkipCount: {
+            /** @enum {string} */
+            reason: "insufficient_traffic" | "insufficient_history" | "telemetry_missing_or_stale" | "telemetry_unavailable";
+            count: number;
+        };
+        /** @description Why the latest anomaly evaluation did not trigger a fire. */
+        AlertAnomalyEvaluation: {
+            /** @description Number of days that qualified for the baseline when history was evaluated. */
+            baseline_days?: number;
+            /** @enum {string} */
+            reason: "insufficient_traffic" | "insufficient_history" | "telemetry_missing_or_stale" | "telemetry_unavailable" | "threshold_not_reached" | "minimum_impact_not_reached" | "zero_baseline" | "notification_cooldown" | "observed_breach" | "recovery_confirmation_pending" | "recovery_confirmed";
+            /** Format: date-time */
+            evaluated_at: string;
+            /**
+             * Format: int64
+             * @description Eligible requests, qualifying historical windows, or consecutive healthy checks depending on the reason.
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @description Required requests, historical windows, or healthy checks when the reason includes a count.
+             */
+            required_count?: number;
+            /**
+             * Format: double
+             * @description Observed value in the rule metric's units for a completed check.
+             */
+            observed?: number;
+            /**
+             * Format: double
+             * @description Historical median in the rule metric's units for a completed check.
+             */
+            baseline?: number;
+            /**
+             * Format: double
+             * @description Baseline multiplied by the rule threshold when a positive baseline is available.
+             */
+            trigger_value?: number;
+            /**
+             * Format: double
+             * @description Minimum required observation for an above-baseline rule, or minimum required baseline for a below-baseline rule. Present when that minimum was not reached.
+             */
+            minimum_value?: number;
+            /**
+             * Format: date-time
+             * @description End of the current incident's notification cooldown when the evaluation suppressed a repeat fire.
+             */
+            next_notification_eligible_at?: string;
+        };
         /**
          * @description A customer-configurable alert rule. Carries the masked webhook
          *     secret; the sealed ciphertext is server-side only.
          */
         AlertRuleResponse: {
+            /** @description The rule records observations on the normal evaluation schedule. */
+            observe_only?: boolean;
+            /** @description Consecutive healthy checks required to recover. */
+            recovery_confirmation_checks?: number;
+            /** @description Environment observed by this rule when scoped. */
+            environment_scope?: string;
+            /** @description Latest observation-only incidents, most recent first. Included in the individual rule response. */
+            observed_incidents?: components["schemas"]["AlertObservedIncident"][];
+            observation_coverage?: components["schemas"]["AlertObservationCoverage"];
             /** @description Immutable readiness environment selector. Omitted or empty means every environment; default selects only default. Valid only for mcp_readiness_unhealthy. */
             mcp_readiness_scope?: string;
             /** @description MCP protocol alerts only. Minimum observations in every rolling window; defaults to 20 on create. Latency uses measured executions. Omit for other metrics. */
@@ -79510,7 +80479,7 @@ export interface components {
             event_subscription_id?: string;
             /**
              * Format: uuid
-             * @description Immutable edge rule selector for edge_rule_hits, edge_rule_log_hits and edge_rule_activity; absent means every rule of the app.
+             * @description Edge rule selector. Required for cache_refresh_wakes and must reference a cache rule on the app. Edge-rule hit metrics may omit it to count all app rules.
              */
             edge_rule_id?: string;
             /** @description Configured completed-release rollback eligibility window in seconds; 0 is disabled. Acceptance requires deployment-specific error_rate_pct evidence, a gt or gte comparison, and recorded predecessor lineage. */
@@ -79532,7 +80501,7 @@ export interface components {
              * @description MCP task age reads a fresh app gauge in seconds and degrades when unavailable; mcp_tasks_metrics_stale is 1 when either task gauge is missing, stale, or invalid. Min=0 worker apps also require a fresh observer heartbeat with value 1. mcp_task_promotion_hold_age_seconds reads the oldest active hold directly from state (seconds, zero with no holds); its alerts support webhook action only.
              * @enum {string}
              */
-            metric: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "workflow_failures" | "workflow_schedule_quota_skips" | "workflow_pending_age_seconds" | "workflow_waiting_age_seconds" | "workflow_due_age_seconds" | "custom_metric" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "edge_rule_activity" | "route_insights_detected" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
+            metric: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "workflow_failures" | "workflow_schedule_quota_skips" | "workflow_pending_age_seconds" | "workflow_waiting_age_seconds" | "workflow_due_age_seconds" | "custom_metric" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "edge_rule_activity" | "cache_refresh_wakes" | "route_insights_detected" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
             /** @enum {string} */
             comparison: "gt" | "gte" | "lt" | "lte" | "above_baseline" | "below_baseline";
             /**
@@ -79601,6 +80570,7 @@ export interface components {
             last_fired_at?: string;
             /** Format: date-time */
             last_evaluated_at?: string;
+            anomaly_evaluation?: components["schemas"]["AlertAnomalyEvaluation"];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -79608,6 +80578,15 @@ export interface components {
         };
         /** @description Create an alert rule on an app. */
         CreateAlertRuleRequest: {
+            /** @description Record baseline breaches as observations. Defaults to false. */
+            observe_only?: boolean;
+            /**
+             * @description Consecutive healthy checks required to recover. Two checks require an app-scoped baseline comparison.
+             * @default 1
+             */
+            recovery_confirmation_checks?: number;
+            /** @description Scope a request-count, error-rate, or p95 latency baseline rule to default or a named project environment. Scoped Notify supports channels and webhooks. Omitted or empty uses app-wide telemetry. */
+            environment_scope?: string;
             /** @description Readiness environment requested when creating this alert. Immutable readiness environment selector. Omitted or empty means every environment; default selects only default. Valid only for mcp_readiness_unhealthy. */
             mcp_readiness_scope?: string;
             /** @description Observation minimum requested for the new protocol alert. MCP protocol alerts only. Minimum observations in every rolling window; defaults to 20 on create. Latency uses measured executions. Omit for other metrics. */
@@ -79621,7 +80600,7 @@ export interface components {
             event_subscription_id?: string;
             /**
              * Format: uuid
-             * @description Edge rule to count for edge_rule_hits (enforced matches), edge_rule_log_hits (log-mode matches) or edge_rule_activity (matches in either mode, so the alert survives a switch from log mode to enforce); omit to count every rule of the app. Immutable. Edge-rule metrics are webhook-only and take window_spec 1h, 6h, 24h or 7d (hourly hit buckets, kept 14 days).
+             * @description Edge rule selector. Required for cache_refresh_wakes and must reference a cache rule on the app. Edge-rule hit metrics may omit it to count all app rules.
              */
             edge_rule_id?: string;
             /** @description Enable completed-release rollback for this many seconds after cutover; 0 disables it. Requires action=rollback. Only deployment-specific error_rate_pct breaches with gt or gte comparisons can qualify. */
@@ -79636,7 +80615,7 @@ export interface components {
              * @description Selected metric for the existing alert rule. MCP task age reads a fresh app gauge in seconds and degrades when unavailable; mcp_tasks_metrics_stale is 1 when either task gauge is missing, stale, or invalid. Min=0 worker apps also require a fresh observer heartbeat with value 1. mcp_task_promotion_hold_age_seconds reads the oldest active hold directly from state (seconds, zero with no holds); its alerts support webhook action only.
              * @enum {string}
              */
-            metric: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "custom_metric" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_activity" | "route_insights_detected" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
+            metric: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "custom_metric" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_activity" | "cache_refresh_wakes" | "route_insights_detected" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
             /**
              * @description above_baseline and below_baseline (preview behind FAAS_ANOMALY_ALERTS_ENABLED) compare against the median of the same metric at the same time of day over the previous 7 days; threshold is then a multiplier (1.5-20 above, 0.05-0.67 below). Supported for error_rate_pct, latency_p95_ms, latency_p99_ms, cold_start_pct and request_count (below_baseline: request_count only).
              * @enum {string}
@@ -79703,6 +80682,12 @@ export interface components {
         };
         /** @description Partial update — every field is optional. Omitted means leave alone. */
         UpdateAlertRuleRequest: {
+            /** @description Switch an app-scoped baseline rule between observing and notifying. */
+            observe_only?: boolean;
+            /** @description Change the number of consecutive healthy checks required to recover. Two checks require an app-scoped baseline comparison. */
+            recovery_confirmation_checks?: number;
+            /** @description Change the environment of an anomaly rule in Observe only mode. Set to the empty string to clear the scope. Omit to keep the saved scope when enabling notifications. */
+            environment_scope?: string;
             /** @description Immutable environment selector. If supplied it must equal the current value; create a new rule to select another environment. */
             mcp_readiness_scope?: string;
             /** @description Replacement observation minimum for the existing protocol alert. MCP protocol alerts only. Minimum observations in every rolling window; defaults to 20 on create. Latency uses measured executions. Omit for other metrics. */
@@ -79719,7 +80704,7 @@ export interface components {
              * @description Cannot cross metric families (e.g. error_rate_pct → failed_invocations) — returns 400. MCP task metrics are notification-only.
              * @enum {string}
              */
-            metric?: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "custom_metric" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_activity" | "route_insights_detected" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
+            metric?: "error_rate_pct" | "latency_p50_ms" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count" | "failed_invocations" | "api_up" | "account_spend_eur" | "deployment_failed" | "cert_expiry_seconds" | "cert_issuance_failed" | "queue_depth" | "new_error_fingerprint" | "cold_wake_rate_pct" | "daily_cost_cents" | "slo_burn_rate" | "pre_auth_target_threshold" | "pre_auth_target_signal_gap_pct" | "pre_auth_pressure" | "edge_validation_failures" | "edge_rejections" | "edge_waf_detections" | "event_pending_recipients" | "event_oldest_pending_seconds" | "event_retry_rate_per_second" | "event_terminal_failure_pct" | "event_routing_latency_p95_seconds" | "event_paused_seconds" | "event_drain_rate_per_second" | "event_execution_dead_letters" | "event_execution_dead_letter_rate_per_second" | "event_handler_failure_pct" | "event_completion_latency_p95_seconds" | "event_recovery_stalled_jobs" | "event_recovery_expiring_jobs" | "event_recovery_capacity_wait_jobs" | "event_recovery_execution_waiting_jobs" | "event_recovery_execution_prolonged_wait_jobs" | "event_recovery_execution_unknown_jobs" | "event_recovery_execution_retention_risk_jobs" | "event_recovery_notification_admission_overdue_jobs" | "event_recovery_notification_admission_dead_jobs" | "event_recovery_notification_admission_unknown_jobs" | "event_recovery_notification_admission_no_receivers_jobs" | "event_recovery_notification_execution_overdue_jobs" | "event_recovery_notification_execution_dead_jobs" | "event_recovery_notification_execution_unknown_jobs" | "event_recovery_notification_execution_no_receivers_jobs" | "event_retention_expiring_receipts" | "event_storage_utilization_pct" | "mcp_tasks_oldest_age_seconds" | "mcp_tasks_metrics_stale" | "mcp_task_promotion_hold_age_seconds" | "mcp_policy_unconverged_gateways" | "mcp_policy_unverified" | "mcp_readiness_unhealthy" | "mcp_catalog_drift" | "mcp_catalog_monitor_unavailable" | "mcp_oauth_reauthorization_required" | "mcp_oauth_renewal_failed" | "mcp_oauth_retirement_expiring" | "mcp_oauth_issuance_unknown" | "mcp_protocol_error_rate_pct" | "mcp_protocol_execution_p95_ms" | "edge_rule_hits" | "edge_rule_log_hits" | "custom_metric" | "log_error_lines" | "log_warn_lines" | "slo_budget_burn" | "slo_budget_remaining_pct" | "synthetic_check_consecutive_failures" | "synthetic_check_latency_p95_ms" | "edge_rule_activity" | "cache_refresh_wakes" | "route_insights_detected" | "log_search_matches" | "queue_backlog" | "queue_oldest_age_seconds" | "route_monitor_incidents" | "route_health_holds" | "ai_budget_alerts";
             /** @enum {string} */
             comparison?: "gt" | "gte" | "lt" | "lte" | "above_baseline" | "below_baseline";
             /** Format: double */
@@ -79753,6 +80738,32 @@ export interface components {
         RotateAlertRuleSecretRequest: {
             webhook_secret: string;
         };
+        /** @description Baseline comparison captured at the time of an anomaly alert fire. */
+        AlertDeliveryAnomalyEvidence: {
+            /** @enum {string} */
+            metric: "error_rate_pct" | "latency_p95_ms" | "latency_p99_ms" | "cold_start_pct" | "request_count";
+            /** @enum {string} */
+            comparison: "above_baseline" | "below_baseline";
+            /**
+             * Format: double
+             * @description Configured multiplier when the alert fired.
+             */
+            threshold: number;
+            /** @enum {string} */
+            window: "5m" | "15m" | "1h" | "6h" | "24h" | "7d" | "15d";
+            /**
+             * Format: double
+             * @description Median value in the metric's units.
+             */
+            baseline: number;
+            /** @description Historical windows used in the baseline. */
+            baseline_days: number;
+            /**
+             * Format: double
+             * @description Observed value divided by baseline.
+             */
+            ratio: number;
+        };
         /**
          * @description One alert_deliveries row as surfaced by
          *     GET /v1/apps/{slug}/alerts/{id}/deliveries.
@@ -79762,6 +80773,7 @@ export interface components {
          *     (?include_test=true) surfaces them.
          */
         AlertDeliveryResponse: {
+            anomaly?: components["schemas"]["AlertDeliveryAnomalyEvidence"];
             /**
              * Format: uuid
              * @description Stable readiness logical event associated with this physical delivery.
@@ -80304,6 +81316,32 @@ export interface components {
             since: string;
             rules: components["schemas"]["EdgeRuleHitStatsResponse"][];
             cache_activity?: components["schemas"]["EdgeRuleCacheActivity"];
+            cache_refresh_impact?: components["schemas"]["CacheRefreshImpact"];
+        };
+        /** @description Mode-switch comparison with counts shown only when both windows have telemetry. */
+        CacheRefreshImpact: {
+            /** @enum {string} */
+            state: "baseline_unavailable" | "collecting" | "unavailable" | "low_traffic" | "traffic_changed" | "ready";
+            change?: components["schemas"]["CacheRefreshImpactChange"];
+            before?: components["schemas"]["CacheRefreshImpactWindow"];
+            after?: components["schemas"]["CacheRefreshImpactWindow"];
+        };
+        CacheRefreshImpactChange: {
+            /** Format: date-time */
+            changed_at: string;
+            before_only_when_awake: boolean;
+            after_only_when_awake: boolean;
+        };
+        CacheRefreshImpactWindow: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            eligible_gets: number;
+            /** @description Wakes caused by background cache refresh. */
+            refresh_wakes: number;
+            /** @description Wakes admitted by eligible GET requests. */
+            request_wakes: number;
         };
         EdgeRuleCacheActivity: {
             /** Format: date-time */
@@ -80318,6 +81356,7 @@ export interface components {
             eligible_gets?: number;
             /** @description App wakes admitted by eligible GET requests. */
             route_wakes?: number;
+            route_wake_reasons?: components["schemas"]["EdgeRuleCacheWakeReasons"];
             /** @description Responses stored after a normal app wake. */
             wake_refilled?: number;
             /** @description Refill opportunities that left the existing cache entry as it was. */
@@ -80343,6 +81382,13 @@ export interface components {
             bypass_credentials: number;
             /** Format: int64 */
             bypass_request: number;
+        };
+        /** @description Sampled reasons for eligible GET requests that admitted a wake. */
+        EdgeRuleCacheWakeReasons: {
+            expired_copy: number;
+            no_usable_copy: number;
+            cache_store_unavailable: number;
+            unknown: number;
         };
         /** @description One rule's match counts over the window. */
         EdgeRuleHitStatsResponse: {
@@ -81116,6 +82162,53 @@ export interface components {
             /** Format: int64 */
             app_wakes?: number;
         };
+        CacheRefreshGroupRecheckResult: {
+            /** Format: uuid */
+            receipt_id: string;
+            host: string;
+            /** @description The version the receipt verified. */
+            expected_content_version: string;
+            /** Format: date-time */
+            checked_at: string;
+            routes: components["schemas"]["CacheRefreshRouteRecheckResult"][];
+        };
+        CacheRefreshRouteRecheckResult: {
+            path: string;
+            gateways?: components["schemas"]["CacheSavedCheckGatewayResult"][];
+            /** @description Why Gregale could not check this route when gateway observations are absent. */
+            detail?: string;
+        };
+        CacheRefreshRecheckRequest: {
+            /** @description One exact route recorded in the receipt. */
+            path: string;
+        };
+        CacheRefreshRecheckResult: {
+            /** Format: uuid */
+            receipt_id: string;
+            host: string;
+            path: string;
+            /** @description The version the receipt verified. */
+            expected_content_version: string;
+            /** Format: date-time */
+            checked_at: string;
+            gateways: components["schemas"]["CacheSavedCheckGatewayResult"][];
+        };
+        CacheRefreshSaveCheckRequest: {
+            /** @description One exact route recorded in the receipt. */
+            path: string;
+            confirm_update?: components["schemas"]["CacheSavedCheckVersionConfirmation"];
+        };
+        CacheRefreshSaveCheckResult: {
+            check: components["schemas"]["CacheSavedCheck"];
+            /** @description When true, compare and explicitly confirm an update to the returned check. */
+            confirmation_required: boolean;
+        };
+        CacheSavedCheckVersionConfirmation: {
+            /** Format: uuid */
+            check_id: string;
+            /** @description The expected version shown on the existing check. An empty value represents an unset version. */
+            expected_content_version: string;
+        };
         CacheRefreshReceipt: {
             /** Format: uuid */
             id: string;
@@ -81214,6 +82307,80 @@ export interface components {
              * @description The age of a confirmed cached response when available.
              */
             age_seconds?: number;
+        };
+        CacheInspectRequest: {
+            /** @description The app hostname or a verified production custom domain. Defaults to the app hostname. */
+            host?: string;
+            /** @description Exact escaped request path and optional query. */
+            path: string;
+        };
+        CacheInspectResult: {
+            /** @enum {string} */
+            state: "fresh" | "stale" | "missing" | "unavailable";
+            /**
+             * @description The tier with the entry or the last tier checked.
+             * @enum {string}
+             */
+            tier?: "local" | "shared";
+            /** @enum {string} */
+            reason?: "request_policy" | "rule_mismatch" | "routing_unavailable" | "prepared_cache_unavailable" | "shared_cache_unavailable" | "cache_changed" | "gateway_unavailable";
+            /**
+             * Format: int64
+             * @description Age of an observed entry.
+             */
+            age_seconds?: number;
+            /**
+             * Format: int64
+             * @description Whole seconds of freshness remaining for an observed entry.
+             */
+            fresh_for_seconds?: number;
+            /** @description A valid X-Content-Version header from the observed cached copy, when available. */
+            content_version?: string;
+        };
+        CacheSavedCheckRequest: {
+            /** @description The app's active cache rule for this URL. */
+            rule_id: string;
+            inspection: components["schemas"]["CacheInspectRequest"];
+        };
+        CacheSavedCheckVersionRequest: {
+            /** @description Case-sensitive X-Content-Version value. Use visible ASCII without commas or spaces. An empty string clears the expectation. */
+            expected_content_version: string;
+        };
+        CacheSavedCheck: {
+            /** Format: uuid */
+            id: string;
+            /** @description The app's cache rule selected when the check was saved. */
+            rule_id: string;
+            inspection: components["schemas"]["CacheInspectRequest"];
+            last_run?: components["schemas"]["CacheSavedCheckRun"];
+            /** @description The version to verify in future runs, when configured. */
+            expected_content_version?: string;
+        };
+        CacheSavedCheckRun: {
+            /**
+             * Format: date-time
+             * @description When the inspection started.
+             */
+            checked_at: string;
+            result?: components["schemas"]["CacheInspectResult"];
+            /** @description The saved hostname or rule is no longer valid. */
+            needs_update?: boolean;
+            /** @description Why the inspection could not complete. */
+            detail?: string;
+            /** @description Observations in serving gateway roster order for an all-gateway run. */
+            gateways?: components["schemas"]["CacheSavedCheckGatewayResult"][];
+            /** @description The expected version when this inspection started, when configured. */
+            expected_content_version?: string;
+        };
+        CacheSavedCheckGatewayResult: {
+            /**
+             * Format: date-time
+             * @description When Gregale recorded this gateway observation.
+             */
+            checked_at: string;
+            /** @description Whether the gateway returned a valid inspection response. */
+            responded: boolean;
+            result: components["schemas"]["CacheInspectResult"];
         };
         /**
          * @description Edge-cache control primitive (kind=cache). Wraps the
@@ -88666,6 +89833,8 @@ export interface components {
             detail?: string;
             limit?: number | null;
             observed?: number | null;
+            /** @description Machine-readable quota identifier for the limit and observed fields. */
+            limit_kind?: string;
             /** @description Explicit byte limit for request-body and other byte-oriented errors. */
             limit_bytes?: number | null;
             /** @description Observed byte count for request-body and other byte-oriented errors. */
@@ -114963,6 +116132,38 @@ export interface operations {
             };
         };
     };
+    getObjectBucketUploadCapacity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload capacity snapshot with Cache-Control no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectBucketUploadCapacity"];
+                };
+            };
+            /** @description Bucket unavailable or access denied */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listBucketObjects: {
         parameters: {
             query?: {
@@ -114997,6 +116198,7 @@ export interface operations {
                             size_bytes: number;
                             /** Format: date-time */
                             last_modified: string;
+                            etag?: string;
                         }[];
                         next_cursor?: string;
                     };
@@ -116229,6 +117431,80 @@ export interface operations {
             };
         };
     };
+    previewObjectBucketLifecycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectBucketLifecycleRequest"];
+            };
+        };
+        responses: {
+            /** @description Object expiration and multipart abort eligibility and preview completeness */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectLifecyclePreview"];
+                };
+            };
+            /** @description Invalid draft, denied access, unavailable provider metadata or unsettled versioning */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listObjectLifecycleScans: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Use next_cursor from this bucket's previous page. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description App requesting lifecycle discovery. */
+                slug: string;
+                /** @description Bucket requesting due lifecycle discovery. */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lifecycle scan history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectLifecycleScanList"];
+                };
+            };
+            /** @description History access denied or invalid pagination */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     createObjectLifecycleScan: {
         parameters: {
             query?: never;
@@ -116289,6 +117565,46 @@ export interface operations {
                 };
             };
             /** @description Scan access denied or owned scan not found */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listObjectLifecycleDeletions: {
+        parameters: {
+            query?: {
+                /** @description Literal key prefix of at most 1024 UTF-8 bytes. */
+                prefix?: string;
+                outcome?: "pending" | "deferred" | "completed" | "failed";
+                limit?: number;
+                /** @description Use next_cursor from the previous page with the same scan and filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                bucket: string;
+                scan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded lifecycle deletion receipts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectLifecycleDeletionList"];
+                };
+            };
+            /** @description Scan access denied, scan not found, or invalid pagination or filters */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -152480,6 +153796,55 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    previewAlertAnomaly: {
+        parameters: {
+            query: {
+                /** @description Anomaly metric to replay. Error rate and p95 latency require above_baseline. */
+                metric?: "request_count" | "error_rate_pct" | "latency_p95_ms";
+                comparison: "above_baseline" | "below_baseline";
+                /** @description Baseline multiplier for the selected comparison. */
+                threshold: number;
+                /** @description Optional second baseline multiplier for the same comparison and window. */
+                candidate_threshold?: number;
+                /** @description Compare the same multiplier with a baseline experiment. same_weekday requires a 5m or 15m request_count window. zero_baseline_fallback requires an above_baseline error_rate_pct rule and tests a 5 percent and five-failure threshold when the qualified median is zero. Mutually exclusive with candidate_threshold. */
+                candidate_baseline?: "same_weekday" | "zero_baseline_fallback";
+                /** @description Minute-aligned start of a completed two-hour period in the past week. */
+                incident_replay_start?: string;
+                /** @description Replay only this app's default or named project environment. Requires incident_replay_start. Omitted uses app-wide telemetry. */
+                environment_scope?: string;
+                /** @description Minutes between eligible notifications for the same incident. Only supported with incident_replay_start and defaults to 15. */
+                cooldown_minutes?: number;
+                /** @description Compare recovery after two consecutive healthy checks against the default one-check recovery. A skipped check clears the healthy streak. Requires incident_replay_start. */
+                recovery_confirmation_checks?: 2;
+                /** @description Rolling window length at each checkpoint. */
+                window_spec: "5m" | "15m" | "1h" | "6h" | "24h" | "7d" | "15d";
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Historical checks and threshold breaches, with incidents for a minute-level replay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertAnomalyPreviewResponse"];
+                };
+            };
+            400: components["responses"]["AlertRuleInvalid"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["AlertRuleInvalid"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getAlertRule: {
         parameters: {
             query?: never;
@@ -153896,6 +155261,197 @@ export interface operations {
             };
         };
     };
+    inspectEdgeRuleCache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheInspectRequest"];
+            };
+        };
+        responses: {
+            /** @description Cache entry state and metadata, or the reason it could not be checked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheInspectResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCacheSavedChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved URLs and their latest recorded run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheSavedCheck"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createCacheSavedCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheSavedCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved check. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheSavedCheck"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    runCacheSavedCheck: {
+        parameters: {
+            query?: {
+                /** @description Inspect the URL across serving gateways. */
+                all_gateways?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved check with its latest result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheSavedCheck"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteCacheSavedCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved check was removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setCacheSavedCheckVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheSavedCheckVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved check and its current expected content version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheSavedCheck"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getCacheDeployPlan: {
         parameters: {
             query?: {
@@ -154330,6 +155886,158 @@ export interface operations {
             };
         };
     };
+    recheckCacheRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheRefreshRecheckRequest"];
+            };
+        };
+        responses: {
+            /** @description The receipt's expected version and gateway observations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshRecheckResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The receipt lacks a confirmed, verified publish. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    recheckAllCacheRefreshRoutes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The verified version and current observations for the receipt's routes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshGroupRecheckResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The account plan does not include declarative response caching. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The receipt lacks a confirmed, verified publish. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveCacheRefreshCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                /** @description 32-hex-char opaque ID (NOT canonical UUID). */
+                id: components["parameters"]["Id32"];
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CacheRefreshSaveCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved check or the existing check whose version needs confirmation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheRefreshSaveCheckResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The account plan does not include declarative response caching. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The receipt lacks a confirmed version or the app has reached its saved check limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getEdgeRule: {
         parameters: {
             query?: never;
@@ -154595,6 +156303,8 @@ export interface operations {
                 series?: boolean;
                 /** @description Include observed gateway cache activity by owned cache rule. */
                 cache_activity?: boolean;
+                /** @description Compare background and request-triggered wakes for this cache rule around its latest recorded refresh mode switch. */
+                cache_refresh_impact_rule_id?: string;
             };
             header?: never;
             path: {
@@ -169759,6 +171469,30 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    getTemplateArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The starter's source archive, one top-level directory named after the starter. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/gzip": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getUsage: {
         parameters: {
             query?: {
@@ -184360,6 +186094,39 @@ export interface operations {
             };
         };
     };
+    getOrgObjectBucketUploadCapacity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                slug: string;
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload capacity snapshot with Cache-Control no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectBucketUploadCapacity"];
+                };
+            };
+            /** @description Bucket unavailable or access denied */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listOrgBucketObjects: {
         parameters: {
             query?: {
@@ -184396,6 +186163,7 @@ export interface operations {
                             size_bytes: number;
                             /** Format: date-time */
                             last_modified: string;
+                            etag?: string;
                         }[];
                         next_cursor?: string;
                     };

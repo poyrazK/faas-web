@@ -1,0 +1,50 @@
+{
+  "checked_on": "2026-12-09",
+  "scoring": {
+    "full": 2,
+    "partial": 1,
+    "none": 0
+  },
+  "criteria": [
+    {
+      "id": "streamable_http_mcp_transport",
+      "label": "Streamable HTTP MCP hosting",
+      "description": "First-party guide, starter/SDK, or runtime contract for hosting remote Streamable HTTP /mcp endpoints over HTTPS."
+    },
+    {
+      "id": "oauth_21_and_bearer_auth",
+      "label": "OAuth 2.1 / bearer auth integration",
+      "description": "Documented OAuth 2.1 Protected Resource discovery/JWT verification or platform IAM/auth integration in front of /mcp."
+    },
+    {
+      "id": "per_tool_scope_enforcement",
+      "label": "Per-tool scope allowlists",
+      "description": "Declarative or platform-enforced per-tool/resource/prompt scope allowlists that hide or deny unauthorized tools."
+    },
+    {
+      "id": "browser_origin_allowlist",
+      "label": "Browser Origin allowlist by default",
+      "description": "Strict Origin validation (denying arbitrary browser origins unless allowlisted) built into starter, gateway, or docs."
+    },
+    {
+      "id": "long_tool_timeout_headroom",
+      "label": "Slow tool timeout >= 300s",
+      "description": "Supports at least 300s request/tool-call execution timeouts on standard production tiers for long-running agent tools."
+    },
+    {
+      "id": "pre_cutover_mcp_protocol_check",
+      "label": "Pre-cutover MCP protocol check",
+      "description": "Runs an automated MCP client initialize + tools/list check against a new release before shifting production traffic."
+    },
+    {
+      "id": "continuous_readiness_and_drift_watch",
+      "label": "Scheduled readiness & tool drift lock",
+      "description": "Recurring MCP readiness policy probes plus tool catalog lock/watch detection for unreviewed schema or tool additions."
+    },
+    {
+      "id": "idle_scale_to_zero",
+      "label": "Scale to zero between bursts",
+      "description": "Stops compute billing automatically during idle gaps between bursty agent or IDE tool calls."
+    }
+  ]
+}

@@ -1,17 +1,22 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
-import { ARTICLES, articleDate } from '@/lib/articles';
-import { RESEARCH_PUBLICATIONS } from '@/lib/research';
+import { articleDate } from '@/lib/articles';
 import { START_FREE_CTA } from '@/lib/platform-claims';
-import { findSolution, SOLUTIONS_TITLE } from '@/lib/solutions';
+import { SOLUTIONS_TITLE } from '@/lib/solutions';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
 import { pageHead } from '@/lib/seo';
 import { metaDescriptionFor } from '@/lib/meta-descriptions';
+import { pageTitleFor } from '@/lib/page-titles';
 
 export const Route = createFileRoute('/solutions/$slug')({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
+    const [{ findSolution }, { ARTICLES }, { RESEARCH_PUBLICATIONS }] = await Promise.all([
+      import('@/lib/solutions'),
+      import('@/lib/articles'),
+      import('@/lib/research'),
+    ]);
     const solution = findSolution(params.slug);
     if (!solution) throw notFound();
     const articlesBySlug = new Map(ARTICLES.map((article) => [article.slug, article]));
@@ -29,7 +34,7 @@ export const Route = createFileRoute('/solutions/$slug')({
   head: ({ loaderData }) => {
     const solution = loaderData?.solution;
     return pageHead({
-      title: solution?.title,
+      title: pageTitleFor(`/solutions/${solution?.slug}`, solution?.title),
       description: metaDescriptionFor(`/solutions/${solution?.slug}`, solution?.summary),
     });
   },

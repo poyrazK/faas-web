@@ -119,7 +119,7 @@ other designs grows with the hours connected, not the messages sent.
 ## Server-Sent Events
 
 SSE is a long HTTP response, so on Cloud Run, Fly.io, Railway and Vercel it
-keeps an instance busy as a WebSocket does, and Cloud Run's request timeout and
+keeps an instance busy as a WebSocket does, and [Cloud Run's request timeout](/articles/cloud-run-timeout-limit) and
 Vercel's maximum duration end it the same way. Browsers reconnect an `EventSource` on their own and send
 `Last-Event-ID`, so the reconnects are easier than with WebSockets. Durable
 Objects hibernate only as WebSocket servers. Gregale's realtime edge holds
@@ -166,6 +166,8 @@ for the setup. A runnable chat and notifications example is
 Streamlit apps hold one WebSocket per open browser tab, so the same rules
 decide when they can sleep; see
 [Where to host a Streamlit app in 2026](/articles/host-streamlit-app-without-sleeping).
+For a deeper side-by-side look at connection-offload proxies (Cloudflare Durable Objects Hibernation, Fastly Fanout, Pushpin GRIP, AWS API Gateway, and Gregale Managed Realtime), see
+[WebSocket & SSE offload compared](/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives), and for external messaging SaaS see [Pusher & Ably alternatives](/articles/pusher-ably-alternatives-websockets-scale-to-zero).
 
 ## Sources
 

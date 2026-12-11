@@ -1,7 +1,7 @@
 Put the upload limit on the route, not across the whole API. On Gregale,
 a `limit` edge rule can allow a 256 KiB batch import while rejecting an
-avatar request over 64 KiB. A request over the active cap gets HTTP 413
-`request_too_large`. You can change the rule without a new deployment.
+avatar request over 64 KiB. A request over the active cap gets
+[HTTP 413](/articles/413-request-entity-too-large) `request_too_large`. You can change the rule without a new deployment.
 
 [Download the runnable example](/examples/route-upload-limits.zip).
 It uses two routes on the same disposable app. It doesn't store the uploads.
@@ -62,6 +62,26 @@ test workspace key as `GREGALE_TOKEN`, extract the download and run
 `bash run-demo.sh`. It reserves one new public app with synthetic responses
 and verifies its removal on exit. It doesn't change a custom domain or
 register an external service.
+
+## How other platforms compare
+
+| Platform                          | Request body size limits                                                                                                                                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**                       | A `limit` edge rule sets a body cap for each route; a larger request gets `413 request_too_large`, and the rule can change without a new deployment                                                                                         |
+| **Cloudflare**                    | The request body limit for a Worker on your domain follows the domain's plan: 100 MB on Free and Pro, 200 MB on Business, and up to 5 GB on Enterprise; a larger request gets `413`                                                         |
+| **Vercel**                        | Function request bodies are limited to 4.5 MB; a 20 MiB limit is in public beta for Node.js, Python and Bun functions with fluid compute and Performance memory (Pro and Enterprise), turned on with an environment variable and a redeploy |
+| **AWS API Gateway**               | Payloads are capped at 10 MB for REST and HTTP APIs, and the quota can't be raised                                                                                                                                                          |
+| **AWS Application Load Balancer** | A request body sent to a Lambda function target is limited to 1 MB                                                                                                                                                                          |
+| **Netlify**                       | Buffered function requests and responses are capped at 6 MB, about 4.5 MB for binary data because it is Base64-encoded, and the limit can't be configured                                                                                   |
+
+Checked against each vendor's public documentation on December 4, 2026:
+[Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/),
+[Vercel Functions limits](https://vercel.com/docs/functions/limitations),
+[API Gateway REST API quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html),
+[API Gateway HTTP API quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-quotas.html),
+[Lambda functions as load balancer targets](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/lambda-functions.html),
+[Netlify Functions configuration](https://docs.netlify.com/build/functions/configuration/).
+Gregale: [Limit rules](/docs/edge-rules#limit).
 
 If your intended uploads exceed the request limits of your full path, use
 [direct uploads to private storage](/articles/direct-browser-uploads-resumable-multipart-storage)

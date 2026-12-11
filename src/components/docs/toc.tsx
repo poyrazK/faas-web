@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import type { Heading } from '@/lib/docs-content';
+import type { Heading } from '@/lib/doc-markdown';
 
 /**
  * The on-page contents, tracking reading position.

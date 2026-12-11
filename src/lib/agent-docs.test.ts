@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 import {
   AGENT_CORE_SLUGS,
   COMPARISONS_TITLE,
+  FEATURED_ARTICLE_SLUGS,
+  TOOLS_TITLE,
+  LLMS_INDEX_MAX_BYTES,
   LLMS_SMALL_MAX_BYTES,
+  aboutPage,
   absoluteLinks,
   articlesIndexPage,
   comparisonPage,
@@ -12,6 +16,7 @@ import {
   docsIndexPage,
   featuresIndexPage,
   homePage,
+  llmsBenchmarks,
   llmsFull,
   llmsIndex,
   llmsSmall,
@@ -21,8 +26,13 @@ import {
   renderIntro,
   researchIndexPage,
   solutionsIndexPage,
+  toolsIndexPage,
 } from './agent-docs';
 import { ARTICLES } from './articles';
+import { CRON_PAGES, CRON_TOOL_ROUTE, cronPageRoute } from './cron-pages';
+import { WEBHOOK_TESTER_ROUTE } from './webhook-tester';
+import { JWT_DECODER_ROUTE } from './jwt-decoder';
+import { CURL_CONVERTER_ROUTE, CURL_LANGUAGE_PAGES, curlLanguageRoute } from './curl-converter';
 import { FEATURES } from './features';
 import { SOLUTIONS } from './solutions';
 import { LANDING_FAQ, pricingDescription, pricingFaq } from './faq';
@@ -89,7 +99,9 @@ describe('markdownPage', () => {
         `> ${entry.summary}`,
         'Attach [a domain](https://gregale.dev/docs/deploy-from-github.md).',
         '## Related articles',
-        '[Custom domain stuck on pending DNS or SSL](https://gregale.dev/articles/custom-domain-stuck-pending-dns-ssl) maps each domain doctor check to the record to fix and compares other platforms.',
+        '[Custom domains for SaaS customers](https://gregale.dev/articles/custom-domains-for-saas-customers) gives each customer a wildcard subdomain or their own domain on one app, with per-hostname HTTPS and no per-domain fee. [Multi-tenant SaaS customer lifecycle](https://gregale.dev/articles/multi-tenant-saas-customer-onboarding-and-offboarding) covers atomic onboarding apply, reconciliation previews, and hash-verified single-transaction offboarding. [Custom domain stuck on pending DNS or SSL](https://gregale.dev/articles/custom-domain-stuck-pending-dns-ssl) maps each domain doctor check to the record to fix and compares other platforms.',
+        '## Related pages',
+        '- API reference: [Domains API](https://gregale.dev/docs/api/domains)\n- API reference: [Tenant surfaces API](https://gregale.dev/docs/api/tenant-surfaces)',
         'Source: https://gregale.dev/docs/custom-domains',
       ].join('\n\n') + '\n'
     );
@@ -106,11 +118,33 @@ describe('llmsIndex', () => {
 
   it('names the small and full bundles', () => {
     expect(index).toContain(`[llms-small.txt](${SITE}/llms-small.txt)`);
+    expect(index).toContain(`[llms-benchmarks.txt](${SITE}/llms-benchmarks.txt)`);
     expect(index).toContain(`[llms-full.txt](${SITE}/llms-full.txt)`);
   });
 
-  it('links every published page exactly once, as Markdown', () => {
-    for (const entry of DOC_ENTRIES) {
+  it('leaves task guides to their overview page', () => {
+    const guides = DOC_ENTRIES.filter((entry) => entry.guideOf);
+    expect(guides.length).toBeGreaterThan(0);
+    for (const guide of guides) {
+      expect(index, guide.slug).not.toContain(`](${markdownUrl(SITE, guide.slug)})`);
+      expect(findDoc(guide.guideOf!), guide.slug).toBeDefined();
+      expect(index, guide.slug).toContain(`](${markdownUrl(SITE, guide.guideOf!)})`);
+    }
+  });
+
+  it('keeps llms.txt compact, highlights featured articles and links /articles.md and /tools.md', () => {
+    expect(index).toContain(`(${SITE}/articles.md)`);
+    expect(index).toContain(`(${SITE}/tools.md)`);
+    for (const slug of FEATURED_ARTICLE_SLUGS) {
+      expect(index, slug).toContain(`(${SITE}/articles/${slug}.md)`);
+    }
+    const all = comparisons(CATALOG);
+    const fullIndex = llmsIndex('# Gregale\n\n> Summary.\n', SITE, all);
+    expect(Buffer.byteLength(fullIndex, 'utf8')).toBeLessThanOrEqual(LLMS_INDEX_MAX_BYTES);
+  });
+
+  it('links every published page except task guides exactly once, as Markdown', () => {
+    for (const entry of DOC_ENTRIES.filter((doc) => !doc.guideOf)) {
       const link = `](${markdownUrl(SITE, entry.slug)}): `;
       expect(index.split(link).length - 1, entry.slug).toBe(1);
     }
@@ -121,6 +155,22 @@ describe('llmsIndex', () => {
     expect(index.lastIndexOf('\n## ')).toBe(index.indexOf('\n## Optional\n'));
     expect(optional).toContain(markdownUrl(SITE, 'dpa'));
     expect(index).not.toContain('## Trust');
+  });
+
+  it('lists the free tools and every cron expression page once, before the docs', () => {
+    const section = index.indexOf(`\n## ${TOOLS_TITLE}\n`);
+    expect(section).toBeGreaterThan(-1);
+    expect(section).toBeLessThan(index.indexOf('\n## Optional\n'));
+    for (const route of [
+      CRON_TOOL_ROUTE,
+      WEBHOOK_TESTER_ROUTE,
+      JWT_DECODER_ROUTE,
+      CURL_CONVERTER_ROUTE,
+      ...CURL_LANGUAGE_PAGES.map((page) => curlLanguageRoute(page)),
+      ...CRON_PAGES.map((page) => cronPageRoute(page)),
+    ]) {
+      expect(index.split(`](${SITE}${route}): `).length - 1, route).toBe(1);
+    }
   });
 
   it('lists each comparison page once, as Markdown, before the docs', () => {
@@ -178,6 +228,8 @@ describe('site pages as Markdown', () => {
       '/solutions.md',
       '/articles.md',
       '/research.md',
+      '/tools.md',
+      '/about.md',
       '/llms.txt',
     ]) {
       expect(page).toContain(`](${SITE}${path})`);
@@ -235,6 +287,15 @@ describe('site pages as Markdown', () => {
       expect(research).toContain(`](${SITE}/research/${entry.slug}.md)`);
     }
     expect(endsWithCanonical(research, '/research')).toBe(true);
+    const tools = toolsIndexPage(SITE);
+    expect(tools).toContain(`](${SITE}${CRON_TOOL_ROUTE})`);
+    expect(endsWithCanonical(tools, '/tools')).toBe(true);
+    const about = aboutPage(SITE);
+    expect(about).toContain('Poyraz Küçükarslan');
+    expect(about).toContain('https://github.com/poyrazK');
+    expect(endsWithCanonical(about, '/about')).toBe(true);
+    const benchmarks = llmsBenchmarks('# Gregale\n', '# Pricing\n', ['# Study\n'], ['# Vs\n']);
+    expect(benchmarks).toBe('# Gregale\n\n# Pricing\n\n# Study\n\n# Vs\n');
   });
 });
 

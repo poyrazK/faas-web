@@ -33,7 +33,8 @@ Machine-readable entry points:
   ([openapi.yaml](https://gregale.dev/openapi.yaml),
   [openapi.json](https://gregale.dev/openapi.json)).
 - Every page in one file: [llms-full.txt](https://gregale.dev/llms-full.txt);
-  the deploy-and-debug subset: [llms-small.txt](https://gregale.dev/llms-small.txt).
+  the deploy-and-debug subset: [llms-small.txt](https://gregale.dev/llms-small.txt);
+  pricing, benchmarks, and comparisons: [llms-benchmarks.txt](https://gregale.dev/llms-benchmarks.txt).
 - New articles and research: [Atom feed](https://gregale.dev/feed.xml).
 - Starter repositories & one-click GitHub deploys: browse all 11 starters on
   [Templates](https://gregale.dev/templates.md) (`https://gregale.dev/templates`),
@@ -62,26 +63,28 @@ Machine-readable entry points:
 
 Key facts:
 
-- The whole backend in one place: APIs and functions, background jobs,
-  workflows, crons, delayed tasks, inbound webhooks, managed PostgreSQL and
-  private S3-compatible object storage.
-  A Compose file or a monorepo deploys as one project whose services call
-  each other by name.
-- Safe releases: every deploy is an immutable revision. Roll back to an
-  earlier one, with managed databases restored to that release's point in
-  time; release commands run migrations before traffic moves; progressive
-  rollouts (beta) shift traffic in stages. See
+- Full backend in one place: APIs, background jobs, workflows, crons,
+  delayed tasks, inbound webhooks, managed PostgreSQL (7-day PITR) and
+  private S3-compatible object storage. Compose files or monorepos deploy as
+  one project whose services call each other by name.
+- Coordinated code + Postgres rollbacks: immutable revisions, pre-traffic
+  migration commands, default canary rollouts (beta), and
+  `gregale rollback --restore-databases` to roll back code and restore
+  managed databases together in one step. See
   [Safe releases](https://gregale.dev/docs/releases.md).
-- A VM per app: every instance is a Firecracker microVM, not a container in
-  a shared kernel. Idle apps park and wake from a VM snapshot
-  ({{RESTORE_TARGET}}). {{RESTORE_CONTEXT}}
-- Runtimes: Node 22 and 24, Python 3.12 and 3.13, Go 1.24 (beta), or any
-  OCI image. Builds use buildpacks (Railpack) or your Dockerfile, inside an
-  isolated builder microVM.
-- Included: custom domains, per-PR preview environments, edge rules, sealed
-  secrets, outbound lockdown (deny-by-default egress) and structured logs.
-  Queues and request tracing are in preview.
-- Privacy: GDPR export and deletion are built into the product.
-- Pricing: monthly plans with included compute and a spend cap you set; see
-  [Plans and pricing](https://gregale.dev/docs/plans.md). Upgrade from Plans
-  in the console.
+- Coding-agent safety controls: scoped `--agent` keys, dry-run cost previews
+  (`--plan`), out-of-band human approval gates, and 7-day non-code
+  `gregale mcp connection undo`.
+- Scale to zero & idle WebSockets: each app runs in a Firecracker microVM,
+  pauses billing ~1s after its last request and parks to snapshot
+  ({{RESTORE_TARGET}}). {{RESTORE_CONTEXT}} Managed Realtime offloads idle
+  WebSocket and SSE connections so app compute stays at $0.
+- Pre-wake edge security & spend caps: OWASP WAF, proof-of-work bot
+  challenges (blocking spikes before compute wakes), zero-secret outbound API
+  relays, default SSRF egress denylist, and hard monthly spend caps.
+- Remote MCP server hosting (beta): Streamable HTTP servers on Hobby+, checked
+  via `initialize` and `tools/list` before cutover, with `mcp server lock`
+  and `watch` drift detection.
+- Runtimes, privacy & pricing: Node 22/24, Python 3.12/3.13, Go 1.24 (beta),
+  or any OCI image via Railpack/Dockerfile; GDPR export/deletion built in;
+  monthly plans in [Plans and pricing](https://gregale.dev/docs/plans.md).

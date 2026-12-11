@@ -43,6 +43,26 @@ gregale workflow stored recovery create --plan recovery.json --rate 2 --reason "
 - **Pause, throttle, and retry failed recoveries:** Operators can `pause`, `resume`, `update --rate`, or `cancel` running recovery batches (`24`-hour execution window, `30`-day retention) and subscribe to `event_recovery.execution_finished`, `stored_workflow_failures`, and `stored_workflow_backlog` alerts on Hobby and higher plans.
 - **Individual skipped schedule replay:** Preview and replay up to `20` missed occurrences explicitly via `gregale workflow schedule replay --app reports --occurrence-id ...`.
 
+## How other platforms compare
+
+| Platform                 | Resuming a failed workflow and catching up missed schedules                                                                                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**              | `gregale workflow resume` keeps completed steps and continues at the failed item on the original deployment; a schedule can catch up its newest missed fire within a 1-minute to 24-hour window (skipping is the default), and up to 20 missed occurrences can be replayed explicitly |
+| **Temporal**             | A Reset ends a run and starts a new one that continues from a chosen point in its event history; a Schedule's catchup window (one year by default) decides how late a missed action still runs, and Backfill runs skipped ones on purpose                                             |
+| **AWS Step Functions**   | Redrive restarts a failed, aborted or timed-out Standard Workflow execution from the step that didn't succeed, with the same input, within 14 days                                                                                                                                    |
+| **Cloudflare Workflows** | Steps retry 5 times with exponential backoff by default; `restart()` runs an instance again from the beginning or from a specific step, and each cron match in `schedules` starts a new instance                                                                                      |
+| **Vercel**               | Workflows retry failed steps and resume across crashes and deployments; Schedules, in beta, skip a run they can't deliver before its occurrence expires                                                                                                                               |
+
+Checked against each vendor's public documentation on December 6, 2026:
+[Temporal Schedules](https://docs.temporal.io/schedule),
+[Temporal Reset](https://docs.temporal.io/workflow-execution/event),
+[Step Functions redrive](https://docs.aws.amazon.com/step-functions/latest/dg/redrive-executions.html),
+[Cloudflare Workflows API](https://developers.cloudflare.com/workflows/build/workers-api/),
+[Cloudflare Workflows retries](https://developers.cloudflare.com/workflows/build/sleeping-and-retrying/),
+[Cloudflare Workflows triggers](https://developers.cloudflare.com/workflows/build/trigger-workflows/),
+[Vercel Workflows](https://vercel.com/docs/workflow),
+[Vercel Schedules concepts](https://vercel.com/docs/schedules/concepts).
+
 ## Tradeoffs and preview status
 
 Stored workflow execution and recovery workflows are currently preview capabilities on Hobby, Pro, and Scale plans, and recovery preserves original inputs and workflow definitions—so if a run failed due to a bug in the workflow definition itself, fix the definition and start a new run rather than resuming the broken snapshot.

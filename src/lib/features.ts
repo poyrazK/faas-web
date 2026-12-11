@@ -1,5 +1,6 @@
 import type { FaqEntry } from './faq.ts';
 import { RESTORE_CONTEXT, RESTORE_TARGET } from './platform-claims.ts';
+import { featureVendorsMarkdown, vendorsForFeature } from './feature-vendors.ts';
 import { templatesForFeature } from './public-templates.ts';
 
 /**
@@ -45,9 +46,9 @@ export interface Feature {
   faq: readonly FaqEntry[];
 }
 
-export const FEATURES_TITLE = 'Features';
-export const FEATURES_DESCRIPTION =
-  'The platform capabilities that set Gregale apart: database-synced rollbacks, pre-wake edge WAF, scale-to-zero realtime, durable webhooks, Firecracker snapshot restore, zero-secret outbound relays, hosted MCP servers, and hard spend caps.';
+import { FEATURES_DESCRIPTION, FEATURES_TITLE } from './collection-meta.ts';
+
+export { FEATURES_DESCRIPTION, FEATURES_TITLE };
 
 export const FEATURES: readonly Feature[] = [
   {
@@ -61,7 +62,7 @@ export const FEATURES: readonly Feature[] = [
       'Undo a broken release across both application code and managed PostgreSQL in one phased operation that preserves post-deploy writes in the original database.',
     overview:
       'Rolling back an application container without reversing its schema migration often leaves production broken. Gregale coordinates code rollback and managed PostgreSQL point-in-time recovery as one tracked switch, staging and verifying credentials on the restored database copy before fencing traffic.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Roll back code and database together, or restore data independently',
     codeLanguage: 'bash',
     codeSnippet: `gregale rollback my-api --to v41 --restore-databases
@@ -149,7 +150,7 @@ gregale postgres restore orders --name orders-0900 --point-in-time 2026-11-26T09
       'In-path OWASP Core Rule Set WAF blocking, adaptive proof-of-work browser challenges, declarative edge caching, and replayable trace tests that reject hostile traffic before waking parked compute.',
     overview:
       'On scale-to-zero platforms without edge enforcement, every scanner probe or credential-stuffing burst wakes a container and bills compute. Gregale evaluates WAF rules, rate limits, IP/country/token checks, and browser challenges in the public edge path so blocked requests receive 403 at $0 compute cost.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Trace and test edge rules locally or against a live project environment',
     codeLanguage: 'bash',
     codeSnippet: `# Replay a versioned edge-rule scenario from a JSON file
@@ -236,7 +237,7 @@ gregale edge rule trace my-api --project shop --environment staging --url https:
       'Gregale terminates long-lived WebSocket and Server-Sent Events connections at the edge, handles heartbeats while your backend stays parked, and wakes your app only when messages arrive or you broadcast.',
     overview:
       'Holding idle WebSockets inside your own backend forces at least one instance to remain running around the clock. Gregale Managed Realtime decouples persistent socket termination from your application compute so clients stay connected for hours while you pay only for actual request handling.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Create a managed realtime endpoint and broadcast from anywhere',
     codeLanguage: 'bash',
     codeSnippet: `# Create an endpoint backed by your app callbacks (pipe secret via stdin)
@@ -296,7 +297,10 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
       'scale-to-zero-without-cold-starts',
       'hard-cloud-spend-caps',
     ],
-    researchSlugs: ['paas-intermittent-api-cost-model-2026-11-25'],
+    researchSlugs: [
+      'websocket-sse-idle-cost-matrix-2026-12-09',
+      'paas-intermittent-api-cost-model-2026-11-25',
+    ],
     faq: [
       {
         question: 'Which parts of Managed Realtime are Beta today vs. Preview?',
@@ -326,7 +330,7 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
       'Verify and persist inbound webhooks before responding, schedule one-shot delayed invocations, run crons and pull-queue workers, and execute multi-step workflows with automatic retries and dead-letter recovery.',
     overview:
       'External webhook providers time out or fail deliveries if a sleeping backend takes too long to respond or hits a transient error. Gregale combines signature verification, durable queuing, delayed tasks, batch jobs, crons, and multi-step workflow recovery natively on the same platform.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Register a durable Stripe webhook and inspect dead-letter entries',
     codeLanguage: 'bash',
     codeSnippet: `curl -X POST https://api.gregale.dev/v1/apps/my-api/inbound-webhooks \\
@@ -424,7 +428,7 @@ gregale dlq list my-api`,
     summary: `Every workload runs in its own Firecracker microVM that snapshots to disk at zero RAM cost (${RESTORE_TARGET}) and pre-wakes internal service dependencies automatically.`,
     overview:
       'Most scale-to-zero platforms force either shared container kernels, multi-second cold starts, or cascading delays when an edge API calls internal microservices. Gregale pairs hardware-virtualized Firecracker snapshots with Service Wake-Ahead, after-restore lifecycle hooks, and zero-rewrite OCI compatibility.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Configure after_restore hooks and multi-service wake-ahead in YAML',
     codeLanguage: 'yaml',
     codeSnippet: `# gregale.yaml — refresh in-memory connections right after snapshot restore
@@ -522,7 +526,7 @@ services:
       'Inject upstream API credentials at Gregale’s outbound relay, exchange short-lived OIDC workload identity tokens, scan deployments for CVEs and leaked secrets, and reload secrets without dropping traffic.',
     overview:
       'Storing raw vendor API keys in container environment variables exposes credentials to application-level RCE, dependency supply-chain leaks, or stale snapshots. Gregale removes static secrets wherever possible and strictly controls every credential that remains.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Keep vendor keys in Gregale’s outbound relay and rotate app secrets safely',
     codeLanguage: 'bash',
     codeSnippet: `# Seal a provider Authorization header in Gregale's outbound relay (never exposed in app env)
@@ -613,7 +617,7 @@ gregale env rotate --app my-api DATABASE_URL="$NEW_DATABASE_URL" --restart`,
       'Scaffold Streamable HTTP MCP servers in Node, Go, or Python, lock down every tool behind gregale-mcp.json allowlists, scale to zero between agent sessions, and monitor readiness continuously.',
     overview:
       'Remote Model Context Protocol servers sit idle between agent bursts yet need strict tool authorization and health verification before Claude, Cursor, Codex, or VS Code connect. Gregale treats MCP hosting as a first-class workload with official starters, protocol checks, and zero-idle billing.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Scaffold a Streamable HTTP MCP server and lock down tool allowlists',
     codeLanguage: 'bash',
     codeSnippet: `# Create a Node, Go (--runtime go), or Python (--runtime python) MCP server
@@ -677,7 +681,10 @@ gregale mcp server init --path ./my-mcp
       'hosting-mcp-server-deploy-logs-rollback',
       'best-cloud-for-ai-coding-agents',
     ],
-    researchSlugs: ['agent-ops-guardrails-matrix-2026-11-25'],
+    researchSlugs: [
+      'mcp-server-hosting-matrix-2026-12-09',
+      'agent-ops-guardrails-matrix-2026-11-25',
+    ],
     faq: [
       {
         question: 'Which MCP transport and runtimes does Gregale support?',
@@ -708,7 +715,7 @@ gregale mcp server init --path ./my-mcp
       'Hard monthly overage ceilings turned on by default on every paid plan, scoped strict budgets across orgs, projects, and previews, live cost forecasts, and FOCUS 1.4 invoice exports.',
     overview:
       'Most PaaS platforms notify you after a traffic loop or forgotten staging environment has already inflated your invoice. Gregale enforces hard spend ceilings automatically on every plan, stops noisy PR previews when budgets trip, and pairs usage tracking with standard FinOps exports.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Check your spend cap, forecast monthly costs, and export FOCUS data',
     codeLanguage: 'bash',
     codeSnippet: `gregale billing spend-cap
@@ -822,9 +829,12 @@ export function featureMarkdown(feature: Feature, siteUrl: string): string {
     `## ${feature.codeTitle}\n\n\`\`\`${feature.codeLanguage}\n${feature.codeSnippet}\n\`\`\``,
     `## Key capabilities\n\n${highlights}`,
     `## Typical PaaS vs. Gregale\n\n${table}`,
-    `## Documentation\n\n${docs}`,
-    `## Related guides\n\n${articles}`,
   ];
+
+  const vendors = vendorsForFeature(feature.slug);
+  if (vendors) sections.push(featureVendorsMarkdown(vendors));
+
+  sections.push(`## Documentation\n\n${docs}`, `## Related guides\n\n${articles}`);
 
   if (feature.researchSlugs?.length) {
     const studies = feature.researchSlugs

@@ -269,6 +269,55 @@ This was one app on one day, measured with our own meter; treat the figures
 as a guide, not a benchmark. Laravel booted for each request in this setup;
 we did not test Octane.
 
+## Laravel Cloud vs Railway
+
+Both start at $5 a month with $5 of usage included. They differ in what
+happens when the app is idle and in how much Laravel setup they do for you:
+
+- **Idle app:** Laravel Cloud sleeps an environment after a sleep timeout you
+  set and wakes it in a median of 500 ms (Laravel's figure). Railway's Hobby
+  and Pro services run always on; only Free services sleep, after 5 to 10
+  minutes without outbound traffic.
+- **Queue worker:** Laravel Cloud's managed queues wake on their own when jobs
+  arrive and cost $1 per million operations. On Railway the worker is a
+  separate `queue:work` service that runs all the time and is billed for its
+  memory and CPU.
+- **Scheduler:** a toggle on Laravel Cloud, which wakes a sleeping environment
+  to run tasks. On Railway, a cron service loops `schedule:run` every 60
+  seconds.
+- **Database:** Laravel MySQL or Neon Serverless Postgres on Laravel Cloud;
+  PostgreSQL as one more service on Railway.
+
+Laravel Cloud suits an app that is idle part of the day. Railway suits an app
+that wants its web, worker, cron and database services always on, billed by
+the second.
+
+## Laravel Cloud vs Vercel
+
+Laravel Cloud is built for Laravel; Vercel runs Laravel only as a container,
+because PHP isn't one of its runtimes. Both scale an idle app to zero. They
+differ in everything around the request:
+
+- **How it runs:** Laravel Cloud deploys from your Git repository and knows
+  a Laravel app's layout. On Vercel you write a Dockerfile; `vercel-php`, the
+  runtime older tutorials use, was archived on October 29, 2026.
+- **Queue worker:** Laravel Cloud's managed queues wake on their own when
+  jobs arrive, at $1 per million operations. Vercel runs no worker all the
+  time: its Laravel guide uses `QUEUE_CONNECTION=sync` and points to Vercel
+  Cron calling an endpoint, or Vercel Queues, for background work.
+- **Scheduler:** a toggle on Laravel Cloud that wakes a sleeping environment
+  every minute it has tasks. On Vercel, Vercel Cron calls a route.
+- **Request time:** Vercel Functions on Hobby run for at most 300 seconds per
+  request. Laravel Cloud is a long-running app server.
+- **Price:** Laravel Cloud Starter is $5 a month with $5 of usage included.
+  Vercel bills active CPU, provisioned memory and invocations, and Pro adds
+  $20 a month per developer seat (see
+  [per-seat pricing compared](/articles/hosting-per-seat-pricing-compared)).
+
+Pick Laravel Cloud for a Laravel app with queues and a scheduler. Pick
+Vercel when the frontend already lives there and background work can be
+cron calls.
+
 ## Which one to pick
 
 - **You want Laravel's own tooling and an app that sleeps:** Laravel Cloud.

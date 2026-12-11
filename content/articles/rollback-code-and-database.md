@@ -1,11 +1,63 @@
-**To undo a bad migration, you have to roll back two things: the code and the
-database.** Most platforms roll back only the code; the database is a
-separate service with its own backups, and putting it back is a manual job.
-On Gregale, `gregale rollback --restore-databases` does both in one command.
-It restores the managed PostgreSQL database to the moment before the
-release's migration ran, as a new database, moves the app to it together with
-the earlier code, and leaves the original database, with every write,
-untouched. It works within the database's 7-day restore window.
+**To roll back a database migration, run your migration tool's down
+command: `bin/rails db:rollback` in Rails, `python manage.py migrate shop 0002`
+in Django, `php artisan migrate:rollback` in Laravel, `npx sequelize-cli
+db:migrate:undo` in Sequelize, `alembic downgrade -1` in Alembic.** The table
+below has the undo command for 12 tools. A down migration rolls the schema
+back. It doesn't bring back data the migration deleted,
+and it doesn't roll back the code that expects the new schema.
+
+To undo a bad release in production, roll back two things: the code and the
+database. Most platforms roll back only the code; the database is a separate
+service with its own backups, and putting it back is a manual job. On
+Gregale, `gregale rollback --restore-databases` does both in one command. It
+restores the managed PostgreSQL database to the moment before the release's
+migration ran, as a new database, moves the app to it together with the
+earlier code, and leaves the original database, with every write, untouched.
+It works within the database's 7-day restore window.
+
+## Undo a migration: the command for each tool
+
+| Tool                                                                                          | Undo the last migration                                                         | Undo more                                                                       |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [Rails](https://guides.rubyonrails.org/active_record_migrations.html#rolling-back)            | `bin/rails db:rollback`                                                         | `bin/rails db:rollback STEP=3`                                                  |
+| [Django](https://docs.djangoproject.com/en/stable/topics/migrations/#reversing-migrations)    | `python manage.py migrate shop 0002` unapplies `shop` migrations after 0002     | `python manage.py migrate shop zero` unapplies all of them                      |
+| [Laravel](https://laravel.com/docs/migrations#rolling-back-migrations)                        | `php artisan migrate:rollback` (the last batch)                                 | `php artisan migrate:rollback --step=5`, or `php artisan migrate:reset` for all |
+| [Sequelize](https://sequelize.org/docs/v6/other-topics/migrations/#undoing-migrations)        | `npx sequelize-cli db:migrate:undo`                                             | `npx sequelize-cli db:migrate:undo:all --to XXXXXXXXXXXXXX-create-posts.js`     |
+| [Knex](https://knexjs.org/guide/migrations.html#migration-cli)                                | `knex migrate:down` (one migration) or `knex migrate:rollback` (the last batch) | `knex migrate:rollback --all`                                                   |
+| [Alembic](https://alembic.sqlalchemy.org/en/latest/tutorial.html#downgrading)                 | `alembic downgrade -1`                                                          | `alembic downgrade base` for all                                                |
+| [TypeORM](https://typeorm.io/docs/migrations/reverting/)                                      | `typeorm migration:revert -- -d path-to-datasource-config`                      | Run it again for each earlier migration                                         |
+| [EF Core](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/managing)     | `dotnet ef database update PreviousMigration`                                   | Name an earlier migration                                                       |
+| [Liquibase](https://docs.liquibase.com/commands/rollback/rollback-count.html)                 | `liquibase rollback-count --count=1 --changelog-file=example-changelog.xml`     | `liquibase rollback --tag=myTag --changelog-file=example-changelog.xml`         |
+| [golang-migrate](https://github.com/golang-migrate/migrate/blob/master/cmd/migrate/README.md) | `migrate -path ./migrations -database "$DATABASE_URL" down 1`                   | `migrate -path ./migrations -database "$DATABASE_URL" goto V`                   |
+| [goose](https://github.com/pressly/goose#down)                                                | `goose DRIVER DBSTRING down`                                                    | `goose DRIVER DBSTRING down-to VERSION`                                         |
+| [Prisma](https://www.prisma.io/docs/orm/prisma-migrate/workflows/generating-down-migrations)  | No rollback command: generate a down script and run it (below)                  | One down script per migration                                                   |
+
+Prisma Migrate has no down command. Its documentation shows generating a down
+script with `migrate diff` ahead of time and running it with `db execute` if
+you need to undo:
+
+```sh
+npx prisma migrate diff --from-schema prisma/schema.prisma --to-migrations prisma/migrations --script > down.sql
+npx prisma db execute --file ./down.sql
+```
+
+`npx prisma migrate resolve --rolled-back add_profile` then marks the
+migration as rolled back; Prisma's documentation says `migrate resolve` works
+only on failed migrations.
+
+Commands checked against each tool's documentation on December 6, 2026.
+
+### What a down migration doesn't undo
+
+- **Data.** If the migration dropped a column or a table, or rewrote values,
+  the down step can re-create the column or table, but not what was in it.
+  Lost rows come back only from a backup or a point-in-time restore.
+- **Irreversible steps.** Django raises `IrreversibleError` for an operation
+  it can't reverse, such as a `RunPython` step without a reverse function. In
+  Rails, you raise `ActiveRecord::IrreversibleMigration` in `down` yourself to
+  stop a revert.
+- **The code.** The release that expects the new schema keeps running until
+  you roll it back too, and the order matters, as the next section shows.
 
 ## Why rolling back the code is not enough
 
@@ -112,7 +164,7 @@ hand and in the right order. Gregale runs those steps as one operation that
 checks the copy's credentials before it switches and undoes itself if a step
 fails.
 
-Sources, checked 2026-11-25:
+Platform sources, checked 2026-11-25:
 [Heroku releases and rollback](https://devcenter.heroku.com/articles/releases),
 [Render PostgreSQL recovery and backups](https://render.com/docs/postgresql-backups).
 
@@ -125,4 +177,4 @@ restore-then-roll-back steps above. See
 [Gregale pricing](/pricing), [Safe releases](/docs/releases) and
 [Managed PostgreSQL](/docs/postgres) for every rule.
 
-Planning a column rename? [Test that the old code survives a rolling PostgreSQL schema change](/articles/rename-postgres-column-rolling-deploy).
+Planning a column rename? [Test that the old code survives a rolling PostgreSQL schema change](/articles/rename-postgres-column-rolling-deploy), and keep serving containers out of schema ownership with [a separate Postgres migration role vs app role](/articles/postgres-separate-migration-role-vs-app-role).

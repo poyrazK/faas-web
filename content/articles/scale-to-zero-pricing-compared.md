@@ -5,6 +5,8 @@ while a request is being handled. Gregale pauses an app about a second after
 its last request. Koyeb waits 5 minutes on Standard instances, Fly.io several
 minutes, Railway 5 to 10 minutes and Render Free 15 minutes. If requests arrive
 more often than that, the app never sleeps and you pay for the whole month.
+For how these platforms differ from VMs and serverless functions in general,
+see [what is PaaS?](/articles/what-is-paas)
 
 _Gregale publishes this page. Every price names its vendor and comes from that
 vendor's own pricing page or docs, checked on November 28, 2026. Railway's Free plan was rechecked on
@@ -158,6 +160,12 @@ it works.
   [Scale to zero without slow cold starts](/articles/scale-to-zero-without-cold-starts)
   for wake times on each platform.
 
+Postgres is billed separately on most of these platforms.
+[Managed Postgres pricing compared](/articles/managed-postgres-pricing-compared)
+works out the same kind of bills for a small database. For when each platform
+stops an idle app and how it wakes, rather than what it charges, see
+[which hosting platforms scale to zero](/articles/which-hosting-platforms-scale-to-zero).
+
 ## How the numbers were calculated
 
 Every workload uses a 30-day month (720 hours) and 200 ms requests.
@@ -182,7 +190,7 @@ Busier traffic changes the picture. An API that never goes quiet for more than
 a second or two bills all month on Gregale too. In
 [the PaaS cost model](/research/paas-intermittent-api-cost-model-2026-11-25), a
 continuously busy API with Postgres costs $18.54 a month on Gregale Hobby,
-more than on Fly.io, Railway or Render.
+more than on Fly.io, Railway or Render. For the measured effect of burst vs evenly spaced 30-second traffic and how Koyeb Light Sleep and Unikraft Cloud cooldowns compare, see [Why request timing changes microVM bills](/articles/microvm-suspend-vs-pause-in-ram-fly-koyeb-unikraft).
 
 ## Sources
 

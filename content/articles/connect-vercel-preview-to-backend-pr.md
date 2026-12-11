@@ -50,4 +50,4 @@ The pairing check is **not authentication**. For a real app, protect the preview
 
 If frontend-only or ignored-path changes skip the Gregale rebuild, the exact-match recipe intentionally refuses to pair the two deployments. Include a backend source change in the demo's verification push. If you use separate repos, their SHAs will legitimately differ; use an explicit, reviewed mapping from the frontend deployment to the intended backend commit instead of comparing unrelated SHAs.
 
-For a single dedicated staging URL rather than a backend per PR, see [Deploy FastAPI with Next.js on Vercel](/articles/deploy-fastapi-backend-nextjs-vercel).
+For a single dedicated staging URL rather than a backend per PR, see [Deploy FastAPI with Next.js on Vercel](/articles/deploy-fastapi-backend-nextjs-vercel). If each backend preview also needs its own database, see [connect a FastAPI preview to its own Supabase branch](/articles/fastapi-pr-preview-supabase-branch).

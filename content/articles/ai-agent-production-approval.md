@@ -100,3 +100,4 @@ Vendor behavior checked against their documentation on December 1, 2026:
 - [Let Claude Code deploy to production safely](/articles/claude-code-deploy-production-safely)
 - [Hosting platforms with an MCP server that deploys, reads logs and rolls back](/articles/hosting-mcp-server-deploy-logs-rollback)
 - Reference: [Approve an agent's risky requests](/docs/agents#approve-an-agents-risky-requests)
+- [Immutable PaaS audit logs: tracking human, API key and AI coding-agent actions](/articles/immutable-paas-audit-log-ai-coding-agents)

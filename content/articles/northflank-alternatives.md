@@ -1,5 +1,6 @@
 **The main Northflank alternatives in 2026 are Gregale, Railway, Render,
-Fly.io, Google Cloud Run, Koyeb and DigitalOcean App Platform.** Northflank is
+Fly.io, Google Cloud Run, Koyeb and DigitalOcean App Platform, plus Porter and
+Qovery if your apps must keep running in your own cloud account.** Northflank is
 built for engineering teams that want container pipelines, multi-tenant CI/CD,
 managed databases, and Bring-Your-Own-Cloud (BYOC) Kubernetes clusters inside
 AWS, GCP or Azure. Teams look for a Northflank alternative when they want
@@ -11,7 +12,7 @@ microVMs with ~1-second idle pause billing and automatic canary rollbacks.
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on November 25, 2026._
+own pricing page or docs, checked on December 6, 2026._
 
 ## Why teams look for a Northflank alternative
 
@@ -28,15 +29,15 @@ own pricing page or docs, checked on November 25, 2026._
 
 ## At a glance
 
-| Platform                      | Free option                                                               | Cheapest paid option                                     | How compute is billed                                                     | Idle apps                                                               |
-| ----------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month               | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
-| **Railway**                   | Railway Free: $5 of usage a month                                         | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; Serverless sleeps when quiet                       |
-| **Render**                    | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle | Render Starter: $7 a month for 512 MB, 0.5 CPU           | Monthly price per instance, prorated by the second                        | Free spins down after 15 minutes; paid instances run all the time       |
-| **Fly.io**                    | Fly.io Free plan: $5 of usage a month, up to 3 Machines                   | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
-| **Koyeb**                     | Koyeb Free: 1 web service (512 MB) + Free Postgres (50 compute h/mo)      | Koyeb Eco Nano: $1.61 a month                            | By the second across active instances; Pro $29/mo + usage                 | Scales to zero with Light Sleep (~250 ms wake)                          |
-| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month  | No plan: pay per use                                     | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
-| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                          | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
+| Platform                      | Free option                                                                              | Cheapest paid option                                     | How compute is billed                                                     | Idle apps                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                              | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
+| **Railway**                   | Railway Free: $5 of usage a month                                                        | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; Serverless sleeps when quiet                       |
+| **Render**                    | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle                | Render Starter: $7 a month for 512 MB, 0.5 CPU           | Monthly price per instance, prorated by the second                        | Free spins down after 15 minutes; paid instances run all the time       |
+| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card              | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
+| **Koyeb**                     | New accounts need Pro; then 1 Free web service (512 MB) + Free Postgres (5 compute h/mo) | Koyeb Pro: $29 a month, $10 of compute included          | By the second across active instances; Pro $29/mo + usage                 | Scales to zero with Light Sleep (~250 ms wake)                          |
+| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month                 | No plan: pay per use                                     | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
+| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                                         | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
 
 ## The alternatives
 
@@ -91,7 +92,8 @@ with persistent regional volumes and auto-stop/auto-start.
 ### Koyeb
 
 Serverless Firecracker microVM platform with Light Sleep scale-to-zero, GPUs,
-and per-second billing from $1.61/month (`eco-nano`).
+and per-second billing from $1.61/month (`eco-nano`). New accounts must
+subscribe to Pro at $29 a month ([what changed](/articles/koyeb-mistral-starter-plan-removed)).
 
 - **Better than Northflank when:** you want fast scale-to-zero containers and
   serverless GPUs without setting up BYOC clusters.
@@ -112,9 +114,31 @@ managed development Postgres ($7/month).
 - **Better than Northflank when:** your servers and data already sit on
   DigitalOcean and you want predictable monthly pricing.
 
+### Porter
+
+Runs your apps in your own AWS, Google Cloud or Azure account from a
+Heroku-style dashboard, or on Porter's hosted cloud. With your own cloud
+account, Porter charges $13 per vCPU and $6 per GB of RAM a month for the
+resources you request, on top of your cloud provider's bill.
+
+- **Better than Northflank when:** you want to stay in your own cloud account
+  and pay per requested vCPU and GB of RAM.
+
+### Qovery
+
+Deploys apps onto Kubernetes clusters in your own cloud account, either a
+cluster you already run or one Qovery manages for you. The Free plan covers 3
+users on a cluster you already run; Starter is $299 a month, billed yearly,
+for one cluster.
+
+- **Better than Northflank when:** you already run a Kubernetes cluster and
+  want a free deployment layer on top of it.
+
 ## How to choose
 
 - **BYOC in AWS/GCP/Azure, compliance RBAC and Kubernetes pipelines:** stay on Northflank.
+- **Your own cloud account, priced per requested resource:** Porter.
+- **A free deployment layer on a Kubernetes cluster you already run:** Qovery.
 - **Visual multi-database PaaS for fast prototyping:** Railway.
 - **Simple fixed monthly PaaS pricing:** Render.
 - **Multi-region Firecracker containers or GPUs:** Fly.io or Koyeb.
@@ -139,7 +163,7 @@ gregale deploy --name my-api   # from the repository instead
 
 ## Sources
 
-Checked against each vendor's own pages on November 25, 2026:
+Checked against each vendor's own pages on December 6, 2026:
 [Northflank pricing](https://northflank.com/pricing),
 [Northflank platform overview](https://northflank.com/docs/v1/application/getting-started/what-is-northflank),
 [Railway pricing](https://railway.com/pricing),
@@ -148,4 +172,6 @@ Checked against each vendor's own pages on November 25, 2026:
 [Koyeb pricing](https://www.koyeb.com/pricing),
 [Cloud Run pricing](https://cloud.google.com/run/pricing),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
+[Porter pricing](https://www.porter.run/pricing),
+[Qovery pricing](https://www.qovery.com/pricing),
 [Gregale pricing](/pricing).
