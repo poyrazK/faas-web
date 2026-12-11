@@ -8672,6 +8672,31 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'retry-failed-cron-jobs',
+    title: 'How to retry a failed cron job without retrying bad input',
+    summary:
+      'Use Gregale cron failure rules to retry temporary upstream errors, stop on invalid input, and verify the attempt count on the same invocation.',
+    publishedOn: '2026-12-11',
+    updatedOn: '2026-12-11',
+    faq: [
+      {
+        question: 'Should every failed cron job retry?',
+        answer:
+          'No. Retry a temporary failure when another attempt can succeed. Stop on permanent input errors. Hold and reconcile work when it may already have taken effect.',
+      },
+      {
+        question: 'Can a Gregale HTTP cron retry a response with status 200?',
+        answer:
+          'Yes. The handler can send a mapped X-Gregale-Outcome-Code even with HTTP 200. A retry rule for that code makes the same invocation eligible for another attempt.',
+      },
+      {
+        question: 'How do I prove a cron job retried?',
+        answer:
+          'Find the invocation ID for the scheduled occurrence and inspect that invocation’s attempt count. Two different invocation IDs could simply be two regular schedules.',
+      },
+    ],
+  },
+  {
     slug: 'cron-404-after-rollback',
     title: 'Why your cron job returns 404 after a rollback',
     summary:
@@ -9147,7 +9172,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'binding-verification-runs': BINDING_VERIFICATION_LINK,
   'edge-rules': `[Per-tenant rate limiting](/articles/per-tenant-api-rate-limiting-without-redis) [Mock an API in a PR preview](/articles/mock-api-in-pr-preview) [Set a per-route request timeout](/articles/per-route-request-timeout) [Limit upload sizes per route](/articles/per-route-upload-size-limits) [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying) [JSON Schema request validation](/articles/validate-api-requests-with-json-schema-at-the-edge) [Frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) ${EDGE_RULES_TRACE_LINK} ${RATE_LIMIT_LINK} ${CORS_LINK} ${SECURITY_HEADERS_LINK} ${CORS_ALLOWLIST_LINK} ${JWT_EDGE_LINK} ${BLOCK_COUNTRIES_LINK} ${OWASP_WAF_LINK} ${BROWSER_CHALLENGE_LINK} ${ANUBIS_ALT_LINK}`,
   'edge-rule-trace': EDGE_RULES_TRACE_LINK,
-  crons: `[Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) ${EXCLUSIVE_OPS_LINK} [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
+  crons: `[Retry temporary cron failures](/articles/retry-failed-cron-jobs) [Prevent overlapping cron jobs](/articles/prevent-overlapping-cron-jobs) ${EXCLUSIVE_OPS_LINK} [Why didn’t my cron job run?](/articles/why-cron-job-did-not-run) [Run a private cron endpoint](/articles/private-cron-endpoint) [Fix a cron after rollback](/articles/cron-404-after-rollback) ${CRON_MISSED_LINK} ${CRONS_EVENTS_LINK} ${CRON_SCRIPT_LINK} ${SCHEDULED_SCRIPTS_LINK} ${DELAYED_TASKS_LINK} ${ONE_OFF_LINK}`,
   'event-driven': `[Send signed deployment webhooks](/articles/send-signed-deployment-webhooks-with-retries) ${CRONS_EVENTS_LINK} ${DELAYED_TASKS_LINK} [Scheduled multi-step workflows with retries and overlap protection](/articles/scheduled-workflow-retries-overlap) [Retry one failed workflow step](/articles/retry-failed-workflow-step) [Pause a workflow until a webhook arrives](/articles/workflow-wait-for-webhook) [Poll an API until a job finishes](/articles/poll-api-until-job-done-workflow)`,
   'object-storage': `${OBJECT_STORAGE_LINK} ${DIRECT_UPLOADS_LINK} ${UPLOAD_TRIGGER_LINK}`,
   storage: `${STATELESS_LINK} ${REDEPLOY_DATA_LOSS_LINK} ${OBJECT_STORAGE_LINK} ${REDIS_CACHE_LINK}`,
@@ -9483,6 +9508,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'undo-bad-redirect-without-redeploying',
       'per-route-upload-size-limits',
       'cron-404-after-rollback',
+      'retry-failed-cron-jobs',
       'private-cron-endpoint',
       'deploy-fastapi-sse-streaming',
       'deploy-react-fastapi-same-domain',

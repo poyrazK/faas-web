@@ -168,6 +168,7 @@ const DEPLOYMENT_GUIDES = [
   'verify-cdn-cache-refresh-after-deploy',
   'per-route-upload-size-limits',
   'cron-404-after-rollback',
+  'retry-failed-cron-jobs',
   'private-cron-endpoint',
   'deploy-fastapi-sse-streaming',
   'deploy-react-fastapi-same-domain',
@@ -642,6 +643,17 @@ describe('per-route upload size limits', () => {
     expect(guide).toContain('whole request body');
     expect(guide).toContain('SHA-256');
     expect(guide).toContain('/examples/route-upload-limits.zip');
+  });
+});
+
+describe('cron outcome retry guide', () => {
+  it('distinguishes a retry from a new occurrence and keeps the hold case explicit', () => {
+    const guide = body('retry-failed-cron-jobs');
+    expect(guide).toContain('/examples/cron-outcome-retry.zip');
+    expect(guide).toContain('X-Gregale-Outcome-Code: upstream_unavailable');
+    expect(guide).toContain('"uncertain_outcome": "hold"');
+    expect(guide).toContain('same invocation ID');
+    expect(guide).toContain('does not simulate a missing receipt');
   });
 });
 
