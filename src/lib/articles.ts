@@ -7173,7 +7173,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Railway stops reading railway.json and railway.toml on January 1, 2027. Exact railway config migrate commands, cutover traps, and gregale.yaml equivalents.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-11',
     faq: [
       {
         question: 'What is Railway Config as Code?',
