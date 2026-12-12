@@ -50,8 +50,8 @@ show the waking page.
 
 ## Never show it
 
-If no visitor should ever wait, keep an instance running on Pro or Scale. It is
-billed like any running instance:
+If no visitor should ever wait, keep an instance running on any paid plan. It
+is billed like any running instance:
 
 ```bash
 gregale app my-app --min 1   # always keep 1 instance warm

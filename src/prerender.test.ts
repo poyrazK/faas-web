@@ -1181,7 +1181,11 @@ describeBuilt('prerendered pages', () => {
         doc: 'container-compatibility',
         modified: '2026-12-06',
       },
-      { slug: 'show-waking-up-page-during-cold-start', doc: 'scale-to-zero' },
+      {
+        slug: 'show-waking-up-page-during-cold-start',
+        doc: 'scale-to-zero',
+        modified: '2026-12-11',
+      },
       { slug: 'fix-cors-errors-without-changing-backend-code', doc: 'edge-rules' },
       { slug: 'add-security-headers-hsts-csp-without-code', doc: 'security' },
       { slug: 'rate-limit-api-per-ip-without-code', doc: 'edge-rules' },

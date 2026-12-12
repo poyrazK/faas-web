@@ -106,6 +106,6 @@ Checked against each vendor's public documentation on November 28, 2026:
 
 The debugger is free on Hobby ($10 a month), Pro ($30) and Scale ($99).
 Running instances are billed per second for the app's memory, and paused
-and frozen seconds aren't billed. Minimum instances (`--min`) are on Pro and
-Scale and are billed while they run. See [Scale to zero](/docs/scale-to-zero)
+and frozen seconds aren't billed. Minimum instances (`--min`) are on every
+paid plan and are billed while they run. See [Scale to zero](/docs/scale-to-zero)
 and [Gregale pricing](/pricing).
