@@ -529,6 +529,37 @@ export const DOC_SECTIONS: DocSection[] = [
           'Safe changes, database releases and rollbacks, release gates, and the release page.',
       },
       {
+        slug: 'rollback-to-revision',
+        guideOf: 'releases',
+        source: 'docs/rollback-to-revision.md',
+        title: 'Roll back to an earlier revision',
+        summary:
+          'Put an earlier revision back on traffic, follow the rollback, and see why one is refused.',
+      },
+      {
+        slug: 'rollback-with-database',
+        guideOf: 'releases',
+        source: 'docs/rollback-with-database.md',
+        title: 'Undo a bad migration',
+        summary: 'Roll back the app and restore its managed PostgreSQL database in one step.',
+      },
+      {
+        slug: 'release-command-failures',
+        guideOf: 'releases',
+        source: 'docs/release-command-failures.md',
+        title: 'Fix a failed release command',
+        summary:
+          'What release_command_failed, release_outcome_uncertain and related errors mean, and how to deploy again.',
+      },
+      {
+        slug: 'releases-diff',
+        guideOf: 'releases',
+        source: 'docs/releases-diff.md',
+        title: 'See what a release changes',
+        summary:
+          'Preview a deploy, compare two releases, and follow one release from build to full traffic.',
+      },
+      {
         slug: 'release-controls',
         source: 'docs/release-controls.md',
         title: 'Approvals, freezes and schedules',
@@ -539,6 +570,36 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/rollouts.md',
         title: 'Roll out gradually',
         summary: 'Dark deployments, canary stages, safe-by-default rollouts and sticky revisions.',
+      },
+      {
+        slug: 'rollouts-dark-deploy',
+        guideOf: 'rollouts',
+        source: 'docs/rollouts-dark-deploy.md',
+        title: 'Deploy a new version without traffic',
+        summary: 'Stage a revision on its own URL, then promote it or send it a share of traffic.',
+      },
+      {
+        slug: 'rollouts-canary-ladders',
+        guideOf: 'rollouts',
+        source: 'docs/rollouts-canary-ladders.md',
+        title: 'Choose how a release reaches traffic',
+        summary:
+          'Pick safe, fast or immediate rollouts and canary ladders, then follow, advance or stop them.',
+      },
+      {
+        slug: 'rollouts-automatic-canary',
+        guideOf: 'rollouts',
+        source: 'docs/rollouts-automatic-canary.md',
+        title: 'How the default canary decides',
+        summary:
+          'When the default canary advances, waits or rolls back, its probes, and how to turn it off.',
+      },
+      {
+        slug: 'rollouts-sticky-revisions',
+        guideOf: 'rollouts',
+        source: 'docs/rollouts-sticky-revisions.md',
+        title: 'Keep one user on one revision',
+        summary: 'Pin a user or tenant to one revision during a rollout with a header or a cookie.',
       },
       {
         slug: 'project-releases',

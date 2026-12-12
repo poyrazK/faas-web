@@ -134,7 +134,8 @@ Do not rerun blindly or run `prisma migrate dev` against production.
 
 Sources: [Prisma v7 migrate deploy](https://www.prisma.io/docs/cli/v7/migrate/deploy),
 [Prisma v7 config](https://www.prisma.io/docs/orm/v7/reference/prisma-config-reference),
-[Gregale release commands](/docs/releases), and [Managed PostgreSQL](/docs/postgres).
+[Gregale release commands](/docs/releases),
+[Fix a failed release command](/docs/release-command-failures), and [Managed PostgreSQL](/docs/postgres).
 
 ## How other platforms compare
 

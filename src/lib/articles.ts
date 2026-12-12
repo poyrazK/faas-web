@@ -531,7 +531,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Use Prisma ORM v7 with a pooled runtime URL and a direct migration URL. Apply committed PostgreSQL migrations as a release step before the new container serves.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-12',
     faq: [
       {
         question: 'Where should I run prisma migrate deploy in production?',
@@ -3056,7 +3056,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Every production release on Gregale goes to 1% of traffic first, moves up in stages on clean evidence, and rolls back on its own on 5xx errors, crash loops or a latency regression.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-12',
     faq: [
       {
         question:
@@ -3733,7 +3733,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       "Database rollback commands for Rails (db:rollback), Django, Laravel, Sequelize (db:migrate:undo), Knex, Alembic, Prisma and 5 more, and why data doesn't return.",
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-12',
     faq: [
       {
         question: 'How do I undo the last database migration?',
@@ -7043,7 +7043,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Preview config changes and quota breaks before deploying, compare staging and production environment variables, and diff releases without plaintext secrets.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-12',
     faq: [
       {
         question: 'Does POST /v1/apps/{slug}/diff create any release or require MFA?',
