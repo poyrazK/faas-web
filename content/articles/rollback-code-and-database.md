@@ -174,7 +174,8 @@ Managed PostgreSQL and its 7-day restore window are on Hobby, Pro and Scale;
 the Free plan has no managed PostgreSQL. A rollback that restores the database
 needs room for one more database, which Pro and Scale have; on Hobby, use the
 restore-then-roll-back steps above. See
-[Gregale pricing](/pricing), [Safe releases](/docs/releases) and
+[Gregale pricing](/pricing), [Safe releases](/docs/releases),
+[Undo a bad migration](/docs/rollback-with-database) and
 [Managed PostgreSQL](/docs/postgres) for every rule.
 
 Planning a column rename? [Test that the old code survives a rolling PostgreSQL schema change](/articles/rename-postgres-column-rolling-deploy), and keep serving containers out of schema ownership with [a separate Postgres migration role vs app role](/articles/postgres-separate-migration-role-vs-app-role).

@@ -67,7 +67,9 @@ gregale rollback my-api                 # back to the previous release; no rebui
 Ladders: `adaptive` (1/10/50/100, the default), `aggressive` (5/50/100, a
 minute each), `balanced` (1/10/50/100, 2 minutes each), `slow` (1/10/100,
 5 minutes each), or your own stages, for example `5@1m,25@5m,100@0s`. See
-[Progressive rollouts](/docs/rollouts) for every rule.
+[Progressive rollouts](/docs/rollouts) for every rule, and
+[How the default canary decides](/docs/rollouts-automatic-canary) for when a
+stage advances, waits or rolls back.
 
 Safe rollouts apply to production releases of apps that already serve
 traffic, whether they come from the CLI, the GitHub App, `gregale project

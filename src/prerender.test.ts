@@ -308,7 +308,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'canary-deploys',
         doc: 'rollouts',
         answer: 'every production release is a canary',
-        modified: '2026-12-05',
+        modified: '2026-12-12',
       },
       { slug: 'microvm-isolation', doc: 'security', answer: 'in its own Firecracker microVM' },
       {
