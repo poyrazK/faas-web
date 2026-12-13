@@ -4053,7 +4053,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Take everything out of Gregale: pg_dump your Postgres, sync buckets with any S3 tool, export Compose and account records. Tested, with what stays behind.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-13',
     faq: [
       {
         question: 'Can I export my Postgres database from Gregale?',
@@ -4876,7 +4876,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Which hosting platforms charge per developer seat? Vercel Pro adds $20 a month per extra seat; Netlify, Render, Railway, Fly.io and Supabase do not.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-13',
     faq: [
       {
         question: 'Does Vercel charge per seat?',
