@@ -86,5 +86,6 @@ Checked against each vendor's public documentation on November 27, 2026:
 [Cloud Run minimum instances](https://docs.cloud.google.com/run/docs/configuring/min-instances),
 [Render free instances](https://render.com/docs/free).
 
-See [Multi-service apps](/docs/multi-service#cold-starts-and-tracing) and
-[Gregale pricing](/pricing).
+See [Multi-service apps](/docs/multi-service#cold-starts-and-tracing),
+[Call a service that has scaled to zero](/docs/internal-services-parked-targets)
+and [Gregale pricing](/pricing).

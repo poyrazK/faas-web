@@ -1110,7 +1110,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'pre-traffic-service-binding-verification',
         doc: 'service-bindings',
-        modified: '2026-12-06',
+        modified: '2026-12-13',
       },
       { slug: 'deploy-freezes-release-approvals-schedules', doc: 'release-controls' },
       { slug: 'edge-rules-rate-limiting-trace-testing', doc: 'edge-rules' },
@@ -1141,7 +1141,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'chained-cold-starts-wake-services-together',
         doc: 'multi-service',
-        modified: '2026-11-27',
+        modified: '2026-12-13',
       },
     ];
     const articlesIndex = readFileSync('dist/articles/index.html', 'utf8');

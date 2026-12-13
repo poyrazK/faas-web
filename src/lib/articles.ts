@@ -6158,7 +6158,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Probe `.internal` service routes, managed PostgreSQL (`SELECT 1`), object storage (`ListObjectsV2`) and push-queue consumers on your exact candidate release with `gregale app binding verify` and enforce gates inside promotion transactions.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-13',
     faq: [
       {
         question: 'What does gregale app binding verify test before production traffic shifts?',
@@ -7168,7 +7168,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'When parked services call each other, each wakes in turn. Gregale wakes the services an app usually calls while the app wakes, so the waits overlap.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-13',
     faq: [
       {
         question: 'Is service wake-ahead on by default?',
