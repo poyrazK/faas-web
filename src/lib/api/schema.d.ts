@@ -76094,9 +76094,9 @@ export interface components {
         AppInstanceResources: {
             /** Format: date-time */
             sampled_at: string;
-            /** @description App cgroup memory use in MiB. */
+            /** @description App cgroup or estimated guest memory use in MiB. */
             memory_mb: number;
-            /** @description App cgroup memory limit or usable guest memory in MiB. */
+            /** @description Memory limit in MiB for the same scope as memory_mb. */
             memory_limit_mb?: number;
             /** @description Recent peak app cgroup CPU usage in cores. */
             cpu_peak_cores?: number;
