@@ -55,4 +55,4 @@ Checked against each vendor's public documentation on December 6, 2026:
 [Cloud Run health checks](https://cloud.google.com/run/docs/configuring/healthchecks).
 Gregale: [Service bindings](/docs/service-bindings).
 
-See [Service bindings](/docs/service-bindings), [Binding verification runs](/docs/binding-verification-runs), [Internal services](/docs/internal-services), [Rotate and revoke secrets without restarting containers or leaking snapshots](/articles/zero-restart-secret-rotation), and [Canary deploys with automatic rollback](/articles/canary-deploys).
+See [Service bindings](/docs/service-bindings), [Verify bindings before a release takes traffic](/docs/service-bindings-before-promote), [Binding verification runs](/docs/binding-verification-runs), [Internal services](/docs/internal-services), [Rotate and revoke secrets without restarting containers or leaking snapshots](/articles/zero-restart-secret-rotation), and [Canary deploys with automatic rollback](/articles/canary-deploys).
