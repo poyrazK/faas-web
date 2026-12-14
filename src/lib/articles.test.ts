@@ -2048,13 +2048,13 @@ describe('articles', () => {
       return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
     };
     const page = body('free-discord-bot-hosting-24-7').replace(/\s+/g, ' ');
-    const freeHours = free.includedGbHours / (free.ramMb / 1024);
-    const workerMonth = (free.ramMb / 1024) * 24 * 30;
-    expect(workerMonth).toBeLessThan(hobby.includedGbHours);
-
-    expect(page).toContain(
-      `No: ${free.includedGbHours} GB-RAM-hours run a ${free.ramMb} MB process for about ${freeHours} hours`
-    );
+    const workerMonth = (((free.ramMb + 8) / 1024) * 24 * 30).toFixed(1);
+    expect(Number(workerMonth)).toBeLessThan(hobby.includedGbHours);
+    const freeRow = body('free-discord-bot-hosting-24-7')
+      .split('\n')
+      .find((line) => line.startsWith('| **Gregale Free**'));
+    expect(freeRow).toContain('Test the first response after idle');
+    expect(freeRow).not.toContain('164 to 197');
     expect(page).toContain(
       `1 app with ${free.ramMb} MB, HTTP only, requests up to ${spell(free.maxRequestTimeout)}`
     );
@@ -2063,15 +2063,15 @@ describe('articles', () => {
         `${free.includedGbHours} GB-RAM-hours a month, and requests can take up to ` +
         `${spell(free.maxRequestTimeout)}`
     );
-    expect(page).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
+    expect(page).toContain(`The default idle timeout is ${spell(free.idleTimeout)} on Free`);
     expect(page).toContain(
       `A ${free.ramMb} MB worker running a 30-day month uses about ${workerMonth} GB-RAM-hours, ` +
         `inside the ${hobby.includedGbHours} that Hobby includes for ` +
         `${formatPlanPrice(hobby.monthly)} a month`
     );
 
-    // The table and the measurement list quote the same wakes.
-    expect(page).toContain('a parked bot answered 164 to 197 ms after a command reached it');
+    expect(page).toContain('What we measured on 512 MB');
+    expect(page).toContain('0.62 to 0.74 seconds end to end');
     expect(page).toContain(
       'the first byte of the `pong` 164 to 197 ms after the command reached Gregale'
     );

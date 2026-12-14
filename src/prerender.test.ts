@@ -549,7 +549,7 @@ describeBuilt('prerendered pages', () => {
       },
       {
         slug: 'host-go-api-scale-to-zero',
-        date: '2026-12-04',
+        date: '2026-12-14',
         doc: 'deploy-go',
         repo: 'mcp-server-go',
       },
@@ -1305,8 +1305,13 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-04' });
-    expect(faq.mainEntity.length).toBe(3);
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-14' });
+    expect(faq.mainEntity.length).toBe(4);
+    expect(html).toContain('id="hosting-cost"');
+    expect(html).toContain('3.76');
+    const discord = readFileSync('dist/articles/free-discord-bot-hosting-24-7/index.html', 'utf8');
+    expect(discord).toContain('id="hosting-cost"');
+    expect(discord).toContain('185.63');
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`

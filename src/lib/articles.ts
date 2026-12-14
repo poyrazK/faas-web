@@ -2803,10 +2803,15 @@ export const ARTICLES: readonly Article[] = [
     slug: 'free-discord-bot-hosting-24-7',
     title: 'Free Discord bot hosting 24/7: what actually stays online',
     summary:
-      'A slash-command bot runs free on a host that wakes within Discord’s 3 seconds. A Gateway bot needs a process up all month: which free plans give you one.',
+      'Compare free hosts for Discord slash commands and always-on Gateway bots. Estimate monthly compute and see what a 512 MB wake test measured.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-14',
     faq: [
+      {
+        question: 'What did the Discord bot wake test measure?',
+        answer:
+          'On a 512 MB instance, four parked requests reached the first response byte inside Gregale in 164 to 197 ms. Nine requests from a laptop took 0.62 to 0.74 seconds end to end. The 256 MB Free instance was not tested.',
+      },
       {
         question: 'Can I host a Discord bot for free 24/7?',
         answer:
@@ -3811,14 +3816,14 @@ export const ARTICLES: readonly Article[] = [
     slug: COLD_START_SLUG,
     title: 'Scale to zero without slow cold starts',
     summary:
-      'Gregale scales idle apps to zero without booting them again: an app pauses in memory about a second after its last request and resumes in about a millisecond, and after 10 minutes it parks as a memory snapshot that wakes with its process already running.',
+      'An idle app can resume in memory or restore a snapshot from disk. Compare wake times, what the benchmark measures and when billing stops.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'How do I avoid cold starts when scaling to zero?',
         answer:
-          'Wake the app from a snapshot of its running process instead of booting it. Gregale pauses an idle app in memory about a second after its last request and parks it as a memory snapshot after 10 minutes, so the next request never waits for a full boot unless the node has no usable snapshot.',
+          'A paused app resumes in memory. Once parked, Gregale restores a snapshot of the running process if one is usable. Otherwise it boots the app from scratch.',
       },
       {
         question: 'How fast does a parked app wake?',
@@ -3895,10 +3900,15 @@ export const ARTICLES: readonly Article[] = [
     title:
       'Free backend hosting in 2026: Cloud Run vs Lambda vs Workers vs Oracle vs Render vs Railway vs Fly.io',
     summary:
-      'Free tiers of Cloud Run, Lambda, Workers, Oracle Cloud, Render, Railway, Fly.io, Koyeb and Gregale: what each covers, when it sleeps and what happens past it.',
+      'Compare nine free backend hosts by compute allowance, sleep behavior and overages. Estimate whether your API fits Gregale Free or needs a paid plan.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-14',
     faq: [
+      {
+        question: 'Will 1,000 API requests a day fit Gregale Free?',
+        answer:
+          'At 256 MB and 1.75 billed seconds per request, 1,000 requests a day for 30 days use about 3.76 of the 20 included GB-RAM-hours. Background work, egress and request limits can change the fit.',
+      },
       {
         question: 'What is the best free tier for hosting a backend?',
         answer:
@@ -6612,7 +6622,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Compile Go services automatically from go.mod to a small binary under Free’s 256 MB limit, pause billing ~1s after idle, and deploy with canary rollbacks and bundled Postgres.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'Do I need a Dockerfile to deploy a Go HTTP API on Gregale?',
@@ -6622,7 +6632,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How fast do scale-to-zero Go microVMs wake and stop billing?',
         answer:
-          'Idle instances pause about one second after the last HTTP request to stop billing, park after 10 minutes, and resume quickly on the next request without an always-on VM charge.',
+          'An idle HTTP instance typically pauses after about a second and stops accruing compute charges. Resuming in memory takes about a millisecond. A parked instance must restore a snapshot or start cold.',
       },
       {
         question: 'Why avoid a Heroku-style Procfile for Go apps on Gregale?',

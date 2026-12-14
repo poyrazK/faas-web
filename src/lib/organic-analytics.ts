@@ -5,6 +5,8 @@ import type { App, Deployment } from './api/queries';
 const pages = new Map([
   ['/', 'home'],
   ['/articles/free-docker-container-hosting', 'docker_hosting'],
+  ['/articles/free-backend-hosting-tiers-compared', 'free_backend'],
+  ['/articles/free-discord-bot-hosting-24-7', 'discord_hosting'],
   ['/articles/railway-alternatives', 'railway_alternatives'],
   ['/articles/railway-json-config-as-code-deprecated', 'railway_migration'],
   ['/vs/railway', 'railway_comparison'],
@@ -35,6 +37,7 @@ const engines = new Map([
   ['www.google.ca', 'google'],
   ['www.google.co.jp', 'google'],
   ['www.google.com.au', 'google'],
+  ['chatgpt.com', 'chatgpt'],
   ['www.bing.com', 'other'],
   ['bing.com', 'other'],
   ['duckduckgo.com', 'other'],
@@ -139,9 +142,13 @@ export function organicEntry(signedIn: boolean) {
     const url = new URL(location.href);
     const landing = landingLabel(url.pathname);
     if (campaign(url)) return clearOrganicVisit();
-    if (!landing || signedIn || visit || !document.referrer) return;
-    const from = new URL(document.referrer);
-    const engine = from.protocol === 'https:' && engines.get(from.hostname);
+    if (!landing || signedIn || visit) return;
+    const from = document.referrer ? new URL(document.referrer) : null;
+    // A ChatGPT link opened outside the browser may only carry the source tag.
+    // Never transmit the original URL, query parameters or conversation path.
+    const engine = from
+      ? from.protocol === 'https:' && engines.get(from.hostname)
+      : url.searchParams.get('utm_source') === 'chatgpt.com' && 'chatgpt';
     if (engine) record('organic_landing', { engine, landing, started: Date.now() });
   });
 }

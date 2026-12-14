@@ -1,0 +1,44 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { HostingEstimate } from './hosting-estimate';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+it('switches from slash commands to continuous compute, and handles unfinished inputs', () => {
+  render(<HostingEstimate discord={false} />);
+  expect(screen.getByText('Free plan')).toBeInTheDocument();
+  const count = screen.getByLabelText('Requests per day');
+  fireEvent.change(count, { target: { value: '' } });
+  expect(screen.queryByText('Copy estimate link')).not.toBeInTheDocument();
+  fireEvent.change(count, { target: { value: '6000' } });
+  expect(screen.getByText('Hobby plan')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Webhook' }));
+  expect(screen.getByText('Free plan')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(screen.getByText(/Assumes database use/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Always-on bot' }));
+  expect(screen.queryByLabelText('Requests per day')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Instance RAM'), { target: { value: '512' } });
+  expect(screen.getByText('$18.28')).toBeInTheDocument();
+});
+
+it('opens a shared estimate and copies only the public page and bounded inputs', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  const before = window.location.href;
+  try {
+    history.replaceState(null, '', '?estimate=http-1000-1.75-256-app&ref=private');
+    render(<HostingEstimate discord />);
+    expect(screen.getByText('Free plan')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Copy estimate link'));
+    expect(writeText).toHaveBeenCalledWith(
+      'https://gregale.dev/articles/free-discord-bot-hosting-24-7?estimate=http-1000-1.75-256-app#hosting-cost'
+    );
+    await screen.findByText('Copied');
+  } finally {
+    history.replaceState(null, '', before);
+  }
+});
