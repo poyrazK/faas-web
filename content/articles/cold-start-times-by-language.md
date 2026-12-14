@@ -1,17 +1,19 @@
-**A cold start takes anywhere from under 100 ms to several seconds: the
-platform has to start an instance, and then your runtime and framework have to
-start inside it.** AWS Lambda says its cold starts range from under 100 ms to
-over a second. In our test on Gregale, small Go, Node.js, Bun and FastAPI apps
-each took about 1.1 seconds to boot from scratch, most of it starting the
-microVM rather than the language, and Spring Boot took 4.2 seconds. Restoring
-the same apps from a memory snapshot took 50 to 83 ms at the median, Spring
-Boot included.
+**How long does a cold start take?** In our tests, four small Go, Node.js,
+Bun and Python apps took about 1.1 seconds to boot from scratch. Java with
+Spring Boot took 4.2 seconds. Restoring a snapshot took **50 to 83 ms**
+across the five apps. The client saw the first response headers after a
+restore in **460 to 514 ms**. All figures are medians from one setup.
 
 _Gregale publishes this page. What other platforms do comes from their own
 docs, checked between November 25 and December 1, 2026. The measurements are
 our own, from five test apps on Gregale on December 1, 2026, described below._
 
 ## Cold boot vs snapshot restore, by language
+
+[Download the medians as CSV](/examples/runtime-latency.csv) or
+[JSON with timing definitions](/examples/runtime-latency.json).
+For a separate 256 MB experiment, see [the first request after 1, 10 and 60
+minutes idle](/articles/scale-to-zero-without-cold-starts#what-happened-after-1-10-and-60-minutes-idle).
 
 | Runtime and framework       | Cold boot, no snapshot | Restore from snapshot | First answer after a restore | First answer while running |
 | --------------------------- | ---------------------: | --------------------: | ---------------------------: | -------------------------: |
@@ -72,11 +74,11 @@ already started, so a restore took about as long for Spring Boot as for Go.
 | **Fly.io**             | Starting a stopped Machine, or resuming a suspended one          | About 2 seconds or more from stopped; a few hundred milliseconds from suspended                                                      |
 | **Koyeb**              | Waking a Service that scaled to zero                             | 1 to 5 seconds from deep sleep; about 200 ms from Light Sleep, in public preview                                                     |
 | **Render** Free        | Spinning up a web service after 15 minutes without traffic       | About a minute                                                                                                                       |
-| **Gregale**            | Resuming a paused VM, or restoring a parked app's snapshot       | Resume in about a millisecond; restore 50 to 83 ms at the median in our test, whatever the language                                  |
+| **Gregale**            | Resuming a paused VM, or restoring a parked app's snapshot       | Resume in about a millisecond; restore 50 to 83 ms at the median in our test, in the five apps above                                 |
 
-Lambda SnapStart, Fly.io's suspend, Koyeb's Light Sleep and Gregale all work
-the same way: they keep the memory of an app that has already started and
-bring it back instead of starting it again.
+A suspended Fly Machine can resume where it stopped. Lambda SnapStart
+restores the state saved when a version was published. Gregale can restore
+an app snapshot captured after readiness. See [what each host saves and when](/articles/scale-to-zero-without-cold-starts#which-hosts-can-resume-an-idle-app-or-restore-a-snapshot).
 
 ## How to shorten cold starts on any platform
 
@@ -89,8 +91,8 @@ bring it back instead of starting it again.
   concurrency, Cloud Run minimum instances, Fly.io `min_machines_running`, or
   `--min 1` on Gregale. You pay for that instance all the time.
 - **Use a snapshot when it is offered.** SnapStart on Lambda for Java, Python
-  and .NET, suspend on Fly.io, Light Sleep on Koyeb, or Gregale, where every
-  app wakes from a snapshot by default.
+  and .NET, suspend on Fly.io, Light Sleep on Koyeb, or Gregale, where a
+  parked app can restore a usable snapshot.
 
 ## Measure your own on Gregale
 

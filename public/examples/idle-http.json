@@ -1,0 +1,141 @@
+{
+  "source": "https://gregale.dev/articles/scale-to-zero-without-cold-starts",
+  "measuredOn": "2026-12-14",
+  "client": "macOS, Gregale CLI v0.1.18-rc.343, authenticated GET /",
+  "configuration": {
+    "app": "Go 1.24 net/http",
+    "plan": "Scale",
+    "memoryMb": 256,
+    "minInstances": 0,
+    "defaultIdleSeconds": 600,
+    "requiresAuthentication": true,
+    "database": false
+  },
+  "units": {
+    "instance": "Letter assigned to each distinct serving instance in order of appearance",
+    "quietSeconds": "Seconds since the previous CLI command completed",
+    "cliElapsedMs": "Wall time for one new CLI process to return the complete result, including client startup and network time",
+    "latencyUpperMs": "Inclusive upper bound of a platform HTTP latency bucket, grouped by minute. Null means the CLI omitted the field.",
+    "bootMs": "Time from wake.boot_started to wake.boot_completed",
+    "bootToFirstByteMs": "Time from wake.boot_started to wake.proxy_first_byte on the platform"
+  },
+  "method": "One prime, then one pair per gap. The final timer resumed from the UTC timestamp and elapsed time of the last completed invocation after a local interruption. Server records showed no other requests between pairs.",
+  "limitations": "One client, one request pair per interval. No public HTTP TTFB was measured. Grouped HTTP records do not establish individual order. Missing wake events do not identify the exact in-memory state.",
+  "samples": [
+    {
+      "gapMinutes": 0,
+      "phase": "prime",
+      "startedUtc": "2026-12-14T18:46:05.815+00:00",
+      "quietSeconds": null,
+      "cliElapsedMs": 1151.864
+    },
+    {
+      "gapMinutes": 1,
+      "phase": "first",
+      "startedUtc": "2026-12-14T18:47:06.971+00:00",
+      "quietSeconds": 60.004,
+      "cliElapsedMs": 1305.509
+    },
+    {
+      "gapMinutes": 1,
+      "phase": "follow-up",
+      "startedUtc": "2026-12-14T18:47:08.279+00:00",
+      "quietSeconds": 0.002,
+      "cliElapsedMs": 710.476
+    },
+    {
+      "gapMinutes": 10,
+      "phase": "first",
+      "startedUtc": "2026-12-14T18:57:08.995+00:00",
+      "quietSeconds": 600.005,
+      "cliElapsedMs": 1015.43
+    },
+    {
+      "gapMinutes": 10,
+      "phase": "follow-up",
+      "startedUtc": "2026-12-14T18:57:10.012+00:00",
+      "quietSeconds": 0.002,
+      "cliElapsedMs": 685.628
+    },
+    {
+      "gapMinutes": 60,
+      "phase": "first",
+      "startedUtc": "2026-12-14T19:57:10.708+00:00",
+      "quietSeconds": 3600.011,
+      "cliElapsedMs": 1150.552
+    },
+    {
+      "gapMinutes": 60,
+      "phase": "follow-up",
+      "startedUtc": "2026-12-14T19:57:11.859+00:00",
+      "quietSeconds": 0.001,
+      "cliElapsedMs": 633.727
+    }
+  ],
+  "httpGroups": [
+    {
+      "gapMinutes": 0,
+      "instance": "A",
+      "minuteUtc": "2026-12-14T18:46:00Z",
+      "count": 1,
+      "status": 200,
+      "latencyUpperMs": 10
+    },
+    {
+      "gapMinutes": 1,
+      "instance": "A",
+      "minuteUtc": "2026-12-14T18:47:00Z",
+      "count": 2,
+      "status": 200,
+      "latencyUpperMs": 10
+    },
+    {
+      "gapMinutes": 10,
+      "instance": "A",
+      "minuteUtc": "2026-12-14T18:57:00Z",
+      "count": 1,
+      "status": 200,
+      "latencyUpperMs": 10
+    },
+    {
+      "gapMinutes": 10,
+      "instance": "A",
+      "minuteUtc": "2026-12-14T18:57:00Z",
+      "count": 1,
+      "status": 200,
+      "latencyUpperMs": 20
+    },
+    {
+      "gapMinutes": 60,
+      "instance": "B",
+      "minuteUtc": "2026-12-14T19:57:00Z",
+      "count": 1,
+      "status": 200,
+      "latencyUpperMs": null
+    },
+    {
+      "gapMinutes": 60,
+      "instance": "B",
+      "minuteUtc": "2026-12-14T19:57:00Z",
+      "count": 1,
+      "status": 200,
+      "latencyUpperMs": 10
+    }
+  ],
+  "wakes": [
+    {
+      "gapMinutes": 60,
+      "instance": "B",
+      "method": "restore",
+      "bootMs": 84.593,
+      "trigger": "invocation",
+      "tier": "init",
+      "bootToFirstByteMs": 106.577,
+      "eventsUtc": {
+        "bootStarted": "2026-12-14T19:57:11.745044Z",
+        "bootCompleted": "2026-12-14T19:57:11.829637Z",
+        "proxyFirstByte": "2026-12-14T19:57:11.851621Z"
+      }
+    }
+  ]
+}
