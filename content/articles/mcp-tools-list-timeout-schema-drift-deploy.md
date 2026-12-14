@@ -17,7 +17,14 @@ Two coding rules prevent silent hangs inside those budgets:
 
 ## 2. Debug failed pre-cutover `tools/list` deploy probes
 
-Every `gregale mcp server deploy` boots the candidate release with zero live traffic, connects as an MCP client, initializes the session, pings it, and calls `tools/list` **without invoking any tools**. If discovery fails, the old healthy release keeps serving every user.
+By default, `gregale mcp server deploy` starts the candidate with no live
+traffic and checks discovery, including `tools/list`, without invoking tools.
+If discovery fails, the previous release keeps serving. On a first deploy
+there is no previous version to fall back on.
+
+[Reproduce a failed release and check which version answers](/articles/mcp-server-hosting#what-happens-if-a-new-release-cannot-list-its-tools).
+The sample distinguishes an unavailable catalog from a valid list with a
+missing tool. For the latter, compare the catalog with a reviewed baseline.
 
 Diagnose why the new version failed discovery:
 

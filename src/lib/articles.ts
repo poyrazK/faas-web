@@ -506,7 +506,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Deploy a FastAPI app on Gregale, reject a revision that returns 503 on readiness, and verify a fixed candidate before it gets traffic.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'What does a deployment health check do?',
@@ -3371,9 +3371,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'mcp-server-hosting',
     title: 'MCP server hosting compared across 8 platforms',
     summary:
-      'Choose a host for a remote MCP server by transport, OAuth support, tool timeouts and idle cost. Compare eight platforms and try a working server.',
+      'Compare eight remote MCP hosts by OAuth support, timeouts and cost. Test per-tool permissions and see what happens when a new release fails discovery.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-13',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'Where should I host a remote MCP server?',
@@ -3394,6 +3394,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can an MCP server scale to zero on Gregale?',
         answer:
           'Yes. When nobody calls the server, Gregale parks it and stops billing; the next call wakes it. The first call after a park takes longer, and the calls after it run at normal speed.',
+      },
+      {
+        question: 'Can I give different users access to different MCP tools?',
+        answer:
+          'Yes. Gregale’s starters can require OAuth scopes per tool. The server filters tools/list for each caller and checks permissions again on tools/call. In our local test, a reader could call greet but got HTTP 403 for add. A caller with both math scopes could call both.',
+      },
+      {
+        question: 'What if a new MCP release cannot list its tools?',
+        answer:
+          'Gregale checks discovery before sending traffic to the new version. If tools/list fails, the previous version keeps serving. A first deployment has no previous version to fall back on. To detect a valid list with a missing tool, compare it with a reviewed catalog.',
       },
       {
         question: 'How do I keep an MCP server private?',
@@ -8021,7 +8031,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Fix request_budget_exceeded timeouts on slow MCP tools, failed pre-cutover catalog probes, and schema drift using lock, watch, and readiness alerts.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'Why do slow MCP tools fail at 30s or 60s with request_budget_exceeded?',

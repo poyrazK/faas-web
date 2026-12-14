@@ -350,7 +350,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'mcp-server-hosting',
         doc: 'mcp-hosting',
         answer: 'To host an MCP server, run it as a web service',
-        modified: '2026-12-13',
+        modified: '2026-12-14',
       },
       {
         slug: 'backend-without-devops',
@@ -387,6 +387,44 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync(`dist${route}.md`, 'utf8')).toContain(questions[0]);
     }
     expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/articles"');
+  });
+
+  it('keeps the failed MCP release evidence in sync with the public guide', () => {
+    const route = '/articles/mcp-server-hosting';
+    const html = readFileSync('dist' + route + '/index.html', 'utf8');
+    const md = readFileSync('dist' + route + '.md', 'utf8');
+    const zip = '/examples/mcp-release-check.zip';
+    const data = '/examples/mcp-release-check.json';
+    const evidence = JSON.parse(readFileSync('dist' + data, 'utf8'));
+    for (const anchor of [
+      'per-tool-permissions-for-a-remote-mcp-server',
+      'what-happens-if-a-new-release-cannot-list-its-tools',
+    ]) {
+      expect(html).toContain('id="' + anchor + '"');
+      expect(html).toContain('href="#' + anchor + '"');
+    }
+    for (const source of [
+      'deployment-health-checks',
+      'mcp-tools-list-timeout-schema-drift-deploy',
+    ]) {
+      expect(readFileSync('dist/articles/' + source + '/index.html', 'utf8')).toContain(
+        'href="' + route + '#what-happens-if-a-new-release-cannot-list-its-tools"'
+      );
+    }
+    expect(evidence.samples.length).toBeGreaterThan(4);
+    for (const pair of evidence.samples) {
+      expect(pair.list.value).toBe('add,greet,stream_demo');
+      expect(pair.greet.value).toBe('Hello, sample!');
+    }
+    expect(evidence.promoted).toBe(false);
+    expect(evidence.trafficPercent).toEqual({ baseline: 100, candidate: 0 });
+    for (const content of [html, md]) {
+      expect(content).toContain(zip);
+      expect(content).toContain(data);
+      expect(content).toContain(evidence.samples.length * 2 + ' requests');
+      expect(content).toContain('math:write');
+    }
+    expect(readFileSync('dist' + zip)).toEqual(readFileSync('public' + zip));
   });
 
   it('adds the hosted cohort test to the canonical canary guide', () => {
