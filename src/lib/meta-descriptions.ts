@@ -143,8 +143,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Replit alternatives for production: Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean compared for Git-owned AI-built backends with spend caps.',
   '/articles/scale-to-zero-cron-jobs-event-triggers':
     'Run DST-safe HTTP crons, delayed tasks up to 365 days and CloudEvents inboxes with zero idle compute and 30+ days of dead-letter retention on Gregale.',
-  '/articles/scale-to-zero-without-cold-starts':
-    'Gregale pauses idle apps in memory about a second after the last request and resumes them in about a millisecond; parked apps wake from a snapshot.',
   '/articles/sidecar-companions-without-kubernetes':
     'Run OpenTelemetry, Sentry or Datadog sidecars, or your own pinned images, next to your app on Gregale, declared in gregale.yaml with no Kubernetes.',
   '/articles/sqlite-data-lost-after-redeploy':

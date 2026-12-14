@@ -1,13 +1,11 @@
-**Yes, for a bot that only answers slash commands, buttons and modals. Give
-it an Interactions Endpoint URL, and Discord sends each one to the bot as an
-HTTPS request, so the bot only has to run while it answers, and a free plan
-that sleeps or scales to zero can host it. The catch is time: the bot must
-answer within 3 seconds, so a host that takes a minute to wake fails the first
-command after a quiet spell. A bot built on the Gateway, as most discord.js
-and discord.py bots are, holds a WebSocket open and needs a process running
-all month: Fly.io’s Free plan with a card, Railway Free for a small bot, and
-Oracle Cloud’s Always Free VMs give you one, and GitHub Actions is not allowed
-for it.**
+**Can I host a Discord bot on Gregale Free?** Yes, if it receives slash
+commands, buttons or modals over HTTPS and stays within the monthly allowance.
+Free includes one 256 MB HTTP app and 20 GB-RAM-hours. Discord needs a reply
+or a deferral within 3 seconds, including the time it takes the app to wake.
+
+A Gateway bot holds a WebSocket open around the clock. It needs a continuously
+running process. Compare the always-on options below if your bot listens for
+messages or voice events.
 
 _Gregale publishes this page. Discord’s rules come from its
 [interactions overview](https://docs.discord.com/developers/interactions/overview),
@@ -50,7 +48,7 @@ the complete Node.js bot, with no dependencies, and how to connect it.
 
 | Free plan                | Slash-command bot (endpoint)                                                                                 | Gateway bot, all month                                                                                                      | The catch                                                                                                                    |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale Free**         | Yes: a parked bot answered 164 to 197 ms after a command reached it                                          | No: 20 GB-RAM-hours run a 256 MB process for about 80 hours                                                                 | 1 app with 256 MB, HTTP only, requests up to 30 seconds                                                                      |
+| **Gregale Free**         | Yes, for HTTPS interactions. Test the first response after idle on 256 MB.                                   | No. Free is HTTP only and a 24/7 worker exceeds its compute allowance.                                                      | 1 app with 256 MB, HTTP only, requests up to 30 seconds                                                                      |
 | Cloudflare Workers Free  | Yes: Discord’s own tutorial hosts a bot on Workers; 100,000 requests a day                                   | No: a Worker runs only while it handles a request                                                                           | 10 ms of CPU time per request                                                                                                |
 | Vercel Hobby             | Yes: a Node.js, Python or Go function                                                                        | For about a week: a Daemon (in beta) bills 2 GB of provisioned memory every hour it runs, and Hobby includes 360 GB-hours   | 4 hours of Active CPU and 1 million invocations a month                                                                      |
 | Render Free              | Only while awake: after 15 minutes idle the next command waits about a minute, far past the 3 seconds        | Only if an outside ping keeps it awake, since the Gateway connection is outbound; one service fits 750 free hours           | The bot must also serve HTTP for the ping, and it loses local files at each spin-down                                        |
@@ -79,9 +77,14 @@ Three things the table doesn’t show:
 ## Where Gregale fits
 
 A slash-command bot fits the Free plan: 1 app with 256 MB and 20 GB-RAM-hours
-a month, and requests can take up to 30 seconds. An app parks after 1 minute
-idle and holds no memory while parked. Free is HTTP only, which is all an
-endpoint needs.
+a month, and requests can take up to 30 seconds. The default idle timeout is 1 minute on Free.
+A parked app holds no resident memory. Discord’s 3-second deadline still
+applies even when your host allows a longer request.
+
+### What we measured on 512 MB
+
+**The timings below come from a 512 MB instance.** Free has 256 MB, so
+these results cannot establish its response time.
 
 On December 4, 2026 we deployed the bot from
 [gregale-dev/discord-bot-interactions](https://github.com/gregale-dev/discord-bot-interactions),
@@ -104,7 +107,9 @@ The same bot used 68 MB of memory in our
 
 A Gateway bot runs on Gregale as a worker: a service without `ports:` in a
 [project](/docs/multi-service) runs all the time and is billed for every hour.
-A 256 MB worker running a 30-day month uses about 180 GB-RAM-hours, inside the
+Gregale meters 8 MB of overhead per instance. At 256 MB, the calculation is
+`(256 + 8) / 1024 × 720`. A 256 MB worker running a 30-day month uses about
+185.6 GB-RAM-hours, inside the
 200 that Hobby includes for $10 a month. You can also split the bot: commands
 on the endpoint, scaling to zero, and a small worker only for the Gateway
 events you need.

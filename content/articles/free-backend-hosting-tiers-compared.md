@@ -17,7 +17,7 @@ December 4, 2026._
 
 | Free tier                    | Free each month                                                                                | When the app is idle                                                        | When you go past it                                                                                                                  |
 | ---------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gregale Free**             | 1 app with 256 MB and 20 GB-RAM-hours, 10 GiB of egress                                        | Pauses about a second after each request; resumes in about a millisecond    | The app stops until the month ends or you upgrade; Free never bills                                                                  |
+| **Gregale Free**             | 1 app with 256 MB and 20 GB-RAM-hours, 10 GiB of egress                                        | Pauses while idle. A parked app must restore or start cold.                 | The app stops until the month ends or you upgrade; Free never bills                                                                  |
 | **Google Cloud Run**         | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests (request-based billing)       | Scales to zero; idle instances cost nothing unless they are minimums        | Billed at standard rates; sign-up needs a credit card or other payment method                                                        |
 | **AWS Lambda**               | 1 million requests and 400,000 GB-seconds, on the AWS Free and Paid plans                      | Runs only per request                                                       | The Paid plan bills it; the Free plan spends credits and closes after 6 months or when they run out                                  |
 | **Cloudflare Workers**       | 100,000 requests a day, 10 ms of CPU time per request, 128 MB per isolate                      | No server to keep running                                                   | Error 1027 until midnight UTC, or the route bypasses the Worker                                                                      |
@@ -49,7 +49,11 @@ December 4, 2026._
 - **An API that must answer quickly after a quiet hour.** Render Free makes the
   first visitor wait
   [about a minute](/articles/does-render-free-tier-sleep) and Koyeb's Free Instance sleeps after an
-  hour. Gregale Free resumes a paused app in about a millisecond.
+  hour. On Gregale Free, allow for a snapshot restore after a quiet hour.
+  A resume of about a millisecond applies only while the app is paused in
+  memory. If no usable snapshot exists, the app starts cold. Measure the
+  complete response from your client, including the network.
+  [Compare pause and restore timings](/articles/scale-to-zero-without-cold-starts).
 - **A process that must stay connected.** A bot holding a WebSocket or a worker
   polling a queue never goes quiet. Oracle Cloud's Always Free VMs and Fly.io's
   Free plan (a 256 MB Machine running all month is $2.19) keep it running.
@@ -89,6 +93,14 @@ December 4, 2026._
   With a payment method on file, outbound bandwidth past the monthly amount is
   billed; without one, Render suspends Free services instead. Render may also
   suspend a Free web service that sends an uncommonly high volume of traffic.
+
+## Will my API stay within Gregale Free?
+
+For a 256 MB app handling 1,000 evenly spaced requests a day, the estimate
+is **3.76 GB-RAM-hours in 30 days** at 1.75 billed seconds per request.
+At 6,000 a day, the same model gives **22.56 GB-RAM-hours**, above the
+20 included on Free. [Check the plan limits](/pricing) for memory, outbound
+traffic and request timeouts too. Managed Postgres starts on Hobby.
 
 ## What Gregale Free covers
 

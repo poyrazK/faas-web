@@ -1,9 +1,6 @@
-**Scale to zero without slow cold starts by waking apps from a memory
-snapshot instead of booting them.** On Gregale an idle app is not shut down
-and started again. About a second after its last request it pauses in memory,
-stops being billed, and resumes in about a millisecond. After 10 minutes idle
-it parks as a snapshot on disk, using no memory at all, and the next request
-restores that snapshot with the process already running. In Gregale's
+**How fast does an idle app wake?** Gregale can resume an app paused in
+memory in about a millisecond. A parked app restores its snapshot from
+disk. Without a usable snapshot it starts cold. In Gregale's
 published benchmark, 100 snapshot restores of a 256 MiB app took 95 ms at the
 median and 138 ms at p95, measured inside the platform.
 
@@ -18,11 +15,18 @@ longer. So teams turn scale to zero off and pay for an always-on instance.
 
 ## The three idle states on Gregale
 
+An idle HTTP app normally pauses and stops accruing compute charges about
+a second after the last request. The [idle timeout](/docs/scale-to-zero-idle-timeout)
+controls when the instance becomes eligible to park or freeze. It defaults
+to 1 minute on Free and Hobby, 5 on Pro and 10 on Scale. Nodes that support
+freezing can retain an eligible instance in memory before parking it.
+The 10-minute retention period applies to that frozen state.
+
 | State      | When                                                     | Memory                   | Next request                                  | Billed |
 | ---------- | -------------------------------------------------------- | ------------------------ | --------------------------------------------- | ------ |
 | **Paused** | About a second after the last request                    | Kept, paused             | Resumes in about a millisecond, caches intact | No     |
 | **Frozen** | At the app's idle timeout, on nodes that enable it       | Kept, paused             | Resumes in a few milliseconds, caches intact  | No     |
-| **Parked** | After 10 minutes idle, or when the node needs the memory | None: a snapshot on disk | Restores the snapshot of the running process  | No     |
+| **Parked** | At idle timeout without freezing, or after a freeze ends | None: a snapshot on disk | Restores the snapshot of the running process  | No     |
 
 Any packet addressed to a paused app resumes it, such as a reply on a
 connection the app opened. An app whose timers or background threads
@@ -69,7 +73,7 @@ measured from a client.
 
 | Platform    | What happens when idle                                                                                | First request after idle                                                                            |
 | ----------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Gregale** | Pauses about a second after each request; parks as a memory snapshot after 10 minutes; on every plan  | Resumes in about a millisecond when paused; restores a snapshot when parked                         |
+| **Gregale** | Pauses about a second after going idle. The configured idle timeout governs parking or freezing.      | Resumes in about a millisecond when paused; restores a snapshot when parked                         |
 | Render      | Free web services spin down after 15 minutes without inbound traffic; paid instances run all the time | Spinning back up "takes about one minute"                                                           |
 | Fly.io      | Machines can be stopped or suspended when the app has excess capacity                                 | A suspended Machine resumes in "a few hundred milliseconds"; a cold start "about 2 seconds or more" |
 | Railway     | Opt-in Serverless sleeps a service 5 to 10 minutes after its last outbound traffic                    | No stated wake time; the first request "may return a 502 Bad Gateway"                               |

@@ -49,6 +49,24 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+it.each([
+  ['free-backend-hosting-tiers-compared', 'free_backend', 'https://chatgpt.com/c/private', ''],
+  ['free-discord-bot-hosting-24-7', 'discord_hosting', '', '?utm_source=chatgpt.com'],
+])('keeps only fixed ChatGPT labels for %s through first deploy', (path, landing, from, query) => {
+  open('https://gregale.dev/articles/' + path + query, from);
+  click('/signup');
+  organicSignupAttempt();
+  organicAccount(account);
+  organicLive(account.id, 'live');
+  const labels = { engine: 'chatgpt', landing };
+  expect(track.mock.calls).toEqual([
+    ['organic_landing', labels],
+    ['organic_product_click', labels],
+    ['organic_signup', labels],
+    ['organic_first_deploy', labels],
+  ]);
+});
+
 it('keeps first-touch labels through reload and OAuth and counts each stage once', () => {
   open(entry + '?utm_medium=organic&repo=private#secret');
   open('https://gregale.dev/pricing', entry);
@@ -104,6 +122,10 @@ it.each([
   [entry, ''],
   [entry, entry],
   [entry, 'https://www.google.com.example.org/'],
+  [entry, 'https://chatgpt.com.example.org/'],
+  [entry + '?utm_source=chatgpt.com&utm_medium=cpc', ''],
+  [entry + '?utm_source=chatgpt.com', entry],
+  [entry + '?utm_source=chatgpt.com.example.org', ''],
   [entry, 'https://accounts.google.com/'],
   [entry, 'http://www.google.com/'],
   [entry + '?gclid=123', source],

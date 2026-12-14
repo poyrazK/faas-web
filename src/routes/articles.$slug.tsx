@@ -19,8 +19,14 @@ export const Route = createFileRoute('/articles/$slug')({
   loader: async ({ params }) => {
     const load = pages[`../../content/articles/${params.slug}.md`];
     if (!load) throw notFound();
-    const { article, body } = await load();
-    return { article, body };
+    const estimate =
+      params.slug === 'free-backend-hosting-tiers-compared' ||
+      params.slug === 'free-discord-bot-hosting-24-7';
+    const [{ article, body }, calculator] = await Promise.all([
+      load(),
+      estimate ? import('@/components/hosting-estimate') : undefined,
+    ]);
+    return { article, body, Estimate: calculator?.HostingEstimate };
   },
   head: ({ loaderData }) => {
     const article = loaderData?.article;
@@ -33,7 +39,8 @@ export const Route = createFileRoute('/articles/$slug')({
 });
 
 function ArticlePage() {
-  const { article, body } = Route.useLoaderData();
+  const { article, body, Estimate } = Route.useLoaderData();
+  const split = Estimate ? body.indexOf('\n## ') : -1;
   return (
     <article className="max-w-3xl">
       <header className="border-b border-border pb-8">
@@ -79,7 +86,18 @@ function ArticlePage() {
           like the table on the /vs pages, and never split a word such as a
           platform name across lines. */}
       <div className="[&_table]:min-w-[36rem] [&_td]:[overflow-wrap:normal] [&_th]:[overflow-wrap:normal]">
-        <Markdown source={body} />
+        {Estimate && split > 0 ? (
+          <>
+            <Markdown source={body.slice(0, split)} />
+            <Estimate
+              key={article.slug}
+              discord={article.slug === 'free-discord-bot-hosting-24-7'}
+            />
+            <Markdown source={body.slice(split)} />
+          </>
+        ) : (
+          <Markdown source={body} />
+        )}
       </div>
       <section aria-labelledby="faq-title" className="mt-12 border-t border-border pt-10">
         <h2 id="faq-title" className="text-3xl font-medium tracking-tight">
