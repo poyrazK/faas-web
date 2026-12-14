@@ -8,6 +8,7 @@ import {
   comparisonArticles,
   groupedArticles,
 } from './articles';
+import { estimateHosting, presets } from './hosting-estimate';
 import { SOLUTIONS } from './solutions';
 import { COMPARISON_SLUGS } from './compare';
 import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
@@ -2048,8 +2049,17 @@ describe('articles', () => {
       return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
     };
     const page = body('free-discord-bot-hosting-24-7').replace(/\s+/g, ' ');
-    const workerMonth = (((free.ramMb + 8) / 1024) * 24 * 30).toFixed(1);
-    expect(Number(workerMonth)).toBeLessThan(hobby.includedGbHours);
+    const command = estimateHosting(presets.Webhook)!;
+    const worker = estimateHosting(presets['Always-on bot'])!;
+    const larger = estimateHosting({ ...presets['Always-on bot'], memory: hobby.ramMb })!;
+    expect(command.plan).toBe(free);
+    expect(worker.plan).toBe(hobby);
+    expect(page).toContain(`${Number(presets.Webhook.daily)} slash commands a day`);
+    expect(page).toContain(`${command.usage.toFixed(2)} GB-RAM-hours`);
+    expect(page).toContain(`${worker.usage.toFixed(2)} GB-RAM-hours`);
+    expect(page).toContain(
+      `${larger.usage.toFixed(2)} GB-RAM-hours, or about ${formatPlanPrice(larger.total)}`
+    );
     const freeRow = body('free-discord-bot-hosting-24-7')
       .split('\n')
       .find((line) => line.startsWith('| **Gregale Free**'));
@@ -2059,17 +2069,27 @@ describe('articles', () => {
       `1 app with ${free.ramMb} MB, HTTP only, requests up to ${spell(free.maxRequestTimeout)}`
     );
     expect(page).toContain(
-      `A slash-command bot fits the Free plan: 1 app with ${free.ramMb} MB and ` +
-        `${free.includedGbHours} GB-RAM-hours a month, and requests can take up to ` +
-        `${spell(free.maxRequestTimeout)}`
+      `Gregale Free includes ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
     );
     expect(page).toContain(`The default idle timeout is ${spell(free.idleTimeout)} on Free`);
     expect(page).toContain(
-      `A ${free.ramMb} MB worker running a 30-day month uses about ${workerMonth} GB-RAM-hours, ` +
-        `inside the ${hobby.includedGbHours} that Hobby includes for ` +
-        `${formatPlanPrice(hobby.monthly)} a month`
+      `The host allows a request to take up to ${spell(free.maxRequestTimeout)}`
     );
-
+    expect(page).toContain(
+      `A single ${free.ramMb} MB worker fits the ${hobby.includedGbHours} GB-RAM-hours included on Hobby at ${formatPlanPrice(hobby.monthly)} a month`
+    );
+    const tutorial = body('discord-bot-interactions-endpoint-serverless').replace(/\s+/g, ' ');
+    for (const guide of [page, tutorial]) {
+      expect(guide).toContain(`720 × (${free.ramMb} + 8) ÷ 1,024 = ${worker.usage}`);
+      expect(guide).toContain('/examples/discord-interactions-timings.json');
+      expect(guide).toContain('161 ms');
+      expect(guide).toContain('1.3 seconds');
+      expect(guide).toContain('11 minutes idle');
+      expect(guide).toContain('512 MB');
+    }
+    expect(freeRow).not.toContain('161 ms');
+    expect(page).toContain('What we measured on 256 MB');
+    expect(page).toContain('does not identify the account plan');
     expect(page).toContain('What we measured on 512 MB');
     expect(page).toContain('0.62 to 0.74 seconds end to end');
     expect(page).toContain(

@@ -29,13 +29,18 @@ export function HostingEstimate({ discord }: { discord: boolean }) {
     () => ''
   );
   const shared = decodeWorkload(new URLSearchParams(query).get('estimate'));
-  const initial = shared ?? (discord ? presets['Always-on bot'] : presets.API);
-  const slug = discord ? 'free-discord-bot-hosting-24-7' : 'free-backend-hosting-tiers-compared';
-  return <Calculator key={encodeWorkload(initial)} initial={initial} slug={slug} />;
+  const initial = shared ?? (discord ? presets.Webhook : presets.API);
+  return <Calculator key={encodeWorkload(initial)} initial={initial} discord={discord} />;
 }
 
-function Calculator({ initial, slug }: { initial: Workload; slug: string }) {
-  const [input, setInput] = useState(initial);
+function Calculator({ initial, discord }: { initial: Workload; discord: boolean }) {
+  const slug = discord ? 'free-discord-bot-hosting-24-7' : 'free-backend-hosting-tiers-compared';
+  // A shared worker link omits HTTP fields. Seed them for the first switch to slash commands.
+  const [input, setInput] = useState(() =>
+    discord && initial.worker
+      ? { ...initial, daily: presets.Webhook.daily, seconds: presets.Webhook.seconds }
+      : initial
+  );
   const result = estimateHosting(input);
   const dailyLimit =
     result && !input.worker && !input.postgres && input.memory <= FREE_PLAN.ramMb
@@ -44,6 +49,16 @@ function Calculator({ initial, slug }: { initial: Workload; slug: string }) {
   // Both 5,319 and 5,320 requests at the example rate round to 20.00.
   const nearLimit = result && Math.abs(result.usage - FREE_PLAN.includedGbHours) < 0.005;
   const update = (values: Partial<Workload>) => setInput({ ...input, ...values });
+  const options = discord
+    ? [
+        { name: 'Slash commands', selected: !input.worker, values: { worker: false } },
+        { name: 'Gateway bot', selected: input.worker, values: { worker: true } },
+      ]
+    : Object.entries(presets).map(([name, values]) => ({
+        name,
+        selected: encodeWorkload(input) === encodeWorkload(values),
+        values,
+      }));
   return (
     <section
       id="hosting-cost"
@@ -52,19 +67,27 @@ function Calculator({ initial, slug }: { initial: Workload; slug: string }) {
     >
       <div className="p-5 sm:p-6">
         <h2 id="hosting-cost-title" className="text-2xl font-medium tracking-tight">
-          Estimate your Gregale hosting cost
+          {discord
+            ? 'Estimate Discord bot hosting on Gregale'
+            : 'Estimate your Gregale hosting cost'}
         </h2>
         <p className="mt-1 text-muted-foreground">
-          One instance for 30 days. Start with an example, then adjust the numbers.
+          {discord
+            ? 'Compare an HTTP interactions endpoint with a worker that stays connected for 30 days.'
+            : 'One instance for 30 days. Start with an example, then adjust the numbers.'}
         </p>
-        <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Workload examples">
-          {Object.entries(presets).map(([name, example]) => (
+        <div
+          className="mt-5 flex flex-wrap gap-2"
+          role="group"
+          aria-label={discord ? 'Discord connection' : 'Workload examples'}
+        >
+          {options.map(({ name, selected, values }) => (
             <button
               key={name}
               type="button"
-              aria-pressed={encodeWorkload(input) === encodeWorkload(example)}
+              aria-pressed={selected}
               className="rounded-full border border-border px-3.5 py-2 font-medium hover:border-brand focus-visible:outline-brand aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
-              onClick={() => setInput(example)}
+              onClick={() => update(values)}
             >
               {name}
             </button>
@@ -73,13 +96,14 @@ function Calculator({ initial, slug }: { initial: Workload; slug: string }) {
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
           {input.worker ? (
             <p className="self-center leading-relaxed text-muted-foreground sm:col-span-2">
-              The Gateway connection keeps this worker running for all 720 hours. Choose Webhook for
-              HTTP slash commands.
+              {discord
+                ? 'The Gateway worker runs for all 720 hours, even with no commands. Gregale Free only supports HTTP apps.'
+                : 'An always-on worker runs for all 720 hours. Choose Webhook for HTTP requests.'}
             </p>
           ) : (
             <>
               <label>
-                Requests per day
+                {discord ? 'Interactions per day' : 'Requests per day'}
                 <input
                   className={field}
                   type="number"
@@ -120,6 +144,17 @@ function Calculator({ initial, slug }: { initial: Workload; slug: string }) {
             </select>
           </label>
         </div>
+        {discord && !input.worker && (
+          <p className="mt-3 leading-relaxed text-muted-foreground">
+            Discord needs a reply or deferral within 3 seconds, including wake time. Billed time
+            also includes the delay before pausing. The default of {exampleSeconds} seconds comes
+            from a{' '}
+            <a className={link} href="/research/intermittent-fastapi-cost-2026-11-24">
+              FastAPI test
+            </a>
+            . Use your own app’s billed time if available.
+          </p>
+        )}
         <label className="mt-4 flex items-center gap-2">
           <input
             type="checkbox"
@@ -194,7 +229,12 @@ function Calculator({ initial, slug }: { initial: Workload; slug: string }) {
         </div>
         {result && (
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <a href="/pricing#free-api-compute" className={link}>
+            <a
+              href={
+                discord ? '#how-much-compute-does-a-discord-bot-use' : '/pricing#free-api-compute'
+              }
+              className={link}
+            >
               See the calculation
             </a>
             <CopyButton

@@ -2801,31 +2801,41 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'free-discord-bot-hosting-24-7',
-    title: 'Free Discord bot hosting 24/7: what actually stays online',
+    title: 'Free Discord bot hosting 24/7: slash commands vs. Gateway',
     summary:
-      'Compare free hosts for Discord slash commands and always-on Gateway bots. Estimate monthly compute and see what a 512 MB wake test measured.',
+      'Host slash commands on a free HTTP endpoint or price a persistent Gateway worker. Compare nine hosts and check wake times on 256 MB and 512 MB.',
     publishedOn: '2026-12-04',
     updatedOn: '2026-12-14',
     faq: [
       {
-        question: 'What did the Discord bot wake test measure?',
+        question: 'Can I host a Discord slash-command bot for free without an always-on server?',
         answer:
-          'On a 512 MB instance, four parked requests reached the first response byte inside Gregale in 164 to 197 ms. Nine requests from a laptop took 0.62 to 0.74 seconds end to end. The 256 MB Free instance was not tested.',
+          'Yes. Set an Interactions Endpoint URL so Discord sends each command over HTTPS. Gregale Free includes one 256 MB HTTP app and 20 GB-RAM-hours a month. Check that the first reply or deferral reaches Discord within 3 seconds, even after idle.',
+      },
+      {
+        question: 'When does a Discord bot need a Gateway worker?',
+        answer:
+          'Watching channel messages, member joins or voice activity requires a persistent Gateway connection. Slash commands and buttons can use an HTTP endpoint. You can handle commands over HTTP while a separate Gateway connection listens for other events.',
       },
       {
         question: 'Can I host a Discord bot for free 24/7?',
         answer:
-          'Yes, if it only answers slash commands, buttons and modals: set an Interactions Endpoint URL and Discord sends each one as an HTTPS request, so a free plan that scales to zero can host it, as long as it answers within 3 seconds. A Gateway bot needs a process running all month, which Fly.io’s Free plan with a card, Railway Free for a small bot, and Oracle Cloud’s Always Free VMs give you.',
+          'A command endpoint can stay available while sleeping between requests. A Gateway worker runs all month. Gregale Free supports HTTP only. A 256 MB worker uses about 185.63 GB-RAM-hours in 30 days and fits the $10 Hobby plan if there is no other usage. A small worker may fit the free allowances on Railway or Fly.io.',
+      },
+      {
+        question: 'Was the Discord wake test on Gregale Free?',
+        answer:
+          'The November 28 starter ran at 256 MB, the Free memory size. Its account plan was not recorded. The first byte of a PONG took 161 ms after parking and 1.3 seconds without a snapshot. On December 4 a separate 512 MB test recorded 164 to 197 ms to first byte inside Gregale for four requests and 0.62 to 0.74 seconds end to end from a laptop for nine requests. Neither measured delivery to Discord.',
       },
       {
         question: 'Why does my Discord bot say “The application did not respond”?',
         answer:
-          'Its first response didn’t reach Discord within 3 seconds, and on a free host the usual cause is the time it takes to wake. Answer with a deferred response (type 5) as soon as the request arrives, and pick a host that wakes in well under a second or stays running.',
+          'Check whether the first response reached Discord within 3 seconds. A wake, a slow handler or a network delay can use up that time. For slow slash commands, send a deferred response within that deadline and complete the reply within 15 minutes.',
       },
       {
         question: 'Can I run a discord.js or discord.py bot on Vercel or Cloudflare Workers?',
         answer:
-          'Not as a Gateway bot: a function or Worker runs only while it handles a request, and a Vercel Daemon on Hobby uses up the plan’s provisioned memory in about a week. Both can host the same bot as an Interactions Endpoint that answers slash commands.',
+          'An HTTP function or Worker can handle slash commands through an Interactions Endpoint URL. If your library opens a Gateway WebSocket, it needs a persistent process. On Vercel, a Daemon uses provisioned memory even while waiting for events.',
       },
       {
         question: 'Does Railway’s free plan keep a Discord bot online?',
@@ -6907,7 +6917,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Give a Discord app an Interactions Endpoint URL, verify each Ed25519 signature, and answer slash commands within 3 seconds from an app that scales to zero.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'Does a Discord bot need to run all the time?',
@@ -6932,7 +6942,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How fast does the endpoint answer after it has been idle?',
         answer:
-          'In our test on Gregale, the first byte of the PONG left 227 ms after the request arrived for an endpoint parked to a snapshot, far inside Discord’s 3 seconds. It used 68 MB, inside the Free plan’s 256 MB.',
+          'On November 27 a parked endpoint sent its first byte in 227 ms. It used 68 MB while serving. The November 28 starter ran at 256 MB and sent its first byte in 161 ms with a snapshot or 1.3 seconds without one. These are platform measurements. The account plans were not recorded.',
       },
     ],
   },
@@ -9096,7 +9106,7 @@ const SPRING_HOSTING_LINK =
 const PYTHONANYWHERE_LINK =
   '[PythonAnywhere free tier](/articles/pythonanywhere-free-tier-fastapi-always-on) covers its FastAPI beta, the 1-month expiry and what runs 24/7.';
 const FREE_DISCORD_LINK =
-  '[Free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7) compares which free plans answer slash commands in time or keep a Gateway bot online.';
+  '[Free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7) compares HTTP interactions with persistent Gateway workers and reports the 256 MB and 512 MB wake tests.';
 const FREE_DOCKER_LINK =
   '[Free Docker container hosting](/articles/free-docker-container-hosting) compares nine platforms by memory, sleep rules and the cost of exceeding the free tier.';
 
