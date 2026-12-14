@@ -389,6 +389,30 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/articles"');
   });
 
+  it('links the PostgreSQL recovery measurements from the rollback and row recovery guides', () => {
+    const route = '/articles/rollback-code-and-database';
+    const anchor = 'what-happens-to-orders-after-a-postgresql-restore';
+    const repo = 'https://github.com/gregale-dev/postgres-migration-rollback-demo';
+    const html = readFileSync('dist' + route + '/index.html', 'utf8');
+    const md = readFileSync('dist' + route + '.md', 'utf8');
+    expect(html).toContain('id="' + anchor + '"');
+    expect(html).toContain('href="#' + anchor + '"');
+    expect(
+      readFileSync(
+        'dist/articles/undo-bad-delete-postgres-point-in-time-restore/index.html',
+        'utf8'
+      )
+    ).toContain('href="' + route + '#' + anchor + '"');
+    for (const content of [html, md]) {
+      expect(content).toContain(repo + '/blob/main/recovery_demo.py');
+      expect(content).toContain(repo + '/blob/main/recovery-result.json');
+      expect(content).toContain('PostgreSQL 16.15');
+      expect(content).toContain('side door');
+      expect(content).toContain('750 cents');
+      expect(content).toContain('free permanent slot');
+    }
+  });
+
   it('keeps the failed MCP release evidence in sync with the public guide', () => {
     const route = '/articles/mcp-server-hosting';
     const html = readFileSync('dist' + route + '/index.html', 'utf8');
