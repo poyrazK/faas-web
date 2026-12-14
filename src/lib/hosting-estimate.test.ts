@@ -1,3 +1,5 @@
+import { freeApiExamples, freeDailyEstimate } from './compute-estimates';
+import { FREE_PLAN } from './plan-catalog';
 import { describe, expect, it } from 'vitest';
 import { presets, estimateHosting, encodeWorkload, decodeWorkload } from './hosting-estimate';
 
@@ -12,6 +14,29 @@ describe('hosting estimates', () => {
     expect(estimateHosting({ ...api, daily: '0' })?.usage).toBe(0);
     expect(estimateHosting({ ...api, postgres: true })?.plan.name).toBe('Hobby');
     expect(estimateHosting({ ...api, memory: 1024 })?.plan.name).toBe('Pro');
+  });
+  it('classifies the requests on either side of the Free allowance before rounding', () => {
+    expect(freeDailyEstimate(FREE_PLAN, 256, 1.75)).toBe(5319);
+    expect(freeDailyEstimate(FREE_PLAN, 256, 3.5)).toBe(2659);
+    for (const [daily, plan] of [
+      ['5319', 'Free'],
+      ['5320', 'Hobby'],
+    ]) {
+      const result = estimateHosting({ ...presets.API, daily })!;
+      expect(result.usage.toFixed(2)).toBe('20.00');
+      expect(result.plan.name).toBe(plan);
+    }
+  });
+  it('opens every pricing example in the calculator at its full precision', () => {
+    const { examples } = freeApiExamples(FREE_PLAN);
+    expect(examples.map((row) => row.requestsPerDay)).toEqual([1000, 5400, 6000]);
+    for (const example of examples) {
+      const url = new URL(example.calculatorPath, 'https://gregale.dev');
+      const workload = decodeWorkload(url.searchParams.get('estimate'))!;
+      const result = estimateHosting(workload)!;
+      expect(result.usage).toBe(example.gbRamHours);
+      expect(result.plan === FREE_PLAN).toBe(example.withinFreeCompute);
+    }
   });
   it('charges the metered memory and honors included hours and paid overage', () => {
     const bot = presets['Always-on bot'];

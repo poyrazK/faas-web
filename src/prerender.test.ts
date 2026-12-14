@@ -2505,9 +2505,56 @@ describeBuilt('prerendered pages', () => {
     for (const route of others) expect(footer, route).toContain(`href="${route}"`);
   });
 
+  it('publishes the same Free estimates in the visible page, API guide, Markdown and JSON', () => {
+    const html = readFileSync('dist/pricing/index.html', 'utf8');
+    const md = readFileSync('dist/pricing.md', 'utf8');
+    const guide = 'dist/articles/free-backend-hosting-tiers-compared';
+    const { computeEstimate: model } = JSON.parse(readFileSync('dist/pricing.json', 'utf8'));
+    const section = html.split('id="free-api-compute"')[1].split('</section>')[0];
+    const faq = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1]
+    )['@graph'][1];
+    expect(JSON.stringify(faq)).toContain('5,319 requests a day');
+    expect(JSON.stringify(faq)).toContain('22.56 GB-RAM-hours');
+    expect(html).toContain('href="#free-api-compute"');
+    expect(section).toContain('href="/pricing.json"');
+    expect(model.examples).toHaveLength(3);
+    for (const row of model.examples) {
+      expect(section).toContain('href="' + row.calculatorPath + '"');
+      expect(md).toContain('https://gregale.dev' + row.calculatorPath);
+      expect(row.runningHours).toBe(
+        (row.requestsPerDay * model.days * model.billedSecondsPerRequest) / 3600
+      );
+      expect(row.gbRamHours).toBeCloseTo((row.runningHours * model.meteredMb) / 1024, 8);
+      expect(row.withinFreeCompute).toBe(row.gbRamHours <= model.includedGbRamHours);
+      for (const content of [
+        section,
+        md,
+        readFileSync(guide + '/index.html', 'utf8'),
+        readFileSync(guide + '.md', 'utf8'),
+      ]) {
+        expect(content).toContain(row.gbRamHours.toFixed(2));
+      }
+    }
+    expect(readFileSync(guide + '/index.html', 'utf8')).toContain(
+      'href="/pricing#free-api-compute"'
+    );
+  });
+
   it('publishes and links JSON pricing derived from the published plan table', () => {
     const catalog = parsePlanCatalog(readFileSync('content/docs/plans.md', 'utf8'));
-    expect(JSON.parse(readFileSync('dist/pricing.json', 'utf8'))).toEqual({
+    const { computeEstimate, ...plans } = JSON.parse(readFileSync('dist/pricing.json', 'utf8'));
+    expect(computeEstimate).toMatchObject({
+      days: 30,
+      configuredMb: catalog.plans[0].ramMb,
+      overheadMb: 8,
+      meteredMb: 264,
+      billedSecondsPerRequest: 1.75,
+      includedGbRamHours: catalog.plans[0].includedGbHours,
+      maxDailyRequestsAtExampleRate: 5319,
+      measurementSource: 'https://gregale.dev/research/intermittent-fastapi-cost-2026-11-24',
+    });
+    expect(plans).toEqual({
       source: 'https://gregale.dev/docs/plans',
       billingInterval: 'month',
       pricesExcludeTax: true,

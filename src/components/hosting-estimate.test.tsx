@@ -42,3 +42,19 @@ it('opens a shared estimate and copies only the public page and bounded inputs',
     history.replaceState(null, '', before);
   }
 });
+
+it('distinguishes estimates near the Free cutoff and hides it for paid-only workloads', () => {
+  render(<HostingEstimate discord={false} />);
+  const count = screen.getByLabelText('Requests per day');
+  expect(screen.getByText('5,319 requests a day')).toBeInTheDocument();
+  fireEvent.change(count, { target: { value: '5319' } });
+  expect(screen.getByText(/19.9982 of 20/)).toBeInTheDocument();
+  fireEvent.change(count, { target: { value: '5320' } });
+  expect(screen.getByText(/20.0020 of 200/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Billed seconds per request'), {
+    target: { value: '3.5' },
+  });
+  expect(screen.getByText('2,659 requests a day')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(screen.queryByText('2,659 requests a day')).not.toBeInTheDocument();
+});

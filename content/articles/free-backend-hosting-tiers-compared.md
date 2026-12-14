@@ -6,6 +6,11 @@ accounts for a $29 Pro subscription first. Which one fits depends on
 whether your app can sleep, how long its first request may wait, and whether
 going over should cost money or switch the app off.
 
+**Will a small API fit Gregale Free?** At 1,000 isolated calls a day and 1.75
+billed seconds each, the [256 MB example](#will-my-api-stay-within-gregale-free)
+uses 3.76 of the 20 included GB-RAM-hours in 30 days. The app stops at the allowance.
+[Estimate your own traffic](/articles/free-backend-hosting-tiers-compared#hosting-cost) before signing up.
+
 Bringing a container? [Compare free Docker hosts](/articles/free-docker-container-hosting)
 by image support, memory limits and wake times.
 
@@ -96,18 +101,33 @@ December 4, 2026._
 
 ## Will my API stay within Gregale Free?
 
-For a 256 MB app handling 1,000 evenly spaced requests a day, the estimate
-is **3.76 GB-RAM-hours in 30 days** at 1.75 billed seconds per request.
-At 6,000 a day, the same model gives **22.56 GB-RAM-hours**, above the
-20 included on Free. [Check the plan limits](/pricing) for memory, outbound
-traffic and request timeouts too. Managed Postgres starts on Hobby.
+**A 256 MB API fits at 1,000 requests a day and exceeds Free at 5,400**
+under the assumptions below. Gregale limits monthly compute. The number of
+requests that fit depends on how long the instance runs.
+
+Take one HTTP instance with no sidecars, no database and no other usage.
+Assume 30 days of evenly spaced requests at 1.75 billed seconds each, as
+measured in the [FastAPI test](/research/intermittent-fastapi-cost-2026-11-24).
+That time includes the delay before pausing. A 256 MB instance adds 8 MB of
+overhead for billing, so the calculation uses **264 MB**.
+
+- **1,000 requests a day** use **3.76 GB-RAM-hours in 30 days**.
+- **5,400 requests a day** take 5,400 × 30 × 1.75 ÷ 3,600 = 78.75 running
+  hours. At 264 MB, that is 78.75 × 264 ÷ 1,024 ≈ **20.30 GB-RAM-hours**.
+  Using 256 MB alone gives 19.69 and incorrectly puts this workload on Free.
+- **6,000 requests a day** take 87.5 running hours. Multiplying by 264 and
+  dividing by 1,024 gives **22.56 GB-RAM-hours**, above the 20 included.
+
+With those assumptions, **5,319 requests a day** fit the monthly compute
+allowance. At 5,320, the estimate just exceeds it. Leave room for slower
+requests, background jobs or other workloads. [Compare the estimates](/pricing#free-api-compute)
+and check [egress and request timeouts](/docs/plans) separately. Managed
+Postgres starts on Hobby.
 
 ## What Gregale Free covers
 
-Gregale bills each second an app runs, at its plan's memory plus 8 MB, and a
-request-serving app pauses about a second after its last request. In
-[a measured FastAPI test](/research/intermittent-fastapi-cost-2026-11-24), an
-isolated request kept the app billed for about 1.75 seconds. At 264 MB, Gregale
+An idle HTTP app pauses about a second after its last request. Time spent
+paused or parked costs no compute. At 264 MB, Gregale
 Free's 20 GB-RAM-hours are about 77.6 billed hours, or about 160,000
 well-spaced requests a month. Requests that arrive together share the same
 awake time, so bursty traffic stretches further.
