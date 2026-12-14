@@ -8816,7 +8816,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Check whether the edge is serving old content, require matching version headers on a group of public pages, and verify the cache receipt and response bodies.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'How can I tell if a CDN is still serving old content after a deployment?',

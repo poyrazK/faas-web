@@ -27,7 +27,7 @@ gregale --json edge cache refresh "$APP" --host "$HOST" \
   --allow-wake --wait 90s --idempotency-key cache-demo-mismatch
 ```
 
-The fixture starts with `/pricing` reporting `release-b` and `/plans` reporting `release-a`. The [version-checked refresh](/docs/cache#refresh-on-publish) should stop at the mismatch, not publish the corrected page by itself. This rejects the cache refresh, **not** the app deployment. A cache miss can still reach the origin. The operation does not make the old content available indefinitely.
+The fixture starts with `/pricing` reporting `release-b` and `/plans` reporting `release-a`. The [version-checked refresh](/docs/cache-refresh-on-publish#check-the-content-version) should stop at the mismatch, not publish the corrected page by itself. This rejects the cache refresh, **not** the app deployment. A cache miss can still reach the origin. The operation does not make the old content available indefinitely.
 
 Change `/plans` in `versions.json` to `release-b`, deploy the corrected fixture, and wait for it to serve all traffic. Verify the [serving deployment](/articles/verify-production-deployment) independently, then run the same refresh with a new key such as `cache-demo-corrected`. Reuse a key only to retry the same submission.
 
