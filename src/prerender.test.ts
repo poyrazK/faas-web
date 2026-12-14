@@ -727,6 +727,7 @@ describeBuilt('prerendered pages', () => {
       );
     }
     expect(html).toContain('href="/docs/postgres-point-in-time-restore"');
+    expect(md).toContain('[See database plans](https://gregale.dev/pricing)');
   });
 
   it('publishes the /features hub and all 8 flagship feature pages with schema and Markdown', () => {
@@ -751,7 +752,12 @@ describeBuilt('prerendered pages', () => {
     expect(sitemap).toContain('<loc>https://gregale.dev/features</loc>');
     const hubJson = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(hub)?.[1];
     const hubPage = JSON.parse(hubJson!)['@graph'][0];
-    expect(hubPage).toMatchObject({ '@type': 'CollectionPage', dateModified: '2026-12-13' });
+    expect(hubPage).toMatchObject({
+      '@type': 'CollectionPage',
+      dateModified: FEATURES.map((feature) => feature.updatedOn)
+        .sort()
+        .at(-1),
+    });
     expect(hubPage.mainEntity.itemListElement).toHaveLength(8);
 
     for (const slug of slugs) {
@@ -772,7 +778,7 @@ describeBuilt('prerendered pages', () => {
         dateModified: feature.updatedOn,
       });
       const header = html.match(/<article\b[^>]*>[\s\S]*?<\/header>/)?.[0] ?? '';
-      if (feature.plans === 'Hobby, Pro, Scale') {
+      if (feature.pricingCta) {
         expect(header).toContain('href="/pricing"');
         expect(header).not.toContain('href="/signup"');
         expect(md).toContain('](https://gregale.dev/pricing)');
