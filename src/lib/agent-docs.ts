@@ -1,3 +1,4 @@
+import { freeApiExamples } from './compute-estimates.ts';
 import {
   DOC_SECTIONS,
   DOCS_DESCRIPTION,
@@ -361,6 +362,7 @@ export function pricingPage(
   siteUrl: string
 ): string {
   const price = (amount: number) => formatCatalogPrice(amount, catalog.currency);
+  const model = freeApiExamples(catalog.plans[0]);
   const table = [
     '| Plan | Monthly | Deployed apps | PR preview environments | Developer apps | Concurrent instances | RAM / app | Included GB-RAM-hours | App egress / month | App layer | Idle timeout | Max request timeout |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|',
@@ -392,6 +394,15 @@ export function pricingPage(
     `Every limit, plan by plan: [Plans and limits](${markdownUrl(siteUrl, 'plans')}). ` +
       `The same plans as JSON: [pricing.json](${siteUrl}/pricing.json). ` +
       `Measured compute use and monthly estimates: [intermittent FastAPI cost study](${siteUrl}/research/${FASTAPI_COST_SLUG}.md).`,
+    '## Will my API fit on Free?',
+    `${model.formula}. A ${model.configuredMb} MB app includes ${model.overheadMb} MB of additional overhead for billing, giving ${model.meteredMb} MB. Free stops at ${model.includedGbRamHours} GB-RAM-hours with no overage charge.`,
+    `${model.assumptions} The FastAPI study measured ${model.billedSecondsPerRequest} billed seconds per isolated request, including the delay before pausing. The following estimates use ${model.days} days.`,
+    model.examples
+      .map(
+        (row) =>
+          `- [${row.requestsPerDay.toLocaleString('en-US')} requests/day](${siteUrl}${row.calculatorPath}) use ${row.runningHours.toFixed(2)} running hours and ${row.gbRamHours.toFixed(2)} GB-RAM-hours, ${row.withinFreeCompute ? 'within' : 'above'} the Free allowance.`
+      )
+      .join('\n'),
     questions(faq),
     `Canonical URL: ${siteUrl}/pricing`,
   ]);

@@ -1,3 +1,4 @@
+import { freeApiExamples } from './compute-estimates.ts';
 import { formatCatalogPrice, type CatalogPlan } from './plan-catalog-parser.ts';
 
 /**
@@ -71,6 +72,8 @@ export function pricingFaq(catalog: Catalog): FaqEntry[] {
   const usd = (amount: number) => formatCatalogPrice(amount, catalog.currency);
   const [free] = catalog.plans;
   const cheapest = cheapestPaidPlan(catalog);
+  const model = freeApiExamples(free);
+  const busy = model.examples.at(-1)!;
   return [
     {
       question: 'Is there a free plan?',
@@ -82,8 +85,8 @@ export function pricingFaq(catalog: Catalog): FaqEntry[] {
     {
       question: 'How is compute billed?',
       answer:
-        'By memory and time, in GB-RAM-hours. CPU follows each instance’s RAM and is not billed ' +
-        'separately. Each plan includes a monthly allowance; on paid plans, usage beyond it costs ' +
+        `For one app instance without sidecars, multiply running hours by (configured MB + ${model.overheadMb} MB) ÷ 1,024. ` +
+        `Gregale bills a ${free.ramMb} MB instance at ${model.meteredMb} MB. CPU is included. On paid plans, extra compute costs ` +
         `${usd(catalog.overagePerGbHour)} per GB-RAM-hour, up to a spend cap you control.`,
     },
     {
@@ -93,6 +96,22 @@ export function pricingFaq(catalog: Catalog): FaqEntry[] {
         'next request can resume it in memory. The idle timeout depends on the plan. ' +
         'A parked app restores a snapshot or starts cold. ' +
         'An app doing background work keeps running, and billed, while it works.',
+    },
+    {
+      question: 'How many API requests can I run on Gregale Free?',
+      answer:
+        `Free stops at ${free.includedGbHours} GB-RAM-hours of monthly compute. ` +
+        (model.maxDailyRequestsAtExampleRate === null
+          ? 'The allowance covers a full month for one instance. '
+          : `At ${model.billedSecondsPerRequest} billed seconds per isolated request on one ${free.ramMb} MB instance, that works out to ${model.maxDailyRequestsAtExampleRate.toLocaleString('en-US')} requests a day over ${model.days} days with no other usage. `) +
+        'Bursts can share running time. Background work uses more of the allowance.',
+    },
+    {
+      question: `Will ${busy.requestsPerDay.toLocaleString('en-US')} API requests a day fit Gregale Free?`,
+      answer:
+        `At ${model.billedSecondsPerRequest} billed seconds per isolated request for ${model.days} days, a ${model.configuredMb} MB instance runs for ${busy.runningHours} hours. ` +
+        `That uses ${busy.gbRamHours.toFixed(2)} GB-RAM-hours, ${busy.withinFreeCompute ? 'within' : 'above'} the ${free.includedGbHours} included on Free. ` +
+        'Check outbound traffic and request timeouts separately.',
     },
     {
       question: 'Are builds charged?',

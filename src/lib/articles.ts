@@ -3917,7 +3917,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Will 1,000 API requests a day fit Gregale Free?',
         answer:
-          'At 256 MB and 1.75 billed seconds per request, 1,000 requests a day for 30 days use about 3.76 of the 20 included GB-RAM-hours. Background work, egress and request limits can change the fit.',
+          'Yes, for one 256 MB API with no other usage at 1.75 billed seconds per isolated request. Including 8 MB of overhead gives 264 MB for billing. At 1,000 requests a day for 30 days, that uses 3.76 of the 20 included GB-RAM-hours. Check egress and request timeouts separately.',
       },
       {
         question: 'What is the best free tier for hosting a backend?',

@@ -71,6 +71,7 @@ const API_ROUTES = ['/docs/api', ...API_GROUP_BY_ROUTE.keys()];
 // Every API reference page is generated from the vendored spec, so the spec's
 // last commit is the date the pages last changed.
 const API_MODIFIED = fileLastModified('api/openapi.yaml');
+const { freeApiExamples } = await import('../src/lib/compute-estimates.ts');
 const { parsePlanCatalog } = await import('../src/lib/plan-catalog-parser.ts');
 const { LANDING_FAQ, faqJsonLd, pricingDescription, pricingFaq, pricingJsonLd } =
   await import('../src/lib/faq.ts');
@@ -1277,13 +1278,23 @@ const PAGE_DATES = new Map([
   ...(API_MODIFIED ? API_ROUTES.map((route) => [route, API_MODIFIED]) : []),
 ]);
 
+// The pricing page can change independently of the plan limits.
+const pricingModified = [
+  DOCS_DATES.get(PLAN_DOC_ROUTE),
+  fileLastModified('src/routes/pricing.tsx'),
+  fileLastModified('src/lib/compute-estimates.ts'),
+  fileLastModified('src/lib/faq.ts'),
+]
+  .filter(Boolean)
+  .sort()
+  .at(-1);
+if (pricingModified) PAGE_DATES.set(PRICING_ROUTE, pricingModified);
+
 if (SITE_URL) {
   writeFileSync(
     join(DIST, 'sitemap.xml'),
     sitemapXml(SITE_URL, INDEXABLE, {
       dates: PAGE_DATES,
-      // The pricing page renders the plan catalog in docs/plans.
-      datedLike: { [PRICING_ROUTE]: PLAN_DOC_ROUTE },
       docDates: DOCS_DATES,
     })
   );
@@ -1295,6 +1306,10 @@ if (SITE_URL) {
 const pricing = {
   source: absolute(PLAN_DOC_ROUTE),
   billingInterval: 'month',
+  computeEstimate: {
+    ...freeApiExamples(PLAN_CATALOG.plans[0]),
+    measurementSource: absolute(`/research/${FASTAPI_COST_SLUG}`),
+  },
   pricesExcludeTax: true,
   currency: PLAN_CATALOG.currency,
   plans: PLAN_CATALOG.plans.map((plan) => ({

@@ -5,11 +5,11 @@ import {
   decodeWorkload,
   estimateHosting,
   memoryOptions,
-  overheadMb,
   presets,
   type Workload,
 } from '@/lib/hosting-estimate';
-import { formatPlanPrice, PLAN_CATALOG } from '@/lib/plan-catalog';
+import { exampleSeconds, freeDailyEstimate, overheadMb } from '@/lib/compute-estimates';
+import { formatPlanPrice, FREE_PLAN, PLAN_CATALOG } from '@/lib/plan-catalog';
 
 function subscribe(notify: () => void) {
   window.addEventListener('popstate', notify);
@@ -37,6 +37,12 @@ export function HostingEstimate({ discord }: { discord: boolean }) {
 function Calculator({ initial, slug }: { initial: Workload; slug: string }) {
   const [input, setInput] = useState(initial);
   const result = estimateHosting(input);
+  const dailyLimit =
+    result && !input.worker && !input.postgres && input.memory <= FREE_PLAN.ramMb
+      ? freeDailyEstimate(FREE_PLAN, input.memory, Number(input.seconds))
+      : null;
+  // Both 5,319 and 5,320 requests at the example rate round to 20.00.
+  const nearLimit = result && Math.abs(result.usage - FREE_PLAN.includedGbHours) < 0.005;
   const update = (values: Partial<Workload>) => setInput({ ...input, ...values });
   return (
     <section
@@ -146,9 +152,20 @@ function Calculator({ initial, slug }: { initial: Workload; slug: string }) {
                 />
               </div>
               <p className="mt-2 tabular-nums">
-                {amount(result.usage)} of {result.plan.includedGbHours} included GB-RAM-hours ·{' '}
-                {amount(result.hours)} running hours
+                {nearLimit ? result.usage.toFixed(4) : amount(result.usage)} of{' '}
+                {result.plan.includedGbHours} included GB-RAM-hours · {amount(result.hours)} running
+                hours
               </p>
+              {dailyLimit !== null && (
+                <p className="mt-2 leading-relaxed">
+                  At {input.seconds} billed seconds per request, the Free compute allowance covers
+                  up to{' '}
+                  <strong className="font-medium tabular-nums">
+                    {dailyLimit.toLocaleString('en-US')} requests a day
+                  </strong>{' '}
+                  for 30 days. This assumes evenly spaced requests and no other usage.
+                </p>
+              )}
               <p className="mt-2 leading-relaxed text-muted-foreground">
                 {result.reasons.length
                   ? 'Free cannot cover ' + result.reasons.join(', ') + '.'
@@ -177,8 +194,8 @@ function Calculator({ initial, slug }: { initial: Workload; slug: string }) {
         </div>
         {result && (
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <a href="/pricing" className={link}>
-              Check plan limits
+            <a href="/pricing#free-api-compute" className={link}>
+              See the calculation
             </a>
             <CopyButton
               key={encodeWorkload(input)}
@@ -199,7 +216,8 @@ function Calculator({ initial, slug }: { initial: Workload; slug: string }) {
         <summary className="cursor-pointer font-medium">How the estimate works</summary>
         <p className="mt-3 leading-relaxed">
           Compute equals running hours × (configured MB + {overheadMb} MB) ÷ 1,024. The HTTP example
-          uses 1.75 billed seconds per isolated request, including the delay before pausing, from{' '}
+          uses {exampleSeconds} billed seconds per isolated request, including the delay before
+          pausing, from{' '}
           <a href="/research/intermittent-fastapi-cost-2026-11-24" className={link}>
             eight measured FastAPI requests
           </a>

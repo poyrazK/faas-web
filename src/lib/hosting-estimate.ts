@@ -1,22 +1,33 @@
+import { encodeWorkload, exampleSeconds, monthlyCompute, type Workload } from './compute-estimates';
 import { FREE_PLAN, PLAN_CATALOG } from './plan-catalog';
 
-export type Workload = {
-  worker: boolean;
-  daily: string;
-  seconds: string;
-  memory: number;
-  postgres: boolean;
-};
+export { encodeWorkload, type Workload } from './compute-estimates';
 
 export const presets = {
-  Webhook: { worker: false, daily: '100', seconds: '1.75', memory: 256, postgres: false },
-  API: { worker: false, daily: '1000', seconds: '1.75', memory: 256, postgres: false },
-  'Always-on bot': { worker: true, daily: '0', seconds: '1.75', memory: 256, postgres: false },
+  Webhook: {
+    worker: false,
+    daily: '100',
+    seconds: String(exampleSeconds),
+    memory: FREE_PLAN.ramMb,
+    postgres: false,
+  },
+  API: {
+    worker: false,
+    daily: '1000',
+    seconds: String(exampleSeconds),
+    memory: FREE_PLAN.ramMb,
+    postgres: false,
+  },
+  'Always-on bot': {
+    worker: true,
+    daily: '0',
+    seconds: String(exampleSeconds),
+    memory: FREE_PLAN.ramMb,
+    postgres: false,
+  },
 } satisfies Record<string, Workload>;
 
 export const memoryOptions = PLAN_CATALOG.plans.map((p) => p.ramMb);
-export const overheadMb = 8;
-const hoursInMonth = 30 * 24;
 
 // One instance. Count overlapping awake intervals at most once, as if requests
 // arrived evenly. For a busy service with multiple replicas use the usage report.
@@ -32,10 +43,10 @@ export function estimateHosting(input: Workload) {
       Number(seconds) > 30)
   )
     return null;
-  const hours = worker
-    ? hoursInMonth
-    : Math.min(hoursInMonth, (Number(daily) * 30 * Number(seconds)) / 3600);
-  const usage = ((memory + overheadMb) * hours) / 1024;
+  const { hours, usage } = monthlyCompute(
+    memory,
+    worker ? 24 * 3600 : Number(daily) * Number(seconds)
+  );
   const reasons = [];
   if (worker) reasons.push('a continuously running worker');
   if (memory > FREE_PLAN.ramMb) reasons.push(memory + ' MB of RAM');
@@ -48,17 +59,6 @@ export function estimateHosting(input: Workload) {
   if (!plan) return null;
   const extra = Math.max(0, usage - plan.includedGbHours) * PLAN_CATALOG.overagePerGbHour;
   return { usage, hours, plan, extra, total: plan.monthly + extra, reasons };
-}
-
-// Only the bounded calculator inputs belong in shared links.
-export function encodeWorkload(input: Workload) {
-  return [
-    input.worker ? 'worker' : 'http',
-    input.worker ? '0' : input.daily,
-    input.worker ? '0' : input.seconds,
-    input.memory,
-    input.postgres ? 'pg' : 'app',
-  ].join('-');
 }
 
 export function decodeWorkload(value: string | null) {
