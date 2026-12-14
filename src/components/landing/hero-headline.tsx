@@ -1,6 +1,6 @@
+import { useReducedMotion } from './use-reduced-motion';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useInView } from 'motion/react';
-import './hero-headline.css';
 
 const CAPABILITIES = [
   { text: 'APIs that wake on demand.' },
@@ -13,11 +13,6 @@ const CAPABILITIES = [
   { text: 'code runs in isolated microVMs.' },
 ] as const;
 
-const subscribeMotion = (notify: () => void) => {
-  const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-  query.addEventListener('change', notify);
-  return () => query.removeEventListener('change', notify);
-};
 const subscribeVisibility = (notify: () => void) => {
   document.addEventListener('visibilitychange', notify);
   return () => document.removeEventListener('visibilitychange', notify);
@@ -26,11 +21,7 @@ const subscribeVisibility = (notify: () => void) => {
 export function HeroHeadline() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { initial: true, amount: 0.1 });
-  const reduce = useSyncExternalStore(
-    subscribeMotion,
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    () => true
-  );
+  const reduce = useReducedMotion(true);
   const visible = useSyncExternalStore(
     subscribeVisibility,
     () => document.visibilityState !== 'hidden',

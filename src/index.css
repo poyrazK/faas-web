@@ -1,5 +1,7 @@
 /* Familjen Grotesk type system — the font files are self-hosted; see fonts.css. */
 @import './fonts.css';
+/* The prerendered headline needs its overlapping phrase grid before the route JS arrives. */
+@import './components/landing/hero-headline.css';
 @import 'tailwindcss';
 @import './components/status/status-page.css';
 

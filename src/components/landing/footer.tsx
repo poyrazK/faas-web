@@ -460,7 +460,14 @@ export function Footer() {
               below it start clean. */}
           <div className="col-span-2 sm:col-span-3 lg:col-span-1 lg:pr-10">
             <Link to="/" className="inline-flex items-center" aria-label="Gregale home">
-              <img src="/logo.png" alt="Gregale" width={75} height={28} className="h-7 w-auto" />
+              <img
+                loading="lazy"
+                src="/logo.png"
+                alt="Gregale"
+                width={75}
+                height={28}
+                className="h-7 w-auto"
+              />
             </Link>
             {/* The copyright rides with the mark. Below the columns it landed
                 three quarters of the way down the footer, which is inside the
