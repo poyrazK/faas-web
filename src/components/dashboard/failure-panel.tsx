@@ -25,6 +25,21 @@ export function FailurePanel({
       <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">
         {summary.cause}
       </p>
+      {summary.startupProbe && (
+        <dl className="mt-3 text-sm">
+          <dt className="text-xs text-muted-foreground">Startup probe</dt>
+          <dd className="mt-1 font-mono [overflow-wrap:anywhere]">
+            {summary.startupProbe.path ? (
+              <>
+                {summary.startupProbe.method} {summary.startupProbe.path} {'→'} HTTP{' '}
+                {summary.startupProbe.http_status}
+              </>
+            ) : (
+              <>HTTP {summary.startupProbe.http_status} (path omitted)</>
+            )}
+          </dd>
+        </dl>
+      )}
       <div className="mt-4 border-l-2 border-brand/50 pl-3">
         <h3 className="text-sm font-medium">Next step</h3>
         <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">

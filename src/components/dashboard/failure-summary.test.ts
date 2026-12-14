@@ -12,6 +12,23 @@ const deployment: components['schemas']['DeploymentResponse'] = {
 };
 
 describe('failureSummary', () => {
+  it('uses the observed startup probe only on a failed deployment', () => {
+    const probe = { method: 'GET', path: '/readyz', http_status: 307 } as const;
+    expect(
+      failureSummary({ deployment: { ...deployment, startup_probe_failure: probe } }).startupProbe
+    ).toEqual(probe);
+    expect(
+      failureSummary({
+        deployment: { ...deployment, status: 'live', startup_probe_failure: probe },
+      }).startupProbe
+    ).toBeUndefined();
+    expect(
+      failureSummary({
+        deployment: { ...deployment, error: 'GET /readyz returned 307' },
+      }).startupProbe
+    ).toBeUndefined();
+  });
+
   it('prefers structured explanations, filters empty excerpts, and preserves evidence order', () => {
     expect(
       failureSummary({
