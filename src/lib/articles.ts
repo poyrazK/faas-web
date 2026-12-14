@@ -506,7 +506,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Deploy a FastAPI app on Gregale, reject a revision that returns 503 on readiness, and verify a fixed candidate before it gets traffic.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'What does a deployment health check do?',

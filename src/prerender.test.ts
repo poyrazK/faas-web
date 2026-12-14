@@ -403,6 +403,14 @@ describeBuilt('prerendered pages', () => {
       expect(html).toContain('id="' + anchor + '"');
       expect(html).toContain('href="#' + anchor + '"');
     }
+    for (const source of [
+      'deployment-health-checks',
+      'mcp-tools-list-timeout-schema-drift-deploy',
+    ]) {
+      expect(readFileSync('dist/articles/' + source + '/index.html', 'utf8')).toContain(
+        'href="' + route + '#what-happens-if-a-new-release-cannot-list-its-tools"'
+      );
+    }
     expect(evidence.samples.length).toBeGreaterThan(4);
     for (const pair of evidence.samples) {
       expect(pair.list.value).toBe('add,greet,stream_demo');
