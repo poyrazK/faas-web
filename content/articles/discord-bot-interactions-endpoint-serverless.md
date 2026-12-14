@@ -229,8 +229,9 @@ Sources, checked 2026-11-27:
 
 ## Pricing
 
-An interactions endpoint fits the Free plan: one app, 256 MB, and 20
-included GB-RAM-hours a month, billed only while it handles commands. A
-Gateway worker needs a paid plan to run all month. See
-[Gregale pricing](/pricing) and
-[How scaling to zero works](/docs/scale-to-zero).
+Check that your endpoint fits the Free plan's 256 MB memory limit and
+20 included GB-RAM-hours a month. The allowance covers one HTTP app.
+Running time includes the delay before pausing and any background work.
+A Gateway worker needs a paid plan to run all month. See
+[Gregale pricing](/pricing#free-api-compute) and
+[how scaling to zero works](/docs/scale-to-zero).
