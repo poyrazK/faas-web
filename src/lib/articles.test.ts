@@ -290,6 +290,29 @@ describe('articles', () => {
     );
   });
 
+  it('keeps the app and database bills consistent with plan allowances', () => {
+    const [free, hobby] = PLAN_CATALOG.plans;
+    const appUsage = (hours: number, ramMb: number) => ((hours * (ramMb + 8)) / 1024).toFixed(2);
+    const api = SOLUTIONS.find((entry) => entry.slug === 'scale-to-zero-apis')!;
+    const docker = body('free-docker-container-hosting').replace(/\s+/g, ' ');
+    for (const text of [api.problemStatement, docker]) {
+      expect(text).toContain(`50 running hours`);
+      expect(text).toContain(appUsage(50, free.ramMb));
+      expect(text).toContain(`${free.includedGbHours} GB-RAM-hours`);
+    }
+    const postgres = body('managed-postgres-pricing-compared').replace(/\s+/g, ' ');
+    const db = hobby.postgres!;
+    expect(postgres).toContain(
+      `| Gregale Hobby | ${appUsage(100, hobby.ramMb)} of ${hobby.includedGbHours} GB-RAM-hours | ` +
+        `${90 * 0.25} of ${db.computeCuHoursPerMonth} CU-hours and 400 MB of ${db.storageGib} GiB | **${formatPlanPrice(hobby.monthly)}** |`
+    );
+    const railwayApp = ((0.5 * 10 + 0.1 * 20) * 100) / 720;
+    const railwayDb = ((0.25 * 10 + 0.05 * 20) * 90) / 720 + 0.4 * 0.15;
+    expect(postgres).toContain(
+      `The combined $${(railwayApp + railwayDb).toFixed(2)} fits in the $5 subscription`
+    );
+  });
+
   it('states Gregale managed Postgres in the Postgres pricing comparison as the plans doc does', () => {
     // If the Hobby database allowance or Postgres overage rates change, this page goes stale.
     const [, hobby, pro, scale] = PLAN_CATALOG.plans;
@@ -1941,6 +1964,16 @@ describe('articles', () => {
       return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
     };
     const page = body('free-docker-container-hosting').replace(/\s+/g, ' ');
+    // The example assumes 100 billable instance hours with the full allowance available.
+    const gbHours = (ramMb: number) => (100 * (ramMb + 8)) / 1024;
+    const freeHours = Math.round((100 * free.includedGbHours) / gbHours(free.ramMb));
+    expect(page).toContain(`would use ${gbHours(free.ramMb).toFixed(2)} GB-RAM-hours`);
+    expect(page).toContain(
+      `stops after about ${freeHours} hours at the ${free.includedGbHours} GB-RAM-hour limit`
+    );
+    expect(page).toContain(
+      `uses ${gbHours(hobby.ramMb).toFixed(2)} of the included ${hobby.includedGbHours} GB-RAM-hours | **${formatPlanPrice(hobby.monthly)}**`
+    );
     expect(page).toContain(
       `| **Gregale Free** | An image from a registry or your machine, or a Dockerfile | 1 app with ${free.ramMb} MB ` +
         `and ${free.includedGbHours} GB-RAM-hours a month, requests up to ${spell(free.maxRequestTimeout)} |`

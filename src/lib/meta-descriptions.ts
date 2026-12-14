@@ -14,15 +14,15 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/features':
     'What sets Gregale apart: database-synced rollbacks, an edge WAF, scale-to-zero realtime, durable webhooks, snapshot restore, hosted MCP servers and spend caps.',
   '/features/durable-webhooks-and-workflows':
-    'Verify and store inbound webhooks before responding, schedule delayed invocations, run crons and queue workers, and run multi-step workflows with retries.',
+    'Explore signed requests, durable queues and retries for Stripe and other webhook senders on Hobby and higher plans.',
   '/features/edge-security':
     'An OWASP Core Rule Set WAF, proof-of-work browser challenges, edge caching and replayable trace tests that stop hostile traffic before it wakes your app.',
   '/features/firecracker-scale-to-zero':
     'Every workload runs in its own Firecracker microVM that snapshots to disk at zero RAM cost and pre-wakes the internal services it depends on.',
   '/features/mcp-hosting':
-    'Scaffold Streamable HTTP MCP servers in Node, Go or Python, lock every tool behind an allowlist, and scale to zero between agent sessions.',
+    'Try a local MCP server in Node.js, Python or Go. Compare Streamable HTTP hosting from $10 a month, request timeouts and tool permissions.',
   '/features/realtime-scale-to-zero':
-    'Gregale holds WebSocket and SSE connections and heartbeats at the edge while your backend is parked, and wakes it only when messages arrive.',
+    'Compare WebSocket and SSE hosting for 200 to 5,000 connections. See how idle clients, callbacks and outbound messages affect your bill.',
   '/features/strict-budgets':
     'Hard monthly overage ceilings on by default for every paid plan, budgets for orgs, projects and previews, live cost forecasts and FOCUS invoice exports.',
   '/features/zero-secret-outbound':
@@ -44,7 +44,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/solutions/safe-production-deploys':
     'Every production deploy starts at 1% of traffic, rolls back on 5xx errors or slowdowns, checks bindings first, and can restore code with Postgres.',
   '/solutions/scale-to-zero-apis':
-    'Gregale pauses idle HTTP instances about a second after the last request and wakes them from memory snapshots in milliseconds, with crons still running.',
+    'Estimate scale-to-zero API costs on Free and Hobby. See when billing pauses, what wakes an app and whether a Docker container fits the free plan.',
   '/vs/cloudflare-workers':
     'Gregale vs Cloudflare Workers: V8 isolates and Containers vs Firecracker microVMs, full CPython and Docker support, bundled Postgres and canary rollbacks.',
   '/vs/digitalocean':
@@ -133,8 +133,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Ship exactly what you tested in staging to production without rebuilding: Gregale promotes the same build and non-secret config and keeps prod secrets.',
   '/articles/pull-queue-workers-workload-identity':
     'Run queue workers in production without managing RabbitMQ or SQS: Gregale workers lease and ack messages from a managed queue and autoscale on its depth.',
-  '/articles/railway-alternatives':
-    'Railway alternatives: Render, Fly.io, Northflank, Cloud Run, DigitalOcean, Heroku, Gregale and Coolify compared on free plans, prices and idle billing.',
   '/articles/remote-dev-environment-without-docker-desktop':
     'Run gregale dev for an isolated, auto-expiring cloud dev environment with hot reload, managed Postgres and production routing. No local Docker needed.',
   '/articles/render-alternatives':

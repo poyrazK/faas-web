@@ -69,6 +69,11 @@ function SolutionPage() {
           <Button asChild variant="cta" className="h-10 rounded-full px-5">
             <SweepLink to="/signup">{START_FREE_CTA}</SweepLink>
           </Button>
+          {solution.pricingCta && (
+            <Button asChild variant="outline" className="h-10 rounded-full px-5">
+              <Link to="/pricing">{solution.pricingCta}</Link>
+            </Button>
+          )}
           {primaryDoc && (
             <Link
               to="/docs/$slug"

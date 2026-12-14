@@ -6,6 +6,9 @@ accounts for a $29 Pro subscription first. Which one fits depends on
 whether your app can sleep, how long its first request may wait, and whether
 going over should cost money or switch the app off.
 
+Bringing a container? [Compare free Docker hosts](/articles/free-docker-container-hosting)
+by image support, memory limits and wake times.
+
 _Gregale publishes this page. Every limit names its vendor and comes from that
 vendor's own pricing page or docs, checked on November 28, 2026. Railway's Free plan was rechecked on
 December 4, 2026._

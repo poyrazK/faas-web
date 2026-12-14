@@ -160,6 +160,23 @@ describeBuilt('prerendered pages', () => {
     expect(existsSync('dist-ssr')).toBe(false);
   });
 
+  it('resolves links to sections in the rendered documentation', () => {
+    const ids = new Map<string, Set<string>>();
+    const links: { source: string; target: string; id: string }[] = [];
+    for (const file of readdirSync('dist/docs').filter((file) => file.endsWith('.md'))) {
+      const source = '/docs/' + file.slice(0, -3);
+      const html = readFileSync(`dist${source}/index.html`, 'utf8');
+      ids.set(source, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1])));
+      for (const [, href] of html.matchAll(/<a\b[^>]*\shref="([^"]*#[^"]+)"/g)) {
+        const url = new URL(href, 'https://gregale.dev' + source);
+        if (url.origin !== 'https://gregale.dev' || !url.pathname.startsWith('/docs/')) continue;
+        links.push({ source, target: url.pathname, id: decodeURIComponent(url.hash.slice(1)) });
+      }
+    }
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.filter(({ target, id }) => !ids.get(target)?.has(id))).toEqual([]);
+  });
+
   it('advertises Markdown only for docs that have a built Markdown copy', () => {
     expect(readFileSync('dist/docs/deploy-fastapi/index.html', 'utf8')).toContain(
       '<link rel="alternate" type="text/markdown" href="/docs/deploy-fastapi.md" />'
@@ -173,6 +190,9 @@ describeBuilt('prerendered pages', () => {
   it.each([
     ['dist/index.html', '/index.md', 'https://gregale.dev/'],
     ['dist/pricing/index.html', '/pricing.md', 'https://gregale.dev/pricing'],
+    ['dist/about/index.html', '/about.md', 'https://gregale.dev/about'],
+    ['dist/tools/index.html', '/tools.md', 'https://gregale.dev/tools'],
+    ['dist/solutions/index.html', '/solutions.md', 'https://gregale.dev/solutions'],
     ['dist/docs/index.html', '/docs.md', 'https://gregale.dev/docs'],
     ['dist/articles/index.html', '/articles.md', 'https://gregale.dev/articles'],
     ['dist/features/index.html', '/features.md', 'https://gregale.dev/features'],
@@ -185,6 +205,15 @@ describeBuilt('prerendered pages', () => {
     const page = readFileSync(`dist${markdown}`, 'utf8');
     expect(page.startsWith('# ')).toBe(true);
     expect(page.trimEnd().endsWith(`Canonical URL: ${canonical}`)).toBe(true);
+    const { routes } = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
+      routes: { src?: string; headers?: { Link?: string } }[];
+    };
+    const headers = routes.flatMap(({ src, headers }) =>
+      src && headers?.Link && new RegExp(src).test(markdown)
+        ? [markdown.replace(new RegExp(src), headers.Link)]
+        : []
+    );
+    expect(headers).toEqual([`<${canonical}>; rel="canonical"`]);
   });
 
   it('publishes the research report, data, and citation metadata at stable URLs', () => {
@@ -321,7 +350,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'mcp-server-hosting',
         doc: 'mcp-hosting',
         answer: 'To host an MCP server, run it as a web service',
-        modified: '2026-12-06',
+        modified: '2026-12-13',
       },
       {
         slug: 'backend-without-devops',
@@ -645,7 +674,7 @@ describeBuilt('prerendered pages', () => {
     expect(sitemap).toContain('<loc>https://gregale.dev/features</loc>');
     const hubJson = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(hub)?.[1];
     const hubPage = JSON.parse(hubJson!)['@graph'][0];
-    expect(hubPage).toMatchObject({ '@type': 'CollectionPage', dateModified: '2026-12-08' });
+    expect(hubPage).toMatchObject({ '@type': 'CollectionPage', dateModified: '2026-12-13' });
     expect(hubPage.mainEntity.itemListElement).toHaveLength(8);
 
     for (const slug of slugs) {
@@ -659,7 +688,20 @@ describeBuilt('prerendered pages', () => {
       expect(hub).toContain(`href="${route}"`);
       expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
       expect(html).toContain(`type="text/markdown" href="${route}.md"`);
-      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-08' });
+      const feature = FEATURES.find((entry) => entry.slug === slug)!;
+      expect(graph[0]).toMatchObject({
+        '@type': 'Article',
+        datePublished: '2026-12-08',
+        dateModified: feature.updatedOn,
+      });
+      const header = html.match(/<article\b[^>]*>[\s\S]*?<\/header>/)?.[0] ?? '';
+      if (feature.plans === 'Hobby, Pro, Scale') {
+        expect(header).toContain('href="/pricing"');
+        expect(header).not.toContain('href="/signup"');
+        expect(md).toContain('](https://gregale.dev/pricing)');
+      } else {
+        expect(header).toContain('href="/signup"');
+      }
       expect(html).toContain('id="vendors-title"');
       expect(md).toMatch(/\n## How .+\n\n\| Platform \| How it works \|/);
       expect(faq.mainEntity.length).toBeGreaterThan(0);
@@ -701,7 +743,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'railway-alternatives',
         vs: 'railway',
         doc: 'migrate-from-railway',
-        date: '2026-12-06',
+        date: '2026-12-13',
       },
       {
         slug: 'heroku-alternatives',
@@ -768,7 +810,14 @@ describeBuilt('prerendered pages', () => {
       const graph = JSON.parse(json!)['@graph'];
       const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
-      expect(html).toContain('alternatives in 2026');
+      if (slug === 'railway-alternatives') {
+        expect(html).toContain('8 Railway alternatives for APIs, workers and databases');
+        expect(html).toContain(
+          'href="/articles/managed-postgres-pricing-compared#what-an-api-and-postgres-cost-together"'
+        );
+      } else {
+        expect(html).toContain('alternatives in 2026');
+      }
       expect(html).toContain('Gregale publishes this page');
       expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: date });
       expect(faq.mainEntity.length).toBeGreaterThan(0);
@@ -1336,7 +1385,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-08' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-13' });
     expect(faq.mainEntity.length).toBe(3);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -1546,6 +1595,26 @@ describeBuilt('prerendered pages', () => {
     ).toHaveLength(3);
   });
 
+  it('links every feature and solution from within an article', () => {
+    const linked = new Set<string>();
+    for (const { slug } of ARTICLES) {
+      const html = readFileSync(`dist/articles/${slug}/index.html`, 'utf8');
+      // Shared navigation and footer links do not count as editorial links.
+      const article = /<article\b[^>]*>([\s\S]*?)<\/article>/.exec(html)?.[1] ?? '';
+      for (const [, path] of article.matchAll(
+        /<a\b[^>]*\bhref="(\/(?:features|solutions)\/[^"?#]+)/g
+      )) {
+        linked.add(path);
+      }
+    }
+
+    const expected = [
+      ...FEATURES.map(({ slug }) => `/features/${slug}`),
+      ...SOLUTIONS.map(({ slug }) => `/solutions/${slug}`),
+    ];
+    expect([...linked].sort()).toEqual(expected.sort());
+  });
+
   it('links every indexable page from at least two other pages', () => {
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     const routes = [...sitemap.matchAll(/<loc>https:\/\/gregale\.dev(\/[^<]*)<\/loc>/g)].map(
@@ -1593,8 +1662,14 @@ describeBuilt('prerendered pages', () => {
   });
 
   it('marks each comparison page as a dated Article alongside its questions', () => {
+    const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     for (const slug of COMPARISON_SLUGS) {
+      const checked = slug === 'railway' ? '2026-12-13' : COMPARISONS_CHECKED;
       const html = readFileSync(`dist/vs/${slug}/index.html`, 'utf8');
+      expect(readFileSync(`dist/vs/${slug}.md`, 'utf8')).toContain(`Checked ${checked}`);
+      expect(sitemap).toContain(
+        `<loc>https://gregale.dev/vs/${slug}</loc>\n    <lastmod>${checked}</lastmod>`
+      );
       const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
       const graph = JSON.parse(json!)['@graph'];
       expect(graph.map((n: { '@type': string }) => n['@type'])).toEqual([
@@ -1605,7 +1680,8 @@ describeBuilt('prerendered pages', () => {
       ]);
       expect(graph[0]).toMatchObject({
         '@id': `https://gregale.dev/vs/${slug}#article`,
-        dateModified: COMPARISONS_CHECKED,
+        datePublished: COMPARISONS_CHECKED,
+        dateModified: checked,
       });
       expect(graph[0].headline).toMatch(/^Gregale vs /);
     }
@@ -2387,6 +2463,25 @@ describeBuilt('prerendered pages', () => {
       expect(m, `no <${tag}> in the prerendered landing page`).not.toBeNull();
       return m![0];
     }
+
+    it('reserves the headline layout before the route JavaScript loads', () => {
+      const styles = [...landing.matchAll(/<link rel="stylesheet"[^>]*href="([^"]+)"/g)]
+        .map(([, href]) => readFileSync(`dist${href}`, 'utf8'))
+        .join('\n');
+      expect(styles).toContain('.hero-capability-slot');
+      expect(styles).toMatch(/\.hero-capability-measure\s*\{[^}]*visibility:\s*hidden/);
+    });
+
+    it('serves a small emblem on phones and defers the footer logo', () => {
+      const mobile = landing.match(/<source[^>]+media="\(max-width: 639px\)"[^>]*>/)?.[0] ?? '';
+      for (const width of [300, 600]) {
+        const path = `/gregale-frosted-${width}.webp`;
+        expect(mobile).toContain(path);
+        expect(readFileSync(`dist${path}`).length).toBeLessThan(64 * 1024);
+      }
+      expect(landing).toMatch(/<img(?=[^>]*loading="lazy")[^>]+src="\/logo.png"/);
+      expect(landing).not.toContain('rel="preload" as="image" href="/logo.png"');
+    });
 
     it('does not ship the nav hidden', () => {
       expect(openingTag('header')).not.toMatch(/opacity:\s*0/);

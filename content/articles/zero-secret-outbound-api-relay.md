@@ -1,4 +1,4 @@
-**Gregale's outbound integrations relay (Preview) lets your backend call Stripe, Resend, OpenAI, and other third-party HTTPS APIs via `$GREGALE_OUTBOUND_URL` without putting API keys in application environment variables.** Gregale injects sealed credentials outside your microVM, enforces method and path allowlists, and applies rate limits and daily request budgets before requests reach the upstream provider.
+**Gregale's [outbound integrations relay](/features/zero-secret-outbound) (Preview) lets your backend call Stripe, Resend, OpenAI, and other third-party HTTPS APIs via `$GREGALE_OUTBOUND_URL` without putting API keys in application environment variables.** Gregale injects sealed credentials outside your microVM, enforces method and path allowlists, and applies rate limits and daily request budgets before requests reach the upstream provider.
 
 > **Preview:** Outbound integrations are a preview capability on the **Hobby, Pro, and Scale** plans, released per account. Ask support to enable them on your account; behavior and limits can change before general availability.
 

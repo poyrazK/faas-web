@@ -30,6 +30,9 @@ export interface Feature {
   category: string;
   maturity: string;
   plans: string;
+  /** Send visitors to plan details when the feature requires a subscription. */
+  pricingCta?: string;
+  publishedOn?: string;
   title: string;
   headline: string;
   summary: string;
@@ -56,13 +59,15 @@ export const FEATURES: readonly Feature[] = [
     category: 'Data & releases',
     maturity: 'GA',
     plans: 'Hobby, Pro, Scale',
+    pricingCta: 'See database plans',
     title: 'Database-synced rollbacks',
     headline: 'Roll back your app and its managed PostgreSQL database together',
     summary:
-      'Undo a broken release across both application code and managed PostgreSQL in one phased operation that preserves post-deploy writes in the original database.',
+      'Restore an earlier release and switch it to a recovered copy of your database. The original keeps later writes. Available on Hobby and above.',
     overview:
       'Rolling back an application container without reversing its schema migration often leaves production broken. Gregale coordinates code rollback and managed PostgreSQL point-in-time recovery as one tracked switch, staging and verifying credentials on the restored database copy before fencing traffic.',
-    updatedOn: '2026-12-08',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-13',
     codeTitle: 'Roll back code and database together, or restore data independently',
     codeLanguage: 'bash',
     codeSnippet: `gregale rollback my-api --to v41 --restore-databases
@@ -231,13 +236,15 @@ gregale edge rule trace my-api --project shop --environment staging --url https:
     category: 'Realtime',
     maturity: 'Beta',
     plans: 'Hobby, Pro, Scale',
-    title: 'Scale-to-zero managed realtime',
-    headline: 'Hold WebSockets and SSE connections open while your backend sleeps at $0',
+    pricingCta: 'See realtime plans',
+    title: 'Managed WebSocket and SSE hosting for idle apps',
+    headline: 'Keep WebSocket and SSE clients connected while your app sleeps',
     summary:
-      'Gregale terminates long-lived WebSocket and Server-Sent Events connections at the edge, handles heartbeats while your backend stays parked, and wakes your app only when messages arrive or you broadcast.',
+      'Gregale holds idle connections at the edge. Hobby costs $10 a month and includes up to 200 concurrent connections per account. App compute pauses while the backend sleeps. Outbound messages count toward app egress.',
     overview:
-      'Holding idle WebSockets inside your own backend forces at least one instance to remain running around the clock. Gregale Managed Realtime decouples persistent socket termination from your application compute so clients stay connected for hours while you pay only for actual request handling.',
-    updatedOn: '2026-12-08',
+      'For a job progress page, let each browser subscribe to a channel. A worker publishes an update when the job finishes. Gregale handles heartbeats between updates. If your app needs to read every raw frame, use direct WebSockets and budget for a running instance.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-13',
     codeTitle: 'Create a managed realtime endpoint and broadcast from anywhere',
     codeLanguage: 'bash',
     codeSnippet: `# Create an endpoint backed by your app callbacks (pipe secret via stdin)
@@ -245,8 +252,8 @@ printf '%s\\n' "$CALLBACK_TOKEN" | gregale realtime create my-app \\
   --callback-url https://my-app.example.com \\
   --callback-auth-token-stdin
 
-# Publish to a channel from your backend, CI job, or CLI without holding sockets
-gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"ready"}'`,
+# Set ENDPOINT_ID to the ID returned above, then send a sample update
+gregale realtime publish my-app "$ENDPOINT_ID" notifications --data '{"status":"ready"}'`,
     highlights: [
       {
         title: 'Heartbeats handled while parked',
@@ -273,7 +280,8 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
       {
         capability: 'Idle client WebSocket connections',
         typicalPaas: 'Keeps app container running and billed 24/7',
-        gregale: 'Held by Gregale edge while app stays parked at $0',
+        gregale:
+          'Edge holds connections without running the app. Paid plan and egress limits apply.',
       },
       {
         capability: 'Client transport support',
@@ -293,6 +301,7 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
       { slug: 'billing', label: 'Billing' },
     ],
     articleSlugs: [
+      'websockets-scale-to-zero-platforms-compared',
       'websockets-sse-scale-to-zero',
       'scale-to-zero-without-cold-starts',
       'hard-cloud-spend-caps',
@@ -308,9 +317,14 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
           'Realtime endpoints, WebSocket and SSE connections held while your app is parked, callbacks, live publish, direct/principal send, connection operations, and fair-use limits are Beta on every paid plan. Retained history/resumable protocol, presence, occupancy, tickets, and worker groups are per-account Preview.',
       },
       {
-        question: 'Does holding 1,000 open WebSocket clients bill compute on my app?',
+        question: 'Which plan supports 1,000 concurrent connections?',
         answer:
-          'No app compute is billed while your app is parked and connections are idle because Gregale handles heartbeats at the realtime edge. Your app is billed only during active callbacks or backend requests.',
+          'Pro allows 1,000 simultaneous WebSocket and SSE connections across the account. Scale allows 5,000. Count open tabs and streams across all endpoints, and leave room for reconnects. Per-node and per-address limits also apply.',
+      },
+      {
+        question: 'What does a dashboard with 100 idle connections cost?',
+        answer:
+          'One dashboard with 100 connected browsers fits the Hobby account limit of 200. The $10 monthly plan includes realtime. Heartbeats use no app compute while the app sleeps. Callbacks consume compute and delivered messages use the app’s egress allowance.',
       },
       {
         question: 'What if I want to handle raw WebSocket frames directly inside my app process?',
@@ -324,13 +338,15 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
     category: 'Async & workflows',
     maturity: 'GA & Beta',
     plans: 'Hobby, Pro, Scale',
+    pricingCta: 'See workflow plans',
     title: 'Durable webhooks, delayed tasks & workflows',
-    headline: 'Accept Stripe and GitHub webhooks while your app is asleep — zero lost events',
+    headline: 'Queue signed webhooks while your app sleeps',
     summary:
-      'Verify and persist inbound webhooks before responding, schedule one-shot delayed invocations, run crons and pull-queue workers, and execute multi-step workflows with automatic retries and dead-letter recovery.',
+      'On Hobby and higher plans, Gregale verifies incoming signatures and saves each webhook before replying. If your app is asleep, Gregale wakes it to deliver the event and retries failed deliveries.',
     overview:
       'External webhook providers time out or fail deliveries if a sleeping backend takes too long to respond or hits a transient error. Gregale combines signature verification, durable queuing, delayed tasks, batch jobs, crons, and multi-step workflow recovery natively on the same platform.',
-    updatedOn: '2026-12-08',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-13',
     codeTitle: 'Register a durable Stripe webhook and inspect dead-letter entries',
     codeLanguage: 'bash',
     codeSnippet: `curl -X POST https://api.gregale.dev/v1/apps/my-api/inbound-webhooks \\
@@ -611,24 +627,26 @@ gregale env rotate --app my-api DATABASE_URL="$NEW_DATABASE_URL" --restart`,
     category: 'AI & MCP',
     maturity: 'Beta',
     plans: 'Hobby, Pro, Scale',
-    title: 'Hosted MCP servers',
-    headline: 'Deploy scale-to-zero Streamable HTTP MCP servers with verified tool scopes',
+    pricingCta: 'See MCP hosting plans',
+    title: 'MCP server hosting for Node.js, Python and Go',
+    headline: 'Host a remote MCP server in Node.js, Python or Go',
     summary:
-      'Scaffold Streamable HTTP MCP servers in Node, Go, or Python, lock down every tool behind gregale-mcp.json allowlists, scale to zero between agent sessions, and monitor readiness continuously.',
+      'Run a Streamable HTTP server locally for free. Hosting starts on Hobby at $10 a month with a 60-second request limit. Gregale checks tool discovery before sending traffic to the new version.',
     overview:
-      'Remote Model Context Protocol servers sit idle between agent bursts yet need strict tool authorization and health verification before Claude, Cursor, Codex, or VS Code connect. Gregale treats MCP hosting as a first-class workload with official starters, protocol checks, and zero-idle billing.',
-    updatedOn: '2026-12-08',
-    codeTitle: 'Scaffold a Streamable HTTP MCP server and lock down tool allowlists',
+      'Start with the Node.js example and call its add tool on your machine. You should get 12. Before deploying, review the tool permissions in gregale-mcp.json and check that your longest call fits the plan timeout.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-13',
+    codeTitle: 'Try a local MCP tool before choosing a plan',
     codeLanguage: 'bash',
-    codeSnippet: `# Create a Node, Go (--runtime go), or Python (--runtime python) MCP server
+    codeSnippet: `# Terminal 1, with the Gregale CLI and Node.js installed
 gregale mcp server init --path ./my-mcp
+cd my-mcp
+npm ci
+npm start
 
-# gregale-mcp.json — unlisted tools are hidden and refused with 403 tool_access_denied
-# {
-#   "auth": {
-#     "tool_scopes": { "lookup": [], "greet": [] }
-#   }
-# }`,
+# Terminal 2
+gregale mcp client call --url http://127.0.0.1:8080/mcp \\
+  --tool add --arguments '{"a":7,"b":5}'`,
     highlights: [
       {
         title: 'Official Node, Go & Python starters',
@@ -643,7 +661,7 @@ gregale mcp server init --path ./my-mcp
       {
         title: 'Scale-to-zero between agent calls',
         detail:
-          'Hosted MCP servers run in isolated Firecracker microVMs that park at $0 between sessions and wake on demand without idling GPUs or VM instances.',
+          'A parked server uses no billable app compute. The next call wakes it, so allow extra time for the first request after a quiet period.',
       },
       {
         title: 'Protocol diagnostics & readiness checks',
@@ -655,7 +673,7 @@ gregale mcp server init --path ./my-mcp
       {
         capability: 'Idle MCP server billing',
         typicalPaas: 'Fixed monthly container charge even between sessions',
-        gregale: 'Parks to $0 idle between agent calls; wakes on /mcp requests',
+        gregale: 'No compute charge while parked. The monthly plan still applies.',
       },
       {
         capability: 'Per-tool allowlists & scoping',
@@ -686,6 +704,11 @@ gregale mcp server init --path ./my-mcp
       'agent-ops-guardrails-matrix-2026-11-25',
     ],
     faq: [
+      {
+        question: 'Which plan fits a slow MCP tool?',
+        answer:
+          'Hobby allows up to 60 seconds per request. For a 90-second tool, choose Pro or Scale. Pro allows up to 300 seconds. On Scale you can raise the request timeout to 900 seconds. Check the client timeout too.',
+      },
       {
         question: 'Which MCP transport and runtimes does Gregale support?',
         answer:
@@ -825,6 +848,7 @@ export function featureMarkdown(feature: Feature, siteUrl: string): string {
     `# ${feature.title}`,
     `> ${feature.summary}`,
     `Category: ${feature.category} · Maturity: ${feature.maturity} · Plans: ${feature.plans} · Updated ${feature.updatedOn}`,
+    ...(feature.pricingCta ? [`[${feature.pricingCta}](${siteUrl}/pricing)`] : []),
     feature.overview,
     `## ${feature.codeTitle}\n\n\`\`\`${feature.codeLanguage}\n${feature.codeSnippet}\n\`\`\``,
     `## Key capabilities\n\n${highlights}`,

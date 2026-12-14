@@ -32,7 +32,8 @@ You can declare what your app tolerates in `gregale.yaml` (`lifecycle.pause`:
 
 ## What a wake restores
 
-Gregale takes the snapshot right after your app becomes ready on deploy.
+Gregale takes a [Firecracker snapshot](/features/firecracker-scale-to-zero)
+right after your app becomes ready on deploy.
 Just before the capture it sends up to 20 requests to your health check or
 a warm-up path you name, so the snapshot holds a runtime that has already
 loaded, compiled and connected. Every wake starts from that state, not from

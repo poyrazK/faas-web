@@ -40,8 +40,9 @@ agent gets it wrong:
   turn on human confirmation in your MCP client. Railway marks destructive
   tools so that clients which respect the hints ask first. Fly.io's server
   grants access per organization, app and operation, and its Claude Code
-  plugin adds a confirmation hook. On Gregale the check is in the platform:
-  by default, an agent's production deploy or rollback returns a review
+  plugin adds a confirmation hook. Gregale enforces
+  [approval rules for coding agents](/solutions/ai-coding-agent-guardrails).
+  By default, an agent's production deploy or rollback returns a review
   link, and it goes through only after a person approves it in a signed-in
   session. A client set to approve every tool call can't skip it.
 - **What reaches users first.** On Gregale, a deploy to an app that is

@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
 import { ARTICLES } from './articles';
 import { findDoc } from './docs-manifest';
 import { FEATURE_VENDORS, vendorsForFeature } from './feature-vendors';
@@ -57,6 +59,25 @@ describe('features catalog', () => {
       expect(combined).not.toContain('open source');
       expect(combined).not.toContain('open-source');
       expect(combined).not.toContain('/solutions');
+    }
+  });
+
+  it('keeps hosted MCP and realtime limits in sync with the published plans', () => {
+    const [, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const realtime = findFeature('realtime-scale-to-zero')!;
+    const mcp = findFeature('mcp-hosting')!;
+    for (const feature of [mcp, realtime]) {
+      expect(feature.summary).toContain(`${formatPlanPrice(hobby.monthly)} a month`);
+    }
+    const plans = readFileSync('content/docs/plans.md', 'utf8')
+      .split('## Managed realtime')[1]
+      .split('## ')[0];
+    for (const plan of [hobby, pro, scale]) {
+      const row = plans.split('\n').find((line) => line.startsWith(`| **${plan.name}** |`))!;
+      const limit = row.split('|')[4].trim();
+      expect(JSON.stringify(realtime)).toContain(limit);
+      expect(plan.maxRequestTimeout).toMatch(/^\d+m$/);
+      expect(mcp.faq[0].answer).toContain(`${parseInt(plan.maxRequestTimeout, 10) * 60} seconds`);
     }
   });
 

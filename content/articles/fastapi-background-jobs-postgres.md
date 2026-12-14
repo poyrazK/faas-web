@@ -1,7 +1,8 @@
 **Host a FastAPI app with background jobs on a platform that runs the API, a
 worker and managed Postgres side by side and deploys them as one unit, so the
-worker never runs a different version of your code than the API.** On Gregale
-you describe the API and the worker in a Compose file, add a `postgres`
+worker never runs a different version of your code than the API.** On
+[Gregale’s managed backend](/solutions/backend-without-devops), you describe
+the API and the worker in a Compose file, add a `postgres`
 service, and `gregale deploy` creates both services and a managed PostgreSQL
 database, runs your migrations before each release, and rolls a bad release
 back on its own. Render, Railway, Fly.io and Heroku also run a web service, a

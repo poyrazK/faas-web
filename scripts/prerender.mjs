@@ -1130,9 +1130,8 @@ for (const route of ROUTES) {
           '@id': `${absolute(route)}#article`,
           headline: `Gregale vs ${comparison.competitor}`,
           description: description ?? comparison.summary,
-          // Every comparison row is re-checked against the vendor's docs on this date.
           datePublished: COMPARISONS_CHECKED,
-          dateModified: COMPARISONS_CHECKED,
+          dateModified: comparison.checkedOn ?? COMPARISONS_CHECKED,
           mainEntityOfPage: absolute(route),
           ...(OG_IMAGE_URL ? { image: OG_IMAGE_URL } : {}),
           author: { '@id': `${SITE_URL}/#org` },
@@ -1157,9 +1156,8 @@ for (const route of ROUTES) {
   // already hoisted into <head> above, and a second <title> in the body is
   // exactly what an SEO audit flags — so drop the inline copies.
   //
-  // Safe to drop: the client mounts fresh rather than hydrating, and React
-  // re-hoists its own copies into <head> on mount. `src/prerender.test.ts`
-  // asserts the body stays clean.
+  // React resolves head tags in <head> when it hydrates the public pages.
+  // `src/prerender.test.ts` asserts the body stays clean.
   //
   // React 19 also hoists <link rel="preload"> the same way, and those emit
   // before the title on the landing page — so the run has to be matched as a
@@ -1261,7 +1259,7 @@ const PAGE_DATES = new Map([
   ['/templates', latest(PUBLIC_TEMPLATES.map((template) => template.updatedOn))],
   ...[...RESEARCH_BY_ROUTE].map(([route, publication]) => [route, publication.publishedOn]),
   ['/research', latest(RESEARCH_PUBLICATIONS.map((publication) => publication.publishedOn))],
-  ...COMPARE_ROUTES.map((route) => [route, COMPARISONS_CHECKED]),
+  ...[...COMPARISONS].map(([route, page]) => [route, page.checkedOn ?? COMPARISONS_CHECKED]),
   [
     TOOLS_HUB_ROUTE,
     latest([
@@ -1417,7 +1415,7 @@ const articlePages = [...ARTICLE_BY_ROUTE].map(([route, entry]) => {
 });
 
 const comparisonPages = [...COMPARISONS].map(([route, comparison]) => {
-  const page = comparisonPage(comparison, COMPARISONS_CHECKED, SITE_URL);
+  const page = comparisonPage(comparison, comparison.checkedOn ?? COMPARISONS_CHECKED, SITE_URL);
   writeFileSync(join(DIST, `${route.slice(1)}.md`), page);
   return page;
 });
