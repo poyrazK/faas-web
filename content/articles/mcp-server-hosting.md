@@ -4,13 +4,18 @@ gateway or a change of transport before a remote client can connect.
 For a server that already speaks HTTP, start with the longest tool call
 and the permissions each user needs.
 
+**Need per-tool permissions?** Gregale's remote MCP starters can filter the
+tool list by OAuth scope and check each call. See [what two callers could
+do](#per-tool-permissions-for-a-remote-mcp-server) and [what happened when a
+new release failed discovery](#what-happens-if-a-new-release-cannot-list-its-tools).
+
 | What you already have                  | Where to start                       | What to verify                                                                          |
 | -------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
 | A local stdio server                   | Fly.io’s gateway approach            | Can the gateway translate your tools to Streamable HTTP and restrict who can call them? |
 | A container with an HTTP endpoint      | Cloud Run or Render                  | Can your client authenticate, and will a slow tool finish within the request limit?     |
 | A Next.js app or a Worker              | Vercel or Cloudflare Workers         | Can the tool run within the runtime’s CPU and duration limits?                          |
 | An existing AWS or Azure deployment    | AgentCore Runtime or Azure Functions | Will the client work with the access method your team uses?                             |
-| A server that changes tools frequently | Gregale                              | Can the new release list the expected tools before it receives traffic?                 |
+| A server that changes tools frequently | Gregale                              | Does discovery work before traffic moves? Can you also check for missing tools?         |
 
 For example, a tool that takes 90 seconds exceeds Gregale Hobby’s 60-second
 limit. Pro allows 300 seconds, provided the client also waits that long.
@@ -75,8 +80,8 @@ AWS's guidance on MCP hosting names three:
 - **Room for slow tools.** A tool that calls a model or searches a large
   dataset can take minutes, so the host's request timeout matters, and
   streaming progress keeps clients from giving up.
-- **A check before each release.** A server that starts but cannot list its
-  tools breaks every client connected to it.
+- **A check before each release.** A server can start and pass an HTTP
+  health check while clients cannot discover its tools.
 - **Low cost when idle.** Most MCP servers are called in bursts, by people
   and agents, and sit idle in between.
 
@@ -116,12 +121,50 @@ discovery, origin rejection, protocol compatibility and streaming, locally or
 against the live URL.
 
 The deploy builds your source and starts the new version with no traffic.
-Gregale then initializes it, pings it and lists its catalog, and promotes it
-only if that works. The first deploy also turns streaming on and raises the
+Gregale then checks the MCP connection and lists the catalog before
+moving traffic. The first deploy also turns streaming on and raises the
 request timeout to 300 seconds (60 seconds on Hobby, the plan's maximum); on
 Scale you can raise it to 900 seconds.
 
-## Control who can call it
+## What happens if a new release cannot list its tools?
+
+**Gregale kept the previous version serving when the new version failed
+`tools/list`.** On December 14, 2026, we sent 104 requests to the normal
+app URL. All 52 tool lists and 52 calls to `greet` matched the original
+version. The release history showed 100% of traffic on that version and
+0% on the failed candidate.
+
+We deployed the Node starter to a disposable Gregale app on Scale, using
+the `small` size and CLI `v0.1.18-rc.403`. We changed the next version
+to return JSON-RPC error `-32603` for `tools/list` and changed its greeting
+so we could tell which version answered. Both versions returned HTTP 200
+on their local health checks. On Gregale, the candidate passed its health
+check, then failed catalog discovery with the same error.
+
+| When we checked the app URL        | Lists with all three tools | Calls returning the original greeting |
+| ---------------------------------- | -------------------------: | ------------------------------------: |
+| Before the deploy command          |                     1 of 1 |                                1 of 1 |
+| During the 114-second command      |                   48 of 48 |                              48 of 48 |
+| After Gregale declined the release |                     3 of 3 |                                3 of 3 |
+
+Each sample paired a list request with a direct call and waited two
+seconds before the next pair during deployment. A gap between samples
+could hide a brief interruption. This was one Gregale test with an open
+server. The other providers above are compared using their documentation.
+
+A valid list that omits a tool is a separate problem. To catch that,
+[compare the catalog with a reviewed baseline](/articles/monitor-mcp-server-readiness-tool-drift).
+A first deployment has no previous version to keep serving.
+
+[Download the runnable example](/examples/mcp-release-check.zip) or
+[inspect all 52 sample pairs](/examples/mcp-release-check.json).
+Start with the local test in the README. The optional hosted run creates
+a public sample app and uses billable compute. Use the same CLI to create
+and deploy both versions. In a separate setup check, CLI `rc.343` failed
+readiness on a starter created by `rc.403`. The matching CLI passed on
+that same preview.
+
+## Per-tool permissions for a remote MCP server
 
 A new starter is open. Before adding tools that touch private data, put the
 server behind your own OAuth provider:
@@ -141,6 +184,34 @@ Each tool, resource and prompt can require scopes of its own, and a caller
 sees only what its token allows. A tool that is not listed in the scope map is
 hidden and refused. Browser origins are refused unless you list them. Your
 tool code still checks that the caller owns the records it asks for.
+
+For example, set this `tool_scopes` map inside `auth` in the starter's
+`gregale-mcp.json`. Keep the endpoint scope `mcp:tools` from the command
+above. The empty array lets anyone with endpoint access call `greet`.
+The `add` tool requires both math scopes.
+
+```json
+{
+  "tool_scopes": {
+    "greet": [],
+    "add": ["math:read", "math:write"]
+  }
+}
+```
+
+We ran the Node starter's local authorization tests on December 14, 2026
+with CLI `v0.1.18-rc.403`. Both callers had `mcp:tools`. These were the
+results for MCP revisions `2026-07-28` and `2025-11-25`.
+
+| Math scopes                  | Tools visible to the caller | Calling `add(7, 5)` |
+| ---------------------------- | --------------------------- | ------------------- |
+| `math:read`                  | `greet`                     | HTTP 403            |
+| `math:read` and `math:write` | `add`, `greet`              | HTTP 200, sum 12    |
+
+To reproduce the check, run `node --test test/authorization-http.test.js`
+in the Node starter after `npm ci`. The test uses local identities.
+When deploying your own server, follow the [OAuth deployment instructions](/docs/mcp-hosting#control-who-can-call-it).
+If you bring a custom server, implement the checks in your application.
 
 ## Keeping it healthy
 
