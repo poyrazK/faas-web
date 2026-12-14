@@ -1380,6 +1380,60 @@ describeBuilt('prerendered pages', () => {
     }
   });
 
+  it('publishes both Discord hosting modes and distinguishes the different timing samples', () => {
+    const guide = '/articles/free-discord-bot-hosting-24-7';
+    const tutorial = '/articles/discord-bot-interactions-endpoint-serverless';
+    const timing = '/examples/discord-interactions-timings.json';
+    const html = readFileSync(`dist${guide}/index.html`, 'utf8');
+    for (const id of [
+      'hosting-cost',
+      'how-much-compute-does-a-discord-bot-use',
+      'what-we-measured-on-256-mb',
+      'what-we-measured-on-512-mb',
+    ]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(html).toContain('Slash commands');
+    expect(html).toContain('Gateway bot');
+    expect(html).toContain('0.38');
+    for (const route of [guide, tutorial]) {
+      const article = readFileSync(`dist${route}/index.html`, 'utf8');
+      const markdown = readFileSync(`dist${route}.md`, 'utf8');
+      expect(article).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
+      for (const target of [
+        timing,
+        ...['http-100-1.75-256-app', 'worker-0-0-256-app'].map(
+          (value) => `${guide}?estimate=${value}#hosting-cost`
+        ),
+      ]) {
+        expect(article).toContain(`href="${target}"`);
+        expect(markdown).toContain(`https://gregale.dev${target}`);
+      }
+      const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(article)?.[1];
+      const graph = JSON.parse(json!)['@graph'];
+      const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
+      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-14' });
+      expect(faq.mainEntity).toContainEqual(
+        expect.objectContaining({
+          acceptedAnswer: expect.objectContaining({
+            text: expect.stringMatching(/256 MB.*161 ms.*1.3 seconds/),
+          }),
+        })
+      );
+    }
+    const { observations } = JSON.parse(readFileSync('dist' + timing, 'utf8'));
+    expect(observations).toMatchObject([
+      { configuredMb: null, memoryUsedMb: 68, platformFirstByteMs: 227 },
+      { configuredMb: 256, plan: null, start: 'snapshot', platformFirstByteMs: 161 },
+      { configuredMb: 256, plan: null, start: 'cold', platformFirstByteMs: 1300 },
+      {
+        configuredMb: 512,
+        platform: { count: 4, firstByteMs: { min: 164, max: 197 } },
+        client: { count: 9, roundTripMs: { min: 620, max: 740 } },
+      },
+    ]);
+  });
+
   it('publishes the free backend hosting comparison and links it from each vendor page and the plans doc', () => {
     const route = '/articles/free-backend-hosting-tiers-compared';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
@@ -1392,9 +1446,6 @@ describeBuilt('prerendered pages', () => {
     expect(faq.mainEntity.length).toBe(4);
     expect(html).toContain('id="hosting-cost"');
     expect(html).toContain('3.76');
-    const discord = readFileSync('dist/articles/free-discord-bot-hosting-24-7/index.html', 'utf8');
-    expect(discord).toContain('id="hosting-cost"');
-    expect(discord).toContain('185.63');
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`

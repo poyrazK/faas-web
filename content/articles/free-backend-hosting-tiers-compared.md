@@ -66,9 +66,9 @@ December 4, 2026._
   Railway's own figures its $5 covers 500 MB of memory or 0.25 vCPU running
   all month, not both.
   [Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7)
-  compares these plans for a polling bot, and
-  [free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7) for
-  a Gateway bot.
+  compares these plans for a polling bot. Our guide to
+  [Discord slash commands and Gateway workers](/articles/free-discord-bot-hosting-24-7#how-much-compute-does-a-discord-bot-use)
+  shows how a persistent connection changes the monthly bill.
 - **A database as well.** Neon Free pairs with any of these. Render's free
   Postgres expires after 30 days, so it suits a demo, not a product.
 - **No bill, ever.** Pick a tier that stops instead of charging: Workers,
