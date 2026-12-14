@@ -54,8 +54,8 @@ keep durable state in managed Postgres or object storage. See
 gregale deploy            # from a directory with a Dockerfile or source code
 ```
 
-A VM per app doesn't mean slow starts: an idle app wakes from a memory
-snapshot of its running process. The measurements are in
+An idle app [wakes from a Firecracker snapshot](/features/firecracker-scale-to-zero)
+of its running process. The measurements are in
 [Firecracker snapshot restore on SSD](/research/firecracker-snapshot-restore-ssd-2026-09-09).
 
 ## How other platforms isolate apps

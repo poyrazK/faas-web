@@ -1,5 +1,7 @@
+import { useReducedMotion } from './use-reduced-motion';
 import { Link } from '@tanstack/react-router';
-import { motion, useReducedMotion } from 'motion/react';
+import { useRef } from 'react';
+import { motion, useInView } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
 import { PLAN_CATALOG, formatPlanPrice } from '@/lib/plan-catalog';
@@ -84,6 +86,9 @@ function PlanRisers() {
 }
 
 export function Pricing() {
+  // SteppedBars compiles a WebGL program on mount, even when it is offscreen.
+  const bars = useRef<HTMLDivElement>(null);
+  const nearPricing = useInView(bars, { once: true, margin: '300px' });
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="relative scroll-mt-24">
       <div className="mx-auto max-w-6xl px-4 pb-24 pt-0 sm:px-6">
@@ -113,8 +118,8 @@ export function Pricing() {
                   </div>
                 </Reveal>
               </div>
-              <div className="flex items-end" aria-hidden>
-                <SteppedBars className="h-40 w-full sm:h-48 lg:h-full" />
+              <div ref={bars} className="h-40 sm:h-48 lg:h-full" aria-hidden>
+                {nearPricing && <SteppedBars className="h-full w-full" />}
               </div>
             </div>
             <div className="grid gap-px border-t border-border bg-border sm:grid-cols-2 xl:grid-cols-4">

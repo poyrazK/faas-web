@@ -1,7 +1,8 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
-import { ARTICLES_TITLE, articleDate } from '@/lib/articles';
+import type { Article } from '@/lib/articles';
+import { ARTICLES_TITLE, articleDate } from '@/lib/collection-meta';
 import { START_FREE_CTA } from '@/lib/platform-claims';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
@@ -10,18 +11,16 @@ import { metaDescriptionFor } from '@/lib/meta-descriptions';
 import { pageTitleFor } from '@/lib/page-titles';
 import { ABOUT_ROUTE, FOUNDERS, HOW_WE_TEST_ANCHOR } from '@/lib/founders';
 
-const bodies = import.meta.glob<string>('../../content/articles/*.md', {
-  query: '?raw',
-  import: 'default',
+const pages = import.meta.glob<{ article: Article; body: string }>('../../content/articles/*.md', {
+  query: '?article',
 });
 
 export const Route = createFileRoute('/articles/$slug')({
   loader: async ({ params }) => {
-    const { ARTICLES } = await import('@/lib/articles');
-    const article = ARTICLES.find((entry) => entry.slug === params.slug);
-    const load = bodies[`../../content/articles/${params.slug}.md`];
-    if (!article || !load) throw notFound();
-    return { article, body: await load() };
+    const load = pages[`../../content/articles/${params.slug}.md`];
+    if (!load) throw notFound();
+    const { article, body } = await load();
+    return { article, body };
   },
   head: ({ loaderData }) => {
     const article = loaderData?.article;

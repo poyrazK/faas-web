@@ -62,7 +62,7 @@ check_version "$B" B
 
 Confirm B is at 100%, then request the same stable URL again if you can access it. It should now return B. One stable request only shows which revision handled that request; it does not rule out a traffic split. Keep the traffic check in CI alongside the application check.
 
-For a customer-facing deployment, you can use a [gradual rollout](/docs/rollouts) rather than jumping straight to 100%. Gate your promotion on a check that exercises meaningful behavior, not just a generic health response. If a single response marker is all you verify, that is the extent of the proof.
+For a [production deployment with automatic rollback](/solutions/safe-production-deploys), use a [gradual rollout](/docs/rollouts). Gate your promotion on a check that exercises meaningful behavior, not just a generic health response. If a single response marker is all you verify, that is the extent of the proof.
 
 ## Hosted test results
 

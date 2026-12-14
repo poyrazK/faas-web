@@ -1005,7 +1005,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/postgres.md',
         title: 'Managed PostgreSQL',
         summary:
-          'A database per app with its URL delivered as a secret, point-in-time restore, compute that stops when idle, and the plan limits.',
+          'Hobby, Pro and Scale include managed PostgreSQL. Compare plan limits, connect an app, set up migrations and restore a database to a point in time.',
       },
       {
         slug: 'postgres-create',

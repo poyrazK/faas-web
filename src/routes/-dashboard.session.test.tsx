@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   toast: vi.fn(),
   sessionExpired: false,
+  renderShell: vi.fn(),
   session: null as null | { email: string },
 }));
 
@@ -24,7 +25,10 @@ vi.mock('@tanstack/react-router', async (original) => ({
     }),
 }));
 vi.mock('@/components/dashboard/shell', () => ({
-  DashboardShell: ({ children }: { children: unknown }) => children,
+  DashboardShell: ({ children }: { children: unknown }) => {
+    mocks.renderShell();
+    return children;
+  },
 }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
 vi.mock('@/lib/auth', () => ({
@@ -39,6 +43,7 @@ const { Route } = await import('./dashboard');
 beforeEach(() => {
   mocks.navigate.mockReset();
   mocks.toast.mockReset();
+  mocks.renderShell.mockReset();
   mocks.sessionExpired = false;
   mocks.session = null;
 });
@@ -67,6 +72,7 @@ describe('Dashboard session', () => {
     mocks.sessionExpired = true;
     const Layout = Route.options.component!;
     render(<Layout />);
+    expect(mocks.renderShell).not.toHaveBeenCalled();
     await waitFor(() =>
       expect(mocks.navigate).toHaveBeenCalledWith({
         to: '/login',

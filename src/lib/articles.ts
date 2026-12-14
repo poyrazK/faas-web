@@ -827,11 +827,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'cloud-run-timeout-limit',
-    title: 'Cloud Run timeout: the 60-minute request limit, WebSockets, and longer jobs',
+    title: 'Cloud Run timeout limits and how to fix HTTP 504 errors',
     summary:
-      'Cloud Run times out HTTP/gRPC/WebSocket requests after 5 min by default (60 min max). How to raise --timeout, what HTTP 504 leaves running, and 7-day Jobs.',
+      'Cloud Run requests default to 5 minutes and max out at 60. Find which timeout fired, change it with gcloud, or move longer work to a job.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-13',
     faq: [
       {
         question: 'What is the maximum timeout for Cloud Run?',
@@ -841,7 +841,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I increase the Cloud Run timeout?',
         answer:
-          'Run gcloud run services update SERVICE --timeout=3600, pass --timeout to gcloud run deploy, set timeoutSeconds in the service YAML, or change Request timeout in the console. Also raise any timeout in your server, such as Gunicorn’s 30-second worker timeout.',
+          'Run gcloud run services update SERVICE --timeout=3600, pass --timeout to gcloud run deploy, set timeoutSeconds in the service YAML, or change Request timeout in the console. Check whether the client, proxy or application server has a shorter limit before changing the service.',
       },
       {
         question: 'Do WebSockets time out on Cloud Run?',
@@ -2185,11 +2185,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'context-deadline-exceeded',
-    title: 'context deadline exceeded: what it means in Go and how to fix it',
+    title: 'How to fix context deadline exceeded in Go',
     summary:
-      "context deadline exceeded is Go's error when a deadline passes before the work ends: a slow upstream, a dropped connection, a pool wait or a deadline too short.",
+      'Trace a Go timeout to DNS, a connection, a database pool or a slow response. Use httptrace and DB.Stats to find where the time went.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-13',
     faq: [
       {
         question: 'What does context deadline exceeded mean?',
@@ -2199,7 +2199,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What does Client.Timeout exceeded while awaiting headers mean?',
         answer:
-          'The http.Client Timeout ran out before the server sent response headers, so the server was slow or the connection never opened.',
+          'The client timed out before it received the response headers. DNS, dialing, TLS, sending the request and waiting for the server can all use that time.',
       },
       {
         question: 'What is the difference between context deadline exceeded and context canceled?',
@@ -2696,16 +2696,21 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'free-docker-container-hosting',
-    title: 'Free Docker container hosting in 2026: where to run a container for $0',
+    title: 'Free and cheap Docker hosting on 9 platforms',
     summary:
-      'Free Docker hosting on Render, Koyeb, Cloud Run, Azure, Vercel, Railway, Fly.io, Oracle and Gregale: memory, idle behavior and a measured parked wake.',
+      'Compare free Docker hosting by RAM, image limits and sleep rules. See what 100 hours of compute costs on Cloud Run and Gregale, plus Railway’s paid minimum.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-13',
     faq: [
       {
         question: 'Where can I host a Docker container for free?',
         answer:
-          'Render, Koyeb, Google Cloud Run, Azure Container Apps, Vercel (in beta), Railway, Fly.io, Oracle Cloud and Gregale all run a container on a free plan. They differ in memory and in what happens while it is idle: Render takes about a minute to start it after 15 idle minutes, Koyeb wakes it in 1 to 5 seconds after an idle hour, and Gregale parks it after a minute and wakes it in about 0.2 seconds.',
+          'Render, Google Cloud Run, Azure Container Apps, Vercel, Railway, Fly.io, Oracle Cloud and Gregale can run a container for $0 within their limits. New Koyeb accounts need a paid subscription to use the Free Instance. Check your image size, RAM and how long the service can sleep between requests.',
+      },
+      {
+        question: 'How much does cheap Docker hosting cost after the free tier?',
+        answer:
+          'For a container with 1 vCPU and 512 MiB in us-central1, 100 billable hours on Cloud Run cost $4.32 with the full monthly request-based free tier available and fewer than 2 million requests. Railway Hobby starts at $5 a month and Gregale Hobby at $10. Network and storage charges can add to those totals.',
       },
       {
         question: 'Is Render free for Docker?',
@@ -3359,11 +3364,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'mcp-server-hosting',
-    title: 'MCP server hosting: 8 platforms to host a remote MCP server compared',
+    title: 'MCP server hosting compared across 8 platforms',
     summary:
-      'MCP server hosting compared: Cloudflare Workers, Vercel, Cloud Run, Azure Functions, AgentCore, Fly.io, Render and Gregale on deploy, auth and idle cost.',
+      'Choose a host for a remote MCP server by transport, OAuth support, tool timeouts and idle cost. Compare eight platforms and try a working server.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-13',
     faq: [
       {
         question: 'Where should I host a remote MCP server?',
@@ -3914,12 +3919,11 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: PG_PRICING_SLUG,
     comparison: ['render', 'railway', 'fly', 'heroku', 'digitalocean'],
-    title:
-      'Managed Postgres pricing in 2026: Neon vs Supabase vs Render vs Railway vs Fly.io vs Heroku vs DigitalOcean',
+    title: 'Managed PostgreSQL pricing for small apps on 8 hosts',
     summary:
-      'Always-on managed Postgres starts at $4 a month on Fly.io, $5 on Heroku and $6.30 on Render; Neon, Railway and Gregale stop idle compute. Two bills worked out.',
+      'Compare monthly Postgres bills for a database that sleeps and one that stays online. See what a small API adds on Gregale and Railway.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-13',
     faq: [
       {
         question: 'What is the cheapest managed Postgres?',
@@ -4667,11 +4671,11 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'railway-alternatives',
     alternativesTo: 'railway',
-    title: 'Railway alternatives in 2026: 8 options compared on price',
+    title: '8 Railway alternatives for APIs, workers and databases',
     summary:
-      'Render, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform, Heroku, Gregale and self-hosted Coolify compared on free plans, prices, idle billing and releases, with where each one fits better than Railway.',
+      'Compare eight Railway alternatives by price, idle billing and rollbacks. Work out when staying on Railway Hobby costs less than moving.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-13',
     faq: [
       {
         question: 'What is the best Railway alternative?',
@@ -7194,11 +7198,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: RAILWAY_CONFIG_SLUG,
-    title: 'railway.json (Config as Code) is deprecated: migrate before 2027',
+    title: 'Migrate railway.json and railway.toml before January 1, 2027',
     summary:
-      'Railway stops reading railway.json and railway.toml on January 1, 2027. Exact railway config migrate commands, cutover traps, and gregale.yaml equivalents.',
+      'Railway is retiring Config as Code. Preview the move to railway.ts, check each environment and see when you can safely delete the old config files.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-11',
+    updatedOn: '2026-12-13',
     faq: [
       {
         question: 'What is Railway Config as Code?',
@@ -7218,7 +7222,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I migrate railway.json to railway.ts?',
         answer:
-          'Run railway config migrate --apply to write .railway/railway.ts, then railway config migrate cutover in each environment, then railway config plan and railway config apply. Delete railway.json only after cutover, or the next build fails because the file is missing.',
+          'Preview with railway config migrate, then add --apply to write .railway/railway.ts. In each environment, clear the old Config File path with cutover, review railway config plan and apply the changes. Remove the old file once every environment that uses it has migrated.',
       },
       {
         question: 'What happens if I do not migrate?',
@@ -9074,7 +9078,7 @@ const PYTHONANYWHERE_LINK =
 const FREE_DISCORD_LINK =
   '[Free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7) compares which free plans answer slash commands in time or keep a Gateway bot online.';
 const FREE_DOCKER_LINK =
-  '[Free Docker container hosting](/articles/free-docker-container-hosting) compares nine free plans for running a container and how long each takes to wake it.';
+  '[Free Docker container hosting](/articles/free-docker-container-hosting) compares nine platforms by memory, sleep rules and the cost of exceeding the free tier.';
 
 const LARAVEL_RUST_DOC_LINK = `[Deploy Laravel Rust with PostgreSQL](/docs/deploy-laravel-rust) covers the Rust framework: a Docker starter with a release migration and a separate, narrower database role for the app.`;
 const FASTAPI_POOL_LINK = `[How to fix too many connections in FastAPI and PostgreSQL](/articles/fix-fastapi-postgres-too-many-connections) tells a pool timeout from the server's connection limit and budgets connections for replicas and deploys.`;
@@ -9658,8 +9662,4 @@ export function latestArticles(
     .slice(0, max);
 }
 
-export function articleDate(date: string): string {
-  return new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(date)
-  );
-}
+export { articleDate } from './collection-meta.ts';

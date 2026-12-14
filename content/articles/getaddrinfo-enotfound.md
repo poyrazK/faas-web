@@ -79,7 +79,8 @@ difference.
 - **Call your other services by their Gregale name:**
   `http://<name>.svc.gregale:10081`, or the `GREGALE_SERVICE_<NAME>_URL`
   variables Gregale injects for each `depends_on` entry in a Compose project.
-  See [internal services](/docs/internal-services).
+  See how [private service networking](/solutions/multi-service-networking)
+  works and [how to call another app by name](/docs/internal-services#call-another-app-by-name).
 - **Read the database URL from the environment.** `gregale add postgres --app
 my-api` binds a managed database to the app as `DATABASE_URL`, so don't
   hard-code a Compose hostname such as `postgres` in the app. See

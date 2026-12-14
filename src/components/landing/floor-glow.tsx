@@ -1,9 +1,9 @@
+import { useReducedMotion } from './use-reduced-motion';
 import {
   animate,
   motion,
   useInView,
   useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,

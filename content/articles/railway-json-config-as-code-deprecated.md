@@ -1,12 +1,12 @@
-**Railway has deprecated Config as Code: the `railway.json` and
-`railway.toml` files that set a service's build and deploy settings.**
-The [Railway Config as Code reference](https://docs.railway.com/config-as-code/reference)
-says existing files work for legacy services until January 1, 2027. New
-services cannot opt in. The replacement is Infrastructure as Code, one
-`.railway/railway.ts` file for the whole project. For most teams the simplest
-fix is Railway's own `railway config migrate`, which writes that file for
-you. This page walks through it and the steps that can go wrong, then shows
-where the same settings go if you move the service to Gregale instead.
+**Railway stops reading `railway.json` and `railway.toml` on January 1, 2027
+for services already using Config as Code.** New services cannot opt in.
+If your start command or health check lives only in the old file, the next
+deploy after the cutoff can lose that setting.
+
+Run `railway config migrate` in the linked repository to preview a
+project-wide `.railway/railway.ts`. The preview leaves your service and
+files unchanged. Check the generated settings against the service that
+is running before you switch to the new file.
 
 **Staying on Railway?** [Preview the config migration](#migrate-on-railway)
 in a non-production environment first.
@@ -15,9 +15,10 @@ in a non-production environment first.
 on Gregale. Deploy the example to a temporary URL and check its response.
 Keep your Railway service, database, and DNS unchanged.
 
-If you saw December 1, 2026 in earlier guidance, check the current
-[Config as Code overview](https://docs.railway.com/config-as-code)
-before scheduling a migration. It also lists January 1, 2027 for legacy services.
+Railway’s [Config as Code overview](https://docs.railway.com/config-as-code)
+and [migration guide](https://docs.railway.com/infrastructure-as-code)
+were checked on December 13, 2026. The current cutoff replaces the
+December 1, 2026 date in earlier guidance.
 
 | Item                  | Detail                                                                                |
 | --------------------- | ------------------------------------------------------------------------------------- |
@@ -47,30 +48,42 @@ before scheduling a migration. It also lists January 1, 2027 for legacy services
 
 ## Migrate on Railway
 
-With a recent Railway CLI, from the repository that holds `railway.json`:
+Start with a non-production environment. From the repository that holds
+`railway.json` or `railway.toml`, preview the translation first.
 
 ```bash
 railway login
-railway link                      # pick the project and environment
-railway config migrate            # preview the generated file; writes nothing
-railway config migrate --apply    # write .railway/railway.ts
-railway config migrate cutover    # stop the service reading railway.json
-railway config plan               # read this before applying
-railway config apply
+railway link
+railway config migrate
 ```
 
-In a monorepo, `migrate` finds every `railway.json` and `railway.toml` and
-writes them into one `.railway/railway.ts`. Cutover clears the service's
-Config File path, which is what makes Railway stop reading the old file. It
-does not redeploy: the current deployment keeps running, and the next deploy
-is the first without the old file. Once the plan looks right and you have
-applied it, delete `railway.json` and push.
+Compare the preview with your build and start commands, health check,
+pre-deploy migration and cron schedule. Run `railway config migrate --apply`
+to write `.railway/railway.ts`. If the CLI offers to run cutover, decline
+until you have reviewed the file. In a monorepo the file can cover several
+services.
+
+For **each environment** that uses the old file, link that environment,
+check the stored paths and clear them once you are ready to switch.
+
+```bash
+railway config migrate status
+railway config migrate cutover
+railway config plan
+```
+
+Read the plan before running `railway config apply`. Stop if it proposes
+removing a volume or service you need. Cutover clears the stored Config
+File path in the linked environment and leaves the running deployment in
+place. A path in another environment can still point to the same file.
+
+For example, if staging and production both use `railway.json`, a successful
+staging cutover still leaves production dependent on the file. Finish both
+environments before pushing the deletion. On the next deployment, check
+the start command, migration output and health endpoint in each one.
 
 What to watch for:
 
-- **Cutover is per environment.** It clears the path only in the linked
-  environment. Link production, staging and any other environment in turn,
-  and run cutover in each.
 - **Delete the old file last.** If you push the deletion while the path is
   still set, the next build fails because the config file is not found.
 - **A file with no stored path is easy to miss.** When a service's settings
@@ -251,6 +264,7 @@ Trying the move costs nothing: `gregale deploy --dry-run` shows what Gregale
 detects before anything is uploaded. Gregale Free covers 1 app with 256 MB
 and 20 GB-RAM-hours a month. Hobby costs $10 a month for 5 apps with 512 MB
 each and 200 GB-RAM-hours, and includes one managed PostgreSQL database.
-Compute is billed only while an instance runs. See
+Compute is billed only while an instance runs. [Compare Gregale and Railway](/vs/railway)
+on idle time and monthly allowances, or see
 [Gregale pricing](/pricing) and
 [Migrate from Railway](/docs/migrate-from-railway).

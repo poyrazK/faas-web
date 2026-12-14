@@ -102,12 +102,15 @@ In our hosted drill, no sampled key switched at a fixed split. Every key already
 
 ## The rest of the release toolkit
 
+See how [Gregale checks a release before and during rollout](/solutions/safe-production-deploys)
+when a deployment also changes a database or a service binding.
+
 - **Manual rollback in seconds.** `gregale rollback` reuses the previous
   build instead of rebuilding, waits until it actually serves again, and
   reports how long it took. Every rollback, automatic or manual, has a receipt.
 - **Rollbacks that include the database.** On paid plans,
-  `--restore-databases` rolls back the code and the managed Postgres database
-  together, to the moment before the release's migrations ran.
+  `--restore-databases` can [roll back code and managed Postgres together](/features/database-rollbacks)
+  to the moment before the release's migrations ran.
 - **Sticky users.** Send a `Gregale-Version-Key` header to keep one user on
   one version at a fixed split. [Try the cohort drill](#keep-users-on-the-same-version-during-a-canary-deploy).
 - **Dark deploys.** `--no-traffic` stages a new version beside the live one

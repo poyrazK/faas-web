@@ -1,8 +1,9 @@
 **A startup without a DevOps engineer should host its backend on a managed
 platform that does the operations work itself: builds, safe releases and
 rollbacks, database backups, TLS, scaling, isolation, alerts and cost limits.
-Then the team only ships code.** Gregale is built for small teams in that
-position. Run `gregale deploy` or push to GitHub, and every production release
+Then the team only ships code.** Gregale lets a small team
+[run a backend without managing infrastructure](/solutions/backend-without-devops).
+Run `gregale deploy` or push to GitHub, and every production release
 reaches 1% of traffic first, moves up only while it is healthy, and rolls back
 on its own if it starts failing. APIs, background jobs, crons, workflows,
 managed PostgreSQL and object storage live on the same platform, and each app

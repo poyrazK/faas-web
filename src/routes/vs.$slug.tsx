@@ -22,7 +22,9 @@ export const Route = createFileRoute('/vs/$slug')({
     ]);
     const comparison = comparisons(PLAN_CATALOG).find((c) => c.slug === params.slug);
     if (!comparison) throw notFound();
-    const checked = new Date(`${COMPARISONS_CHECKED}T00:00:00Z`).toLocaleDateString('en-US', {
+    const checked = new Date(
+      `${comparison.checkedOn ?? COMPARISONS_CHECKED}T00:00:00Z`
+    ).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',

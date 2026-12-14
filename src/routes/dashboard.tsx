@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-router';
 import { validateProjectSearch } from '@/lib/project-scope';
 import { retainEnvironment, validateEnvironmentSearch } from '@/lib/environment-scope';
+import { DataProvider } from '@/lib/store';
 import { DashboardShell } from '@/components/dashboard/shell';
 import { useToast } from '@/components/ui/toast';
 import { hasOnboarded, hasOnboardingGitHubReturn, readSession, useAuth } from '@/lib/auth';
@@ -78,11 +79,15 @@ function DashboardLayout() {
     // Leave once per expiry; `href` changing under it must not navigate again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionExpired]);
+  // Do not mount the account queries while redirecting an expired session.
+  if (sessionExpired) return null;
   return (
-    <DashboardShell>
-      <MetricInspectorProvider>
-        <Outlet />
-      </MetricInspectorProvider>
-    </DashboardShell>
+    <DataProvider>
+      <DashboardShell>
+        <MetricInspectorProvider>
+          <Outlet />
+        </MetricInspectorProvider>
+      </DashboardShell>
+    </DataProvider>
   );
 }

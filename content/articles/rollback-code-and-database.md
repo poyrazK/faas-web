@@ -160,9 +160,10 @@ anyway.
 
 On these platforms you can still get to the same place: restore the database
 to a point in time, point the app at the copy, and roll back the code, by
-hand and in the right order. Gregale runs those steps as one operation that
-checks the copy's credentials before it switches and undoes itself if a step
-fails.
+hand and in the right order. Gregale can
+[roll back the code and database together](/features/database-rollbacks).
+It checks the copy's credentials before switching and undoes the operation
+if a step fails.
 
 Platform sources, checked 2026-11-25:
 [Heroku releases and rollback](https://devcenter.heroku.com/articles/releases),

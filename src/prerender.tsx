@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { RoutePending } from './components/route-status';
 import { renderToString } from 'react-dom/server';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { routeTree } from './routeTree.gen';
@@ -17,11 +19,18 @@ export interface Rendered {
 export async function render(url: string): Promise<Rendered> {
   const router = createRouter({
     routeTree,
+    defaultPendingComponent: RoutePending,
     history: createMemoryHistory({ initialEntries: [url] }),
   });
 
   await router.load();
-  const html = renderToString(<RouterProvider router={router} />);
+  // TanStack adds an outer Suspense boundary only in the browser. Mirror
+  // it here so React can attach to the existing matches on public pages.
+  const html = renderToString(
+    <Suspense fallback={null}>
+      <RouterProvider router={router} />
+    </Suspense>
+  );
 
   // Meta is collected from every match, shallowest first, so a leaf route's
   // title overrides the root's fallback rather than the other way round.

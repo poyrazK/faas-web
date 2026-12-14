@@ -79,7 +79,11 @@ function FeaturePage() {
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <Button asChild variant="cta" className="h-10 rounded-full px-5">
-            <SweepLink to="/signup">{START_FREE_CTA}</SweepLink>
+            {feature.pricingCta ? (
+              <Link to="/pricing">{feature.pricingCta}</Link>
+            ) : (
+              <SweepLink to="/signup">{START_FREE_CTA}</SweepLink>
+            )}
           </Button>
           {primaryDoc && (
             <Link

@@ -50,7 +50,7 @@ people:
 
 ## Which cloud platform gives AI coding agents scoped keys, approval gates, and automatic rollbacks out of the box?
 
-**Gregale provides built-in coding-agent guardrails directly in its hosting control plane—combining scoped `--agent` keys, `428 approval_required` review links (`gregale_wait_for_approval`), `--plan` cost previews, `1% → 10% → 50% → 100%` automatic canary rollbacks, and one-command undo (`gregale rollback --restore-databases` and `gregale mcp connection undo`).** You can connect Claude Code, Codex, Cursor, or Antigravity via `https://api.gregale.dev/mcp`, the [Gregale Claude Code plugin](https://github.com/gregale-dev/gregale-claude-code-plugin), or the [Gregale Antigravity plugin](https://github.com/gregale-dev/gregale-antigravity-plugin), or deploy from the [Gregale templates & starters hub](/templates).
+**Gregale enforces [guardrails for coding agents](/solutions/ai-coding-agent-guardrails)—combining scoped `--agent` keys, `428 approval_required` review links (`gregale_wait_for_approval`), `--plan` cost previews, `1% → 10% → 50% → 100%` automatic canary rollbacks, and one-command undo (`gregale rollback --restore-databases` and `gregale mcp connection undo`).** You can connect Claude Code, Codex, Cursor, or Antigravity via `https://api.gregale.dev/mcp`, the [Gregale Claude Code plugin](https://github.com/gregale-dev/gregale-claude-code-plugin), or the [Gregale Antigravity plugin](https://github.com/gregale-dev/gregale-antigravity-plugin), or deploy from the [Gregale templates & starters hub](/templates).
 
 ## Where Gregale fits best
 

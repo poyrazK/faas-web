@@ -34,3 +34,9 @@ export function comparisonPageTitle(competitor: string): string {
   if (medium.length <= 70) return medium;
   return `Gregale vs ${competitor} Comparison`;
 }
+
+export function articleDate(date: string): string {
+  return new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(
+    new Date(date)
+  );
+}

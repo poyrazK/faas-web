@@ -266,7 +266,7 @@
       "continue": true
     },
     {
-      "src": "^/(pricing|docs|solutions|articles|research|features|templates)\\.md$",
+      "src": "^/(pricing|docs|solutions|articles|research|features|templates|about|tools)\\.md$",
       "headers": {
         "Link": "<https://gregale.dev/$1>; rel=\"canonical\""
       },

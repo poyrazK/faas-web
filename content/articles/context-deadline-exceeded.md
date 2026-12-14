@@ -1,21 +1,29 @@
-**`context deadline exceeded` is the message of Go's `context.DeadlineExceeded`
-error: the deadline attached to a piece of work passed before the work
-finished.** The deadline came from `context.WithTimeout`,
-`context.WithDeadline`, an `http.Client` `Timeout`, or a library that sets one
-for you. The error only says that time ran out, not which step was slow. Find
-the step that used the time (name lookup, connecting, waiting for a database
-connection, or waiting for the response), then fix that step or give the
-deadline room for it.
+**In Go, `context deadline exceeded` means the clock ran out before the
+operation finished.** Check how much time was left when the call started.
+Then find the step that used it. A database query can time out before the
+database even sees it.
 
-Tools written in Go, such as kubectl, Docker, Helm and Terraform, print the
-same text for the same reason: one of their network calls ran out of time.
+| What you observe                                     | Where to look first       | What to check                                                                          |
+| ---------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------- |
+| The call fails almost immediately                    | Parent context            | Log `time.Until(deadline)` before each attempt. Earlier work may have used the budget. |
+| A DNS lookup starts but never finishes in time       | Name resolution           | Check the hostname and resolver from the app’s environment.                            |
+| Dialing starts but the connection never opens        | Network                   | Verify the destination, port and route from the caller.                                |
+| `WaitCount` and `WaitDuration` climb together        | Database pool             | Look for long transactions or unclosed rows holding connections.                       |
+| The request was written but no response byte arrived | Upstream service or proxy | Match the request ID to the server logs and check queue and handler times.             |
+
+For HTTP, [trace the slow step](#find-the-slow-step) with `httptrace`. For SQL,
+compare `db.Stats()` before and after the slowdown. Its counters cover the
+whole pool, so increases point to contention across requests.
+
+Tools written in Go, including kubectl, Docker, Helm and Terraform, can print
+the same message when one of their operations times out.
 
 ## The forms it takes
 
 | Message                                                                                                      | Where the deadline came from                                            |
 | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | `Get "https://api.example.com/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)` | `http.Client.Timeout` ran out before the response headers arrived       |
-| `Get "https://api.example.com/": context deadline exceeded`                                                  | The request's context, from `http.NewRequestWithContext`                |
+| `Get "https://api.example.com/": context deadline exceeded`                                                  | The request context, possibly inherited from the caller                 |
 | `rpc error: code = DeadlineExceeded desc = context deadline exceeded`                                        | A gRPC call's deadline                                                  |
 | `context deadline exceeded` from `database/sql` or a driver                                                  | The query, or the wait for a free pool connection, outlived the context |
 
@@ -70,23 +78,50 @@ called. Measure the first call, not only the average.
 
 ## Find the slow step
 
-`net/http/httptrace` reports when each phase of a request finished:
+Suppose a handler has 2 seconds and spends 1.8 seconds on SQL. Even if you
+give the next HTTP request a 5-second timeout, a request that inherits the
+handler's context has at most 200 ms left. Log the remaining time and attach
+the trace before sending `req`.
 
 ```go
 start := time.Now()
+if deadline, ok := req.Context().Deadline(); ok {
+	log.Println("context time left", time.Until(deadline))
+}
 trace := &httptrace.ClientTrace{
-	DNSDone:              func(httptrace.DNSDoneInfo) { log.Println("dns", time.Since(start)) },
-	ConnectDone:          func(_, _ string, err error) { log.Println("connect", time.Since(start), err) },
-	TLSHandshakeDone:     func(tls.ConnectionState, error) { log.Println("tls", time.Since(start)) },
-	GotFirstResponseByte: func() { log.Println("first byte", time.Since(start)) },
+	DNSStart: func(httptrace.DNSStartInfo) {
+		log.Println("DNS start", time.Since(start))
+	},
+	DNSDone: func(info httptrace.DNSDoneInfo) {
+		log.Println("DNS done", time.Since(start), info.Err)
+	},
+	ConnectStart: func(_, _ string) {
+		log.Println("dial start", time.Since(start))
+	},
+	ConnectDone: func(_, _ string, err error) {
+		log.Println("dial done", time.Since(start), err)
+	},
+	TLSHandshakeDone: func(_ tls.ConnectionState, err error) {
+		log.Println("TLS done", time.Since(start), err)
+	},
+	GotConn: func(info httptrace.GotConnInfo) {
+		log.Println("connection ready", time.Since(start), "reused", info.Reused)
+	},
+	WroteRequest: func(info httptrace.WroteRequestInfo) {
+		log.Println("write done", time.Since(start), info.Err)
+	},
+	GotFirstResponseByte: func() {
+		log.Println("first byte", time.Since(start))
+	},
 }
 req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace))
 ```
 
-If the log stops before `connect`, the problem is the name lookup or the
-network. If it connects and never reaches `first byte`, the server is slow.
-`ctx.Deadline()` tells you how much time the context had left when the call
-started.
+Read these timestamps as elapsed time since `start`. If the write succeeded
+at 12 ms and the first byte arrived at 190 ms, 178 ms passed between those
+events. If `reused` is true, the client used an existing connection and
+can skip DNS, dialing and TLS. The [Go SQL pool statistics](https://pkg.go.dev/database/sql#DBStats)
+cover waits that happen outside this HTTP trace.
 
 ## Running the app on Gregale
 
@@ -94,7 +129,8 @@ started.
   service waits while it is restored, then is forwarded. Set client timeouts
   above the wake time plus the handler's own time, or declare a `timeout_ms`
   for the dependency in `x-gregale-service-reliability`; it covers routing, a
-  cold wake and forwarding. See [internal services](/docs/internal-services).
+  cold wake and forwarding. See how [internal services](/docs/internal-services)
+  route calls and [how to allow time for a wake](/docs/internal-services-deadlines-retries#leave-room-for-a-wake).
 - **Blocked outbound connections are dropped**, so a Go client waits until its
   deadline. That covers private address ranges, port 25 and ports the app
   hasn't opened. `gregale app APP_ID network blocked --since 24h` lists each

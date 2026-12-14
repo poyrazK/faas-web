@@ -1,4 +1,5 @@
-import { motion, useInView, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from './use-reduced-motion';
+import { motion, useInView } from 'motion/react';
 import { Fragment, useRef, type ElementType } from 'react';
 import { EASE } from './reveal';
 

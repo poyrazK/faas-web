@@ -20,8 +20,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'AWS Lambda Timeout Limit (2026): 30 Min Max, 29s API Gateway Cap',
   '/articles/checkout-maintenance-without-taking-website-offline':
     'Put checkout in maintenance mode without taking your site offline',
-  '/articles/cloud-run-timeout-limit':
-    'Cloud Run Timeout Limit (2026): 60m Max, 5m Default & 7-Day Jobs',
   '/articles/cloudflare-workers-free-tier-limits':
     'Cloudflare Workers free tier: 100,000 requests a day, 10 ms of CPU',
   '/articles/custom-domain-stuck-pending-dns-ssl':
@@ -63,8 +61,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Hosting platforms whose MCP server deploys, reads logs and rolls back',
   '/articles/is-heroku-free': 'Is Heroku free in 2026? Cheapest plans and free alternatives',
-  '/articles/managed-postgres-pricing-compared':
-    'Managed Postgres pricing in 2026: what a small database really costs',
   '/articles/mcp-server-hosting-cost':
     'How much does it cost to host an MCP server? 5 platforms compared',
   '/articles/migrate-val-town-mcp-server-to-gregale':

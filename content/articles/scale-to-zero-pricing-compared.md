@@ -135,9 +135,10 @@ zero.
 ### Gregale
 
 Gregale bills each second an instance runs, at its plan's memory plus 8 MB,
-with CPU included. A request-serving app pauses about a second after its last
-request, and if it stays idle it later parks as a snapshot that uses no memory.
-Neither state is billed. Gregale Free is $0 for 1 app with 256 MB and 20
+with CPU included. A [scale-to-zero API](/solutions/scale-to-zero-apis)
+pauses about a second after its last request. If it stays idle, it later parks
+as a snapshot that uses no memory. Neither state is billed.
+Gregale Free is $0 for 1 app with 256 MB and 20
 GB-RAM-hours a month, and it stops at that allowance instead of charging.
 Gregale Hobby: $10 a month for 5 apps with 512 MB each, 200 GB-RAM-hours and
 one managed Postgres database. Paid plans bill $0.05 per GB-RAM-hour beyond
