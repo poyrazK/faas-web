@@ -100,8 +100,8 @@ CI and agents, create organization API keys with
 
 ## Sources
 
-Gregale facts come from the [account docs](/docs/account#members-roles-and-invitations)
-and `gregale org` help in CLI rc.398. This page was written from the docs;
+Gregale facts come from the [account docs](/docs/account#members-roles-and-invitations),
+[Invite people to an organization](/docs/account-invite-members) and `gregale org` help in CLI rc.398. This page was written from the docs;
 we did not create a test organization for it. Other platforms, checked
 December 9, 2026:
 [Vercel pricing](https://vercel.com/pricing),

@@ -148,6 +148,7 @@ a plain `pg_dump` is the most portable form of a Postgres database.
 
 Gregale facts come from the production run above and the
 [account](/docs/account#export-and-deletion),
+[export or delete your account](/docs/account-export-delete),
 [environment variables](/docs/env), [Postgres](/docs/postgres),
 [object storage](/docs/object-storage), [compliance](/docs/compliance) and
 [DPA](/docs/dpa) docs. Other platforms, checked December 5, 2026:
