@@ -1407,6 +1407,68 @@ export const DOC_SECTIONS: DocSection[] = [
           'Steps against an app with a manual, scheduled or event start, retries and run history.',
       },
       {
+        slug: 'stored-workflows-dashboard',
+        guideOf: 'stored-workflows',
+        source: 'docs/stored-workflows-dashboard.md',
+        title: 'Build a stored workflow in the dashboard',
+        summary:
+          'Pick a starter, simulate with sample data, publish and run a stored workflow from the app page.',
+      },
+      {
+        slug: 'stored-workflows-templates',
+        guideOf: 'stored-workflows',
+        source: 'docs/stored-workflows-templates.md',
+        title: 'Start a stored workflow from a template',
+        summary:
+          'Write a starter workflow locally with sample data and mocks, and simulate it against your app.',
+      },
+      {
+        slug: 'stored-workflows-cli',
+        guideOf: 'stored-workflows',
+        source: 'docs/stored-workflows-cli.md',
+        title: 'Write and publish stored workflows with the CLI',
+        summary:
+          'Validate, save and publish drafts, export definitions, pause starts and delete workflows.',
+      },
+      {
+        slug: 'stored-workflows-schedules',
+        guideOf: 'stored-workflows',
+        source: 'docs/stored-workflows-schedules.md',
+        title: 'Schedule a stored workflow and preview its runs',
+        summary:
+          'Set a cron schedule and timezone, preview start times and catch-up, then turn it on.',
+      },
+      {
+        slug: 'stored-workflows-webhooks',
+        guideOf: 'stored-workflows',
+        source: 'docs/stored-workflows-webhooks.md',
+        title: 'Start a stored workflow from a webhook or an event',
+        summary:
+          'Bind a Stripe or signed webhook endpoint to a workflow, or start one on a platform event.',
+      },
+      {
+        slug: 'stored-workflows-conditions',
+        guideOf: 'stored-workflows',
+        source: 'docs/stored-workflows-conditions.md',
+        title: 'Run stored workflow steps only when a condition matches',
+        summary: 'Add when conditions to steps and join the branches back into one continuation.',
+      },
+      {
+        slug: 'stored-workflows-for-each',
+        guideOf: 'stored-workflows',
+        source: 'docs/stored-workflows-for-each.md',
+        title: 'Run a stored workflow action for each item in a list',
+        summary:
+          'Apply one action to every item of an array, in parallel, and handle item failures.',
+      },
+      {
+        slug: 'stored-workflows-revisions',
+        guideOf: 'stored-workflows',
+        source: 'docs/stored-workflows-revisions.md',
+        title: 'Review and restore stored workflow revisions',
+        summary: 'List published revisions, read one, and restore it as a new draft.',
+      },
+      {
         slug: 'stored-workflows-testing',
         source: 'docs/stored-workflow-testing.md',
         title: 'Test stored workflows',

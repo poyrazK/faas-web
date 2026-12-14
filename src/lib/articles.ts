@@ -5275,7 +5275,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale verifies Stripe and HMAC-SHA256 webhooks at the edge while your app is parked, persists them to a durable invocation queue, immediately responds `202 Accepted`, and delivers them with async retries and dead-letter replay on Hobby, Pro and Scale.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question:

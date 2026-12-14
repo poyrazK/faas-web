@@ -1186,7 +1186,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'durable-inbound-webhooks-scale-to-zero',
         doc: 'inbound-webhooks',
-        modified: '2026-12-04',
+        modified: '2026-12-14',
       },
       { slug: 'declarative-edge-response-cache', doc: 'cache', modified: '2026-12-01' },
       {
