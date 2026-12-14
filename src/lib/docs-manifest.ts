@@ -709,6 +709,68 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Function handlers, streaming, budgets, runtimes and database requests.',
       },
       {
+        slug: 'functions-several-in-one-project',
+        guideOf: 'functions',
+        source: 'docs/functions-several-in-one-project.md',
+        title: 'Deploy several functions from one project',
+        summary:
+          'List functions in gregale.yaml, share code between them, and deploy them all at once.',
+      },
+      {
+        slug: 'functions-config-in-code',
+        guideOf: 'functions',
+        source: 'docs/functions-config-in-code.md',
+        title: "Declare a function's settings in its handler file",
+        summary: 'Export a config from a Node or Python handler so a new function is one file.',
+      },
+      {
+        slug: 'functions-triggers',
+        guideOf: 'functions',
+        source: 'docs/functions-triggers.md',
+        title: 'Run functions on a schedule, a queue, a bucket or a webhook',
+        summary:
+          'Attach crons, bucket events, webhooks, queues and events to functions in gregale.yaml.',
+      },
+      {
+        slug: 'functions-per-function-settings',
+        guideOf: 'functions',
+        source: 'docs/functions-per-function-settings.md',
+        title: 'Set RAM, timeouts, env and secrets for each function',
+        summary:
+          'Give each function in a project its own resources, environment variables and secrets.',
+      },
+      {
+        slug: 'functions-one-address',
+        guideOf: 'functions',
+        source: 'docs/functions-one-address.md',
+        title: 'Serve several functions from one address',
+        summary: 'Route request paths to different functions behind one entry function and domain.',
+      },
+      {
+        slug: 'functions-call-another',
+        guideOf: 'functions',
+        source: 'docs/functions-call-another.md',
+        title: 'Call one function from another',
+        summary:
+          'Call, send to and wait on sibling functions over the private network, with typed clients.',
+      },
+      {
+        slug: 'functions-durable-workflow',
+        guideOf: 'functions',
+        source: 'docs/functions-durable-workflow.md',
+        title: 'Run a function as a durable workflow',
+        summary:
+          'Turn a function into a code-first workflow, then start, signal and wait for its runs.',
+      },
+      {
+        slug: 'functions-concurrency',
+        guideOf: 'functions',
+        source: 'docs/functions-concurrency.md',
+        title: 'Let one function worker serve several requests at once',
+        summary:
+          'Let one Node or Python worker serve several requests at once, and handle cancellation.',
+      },
+      {
         slug: 'multi-service',
         source: 'docs/multi-service-apps.md',
         title: 'Multi-service apps',
