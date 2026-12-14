@@ -60,6 +60,7 @@ const sources = import.meta.glob<string>(
     '../../content/docs/object-storage.md',
     '../../content/docs/egress-denylist.md',
     '../../content/docs/stored-workflows-recovery.md',
+    '../../content/docs/stored-workflows-*.md',
     '../../content/docs/container-compatibility.md',
     '../../content/docs/registry-credentials.md',
     '../../content/docs/rollouts.md',
@@ -1025,10 +1026,7 @@ describe('articles', () => {
       expect(denyText).toContain(range);
     }
 
-    const recoveryDoc = sources['../../content/docs/stored-workflows-recovery.md'].replace(
-      /\s+/g,
-      ' '
-    );
+    const recoveryDoc = withGuides('stored-workflows-recovery').replace(/\s+/g, ' ');
     const recoveryText = body('stored-workflow-recovery-missed-schedules').replace(/\s+/g, ' ');
     for (const snippet of [
       'gregale workflow diagnose',
