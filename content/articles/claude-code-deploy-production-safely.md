@@ -1,4 +1,12 @@
-**To let Claude Code deploy to production without breaking things, limit which commands it can run without asking, send production deploys through a gradual rollout that rolls back on errors, and give it credentials narrower than yours.** In Claude Code itself, `ask` and `deny` permission rules decide which commands need your confirmation. In CI, a required reviewer on the production environment holds the deploy job until someone approves it. On the hosting side, a canary release with automatic rollback limits how many users a bad release reaches. On Gregale these come built in: give Claude Code a Gregale agent key and it can deploy, read logs and roll back on its own, while risky production changes wait for your approval, new releases go to a small share of traffic first, every change the agent makes is logged, and you can undo them.
+**Let Claude Code open a PR, test its preview and require a reviewer on the
+production job.** Claude Code's `ask` and `deny` rules control local commands.
+A gradual rollout with automatic rollback limits the impact of a bad release.
+
+[Automatic previews with human production approval](/articles/ai-agent-production-approval)
+work without giving the agent production credentials. For direct Gregale
+deploys, the example below sets `--approvals all`. Agent keys inherit the
+account policy, initially billing only, unless you select categories.
+Hosted MCP has a separate [deploy access grant](/docs/agent-approval-settings#agents-connected-with-deploy-access).
 
 ## The usual setup, on any stack
 
@@ -24,7 +32,7 @@ On most platforms you assemble these yourself, and each one guards a single path
 ```sh
 curl -fsSL https://get.gregale.dev | sh
 gregale login                              # you sign in once
-gregale key create coding-agent --agent    # a key for Claude Code, not your login
+gregale key create coding-agent --agent --approvals all
 gregale init --agents --name my-api        # deploy, check and rollback steps in AGENTS.md
 ```
 
@@ -45,7 +53,7 @@ claude plugin install gregale@gregale
 
 | Risk                                    | What Gregale does                                                                                                               |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| The agent deletes or changes production | It must ask first: you get a review link and approve the exact request ([how](/articles/ai-agent-production-approval))          |
+| The agent deletes or changes production | This key requires human approval of the exact request for covered changes ([how](/articles/ai-agent-production-approval))       |
 | A bad release reaches users             | The new version gets 1% of traffic first and rolls back on its own on errors (beta)                                             |
 | The agent changed more than code        | `gregale mcp connection undo` reverses settings, variables, scaling, crons and domains ([how](/articles/undo-ai-agent-changes)) |
 | The agent runs up the bill              | A per-agent budget prices always-on changes before they happen ([how](/articles/ai-agent-hosting-budget))                       |
@@ -70,11 +78,11 @@ gregale --non-interactive --json rollback my-api
 
 ## How the setups compare
 
-| Setup                                            | Approval before risky changes                        | Automatic rollback           | Covers calls outside the pipeline |
-| ------------------------------------------------ | ---------------------------------------------------- | ---------------------------- | --------------------------------- |
-| **Claude Code permission rules**                 | Per command, in that client                          | No                           | Only commands Claude Code runs    |
-| **CI with a required reviewer** (GitHub Actions) | Per deploy job                                       | Only if the pipeline adds it | No                                |
-| **Gregale agent key**                            | Per risky API request; you approve the exact request | Yes, canary releases (beta)  | Yes, every request the key makes  |
+| Setup                                            | Approval before risky changes      | Automatic rollback           | Covers calls outside the pipeline |
+| ------------------------------------------------ | ---------------------------------- | ---------------------------- | --------------------------------- |
+| **Claude Code permission rules**                 | Per command, in that client        | No                           | Only commands Claude Code runs    |
+| **CI with a required reviewer** (GitHub Actions) | Per deploy job                     | Only if the pipeline adds it | No                                |
+| **Gregale agent key**                            | Per request in a required category | Yes, canary releases (beta)  | Yes, for covered API calls        |
 
 ## Sources
 

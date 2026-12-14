@@ -22,11 +22,19 @@ export const Route = createFileRoute('/articles/$slug')({
     const estimate =
       params.slug === 'free-backend-hosting-tiers-compared' ||
       params.slug === 'free-discord-bot-hosting-24-7';
-    const [{ article, body }, calculator] = await Promise.all([
+    const [{ article, body }, calculator, preview] = await Promise.all([
       load(),
       estimate ? import('@/components/hosting-estimate') : undefined,
+      params.slug === 'ai-agent-production-approval'
+        ? import('@/components/preview-review-example')
+        : undefined,
     ]);
-    return { article, body, Estimate: calculator?.HostingEstimate };
+    return {
+      article,
+      body,
+      Estimate: calculator?.HostingEstimate,
+      PreviewReview: preview?.PreviewReviewExample,
+    };
   },
   head: ({ loaderData }) => {
     const article = loaderData?.article;
@@ -39,8 +47,8 @@ export const Route = createFileRoute('/articles/$slug')({
 });
 
 function ArticlePage() {
-  const { article, body, Estimate } = Route.useLoaderData();
-  const split = Estimate ? body.indexOf('\n## ') : -1;
+  const { article, body, Estimate, PreviewReview } = Route.useLoaderData();
+  const split = Estimate || PreviewReview ? body.indexOf('\n## ') : -1;
   return (
     <article className="max-w-3xl">
       <header className="border-b border-border pb-8">
@@ -86,13 +94,16 @@ function ArticlePage() {
           like the table on the /vs pages, and never split a word such as a
           platform name across lines. */}
       <div className="[&_table]:min-w-[36rem] [&_td]:[overflow-wrap:normal] [&_th]:[overflow-wrap:normal]">
-        {Estimate && split > 0 ? (
+        {split > 0 ? (
           <>
             <Markdown source={body.slice(0, split)} />
-            <Estimate
-              key={article.slug}
-              discord={article.slug === 'free-discord-bot-hosting-24-7'}
-            />
+            {Estimate && (
+              <Estimate
+                key={article.slug}
+                discord={article.slug === 'free-discord-bot-hosting-24-7'}
+              />
+            )}
+            {PreviewReview && <PreviewReview />}
             <Markdown source={body.slice(split)} />
           </>
         ) : (

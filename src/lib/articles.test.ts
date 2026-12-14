@@ -23,6 +23,11 @@ const body = (slug: string) => bodies[`../../content/articles/${slug}.md`];
 
 const sources = import.meta.glob<string>(
   [
+    '../../content/docs/agent-approval-settings.md',
+    '../../content/docs/pr-preview-settings.md',
+    '../../content/docs/pr-preview-create.md',
+    '../../content/docs/pr-preview-ci.md',
+    '../../content/docs/github-deploy-after-ci.md',
     '../../content/docs/postgres.md',
     '../../content/docs/postgres-*.md',
     '../../content/docs/compose-*.md',
@@ -516,6 +521,39 @@ describe('articles', () => {
     expect(faq).toContain('50 to 83 ms at the median');
     expect(faq).toContain('ready in 78 ms');
     expect(faq).toContain('first answer after 7.2 seconds');
+  });
+
+  it('keeps preview eligibility and direct agent approvals consistent with the product guides', () => {
+    const preview = body('ai-agent-production-approval').replace(/\s+/g, ' ');
+    const doc = (slug: string) => sources[`../../content/docs/${slug}.md`].replace(/\s+/g, ' ');
+    expect(doc('pr-preview-settings')).toContain('`preview_bot_prs` | `false`');
+    expect(preview).toContain('`preview_bot_prs` defaults to `false`');
+    expect(doc('pr-preview-create')).toContain('pr-<number>-<app>.gregale.app');
+    expect(body('preview-environments')).toContain('pr-<number>-<app>.gregale.app');
+    expect(doc('pr-preview-ci')).toContain('--commit "$HEAD_SHA" --timeout 15m');
+    expect(preview).toContain(
+      'gregale preview wait pr-42-shop-api --commit "$HEAD_SHA" --timeout 15m'
+    );
+    expect(doc('github-deploy-after-ci')).toContain('production_trigger: actions');
+    expect(preview).toContain('production_trigger: actions');
+    const policy = doc('agent-approval-settings');
+    expect(policy).toContain('only before it changes billing');
+    expect(policy).toContain('without a review link');
+    expect(preview).toContain('billing only');
+    expect(preview).toContain('Deploy and manage apps');
+    expect(preview).toContain('Organization requirements still apply');
+    for (const slug of [
+      'ai-agent-production-approval',
+      'best-cloud-for-ai-coding-agents',
+      'claude-code-deploy-production-safely',
+      'cursor-deploy-production-safely',
+      'codex-deploy-production-safely',
+      'gemini-cli-deploy-production-safely',
+      'hosting-mcp-server-deploy-logs-rollback',
+      'antigravity-ide-mcp-server-deploy',
+    ]) {
+      expect(body(slug), slug).toMatch(/gregale key create [^\n]+ --approvals all/);
+    }
   });
 
   it('quotes plan limits in the answer pages exactly as the plan catalog states them', () => {

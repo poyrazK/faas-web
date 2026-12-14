@@ -73,7 +73,7 @@ Key facts:
   managed databases together in one step. See
   [Safe releases](https://gregale.dev/docs/releases.md).
 - Coding-agent safety controls: scoped `--agent` keys, dry-run cost previews
-  (`--plan`), out-of-band human approval gates, and 7-day non-code
+  (`--plan`), configurable human approval for production, and 7-day non-code
   `gregale mcp connection undo`.
 - Scale to zero & idle WebSockets: each app runs in a Firecracker microVM,
   pauses billing ~1s after its last request and parks to snapshot

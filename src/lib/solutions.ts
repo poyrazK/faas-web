@@ -181,17 +181,17 @@ export const SOLUTIONS: readonly Solution[] = [
     kicker: 'AI agent operations',
     title: 'Let Claude Code, Cursor, Codex and Gemini CLI deploy without breaking production',
     summary:
-      'Replace prompt-only rules with platform-enforced scoped `--agent` keys, explicit human approval links for destructive mutations, spend ceilings an agent cannot raise, 7-day mutation undo, and an OAuth MCP server.',
+      'Let coding agents open preview deployments while a person approves production. Configure review categories for direct API calls, set spend limits and undo recent changes on Gregale.',
     problemStatement:
       'Prompt instructions in AGENTS.md cannot hold under pressure: an autonomous coding agent given raw cloud keys can delete databases, run up overage bills or push broken schemas straight to production.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-14',
     painPoints: [
       {
         before:
           'Prompt rules like "never delete production" fail when agents try to fix failing tasks.',
         withGregale:
-          'Server-side enforcement with scoped `--agent` keys refuses destructive production deletions and schema changes until a signed-in human approves.',
+          'Require `production` and `delete` approvals for direct agent requests. The initial account setting covers billing only. Use an organization policy to require review across the team.',
       },
       {
         before:
@@ -232,9 +232,14 @@ export const SOLUTIONS: readonly Solution[] = [
     ],
     faq: [
       {
+        question: 'Can an agent deploy a preview while a person approves production?',
+        answer:
+          'Yes. Use the Gregale GitHub App for eligible pull requests and hand production to a GitHub Actions job with a required environment reviewer. Check bot PR eligibility, compare the preview commit to the PR head and keep production credentials with the reviewed job.',
+      },
+      {
         question: 'How does Gregale stop an AI coding agent from deleting production services?',
         answer:
-          'When connected via a scoped `--agent` token or OAuth MCP session, destructive actions pause on the server and return a human approval URL that only a signed-in account owner or admin can authorize.',
+          'Require the delete category for agent keys and check hosted MCP grants. An organization can require approval for every agent. The member who connected the agent or an organization owner or admin reviews the exact request in the dashboard.',
       },
       {
         question: 'Can an AI coding agent raise my cloud spend cap?',

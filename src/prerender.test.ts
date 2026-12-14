@@ -344,7 +344,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'preview-environments',
         doc: 'preview-environments',
         answer: 'automatically creates preview environments for eligible pull requests',
-        modified: '2026-12-05',
+        modified: '2026-12-14',
       },
       {
         slug: 'mcp-server-hosting',
@@ -1156,7 +1156,7 @@ describeBuilt('prerendered pages', () => {
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
     const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
     const graph = JSON.parse(json!)['@graph'];
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-11-26' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-14' });
     expect(readFileSync('dist/docs/agents/index.html', 'utf8')).toContain(`href="${route}"`);
     expect(readFileSync('dist/docs/agents.md', 'utf8')).toContain(`https://gregale.dev${route}`);
     expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
@@ -1172,7 +1172,7 @@ describeBuilt('prerendered pages', () => {
         agentHtml
       )?.[1];
       const agentGraph = JSON.parse(agentJson!)['@graph'];
-      expect(agentGraph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-07' });
+      expect(agentGraph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-14' });
       expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${agentRoute}"`);
       expect(readFileSync('dist/articles.md', 'utf8')).toContain(
         `https://gregale.dev${agentRoute}.md`
@@ -1259,7 +1259,7 @@ describeBuilt('prerendered pages', () => {
         modified: '2026-12-06',
       },
       { slug: 'deploy-docker-container-scale-to-zero-no-rewrite', doc: 'container-compatibility' },
-      { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity', modified: '2026-12-07' },
+      { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity', modified: '2026-12-14' },
       { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security' },
       { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents' },
       { slug: 'host-python-fastmcp-server', doc: 'mcp-hosting' },
@@ -1378,6 +1378,33 @@ describeBuilt('prerendered pages', () => {
     for (const doc of ['scale-to-zero', 'plans']) {
       expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8'), doc).toContain(`href="${route}"`);
     }
+  });
+
+  it('publishes the preview review workflow and answers without requiring interaction', () => {
+    const route = '/articles/ai-agent-production-approval';
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    const markdown = readFileSync(`dist${route}.md`, 'utf8').replace(/\s+/g, ' ');
+    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+    const faq = JSON.parse(json!)['@graph'].find(
+      (node: { '@type': string }) => node['@type'] === 'FAQPage'
+    );
+    const question =
+      'How can a coding agent deploy a preview while a human approves any production change?';
+    expect(faq.mainEntity[0].name).toBe(question);
+    expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
+    expect(html).toContain('id="preview-review"');
+    expect(html).toContain('Wait for the new build');
+    for (const value of [
+      question,
+      'preview_bot_prs',
+      'billing only',
+      'production_trigger: actions',
+      'pr-42-shop-api.gregale.app',
+    ]) {
+      expect(html).toContain(value);
+      expect(markdown).toContain(value);
+    }
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
   it('publishes both Discord hosting modes and distinguishes the different timing samples', () => {

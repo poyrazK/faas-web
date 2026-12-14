@@ -1,16 +1,18 @@
-**To let Gemini CLI deploy to production safely, authenticate it with a scoped
-`gregale key create --agent` token in `GREGALE_TOKEN` instead of your personal
-session and point Gemini CLI to `AGENTS.md`.** Every deploy, diagnostic query,
-and configuration change then runs non-interactively while Gregale's API
-enforces human approval links for risky production changes, automatic 1%→100%
-canary rollbacks, undo for non-code mutations, and per-agent spend limits.
+**Let Gemini CLI propose changes on a branch while a person approves the
+production job.** Put project instructions in `AGENTS.md`. For direct CLI access,
+use a dedicated Gregale agent key in `GREGALE_TOKEN`.
+
+[Automatic previews with human production approval](/articles/ai-agent-production-approval)
+work without giving the agent production credentials. For direct Gregale
+deploys, the example below sets `--approvals all`. Agent keys inherit the
+account policy, initially billing only, unless you select categories.
 
 ## Set it up
 
 ```sh
 curl -fsSL https://get.gregale.dev | sh
 gregale login                               # you sign in once
-gregale key create gemini-agent --agent     # dedicated key for Gemini CLI
+gregale key create gemini-agent --agent --approvals all
 gregale init --agents --name my-api         # updates AGENTS.md and .gemini/settings.json
 ```
 
@@ -26,7 +28,7 @@ Gemini CLI users use `gregale mcp connect` or the CLI workflow here.)
 
 | Risk                                      | What Gregale enforces                                                                                                            |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Unintended production deletes or edits    | Risky production mutations return a review link and wait for human approval ([how](/articles/ai-agent-production-approval))      |
+| Unintended production deletes or edits    | This key requires human approval of the exact request for covered changes ([how](/articles/ai-agent-production-approval))        |
 | Broken release or failed migration        | 1% → 10% → 50% → 100% canary auto-rollback (beta) + `rollback --restore-databases` ([how](/articles/rollback-code-and-database)) |
 | Non-code setting changes outside Git      | `gregale mcp connection undo` reverses scaling, env, cron, and domain changes ([how](/articles/undo-ai-agent-changes))           |
 | Unexpected scaling or plan cost increases | `gregale scale --plan` cost preview + per-agent budget ceiling ([how](/articles/ai-agent-hosting-budget))                        |
@@ -48,7 +50,7 @@ on failure, avoiding browser loops or interactive confirmation hangs.
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Gemini CLI itself** | The default approval mode asks before tool calls, and `plan` mode is read-only. YOLO mode approves everything and can only be turned on with a command-line flag. Tools listed in `tools.confirmationRequired` always ask |
 | **Cloud Run**         | The Cloud Run MCP server installs as a Gemini CLI extension and deploys a folder or file contents. `gcloud run deploy --no-traffic` creates a revision without traffic, which you then shift gradually or roll back       |
-| **Gregale**           | The API holds risky production changes for a human approval link, ramps releases with 5xx rollback, and caps each agent key's budget                                                                                      |
+| **Gregale**           | The API enforces the configured approval categories, checks agent budgets and can roll back unhealthy canary releases                                                                                                     |
 
 Gemini CLI's sandbox is turned on with `-s`, `GEMINI_SANDBOX` or `tools.sandbox` in settings. On macOS, the default Seatbelt profile restricts writes to the project directory but allows network access, so it does not stop a deploy command from reaching an API.
 
