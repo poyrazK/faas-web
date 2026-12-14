@@ -2884,9 +2884,9 @@ export const ARTICLES: readonly Article[] = [
     title:
       'Which hosting platforms scale to zero? Cloud Run, Azure, Fly.io, Railway, Render, App Runner and more',
     summary:
-      'Cloud Run, Azure Container Apps, Fly.io, Koyeb and Modal scale to zero; Render and Heroku only on free tiers; App Runner never. When each stops, and wakes.',
+      'Cloud Run, Azure Container Apps, Fly.io, Koyeb and Modal scale to zero; Render Free and Heroku Eco sleep. Compare idle timeouts and the next request.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'Does Google Cloud Run scale to zero?',
@@ -2901,7 +2901,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Does Railway scale to zero?',
         answer:
-          'Yes, once you enable Serverless on a service. Railway puts it to sleep after 5 minutes without outbound traffic, checked on an interval, and the next request wakes it after a short delay.',
+          'Yes. Enable Serverless and redeploy the service. Railway checks outbound activity periodically. An eligible service typically sleeps after 5 to 10 minutes of outbound silence. The next request wakes it.',
       },
       {
         question: 'Does Render scale to zero?',
@@ -3805,9 +3805,9 @@ export const ARTICLES: readonly Article[] = [
     slug: COLD_START_TIMES_SLUG,
     title: 'How long is a cold start? Node.js, Python, Go, Bun and Java measured',
     summary:
-      'Cold boot vs snapshot restore measured for Go, Node.js, Bun, FastAPI and Spring Boot apps, with what Lambda, Cloud Run, Vercel, Fly.io and Render publish.',
+      'Compare cold boots, snapshot restores and HTTP response times for five Go, Node.js, Bun, Python and Java apps. Download the measured medians as CSV or JSON.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'How long does a cold start take?',
@@ -3822,7 +3822,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I avoid cold starts without paying for an always-on instance?',
         answer:
-          'Use a platform that restores a snapshot of the started app instead of booting it: Lambda SnapStart for Java, Python and .NET, suspend on Fly.io, Light Sleep on Koyeb (in preview), or Gregale, where every app wakes from a snapshot by default. Otherwise, load less at startup and connect to databases lazily.',
+          'Use a platform that restores a snapshot of the started app instead of booting it: Lambda SnapStart for Java, Python and .NET, suspend on Fly.io, Light Sleep on Koyeb (in preview), or Gregale, where parked apps can restore a usable snapshot. An unavailable snapshot can mean a cold boot. Otherwise, load less at startup and connect to databases lazily.',
       },
       {
         question: 'Why is Spring Boot so slow to cold start?',
@@ -3833,12 +3833,27 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: COLD_START_SLUG,
-    title: 'Scale to zero without slow cold starts',
+    title: 'Scale to zero and the first HTTP request after an idle hour',
     summary:
-      'An idle app can resume in memory or restore a snapshot from disk. Compare wake times, what the benchmark measures and when billing stops.',
+      'See what a client measured after 1, 10 and 60 minutes idle on Gregale. Compare HTTP latency, snapshot restores and how five other hosts wake apps.',
     publishedOn: '2026-11-25',
     updatedOn: '2026-12-14',
     faq: [
+      {
+        question: 'Will Gregale return an HTTP response in a millisecond after an idle hour?',
+        answer:
+          'A millisecond describes resuming a paused app in memory. After an hour the app may be parked. A request can wait for a snapshot restore or a cold boot, plus the connection, network and application work. Check the serving state and measure from the client.',
+      },
+      {
+        question: 'How do I compare a wake benchmark with the first HTTP response?',
+        answer:
+          'Check where the timer starts and stops. In the five-runtime study the Go app restored in 50 ms. A client on a new TLS connection saw headers in 460 ms after a restore and 312 ms on an already running app. These are separate medians. Adding the restore time to the client time would count the wait twice.',
+      },
+      {
+        question: 'Which hosts can resume an idle app from saved memory?',
+        answer:
+          'Gregale can pause an app in memory or restore an app snapshot. Fly.io can suspend and resume eligible Machines. AWS Lambda SnapStart restores initialization state from a published version for supported runtimes. These save state at different points.',
+      },
       {
         question: 'How do I avoid cold starts when scaling to zero?',
         answer:
@@ -3852,12 +3867,12 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Am I billed while the app is idle?',
         answer:
-          'No. Billing stops about a second after each request, when the app pauses, and a parked app uses no memory. An app that keeps working in the background is billed while it works.',
+          'Paused, frozen and parked instances incur no compute charges. If pausing is unavailable or the app keeps working in the background, it is billed while running.',
       },
       {
         question: 'Can I keep an instance warm anyway?',
         answer:
-          'Yes, on Pro and Scale: `gregale app my-api --min 1` keeps an instance running, billed like any running instance.',
+          'Yes. On Pro and Scale, `gregale app my-api --min 1` keeps one instance running. You pay for its running time.',
       },
     ],
   },
@@ -8973,8 +8988,8 @@ const CODEX_LINK = `[Let OpenAI Codex deploy to production safely](/articles/${C
 const GEMINI_CLI_LINK = `[Let Gemini CLI deploy to production safely](/articles/${GEMINI_CLI_SLUG}) shows the settings, token and API guardrails for Gemini CLI. ${AGENT_SAFETY_LINK}`;
 
 const DATABASE_ROLLBACK_LINK = `[Roll back a bad migration: code and database together](/articles/${DATABASE_ROLLBACK_SLUG}) explains why a code rollback is not enough after a migration, and how other platforms handle it.`;
-const COLD_START_TIMES_LINK = `[How long is a cold start?](/articles/${COLD_START_TIMES_SLUG}) compares measured cold boots and snapshot restores of Go, Node.js, Bun, FastAPI and Spring Boot apps with what other platforms publish.`;
-const COLD_START_LINK = `[Scale to zero without slow cold starts](/articles/${COLD_START_SLUG}) explains what an idle app costs and how fast it wakes, and compares other platforms.`;
+const COLD_START_TIMES_LINK = `[How long is a cold start?](/articles/${COLD_START_TIMES_SLUG}) compares cold boots, restores and client response headers for Go, Node.js, Bun, FastAPI and Spring Boot, with CSV and JSON downloads.`;
+const COLD_START_LINK = `[The first HTTP request after an idle hour](/articles/${COLD_START_SLUG}) compares a Go app after 1, 10 and 60 minutes idle and explains how to repeat the test.`;
 const REALTIME_SCALE_ZERO_LINK = `[Hold WebSocket and SSE connections while your backend scales to zero](/articles/${REALTIME_SCALE_ZERO_SLUG}) explains how managed realtime holds client sockets at the edge while your microVM parks at zero compute.`;
 const INBOUND_WEBHOOKS_LINK = `[Receive Stripe and signed webhooks while scaled to zero](/articles/${INBOUND_WEBHOOKS_SLUG}) explains edge signature verification, durable queuing, deduplication and dead-letter replay.`;
 const EDGE_CACHE_LINK = `[Serve public API reads without waking your app](/articles/${EDGE_CACHE_SLUG}) explains declarative \`stale-while-revalidate\`, privacy bypass guarantees and \`Cache-Tag\` purging.`;

@@ -118,6 +118,8 @@ export const LLMS_INDEX_MAX_BYTES = 55_000;
 export const FEATURED_ARTICLE_SLUGS = [
   'best-cloud-for-ai-coding-agents',
   'ai-agent-production-approval',
+  'scale-to-zero-without-cold-starts',
+  'cold-start-times-by-language',
   'mcp-server-hosting',
   'canary-deploys',
   'rollback-code-and-database',
