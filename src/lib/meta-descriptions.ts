@@ -34,7 +34,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/research/paas-rollback-and-migration-recovery-matrix-2026-11-26':
     '8 backend platforms tested on 8 recovery controls: rollbacks, pre-traffic migrations, 5xx canaries, Postgres PITR and coordinated code + database rollback.',
   '/solutions/ai-coding-agent-guardrails':
-    'Replace prompt-only rules with enforced limits: scoped agent keys, human approval links, spend ceilings an agent can’t raise, 7-day undo and an MCP server.',
+    'Give coding agents PR previews, require a human reviewer for production and configure Gregale agent approvals, budgets and undo for API and MCP access.',
   '/solutions/backend-without-devops':
     'Replace an EC2, RDS, S3 and Datadog setup with git-push deploys, TLS, managed Postgres with PITR, PR previews, object storage and one-line tracing.',
   '/solutions/hard-cloud-cost-control':
@@ -53,8 +53,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Gregale vs Replit: moving production APIs and AI-built backends from browser workspaces to Git-based Firecracker microVMs with rollbacks and spend caps.',
   '/articles/ai-agent-hosting-budget':
     'Stop an AI agent running up your cloud bill: narrow credentials, AWS and Google Cloud budgets that act, and a per-agent budget that prices changes first.',
-  '/articles/ai-agent-production-approval':
-    'Stop an AI coding agent changing production without asking: agent permission rules, CI reviewers, narrow tokens, and approval built into the platform API.',
   '/articles/antigravity-ide-mcp-server-deploy':
     'Connect Google Antigravity IDE to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own MCP server at $0 idle.',
   '/articles/atomic-multi-service-releases':

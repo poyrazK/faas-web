@@ -1,4 +1,4 @@
-**Connect Google's Antigravity IDE (or its `agy` CLI) to Gregale's hosted MCP server in one command (`gregale mcp connect --client antigravity`) to deploy, inspect logs, and roll back apps with server-side approval gates.** You can also scaffold and host your own scale-to-zero Streamable HTTP MCP servers for Antigravity on Gregale in Node, Python, or Go.
+**Connect Google's Antigravity IDE (or its `agy` CLI) to Gregale's hosted MCP server in one command (`gregale mcp connect --client antigravity`) to deploy, inspect logs, and roll back apps with configurable approvals.** You can also scaffold and host your own scale-to-zero Streamable HTTP MCP servers for Antigravity on Gregale in Node, Python, or Go.
 
 ## Connect Antigravity IDE to Gregale's MCP server
 
@@ -38,13 +38,17 @@ gregale init --agents --name my-api
 For headless or automated pipelines where a human cannot click a browser OAuth prompt, give the agent a scoped `--agent` key in `GREGALE_TOKEN`:
 
 ```sh
-gregale key create antigravity-ci --agent
+gregale key create antigravity-ci --agent --approvals all
 export GREGALE_TOKEN="gp_agent_..."
 gregale --non-interactive --json deploy --dry-run
 gregale --non-interactive --json deploy --name my-api
 ```
 
-Because production guardrails (dry-run validation, 1% → 10% → 50% → 100% canary rollouts with automatic 5xx rollback, risky-action approval links, and hard spend caps) are enforced server-side in Gregale's API, Antigravity cannot bypass them even in autonomous terminal sessions.
+The example requests review for all supported categories. The account's
+initial approval setting covers billing only. Hosted MCP connections with
+**Deploy and manage apps** can deploy without another review link unless
+your organization requires one. [See how to separate automatic previews
+from human approval for production](/articles/ai-agent-production-approval).
 
 ## Host your own remote MCP server for Antigravity IDE
 
