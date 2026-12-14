@@ -1,19 +1,22 @@
-**To roll back a database migration, run your migration tool's down
-command: `bin/rails db:rollback` in Rails, `python manage.py migrate shop 0002`
+**To undo a reversible database migration, run your tool's down command.**
+Use `bin/rails db:rollback` in Rails, `python manage.py migrate shop 0002`
 in Django, `php artisan migrate:rollback` in Laravel, `npx sequelize-cli
-db:migrate:undo` in Sequelize, `alembic downgrade -1` in Alembic.** The table
+db:migrate:undo` in Sequelize, `alembic downgrade -1` in Alembic. The table
 below has the undo command for 12 tools. A down migration rolls the schema
 back. It doesn't bring back data the migration deleted,
 and it doesn't roll back the code that expects the new schema.
 
-To undo a bad release in production, roll back two things: the code and the
-database. Most platforms roll back only the code; the database is a separate
-service with its own backups, and putting it back is a manual job. On
-Gregale, `gregale rollback --restore-databases` does both in one command. It
-restores the managed PostgreSQL database to the moment before the release's
-migration ran, as a new database, moves the app to it together with the
-earlier code, and leaves the original database, with every write, untouched.
-It works within the database's 7-day restore window.
+**Can a PaaS roll back code and a PostgreSQL migration together?** On Gregale,
+a plain rollback leaves the database alone. Use it when the earlier code
+still works with the current schema. If you need the old data too,
+`gregale rollback my-api --to v41 --restore-databases` switches the app
+to v41 and a new copy of its managed PostgreSQL database. Gregale restores
+the copy to the start of the earliest release command being undone.
+The switch covers one database attached for migrations and requires a free
+database slot and a restore point inside the 7-day restore window.
+
+**Later writes stay on the original.** See [which orders survived a dropped
+column and a point-in-time restore](#what-happens-to-orders-after-a-postgresql-restore) before choosing a recovery method.
 
 ## Undo a migration: the command for each tool
 
@@ -58,6 +61,38 @@ Commands checked against each tool's documentation on December 6, 2026.
   stop a revert.
 - **The code.** The release that expects the new schema keeps running until
   you roll it back too, and the order matters, as the next section shows.
+
+## What happens to orders after a PostgreSQL restore?
+
+**The restored copy recovered the last edit to order 1. Only the original
+database had order 2.** We ran the same experiment three times on December 14,
+2026, using two temporary local PostgreSQL 16.15 clusters per run. All three
+runs returned the same rows.
+
+| Database state                                   | Order 1 delivery note | Order 2            |
+| ------------------------------------------------ | --------------------- | ------------------ |
+| Base backup                                      | `front desk`          | Absent             |
+| Restore point after an edit                      | `side door`           | Absent             |
+| Original after dropping and re-adding the column | `NULL`                | Present, 750 cents |
+| Copy restored to the point before the drop       | `side door`           | Absent             |
+
+After the migration dropped `fulfillment_note`, we inserted order 2 without
+a note. The old app's query failed with SQLSTATE `42703` (undefined column).
+Adding the column back made the query work again, but both notes were
+`NULL`. On the copy, [replaying PostgreSQL's write-ahead log](https://www.postgresql.org/docs/16/continuous-archiving.html)
+recovered the edit made **after** the base backup and **before** the drop.
+
+To reconcile the two databases, match orders by an identifier such as
+the payment provider's transaction ID. Check for duplicate payments and
+conflicting edits before copying any records. If only a few rows were lost and the schema still works, you can
+[recover those rows into the live database](/articles/undo-bad-delete-postgres-point-in-time-restore)
+and keep later writes in place.
+
+[Run the experiment](https://github.com/gregale-dev/postgres-migration-rollback-demo#where-do-later-orders-go-after-a-restore)
+with `python recovery_demo.py` and compare the [recorded rows](https://github.com/gregale-dev/postgres-migration-rollback-demo/blob/main/recovery-result.json).
+The [script](https://github.com/gregale-dev/postgres-migration-rollback-demo/blob/main/recovery_demo.py)
+tests PostgreSQL recovery and the starter's order query locally. It does
+not measure a Gregale traffic switch or downtime.
 
 ## Why rolling back the code is not enough
 
@@ -135,9 +170,11 @@ gregale postgres restore orders --name orders-0900 --point-in-time 2026-10-30T09
   the request is refused before anything changes.
 - **The copy needs room in your plan.** It becomes the app's database, so it
   counts toward the plan's database limit: 1 on Hobby, 3 on Pro, 10 on Scale.
-  On a plan that is full, such as Hobby with its one database, restore with
-  `gregale postgres restore` (one restore may go past the limit for 7 days),
-  attach the copy, and roll back the code with `--acknowledge-releases`.
+  A coordinated rollback needs a free permanent slot, even on Pro or Scale.
+  At the limit, one standalone `gregale postgres restore` can use a
+  [temporary slot](/docs/postgres-point-in-time-restore#the-copy-and-your-plans-database-limit)
+  for 7 days. Make room before `restore_slot_until` or Gregale removes
+  the copy's bindings and schedules it for deletion.
 
 ## Prevent it: expand and contract migrations
 
@@ -162,8 +199,8 @@ On these platforms you can still get to the same place: restore the database
 to a point in time, point the app at the copy, and roll back the code, by
 hand and in the right order. Gregale can
 [roll back the code and database together](/features/database-rollbacks).
-It checks the copy's credentials before switching and undoes the operation
-if a step fails.
+It checks the copy's credentials before switching. If a step fails before
+the switch, the app stays on the original database.
 
 Platform sources, checked 2026-11-25:
 [Heroku releases and rollback](https://devcenter.heroku.com/articles/releases),
@@ -171,10 +208,10 @@ Platform sources, checked 2026-11-25:
 
 ## Pricing
 
-Managed PostgreSQL and its 7-day restore window are on Hobby, Pro and Scale;
-the Free plan has no managed PostgreSQL. A rollback that restores the database
-needs room for one more database, which Pro and Scale have; on Hobby, use the
-restore-then-roll-back steps above. See
+Hobby, Pro and Scale include managed PostgreSQL with a 7-day restore window.
+On Gregale, the Free plan has no managed PostgreSQL. With one database
+already on Hobby, the plan has no permanent slot left for a coordinated
+rollback. See
 [Gregale pricing](/pricing), [Safe releases](/docs/releases),
 [Undo a bad migration](/docs/rollback-with-database) and
 [Managed PostgreSQL](/docs/postgres) for every rule.

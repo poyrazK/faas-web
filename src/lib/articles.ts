@@ -3753,7 +3753,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       "Database rollback commands for Rails (db:rollback), Django, Laravel, Sequelize (db:migrate:undo), Knex, Alembic, Prisma and 5 more, and why data doesn't return.",
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-12',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'How do I undo the last database migration?',
@@ -3768,17 +3768,17 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I roll back a bad database migration in production?',
         answer:
-          "Restore the database to the moment before the migration ran and run the code from before it against that copy. On Gregale, `gregale rollback my-api --to v41 --restore-databases` does both in one command, within the database's 7-day restore window.",
+          'If the previous release needs the old data, Gregale can switch the app to that release and a restored copy of one managed PostgreSQL database with `gregale rollback my-api --to v41 --restore-databases`. The restore point is the start of the earliest release command being undone.',
       },
       {
         question: 'Does rolling back a deploy roll back the database?',
         answer:
-          'Not on its own, on Gregale or elsewhere: a plain rollback restores code and config. Gregale refuses a rollback to code older than a migration unless you acknowledge it, and `--restore-databases` rolls back the managed PostgreSQL database with the code.',
+          'A plain Gregale rollback leaves the database unchanged. Check whether the old code works with the new schema. To restore a managed PostgreSQL database attached for migrations alongside the code, use `--restore-databases`.',
       },
       {
         question: 'What happens to writes made after the migration?',
         answer:
-          'They stay in the original database, which is left unchanged and no longer bound to the app. The restored copy has the data up to the restore point, so you can compare the two and move rows by hand.',
+          'Later writes stay on the original database. In three local PostgreSQL 16.15 runs, the copy recovered the earlier order’s edited note, but the second order existed only on the original. Review later inserts and updates before reconciling the two databases.',
       },
       {
         question: 'Is the app down during the rollback?',
@@ -3788,7 +3788,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Which plans can do this?',
         answer:
-          'Managed PostgreSQL and its 7-day restore window are on Hobby, Pro and Scale. The one-command rollback needs room for one more database, which Pro and Scale have; on Hobby, restore with `gregale postgres restore`, attach the copy and roll back with `--acknowledge-releases`.',
+          'Hobby, Pro and Scale include a 7-day restore window. A coordinated rollback needs a free permanent slot within the plan limit of 1 on Hobby, 3 on Pro or 10 on Scale. Only a standalone restore can use the temporary extra slot.',
       },
     ],
   },
@@ -7297,7 +7297,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Branch the database from before the mistake and copy the missing rows back while the app keeps serving. Tested on Gregale, with how other hosts restore.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-14',
     faq: [
       {
         question: 'How do I recover rows deleted by mistake in managed Postgres?',
