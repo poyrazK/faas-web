@@ -714,6 +714,21 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
+  it('keeps database rollback limits consistent across the feature page and its Markdown copy', () => {
+    const route = 'dist/features/database-rollbacks';
+    const html = readFileSync(route + '/index.html', 'utf8');
+    const md = readFileSync(route + '.md', 'utf8');
+    for (const page of [html, md]) {
+      expect(page).toContain('one database per switch');
+      expect(page).toContain('free permanent slot');
+      expect(page).toContain('https://gregale.dev/docs/rollback-with-database#what-to-expect');
+      expect(page).not.toMatch(
+        /restore[s]? each (managed PostgreSQL )?database migrated|restores each managed PostgreSQL database/
+      );
+    }
+    expect(html).toContain('href="/docs/postgres-point-in-time-restore"');
+  });
+
   it('publishes the /features hub and all 8 flagship feature pages with schema and Markdown', () => {
     const slugs = [
       'database-rollbacks',

@@ -58,16 +58,16 @@ export const FEATURES: readonly Feature[] = [
     slug: 'database-rollbacks',
     category: 'Data & releases',
     maturity: 'GA',
-    plans: 'Hobby, Pro, Scale',
+    plans: 'Pro or Scale with a free database slot',
     pricingCta: 'See database plans',
     title: 'Database-synced rollbacks',
     headline: 'Roll back your app and its managed PostgreSQL database together',
     summary:
-      'Restore an earlier release and switch it to a recovered copy of your database. The original keeps later writes. Available on Hobby and above.',
+      'Roll back an app and one managed PostgreSQL database together. The original keeps later writes. The restored copy needs a free permanent slot.',
     overview:
-      'Rolling back an application container without reversing its schema migration often leaves production broken. Gregale coordinates code rollback and managed PostgreSQL point-in-time recovery as one tracked switch, staging and verifying credentials on the restored database copy before fencing traffic.',
+      'A plain Gregale rollback leaves PostgreSQL unchanged. If the previous release needs the old data, Gregale can switch the app to that release and a restored copy of one database attached for migrations. The current release keeps serving until Gregale verifies the new credentials.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-13',
+    updatedOn: '2026-12-14',
     codeTitle: 'Roll back code and database together, or restore data independently',
     codeLanguage: 'bash',
     codeSnippet: `gregale rollback my-api --to v41 --restore-databases
@@ -76,17 +76,17 @@ export const FEATURES: readonly Feature[] = [
 gregale postgres restore orders --name orders-0900 --point-in-time 2026-11-26T09:00:00Z --switch my-api`,
     highlights: [
       {
-        title: 'Undoes release migrations automatically',
+        title: 'One database per switch',
         detail:
-          'Pass --restore-databases to restore each database migrated by undone releases back to the exact start timestamp of the earliest replaced release command.',
+          'With --restore-databases, Gregale restores one managed PostgreSQL database to the start of the earliest release command being undone. The restore point must fall inside the 7-day window.',
       },
       {
-        title: 'Non-destructive copy semantics',
+        title: 'Later orders stay on the original',
         detail:
-          'Restores into a new database (<name>-before-v<revision>) so writes recorded after the restore point stay intact in the original database.',
+          'If an order arrives after the restore point, the app will no longer see it after the switch. Compare the original with the copy before reconciling later orders and edits.',
       },
       {
-        title: 'Verified phased cutover',
+        title: 'Credential checks before the switch',
         detail:
           'Your current release keeps serving while Gregale restores the copy, stages credentials, and checks SQL connectivity before fencing and switching the app.',
       },
@@ -100,10 +100,10 @@ gregale postgres restore orders --name orders-0900 --point-in-time 2026-11-26T09
       {
         capability: 'Coordinated code + DB rollback',
         typicalPaas: 'Reverts image only; manual DB backup restore and rebind',
-        gregale: 'One CLI command restores both to the migration boundary',
+        gregale: 'Switches to the earlier code and a restored copy of one database',
       },
       {
-        capability: 'Post-incident writes preservation',
+        capability: 'Writes after the restore point',
         typicalPaas: 'In-place restores risk overwriting recent rows',
         gregale: 'Creates a new restored copy and leaves original DB intact',
       },
@@ -114,6 +114,8 @@ gregale postgres restore orders --name orders-0900 --point-in-time 2026-11-26T09
       },
     ],
     docSlugs: [
+      { slug: 'rollback-with-database', label: 'Roll back code and one database' },
+      { slug: 'postgres-point-in-time-restore', label: 'Restore windows and database limits' },
       { slug: 'releases', label: 'Releases & rollbacks' },
       { slug: 'postgres', label: 'Managed PostgreSQL' },
       { slug: 'rollouts', label: 'Canary rollouts' },
@@ -126,6 +128,16 @@ gregale postgres restore orders --name orders-0900 --point-in-time 2026-11-26T09
       'atomic-multi-service-releases',
     ],
     faq: [
+      {
+        question: 'Can one rollback restore multiple PostgreSQL databases?',
+        answer:
+          'No. Gregale supports one database per switch. If release commands migrated several databases, restore each separately and check the bindings and schema compatibility before rolling back the code.',
+      },
+      {
+        question: 'Can I use the temporary restore slot for a coordinated rollback?',
+        answer:
+          'No. The copy becomes the database serving the app and needs a free permanent slot. Hobby includes one database, so the original already fills the plan. Pro and Scale also need room for the copy. The temporary extra slot is for a standalone restore.',
+      },
       {
         question: 'Does --restore-databases overwrite my existing PostgreSQL database?',
         answer:

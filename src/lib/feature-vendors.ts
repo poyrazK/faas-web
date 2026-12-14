@@ -57,7 +57,7 @@ export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
       {
         platform: 'Gregale',
         approach:
-          'gregale rollback --restore-databases rolls back the app and restores each managed PostgreSQL database its undone releases migrated, into a new database at the start of the earliest replaced release, verifying credentials before switching traffic.',
+          'gregale rollback --restore-databases switches the app to an earlier release and a restored copy of one managed PostgreSQL database. The original retains later writes. The copy needs a free permanent slot.',
       },
     ],
     sources: [
@@ -80,6 +80,10 @@ export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
       { label: 'Fly.io rollback guide', url: 'https://docs.fly.io/blueprints/rollback-guide' },
       { label: 'fly mpg restore', url: 'https://docs.fly.io/flyctl/cmd/fly_mpg_restore' },
       { label: 'Vercel Instant Rollback', url: 'https://vercel.com/docs/instant-rollback' },
+      {
+        label: 'Gregale rollback limits',
+        url: 'https://gregale.dev/docs/rollback-with-database#what-to-expect',
+      },
     ],
   },
   'edge-security': {
