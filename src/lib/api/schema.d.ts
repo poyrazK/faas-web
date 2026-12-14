@@ -7593,6 +7593,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analytics/organic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count one browser-reported search conversion for the Gregale site.
+         * @description First-party website telemetry. Use the production site origin and omit credentials. Only fixed labels are accepted, with a maximum request size of 256 bytes.
+         */
+        post: operations["recordOrganicConversion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/account": {
         parameters: {
             query?: never;
@@ -59416,6 +59436,11 @@ export interface components {
             id: string;
             /** Format: email */
             email: string;
+            /**
+             * Format: date-time
+             * @description Account creation time in UTC. Omitted when unavailable.
+             */
+            created_at?: string;
             email_verified: boolean;
             /** @description Optional display name; absent when unset. */
             display_name?: string;
@@ -120526,6 +120551,57 @@ export interface operations {
                 };
             };
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    recordOrganicConversion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    stage: "organic_landing" | "organic_product_click" | "organic_signup" | "organic_first_deploy";
+                    /** @enum {string} */
+                    engine: "google" | "other";
+                    /** @enum {string} */
+                    landing: "home" | "docker_hosting" | "railway_alternatives" | "railway_migration" | "railway_comparison" | "postgres_pricing" | "postgres_docs" | "mcp_comparison" | "mcp_hosting" | "websocket_comparison" | "realtime_hosting" | "scale_to_zero" | "cloud_run_timeout" | "go_deadline" | "compatibility" | "pricing" | "templates" | "articles" | "docs" | "features" | "solutions" | "research" | "vs" | "tools";
+                };
+            };
+        };
+        responses: {
+            /** @description Counted in aggregate. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid event. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unexpected origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["TooManyRequests"];
+            /** @description Metrics unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getAccount: {

@@ -1,3 +1,4 @@
+import { organicLive } from '@/lib/organic-analytics';
 import { hasOnboardingRecovery } from '@/lib/onboarding-draft';
 import { OnboardingResume } from '@/components/onboarding/onboarding-resume';
 import { featureFlags } from '@/lib/feature-flags';
@@ -10,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmProvider } from '@/components/ui/confirm';
 import { PixelBeams } from '@/components/landing/shaders/pixel-beams';
 import { beginOnboardingGitHubConnect, markOnboarded, readSession, useAuth } from '@/lib/auth';
+import { DataProvider } from '@/lib/store';
 import { pageHead } from '@/lib/seo';
 import { validateNewAppSearch } from '@/components/dashboard/new-app-source';
 
@@ -19,8 +21,16 @@ export const Route = createFileRoute('/onboarding')({
   beforeLoad: ({ location }) => {
     if (!readSession()) throw redirect({ to: '/login', search: { next: location.href } });
   },
-  component: OnboardingBoundary,
+  component: OnboardingLayout,
 });
+
+function OnboardingLayout() {
+  return (
+    <DataProvider>
+      <OnboardingBoundary />
+    </DataProvider>
+  );
+}
 
 function OnboardingBoundary() {
   const search = Route.useSearch();
@@ -100,6 +110,9 @@ function OnboardingPage() {
             search={{ ...search, source: search.source === 'template' ? 'template' : 'git' }}
             onSearchChange={(next, options) => void navigate({ search: next, ...options })}
             onDeploymentAccepted={finishDeployment}
+            onDeploymentLive={(deployment) => {
+              if (account?.id) organicLive(account.id, deployment.status);
+            }}
             onAppCreated={markOnboarded}
             onConnectGitHub={beginOnboardingGitHubConnect}
           />

@@ -22,6 +22,9 @@ vi.mock('@/lib/auth', () => ({
   markOnboarded: vi.fn(),
   beginOnboardingGitHubConnect: vi.fn(),
 }));
+vi.mock('@/lib/store', () => ({
+  DataProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock('@/components/sweep-link', () => ({ useSweepNavigate: () => vi.fn() }));
 vi.mock('@/components/landing/shaders/pixel-beams', () => ({ PixelBeams: () => null }));
 vi.mock('@/components/dashboard/new-app-wizard', () => ({
