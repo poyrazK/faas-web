@@ -62,6 +62,10 @@ agent gets it wrong:
 
 ## Connect Gregale's MCP server
 
+[Choose a setup guide for Claude Code, ChatGPT, Codex, Cursor or VS Code](/integrations).
+These tools let a coding agent operate an app. To publish tools for your own
+users, see [remote MCP hosting and per-tool permissions](/articles/mcp-server-hosting#per-tool-permissions-for-a-remote-mcp-server).
+
 In Claude Code:
 
 ```sh

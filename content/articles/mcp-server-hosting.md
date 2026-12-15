@@ -4,10 +4,16 @@ gateway or a change of transport before a remote client can connect.
 For a server that already speaks HTTP, start with the longest tool call
 and the permissions each user needs.
 
-**Need per-tool permissions?** Gregale's remote MCP starters can filter the
-tool list by OAuth scope and check each call. See [what two callers could
-do](#per-tool-permissions-for-a-remote-mcp-server) and [what happened when a
-new release failed discovery](#what-happens-if-a-new-release-cannot-list-its-tools).
+**Where can I host a remote MCP server with per-tool permissions?**
+Gregale’s starters let you assign OAuth scopes to each tool in a configuration
+file. On Cloudflare Workers you can make the decision in your server code.
+For an existing fleet of servers, a gateway can apply a common policy.
+[Compare the three approaches and test two callers](#per-tool-permissions-for-a-remote-mcp-server).
+
+If you want a coding agent to deploy your API, [compare hosting platforms
+with deployment and rollback tools](/articles/hosting-mcp-server-deploy-logs-rollback).
+If you run the MCP endpoint yourself, see [what happened when a new release
+failed discovery](#what-happens-if-a-new-release-cannot-list-its-tools).
 
 | What you already have                  | Where to start                       | What to verify                                                                          |
 | -------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
@@ -166,6 +172,24 @@ that same preview.
 
 ## Per-tool permissions for a remote MCP server
 
+Suppose everyone can call `greet` but only some users can call `add`.
+The [MCP tools specification](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+allows the advertised catalog to depend on the caller. Check two things
+separately. What does each caller see in `tools/list`? What happens when the
+same caller requests `add` through `tools/call`?
+
+| Where you want to manage access           | Example                                                                                                       | What you configure                                                                                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Alongside the server code                 | [Gregale MCP starters](/docs/mcp-hosting#control-who-can-call-it)                                             | Map each tool to required scopes in `gregale-mcp.json`. The starter filters the catalog and checks calls. Your OAuth provider issues the tokens.      |
+| In the application                        | [Cloudflare Workers](https://developers.cloudflare.com/agents/model-context-protocol/protocol/authorization/) | Register tools according to the user’s permissions or check access in each handler. A handler can deny a call even when the catalog shows the tool.   |
+| At a gateway in front of existing servers | [Prefect FastMCP Gateway](https://www.prefect.io/fastmcp/gateway)                                             | Connect your identity provider and apply policies to tools based on user or group membership. Check that clients use the gateway for protected calls. |
+
+We checked the documentation on December 15, 2026. The gateway is a policy
+layer you can put in front of a host. The test below measures the Gregale
+Node starter only.
+
+### How to require two scopes on one tool
+
 A new starter is open. Before adding tools that touch private data, put the
 server behind your own OAuth provider:
 
@@ -208,8 +232,24 @@ results for MCP revisions `2026-07-28` and `2025-11-25`.
 | `math:read`                  | `greet`                     | HTTP 403            |
 | `math:read` and `math:write` | `add`, `greet`              | HTTP 200, sum 12    |
 
-To reproduce the check, run `node --test test/authorization-http.test.js`
-in the Node starter after `npm ci`. The test uses local identities.
+On December 15 we reran the [Node authorization tests](https://github.com/gregale-dev/mcp-server-node/blob/main/test/authorization-http.test.js)
+with local identities. All four tests passed. The test alternates two
+callers across eight concurrent catalog requests for each protocol version.
+Each caller saw only its own tools.
+
+To repeat the check in the [Node starter](https://github.com/gregale-dev/mcp-server-node),
+run these commands from the repository root. No hosted app or cloud account
+is required.
+
+```sh
+npm ci
+node --test test/authorization-http.test.js
+```
+
+For a custom server, compare the restricted and authorized results with
+the same tool and inputs. The restricted call must fail without running
+the tool. The exact error format can vary by implementation.
+
 When deploying your own server, follow the [OAuth deployment instructions](/docs/mcp-hosting#control-who-can-call-it).
 If you bring a custom server, implement the checks in your application.
 

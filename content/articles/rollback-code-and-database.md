@@ -13,7 +13,9 @@ still works with the current schema. If you need the old data too,
 to v41 and a new copy of its managed PostgreSQL database. Gregale restores
 the copy to the start of the earliest release command being undone.
 The switch covers one database attached for migrations and requires a free
-database slot and a restore point inside the 7-day restore window.
+permanent database slot and a restore point inside the 7-day restore window.
+Hobby has one slot, so the original database already fills it.
+[Compare app rollbacks and Postgres recovery on Gregale, Heroku, Railway and Render](#how-other-platforms-handle-it).
 
 **Later writes stay on the original.** See [which orders survived a dropped
 column and a point-in-time restore](#what-happens-to-orders-after-a-postgresql-restore) before choosing a recovery method.
@@ -189,22 +191,29 @@ anyway.
 
 ## How other platforms handle it
 
-| Platform    | What a rollback restores                                                                                                        | Database recovery                                                                                                                    |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gregale** | Code and config, and with `--restore-databases` the managed PostgreSQL database, in one step (needs room for one more database) | Point-in-time restore to a new database within 7 days, on Hobby, Pro and Scale                                                       |
-| Heroku      | The release's slug or image and config vars; "any state stored in add-ons or externally" is not rolled back                     | Separate: reconciling add-ons after a rollback is your responsibility                                                                |
-| Render      | Code only; the docs for database recovery do not cover deploy rollbacks                                                         | Point-in-time recovery for paid databases (3 days on Hobby workspaces, 7 on Pro and higher), as a new database you point services at |
+**Which PaaS can roll back an app and its managed Postgres database together?**
+Gregale can switch an eligible app to an older release and a restored copy
+of its database in one operation. Heroku, Railway and Render document
+separate steps for the app and the database. On each platform, check which
+database the old release will use before you send it traffic.
 
-On these platforms you can still get to the same place: restore the database
-to a point in time, point the app at the copy, and roll back the code, by
-hand and in the right order. Gregale can
-[roll back the code and database together](/features/database-rollbacks).
-It checks the copy's credentials before switching. If a step fails before
-the switch, the app stays on the original database.
+| Platform | What an app rollback changes                                                                                                                                 | How to recover Postgres                                                                                                                                                                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gregale  | A [plain rollback](/docs/rollback-with-database) restores the app release and leaves the database in place.                                                  | Add `--restore-databases` to restore one migration database to a new copy and switch the app’s bindings. The copy needs a free permanent slot.                                                                                                           |
+| Heroku   | A [release rollback](https://devcenter.heroku.com/articles/releases) copies the earlier build and config vars, including add-on settings.                    | [Heroku Postgres rollback](https://devcenter.heroku.com/articles/heroku-postgres-rollback) creates a separate database. Check the available recovery window, verify the copy and confirm which connection the application uses.                          |
+| Railway  | [Deployment rollback](https://docs.railway.com/deployments/deployment-actions) restores the previous image and custom variables within the retention period. | With [point-in-time recovery](https://docs.railway.com/volumes/point-in-time-recovery) enabled, Railway restores to a new Postgres service. Check the archive covers the migration time and update the app’s connection after verifying the new service. |
+| Render   | A [service rollback](https://render.com/docs/rollbacks) uses a prior deploy and some of its settings. Persistent disks keep their state.                     | [Paid Render Postgres](https://render.com/docs/postgresql-backups) can restore to a new instance. Validate it, then update the services that should use the restored database.                                                                           |
 
-Platform sources, checked 2026-11-25:
-[Heroku releases and rollback](https://devcenter.heroku.com/articles/releases),
-[Render PostgreSQL recovery and backups](https://render.com/docs/postgresql-backups).
+We checked these vendor guides on December 15, 2026. The table compares
+documented procedures. The [order recovery experiment](#what-happens-to-orders-after-a-postgresql-restore)
+ran on local PostgreSQL.
+
+**What would you do with order 2?** If you need the old delivery note but
+also need every order placed since the migration, first recover the note
+from a copy and review whether you can repair the live rows in place.
+Switching all traffic to the copy would hide the later order from the app.
+If you need the older schema too, plan how to reconcile later writes,
+including writes from workers, before the [coordinated switch](/features/database-rollbacks).
 
 ## Pricing
 

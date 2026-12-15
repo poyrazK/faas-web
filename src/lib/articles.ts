@@ -3381,9 +3381,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'mcp-server-hosting',
     title: 'MCP server hosting compared across 8 platforms',
     summary:
-      'Compare eight remote MCP hosts by OAuth support, timeouts and cost. Test per-tool permissions and see what happens when a new release fails discovery.',
+      'Compare eight remote MCP hosts by OAuth, timeouts and cost. See how per-tool access works in a starter, a Worker and a gateway, with a two-user test.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-15',
     faq: [
       {
         question: 'Where should I host a remote MCP server?',
@@ -3404,6 +3404,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can an MCP server scale to zero on Gregale?',
         answer:
           'Yes. When nobody calls the server, Gregale parks it and stops billing; the next call wakes it. The first call after a park takes longer, and the calls after it run at normal speed.',
+      },
+      {
+        question: 'Where do I enforce per-tool permissions for a remote MCP server?',
+        answer:
+          'Gregale’s starters read required scopes from the server configuration. On Cloudflare Workers, you can register tools per user or check permissions in a handler. Prefect FastMCP Gateway applies policy in front of existing servers. Test both tool discovery and direct calls with a restricted user.',
       },
       {
         question: 'Can I give different users access to different MCP tools?',
@@ -3730,7 +3735,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       "Gregale, Vercel and Dokploy ship official MCP servers whose tools let an AI agent deploy, read logs and roll back. Render, Railway, DigitalOcean, Heroku, Cloud Run and Netlify deploy over MCP but have no rollback tool, and Fly.io's hosted server has no deploy tool. Checked on November 26, 2026.",
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-15',
     faq: [
       {
         question:
@@ -3760,9 +3765,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DATABASE_ROLLBACK_SLUG,
     title: 'Database rollback: undo a migration in Rails, Django and 10 more tools',
     summary:
-      "Database rollback commands for Rails (db:rollback), Django, Laravel, Sequelize (db:migrate:undo), Knex, Alembic, Prisma and 5 more, and why data doesn't return.",
+      'Undo a migration in Rails, Django and 10 other tools. Compare app rollbacks and Postgres recovery on Gregale, Heroku, Railway and Render.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-15',
     faq: [
       {
         question: 'How do I undo the last database migration?',
@@ -3778,6 +3783,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'How do I roll back a bad database migration in production?',
         answer:
           'If the previous release needs the old data, Gregale can switch the app to that release and a restored copy of one managed PostgreSQL database with `gregale rollback my-api --to v41 --restore-databases`. The restore point is the start of the earliest release command being undone.',
+      },
+      {
+        question: 'Can Heroku, Railway or Render restore Postgres with an app rollback?',
+        answer:
+          'Their app rollback and database recovery procedures are separate. Restore an eligible database to a new copy, verify it and check the app’s connection. On Gregale, an explicit coordinated rollback can switch the app release and one managed migration database together if the restore point and database quota allow it.',
       },
       {
         question: 'Does rolling back a deploy roll back the database?',
