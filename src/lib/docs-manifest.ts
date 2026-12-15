@@ -2293,10 +2293,68 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Read the newest run, find tasks with artifacts, and collect outputs.',
       },
       {
+        slug: 'cli-job-results-find',
+        guideOf: 'cli-job-results',
+        source: 'docs/cli-job-results-find.md',
+        title: "Find a Job run's artifacts",
+        summary: 'List tasks that produced artifacts, their names and one attempt’s manifest.',
+      },
+      {
+        slug: 'cli-job-results-collect',
+        guideOf: 'cli-job-results',
+        source: 'docs/cli-job-results-collect.md',
+        title: 'Collect Job results as part of a run',
+        summary: 'Run or wait, then download selected artifacts with include and exclude filters.',
+      },
+      {
+        slug: 'cli-job-results-download',
+        guideOf: 'cli-job-results',
+        source: 'docs/cli-job-results-download.md',
+        title: 'Download Job artifacts',
+        summary:
+          'Download a whole run, one task or a single result, preview first and resume failures.',
+      },
+      {
+        slug: 'cli-job-results-check',
+        guideOf: 'cli-job-results',
+        source: 'docs/cli-job-results-check.md',
+        title: 'Check Job runs, tasks and attempts',
+        summary:
+          'Summarize a run, gate scripts on success and inspect tasks, attempts and failures.',
+      },
+      {
         slug: 'cli-job-recovery',
         source: 'docs/cli-job-recovery.md',
         title: 'Recover Job runs',
         summary: 'Preview and run retries, replays and cancellations from saved run records.',
+      },
+      {
+        slug: 'cli-job-recovery-preview',
+        guideOf: 'cli-job-recovery',
+        source: 'docs/cli-job-recovery-preview.md',
+        title: 'Preview a Job retry, replay or cancellation',
+        summary: 'See what a cancel, single-task retry or replay would do before anything starts.',
+      },
+      {
+        slug: 'cli-job-recovery-unsuccessful',
+        guideOf: 'cli-job-recovery',
+        source: 'docs/cli-job-recovery-unsuccessful.md',
+        title: 'Find unsuccessful Job tasks and their logs',
+        summary: 'List unsuccessful tasks, read their logs and complete recovery targets.',
+      },
+      {
+        slug: 'cli-job-recovery-resume',
+        guideOf: 'cli-job-recovery',
+        source: 'docs/cli-job-recovery-resume.md',
+        title: 'Resume a saved Job run',
+        summary: 'Rerun a saved Job, resume its latest recorded run and check recovery readiness.',
+      },
+      {
+        slug: 'cli-job-recovery-settings',
+        guideOf: 'cli-job-recovery',
+        source: 'docs/cli-job-recovery-settings.md',
+        title: 'Preview changes to saved CLI settings',
+        summary: 'Preview saved Job defaults offline and manage context presets and log views.',
       },
       {
         slug: 'cli-workflows',
