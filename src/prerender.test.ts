@@ -197,6 +197,7 @@ describeBuilt('prerendered pages', () => {
     ['dist/docs/index.html', '/docs.md', 'https://gregale.dev/docs'],
     ['dist/articles/index.html', '/articles.md', 'https://gregale.dev/articles'],
     ['dist/features/index.html', '/features.md', 'https://gregale.dev/features'],
+    ['dist/integrations/index.html', '/integrations.md', 'https://gregale.dev/integrations'],
     ['dist/templates/index.html', '/templates.md', 'https://gregale.dev/templates'],
     ['dist/research/index.html', '/research.md', 'https://gregale.dev/research'],
   ])('publishes %s as Markdown at %s', (html, markdown, canonical) => {
@@ -731,6 +732,56 @@ describeBuilt('prerendered pages', () => {
     expect(md).toContain('[See database plans](https://gregale.dev/pricing)');
   });
 
+  it('lists each integration once in the directory, structured data and Markdown', () => {
+    const hub = readFileSync('dist/integrations/index.html', 'utf8');
+    const main = hub.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
+    const markdown = readFileSync('dist/integrations.md', 'utf8');
+    const url = 'https://gregale.dev/integrations';
+    expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/integrations"');
+    expect(hub).toContain(`rel="canonical" href="${url}"`);
+    expect(hub).not.toContain('noindex');
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(`<loc>${url}</loc>`);
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`${url}.md`);
+    expect(readFileSync('dist/llms-full.txt', 'utf8')).toContain(markdown.trim());
+    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(hub)?.[1];
+    const collection = JSON.parse(json!)['@graph'][0];
+    expect(collection).toMatchObject({ '@type': 'CollectionPage', url });
+    expect(collection.mainEntity.itemListElement).toEqual(
+      INTEGRATIONS.map((guide, i) => ({
+        '@type': 'ListItem',
+        name: guide.title,
+        url: 'https://gregale.dev' + guide.path,
+        position: i + 1,
+      }))
+    );
+    for (const guide of INTEGRATIONS) {
+      expect(main.split(`href="${guide.path}"`)).toHaveLength(2);
+      expect(markdown.split(`https://gregale.dev${guide.path}.md`)).toHaveLength(2);
+      expect(main).toContain(guide.demo.title);
+    }
+  });
+
+  it.each(['cursor', 'vscode'])(
+    'offers a credential-free %s install link for Gregale only',
+    (slug) => {
+      const html = readFileSync(`dist/integrations/${slug}/index.html`, 'utf8');
+      const link = html.match(
+        /href="(https:\/\/(?:cursor\.com|vscode\.dev)\/[^"]+\?name=gregale[^"]+)"/
+      )?.[1];
+      const url = new URL(link!.replaceAll('&amp;', '&'));
+      const config = url.searchParams.get('config')!;
+      const endpoint = 'https://api.gregale.dev/mcp';
+      if (slug === 'cursor') {
+        expect(url.origin + url.pathname).toBe('https://cursor.com/install-mcp');
+        expect(JSON.parse(atob(config))).toEqual({ url: endpoint });
+      } else {
+        expect(url.origin + url.pathname).toBe('https://vscode.dev/redirect/mcp/install');
+        expect(JSON.parse(config)).toEqual({ type: 'http', url: endpoint });
+      }
+      expect(readFileSync(`dist/integrations/${slug}.md`, 'utf8')).toContain(url.href);
+    }
+  );
+
   it.each(INTEGRATIONS)(
     'publishes $client setup, sample responses and matching structured data',
     (guide) => {
@@ -770,7 +821,8 @@ describeBuilt('prerendered pages', () => {
         expect(main).toContain(question);
         expect(md).toContain(question);
       }
-      expect(readFileSync('dist/index.html', 'utf8')).toContain(`href="${guide.path}"`);
+      expect(main).toContain('href="/integrations"');
+      expect(graph[2].itemListElement[1].item).toBe('https://gregale.dev/integrations');
       expect(readFileSync('dist/docs/agents.md', 'utf8')).toContain(url);
       expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(`<loc>${url}</loc>`);
       expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`${url}.md`);
@@ -855,7 +907,7 @@ describeBuilt('prerendered pages', () => {
 
     const vercel = readFileSync('vercel.json', 'utf8');
     expect(vercel).toContain(
-      '^/(pricing|docs|solutions|articles|research|features|templates|about|tools)$'
+      '^/(pricing|docs|solutions|articles|research|features|integrations|templates|about|tools)$'
     );
     expect(vercel).toContain(
       '^/(solutions|articles|research|features|integrations|vs)/([a-z0-9_-]+)$'

@@ -93,7 +93,9 @@ const ARTICLE_ROUTES = ['/articles', ...ARTICLE_BY_ROUTE.keys()];
 const FEATURE_BY_ROUTE = new Map(FEATURES.map((feature) => [`/features/${feature.slug}`, feature]));
 const FEATURE_ROUTES = ['/features', ...FEATURE_BY_ROUTE.keys()];
 const { INTEGRATIONS } = await import('../src/lib/integrations.ts');
+const { INTEGRATIONS_TITLE, INTEGRATIONS_DESCRIPTION } = await import('../src/lib/collection-meta.ts');
 const INTEGRATION_BY_ROUTE = new Map(INTEGRATIONS.map((guide) => [guide.path, guide]));
+const INTEGRATION_ROUTES = ['/integrations', ...INTEGRATION_BY_ROUTE.keys()];
 const SOLUTION_BY_ROUTE = new Map(
   SOLUTIONS.map((solution) => [`/solutions/${solution.slug}`, solution])
 );
@@ -153,7 +155,7 @@ const SITE_MARKDOWN = new Map([
   ['/solutions', '/solutions.md'],
   ['/articles', '/articles.md'],
   ['/features', '/features.md'],
-  ...INTEGRATIONS.map(({ path }) => [path, `${path}.md`]),
+  ...INTEGRATION_ROUTES.map((path) => [path, `${path}.md`]),
   ['/templates', '/templates.md'],
   ['/research', '/research.md'],
   ['/about', '/about.md'],
@@ -190,7 +192,7 @@ const ROUTES = [
   INCIDENT_SHELL_ROUTE,
   ...DOC_ROUTES,
   ...FEATURE_ROUTES,
-  ...INTEGRATION_BY_ROUTE.keys(),
+  ...INTEGRATION_ROUTES,
   '/templates',
   ...SOLUTION_ROUTES,
   ...RESEARCH_ROUTES,
@@ -215,7 +217,7 @@ const INDEXABLE = [
   ...COMPARE_ROUTES,
   ...DOC_ROUTES,
   ...FEATURE_ROUTES,
-  ...INTEGRATION_BY_ROUTE.keys(),
+  ...INTEGRATION_ROUTES,
   '/templates',
   ...SOLUTION_ROUTES,
   ...RESEARCH_ROUTES,
@@ -569,7 +571,10 @@ for (const route of ROUTES) {
           publisher: { '@id': `${SITE_URL}/#org` },
         },
         { ...faqJsonLd(integration.faq), '@id': `${absolute(route)}#faq` },
-        breadcrumbs(route, [[integration.title, route]]),
+        breadcrumbs(route, [
+          ['Integrations', '/integrations'],
+          [integration.title, route],
+        ]),
         orgEntity(false),
       ],
     };
@@ -809,32 +814,32 @@ for (const route of ROUTES) {
       `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
     );
   }
-  // The features hub: the eight feature pages as an ordered list.
-  if (route === '/features' && SITE_URL) {
+  if ((route === '/features' || route === '/integrations') && SITE_URL) {
+    const isFeatures = route === '/features';
+    const title = isFeatures ? FEATURES_TITLE : INTEGRATIONS_TITLE;
+    const pages = isFeatures ? FEATURE_BY_ROUTE : INTEGRATION_BY_ROUTE;
     const ld = {
       '@context': 'https://schema.org',
       '@graph': [
         {
           '@type': 'CollectionPage',
-          '@id': `${absolute('/features')}#collection`,
-          name: FEATURES_TITLE,
-          description: FEATURES_DESCRIPTION,
-          url: absolute('/features'),
-          dateModified: FEATURES.map((feature) => feature.updatedOn)
-            .sort()
-            .at(-1),
+          '@id': `${absolute(route)}#collection`,
+          name: title,
+          description: isFeatures ? FEATURES_DESCRIPTION : INTEGRATIONS_DESCRIPTION,
+          url: absolute(route),
+          dateModified: [...pages.values()].map((page) => page.updatedOn).sort().at(-1),
           publisher: { '@id': `${SITE_URL}/#org` },
           mainEntity: {
             '@type': 'ItemList',
-            itemListElement: FEATURES.map((feature, index) => ({
+            itemListElement: [...pages].map(([path, page], index) => ({
               '@type': 'ListItem',
               position: index + 1,
-              name: feature.title,
-              url: absolute(`/features/${feature.slug}`),
+              name: page.title,
+              url: absolute(path),
             })),
           },
         },
-        breadcrumbs('/features', [[FEATURES_TITLE, '/features']]),
+        breadcrumbs(route, [[title, route]]),
         orgEntity(false),
       ],
     };
@@ -1288,6 +1293,7 @@ const PAGE_DATES = new Map([
   ['/articles', latest(ARTICLES.map((article) => article.updatedOn))],
   ...[...FEATURE_BY_ROUTE].map(([route, feature]) => [route, feature.updatedOn]),
   ['/features', latest(FEATURES.map((feature) => feature.updatedOn))],
+  ['/integrations', latest(INTEGRATIONS.map((guide) => guide.updatedOn))],
   ...INTEGRATIONS.map(({ path, updatedOn }) => [path, updatedOn]),
   ['/templates', latest(PUBLIC_TEMPLATES.map((template) => template.updatedOn))],
   ...[...RESEARCH_BY_ROUTE].map(([route, publication]) => [route, publication.publishedOn]),
@@ -1427,6 +1433,7 @@ const {
   featuresIndexPage,
   homePage,
   integrationPage,
+  integrationsIndexPage,
   llmsBenchmarks,
   llmsFull,
   llmsIndex,
@@ -1520,6 +1527,7 @@ const sitePages = new Map([
   ['/solutions', solutionsIndexPage(SITE_URL)],
   ['/articles', articlesIndexPage(SITE_URL)],
   ['/features', featuresIndexPage(SITE_URL)],
+  ['/integrations', integrationsIndexPage(SITE_URL)],
   ...INTEGRATIONS.map((guide) => [guide.path, integrationPage(guide, SITE_URL)]),
   ['/templates', templatesIndexPage(SITE_URL)],
   ['/research', researchIndexPage(SITE_URL)],
@@ -1702,7 +1710,7 @@ writeFileSync(
   llmsFull(llmsIntro, [
     ...markdownPages,
     ...featurePages,
-    ...INTEGRATIONS.map(({ path }) => sitePages.get(path)),
+    ...INTEGRATION_ROUTES.map((path) => sitePages.get(path)),
     ...solutionPages,
     ...researchPages,
     ...articlePages,
@@ -1741,7 +1749,7 @@ if (productionSite && process.env.INDEXNOW_KEY) {
       JWT_DECODER_ROUTE,
       ...CURL_CONVERTER_ROUTES,
       ...FEATURE_ROUTES,
-      ...INTEGRATION_BY_ROUTE.keys(),
+      ...INTEGRATION_ROUTES,
       ...SOLUTION_ROUTES,
       ...RESEARCH_ROUTES,
       ...ARTICLE_ROUTES,

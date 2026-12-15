@@ -7,6 +7,10 @@ export const ARTICLES_TITLE = 'Articles';
 export const ARTICLES_DESCRIPTION =
   'Plain answers about deploying and running backends on Gregale: errors, migrations, costs and scaling, with how other platforms compare.';
 
+export const INTEGRATIONS_TITLE = 'AI coding agent integrations';
+export const INTEGRATIONS_DESCRIPTION =
+  'Connect Claude Code, ChatGPT, Codex, Cursor or VS Code to Gregale. Choose a setup guide and try a deployment, rollback or error investigation.';
+
 export const FEATURES_TITLE = 'Features';
 export const FEATURES_DESCRIPTION =
   'The platform capabilities that set Gregale apart: database-synced rollbacks, pre-wake edge WAF, scale-to-zero realtime, durable webhooks, Firecracker snapshot restore, zero-secret outbound relays, hosted MCP servers, and hard spend caps.';

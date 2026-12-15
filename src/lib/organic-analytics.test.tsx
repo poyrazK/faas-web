@@ -120,6 +120,14 @@ it.each(referrals)('accepts a single known %s source tag without a referrer', (h
   );
 });
 
+it.each(['', '/codex', '/cursor', '/vscode'])(
+  'groups /integrations%s with documentation',
+  (path) => {
+    open('https://gregale.dev/integrations' + path, 'https://chatgpt.com/');
+    expect(track).toHaveBeenCalledWith('organic_landing', { engine: 'chatgpt', landing: 'docs' });
+  }
+);
+
 it('preserves search attribution for AI guide traffic from Google', () => {
   open('https://gregale.dev/integrations/chatgpt');
   expect(track).toHaveBeenCalledWith('organic_landing', {

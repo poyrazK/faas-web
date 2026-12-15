@@ -282,20 +282,27 @@ it('submits changed live articles, features and solutions cleanly', () => {
   ]);
 });
 
-it('includes public integrations in release notifications without adding an empty hub', () => {
+it('submits the integration directory and its public guides in release notifications', () => {
+  const paths = [
+    '/integrations',
+    '/integrations/claude-code',
+    '/integrations/chatgpt',
+    '/integrations/codex',
+    '/integrations/cursor',
+    '/integrations/vscode',
+  ];
   const code = `
-    const paths = ['/','/integrations/claude-code','/integrations/chatgpt','/dashboard/integrations'];
+    const paths = ['/', ...${JSON.stringify(paths)}, '/dashboard/integrations'];
     process.stdout.write(JSON.stringify([
       paths.filter(path => script.releasePath.test(path)),
       script.changedPaths(['src/lib/integrations.ts'], paths),
       script.changedPaths(['src/components/integration-page.tsx'], paths)
     ]));
   `;
-  const guides = ['/integrations/claude-code', '/integrations/chatgpt'];
   expect(JSON.parse(runScript('submit-research-indexnow.mjs', code, fixture))).toEqual([
-    ['/', ...guides],
-    guides,
-    guides,
+    ['/', ...paths],
+    paths,
+    paths,
   ]);
 });
 

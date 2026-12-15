@@ -60,7 +60,7 @@ if (
   new URL(canonical.href).pathname === path &&
   ((path === '/' && !hasOAuthPending()) ||
     /^\/(articles|features|integrations|solutions|vs|docs)\/[^/]+$/.test(path) ||
-    ['/about', '/tools', '/pricing'].includes(path))
+    ['/about', '/tools', '/pricing', '/integrations'].includes(path))
 ) {
   // Wait for both the lazy route component and its loader. Mounting the
   // pending UI first would drop the readable HTML. Hydration also lets

@@ -26,7 +26,14 @@ import {
   cronPageTitle,
 } from './cron-pages.ts';
 import { FEATURES, FEATURES_DESCRIPTION, FEATURES_TITLE } from './features.ts';
-import { ACCESS_GUIDE, DEMO_NOTICE, INTEGRATIONS, type Integration } from './integrations.ts';
+import {
+  ACCESS_GUIDE,
+  DEMO_NOTICE,
+  INTEGRATIONS,
+  MCP_ENDPOINT,
+  type Integration,
+} from './integrations.ts';
+import { INTEGRATIONS_TITLE, INTEGRATIONS_DESCRIPTION } from './collection-meta.ts';
 import { SOLUTIONS, SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE } from './solutions.ts';
 import {
   WEBHOOK_TESTER_DESCRIPTION,
@@ -267,7 +274,9 @@ export function llmsIndex(
   const integrations = INTEGRATIONS.map(
     (guide) => `- [${guide.title}](${siteUrl}${guide.path}.md) · ${guide.status}`
   );
-  parts.push(`## Integrations\n\n${integrations.join('\n')}`);
+  parts.push(
+    `## Integrations\n\n- [All integrations](${siteUrl}/integrations.md)\n${integrations.join('\n')}`
+  );
   const features = FEATURES.map(
     (entry) => `- [${entry.title}](${siteUrl}/features/${entry.slug}.md): ${entry.summary}`
   );
@@ -335,6 +344,7 @@ const page = (parts: string[]): string => parts.join('\n\n') + '\n';
  */
 export function homePage(intro: string, faq: readonly FaqEntry[], siteUrl: string): string {
   const next = [
+    `- [${INTEGRATIONS_TITLE}](${siteUrl}/integrations.md): ${INTEGRATIONS_DESCRIPTION}`,
     `- [${FEATURES_TITLE}](${siteUrl}/features.md): ${FEATURES_DESCRIPTION}`,
     `- [${TEMPLATES_TITLE}](${siteUrl}/templates.md): ${TEMPLATES_DESCRIPTION}`,
     `- [Pricing](${siteUrl}/pricing.md): plans, included compute and pricing questions`,
@@ -441,6 +451,21 @@ export function articlesIndexPage(siteUrl: string): string {
   ]);
 }
 
+export function integrationsIndexPage(siteUrl: string): string {
+  return page([
+    `# ${INTEGRATIONS_TITLE}`,
+    INTEGRATIONS_DESCRIPTION,
+    `Hosted MCP server: \`${MCP_ENDPOINT}\`. Sign in with OAuth and start with Inspect only.`,
+    INTEGRATIONS.map(
+      (guide) =>
+        `- [${guide.client}](${siteUrl}${guide.path}.md) · ${guide.status} · ${guide.demo.title}`
+    ).join('\n'),
+    `[Agent documentation](${siteUrl}/docs/agents.md)`,
+    `[Start free](${siteUrl}/signup)`,
+    `Canonical URL: ${siteUrl}/integrations`,
+  ]);
+}
+
 export function integrationPage(guide: Integration, siteUrl: string): string {
   const { demo } = guide;
   return page([
@@ -448,10 +473,11 @@ export function integrationPage(guide: Integration, siteUrl: string): string {
     `Gregale · ${guide.status} · Updated ${guide.updatedOn}`,
     guide.intro,
     `## ${guide.setupTitle}`,
+    ...(guide.install ? [`[${guide.install.label}](${guide.install.href})`] : []),
     ...guide.steps.map(
       ({ instruction, copy }, i) => `${i + 1}. ${instruction}` + (copy ? `\n\n   \`${copy}\`` : '')
     ),
-    `[${guide.reference.label}](${guide.reference.href})`,
+    `[${guide.reference.label}](${guide.reference.href.startsWith('/') ? siteUrl + guide.reference.href + '.md' : guide.reference.href})`,
     '## Choose permissions',
     ...ACCESS_GUIDE.map(({ title, body }) => `### ${title}\n\n${body}`),
     DEMO_NOTICE,
@@ -464,6 +490,7 @@ export function integrationPage(guide: Integration, siteUrl: string): string {
     ),
     questions(guide.faq),
     `[Start free](${siteUrl}/signup)`,
+    `[All integrations](${siteUrl}/integrations.md)`,
     `Canonical URL: ${siteUrl}${guide.path}`,
   ]);
 }

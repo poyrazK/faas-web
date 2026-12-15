@@ -30,6 +30,10 @@ const pages = new Map<string, Landing>([
   ['/templates', 'templates'],
   ['/integrations/claude-code', 'integration_claude_code'],
   ['/integrations/chatgpt', 'integration_chatgpt'],
+  ['/integrations', 'docs'],
+  ['/integrations/codex', 'docs'],
+  ['/integrations/cursor', 'docs'],
+  ['/integrations/vscode', 'docs'],
 ]);
 const sections: Landing[] = [
   'articles',

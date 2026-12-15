@@ -26,6 +26,7 @@ export interface FooterLink {
     | '/contact'
     | '/about'
     | '/features'
+    | '/integrations'
     | '/integrations/claude-code'
     | '/integrations/chatgpt'
     | '/templates'
@@ -51,6 +52,7 @@ export interface FooterLink {
 }
 
 export const INTEGRATION_LINKS: FooterLink[] = [
+  { label: 'All integrations', href: '/integrations', publicRoute: '/integrations' },
   {
     label: 'Gregale for Claude Code',
     href: '/integrations/claude-code',
