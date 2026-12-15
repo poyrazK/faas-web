@@ -95,7 +95,15 @@ export const GUIDE_API_GROUPS: Readonly<Record<string, readonly { id: string; ti
  * and to the API reference groups behind it, for the page and its Markdown copy.
  */
 export function withPlatformLinks(slug: string, source: string): string {
+  // These vendored guides still describe the older CLI-based plugin.
+  if ((slug === 'agents' || slug === 'claude-code') && source.includes('gregale@gregale\n')) {
+    source = source.replace(
+      /^(## (?:Install the Claude Code plugin|The Gregale plugin \(preview\)))$/m,
+      '$1\n\n> For the current hosted plugin, follow [Deploy with Claude Code](/integrations/claude-code). The commands below install the earlier CLI-based plugin.'
+    );
+  }
   const lines = [
+    ...(slug === 'agents' ? ['- [Connect ChatGPT to Gregale](/integrations/chatgpt)'] : []),
     ...FEATURES.filter((feature) => feature.docSlugs.some((doc) => doc.slug === slug)).map(
       (feature) => `- Feature: [${feature.title}](/features/${feature.slug})`
     ),

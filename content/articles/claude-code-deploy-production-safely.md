@@ -40,14 +40,11 @@ Put the key in Claude Code's environment as `GREGALE_TOKEN`; it overrides
 your saved login for every `gregale` command. Don't paste it into a prompt or
 a committed file. This step matters: if Claude Code runs the CLI on your own
 login, Gregale treats it as you, and none of the guardrails below apply.
-Then ask Claude Code to deploy. Or connect Claude Code to Gregale's hosted MCP server (in preview)
-with `gregale mcp connect --client claude-code`, or install the Gregale
-plugin, which adds `/gregale:deploy` and `/gregale:diagnose`:
-
-```sh
-claude plugin marketplace add poyrazK/faas-web
-claude plugin install gregale@gregale
-```
+Then ask Claude Code to deploy. For a hosted connection, follow
+[Deploy with Claude Code](/integrations/claude-code) to install the
+Gregale plugin and use `/gregale:deploy` and `/gregale:diagnose`.
+The plugin uses its own OAuth permissions. An organization can require
+production approval for connected agents.
 
 ### The guardrails, and where they live
 

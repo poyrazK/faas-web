@@ -26,6 +26,7 @@ import {
   cronPageTitle,
 } from './cron-pages.ts';
 import { FEATURES, FEATURES_DESCRIPTION, FEATURES_TITLE } from './features.ts';
+import { ACCESS_GUIDE, DEMO_NOTICE, INTEGRATIONS, type Integration } from './integrations.ts';
 import { SOLUTIONS, SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE } from './solutions.ts';
 import {
   WEBHOOK_TESTER_DESCRIPTION,
@@ -263,6 +264,10 @@ export function llmsIndex(
         `[llms-full.txt](${siteUrl}/llms-full.txt) holds every page below, over 1 MB.`
     );
   }
+  const integrations = INTEGRATIONS.map(
+    (guide) => `- [${guide.title}](${siteUrl}${guide.path}.md) · ${guide.status}`
+  );
+  parts.push(`## Integrations\n\n${integrations.join('\n')}`);
   const features = FEATURES.map(
     (entry) => `- [${entry.title}](${siteUrl}/features/${entry.slug}.md): ${entry.summary}`
   );
@@ -433,6 +438,33 @@ export function articlesIndexPage(siteUrl: string): string {
         `- [${entry.title}](${siteUrl}/articles/${entry.slug}.md) · Updated ${entry.updatedOn}: ${entry.summary}`
     ).join('\n'),
     `Canonical URL: ${siteUrl}/articles`,
+  ]);
+}
+
+export function integrationPage(guide: Integration, siteUrl: string): string {
+  const { demo } = guide;
+  return page([
+    `# ${guide.title}`,
+    `Gregale · ${guide.status} · Updated ${guide.updatedOn}`,
+    guide.intro,
+    `## ${guide.setupTitle}`,
+    ...guide.steps.map(
+      ({ instruction, copy }, i) => `${i + 1}. ${instruction}` + (copy ? `\n\n   \`${copy}\`` : '')
+    ),
+    `[${guide.reference.label}](${guide.reference.href})`,
+    '## Choose permissions',
+    ...ACCESS_GUIDE.map(({ title, body }) => `### ${title}\n\n${body}`),
+    DEMO_NOTICE,
+    `[Approval rules](${siteUrl}/docs/agent-approval-settings.md)`,
+    `## ${demo.title}`,
+    demo.context,
+    `[${demo.link.label}](${siteUrl}${demo.link.href}.md)`,
+    ...demo.stages.map(
+      ({ name, prompt, check, result }) => `### ${name}\n\n> ${prompt}\n\n\`${check}\`\n\n${result}`
+    ),
+    questions(guide.faq),
+    `[Start free](${siteUrl}/signup)`,
+    `Canonical URL: ${siteUrl}${guide.path}`,
   ]);
 }
 

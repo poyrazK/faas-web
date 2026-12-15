@@ -282,6 +282,23 @@ it('submits changed live articles, features and solutions cleanly', () => {
   ]);
 });
 
+it('includes public integrations in release notifications without adding an empty hub', () => {
+  const code = `
+    const paths = ['/','/integrations/claude-code','/integrations/chatgpt','/dashboard/integrations'];
+    process.stdout.write(JSON.stringify([
+      paths.filter(path => script.releasePath.test(path)),
+      script.changedPaths(['src/lib/integrations.ts'], paths),
+      script.changedPaths(['src/components/integration-page.tsx'], paths)
+    ]));
+  `;
+  const guides = ['/integrations/claude-code', '/integrations/chatgpt'];
+  expect(JSON.parse(runScript('submit-research-indexnow.mjs', code, fixture))).toEqual([
+    ['/', ...guides],
+    guides,
+    guides,
+  ]);
+});
+
 it('submits changed docs and comparison pages', () => {
   const code = `
     const paths = ['/research', '/vs/heroku', '/vs/fly', '/templates', '/docs', '/docs/billing', '/docs/plans', '/docs/api/apps'];

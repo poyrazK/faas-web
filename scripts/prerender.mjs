@@ -92,6 +92,8 @@ const ARTICLE_BY_ROUTE = new Map(ARTICLES.map((article) => [`/articles/${article
 const ARTICLE_ROUTES = ['/articles', ...ARTICLE_BY_ROUTE.keys()];
 const FEATURE_BY_ROUTE = new Map(FEATURES.map((feature) => [`/features/${feature.slug}`, feature]));
 const FEATURE_ROUTES = ['/features', ...FEATURE_BY_ROUTE.keys()];
+const { INTEGRATIONS } = await import('../src/lib/integrations.ts');
+const INTEGRATION_BY_ROUTE = new Map(INTEGRATIONS.map((guide) => [guide.path, guide]));
 const SOLUTION_BY_ROUTE = new Map(
   SOLUTIONS.map((solution) => [`/solutions/${solution.slug}`, solution])
 );
@@ -151,6 +153,7 @@ const SITE_MARKDOWN = new Map([
   ['/solutions', '/solutions.md'],
   ['/articles', '/articles.md'],
   ['/features', '/features.md'],
+  ...INTEGRATIONS.map(({ path }) => [path, `${path}.md`]),
   ['/templates', '/templates.md'],
   ['/research', '/research.md'],
   ['/about', '/about.md'],
@@ -187,6 +190,7 @@ const ROUTES = [
   INCIDENT_SHELL_ROUTE,
   ...DOC_ROUTES,
   ...FEATURE_ROUTES,
+  ...INTEGRATION_BY_ROUTE.keys(),
   '/templates',
   ...SOLUTION_ROUTES,
   ...RESEARCH_ROUTES,
@@ -211,6 +215,7 @@ const INDEXABLE = [
   ...COMPARE_ROUTES,
   ...DOC_ROUTES,
   ...FEATURE_ROUTES,
+  ...INTEGRATION_BY_ROUTE.keys(),
   '/templates',
   ...SOLUTION_ROUTES,
   ...RESEARCH_ROUTES,
@@ -545,6 +550,32 @@ for (const route of ROUTES) {
         `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
       );
     }
+  }
+  const integration = INTEGRATION_BY_ROUTE.get(route);
+  if (integration && SITE_URL) {
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'TechArticle',
+          '@id': `${absolute(route)}#article`,
+          headline: integration.title,
+          description: integration.description,
+          datePublished: integration.publishedOn,
+          dateModified: integration.updatedOn,
+          ...(OG_IMAGE_URL ? { image: OG_IMAGE_URL } : {}),
+          mainEntityOfPage: absolute(route),
+          author: { '@id': `${SITE_URL}/#org` },
+          publisher: { '@id': `${SITE_URL}/#org` },
+        },
+        { ...faqJsonLd(integration.faq), '@id': `${absolute(route)}#faq` },
+        breadcrumbs(route, [[integration.title, route]]),
+        orgEntity(false),
+      ],
+    };
+    perRoute.push(
+      `<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>`
+    );
   }
   const feature = FEATURE_BY_ROUTE.get(route);
   if (feature) {
@@ -1257,6 +1288,7 @@ const PAGE_DATES = new Map([
   ['/articles', latest(ARTICLES.map((article) => article.updatedOn))],
   ...[...FEATURE_BY_ROUTE].map(([route, feature]) => [route, feature.updatedOn]),
   ['/features', latest(FEATURES.map((feature) => feature.updatedOn))],
+  ...INTEGRATIONS.map(({ path, updatedOn }) => [path, updatedOn]),
   ['/templates', latest(PUBLIC_TEMPLATES.map((template) => template.updatedOn))],
   ...[...RESEARCH_BY_ROUTE].map(([route, publication]) => [route, publication.publishedOn]),
   ['/research', latest(RESEARCH_PUBLICATIONS.map((publication) => publication.publishedOn))],
@@ -1394,6 +1426,7 @@ const {
   docsIndexPage,
   featuresIndexPage,
   homePage,
+  integrationPage,
   llmsBenchmarks,
   llmsFull,
   llmsIndex,
@@ -1487,6 +1520,7 @@ const sitePages = new Map([
   ['/solutions', solutionsIndexPage(SITE_URL)],
   ['/articles', articlesIndexPage(SITE_URL)],
   ['/features', featuresIndexPage(SITE_URL)],
+  ...INTEGRATIONS.map((guide) => [guide.path, integrationPage(guide, SITE_URL)]),
   ['/templates', templatesIndexPage(SITE_URL)],
   ['/research', researchIndexPage(SITE_URL)],
   ['/about', aboutPage(SITE_URL)],
@@ -1668,6 +1702,7 @@ writeFileSync(
   llmsFull(llmsIntro, [
     ...markdownPages,
     ...featurePages,
+    ...INTEGRATIONS.map(({ path }) => sitePages.get(path)),
     ...solutionPages,
     ...researchPages,
     ...articlePages,
@@ -1706,6 +1741,7 @@ if (productionSite && process.env.INDEXNOW_KEY) {
       JWT_DECODER_ROUTE,
       ...CURL_CONVERTER_ROUTES,
       ...FEATURE_ROUTES,
+      ...INTEGRATION_BY_ROUTE.keys(),
       ...SOLUTION_ROUTES,
       ...RESEARCH_ROUTES,
       ...ARTICLE_ROUTES,

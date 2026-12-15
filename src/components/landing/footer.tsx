@@ -26,6 +26,8 @@ export interface FooterLink {
     | '/contact'
     | '/about'
     | '/features'
+    | '/integrations/claude-code'
+    | '/integrations/chatgpt'
     | '/templates'
     | '/deploy'
     | '/will-it-run'
@@ -47,6 +49,19 @@ export interface FooterLink {
   /** A docs page. `true` is the docs index; a string is that page's slug. */
   doc?: true | string;
 }
+
+export const INTEGRATION_LINKS: FooterLink[] = [
+  {
+    label: 'Gregale for Claude Code',
+    href: '/integrations/claude-code',
+    publicRoute: '/integrations/claude-code',
+  },
+  {
+    label: 'Gregale for ChatGPT',
+    href: '/integrations/chatgpt',
+    publicRoute: '/integrations/chatgpt',
+  },
+];
 
 /** Every /vs page. The docs footer lists them too. */
 export const COMPARE_LINKS: FooterLink[] = [
@@ -91,6 +106,7 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       { label: 'Deploy your API', href: '/#deploy' },
       { label: 'Solutions', href: '/solutions', publicRoute: '/solutions' },
       { label: 'Features', href: '/features', publicRoute: '/features' },
+      ...INTEGRATION_LINKS,
       { label: 'Templates', href: '/templates', publicRoute: '/templates' },
       { label: 'Deploy from GitHub URL', href: '/deploy', publicRoute: '/deploy' },
       { label: 'Pricing', href: '/pricing', publicRoute: '/pricing' },
