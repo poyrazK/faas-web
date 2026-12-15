@@ -2236,6 +2236,51 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Submit a Job run, wait for it, and save project-local Job defaults.',
       },
       {
+        slug: 'cli-jobs-run',
+        guideOf: 'cli-jobs',
+        source: 'docs/cli-jobs-run.md',
+        title: 'Run a Job and wait for it from the CLI',
+        summary:
+          'Follow a run, submit and wait in one command, collect results, and fix argument errors.',
+      },
+      {
+        slug: 'cli-jobs-defaults',
+        guideOf: 'cli-jobs',
+        source: 'docs/cli-jobs-defaults.md',
+        title: 'Save project-local Job defaults',
+        summary:
+          'Save a Job name, tasks, output filters and image waiting, and preview a run first.',
+      },
+      {
+        slug: 'cli-jobs-readiness',
+        guideOf: 'cli-jobs',
+        source: 'docs/cli-jobs-readiness.md',
+        title: 'Check that a Job is ready to run',
+        summary:
+          'Wait for a Job image, check readiness from a script, and recover from a failed check.',
+      },
+      {
+        slug: 'cli-jobs-inspect',
+        guideOf: 'cli-jobs',
+        source: 'docs/cli-jobs-inspect.md',
+        title: 'Inspect Job runs, tasks and outputs from the CLI',
+        summary: 'Read status, tasks, history, attempts and outputs without copying run IDs.',
+      },
+      {
+        slug: 'cli-jobs-failed-logs',
+        guideOf: 'cli-jobs',
+        source: 'docs/cli-jobs-failed-logs.md',
+        title: 'Read failed Job task logs',
+        summary: 'Read one task’s logs, or every failed task’s logs at once, and scan the summary.',
+      },
+      {
+        slug: 'cli-jobs-retry',
+        guideOf: 'cli-jobs',
+        source: 'docs/cli-jobs-retry.md',
+        title: 'Retry or replay failed Job tasks from the CLI',
+        summary: 'Retry a task or replay a run’s unsuccessful tasks, then collect the outputs.',
+      },
+      {
         slug: 'cli-jobs-interactive',
         source: 'docs/cli-jobs-interactive.md',
         title: 'Interactive Job commands',
