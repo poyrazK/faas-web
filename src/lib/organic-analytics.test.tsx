@@ -13,6 +13,7 @@ const track = vi.fn();
 const post = vi.fn(async (_url: string, init: RequestInit) => {
   const { stage, ...labels } = JSON.parse(String(init.body));
   track(stage, labels);
+  return new Response(null, { status: 204 });
 });
 const start = Date.parse('2026-12-14T10:00:00Z');
 const entry = 'https://gregale.dev/articles/free-docker-container-hosting';
@@ -65,6 +66,145 @@ it.each([
     ['organic_signup', labels],
     ['organic_first_deploy', labels],
   ]);
+});
+
+const referrals = [
+  ['chatgpt.com', 'chatgpt'],
+  ['chat.openai.com', 'chatgpt'],
+  ['claude.ai', 'claude'],
+  ['www.perplexity.ai', 'perplexity'],
+  ['perplexity.ai', 'perplexity'],
+  ['gemini.google.com', 'gemini'],
+  ['copilot.microsoft.com', 'copilot'],
+];
+
+it.each(referrals)(
+  'keeps the exact source %s separate from the integration guide through first deploy',
+  (host, engine) => {
+    open(
+      'https://gregale.dev/integrations/claude-code?utm_source=elsewhere#private',
+      'https://' + host + '/c/private?user=secret'
+    );
+    open('https://gregale.dev/integrations/chatgpt', entry);
+    click('/signup');
+    organicSignupAttempt();
+    open('https://gregale.dev/login', 'https://accounts.google.com/', true);
+    organicAccount(account);
+    organicDeploymentHistory(
+      account,
+      [{ id: 'private-app' }],
+      [{ app_id: 'private-app', status: 'live', created_at: account.created_at }]
+    );
+    organicLive(account.id, 'live');
+    const labels = { engine, landing: 'integration_claude_code' };
+    expect(track.mock.calls).toEqual([
+      ['organic_landing', labels],
+      ['organic_product_click', labels],
+      ['organic_signup', labels],
+      ['organic_first_deploy', labels],
+    ]);
+    expect(sessionStorage.getItem(key)).toBeNull();
+  }
+);
+
+it.each(referrals)('accepts a single known %s source tag without a referrer', (host, engine) => {
+  for (const value of [host, engine]) {
+    clearOrganicVisit();
+    open(
+      'https://gregale.dev/integrations/chatgpt/?utm_source=' + value + '&utm_medium=organic',
+      ''
+    );
+  }
+  expect(track.mock.calls).toEqual(
+    Array(2).fill(['organic_landing', { engine, landing: 'integration_chatgpt' }])
+  );
+});
+
+it('preserves search attribution for AI guide traffic from Google', () => {
+  open('https://gregale.dev/integrations/chatgpt');
+  expect(track).toHaveBeenCalledWith('organic_landing', {
+    engine: 'google',
+    landing: 'integration_chatgpt',
+  });
+});
+
+it.each([
+  ['/integrations/chatgpt', 'https://claude.ai/', 'claude', 'integration_chatgpt', 'other', 'docs'],
+  ['/integrations/claude-code', source, 'google', 'integration_claude_code', 'google', 'docs'],
+  [
+    '/articles/free-backend-hosting-tiers-compared',
+    'https://chatgpt.com/',
+    'chatgpt',
+    'free_backend',
+    'other',
+    'articles',
+  ],
+  [
+    '/articles/free-discord-bot-hosting-24-7',
+    'https://www.bing.com/',
+    'other',
+    'discord_hosting',
+    'other',
+    'articles',
+  ],
+  ['/pricing', 'https://gemini.google.com/', 'gemini', 'pricing', 'other', 'pricing'],
+])(
+  'uses the old API groups only on explicit rejection of %s',
+  async (path, from, engine, landing, oldEngine, oldLanding) => {
+    post.mockResolvedValueOnce(new Response(null, { status: 400 }));
+    open('https://gregale.dev' + path, from);
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(post.mock.calls.map(([, init]) => JSON.parse(String(init.body)))).toEqual([
+      { stage: 'organic_landing', engine, landing },
+      { stage: 'organic_landing', engine: oldEngine, landing: oldLanding },
+    ]);
+    const grouped = { engine: oldEngine, landing: oldLanding };
+    expect(JSON.parse(sessionStorage.getItem(key)!)).toEqual({ ...grouped, started: start });
+    click('/signup');
+    organicSignupAttempt();
+    organicAccount(account);
+    organicLive(account.id, 'live');
+    expect(track.mock.calls).toEqual([
+      ['organic_landing', grouped],
+      ['organic_product_click', grouped],
+      ['organic_signup', grouped],
+      ['organic_first_deploy', grouped],
+    ]);
+    expect(sessionStorage.getItem(key)).toBeNull();
+  }
+);
+
+it('never restores a cleared visit after a late fallback response', async () => {
+  post.mockResolvedValueOnce(new Response(null, { status: 400 }));
+  open('https://gregale.dev/integrations/claude-code', 'https://claude.ai/');
+  clearOrganicVisit();
+  await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+  expect(sessionStorage.getItem(key)).toBeNull();
+});
+
+it.each([204, 403, 429, 503, 0])(
+  'never retries a successful or ambiguous event (%i)',
+  async (status) => {
+    if (status === 0) post.mockRejectedValueOnce(new Error('response lost'));
+    else post.mockResolvedValueOnce(new Response(null, { status }));
+    open('https://gregale.dev/integrations/chatgpt', 'https://perplexity.ai/');
+    await Promise.resolve();
+    expect(post).toHaveBeenCalledTimes(1);
+  }
+);
+
+it('does not replay old labels or retry a rejected fallback', async () => {
+  post.mockResolvedValueOnce(new Response(null, { status: 400 }));
+  open();
+  await Promise.resolve();
+  expect(post).toHaveBeenCalledTimes(1);
+  clearOrganicVisit();
+  post
+    .mockResolvedValueOnce(new Response(null, { status: 400 }))
+    .mockResolvedValueOnce(new Response(null, { status: 400 }));
+  open('https://gregale.dev/integrations/claude-code', 'https://copilot.microsoft.com/');
+  await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(3));
+  expect(post).toHaveBeenCalledTimes(3);
 });
 
 it('keeps first-touch labels through reload and OAuth and counts each stage once', () => {
@@ -123,6 +263,15 @@ it.each([
   [entry, entry],
   [entry, 'https://www.google.com.example.org/'],
   [entry, 'https://chatgpt.com.example.org/'],
+  [entry, 'https://copilot.microsoft.com.example.org/'],
+  [entry, 'https://claude.ai:8443/private'],
+  [entry, 'http://perplexity.ai/'],
+  [entry + '?utm_source=claude.ai&gclid=paid', ''],
+  [entry + '?utm_source=claude.ai&utm_source=gemini', ''],
+  [entry + '?utm_source=gemini.google.com', 'https://example.com/'],
+  [entry + '?utm_source=perplexity.ai.evil.example', ''],
+  ['https://gregale.dev/integrations/private', 'https://claude.ai/'],
+  ['https://gregale.dev/dashboard/integrations', 'https://claude.ai/'],
   [entry + '?utm_source=chatgpt.com&utm_medium=cpc', ''],
   [entry + '?utm_source=chatgpt.com', entry],
   [entry + '?utm_source=chatgpt.com.example.org', ''],
