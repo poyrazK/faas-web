@@ -17,7 +17,7 @@ const commitSha = /^[a-f0-9]{40}$/;
 // pages, docs, the free tools and the about page share one release file and
 // one submission.
 export const releasePath =
-  /^\/(?:pricing|templates|deploy|about|will-it-run|(?:research|articles|features|solutions)(?:\/[a-z0-9_-]+)?|vs\/[a-z0-9_-]+|docs(?:\/[a-z0-9_-]+){0,2}|tools(?:\/(?:cron(?:\/[a-z0-9-]+)?|webhook-tester|jwt-decoder|curl-converter(?:\/[a-z]+)?))?)?$/;
+  /^\/(?:pricing|templates|deploy|about|will-it-run|(?:research|articles|features|solutions)(?:\/[a-z0-9_-]+)?|(?:vs|integrations)\/[a-z0-9_-]+|docs(?:\/[a-z0-9_-]+){0,2}|tools(?:\/(?:cron(?:\/[a-z0-9-]+)?|webhook-tester|jwt-decoder|curl-converter(?:\/[a-z]+)?))?)?$/;
 const vercel = 'vercel[bot]';
 
 function isAncestor(before, after) {
@@ -64,7 +64,7 @@ export function changedPaths(files, livePaths) {
   if (files.includes('scripts/prerender.mjs')) return livePaths;
   const changed = new Set();
   const add = (paths) => paths.forEach((path) => changed.add(path));
-  for (const collection of ['research', 'articles', 'features', 'solutions']) {
+  for (const collection of ['research', 'articles', 'features', 'integrations', 'solutions']) {
     if (
       files.some(
         (file) =>
@@ -73,6 +73,9 @@ export function changedPaths(files, livePaths) {
     ) {
       add(under(`/${collection}`, livePaths));
     }
+  }
+  if (files.includes('src/components/integration-page.tsx')) {
+    add(under('/integrations', livePaths));
   }
   // Comparison pages compute Gregale's figures from the plan catalog.
   if (

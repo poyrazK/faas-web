@@ -259,7 +259,7 @@
       "continue": true
     },
     {
-      "src": "^/(docs|solutions|articles|research|features|vs)/([a-z0-9_-]+)\\.md$",
+      "src": "^/(docs|solutions|articles|research|features|integrations|vs)/([a-z0-9_-]+)\\.md$",
       "headers": {
         "Link": "<https://gregale.dev/$1/$2>; rel=\"canonical\""
       },
@@ -280,7 +280,7 @@
       "continue": true
     },
     {
-      "src": "^/(llms\\.txt|llms-full\\.txt|llms-small\\.txt|llms-benchmarks\\.txt|pricing\\.json|feed\\.xml|sitemap\\.xml|robots\\.txt|openapi\\.yaml|openapi\\.json|\\.well-known/mcp/server-card\\.json|(?:index|pricing|docs|solutions|articles|research|features|templates|about|tools)\\.md|(?:docs|solutions|articles|research|features|vs)/[a-z0-9_-]+\\.md)$",
+      "src": "^/(llms\\.txt|llms-full\\.txt|llms-small\\.txt|llms-benchmarks\\.txt|pricing\\.json|feed\\.xml|sitemap\\.xml|robots\\.txt|openapi\\.yaml|openapi\\.json|\\.well-known/mcp/server-card\\.json|(?:index|pricing|docs|solutions|articles|research|features|templates|about|tools)\\.md|(?:docs|solutions|articles|research|features|integrations|vs)/[a-z0-9_-]+\\.md)$",
       "headers": {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS"
@@ -302,7 +302,7 @@
       "continue": true
     },
     {
-      "src": "^/(?:(?:docs/(?!api$)|(?:solutions|articles|research|features|vs)/)[a-z0-9_-]+|pricing|docs|solutions|articles|research|features|templates|about|tools)?$",
+      "src": "^/(?:(?:docs/(?!api$)|(?:solutions|articles|research|features|integrations|vs)/)[a-z0-9_-]+|pricing|docs|solutions|articles|research|features|templates|about|tools)?$",
       "headers": {
         "Vary": "Accept"
       },
@@ -438,7 +438,7 @@
       "dest": "/docs/$1.md"
     },
     {
-      "src": "^/(solutions|articles|research|features|vs)/([a-z0-9_-]+)$",
+      "src": "^/(solutions|articles|research|features|integrations|vs)/([a-z0-9_-]+)$",
       "has": [
         {
           "type": "header",
@@ -496,7 +496,7 @@
       "continue": true
     },
     {
-      "src": "^/(?:|(?:about|pricing|templates|deploy|will-it-run|status|tools(?:/(?:cron(?:/[a-z0-9-]+)?|webhook-tester|jwt-decoder|curl-converter(?:/[a-z]+)?))?|docs(?:/(?:api(?:/[a-z0-9_-]+)?|[a-z0-9_-]+))?|(?:articles|features|solutions|research)(?:/[a-z0-9_-]+)?|vs/[a-z0-9_-]+))$",
+      "src": "^/(?:|(?:about|pricing|templates|deploy|will-it-run|status|tools(?:/(?:cron(?:/[a-z0-9-]+)?|webhook-tester|jwt-decoder|curl-converter(?:/[a-z]+)?))?|docs(?:/(?:api(?:/[a-z0-9_-]+)?|[a-z0-9_-]+))?|(?:articles|features|solutions|research)(?:/[a-z0-9_-]+)?|(?:integrations|vs)/[a-z0-9_-]+))$",
       "headers": {
         "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"
       },

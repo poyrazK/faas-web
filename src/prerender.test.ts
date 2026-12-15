@@ -8,6 +8,7 @@ import { CRON_PAGES } from './lib/cron-pages';
 import { CURL_LANGUAGE_PAGES } from './lib/curl-converter';
 import { parsePlanCatalog } from './lib/plan-catalog-parser';
 import { FEATURES, FEATURES_TITLE } from './lib/features';
+import { INTEGRATIONS } from './lib/integrations';
 import { RESEARCH_PUBLICATIONS, RESEARCH_TITLE } from './lib/research';
 import { SOLUTIONS, SOLUTIONS_TITLE } from './lib/solutions';
 
@@ -730,6 +731,63 @@ describeBuilt('prerendered pages', () => {
     expect(md).toContain('[See database plans](https://gregale.dev/pricing)');
   });
 
+  it.each(INTEGRATIONS)(
+    'publishes $client setup, sample responses and matching structured data',
+    (guide) => {
+      const url = `https://gregale.dev${guide.path}`;
+      const html = readFileSync(`dist${guide.path}/index.html`, 'utf8');
+      const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
+      const md = readFileSync(`dist${guide.path}.md`, 'utf8');
+      expect(html).toContain(`rel="canonical" href="${url}"`);
+      expect(html).toContain(`type="text/markdown" href="${guide.path}.md"`);
+      expect(html).not.toContain('noindex');
+      expect(main).toContain('href="/signup"');
+      expect(main).toContain(guide.status);
+      expect(main).toContain(`href="${guide.demo.link.href}"`);
+      expect(existsSync(`dist${guide.demo.link.href}.md`)).toBe(true);
+      expect(md).toContain(`Canonical URL: ${url}`);
+      for (const { prompt, check } of guide.demo.stages) {
+        expect(main).toContain(prompt);
+        expect(main).toContain(check);
+        expect(md).toContain(prompt);
+        expect(md).toContain(check);
+      }
+      const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+      const graph = JSON.parse(json!)['@graph'];
+      expect(graph[0]).toMatchObject({
+        '@type': 'TechArticle',
+        headline: guide.title,
+        mainEntityOfPage: url,
+      });
+      expect(graph[1].mainEntity).toEqual(
+        guide.faq.map(({ question, answer }) => ({
+          '@type': 'Question',
+          name: question,
+          acceptedAnswer: { '@type': 'Answer', text: answer },
+        }))
+      );
+      for (const { question } of guide.faq) {
+        expect(main).toContain(question);
+        expect(md).toContain(question);
+      }
+      expect(readFileSync('dist/index.html', 'utf8')).toContain(`href="${guide.path}"`);
+      expect(readFileSync('dist/docs/agents.md', 'utf8')).toContain(url);
+      expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(`<loc>${url}</loc>`);
+      expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`${url}.md`);
+      expect(readFileSync('dist/llms-full.txt', 'utf8')).toContain(md.trim());
+    }
+  );
+
+  it('offers the hosted Claude plugin and only the custom MCP connection for ChatGPT during review', () => {
+    const claude = readFileSync('dist/integrations/claude-code/index.html', 'utf8');
+    expect(claude).toContain('/plugin marketplace add gregale-dev/gregale-claude-code-plugin');
+    expect(claude).toContain('/plugin install gregale@gregale-dev');
+    const chat = readFileSync('dist/integrations/chatgpt/index.html', 'utf8');
+    expect(chat).toContain('Directory listing in review');
+    expect(chat).toContain('https://api.gregale.dev/mcp');
+    expect(chat).not.toMatch(/href="https:\/\/chatgpt\.com\/(?:plugins|apps)\//);
+  });
+
   it('publishes the /features hub and all 8 flagship feature pages with schema and Markdown', () => {
     const slugs = [
       'database-rollbacks',
@@ -799,7 +857,9 @@ describeBuilt('prerendered pages', () => {
     expect(vercel).toContain(
       '^/(pricing|docs|solutions|articles|research|features|templates|about|tools)$'
     );
-    expect(vercel).toContain('^/(solutions|articles|research|features|vs)/([a-z0-9_-]+)$');
+    expect(vercel).toContain(
+      '^/(solutions|articles|research|features|integrations|vs)/([a-z0-9_-]+)$'
+    );
     expect(readFileSync('dist/features/database-rollbacks/index.html', 'utf8')).toContain(
       'https://github.com/gregale-dev/postgres-migration-rollback-demo'
     );

@@ -59,7 +59,7 @@ if (
   canonical &&
   new URL(canonical.href).pathname === path &&
   ((path === '/' && !hasOAuthPending()) ||
-    /^\/(articles|features|solutions|vs|docs)\/[^/]+$/.test(path) ||
+    /^\/(articles|features|integrations|solutions|vs|docs)\/[^/]+$/.test(path) ||
     ['/about', '/tools', '/pricing'].includes(path))
 ) {
   // Wait for both the lazy route component and its loader. Mounting the

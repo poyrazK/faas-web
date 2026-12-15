@@ -3568,7 +3568,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Let Claude Code open a PR, test a preview and require a person to approve the production job. For direct deploys, configure approval categories on a separate Gregale agent key.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-15',
     faq: [
       {
         question:
