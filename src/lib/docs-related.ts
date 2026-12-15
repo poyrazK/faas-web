@@ -1,4 +1,5 @@
 import { FEATURES } from './features.ts';
+import { INTEGRATIONS } from './integrations.ts';
 import { SOLUTIONS } from './solutions.ts';
 
 /**
@@ -103,7 +104,10 @@ export function withPlatformLinks(slug: string, source: string): string {
     );
   }
   const lines = [
-    ...(slug === 'agents' ? ['- [Connect ChatGPT to Gregale](/integrations/chatgpt)'] : []),
+    ...(slug === 'agents' ? ['- [All AI coding agent integrations](/integrations)'] : []),
+    ...INTEGRATIONS.filter(
+      (guide) => slug === 'agents' || guide.path === `/integrations/${slug}`
+    ).map((guide) => `- [${guide.client} setup and walkthrough](${guide.path})`),
     ...FEATURES.filter((feature) => feature.docSlugs.some((doc) => doc.slug === slug)).map(
       (feature) => `- Feature: [${feature.title}](/features/${feature.slug})`
     ),

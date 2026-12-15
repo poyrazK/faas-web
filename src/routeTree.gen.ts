@@ -17,6 +17,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DeployRouteImport } from './routes/deploy'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as FeaturesRouteImport } from './routes/features'
+import { Route as IntegrationsRouteImport } from './routes/integrations'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -82,8 +83,12 @@ import { Route as DocsSplatRouteImport } from './routes/docs.$'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as FeaturesIndexRouteImport } from './routes/features.index'
 import { Route as FeaturesSlugRouteImport } from './routes/features.$slug'
+import { Route as IntegrationsIndexRouteImport } from './routes/integrations.index'
 import { Route as IntegrationsChatgptRouteImport } from './routes/integrations.chatgpt'
 import { Route as IntegrationsClaudeCodeRouteImport } from './routes/integrations.claude-code'
+import { Route as IntegrationsCodexRouteImport } from './routes/integrations.codex'
+import { Route as IntegrationsCursorRouteImport } from './routes/integrations.cursor'
+import { Route as IntegrationsVscodeRouteImport } from './routes/integrations.vscode'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ResearchIndexRouteImport } from './routes/research.index'
 import { Route as ResearchSlugRouteImport } from './routes/research.$slug'
@@ -162,6 +167,11 @@ const DocsRoute = DocsRouteImport.update({
 const FeaturesRoute = FeaturesRouteImport.update({
   id: '/features',
   path: '/features',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IntegrationsRoute = IntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -489,15 +499,35 @@ const FeaturesSlugRoute = FeaturesSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => FeaturesRoute,
 } as any)
+const IntegrationsIndexRoute = IntegrationsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => IntegrationsRoute,
+} as any)
 const IntegrationsChatgptRoute = IntegrationsChatgptRouteImport.update({
-  id: '/integrations/chatgpt',
-  path: '/integrations/chatgpt',
-  getParentRoute: () => rootRouteImport,
+  id: '/chatgpt',
+  path: '/chatgpt',
+  getParentRoute: () => IntegrationsRoute,
 } as any)
 const IntegrationsClaudeCodeRoute = IntegrationsClaudeCodeRouteImport.update({
-  id: '/integrations/claude-code',
-  path: '/integrations/claude-code',
-  getParentRoute: () => rootRouteImport,
+  id: '/claude-code',
+  path: '/claude-code',
+  getParentRoute: () => IntegrationsRoute,
+} as any)
+const IntegrationsCodexRoute = IntegrationsCodexRouteImport.update({
+  id: '/codex',
+  path: '/codex',
+  getParentRoute: () => IntegrationsRoute,
+} as any)
+const IntegrationsCursorRoute = IntegrationsCursorRouteImport.update({
+  id: '/cursor',
+  path: '/cursor',
+  getParentRoute: () => IntegrationsRoute,
+} as any)
+const IntegrationsVscodeRoute = IntegrationsVscodeRouteImport.update({
+  id: '/vscode',
+  path: '/vscode',
+  getParentRoute: () => IntegrationsRoute,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
@@ -712,6 +742,7 @@ export interface FileRoutesByFullPath {
   '/deploy': typeof DeployRoute
   '/docs': typeof DocsRouteWithChildren
   '/features': typeof FeaturesRouteWithChildren
+  '/integrations': typeof IntegrationsRouteWithChildren
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
@@ -775,6 +806,9 @@ export interface FileRoutesByFullPath {
   '/features/$slug': typeof FeaturesSlugRoute
   '/integrations/chatgpt': typeof IntegrationsChatgptRoute
   '/integrations/claude-code': typeof IntegrationsClaudeCodeRoute
+  '/integrations/codex': typeof IntegrationsCodexRoute
+  '/integrations/cursor': typeof IntegrationsCursorRoute
+  '/integrations/vscode': typeof IntegrationsVscodeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
@@ -787,6 +821,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof DashboardIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/features/': typeof FeaturesIndexRoute
+  '/integrations/': typeof IntegrationsIndexRoute
   '/research/': typeof ResearchIndexRoute
   '/solutions/': typeof SolutionsIndexRoute
   '/status/': typeof StatusIndexRoute
@@ -882,6 +917,9 @@ export interface FileRoutesByTo {
   '/features/$slug': typeof FeaturesSlugRoute
   '/integrations/chatgpt': typeof IntegrationsChatgptRoute
   '/integrations/claude-code': typeof IntegrationsClaudeCodeRoute
+  '/integrations/codex': typeof IntegrationsCodexRoute
+  '/integrations/cursor': typeof IntegrationsCursorRoute
+  '/integrations/vscode': typeof IntegrationsVscodeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
@@ -892,6 +930,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/docs': typeof DocsIndexRoute
   '/features': typeof FeaturesIndexRoute
+  '/integrations': typeof IntegrationsIndexRoute
   '/research': typeof ResearchIndexRoute
   '/solutions': typeof SolutionsIndexRoute
   '/status': typeof StatusIndexRoute
@@ -934,6 +973,7 @@ export interface FileRoutesById {
   '/deploy': typeof DeployRoute
   '/docs': typeof DocsRouteWithChildren
   '/features': typeof FeaturesRouteWithChildren
+  '/integrations': typeof IntegrationsRouteWithChildren
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
@@ -997,6 +1037,9 @@ export interface FileRoutesById {
   '/features/$slug': typeof FeaturesSlugRoute
   '/integrations/chatgpt': typeof IntegrationsChatgptRoute
   '/integrations/claude-code': typeof IntegrationsClaudeCodeRoute
+  '/integrations/codex': typeof IntegrationsCodexRoute
+  '/integrations/cursor': typeof IntegrationsCursorRoute
+  '/integrations/vscode': typeof IntegrationsVscodeRoute
   '/invite/$token': typeof InviteTokenRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
@@ -1009,6 +1052,7 @@ export interface FileRoutesById {
   '/dashboard/': typeof DashboardIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/features/': typeof FeaturesIndexRoute
+  '/integrations/': typeof IntegrationsIndexRoute
   '/research/': typeof ResearchIndexRoute
   '/solutions/': typeof SolutionsIndexRoute
   '/status/': typeof StatusIndexRoute
@@ -1052,6 +1096,7 @@ export interface FileRouteTypes {
     | '/deploy'
     | '/docs'
     | '/features'
+    | '/integrations'
     | '/login'
     | '/onboarding'
     | '/pricing'
@@ -1115,6 +1160,9 @@ export interface FileRouteTypes {
     | '/features/$slug'
     | '/integrations/chatgpt'
     | '/integrations/claude-code'
+    | '/integrations/codex'
+    | '/integrations/cursor'
+    | '/integrations/vscode'
     | '/invite/$token'
     | '/research/$slug'
     | '/solutions/$slug'
@@ -1127,6 +1175,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/docs/'
     | '/features/'
+    | '/integrations/'
     | '/research/'
     | '/solutions/'
     | '/status/'
@@ -1222,6 +1271,9 @@ export interface FileRouteTypes {
     | '/features/$slug'
     | '/integrations/chatgpt'
     | '/integrations/claude-code'
+    | '/integrations/codex'
+    | '/integrations/cursor'
+    | '/integrations/vscode'
     | '/invite/$token'
     | '/research/$slug'
     | '/solutions/$slug'
@@ -1232,6 +1284,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/docs'
     | '/features'
+    | '/integrations'
     | '/research'
     | '/solutions'
     | '/status'
@@ -1273,6 +1326,7 @@ export interface FileRouteTypes {
     | '/deploy'
     | '/docs'
     | '/features'
+    | '/integrations'
     | '/login'
     | '/onboarding'
     | '/pricing'
@@ -1336,6 +1390,9 @@ export interface FileRouteTypes {
     | '/features/$slug'
     | '/integrations/chatgpt'
     | '/integrations/claude-code'
+    | '/integrations/codex'
+    | '/integrations/cursor'
+    | '/integrations/vscode'
     | '/invite/$token'
     | '/research/$slug'
     | '/solutions/$slug'
@@ -1348,6 +1405,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/docs/'
     | '/features/'
+    | '/integrations/'
     | '/research/'
     | '/solutions/'
     | '/status/'
@@ -1390,6 +1448,7 @@ export interface RootRouteChildren {
   DeployRoute: typeof DeployRoute
   DocsRoute: typeof DocsRouteWithChildren
   FeaturesRoute: typeof FeaturesRouteWithChildren
+  IntegrationsRoute: typeof IntegrationsRouteWithChildren
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
   PricingRoute: typeof PricingRoute
@@ -1399,8 +1458,6 @@ export interface RootRouteChildren {
   StatusRoute: typeof StatusRouteWithChildren
   TemplatesRoute: typeof TemplatesRouteWithChildren
   WillItRunRoute: typeof WillItRunRoute
-  IntegrationsChatgptRoute: typeof IntegrationsChatgptRoute
-  IntegrationsClaudeCodeRoute: typeof IntegrationsClaudeCodeRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ToolsCronRoute: typeof ToolsCronRouteWithChildren
   ToolsCurlConverterRoute: typeof ToolsCurlConverterRouteWithChildren
@@ -1466,6 +1523,13 @@ declare module '@tanstack/react-router' {
       path: '/features'
       fullPath: '/features'
       preLoaderRoute: typeof FeaturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/integrations': {
+      id: '/integrations'
+      path: '/integrations'
+      fullPath: '/integrations'
+      preLoaderRoute: typeof IntegrationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -1923,19 +1987,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FeaturesSlugRouteImport
       parentRoute: typeof FeaturesRoute
     }
+    '/integrations/': {
+      id: '/integrations/'
+      path: '/'
+      fullPath: '/integrations/'
+      preLoaderRoute: typeof IntegrationsIndexRouteImport
+      parentRoute: typeof IntegrationsRoute
+    }
     '/integrations/chatgpt': {
       id: '/integrations/chatgpt'
-      path: '/integrations/chatgpt'
+      path: '/chatgpt'
       fullPath: '/integrations/chatgpt'
       preLoaderRoute: typeof IntegrationsChatgptRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof IntegrationsRoute
     }
     '/integrations/claude-code': {
       id: '/integrations/claude-code'
-      path: '/integrations/claude-code'
+      path: '/claude-code'
       fullPath: '/integrations/claude-code'
       preLoaderRoute: typeof IntegrationsClaudeCodeRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof IntegrationsRoute
+    }
+    '/integrations/codex': {
+      id: '/integrations/codex'
+      path: '/codex'
+      fullPath: '/integrations/codex'
+      preLoaderRoute: typeof IntegrationsCodexRouteImport
+      parentRoute: typeof IntegrationsRoute
+    }
+    '/integrations/cursor': {
+      id: '/integrations/cursor'
+      path: '/cursor'
+      fullPath: '/integrations/cursor'
+      preLoaderRoute: typeof IntegrationsCursorRouteImport
+      parentRoute: typeof IntegrationsRoute
+    }
+    '/integrations/vscode': {
+      id: '/integrations/vscode'
+      path: '/vscode'
+      fullPath: '/integrations/vscode'
+      preLoaderRoute: typeof IntegrationsVscodeRouteImport
+      parentRoute: typeof IntegrationsRoute
     }
     '/invite/$token': {
       id: '/invite/$token'
@@ -2425,6 +2517,28 @@ const FeaturesRouteWithChildren = FeaturesRoute._addFileChildren(
   FeaturesRouteChildren,
 )
 
+interface IntegrationsRouteChildren {
+  IntegrationsChatgptRoute: typeof IntegrationsChatgptRoute
+  IntegrationsClaudeCodeRoute: typeof IntegrationsClaudeCodeRoute
+  IntegrationsCodexRoute: typeof IntegrationsCodexRoute
+  IntegrationsCursorRoute: typeof IntegrationsCursorRoute
+  IntegrationsVscodeRoute: typeof IntegrationsVscodeRoute
+  IntegrationsIndexRoute: typeof IntegrationsIndexRoute
+}
+
+const IntegrationsRouteChildren: IntegrationsRouteChildren = {
+  IntegrationsChatgptRoute: IntegrationsChatgptRoute,
+  IntegrationsClaudeCodeRoute: IntegrationsClaudeCodeRoute,
+  IntegrationsCodexRoute: IntegrationsCodexRoute,
+  IntegrationsCursorRoute: IntegrationsCursorRoute,
+  IntegrationsVscodeRoute: IntegrationsVscodeRoute,
+  IntegrationsIndexRoute: IntegrationsIndexRoute,
+}
+
+const IntegrationsRouteWithChildren = IntegrationsRoute._addFileChildren(
+  IntegrationsRouteChildren,
+)
+
 interface ResearchRouteChildren {
   ResearchSlugRoute: typeof ResearchSlugRoute
   ResearchIndexRoute: typeof ResearchIndexRoute
@@ -2514,6 +2628,7 @@ const rootRouteChildren: RootRouteChildren = {
   DeployRoute: DeployRoute,
   DocsRoute: DocsRouteWithChildren,
   FeaturesRoute: FeaturesRouteWithChildren,
+  IntegrationsRoute: IntegrationsRouteWithChildren,
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
   PricingRoute: PricingRoute,
@@ -2523,8 +2638,6 @@ const rootRouteChildren: RootRouteChildren = {
   StatusRoute: StatusRouteWithChildren,
   TemplatesRoute: TemplatesRouteWithChildren,
   WillItRunRoute: WillItRunRoute,
-  IntegrationsChatgptRoute: IntegrationsChatgptRoute,
-  IntegrationsClaudeCodeRoute: IntegrationsClaudeCodeRoute,
   InviteTokenRoute: InviteTokenRoute,
   ToolsCronRoute: ToolsCronRouteWithChildren,
   ToolsCurlConverterRoute: ToolsCurlConverterRouteWithChildren,
