@@ -1,8 +1,14 @@
 import type { App, Deployment } from './api/queries';
+import type { operations } from './api/schema';
+
+type OrganicEvent =
+  operations['recordOrganicConversion']['requestBody']['content']['application/json'];
+type Engine = OrganicEvent['engine'];
+type Landing = OrganicEvent['landing'];
 
 // Fixed labels keep untrusted URLs, search terms and repository names out of analytics.
 // Focus pages get their own rows. Other public pages roll up by section.
-const pages = new Map([
+const pages = new Map<string, Landing>([
   ['/', 'home'],
   ['/articles/free-docker-container-hosting', 'docker_hosting'],
   ['/articles/free-backend-hosting-tiers-compared', 'free_backend'],
@@ -22,10 +28,32 @@ const pages = new Map([
   ['/will-it-run', 'compatibility'],
   ['/pricing', 'pricing'],
   ['/templates', 'templates'],
+  ['/integrations/claude-code', 'integration_claude_code'],
+  ['/integrations/chatgpt', 'integration_chatgpt'],
 ]);
-const sections = ['articles', 'docs', 'features', 'solutions', 'research', 'vs', 'tools'];
+const sections: Landing[] = [
+  'articles',
+  'docs',
+  'features',
+  'solutions',
+  'research',
+  'vs',
+  'tools',
+];
 const labels = new Set([...pages.values(), ...sections]);
-const engines = new Map([
+
+// Match exact HTTPS hosts. A visit to an integration guide can come from any source.
+const assistants = new Map<string, Engine>([
+  ['chatgpt.com', 'chatgpt'],
+  ['chat.openai.com', 'chatgpt'],
+  ['claude.ai', 'claude'],
+  ['perplexity.ai', 'perplexity'],
+  ['www.perplexity.ai', 'perplexity'],
+  ['gemini.google.com', 'gemini'],
+  ['copilot.microsoft.com', 'copilot'],
+]);
+const engines = new Map<string, Engine>([
+  ...assistants,
   ['www.google.com', 'google'],
   ['google.com', 'google'],
   ['www.google.com.tr', 'google'],
@@ -37,7 +65,6 @@ const engines = new Map([
   ['www.google.ca', 'google'],
   ['www.google.co.jp', 'google'],
   ['www.google.com.au', 'google'],
-  ['chatgpt.com', 'chatgpt'],
   ['www.bing.com', 'other'],
   ['bing.com', 'other'],
   ['duckduckgo.com', 'other'],
@@ -52,8 +79,8 @@ const sources = new Set(engines.values());
 const key = 'gregale.organic.v1';
 const lifetime = 24 * 60 * 60 * 1000;
 type Visit = {
-  engine: string;
-  landing: string;
+  engine: Engine;
+  landing: Landing;
   started: number;
   clicked?: boolean;
   attempted?: boolean;
@@ -63,7 +90,7 @@ type Visit = {
 
 function landingLabel(path: string) {
   const section = path.split('/')[1];
-  return pages.get(path) ?? (sections.includes(section) ? section : undefined);
+  return pages.get(path.replace(/\/$/, '') || '/') ?? sections.find((label) => label === section);
 }
 
 function campaign(url: URL) {
@@ -115,15 +142,10 @@ function withVisit(run: (visit: Visit | undefined) => void) {
   }
 }
 
-function record(
-  event: 'organic_landing' | 'organic_product_click' | 'organic_signup' | 'organic_first_deploy',
-  visit: Visit
-) {
-  if (event === 'organic_first_deploy') clearOrganicVisit();
-  else sessionStorage.setItem(key, JSON.stringify(visit));
+function send(event: OrganicEvent) {
   // Avoid the authenticated API client. Telemetry has no account context
   // and must not add credentials, the current path, or a redirect target.
-  void fetch('/v1/analytics/organic', {
+  return fetch('/v1/analytics/organic', {
     method: 'POST',
     mode: 'same-origin',
     credentials: 'omit',
@@ -131,8 +153,48 @@ function record(
     redirect: 'error',
     keepalive: true,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ stage: event, engine: visit.engine, landing: visit.landing }),
-  }).catch(() => {});
+    body: JSON.stringify(event),
+  });
+}
+
+// Older API builds reject unrecognized labels with 400 before incrementing a
+// counter. A successful fallback keeps this visit in the same aggregate
+// through signup and first deployment, even if the API upgrades mid-visit.
+// Never replay an ambiguous network error, rate limit or server failure.
+const legacyLandings = new Map<Landing, Landing>([
+  ['integration_chatgpt', 'docs'],
+  ['integration_claude_code', 'docs'],
+  ['free_backend', 'articles'],
+  ['discord_hosting', 'articles'],
+]);
+
+function record(stage: OrganicEvent['stage'], visit: Visit) {
+  if (stage === 'organic_first_deploy') clearOrganicVisit();
+  else sessionStorage.setItem(key, JSON.stringify(visit));
+  const { engine, landing } = visit;
+  void send({ stage, engine, landing })
+    .then(async (response) => {
+      if (response.status !== 400) return;
+      const group = engine === 'google' ? 'google' : 'other';
+      const section = legacyLandings.get(landing) ?? landing;
+      if (group === engine && section === landing) return;
+      const fallback = await send({ stage, engine: group, landing: section });
+      if (fallback.status !== 204 || stage !== 'organic_landing') return;
+      // A slow reply must not restore a cleared visit or discard newer signup state.
+      withVisit((current) => {
+        if (
+          current?.started === visit.started &&
+          current.engine === engine &&
+          current.landing === landing
+        ) {
+          sessionStorage.setItem(
+            key,
+            JSON.stringify({ ...current, engine: group, landing: section })
+          );
+        }
+      });
+    })
+    .catch(() => {});
 }
 
 // Run once on document entry.
@@ -144,11 +206,13 @@ export function organicEntry(signedIn: boolean) {
     if (campaign(url)) return clearOrganicVisit();
     if (!landing || signedIn || visit) return;
     const from = document.referrer ? new URL(document.referrer) : null;
-    // A ChatGPT link opened outside the browser may only carry the source tag.
-    // Never transmit the original URL, query parameters or conversation path.
+    // Apps can omit the referrer. In that case accept one known assistant
+    // host or name, never an arbitrary source tag or a conversation URL.
+    const tags = url.searchParams.getAll('utm_source');
+    const tag = tags.length === 1 ? tags[0].toLowerCase() : '';
     const engine = from
-      ? from.protocol === 'https:' && engines.get(from.hostname)
-      : url.searchParams.get('utm_source') === 'chatgpt.com' && 'chatgpt';
+      ? from.protocol === 'https:' && engines.get(from.host)
+      : (assistants.get(tag) ?? Array.from(assistants.values()).find((label) => label === tag));
     if (engine) record('organic_landing', { engine, landing, started: Date.now() });
   });
 }
