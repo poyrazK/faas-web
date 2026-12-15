@@ -1,60 +1,100 @@
-**Will an HTTP request return in a millisecond after an hour idle?** You
-can’t count on it. Gregale can resume an app paused in memory in about a
-millisecond. After a longer idle period the app may need to restore a
-snapshot from disk or start cold. The client also waits for the connection,
-the network and the application.
+**How long did the first HTTPS request take after an idle hour?** A client
+on Gregale’s network in Canada received the first byte in **371.1 ms**.
+The next request took **89.1 ms**. During that first call, Gregale recorded
+a **69.3 ms** snapshot restore. That interval is already part of the
+time the client waited.
 
-In a [five-runtime test](/articles/cold-start-times-by-language#compare-latency)
-on Gregale, the Go app took **50 ms** to restore. The client received headers
-in **460 ms** on the first request after a restore and **312 ms** when the
-app was already running. These are separate medians. The client measurement
-includes the time spent waiting for the app.
+An app paused in memory can resume in about a millisecond. After an hour
+the app in this test had parked. It needed a new instance, and the client
+also had to open a connection and wait for the response.
 
 ## What happened after 1, 10 and 60 minutes idle?
 
-On December 14, 2026 we deployed a private Go 1.24 HTTP app with 256 MB of
-RAM on Gregale Scale. It returned a fixed JSON response without a database.
-We used the default 10-minute idle timeout and zero minimum instances.
+On December 15, 2026 we ran a private Go HTTP app with 256 MB of RAM,
+zero minimum instances and the Scale plan’s default ten-minute idle timeout.
+It returned a fixed JSON response without a database. A second Gregale app
+in Canada called its HTTPS hostname. We timed each request on that client,
+including DNS, TCP, TLS and the wait for the first response byte.
 
-After an hour, the first authenticated CLI call took **1151 ms** and the
-next took **634 ms**. The wake timeline showed a new instance restored
-from a snapshot. Gregale recorded **84.6 ms** from the start of the wake
-to the end of the restore, and **106.6 ms** from that same start to the
-first byte at its proxy. Both intervals are inside Gregale. The CLI timer
-covers the full command.
+| Minimum idle time | First byte | Next request, first byte | What Gregale recorded          |
+| ----------------- | ---------: | -----------------------: | ------------------------------ |
+| 1 min             |    76.5 ms |                  19.6 ms | Same instance                  |
+| 10 min            |   122.9 ms |                   8.6 ms | Same instance                  |
+| 60 min            |   371.1 ms |                  89.1 ms | New instance, snapshot restore |
 
-| Wait since previous call | First CLI call | Immediate follow-up | What the platform recorded        |
-| ------------------------ | -------------: | ------------------: | --------------------------------- |
-| 1 min                    |        1306 ms |              710 ms | Same instance as the priming call |
-| 10 min                   |        1015 ms |              686 ms | Same instance as the priming call |
-| 60 min                   |        1151 ms |              634 ms | New instance from a snapshot      |
+In the hour-long test, DNS alone took **206.2 ms**. The client finished
+writing the request at 225.1 ms, including the DNS lookup and connection
+setup. It waited another 146.0 ms for the first byte. The snapshot restore
+happened during that wait. The next lookup took 47.0 ms.
 
-Each cell in the two timing columns represents **one invocation**. The clock
-ran from launching a fresh authenticated `gregale invoke` process to receiving
-the complete command result for `GET /`. This includes CLI startup,
-authentication, network and API overhead. It cannot tell you the public
-HTTP time to first byte or predict typical latency.
+These are **single observations**. We primed the app, waited at least one
+minute after the pair finished, sent another pair, then repeated the process
+with ten minutes and an hour of inactivity. We left the app to idle on its own.
+Gregale recorded no intervening requests. The idle timeout sets when an
+instance becomes eligible to park or freeze. The wake timeline tells you
+what actually happened.
 
-The client primed the app once, then waited each interval from the end of
-the preceding call. We resumed the final timer from the recorded completion
-time after the measurement process was interrupted.
-Gregale recorded no other calls to this app between pairs.
-The same instance handled the one- and ten-minute pairs. A ten-minute timeout
-does not guarantee that the very next request will trigger a restore.
+## How much did client location change time to first byte?
 
-[Download the client observations (CSV)](/examples/idle-http.csv) or
-[the data with grouped HTTP telemetry (JSON)](/examples/idle-http.json).
-The [reproduction kit (ZIP)](/examples/idle-http.zip) includes the Go service,
-Python measurement script, results and an offline check. The telemetry
-groups requests by minute. The JSON preserves latency bucket upper bounds.
-One row lacked a bound, which we left as `null`. These rows cannot tell us
-the exact duration of an individual request.
+In a separate test we deliberately parked the same app before each pair.
+The Canadian client made requests from Gregale’s own network near the
+[compute infrastructure in Quebec](/docs/subprocessors). The other client
+was a Mac in Istanbul, Türkiye. Both called the same HTTPS hostname using
+the same Go probe code. We alternated which client went first in each round.
 
-We calculated the two internal intervals from the timestamps of
-`wake.boot_started`, `wake.boot_completed` and `wake.proxy_first_byte`.
-The proxy event also reported a separate `latency_ms` value of zero.
-We could not reconcile that value with the timeline, so we used the event
-timestamps throughout.
+| Client             | First byte after restore | First byte on next request | Platform restore |
+| ------------------ | -----------------------: | -------------------------: | ---------------: |
+| Canada, on Gregale |                   206 ms |                      30 ms |          81.3 ms |
+| Istanbul, Türkiye  |                   843 ms |                     594 ms |          81.0 ms |
+
+Each cell is a **median across 12 trials per client**. Every request used
+a fresh HTTP/1.1 connection with TLS 1.3 and HTTP Basic authentication.
+All 48 requests in these rounds returned HTTP 200 with the expected JSON. Each first request
+triggered a new instance with a confirmed snapshot restore. Each follow-up
+went to a running instance.
+
+From starting the call through writing the first request, the client spent
+a median of **22 ms in Canada** and **440 ms in Istanbul**. That time
+includes connection setup. We kept all observations, including two
+Istanbul requests that took over a second. The client timings include the actual
+network delay. The clients used different machines and networks, so the
+gap between the medians cannot be attributed to distance alone.
+
+[Download the request timings (CSV)](/examples/regional-http.csv) or
+[the trials and wake intervals (JSON)](/examples/regional-http.json).
+The [reproduction kit (ZIP)](/examples/regional-http.zip) contains the Go
+app, probe, data and an offline verifier. Each duration uses a single clock.
+The command that started the Canadian probe from Istanbul ran outside
+the HTTP timer.
+
+## What did the earlier CLI test measure?
+
+On December 14 we timed a fresh authenticated `gregale invoke` process
+for each request. This included launching the CLI, authentication, API
+and network work, and receiving the full result. The Canadian HTTPS test
+above stopped at the first byte.
+
+| Idle time | First CLI call | Immediate follow-up |
+| --------- | -------------: | ------------------: |
+| 1 min     |        1306 ms |              710 ms |
+| 10 min    |        1015 ms |              686 ms |
+| 60 min    |        1151 ms |              634 ms |
+
+One instance served the one- and ten-minute pairs. After an hour the wake
+timeline showed a snapshot restore lasting 84.6 ms. The proxy recorded
+its first byte 106.6 ms after wake start. We used event timestamps because
+a separate proxy latency field read zero. We resumed the final timer from
+the previous command’s recorded completion time after a local interruption.
+The request logs showed no other calls between pairs.
+
+The original [CLI observations (CSV)](/examples/idle-http.csv),
+[grouped HTTP records (JSON)](/examples/idle-http.json) and
+[CLI reproduction kit (ZIP)](/examples/idle-http.zip) remain available.
+The HTTP records group requests by minute and report latency bucket
+upper bounds. One missing bound is marked `null`.
+
+For a separate set of 512 MB apps, [compare five runtimes](/articles/cold-start-times-by-language#compare-latency)
+using either platform startup or time to HTTP response headers.
 
 ## How to compare wake time with HTTP latency
 

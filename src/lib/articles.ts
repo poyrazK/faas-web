@@ -3835,14 +3835,19 @@ export const ARTICLES: readonly Article[] = [
     slug: COLD_START_SLUG,
     title: 'Scale to zero and the first HTTP request after an idle hour',
     summary:
-      'See what a client measured after 1, 10 and 60 minutes idle on Gregale. Compare HTTP latency, snapshot restores and how five other hosts wake apps.',
+      'See HTTPS time to first byte after 1, 10 and 60 minutes idle. Compare 24 snapshot restores from Canada and Istanbul and download the raw timings.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-15',
     faq: [
       {
         question: 'Will Gregale return an HTTP response in a millisecond after an idle hour?',
         answer:
-          'A millisecond describes resuming a paused app in memory. After an hour the app may be parked. A request can wait for a snapshot restore or a cold boot, plus the connection, network and application work. Check the serving state and measure from the client.',
+          'A millisecond describes resuming an app paused in memory. After an idle hour, our Canadian client saw the first byte in 371.1 ms and the next request in 89.1 ms. The platform recorded a 69.3 ms snapshot restore during the first call. DNS took 206.2 ms. This was one pair on the Gregale network with a fresh HTTPS connection per request.',
+      },
+      {
+        question: 'How much did client location change time to first byte?',
+        answer:
+          'Across 12 snapshot restores per client, median HTTPS time to first byte was 206 ms from a second Gregale app in Canada and 843 ms from a Mac in Istanbul. Immediate follow-ups took 30 ms and 594 ms. Both clients called the same Go app in Quebec. Each sample includes connection setup and network transit.',
       },
       {
         question: 'How do I compare a wake benchmark with the first HTTP response?',
