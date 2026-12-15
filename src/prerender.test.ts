@@ -1670,6 +1670,7 @@ describeBuilt('prerendered pages', () => {
     const benchmarks = readFileSync('dist/llms-benchmarks.txt', 'utf8');
     for (const [route, file, extensions] of [
       [idle, 'idle-http', ['csv', 'json', 'zip']],
+      [idle, 'regional-http', ['csv', 'json', 'zip']],
       [languages, 'runtime-latency', ['csv', 'json']],
     ] as const) {
       const html = readFileSync(`dist${route}/index.html`, 'utf8');
@@ -1708,6 +1709,57 @@ describeBuilt('prerendered pages', () => {
         `"${row.runtime}","${row.framework}",${row.coldBootMs},${row.restoreMs},${row.restoreSamples},${row.afterRestoreMs},${row.runningMs}`
       );
     }
+  });
+
+  it('matches the Canadian and Istanbul first-byte medians and the separate idle observations', () => {
+    const route = '/articles/scale-to-zero-without-cold-starts';
+    const md = readFileSync(`dist${route}.md`, 'utf8').replace(/\s+/g, ' ');
+    const html = readFileSync(`dist${route}/index.html`, 'utf8');
+    const graph = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1]
+    )['@graph'];
+    const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
+    expect(graph[0].dateModified).toBe('2026-12-15');
+    type Trial = {
+      group: string;
+      site: string;
+      idleMinutes: number | null;
+      first: { firstByteUs: number };
+      next: { firstByteUs: number };
+      newWake: { restoreUs: number } | null;
+    };
+    const trials: Trial[] = JSON.parse(
+      readFileSync('dist/examples/regional-http.json', 'utf8')
+    ).trials;
+    const ms = (us: number) => `${(us / 1000).toFixed(1)} ms`;
+    const median = (values: number[]) => {
+      expect(values).toHaveLength(12);
+      const sorted = values.sort((a, b) => a - b);
+      return (sorted[5] + sorted[6]) / 2;
+    };
+    for (const [site, label] of [
+      ['CA', 'Canada, on Gregale'],
+      ['TR', 'Istanbul, Türkiye'],
+    ]) {
+      const rows = trials.filter((t) => t.group === 'park' && t.site === site);
+      const first = Math.round(median(rows.map((r) => r.first.firstByteUs)) / 1000);
+      const next = Math.round(median(rows.map((r) => r.next.firstByteUs)) / 1000);
+      const restore = ms(median(rows.map((r) => r.newWake!.restoreUs)));
+      expect(md).toContain(`| ${label} | ${first} ms | ${next} ms | ${restore} |`);
+      expect(faq.mainEntity[1].acceptedAnswer.text).toContain(`${first} ms`);
+    }
+    const idle = trials.filter((t) => t.group === 'idle');
+    expect(idle.map((t) => t.idleMinutes)).toEqual([0, 1, 10, 60]);
+    for (const t of idle.slice(1)) {
+      expect(md).toContain(
+        `| ${t.idleMinutes} min | ${ms(t.first.firstByteUs)} | ${ms(t.next.firstByteUs)} |`
+      );
+    }
+    expect(faq.mainEntity[0].acceptedAnswer.text).toContain(ms(idle[3].first.firstByteUs));
+    expect(
+      readFileSync('dist/examples/regional-http.csv', 'utf8').trim().split(/\r?\n/)
+    ).toHaveLength(57);
+    expect(readFileSync('dist/examples/regional-http.zip').subarray(0, 2).toString()).toBe('PK');
   });
 
   it('publishes the measured cold-start page and links it from the scale-to-zero docs and article', () => {
