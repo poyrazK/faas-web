@@ -147,6 +147,13 @@ export const DOC_SECTIONS: DocSection[] = [
           'Failed deploys, failing requests, slow first requests, domains and missing logs, by symptom.',
       },
       {
+        slug: 'platform-status',
+        source: 'docs/platform-status.md',
+        title: "Check Gregale's platform status",
+        summary:
+          'Read the status page, its components and indicators, incidents and maintenance, from the CLI or the public API.',
+      },
+      {
         slug: 'agents',
         source: 'docs/agents.md',
         title: 'Use Gregale from coding agents',
@@ -2140,6 +2147,14 @@ export const DOC_SECTIONS: DocSection[] = [
           'Live tail, archived logs of parked instances, retention by plan, filters and log drains.',
       },
       {
+        slug: 'logs-drains',
+        guideOf: 'logs',
+        source: 'docs/logs-drains.md',
+        title: 'Send logs to another service',
+        summary:
+          'Forward runtime logs as JSON or OTLP, check a drain’s health, and see how it retries and what each plan allows.',
+      },
+      {
         slug: 'tracing',
         source: 'docs/tracing.md',
         title: 'Trace requests',
@@ -2707,6 +2722,13 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/security.md',
         title: 'Security',
         summary: 'Gregale isolation boundaries and the security responsibilities you retain.',
+      },
+      {
+        slug: 'audit-log',
+        source: 'docs/audit-log.md',
+        title: "Read your account's audit log",
+        summary:
+          'List and filter your account’s events from the CLI, dashboard or API, and see who can read them.',
       },
       {
         slug: 'waf',
