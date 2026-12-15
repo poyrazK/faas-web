@@ -1475,6 +1475,72 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Test cases, verification suites, baselines, simulation and publishing checks.',
       },
       {
+        slug: 'stored-workflows-test-cases',
+        guideOf: 'stored-workflows-testing',
+        source: 'docs/stored-workflows-test-cases.md',
+        title: 'Save and run stored workflow test cases',
+        summary:
+          'Save cases with input, mocks and step assertions, and rerun them against the draft.',
+      },
+      {
+        slug: 'stored-workflows-live-verification',
+        guideOf: 'stored-workflows-testing',
+        source: 'docs/stored-workflows-live-verification.md',
+        title: 'Verify a stored workflow against real handlers',
+        summary: 'Run a saved case as a real run of the published workflow and check its result.',
+      },
+      {
+        slug: 'stored-workflows-verify-from-ci',
+        guideOf: 'stored-workflows-testing',
+        source: 'docs/stored-workflows-verify-from-ci.md',
+        title: 'Verify a deployed stored workflow from CI',
+        summary: 'Start, wait for and resume live verification runs and suites from a CI job.',
+      },
+      {
+        slug: 'stored-workflows-live-suites',
+        guideOf: 'stored-workflows-testing',
+        source: 'docs/stored-workflows-live-suites.md',
+        title: 'Run and compare live verification suites',
+        summary: 'Run saved cases as a suite from the dashboard and compare two deployments.',
+      },
+      {
+        slug: 'stored-workflows-ci-gate',
+        guideOf: 'stored-workflows-testing',
+        source: 'docs/stored-workflows-ci-gate.md',
+        title: 'Gate CI on stored workflow suite evidence',
+        summary: 'Fail CI on failed or regressed cases, with required cases and an age limit.',
+      },
+      {
+        slug: 'stored-workflows-baselines',
+        guideOf: 'stored-workflows-testing',
+        source: 'docs/stored-workflows-baselines.md',
+        title: 'Promote, use and retire named baselines',
+        summary:
+          'Name the suite a release track gates against, and retire names you no longer use.',
+      },
+      {
+        slug: 'stored-workflows-simulate',
+        guideOf: 'stored-workflows-testing',
+        source: 'docs/stored-workflows-simulate.md',
+        title: 'Simulate a stored workflow with sample data and mocks',
+        summary: 'Trace a definition with sample input, mocked outcomes, retries and loop items.',
+      },
+      {
+        slug: 'stored-workflows-scenarios',
+        guideOf: 'stored-workflows-testing',
+        source: 'docs/stored-workflows-scenarios.md',
+        title: 'Check stored workflow scenarios from the CLI',
+        summary:
+          'Check a scenario suite in CI and attach it to publish, with loop item assertions.',
+      },
+      {
+        slug: 'stored-workflows-coverage',
+        guideOf: 'stored-workflows-testing',
+        source: 'docs/stored-workflows-coverage.md',
+        title: 'Find and require scenario coverage',
+        summary: 'Read coverage hints, generate starters, and require checks before publishing.',
+      },
+      {
         slug: 'stored-workflows-operations',
         source: 'docs/stored-workflow-operations.md',
         title: 'Run and monitor stored workflows',
