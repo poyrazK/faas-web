@@ -352,7 +352,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'mcp-server-hosting',
         doc: 'mcp-hosting',
         answer: 'To host an MCP server, run it as a web service',
-        modified: '2026-12-14',
+        modified: '2026-12-15',
       },
       {
         slug: 'backend-without-devops',
@@ -389,6 +389,54 @@ describeBuilt('prerendered pages', () => {
       expect(readFileSync(`dist${route}.md`, 'utf8')).toContain(questions[0]);
     }
     expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/articles"');
+  });
+
+  it('keeps platform comparisons, evidence links and FAQs available to readers and crawlers', () => {
+    for (const { slug, question, sources } of [
+      {
+        slug: 'rollback-code-and-database',
+        question: 'Can Heroku, Railway or Render restore Postgres with an app rollback?',
+        sources: [
+          'https://devcenter.heroku.com/articles/heroku-postgres-rollback',
+          'https://docs.railway.com/deployments/deployment-actions',
+          'https://docs.railway.com/volumes/point-in-time-recovery',
+          'https://render.com/docs/rollbacks',
+          'https://render.com/docs/postgresql-backups',
+        ],
+      },
+      {
+        slug: 'mcp-server-hosting',
+        question: 'Where do I enforce per-tool permissions for a remote MCP server?',
+        sources: [
+          'https://developers.cloudflare.com/agents/model-context-protocol/protocol/authorization/',
+          'https://www.prefect.io/fastmcp/gateway',
+          'https://github.com/gregale-dev/mcp-server-node/blob/main/test/authorization-http.test.js',
+        ],
+      },
+    ]) {
+      const route = 'dist/articles/' + slug;
+      const html = readFileSync(route + '/index.html', 'utf8');
+      const md = readFileSync(route + '.md', 'utf8');
+      const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
+      const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+      const graph = JSON.parse(json!)['@graph'];
+      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-15' });
+      const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
+      expect(faq.mainEntity).toContainEqual(expect.objectContaining({ name: question }));
+      expect(main).toContain(question);
+      expect(md).toContain(question);
+      for (const url of sources) {
+        expect(main).toContain(`href="${url}"`);
+        expect(md).toContain(url);
+      }
+    }
+    const deploy = readFileSync(
+      'dist/articles/hosting-mcp-server-deploy-logs-rollback/index.html',
+      'utf8'
+    );
+    expect(deploy).toContain(
+      'href="/articles/mcp-server-hosting#per-tool-permissions-for-a-remote-mcp-server"'
+    );
   });
 
   it('links the PostgreSQL recovery measurements from the rollback and row recovery guides', () => {
