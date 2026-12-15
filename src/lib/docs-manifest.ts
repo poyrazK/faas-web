@@ -793,6 +793,22 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Restore the services an app usually calls while the app itself is still waking.',
       },
       {
+        slug: 'scale-to-zero-wake-page',
+        guideOf: 'scale-to-zero',
+        source: 'docs/scale-to-zero-wake-page.md',
+        title: 'What browsers see while an app wakes',
+        summary:
+          'The page browsers get when a wake takes longer than 1.5 seconds, and how it loads your app once it is ready.',
+      },
+      {
+        slug: 'wake-timeline',
+        guideOf: 'scale-to-zero',
+        source: 'docs/wake-timeline.md',
+        title: 'Read the wake timeline',
+        summary:
+          'Time each phase of a wake, see why it cold-booted, and read every event it recorded.',
+      },
+      {
         slug: 'scaling-policy',
         source: 'docs/scaling-policy.md',
         title: 'Tune scaling',
@@ -820,6 +836,26 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Restart an app',
         summary:
           'Restart an app with a fresh snapshot, or cold-boot it to pick up new environment variables and secrets.',
+      },
+      {
+        slug: 'app-instances',
+        source: 'docs/app-instances.md',
+        title: "List an app's instances",
+        summary: 'See each instance’s state, RAM and wake ID, and park, wake or restart an app.',
+      },
+      {
+        slug: 'app-sizing',
+        source: 'docs/app-sizing.md',
+        title: 'Size an app: RAM, CPU and instances',
+        summary:
+          'Pick a size or set RAM, cap CPU, set instance limits and floors, and preview a change before applying it.',
+      },
+      {
+        slug: 'health-checks',
+        source: 'docs/health-checks.md',
+        title: 'Health checks and restarts',
+        summary:
+          'Startup checks, readiness and liveness probes, restart policies, and how an instance shuts down.',
       },
       {
         slug: 'functions',
