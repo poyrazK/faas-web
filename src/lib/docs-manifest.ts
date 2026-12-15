@@ -615,6 +615,125 @@ export const DOC_SECTIONS: DocSection[] = [
         summary:
           'Promote a tested artifact and its configuration from one environment to the next.',
       },
+      {
+        slug: 'scenario-tests',
+        source: 'docs/scenario-tests.md',
+        title: 'Application scenario tests',
+        summary:
+          'Test an app in expiring environments with HTTP checks, load, dependency faults and recovery assertions.',
+      },
+      {
+        slug: 'scenario-tests-http-steps',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-http-steps.md',
+        title: 'Write HTTP and gRPC scenario steps',
+        summary:
+          'Declare HTTP requests and checks, call gRPC methods, and run one scenario per row of a JSON or CSV file.',
+      },
+      {
+        slug: 'scenario-tests-local',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-local.md',
+        title: 'Test a local app with gregale test',
+        summary:
+          'Run scenario checks against an app on localhost, start and stop it with the test, and import a Postman collection.',
+      },
+      {
+        slug: 'scenario-tests-load',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-load.md',
+        title: 'Load test an app with gregale test',
+        summary:
+          'Run a load test with gregale test, compare it with a saved baseline, and shape traffic with a fixed rate or a ramp.',
+      },
+      {
+        slug: 'scenario-tests-dependency-faults',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-dependency-faults.md',
+        title: 'Inject dependency faults into a scenario',
+        summary:
+          'Make a dependency return errors, break its responses, stop resolving or slow its TCP traffic inside a test run.',
+      },
+      {
+        slug: 'scenario-tests-staged-faults',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-staged-faults.md',
+        title: 'Stage faults and check recovery',
+        summary:
+          'Arm and clear faults between steps, restart a workload, and change faults in timed phases under load.',
+      },
+      {
+        slug: 'scenario-tests-suites',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-suites.md',
+        title: 'Run named suites in CI',
+        summary:
+          'Group scenarios into suites, generate a GitHub Actions workflow, and compare two saved reports offline.',
+      },
+      {
+        slug: 'scenario-tests-rehearse',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-rehearse.md',
+        title: 'Rehearse two revisions before you deploy',
+        summary:
+          'Compare the behavior and efficiency of two Git revisions with the same inputs, and capture managed webhooks.',
+      },
+      {
+        slug: 'scenario-tests-lifecycle',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-lifecycle.md',
+        title: 'Run real-VM lifecycle tests',
+        summary:
+          'Run a scenario in the warm, cold and restored profiles, repeat resilience runs, and try several fault sets.',
+      },
+      {
+        slug: 'scenario-tests-recovery',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-recovery.md',
+        title: 'Assert recovery during dependency faults',
+        summary:
+          'Set recovery budgets relative to normal, per endpoint, after recovery and for complete responses.',
+      },
+      {
+        slug: 'scenario-tests-retry-limits',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-retry-limits.md',
+        title: 'Limit retries and connection attempts',
+        summary:
+          'Limit retries and connection attempts per request, assert circuit breakers, and find leaked or exhausted connections.',
+      },
+      {
+        slug: 'scenario-tests-minimize',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-minimize.md',
+        title: 'Diagnose and minimize a recovery failure',
+        summary:
+          'Read the diagnostic bundle, replay a failed run, and shrink a fault to the smallest case that still fails.',
+      },
+      {
+        slug: 'scenario-tests-degradation',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-degradation.md',
+        title: 'Compare recovery across runs, sweeps and repeated outages',
+        summary:
+          'Compare recovery with a saved CI baseline, sweep a fault across settings, and repeat outages in one run.',
+      },
+      {
+        slug: 'scenario-tests-campaigns',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-campaigns.md',
+        title: 'Run seeded fault campaigns',
+        summary:
+          'Sample reproducible TCP outages from seeds, require fault-choice coverage, and pick seeds that close gaps.',
+      },
+      {
+        slug: 'scenario-tests-campaign-gates',
+        guideOf: 'scenario-tests',
+        source: 'docs/scenario-tests-campaign-gates.md',
+        title: 'Gate CI on campaign coverage and recovery',
+        summary:
+          'Fail CI when campaign coverage or recovery gets worse, and chart both across versions offline.',
+      },
     ],
   },
   {
