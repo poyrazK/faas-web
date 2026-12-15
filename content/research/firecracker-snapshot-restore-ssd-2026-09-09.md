@@ -42,3 +42,10 @@ For a fresh run, use an instrumented test deployment with the same workload, mem
 ## Limits
 
 This historical acceptance run covers the scheduler wake interval for one Gregale release on one SSD node, with warm artifact caches and sequential traffic. Concurrent wakes, cache misses, fresh boots, and current production performance require separate measurements. See the [current scale-to-zero documentation](/docs/scale-to-zero) for the platform target and measurement boundaries.
+
+## How this compares with the first HTTP request
+
+These 100 samples end when the scheduler completes the wake. For a
+different measurement, [compare client response times across five runtimes](/articles/cold-start-times-by-language#compare-latency)
+or see [what a client observed after 1, 10 and 60 minutes idle](/articles/scale-to-zero-without-cold-starts).
+The apps, idle intervals and clients differ between runs.

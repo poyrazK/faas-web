@@ -1327,6 +1327,27 @@ const pricing = {
 writeFileSync(join(DIST, PRICING_FEED), JSON.stringify(pricing, null, 2) + '\n');
 console.log('  wrote pricing.json');
 
+// The interactive comparison and the two downloadable formats use the same measurements.
+const { runtimeTimings } = await import('../src/lib/runtime-timings.ts');
+const timingBase = join(DIST, 'examples', 'runtime-latency');
+writeFileSync(timingBase + '.json', JSON.stringify(runtimeTimings, null, 2) + '\n');
+const timingKeys = Object.keys(runtimeTimings.rows[0]);
+const timingCsv = [
+  ['measuredOn', 'memoryMb', 'statistic', 'coldBootSamplesPerApp', ...timingKeys],
+  ...runtimeTimings.rows.map((row) => [
+    runtimeTimings.measuredOn,
+    runtimeTimings.memoryMb,
+    runtimeTimings.statistic,
+    runtimeTimings.coldBootSamplesPerApp,
+    ...timingKeys.map((key) => row[key]),
+  ]),
+].map((fields) =>
+  fields
+    .map((value) => (typeof value === 'string' ? '"' + value.replaceAll('"', '""') + '"' : value))
+    .join(',')
+);
+writeFileSync(timingBase + '.csv', timingCsv.join('\r\n') + '\r\n');
+
 writeFileSync(join(DIST, 'openapi.yaml'), OPENAPI_YAML);
 writeFileSync(join(DIST, 'openapi.json'), JSON.stringify(OPENAPI_DOC, null, 2) + '\n');
 console.log('  wrote openapi.yaml and openapi.json');
@@ -1412,6 +1433,7 @@ const researchPages = [...RESEARCH_BY_ROUTE].map(([route, publication]) => {
   return page;
 });
 
+const latencyPages = [];
 const articlePages = [...ARTICLE_BY_ROUTE].map(([route, entry]) => {
   const path = `articles/${entry.slug}.md`;
   const body = readFileSync(join('content', path), 'utf8');
@@ -1426,6 +1448,12 @@ const articlePages = [...ARTICLE_BY_ROUTE].map(([route, entry]) => {
     '',
   ].join('\n\n');
   writeFileSync(join(DIST, path), page);
+  if (
+    route === '/articles/scale-to-zero-without-cold-starts' ||
+    route === '/articles/cold-start-times-by-language'
+  ) {
+    latencyPages.push(page);
+  }
   return page;
 });
 
@@ -1649,7 +1677,12 @@ writeFileSync(
 writeFileSync(join(DIST, 'llms-small.txt'), llmsSmall(llmsIntro, pagesBySlug));
 writeFileSync(
   join(DIST, 'llms-benchmarks.txt'),
-  llmsBenchmarks(llmsIntro, sitePages.get(PRICING_ROUTE), researchPages, comparisonPages)
+  llmsBenchmarks(
+    llmsIntro,
+    sitePages.get(PRICING_ROUTE),
+    [...researchPages, ...latencyPages],
+    comparisonPages
+  )
 );
 console.log(
   `  wrote llms.txt, llms-full.txt, llms-small.txt, llms-benchmarks.txt and ${markdownPages.length + featurePages.length + solutionPages.length + researchPages.length + articlePages.length + comparisonPages.length + sitePages.size} Markdown pages`

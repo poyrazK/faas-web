@@ -10,6 +10,7 @@ import {
 } from './articles';
 import { estimateHosting, presets } from './hosting-estimate';
 import { SOLUTIONS } from './solutions';
+import { runtimeTimings } from './runtime-timings';
 import { COMPARISON_SLUGS } from './compare';
 import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
 import { DOC_ENTRIES } from './docs-manifest';
@@ -60,6 +61,7 @@ const sources = import.meta.glob<string>(
     '../../content/docs/object-storage.md',
     '../../content/docs/egress-denylist.md',
     '../../content/docs/stored-workflows-recovery.md',
+    '../../content/docs/stored-workflows-*.md',
     '../../content/docs/container-compatibility.md',
     '../../content/docs/registry-credentials.md',
     '../../content/docs/rollouts.md',
@@ -778,6 +780,41 @@ describe('articles', () => {
     expect(text).toContain('{"ok":true,"node":"v22.23.5","started_by":"railpack"}');
   });
 
+  it('matches each runtime chart value to the published table and keeps CLI elapsed time separate', () => {
+    const page = body('cold-start-times-by-language').replace(/\s+/g, ' ');
+    const records = [
+      ...page.matchAll(/\| ([^|]+?) \| ([\d,]+) ms \| (\d+) ms \| (\d+) ms \| (\d+) ms \|/g),
+    ];
+    expect(records).toHaveLength(5);
+    expect(runtimeTimings.rows).toHaveLength(5);
+    for (const [i, entry] of runtimeTimings.rows.entries()) {
+      const [, name, ...values] = records[i];
+      expect(name).toContain(entry.runtime);
+      expect(name).toContain(entry.framework);
+      expect(values.map((value) => Number(value.replace(',', '')))).toEqual([
+        entry.coldBootMs,
+        entry.restoreMs,
+        entry.afterRestoreMs,
+        entry.runningMs,
+      ]);
+    }
+    expect(page).toContain('9 for Spring Boot');
+    expect(runtimeTimings.rows.map((row) => row.restoreSamples)).toEqual([10, 10, 10, 10, 9]);
+    const guide = body('scale-to-zero-without-cold-starts').replace(/\s+/g, ' ');
+    for (const provider of [
+      'docs.railway.com',
+      'render.com',
+      'fly.io',
+      'docs.aws.amazon.com',
+      'docs.cloud.google.com',
+    ]) {
+      expect(guide).toContain('https://' + provider + '/');
+    }
+    expect(guide).toContain('gregale invoke');
+    expect(guide).toContain('10-second idle timeout');
+    expect(guide).toContain('/articles/cold-start-times-by-language#compare-latency');
+  });
+
   it('quotes the snapshot restore benchmark as its published summary rounds it', () => {
     const summary = JSON.parse(
       sources['../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json']
@@ -1025,10 +1062,7 @@ describe('articles', () => {
       expect(denyText).toContain(range);
     }
 
-    const recoveryDoc = sources['../../content/docs/stored-workflows-recovery.md'].replace(
-      /\s+/g,
-      ' '
-    );
+    const recoveryDoc = withGuides('stored-workflows-recovery').replace(/\s+/g, ' ');
     const recoveryText = body('stored-workflow-recovery-missed-schedules').replace(/\s+/g, ' ');
     for (const snippet of [
       'gregale workflow diagnose',
@@ -2198,14 +2232,18 @@ describe('articles', () => {
     expect(page).toContain(
       `parks after ${Math.min(...idle)} to ${Math.max(...idle)} minutes, by plan`
     );
+    const headers = runtimeTimings.rows.map((row) => row.afterRestoreMs);
+    const headerRange = `${Math.min(...headers)} to ${Math.max(...headers)} ms`;
+    expect(page).toContain('the app resumes in about a millisecond');
     expect(page).toContain(
-      `Resumes from a pause in about a millisecond; restores in ${restoreRange}`
+      `restore medians were ${restoreRange} and client header times were ${headerRange}`
     );
     expect(page).toContain(
-      `after ${spell(minutes(free.idleTimeout))} on Free and Hobby, ` +
+      `default timeout is ${spell(minutes(free.idleTimeout))} on Free and Hobby, ` +
         `${spell(minutes(pro.idleTimeout))} on Pro and ${spell(minutes(scale.idleTimeout))} on Scale`
     );
-    expect(page).toContain(`restores it from the snapshot in ${restoreRange}`);
+    expect(page).toContain(`snapshot restore medians ranged from ${restoreRange}`);
+    expect(page).toContain(`Median time to response headers ranged from ${headerRange}`);
     // The pause claim must match the scale-to-zero docs.
     const docs = sources['../../content/docs/scale-to-zero.md'].replace(/\s+/g, ' ');
     expect(docs).toContain(

@@ -1661,6 +1661,55 @@ describeBuilt('prerendered pages', () => {
     }
   });
 
+  it('publishes the idle intervals, runtime medians and reproduction files in HTML and Markdown', () => {
+    const idle = '/articles/scale-to-zero-without-cold-starts';
+    const languages = '/articles/cold-start-times-by-language';
+    const chart = readFileSync(`dist${languages}/index.html`, 'utf8');
+    expect(chart).toContain('id="compare-latency"');
+    const index = readFileSync('dist/llms.txt', 'utf8');
+    const benchmarks = readFileSync('dist/llms-benchmarks.txt', 'utf8');
+    for (const [route, file, extensions] of [
+      [idle, 'idle-http', ['csv', 'json', 'zip']],
+      [languages, 'runtime-latency', ['csv', 'json']],
+    ] as const) {
+      const html = readFileSync(`dist${route}/index.html`, 'utf8');
+      const md = readFileSync(`dist${route}.md`, 'utf8');
+      expect(index).toContain(`https://gregale.dev${route}.md`);
+      expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
+      for (const ext of extensions) {
+        const path = `/examples/${file}.${ext}`;
+        expect(html).toContain(`href="${path}"`);
+        expect(md).toContain(`https://gregale.dev${path}`);
+        expect(benchmarks).toContain(`https://gregale.dev${path}`);
+        expect(existsSync(`dist${path}`)).toBe(true);
+      }
+    }
+    const idleHtml = readFileSync(`dist${idle}/index.html`, 'utf8');
+    const question = 'Will Gregale return an HTTP response in a millisecond after an idle hour?';
+    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(idleHtml)?.[1];
+    const graph = JSON.parse(json!)['@graph'];
+    expect(
+      graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage').mainEntity[0].name
+    ).toBe(question);
+    const run = JSON.parse(readFileSync('dist/examples/idle-http.json', 'utf8'));
+    expect(run.samples.map((row: { gapMinutes: number }) => row.gapMinutes)).toEqual([
+      0, 1, 1, 10, 10, 60, 60,
+    ]);
+    for (const row of run.samples.slice(1)) {
+      expect(idleHtml).toContain(`${Math.round(row.cliElapsedMs)} ms`);
+    }
+    expect(readFileSync('dist/examples/idle-http.zip').subarray(0, 2).toString()).toBe('PK');
+    const runtime = JSON.parse(readFileSync('dist/examples/runtime-latency.json', 'utf8'));
+    expect(runtime.rows).toHaveLength(5);
+    const csv = readFileSync('dist/examples/runtime-latency.csv', 'utf8');
+    expect(csv.trim().split(/\r?\n/)).toHaveLength(6);
+    for (const row of runtime.rows) {
+      expect(csv).toContain(
+        `"${row.runtime}","${row.framework}",${row.coldBootMs},${row.restoreMs},${row.restoreSamples},${row.afterRestoreMs},${row.runningMs}`
+      );
+    }
+  });
+
   it('publishes the measured cold-start page and links it from the scale-to-zero docs and article', () => {
     const route = '/articles/cold-start-times-by-language';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
@@ -1669,7 +1718,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-01' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-14' });
     expect(faq.mainEntity.length).toBe(4);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
