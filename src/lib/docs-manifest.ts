@@ -1544,6 +1544,46 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Async invokes, workflows, delayed tasks and deployment webhooks.',
       },
       {
+        slug: 'async-invocations',
+        guideOf: 'event-driven',
+        source: 'docs/async-invocations.md',
+        title: 'Run a request in the background (async invocations)',
+        summary:
+          'Start an async invocation, read its result, and set retries, deadlines and success or failure webhooks.',
+      },
+      {
+        slug: 'delayed-tasks',
+        guideOf: 'event-driven',
+        source: 'docs/delayed-tasks.md',
+        title: 'Run a request later (delayed tasks)',
+        summary:
+          'Schedule one request to your app up to 365 days ahead, with retries, cancellation and per-plan limits.',
+      },
+      {
+        slug: 'webhooks',
+        guideOf: 'event-driven',
+        source: 'docs/webhooks.md',
+        title: 'Send app events to your own URL (outbound webhooks)',
+        summary:
+          'Subscribe a URL to deploy, rollout and app events, verify signatures, and read or retry deliveries.',
+      },
+      {
+        slug: 'account-release-webhooks',
+        guideOf: 'event-driven',
+        source: 'docs/account-release-webhooks.md',
+        title: 'Account release webhooks',
+        summary:
+          'One signed receiver for deployment and rollout events from every app in your account.',
+      },
+      {
+        slug: 'webhook-receiver-verification',
+        guideOf: 'event-driven',
+        source: 'docs/webhook-receiver-verification.md',
+        title: 'Verify outbound Gregale webhooks',
+        summary:
+          'Check webhook signatures with the Go, Node.js and Python SDKs, rotate secrets and deduplicate deliveries.',
+      },
+      {
         slug: 'inbound-webhooks',
         source: 'docs/inbound-webhooks.md',
         title: 'Receive webhooks',
@@ -1760,6 +1800,14 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/networking.md',
         title: 'Networking',
         summary: 'Outbound rules, WebSockets, gRPC, internal services and service bindings.',
+      },
+      {
+        slug: 'session-affinity',
+        guideOf: 'networking',
+        source: 'docs/session-affinity.md',
+        title: 'Keep a client on one instance (session affinity)',
+        summary:
+          'Send each client back to the instance that served it first, and see when it moves to another one.',
       },
       {
         slug: 'outbound-integrations',
@@ -2777,6 +2825,14 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Block deploys that fail security checks',
         summary:
           'Read the security posture report, refuse deploys with high-severity findings or unscanned images, and recover a quarantined app.',
+      },
+      {
+        slug: 'deploy-scans',
+        guideOf: 'security',
+        source: 'docs/deploy-scans.md',
+        title: "Read a deployment's vulnerability and secret scans",
+        summary:
+          'Read the Grype vulnerability scan and the image secret scan for a deployment, from the CLI or the API.',
       },
     ],
   },
