@@ -28,11 +28,15 @@ Without a `failed` state, a job that dies in the worker would stay
 `accepted` and its callers would poll forever. The worker marks a job
 failed when rendering raises. It claims each job with a 2-minute
 lease, so a job whose worker died is retried on the next run and
-marked failed after 3 attempts. While a job is pending, the status
-body carries `retry_after_seconds: 5`, and the backend also sends a
-`Retry-After` header. Through n8n, rely on the body field. Every
-status poll is an n8n execution, so a client that polls every second
-uses up the plan's executions quickly.
+marked failed after 3 attempts. The lease is not renewed, so the
+attempt count doubles as a fencing token: the final write applies only
+if the count still matches the worker's claim. An attempt that stalls
+past its lease and finishes after the job was claimed again has its
+result discarded instead of overwriting the newer one. While a job
+is pending, the status body carries `retry_after_seconds: 5`, and
+the backend also sends a `Retry-After` header. Through n8n, rely on
+the body field. Every status poll is an n8n execution, so a client
+that polls every second uses up the plan's executions quickly.
 
 Keep the same request ID if the initial request times out or its
 response is lost. A unique PostgreSQL constraint returns the original
@@ -88,3 +92,12 @@ was marked failed, and one with attempts left was retried and
 completed. A table from the earlier version upgraded in place. The
 n8n workflow file is unchanged, and the hosted Gregale run above used
 the earlier backend.
+
+On December 16, after the same reader pointed out that a lease alone
+does not stop a stalled first attempt from writing late, we added the
+fencing check and re-ran the backend against PostgreSQL 16. A first
+attempt that finished after a retry had completed the job had its PDF
+discarded, and so did a late failure. A late result for a job already
+marked failed after 3 attempts was discarded too. The same test fails
+on the previous worker, whose late write replaced the retry's PDF. The
+smoke test still passed.

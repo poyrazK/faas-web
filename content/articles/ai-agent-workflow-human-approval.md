@@ -32,13 +32,13 @@ export const agentTask = defineWorkflow('agent_task', async (task, wf) => {
   });
 
   const results = [];
-  for (const action of plan.actions) {
+  for (const [i, action] of plan.actions.entries()) {
     if (action.needsApproval) {
       await wf.step('ask_approval', ({ idempotencyKey }) =>
-        chat.ask(wf.runId, action, idempotencyKey)
+        chat.ask(wf.runId, i, action, idempotencyKey)
       );
       const decision = await wf.waitForEvent('approval', {
-        event: 'decision',
+        event: `decision_${i}`,
         timeout: task.approvalWindow ?? '2d',
       });
       if (!decision?.approved) {
@@ -65,9 +65,13 @@ maps tool names to functions. What the workflow does:
 - **A tool that must not retry** throws `NonRetryableError`, for example when
   the model proposes a refund of 0. The step fails at once and the run fails
   with that message.
-- **Each approval is one event.** Every `waitForEvent` for `decision` takes
-  the next `decision` event sent to the run, in arrival order. A `null` means
-  the timeout passed with no answer.
+- **Each approval has its own event name**, `decision_0`, `decision_1` and
+  so on, from the action's position in the plan. A wait takes the next event
+  of its name, in arrival order, and a `null` means the timeout passed with
+  no answer. A wait that times out consumes nothing, so with one shared
+  `decision` name, a reviewer who clicks after the first wait timed out would
+  answer the second action instead. A name per action means a late click can
+  only reach the action it was about.
 
 The workflow is served from your app with `serveWorkflows`, as in
 [Durable workflows in Node.js](/articles/durable-workflows-nodejs). Python and
@@ -76,9 +80,9 @@ and [Go](/articles/durable-workflows-go).
 
 ## Send the decision
 
-The `ask_approval` step posts the action and the run ID to Slack or your admin
-page. When the reviewer clicks a button, your handler sends the event to the
-run:
+The `ask_approval` step posts the action, its index and the run ID to Slack
+or your admin page. When the reviewer clicks a button, your handler sends
+that action's event to the run:
 
 ```js
 await fetch(`https://api.gregale.dev/v1/workflows/runs/${runId}/events`, {
@@ -88,14 +92,17 @@ await fetch(`https://api.gregale.dev/v1/workflows/runs/${runId}/events`, {
     'Content-Type': 'application/json',
     'Idempotency-Key': `decision-${runId}-${actionIndex}`,
   },
-  body: JSON.stringify({ event_name: 'decision', payload: { approved: true, by: reviewer } }),
+  body: JSON.stringify({
+    event_name: `decision_${actionIndex}`,
+    payload: { approved: true, by: reviewer },
+  }),
 });
 ```
 
 From a terminal it is one command:
 
 ```bash
-gregale workflow events RUN_ID decision --payload '{"approved":true,"by":"lena@example.com"}'
+gregale workflow events RUN_ID decision_1 --payload '{"approved":true,"by":"lena@example.com"}'
 ```
 
 Keep the API key in your app's secrets. Don't give it to the model as a
@@ -105,6 +112,12 @@ tool.
 
 In our test the model and the tools were stubs that logged each call. The
 test covers the workflow around the model, not the model itself.
+
+These runs used one shared `decision` event name. On December 16, 2026,
+after a reader pointed out that a late click could answer the wrong action,
+we switched the code above to one name per action. We checked the new
+version with the SDK's local runner (`runWorkflowLocally`) and against how
+Gregale matches events to waits, not with a new hosted run.
 
 **Run 1: one action approved, one rejected.** The plan had three actions:
 look up the order, refund $49.00 (needs approval), email the customer (needs
