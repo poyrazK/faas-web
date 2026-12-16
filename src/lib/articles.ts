@@ -7261,7 +7261,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Railway is retiring Config as Code. Preview the move to railway.ts, check each environment and see when you can safely delete the old config files.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-13',
+    updatedOn: '2026-12-16',
     faq: [
       {
         question: 'What is Railway Config as Code?',
@@ -7292,6 +7292,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can I move a railway.json service to Gregale instead?',
         answer:
           'Yes. startCommand becomes hosting.start in gregale.yaml, preDeployCommand becomes release.command, healthcheckPath becomes hosting.health and dockerfilePath becomes build.dockerfile. Add access: public for a public web service, and check the result with gregale deploy --dry-run. Gregale has no persistent volumes.',
+      },
+      {
+        question: 'Can I test my API on Gregale without moving my Railway database or DNS?',
+        answer:
+          'Yes. Keep Railway serving traffic. Use a temporary Gregale URL, a separate managed PostgreSQL database and synthetic records to check reads, writes and recovery. The Node example tests routing only. Transferring production data is a separate step.',
+      },
+      {
+        question: 'Which Gregale plan can roll back an API and its Postgres database together?',
+        answer:
+          'With one managed database, Pro at $30 a month is the first plan with room for the original and a restored copy. Hobby has one permanent slot. The release must migrate one managed database and its restore point must be inside the seven-day window. The app pauses during the switch and later writes stay on the original.',
       },
     ],
   },

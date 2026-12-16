@@ -14,10 +14,11 @@ in a non-production environment first.
 **[Try this with one service](#try-the-same-node-service-before-moving-traffic)**
 on Gregale. Deploy the example to a temporary URL and check its response.
 Keep your Railway service, database, and DNS unchanged.
+Running Postgres too? [Check my migration requirements](#check-my-migration-requirements).
 
 Railway’s [Config as Code overview](https://docs.railway.com/config-as-code)
 and [migration guide](https://docs.railway.com/infrastructure-as-code)
-were checked on December 13, 2026. The current cutoff replaces the
+were checked on December 16, 2026. The current cutoff replaces the
 December 1, 2026 date in earlier guidance.
 
 | Item                  | Detail                                                                                |
@@ -241,6 +242,51 @@ volumes, so state goes in [managed PostgreSQL](/docs/postgres) or
 no managed MySQL or MongoDB. The [Railway migration guide](/docs/migrate-from-railway) covers the
 database, several services and switching your domain.
 
+## Can I test my API and Postgres before switching DNS?
+
+Yes. Leave Railway serving customers and use a separate Gregale app and
+managed PostgreSQL database. The Node example above tests routing only.
+For the database rehearsal, use your API with synthetic data and keep
+production credentials out of the test.
+
+1. **Check the app.** Load your schema and a sample order. Read that order
+   through the temporary URL, write a second one and read it back. Compare
+   the response fields and status codes with your API contract.
+2. **Check recovery.** A [restore drill](/docs/postgres-restore-drills)
+   can verify a table on a temporary branch without switching the app.
+   To rehearse a [coordinated rollback](/docs/rollback-with-database),
+   attach one managed database for migrations with `--access migration`.
+   Deploy a test migration, write another order and roll back the test
+   app and database together within the seven-day restore window.
+3. **Account for later writes.** The switch briefly stops the test app
+   and its first request starts it cold. Check that the old app can read
+   the restored schema. The newest order stays on the original database.
+   [See the rows before and after a local restore](/articles/rollback-code-and-database#what-happens-to-orders-after-a-postgresql-restore)
+   and decide how to reconcile later writes before moving production data.
+
+[Run the order example locally](https://github.com/gregale-dev/postgres-migration-rollback-demo#reproduce-the-result)
+with PostgreSQL 16 to see which rows survive a restore. The [database
+transfer and domain switch](/docs/migrate-from-railway#the-database) are
+separate steps.
+
+### Check my migration requirements
+
+For one API with 512 MB of RAM and one managed database, the recovery
+method can change which plan fits.
+
+- **Hobby ($10/month)** includes one database, 1 GiB of pooled storage and
+  25 CU-hours per month. A drill uses a short-lived branch slot.
+- **Pro ($30/month)** includes three databases, 5 GiB and 75 CU-hours per
+  month. A coordinated rollback needs a spare permanent database slot for
+  the restored copy. Two existing databases plus the copy fit.
+- **Scale ($99/month)** includes ten databases. If you already have
+  three, the rollback needs a fourth slot.
+
+Count every app and database on the account. Check peak storage with the
+copy present and monthly compute against the [plan limits](/docs/plans).
+App compute beyond the allowance costs $0.05 per GB-RAM-hour. Extra
+Postgres compute or storage requires database overage to be enabled.
+
 ## Config files compared
 
 |                    | Railway Config as Code            | Railway Infrastructure as Code                                          | Gregale                                                      |
@@ -260,11 +306,11 @@ Sources, checked 2026-11-27:
 
 ## Pricing
 
-Trying the move costs nothing: `gregale deploy --dry-run` shows what Gregale
-detects before anything is uploaded. Gregale Free covers 1 app with 256 MB
+The local `gregale deploy --dry-run` check is free. The API example can
+run without a database. Gregale Free covers 1 app with 256 MB
 and 20 GB-RAM-hours a month. Hobby costs $10 a month for 5 apps with 512 MB
 each and 200 GB-RAM-hours, and includes one managed PostgreSQL database.
-Compute is billed only while an instance runs. [Compare Gregale and Railway](/vs/railway)
+Free excludes managed PostgreSQL. [Compare Gregale and Railway](/vs/railway)
 on idle time and monthly allowances, or see
 [Gregale pricing](/pricing) and
 [Migrate from Railway](/docs/migrate-from-railway).
