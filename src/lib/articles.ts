@@ -2951,7 +2951,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Keep n8n Cloud, return a 202 with a job ID, and poll for a slow Python job rather than waiting on the original webhook request.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-16',
     faq: [
       {
         question: 'Why does my n8n Cloud webhook return 524?',
@@ -5743,7 +5743,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       "Run an AI agent as a durable workflow: model and tool calls are recorded steps, risky actions wait for approval, and a crash doesn't repeat a refund.",
     publishedOn: '2026-12-06',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-16',
     faq: [
       {
         question: 'How do I stop an AI agent from repeating actions after a crash?',
@@ -5753,7 +5753,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How does an AI agent wait for a person to approve an action?',
         answer:
-          'Call waitForEvent with an event name such as decision and a timeout. The reviewer’s button sends that event to the run through the events API; each wait takes the next decision in arrival order, and null means the timeout passed.',
+          'Call waitForEvent with one event name per action, such as decision_1, and a timeout. The reviewer’s button sends that action’s event to the run through the events API, and null means the timeout passed. A name per action keeps a late click from answering a later action.',
       },
       {
         question: 'What happens when the model API rate-limits a workflow step?',
