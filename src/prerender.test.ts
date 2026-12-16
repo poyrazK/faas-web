@@ -878,10 +878,34 @@ describeBuilt('prerendered pages', () => {
     }
   );
 
-  it('offers the hosted Claude plugin and only the custom MCP connection for ChatGPT during review', () => {
-    const claude = readFileSync('dist/integrations/claude-code/index.html', 'utf8');
-    expect(claude).toContain('/plugin marketplace add gregale-dev/gregale-claude-code-plugin');
-    expect(claude).toContain('/plugin install gregale@gregale-dev');
+  it('uses the same hosted Claude installation in guides, templates and Markdown', () => {
+    const directory =
+      'https://claude.ai/plugins/id/aabb57ff-2d04-464a-8bb4-dc628bb4d365%40anthropic-plugin-directory?via=directory';
+    const install = '/plugin install gregale --marketplace gregale-dev/gregale-claude-code-plugin';
+    for (const path of [
+      'integrations/claude-code',
+      'docs/claude-code',
+      'docs/agents',
+      'templates',
+    ]) {
+      const html = readFileSync('dist/' + path + '/index.html', 'utf8');
+      const md = readFileSync('dist/' + path + '.md', 'utf8');
+      for (const content of [html, md]) {
+        expect(content, path).toContain(install);
+        expect(content, path).not.toContain('plugin marketplace add poyrazK/faas-web');
+        expect(content, path).not.toMatch(/plugin install gregale@gregale\b/);
+        if (path === 'templates') continue;
+        expect(content, path).toContain(directory);
+        expect(content, path).toContain('Inspect only');
+        expect(content, path).toContain(
+          '/gregale:diagnose Which release is serving my-api? Check its health without changing anything.'
+        );
+      }
+      if (path !== 'templates') expect(html).toContain('href="' + directory + '"');
+    }
+  });
+
+  it('offers only the custom MCP connection for ChatGPT during review', () => {
     const chat = readFileSync('dist/integrations/chatgpt/index.html', 'utf8');
     expect(chat).toContain('Directory listing in review');
     expect(chat).toContain('https://api.gregale.dev/mcp');

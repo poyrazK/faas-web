@@ -1,3 +1,4 @@
+import { CLAUDE_PLUGIN_INSTALL } from './claude-plugin.ts';
 import type { FaqEntry } from './faq.ts';
 
 export interface Integration {
@@ -35,23 +36,33 @@ export const CLAUDE_CODE: Integration = {
   title: 'Deploy APIs with Claude Code',
   description:
     'Install the Gregale plugin for Claude Code. Plan a FastAPI deploy, catch a failing readiness check and verify a staged release before it gets traffic.',
-  status: 'Plugin available',
+  status: 'Listed in the Claude directory',
   intro:
-    'The Gregale plugin adds two skills to Claude Code. Use /gregale:deploy to review and ship a project from your workspace, then /gregale:diagnose to investigate a failing request.',
+    'Check which release is serving traffic with /gregale:diagnose. When you are ready to ship, use /gregale:deploy to review the files, target and traffic change before deployment.',
   setupTitle: 'Install in Claude Code',
+  install: {
+    label: 'Open in Claude',
+    href: 'https://claude.ai/plugins/id/aabb57ff-2d04-464a-8bb4-dc628bb4d365%40anthropic-plugin-directory?via=directory',
+  },
   steps: [
     {
-      instruction: 'Open Claude Code in your project and add Gregale’s marketplace.',
-      copy: '/plugin marketplace add gregale-dev/gregale-claude-code-plugin',
+      instruction:
+        'Select Add in the Claude directory, or run this command in Claude Code 2.1.275 or later. Choose one method.',
+      copy: CLAUDE_PLUGIN_INSTALL,
     },
     {
       instruction:
-        'Install the plugin. If the skills don’t appear, run /reload-plugins or restart Claude Code.',
-      copy: '/plugin install gregale@gregale-dev',
+        'Open /mcp, select Gregale and sign in through your browser. Choose Inspect only for an app you can access.',
     },
     {
       instruction:
-        'Open /mcp, select the Gregale server and sign in through your browser. Review the apps and permissions before connecting.',
+        'Replace my-api with your app name. Look for the release receiving traffic and its health.',
+      copy: '/gregale:diagnose Which release is serving my-api? Check its health without changing anything.',
+    },
+    {
+      instruction:
+        'No app yet? Open a project and try a local review. Choose Deploy and manage apps only when you want to make changes.',
+      copy: "/gregale:deploy Review this project's start command and port locally. Do not upload files or deploy.",
     },
   ],
   reference: {
@@ -95,6 +106,11 @@ export const CLAUDE_CODE: Integration = {
   },
   faq: [
     {
+      question: 'How do I switch from the older CLI-based plugin?',
+      answer:
+        'Open the Installed tab in /plugin and disable the older copy before enabling the hosted plugin. Run /reload-plugins or restart Claude Code. Keep the Gregale CLI for any separate shell workflows.',
+    },
+    {
       question: 'Do I need the Gregale CLI to use the plugin?',
       answer:
         'The plugin from gregale-dev connects directly to Gregale’s hosted MCP server with OAuth. The separate CLI walkthrough uses the Gregale CLI to reproduce the same release checks.',
@@ -111,7 +127,7 @@ export const CLAUDE_CODE: Integration = {
     },
   ],
   publishedOn: '2026-12-15',
-  updatedOn: '2026-12-15',
+  updatedOn: '2026-12-16',
 };
 
 export const CHATGPT: Integration = {
