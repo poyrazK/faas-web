@@ -1,3 +1,5 @@
+import { CLAUDE_PLUGIN_INSTALL } from './claude-plugin.ts';
+
 export type PublicTemplateCategory =
   | 'Application Starters'
   | 'Remote MCP Servers'
@@ -202,12 +204,12 @@ export const PUBLIC_TEMPLATES: readonly PublicTemplateEntry[] = [
     runtime: 'Claude Code Plugin & Marketplace',
     title: 'Gregale Plugin for Claude Code',
     summary:
-      'Claude Code plugin marketplace configuring https://api.gregale.dev/mcp, deploy/diagnose skills, and CLAUDE.md guardrails.',
-    command: '/plugin marketplace add gregale-dev/gregale-claude-code-plugin',
+      'Check app health with /gregale:diagnose and review releases with /gregale:deploy. The hosted plugin connects through your browser without a Gregale CLI install.',
+    command: CLAUDE_PLUGIN_INSTALL,
     repoUrl: 'https://github.com/gregale-dev/gregale-claude-code-plugin',
     featureSlugs: ['mcp-hosting'],
     docSlug: 'claude-code',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-16',
   },
   {
     slug: 'gregale-cursor-plugin',
