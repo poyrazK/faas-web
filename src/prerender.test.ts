@@ -1175,6 +1175,30 @@ describeBuilt('prerendered pages', () => {
     );
   });
 
+  it('keeps the Railway migration check beside the trial and exposes recovery guidance in Markdown', () => {
+    const route = '/articles/railway-json-config-as-code-deprecated';
+    const html = readFileSync('dist' + route + '/index.html', 'utf8');
+    const md = readFileSync('dist' + route + '.md', 'utf8');
+    const link = html.indexOf('href="#check-my-migration-requirements"');
+    const heading = html.indexOf('id="check-my-migration-requirements"');
+    const tool = html.indexOf('aria-label="Migration plan estimate"');
+    expect(link).toBeGreaterThanOrEqual(0);
+    expect(heading).toBeGreaterThan(link);
+    expect(tool).toBeGreaterThan(heading);
+    expect(html.indexOf('id="config-files-compared"')).toBeGreaterThan(tool);
+    for (const content of [html, md]) {
+      expect(content).toContain('/docs/postgres-restore-drills');
+      expect(content).toContain('/docs/rollback-with-database');
+      expect(content).toContain(
+        '/articles/rollback-code-and-database#what-happens-to-orders-after-a-postgresql-restore'
+      );
+      expect(content.replace(/\s+/g, ' ')).toContain('spare permanent database slot');
+      expect(content).toContain(
+        'Which Gregale plan can roll back an API and its Postgres database together?'
+      );
+    }
+  });
+
   it('links the Railway article call to action to its tested demo', () => {
     const route = '/articles/railway-json-config-as-code-deprecated';
     const article = readFileSync(`dist${route}/index.html`, 'utf8');

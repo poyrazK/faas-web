@@ -22,7 +22,7 @@ export const Route = createFileRoute('/articles/$slug')({
     const estimate =
       params.slug === 'free-backend-hosting-tiers-compared' ||
       params.slug === 'free-discord-bot-hosting-24-7';
-    const [{ article, body }, calculator, preview, latency] = await Promise.all([
+    const [{ article, body }, calculator, preview, latency, migration] = await Promise.all([
       load(),
       estimate ? import('@/components/hosting-estimate') : undefined,
       params.slug === 'ai-agent-production-approval'
@@ -31,6 +31,9 @@ export const Route = createFileRoute('/articles/$slug')({
       params.slug === 'cold-start-times-by-language'
         ? import('@/components/runtime-latency')
         : undefined,
+      params.slug === 'railway-json-config-as-code-deprecated'
+        ? import('@/components/migration-check')
+        : undefined,
     ]);
     return {
       article,
@@ -38,6 +41,7 @@ export const Route = createFileRoute('/articles/$slug')({
       Estimate: calculator?.HostingEstimate,
       PreviewReview: preview?.PreviewReviewExample,
       Latency: latency?.RuntimeLatency,
+      MigrationCheck: migration?.MigrationCheck,
     };
   },
   head: ({ loaderData }) => {
@@ -51,8 +55,12 @@ export const Route = createFileRoute('/articles/$slug')({
 });
 
 function ArticlePage() {
-  const { article, body, Estimate, PreviewReview, Latency } = Route.useLoaderData();
-  const split = Estimate || PreviewReview || Latency ? body.indexOf('\n## ') : -1;
+  const { article, body, Estimate, PreviewReview, Latency, MigrationCheck } = Route.useLoaderData();
+  const split = MigrationCheck
+    ? body.indexOf('\n## Config files compared')
+    : Estimate || PreviewReview || Latency
+      ? body.indexOf('\n## ')
+      : -1;
   return (
     <article className="max-w-3xl">
       <header className="border-b border-border pb-8">
@@ -109,6 +117,7 @@ function ArticlePage() {
             )}
             {PreviewReview && <PreviewReview />}
             {Latency && <Latency />}
+            {MigrationCheck && <MigrationCheck />}
             <Markdown source={body.slice(split)} />
           </>
         ) : (
