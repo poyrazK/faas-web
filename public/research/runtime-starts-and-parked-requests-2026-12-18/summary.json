@@ -1,0 +1,114 @@
+{
+  "node": {
+    "local_runs": 25,
+    "pairs": 8,
+    "listen_ms": {
+      "min": 42.958,
+      "median": 45.869,
+      "max": 47.626
+    },
+    "first_body_ms": {
+      "min": 45.361,
+      "median": 48.342,
+      "max": 50.214
+    },
+    "parked_ms": {
+      "min": 641.411,
+      "median": 675.465,
+      "max": 679.902
+    },
+    "running_ms": {
+      "min": 474.667,
+      "median": 486.946,
+      "max": 493.356
+    },
+    "median_pair_difference_ms": 191.631,
+    "first_slower": 8,
+    "prior_stamp_preserved": 8,
+    "pair_stamp_equal": 8
+  },
+  "python": {
+    "local_runs": 25,
+    "pairs": 8,
+    "listen_ms": {
+      "min": 33.129,
+      "median": 35.101,
+      "max": 37.207
+    },
+    "first_body_ms": {
+      "min": 33.745,
+      "median": 35.702,
+      "max": 37.793
+    },
+    "parked_ms": {
+      "min": 637.873,
+      "median": 653.23,
+      "max": 1785.974
+    },
+    "running_ms": {
+      "min": 486.116,
+      "median": 488.467,
+      "max": 523.216
+    },
+    "median_pair_difference_ms": 164.073,
+    "first_slower": 8,
+    "prior_stamp_preserved": 6,
+    "pair_stamp_equal": 8
+  },
+  "go": {
+    "local_runs": 25,
+    "pairs": 8,
+    "listen_ms": {
+      "min": 3.808,
+      "median": 4.665,
+      "max": 5.416
+    },
+    "first_body_ms": {
+      "min": 4.212,
+      "median": 5.086,
+      "max": 5.957
+    },
+    "parked_ms": {
+      "min": 606.857,
+      "median": 632.717,
+      "max": 1645.959
+    },
+    "running_ms": {
+      "min": 472.492,
+      "median": 493.731,
+      "max": 501.653
+    },
+    "median_pair_difference_ms": 139.233,
+    "first_slower": 8,
+    "prior_stamp_preserved": 6,
+    "pair_stamp_equal": 8
+  },
+  "rust": {
+    "local_runs": 25,
+    "pairs": 8,
+    "listen_ms": {
+      "min": 2.062,
+      "median": 2.591,
+      "max": 3.219
+    },
+    "first_body_ms": {
+      "min": 2.406,
+      "median": 2.951,
+      "max": 3.676
+    },
+    "parked_ms": {
+      "min": 607.958,
+      "median": 627.466,
+      "max": 643.017
+    },
+    "running_ms": {
+      "min": 480.372,
+      "median": 491.658,
+      "max": 498.475
+    },
+    "median_pair_difference_ms": 141.517,
+    "first_slower": 8,
+    "prior_stamp_preserved": 8,
+    "pair_stamp_equal": 8
+  }
+}

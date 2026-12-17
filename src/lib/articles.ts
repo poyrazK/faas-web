@@ -160,6 +160,36 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'deploy-quasar-ssg-on-gregale',
+    title: 'Deploy Quasar SSG on Gregale with Caddy and real 404s',
+    summary:
+      'Serve generated pages, restrict the client fallback to one route family and test missing assets and cache headers.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'Why does an unknown URL return HTTP 200 on my Quasar site?',
+        answer:
+          'A fallback applied to every URL can return the client shell for a typo. Scope the fallback to client-rendered routes and use the generated 404.html in a separate error handler.',
+      },
+    ],
+  },
+  {
+    slug: 'deploy-ktor-on-gregale',
+    title: 'Deploy Ktor on Gregale and verify a fresh JVM restart',
+    summary:
+      'Bind Netty to the runtime port, check a synthetic JSON route and compare startup markers before and after a fresh restart.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'Does EXPOSE change the port that Netty listens on?',
+        answer:
+          'EXPOSE documents a container port. Configure the listener in Ktor and keep the internal port consistent with the value the runtime supplies.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-fastify-on-gregale',
     title: 'Deploy Fastify on Gregale and test graceful shutdown',
     summary:
@@ -9600,6 +9630,8 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       NESTJS_SLUG,
       GO_API_SLUG,
       RUST_AXUM_SLUG,
+      'deploy-quasar-ssg-on-gregale',
+      'deploy-ktor-on-gregale',
       'deploy-fastify-on-gregale',
       'deploy-panel-on-gregale',
       'deploy-lume-on-gregale',

@@ -1,0 +1,13 @@
+{
+  "os": "Darwin",
+  "version": "25.4.0",
+  "machine": "arm64",
+  "node": "v26.5.0",
+  "python": "3.15.0",
+  "rust": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+  "go": "go version go1.26.11 darwin/arm64",
+  "seed": 1812,
+  "rounds": 25,
+  "start_utc": "2026-12-17T22:34:36+00:00",
+  "end_utc": "2026-12-17T22:34:40+00:00"
+}
