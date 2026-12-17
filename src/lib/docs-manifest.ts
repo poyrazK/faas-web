@@ -866,6 +866,12 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Pick a size or set RAM, CPU, instance limits and floors, and preview the change.',
       },
       {
+        slug: 'route-splits',
+        source: 'docs/route-splits.md',
+        title: 'Route resource peaks and route splits',
+        summary: 'Find the route that makes an app big and move it to its own app.',
+      },
+      {
         slug: 'health-checks',
         source: 'docs/health-checks.md',
         title: 'Health checks and restarts',
@@ -2271,6 +2277,41 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Gregale Issues reference',
         summary:
           'Every Issues setting: exception reporting, OpenTelemetry, triage, notifications, limits and privacy.',
+      },
+      {
+        slug: 'issues-report-exceptions',
+        guideOf: 'issues',
+        source: 'docs/issues-report-exceptions.md',
+        title: 'Report exceptions to Gregale Issues',
+        summary: 'Send exceptions from Node, Python or Go, the REST API or OpenTelemetry.',
+      },
+      {
+        slug: 'issues-source-maps',
+        guideOf: 'issues',
+        source: 'docs/issues-source-maps.md',
+        title: 'Show original source in Node stack traces',
+        summary: 'Map minified Node frames back to source with source maps.',
+      },
+      {
+        slug: 'issues-grouping',
+        guideOf: 'issues',
+        source: 'docs/issues-grouping.md',
+        title: 'Control how errors group into issues',
+        summary: 'Grouping strategies, error codes, and merging or splitting issues.',
+      },
+      {
+        slug: 'issues-alerts',
+        guideOf: 'issues',
+        source: 'docs/issues-alerts.md',
+        title: 'Get alerted on new issues, regressions and error spikes',
+        summary: 'Webhooks, frequency rules, customer-impact and compound alerts.',
+      },
+      {
+        slug: 'issues-ownership',
+        guideOf: 'issues',
+        source: 'docs/issues-ownership.md',
+        title: 'Route issues to owners and share triage views',
+        summary: 'Ownership rules, teams, CODEOWNERS import, saved views and bulk triage.',
       },
       {
         slug: 'alerts',
