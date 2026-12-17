@@ -160,6 +160,21 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'deploy-fastify-on-gregale',
+    title: 'Deploy Fastify on Gregale and test graceful shutdown',
+    summary:
+      'Send SIGTERM during a Fastify request, verify the HTTP response and process exit, then check the first request after a deployed app parks.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'How can I tell if Fastify answered a health check?',
+        answer:
+          'Use a separate route with a response unique to your application. In this example, /checks/ready returns a ready flag. The platform can answer the configured /healthz path at the edge.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-panel-on-gregale',
     title: 'Deploy a Panel dashboard on Gregale and test WebSocket recovery',
     summary:
@@ -9585,6 +9600,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       NESTJS_SLUG,
       GO_API_SLUG,
       RUST_AXUM_SLUG,
+      'deploy-fastify-on-gregale',
       'deploy-panel-on-gregale',
       'deploy-lume-on-gregale',
       'deploy-vuepress-on-gregale',
