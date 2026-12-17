@@ -241,6 +241,14 @@ export const DOC_SECTIONS: DocSection[] = [
           "Reverse an agent's settings, deploys, traffic changes and created or deleted resources, and see what undo can't reverse.",
       },
       {
+        slug: 'agent-guardrails',
+        guideOf: 'agents',
+        source: 'docs/agent-guardrails.md',
+        title: 'Keep a runaway agent in check',
+        summary:
+          'The limits and failure breaker that stop a looping agent connection, and how to see and change them.',
+      },
+      {
         slug: 'claude-code',
         source: 'docs/claude-code.md',
         title: 'Deploy with Claude Code',
@@ -621,6 +629,14 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Promote between environments',
         summary:
           'Promote a tested artifact and its configuration from one environment to the next.',
+      },
+      {
+        slug: 'environment-branches',
+        guideOf: 'environment-promotion',
+        source: 'docs/environment-branches.md',
+        title: 'Environment branches',
+        summary:
+          'Make a short-lived copy of a project environment from existing builds, then extend, reset or delete it.',
       },
       {
         slug: 'scenario-tests',
@@ -1368,7 +1384,8 @@ export const DOC_SECTIONS: DocSection[] = [
       },
       {
         slug: 'postgres-migration-role-vs-app-role',
-        source: 'docs/postgres-migration-role-vs-app-role.md',
+        source: 'content/docs/postgres-migration-role-vs-app-role.md',
+        local: true,
         title: 'Run Postgres migrations without giving your app schema permissions',
         summary:
           'Verify separate release and runtime roles with a real PostgreSQL migration and privilege check.',
@@ -1387,6 +1404,12 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Custom Postgres roles',
         summary:
           'Declare the group roles a self-hosted tool expects, grant them to your logins, and switch with SET ROLE.',
+      },
+      {
+        slug: 'redis',
+        source: 'docs/redis.md',
+        title: 'Redis-compatible caches (Valkey)',
+        summary: 'Create, connect and resize Valkey caches.',
       },
       {
         slug: 'object-storage',
@@ -1530,6 +1553,14 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/jobs.md',
         title: 'Run jobs',
         summary: 'Run-to-completion tasks from an OCI image, on demand or on a schedule.',
+      },
+      {
+        slug: 'image-runs',
+        guideOf: 'jobs',
+        source: 'docs/image-runs.md',
+        title: 'Image runs',
+        summary:
+          'Run an OCI image once in a fresh microVM, interactively or to completion (preview).',
       },
       {
         slug: 'crons',
@@ -1815,6 +1846,14 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Outbound integrations',
         summary:
           "Call a third-party API through Gregale's relay without putting its key in your app.",
+      },
+      {
+        slug: 'ai-gateway',
+        guideOf: 'outbound-integrations',
+        source: 'docs/ai-gateway.md',
+        title: 'AI gateway',
+        summary:
+          'Call LLM providers through Gregale with your provider SDK: held keys, token and cost caps, routes and usage.',
       },
       {
         slug: 'internal-services',
@@ -2208,6 +2247,20 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Trace requests',
         summary:
           'One-setting OpenTelemetry tracing to see slow or failing dependencies per request.',
+      },
+      {
+        slug: 'issues',
+        source: 'docs/issues.md',
+        title: 'Gregale Issues',
+        summary: 'Failures grouped by release, with customer impact and alerts.',
+      },
+      {
+        slug: 'issues-reference',
+        guideOf: 'issues',
+        source: 'docs/issues-reference.md',
+        title: 'Gregale Issues reference',
+        summary:
+          'Every Issues setting: exception reporting, OpenTelemetry, triage, notifications, limits and privacy.',
       },
       {
         slug: 'alerts',

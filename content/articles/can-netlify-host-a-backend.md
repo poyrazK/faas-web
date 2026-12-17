@@ -94,9 +94,8 @@ Docker image in its own microVM:
 and 20 GB-RAM-hours a month, and requests can take up to 30 seconds. An app
 parks after 1 minute idle, holds no memory while parked, and the next request
 restores it from a snapshot in 50 to 83 ms in
-[our measurements](/articles/cold-start-times-by-language). Free is HTTP
-only. Hobby, at $10 a month, adds WebSockets, crons and a managed Postgres
-database, with 5 apps of 512 MB each and 200 GB-RAM-hours.
+[our measurements](/articles/cold-start-times-by-language). Free is HTTP only and allows one hourly cron. Hobby, at $10 a month, adds
+WebSockets, per-minute crons and a managed Postgres database, with 5 apps of 512 MB each and 200 GB-RAM-hours.
 
 If your backend is Node.js, try Netlify Server first: one platform and one
 bill.

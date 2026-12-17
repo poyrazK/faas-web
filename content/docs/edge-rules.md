@@ -357,7 +357,7 @@ header values expands to a request value: `host`, `path`, `method`, `query`,
 `query:<name>` or `cookie:<name>` (`$$` is a literal `$`). A templated
 target must start with `/` or `http(s)://`, and only `${host}` may appear
 before the path. To roll back a redirect that sent traffic to the wrong place,
-see [undo a bad redirect without redeploying](/articles/undo-bad-redirect-without-redeploying).
+see [undo a bad redirect without redeploying](https://gregale.dev/articles/undo-bad-redirect-without-redeploying).
 
 ### headers
 
@@ -477,7 +477,7 @@ because it never expires. Set `require_exp: false` to accept such tokens.
 Rules saved before this default keep their saved value.
 
 To see a token's `iss`, `aud`, `alg` and `kid` before writing a rule, paste
-it into the [JWT decoder](/tools/jwt-decoder), which runs in your browser and
+it into the [JWT decoder](https://gregale.dev/tools/jwt-decoder), which runs in your browser and
 writes the `gregale edge rule create` command for it.
 
 `mcp` turns the rule into an MCP resource-server policy, and

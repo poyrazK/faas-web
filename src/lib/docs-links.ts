@@ -24,6 +24,18 @@ function publishedAt(path: string): DocEntry | undefined {
 }
 
 /**
+ * A link to this site written as an absolute URL, as a root-relative path.
+ *
+ * Upstream pages link to site routes outside the docs (articles, tools,
+ * site-only guides) by absolute URL, because the docs link check upstream
+ * only knows its own pages. On the site those are internal links.
+ */
+export function siteRelativeHref(href: string): string {
+  const match = /^https:\/\/gregale\.dev(\/[^\s]*)$/i.exec(href);
+  return match ? match[1] : href;
+}
+
+/**
  * Where a link in vendored markdown points once published.
  *
  * Upstream pages link to each other by repository path (`../domains.md`).

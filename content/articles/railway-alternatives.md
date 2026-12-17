@@ -71,8 +71,7 @@ are built in, with a preview environment for every pull request on every plan.
 - **Watch out for:** one region today; no durable local disk, so state goes in
   managed PostgreSQL or object storage; no managed MySQL or MongoDB. An app
   busy around the clock usually costs less on Railway. Progressive rollouts,
-  jobs, workflows and MCP hosting are in beta, and managed PostgreSQL and
-  crons start on Hobby.
+  jobs, workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows one hourly cron.
 
 ### Render
 

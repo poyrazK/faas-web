@@ -169,7 +169,7 @@ idle app is paused in memory and later parked as a snapshot on disk, and the
 next request resumes or restores it.
 
 That image needs Hobby or above: Free's 256 MB app filesystem is too small for
-it, and Free has no crons or managed PostgreSQL. Hobby is $10 a month for 5
+it, and Free has no managed PostgreSQL and only one hourly cron. Hobby is $10 a month for 5
 apps with 512 MB each and includes 200 GB-RAM-hours, plus one PostgreSQL
 database with 1 GiB of storage and 25 CU-hours of compute a month. The
 database suspends after 2 minutes without activity by default. Past the

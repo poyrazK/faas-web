@@ -21,7 +21,7 @@ runs in its own Firecracker microVM.
 | Domains and TLS               | Custom domains with managed certificates, on every plan                                                                                                               |
 | Secrets                       | Sealed secrets, reloaded without a restart                                                                                                                            |
 | Scaling                       | Idle apps pause about a second after their last request and wake in milliseconds; minimum instances and concurrency targets from Hobby                                |
-| Background and scheduled work | Crons from Hobby; jobs and workflows with retries (beta, from Hobby)                                                                                                  |
+| Background and scheduled work | One hourly cron on Free, more from Hobby; jobs and workflows with retries (beta, from Hobby)                                                                          |
 | Isolation and security        | A Firecracker microVM per instance, filtered outbound traffic, and deploy scans for known vulnerabilities and leaked secrets (beta)                                   |
 | Watching production           | Logs on every plan; metrics from Hobby; alerts to Slack, PagerDuty, email or webhooks (beta, from Hobby)                                                              |
 | Reviewing changes             | A preview environment for every pull request, on every plan                                                                                                           |
