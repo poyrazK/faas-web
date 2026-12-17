@@ -225,6 +225,19 @@ export const PUBLIC_TEMPLATES: readonly PublicTemplateEntry[] = [
     updatedOn: '2026-11-26',
   },
   {
+    slug: 'deploy-gregale',
+    category: 'CI/CD Integrations',
+    runtime: 'GitHub Action · @v1',
+    title: 'Deploy to Gregale GitHub Action',
+    summary:
+      'Deploy an app from a GitHub Actions workflow with a pinned CLI and no stored key: GitHub OIDC sign-in, rollout and wait inputs, a deployment link in GitHub Checks. On GitHub Marketplace.',
+    command: 'uses: gregale-dev/deploy-gregale@v1',
+    repoUrl: 'https://github.com/gregale-dev/deploy-gregale',
+    featureSlugs: ['database-rollbacks'],
+    docSlug: 'deploy-from-github',
+    updatedOn: '2026-12-17',
+  },
+  {
     slug: 'setup-gregale',
     category: 'CI/CD Integrations',
     runtime: 'GitHub Action · @v1',

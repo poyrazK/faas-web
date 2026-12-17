@@ -111,12 +111,20 @@ For CI, use a scoped API key or the GitHub Action instead of a personal login; s
 
 ## In CI
 
-GitHub Actions needs no install. The action vendors the binary:
+GitHub Actions needs no install. [Deploy to Gregale](https://github.com/marketplace/actions/deploy-to-gregale), on GitHub Marketplace, vendors the binary:
 
 ```yaml
-- uses: poyrazK/faas/.github/actions/deploy@v0
+- uses: gregale-dev/deploy-gregale@v1
   with:
     app: my-app
+```
+
+For a job that runs other `gregale` commands, [Setup Gregale CLI](https://github.com/marketplace/actions/setup-gregale-cli) installs the CLI on the runner:
+
+```yaml
+- uses: gregale-dev/setup-gregale@v1
+  with:
+    version: v0.1.18
 ```
 
 Elsewhere, pin an exact version so a new release cannot change your build:
