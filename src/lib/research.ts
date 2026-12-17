@@ -41,6 +41,36 @@ export {
 
 export const RESEARCH_PUBLICATIONS: readonly ResearchPublication[] = [
   {
+    slug: 'runtime-starts-and-parked-requests-2026-12-18',
+    title: 'Cold starts and parked requests in Node.js, Python, Go and Rust',
+    summary:
+      'We timed 100 fresh local processes and 32 paired requests to a US Gregale app. See every sample and how startup markers changed after parking.',
+    publishedOn: '2026-12-18',
+    measuredOn: '2026-12-17',
+    datasetDownloads: [
+      {
+        name: '100 fresh process starts',
+        path: 'local.csv',
+        encodingFormat: 'text/csv',
+      },
+      {
+        name: '32 parked and running pairs',
+        path: 'hosted.csv',
+        encodingFormat: 'text/csv',
+      },
+      {
+        name: 'Local versions and sample order seed',
+        path: 'local.json',
+        encodingFormat: 'application/json',
+      },
+      {
+        name: 'Validated medians, counts and ranges',
+        path: 'summary.json',
+        encodingFormat: 'application/json',
+      },
+    ],
+  },
+  {
     slug: UPTIME_PROBES_SLUG,
     title: 'How uptime checks affect scale-to-zero compute costs',
     summary:
