@@ -377,8 +377,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'content/docs/deploy-aspnet-core-postgres.md',
         local: true,
         title: 'Deploy an ASP.NET Core API with PostgreSQL',
-        summary:
-          'A .NET 10 Docker image with managed Postgres and EF Core migrations before traffic moves.',
+        summary: 'A .NET 10 image with managed Postgres and EF Core migrations.',
       },
       {
         slug: 'deploy-ai-agent',
@@ -405,8 +404,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'content/docs/deploy-laravel-rust.md',
         local: true,
         title: 'Deploy Laravel Rust with PostgreSQL on Gregale',
-        summary:
-          'A Laravel Rust Docker starter with managed Postgres, release migrations and a smoke test.',
+        summary: 'A Docker starter with managed Postgres, release migrations and a smoke test.',
       },
       {
         slug: 'deploy-laravel',
@@ -448,8 +446,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'content/docs/migrate-django-sqlite-to-postgres.md',
         local: true,
         title: 'Migrate Django from SQLite to PostgreSQL',
-        summary:
-          'Move Django data from SQLite to PostgreSQL with dumpdata and loaddata, keeping URLs and foreign keys.',
+        summary: 'Move Django data with dumpdata and loaddata, keeping foreign keys.',
       },
       {
         slug: 'migrate-from-fly',
@@ -479,24 +476,21 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'content/docs/migrate-cloudflare-workers-static-site.md',
         local: true,
         title: 'Move a static site from Cloudflare Workers to Gregale',
-        summary:
-          'Deploy the same static build to a Gregale URL and check pages, assets and routes before DNS.',
+        summary: 'Deploy the same static build and check pages, assets and routes before DNS.',
       },
       {
         slug: 'migrate-from-coolify',
         source: 'content/docs/migrate-from-coolify.md',
         local: true,
         title: 'Migrate a Docker Compose app from Coolify to Gregale',
-        summary:
-          'Move a Docker Compose service from Coolify, check Postgres and volumes, then change DNS.',
+        summary: 'Move a Compose service, check Postgres and volumes, then change DNS.',
       },
       {
         slug: 'migrate-docker-volume-uploads-to-s3',
         source: 'content/docs/migrate-docker-volume-uploads-to-s3.md',
         local: true,
         title: 'Migrate Docker volume uploads to S3 without breaking existing links',
-        summary:
-          'Copy uploads into a private S3 bucket, check checksums and keep download links working.',
+        summary: 'Copy uploads to private S3 and keep download links working.',
       },
       {
         slug: 'migrate-from-koyeb',
@@ -519,8 +513,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'content/docs/migrate-from-digitalocean.md',
         local: true,
         title: 'Migrate from DigitalOcean App Platform',
-        summary:
-          'Translate .do/app.yaml components, workers, Managed PostgreSQL and Spaces to Gregale.',
+        summary: 'Translate .do/app.yaml components, workers, Postgres and Spaces.',
       },
       {
         slug: 'migrate-from-replit',
@@ -1244,7 +1237,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/postgres.md',
         title: 'Managed PostgreSQL',
         summary:
-          'Hobby, Pro and Scale include managed PostgreSQL. Compare plan limits, connect an app, set up migrations and restore a database to a point in time.',
+          'Hobby, Pro and Scale include managed PostgreSQL: limits, connecting, migrations and point-in-time restore.',
       },
       {
         slug: 'postgres-create',
@@ -1386,15 +1379,14 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'content/docs/postgres-migration-role-vs-app-role.md',
         local: true,
         title: 'Run Postgres migrations without giving your app schema permissions',
-        summary:
-          'Separate release and runtime roles, checked with a real migration and privilege test.',
+        summary: 'Separate release and runtime roles, tested with a real migration.',
       },
       {
         slug: 'postgres-branch-per-pr',
         source: 'content/docs/postgres-branch-per-pr.md',
         local: true,
         title: 'Test each pull request against its own Gregale PostgreSQL branch',
-        summary: 'A disposable app and Postgres branch per reviewed PR, with writes kept isolated.',
+        summary: 'A disposable app and Postgres branch per PR, writes kept isolated.',
       },
       {
         slug: 'postgres-custom-roles',
@@ -2247,6 +2239,26 @@ export const DOC_SECTIONS: DocSection[] = [
           'One-setting OpenTelemetry tracing to see slow or failing dependencies per request.',
       },
       {
+        slug: 'debug-status',
+        source: 'docs/debug-status.md',
+        title: 'Check an app and explain a rollback',
+        summary: 'One health verdict and the reason for a rollback.',
+      },
+      {
+        slug: 'debug-regressions',
+        guideOf: 'debug-status',
+        source: 'docs/debug-regressions.md',
+        title: 'Find routes that got slower or started failing after a deploy',
+        summary: 'Route regressions after a deploy, how to triage them, and why an app stays up.',
+      },
+      {
+        slug: 'route-regression-webhooks',
+        guideOf: 'debug-status',
+        source: 'docs/route-regression-webhooks.md',
+        title: 'Route regression webhooks',
+        summary: 'Get a signed webhook when a route regresses after a deploy.',
+      },
+      {
         slug: 'issues',
         source: 'docs/issues.md',
         title: 'Gregale Issues',
@@ -2339,7 +2351,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/cli-setup.md',
         title: 'CLI guide',
         summary:
-          'Interactive flows, saved log views, Job and workflow recovery, required secrets, and shell completion for the gregale CLI.',
+          'Interactive flows, saved log views, Job and workflow recovery, and shell completion.',
       },
       {
         slug: 'cli-command-tree',
@@ -2542,11 +2554,18 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Python 3.13',
         summary: 'The Python runtime: entrypoint, dependency install, and image contents.',
       },
-      // `docs/runtimes/go124.md` (slug `runtime-go`) is held back since
-      // 2026-10-20: its troubleshooting table tells the reader to apply
-      // migration 00043 and revert a field in `pkg/imaged/handler.go`
-      // (poyrazK/faas#5023). Not a catalog path, so it has no
-      // `UNPUBLISHED_DOCS` row; it returns here once upstream cuts the rows.
+      {
+        slug: 'runtime-go',
+        source: 'docs/runtimes/go124.md',
+        title: 'Go 1.24',
+        summary: 'Go functions, persistent handlers and apps.',
+      },
+      {
+        slug: 'runtime-binary',
+        source: 'docs/runtimes/binary.md',
+        title: 'Compiled binary',
+        summary: 'Rust or other compiled binaries as functions.',
+      },
     ],
   },
   {
