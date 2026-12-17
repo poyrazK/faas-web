@@ -65,6 +65,10 @@ app must keep a heartbeat running, declare `pause: never` in `gregale.yaml`
 and expect to pay for its idle timeout. See
 [Scale to zero](/docs/scale-to-zero#paused-between-requests).
 
+If an external monitor hits your application, count those requests separately.
+Our [FastAPI uptime study](/research/uptime-probes-2026-12-17) compares billed
+compute with checks every 30 seconds, every five minutes and no checks.
+
 ## What we measured
 
 We deployed a small Node.js app on Gregale on 2026-11-28 with a 10 s idle

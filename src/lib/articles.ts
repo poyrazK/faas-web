@@ -160,6 +160,51 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'deploy-jekyll-on-gregale',
+    title: 'Deploy Jekyll on Gregale with Caddy',
+    summary:
+      'Build a Jekyll site in Docker, serve pretty permalinks and keep a real 404 status on missing pages. Check all three on the public URL.',
+    publishedOn: '2026-12-17',
+    updatedOn: '2026-12-17',
+    faq: [
+      {
+        question: 'Why does my homepage return a small JSON object?',
+        answer:
+          'A request to the configured health path can be answered by the edge. On a new app, set that path to /ready.txt and verify the actual HTML at / separately.',
+      },
+    ],
+  },
+  {
+    slug: 'deploy-gleam-on-gregale',
+    title: 'Deploy a Gleam HTTP server on Gregale with Mist',
+    summary:
+      'Read PORT in Gleam, bind Mist to the public interface, export an Erlang shipment and check the deployed server with curl.',
+    publishedOn: '2026-12-17',
+    updatedOn: '2026-12-17',
+    faq: [
+      {
+        question: 'Does the final container need the Gleam compiler?',
+        answer:
+          'No. The build stage compiles the app and exports a shipment. The runtime image supplies Erlang and runs the entrypoint from that shipment.',
+      },
+    ],
+  },
+  {
+    slug: 'deploy-ziex-on-gregale',
+    title: 'Deploy Ziex on Gregale with Docker',
+    summary:
+      'Build a native Ziex bundle on Linux, serve its static files alongside a nested page and verify the deployed routes.',
+    publishedOn: '2026-12-17',
+    updatedOn: '2026-12-17',
+    faq: [
+      {
+        question: 'What needs to travel with the Ziex binary?',
+        answer:
+          'Copy the full output of the bundle step, including its static files. Request a known stylesheet after deployment to verify that the runtime can find it.',
+      },
+    ],
+  },
+  {
     slug: 'public-api-cache-origin-503',
     title: 'What happens to a cached API response when the origin returns 503?',
     summary:
@@ -9465,6 +9510,9 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       NESTJS_SLUG,
       GO_API_SLUG,
       RUST_AXUM_SLUG,
+      'deploy-jekyll-on-gregale',
+      'deploy-gleam-on-gregale',
+      'deploy-ziex-on-gregale',
       FASTAPI_JOBS_SLUG,
       NODE_WORKER_SLUG,
       'preview-environments',

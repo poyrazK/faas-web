@@ -1,0 +1,174 @@
+[
+  {
+    "at": "2026-12-17T14:24:30.002286Z",
+    "windows": [
+      {
+        "round": 2,
+        "replica": "A",
+        "mode": "300s",
+        "from": "2026-12-17T14:18:00Z",
+        "until": "2026-12-17T14:23:00Z",
+        "window_seconds": 300,
+        "idle_timeout_seconds": 600,
+        "min_instances": 0,
+        "awake_seconds": 11,
+        "mb_seconds": 5720,
+        "gb_hours": 0.0015516493055555555,
+        "wakes": 0,
+        "unattributed_seconds": 0,
+        "routes": [
+          {
+            "method": "GET",
+            "route": "/probe",
+            "requests": 1,
+            "wakes": 0
+          },
+          {
+            "method": "GET",
+            "route": "/sample",
+            "requests": 5,
+            "wakes": 0
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "replica": "B",
+        "mode": "30s",
+        "from": "2026-12-17T14:18:00Z",
+        "until": "2026-12-17T14:23:00Z",
+        "window_seconds": 300,
+        "idle_timeout_seconds": 600,
+        "min_instances": 0,
+        "awake_seconds": 20,
+        "mb_seconds": 10400,
+        "gb_hours": 0.0028211805555555555,
+        "wakes": 0,
+        "unattributed_seconds": 0,
+        "routes": [
+          {
+            "method": "GET",
+            "route": "/probe",
+            "requests": 10,
+            "wakes": 0
+          },
+          {
+            "method": "GET",
+            "route": "/sample",
+            "requests": 5,
+            "wakes": 0
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "replica": "C",
+        "mode": "off",
+        "from": "2026-12-17T14:18:00Z",
+        "until": "2026-12-17T14:23:00Z",
+        "window_seconds": 300,
+        "idle_timeout_seconds": 600,
+        "min_instances": 0,
+        "awake_seconds": 10,
+        "mb_seconds": 5200,
+        "gb_hours": 0.0014105902777777778,
+        "wakes": 0,
+        "unattributed_seconds": 0,
+        "routes": [
+          {
+            "method": "GET",
+            "route": "/sample",
+            "requests": 5,
+            "wakes": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-17T14:25:30.005437Z",
+    "windows": [
+      {
+        "round": 2,
+        "replica": "A",
+        "mode": "300s",
+        "from": "2026-12-17T14:18:00Z",
+        "until": "2026-12-17T14:23:00Z",
+        "window_seconds": 300,
+        "idle_timeout_seconds": 600,
+        "min_instances": 0,
+        "awake_seconds": 11,
+        "mb_seconds": 5720,
+        "gb_hours": 0.0015516493055555555,
+        "wakes": 0,
+        "unattributed_seconds": 0,
+        "routes": [
+          {
+            "method": "GET",
+            "route": "/probe",
+            "requests": 1,
+            "wakes": 0
+          },
+          {
+            "method": "GET",
+            "route": "/sample",
+            "requests": 5,
+            "wakes": 0
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "replica": "B",
+        "mode": "30s",
+        "from": "2026-12-17T14:18:00Z",
+        "until": "2026-12-17T14:23:00Z",
+        "window_seconds": 300,
+        "idle_timeout_seconds": 600,
+        "min_instances": 0,
+        "awake_seconds": 20,
+        "mb_seconds": 10400,
+        "gb_hours": 0.0028211805555555555,
+        "wakes": 0,
+        "unattributed_seconds": 0,
+        "routes": [
+          {
+            "method": "GET",
+            "route": "/probe",
+            "requests": 10,
+            "wakes": 0
+          },
+          {
+            "method": "GET",
+            "route": "/sample",
+            "requests": 5,
+            "wakes": 0
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "replica": "C",
+        "mode": "off",
+        "from": "2026-12-17T14:18:00Z",
+        "until": "2026-12-17T14:23:00Z",
+        "window_seconds": 300,
+        "idle_timeout_seconds": 600,
+        "min_instances": 0,
+        "awake_seconds": 10,
+        "mb_seconds": 5200,
+        "gb_hours": 0.0014105902777777778,
+        "wakes": 0,
+        "unattributed_seconds": 0,
+        "routes": [
+          {
+            "method": "GET",
+            "route": "/sample",
+            "requests": 5,
+            "wakes": 0
+          }
+        ]
+      }
+    ]
+  }
+]
