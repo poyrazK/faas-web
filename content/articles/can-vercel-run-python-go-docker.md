@@ -95,8 +95,7 @@ differs from Vercel’s containers is when billing stops:
   and 25 CU-hours of compute. On Vercel a database comes from a Marketplace
   provider.
 - **The free plan is smaller.** Gregale Free runs 1 app with 256 MB and 20
-  GB-RAM-hours a month, and requests can take up to 30 seconds. It’s HTTP
-  only; WebSockets, crons and Postgres need Hobby. Vercel Hobby includes far
+  GB-RAM-hours a month, and requests can take up to 30 seconds. It’s HTTP only with one hourly cron; WebSockets, per-minute crons and Postgres need Hobby. Vercel Hobby includes far
   more memory-hours.
 
 So the trade is plain. If a backend is busy for long stretches, needs more

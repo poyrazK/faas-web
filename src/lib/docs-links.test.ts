@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DOC_ENTRIES } from './docs-manifest.ts';
-import { resolveDocHref } from './docs-links.ts';
+import { resolveDocHref, siteRelativeHref } from './docs-links.ts';
 
 describe('resolveDocHref', () => {
   it('links a vendored page to a local sibling page on the site', () => {
@@ -38,5 +38,24 @@ describe('resolveDocHref', () => {
       expect(existsSync(`content/docs/${entry.slug}.md`), entry.slug).toBe(true);
       if (entry.local) expect(entry.source).toBe(`content/docs/${entry.slug}.md`);
     }
+  });
+});
+
+describe('siteRelativeHref', () => {
+  it('turns an absolute link to this site into a root-relative path', () => {
+    expect(siteRelativeHref('https://gregale.dev/tools/cron')).toBe('/tools/cron');
+    expect(siteRelativeHref('https://gregale.dev/docs/redis#create-a-cache')).toBe(
+      '/docs/redis#create-a-cache'
+    );
+  });
+
+  it('leaves other hosts, subdomains and relative links alone', () => {
+    expect(siteRelativeHref('https://github.com/gregale-dev/go-postgres')).toBe(
+      'https://github.com/gregale-dev/go-postgres'
+    );
+    expect(siteRelativeHref('https://api.gregale.dev/v1/hooks')).toBe(
+      'https://api.gregale.dev/v1/hooks'
+    );
+    expect(siteRelativeHref('/docs/postgres')).toBe('/docs/postgres');
   });
 });

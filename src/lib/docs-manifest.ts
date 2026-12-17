@@ -151,7 +151,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/platform-status.md',
         title: "Check Gregale's platform status",
         summary:
-          'Read the status page, its components and indicators, incidents and maintenance, from the CLI or the public API.',
+          'Status page components, incidents and maintenance, from the CLI or the public API.',
       },
       {
         slug: 'agents',
@@ -241,6 +241,14 @@ export const DOC_SECTIONS: DocSection[] = [
           "Reverse an agent's settings, deploys, traffic changes and created or deleted resources, and see what undo can't reverse.",
       },
       {
+        slug: 'agent-guardrails',
+        guideOf: 'agents',
+        source: 'docs/agent-guardrails.md',
+        title: 'Keep a runaway agent in check',
+        summary:
+          'The limits and failure breaker that stop a looping agent connection, and how to see and change them.',
+      },
+      {
         slug: 'claude-code',
         source: 'docs/claude-code.md',
         title: 'Deploy with Claude Code',
@@ -293,7 +301,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/frameworks.md',
         title: 'Deploy a web framework',
         summary:
-          'What Gregale detects, the start command, the listener, health checks and runtime versions for every framework.',
+          'What Gregale detects, the start command, listener, health checks and runtime versions.',
       },
       {
         slug: 'deploy-express',
@@ -370,7 +378,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Deploy an ASP.NET Core API with PostgreSQL',
         summary:
-          'Deploy a .NET 10 Docker image with managed PostgreSQL and run EF Core migrations before traffic moves.',
+          'A .NET 10 Docker image with managed Postgres and EF Core migrations before traffic moves.',
       },
       {
         slug: 'deploy-ai-agent',
@@ -398,7 +406,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Deploy Laravel Rust with PostgreSQL on Gregale',
         summary:
-          'A Laravel Rust Docker starter with managed PostgreSQL, release migrations, and a live read/write smoke test.',
+          'A Laravel Rust Docker starter with managed Postgres, release migrations and a smoke test.',
       },
       {
         slug: 'deploy-laravel',
@@ -433,7 +441,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/migrate-from-railway.md',
         title: 'Migrate from Railway',
         summary:
-          'Move a Railway service to Gregale, usually without code changes: map railway.json, railpack.json, variables, cron services and Postgres, then switch traffic.',
+          'Move a Railway service, usually without code changes: railway.json, variables, crons and Postgres.',
       },
       {
         slug: 'migrate-django-sqlite-to-postgres',
@@ -441,7 +449,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate Django from SQLite to PostgreSQL',
         summary:
-          'Move Django data from SQLite to PostgreSQL with dumpdata, migrate and loaddata, keeping record URLs, foreign keys and retired IDs intact.',
+          'Move Django data from SQLite to PostgreSQL with dumpdata and loaddata, keeping URLs and foreign keys.',
       },
       {
         slug: 'migrate-from-fly',
@@ -464,7 +472,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Google Cloud Run',
         summary:
-          'Move Artifact Registry images or source, env vars, jobs, crons and Cloud SQL off GCP to Gregale.',
+          'Move Artifact Registry images or source, env vars, jobs, crons and Cloud SQL off GCP.',
       },
       {
         slug: 'migrate-cloudflare-workers-static-site',
@@ -472,7 +480,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Move a static site from Cloudflare Workers to Gregale',
         summary:
-          'Deploy the same static build to an isolated Gregale URL and verify HTML, assets and routes before changing DNS.',
+          'Deploy the same static build to a Gregale URL and check pages, assets and routes before DNS.',
       },
       {
         slug: 'migrate-from-coolify',
@@ -480,7 +488,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate a Docker Compose app from Coolify to Gregale',
         summary:
-          'Move one Docker Compose service from Coolify, check PostgreSQL and volume compatibility, and verify the app before changing DNS.',
+          'Move a Docker Compose service from Coolify, check Postgres and volumes, then change DNS.',
       },
       {
         slug: 'migrate-docker-volume-uploads-to-s3',
@@ -488,7 +496,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate Docker volume uploads to S3 without breaking existing links',
         summary:
-          'Copy existing uploads into a private S3 bucket, verify file checksums, and keep your application download links stable.',
+          'Copy uploads into a private S3 bucket, check checksums and keep download links working.',
       },
       {
         slug: 'migrate-from-koyeb',
@@ -496,7 +504,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Koyeb',
         summary:
-          'Move a Koyeb app to Gregale, usually without code changes: map services, Light and Deep Sleep, secrets, Postgres and workers, then switch traffic.',
+          'Move a Koyeb app, usually without code changes: services, sleep, secrets, Postgres and workers.',
       },
       {
         slug: 'migrate-from-northflank',
@@ -504,7 +512,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Northflank',
         summary:
-          'Move a Northflank service to Gregale, usually without code changes: map services, OCI images, Secret Groups, addons and jobs, then switch traffic.',
+          'Move a Northflank service, usually without code changes: images, Secret Groups, addons and jobs.',
       },
       {
         slug: 'migrate-from-digitalocean',
@@ -621,6 +629,14 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Promote between environments',
         summary:
           'Promote a tested artifact and its configuration from one environment to the next.',
+      },
+      {
+        slug: 'environment-branches',
+        guideOf: 'environment-promotion',
+        source: 'docs/environment-branches.md',
+        title: 'Environment branches',
+        summary:
+          'Make a short-lived copy of a project environment from existing builds, then extend, reset or delete it.',
       },
       {
         slug: 'scenario-tests',
@@ -854,8 +870,7 @@ export const DOC_SECTIONS: DocSection[] = [
         slug: 'app-sizing',
         source: 'docs/app-sizing.md',
         title: 'Size an app: RAM, CPU and instances',
-        summary:
-          'Pick a size or set RAM, cap CPU, set instance limits and floors, and preview a change before applying it.',
+        summary: 'Pick a size or set RAM, CPU, instance limits and floors, and preview the change.',
       },
       {
         slug: 'health-checks',
@@ -1368,18 +1383,18 @@ export const DOC_SECTIONS: DocSection[] = [
       },
       {
         slug: 'postgres-migration-role-vs-app-role',
-        source: 'docs/postgres-migration-role-vs-app-role.md',
+        source: 'content/docs/postgres-migration-role-vs-app-role.md',
+        local: true,
         title: 'Run Postgres migrations without giving your app schema permissions',
         summary:
-          'Verify separate release and runtime roles with a real PostgreSQL migration and privilege check.',
+          'Separate release and runtime roles, checked with a real migration and privilege test.',
       },
       {
         slug: 'postgres-branch-per-pr',
         source: 'content/docs/postgres-branch-per-pr.md',
         local: true,
         title: 'Test each pull request against its own Gregale PostgreSQL branch',
-        summary:
-          'Use a disposable app and PostgreSQL branch per reviewed PR, then prove writes stay isolated.',
+        summary: 'A disposable app and Postgres branch per reviewed PR, with writes kept isolated.',
       },
       {
         slug: 'postgres-custom-roles',
@@ -1387,6 +1402,12 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Custom Postgres roles',
         summary:
           'Declare the group roles a self-hosted tool expects, grant them to your logins, and switch with SET ROLE.',
+      },
+      {
+        slug: 'redis',
+        source: 'docs/redis.md',
+        title: 'Redis-compatible caches (Valkey)',
+        summary: 'Create, connect and resize Valkey caches.',
       },
       {
         slug: 'object-storage',
@@ -1530,6 +1551,14 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/jobs.md',
         title: 'Run jobs',
         summary: 'Run-to-completion tasks from an OCI image, on demand or on a schedule.',
+      },
+      {
+        slug: 'image-runs',
+        guideOf: 'jobs',
+        source: 'docs/image-runs.md',
+        title: 'Image runs',
+        summary:
+          'Run an OCI image once in a fresh microVM, interactively or to completion (preview).',
       },
       {
         slug: 'crons',
@@ -1815,6 +1844,14 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Outbound integrations',
         summary:
           "Call a third-party API through Gregale's relay without putting its key in your app.",
+      },
+      {
+        slug: 'ai-gateway',
+        guideOf: 'outbound-integrations',
+        source: 'docs/ai-gateway.md',
+        title: 'AI gateway',
+        summary:
+          'Call LLM providers through Gregale with your provider SDK: held keys, token and cost caps, routes and usage.',
       },
       {
         slug: 'internal-services',
@@ -2208,6 +2245,20 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Trace requests',
         summary:
           'One-setting OpenTelemetry tracing to see slow or failing dependencies per request.',
+      },
+      {
+        slug: 'issues',
+        source: 'docs/issues.md',
+        title: 'Gregale Issues',
+        summary: 'Failures grouped by release, with customer impact and alerts.',
+      },
+      {
+        slug: 'issues-reference',
+        guideOf: 'issues',
+        source: 'docs/issues-reference.md',
+        title: 'Gregale Issues reference',
+        summary:
+          'Every Issues setting: exception reporting, OpenTelemetry, triage, notifications, limits and privacy.',
       },
       {
         slug: 'alerts',
@@ -2694,7 +2745,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/sdks.md',
         title: 'Install the SDKs',
         summary:
-          'Install the Gregale SDKs for Node, Python and Go, authenticate with an API key, and verify the installation with a first request.',
+          'Install the Node, Python and Go SDKs, authenticate with an API key and make a first request.',
       },
     ],
   },
@@ -2734,6 +2785,12 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/runtimes/trace-propagation.md',
         title: 'Trace propagation',
         summary: 'How trace context travels through the gateway into your handler.',
+      },
+      {
+        slug: 'sandbox-docker',
+        source: 'docs/sandbox-docker.md',
+        title: 'Run Docker in a sandbox',
+        summary: 'docker build, run and compose inside a sandbox session or job.',
       },
     ],
   },

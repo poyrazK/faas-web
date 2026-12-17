@@ -1816,7 +1816,7 @@ describe('articles', () => {
     const realtime = /^\| \*\*Free\*\* \| [\d—]+ \| [\d—]+ \| ([\d,—]+) \|$/m.exec(plans);
     expect(realtime?.[1]).toBe('—');
     expect(sources['../../content/docs/crons.md']).toContain(
-      'Crons are available on Hobby, Pro and Scale.'
+      'On Free you get one cron per account, and it runs\nat most once an hour.'
     );
 
     // Restore range from the measured cold start table.
@@ -1853,7 +1853,7 @@ describe('articles', () => {
     expect(netlify).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
     expect(netlify).toContain(`restores it from a snapshot in ${restoreRange}`);
     expect(netlify).toContain(
-      `Hobby, at ${formatPlanPrice(hobby.monthly)} a month, adds WebSockets, crons and a managed ` +
+      `Hobby, at ${formatPlanPrice(hobby.monthly)} a month, adds WebSockets, per-minute crons and a managed ` +
         `Postgres database, with ${hobby.deployedApps} apps of ${hobby.ramMb} MB each and ` +
         `${hobby.includedGbHours} GB-RAM-hours`
     );
@@ -1867,12 +1867,12 @@ describe('articles', () => {
       const n = Number(match[1]);
       return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
     };
-    // Free is HTTP only: no managed realtime and no crons.
+    // Free is HTTP only: no managed realtime, and one hourly cron.
     const plans = sources['../../content/docs/plans.md'];
     const realtime = /^\| \*\*Free\*\* \| [\d—]+ \| [\d—]+ \| ([\d,—]+) \|$/m.exec(plans);
     expect(realtime?.[1]).toBe('—');
     expect(sources['../../content/docs/crons.md']).toContain(
-      'Crons are available on Hobby, Pro and Scale.'
+      'On Free you get one cron per account, and it runs\nat most once an hour.'
     );
 
     const cold = body('cold-start-times-by-language').replace(/\s+/g, ' ');
@@ -2323,10 +2323,10 @@ describe('articles', () => {
     const flags = body('built-in-feature-flags-without-launchdarkly');
     expect(openapi).toContain('/v1/projects/{slug}/environments/{environment}/flags:');
     expect(openapi).toContain('FAAS_FLAGS_ENABLED');
-    expect(sdksDoc).toContain('not on npm or PyPI yet');
+    expect(sdksDoc).toContain('published on npm, PyPI and the Go module proxy');
     expect(flags).toContain('FAAS_FLAGS_ENABLED');
     expect(flags).toContain('expected_version');
-    expect(flags).toContain('not on npm or PyPI yet');
+    expect(flags).toContain('SDKs are on npm, PyPI and the Go module proxy');
 
     const tenants = body('multi-tenant-saas-customer-onboarding-and-offboarding');
     expect(openapi).toContain('/v1/account/platform-tenants/apply:');

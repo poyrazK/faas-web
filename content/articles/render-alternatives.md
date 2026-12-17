@@ -73,8 +73,7 @@ traffic and rolls back on its own if 5xx errors rise.
 - **Watch out for:** one region today; no persistent disks, so state goes in
   managed PostgreSQL or object storage; not built for static sites. An app
   busy around the clock can cost less on a $7 Render Starter instance.
-  Progressive rollouts, jobs, workflows and MCP hosting are in beta, and
-  managed PostgreSQL and crons start on Hobby.
+  Progressive rollouts, jobs, workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows one hourly cron.
 
 ### Railway
 

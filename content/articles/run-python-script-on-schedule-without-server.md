@@ -73,8 +73,9 @@ visitor's request would. Once it answers, the app goes idle again.
   `X-Faas-Invocation-Id`.
 - **The handler has 30 seconds**, or the app's request timeout when it is
   longer and the plan allows it. Longer work belongs in a job.
-- **Crons need Hobby or above:** 5 per app and 10 per account on Hobby, which
-  is $10 a month.
+- **Free allows one hourly cron:** one cron per account, run at most once an
+  hour. Hobby, at $10 a month, allows 5 per app and 10 per account, down to
+  every minute.
 
 Crons can live in `gregale.yaml`, next to the code. A deploy then creates,
 changes or removes them to match the file:

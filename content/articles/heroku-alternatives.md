@@ -106,8 +106,7 @@ in, with a preview environment for every pull request.
 - **Watch out for:** one region today; no add-on marketplace; no durable local
   disk, so state goes in managed PostgreSQL or object storage. An app busy
   around the clock can cost less on a $7 Heroku Basic dyno. Progressive
-  rollouts, jobs, workflows and MCP hosting are in beta, and managed
-  PostgreSQL and crons start on Hobby.
+  rollouts, jobs, workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows one hourly cron.
 
 ### Render
 

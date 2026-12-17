@@ -32,7 +32,7 @@ Every publication works with strict version control rather than untracked dashbo
 ## Limits (read carefully before adopting)
 
 - **Operator flag (`FAAS_FLAGS_ENABLED`) & progressive enablement:** The `/v1/projects/{slug}/environments/{environment}/flags` endpoints require operator enablement via `FAAS_FLAGS_ENABLED` on the target cluster/account (`Get/Put` return disabled/forbidden if off).
-- **SDKs are not on npm or PyPI yet:** As documented in [Install the SDKs](/docs/sdks), Gregale's feature-flag SDKs are installed from the Go (`v0.1.0+`), Python (`gregale-sdk` git install—do **not** install the unrelated PyPI `faas_sdk` package), or Node (`@gregale/sdk-node` tarball) repositories rather than public npm or PyPI registries.
+- **SDKs are on npm, PyPI and the Go module proxy:** As documented in [Install the SDKs](/docs/sdks), install the feature-flag SDKs with `go get github.com/gregale-dev/gregale-go`, `pip install gregale-sdk` (do **not** install the unrelated PyPI `faas_sdk` or `faas-sdk` packages), or `npm install @gregale/sdk-node`.
 - **Credential boundaries & MFA:** App deploy tokens cannot read project-wide customer targeting lists (`account`-scoped read credentials are required); flag mutations require `deploy:write` scope and MFA when configured.
 
 See [Install the SDKs](/docs/sdks), [CLI command tree](/docs/cli-command-tree), and [Undo what an AI agent changed](/articles/undo-ai-agent-changes).

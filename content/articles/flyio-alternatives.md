@@ -64,7 +64,7 @@ in.
 - **Watch out for:** one region today, where Fly.io runs in many; no volumes,
   so state goes in managed PostgreSQL or object storage. An always-on app
   costs less on a Fly.io Machine. Progressive rollouts, jobs, workflows and
-  MCP hosting are in beta, and managed PostgreSQL and crons start on Hobby.
+  MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows one hourly cron.
 
 ### Render
 

@@ -187,9 +187,9 @@ fresh VM of the app's live deployment, with a 10-minute timeout by default:
 gregale cron create --app my-api --schedule "0 2 * * *" --command "python scripts/backup.py" --shell
 ```
 
-Crons need Hobby or above; Free accounts can't create them. Hobby is $10 a
-month and allows 5 crons per app and 10 per account; Pro allows 20 and 50,
-Scale 100 and 500. A run is billed like any request, by the app's plan RAM
+Free allows one cron per account, run at most once an hour. Hobby is $10 a
+month and allows 5 crons per app and 10 per account, down to every minute;
+Pro allows 20 and 50, Scale 100 and 500. A run is billed like any request, by the app's plan RAM
 for every second the app runs, including the wake, out of the plan's included
 GB-RAM-hours (200 on Hobby). A command cron is billed the same way, from the
 moment the command starts until it ends.

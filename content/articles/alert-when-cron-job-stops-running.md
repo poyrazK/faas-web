@@ -190,8 +190,8 @@ Checked against each vendor's public documentation on December 6, 2026:
 
 ## Plans
 
-Crons and alerts need Hobby or above. Hobby ($10 a month) allows 5 crons per
-app, Pro ($30) 20 and Scale ($99) 100. A cron run is billed like any other
+Alerts need Hobby or above, and Free allows only one hourly cron. Hobby ($10
+a month) allows 5 crons per app, Pro ($30) 20 and Scale ($99) 100. A cron run is billed like any other
 request, at the app's plan RAM for every second it runs. See
 [Crons](/docs/crons), [Alerts](/docs/alerts#missed-cron-runs) and
 [pricing](/pricing).
