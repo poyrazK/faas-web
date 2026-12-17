@@ -2786,6 +2786,12 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Trace propagation',
         summary: 'How trace context travels through the gateway into your handler.',
       },
+      {
+        slug: 'sandbox-docker',
+        source: 'docs/sandbox-docker.md',
+        title: 'Run Docker in a sandbox',
+        summary: 'docker build, run and compose inside a sandbox session or job.',
+      },
     ],
   },
   {
