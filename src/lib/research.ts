@@ -22,6 +22,7 @@ import {
   RESEARCH_TITLE,
   ROLLBACK_RECOVERY_SLUG,
   SNAPSHOT_RESTORE_SLUG,
+  UPTIME_PROBES_SLUG,
   WEBSOCKET_IDLE_COST_SLUG,
 } from './collection-meta.ts';
 
@@ -34,10 +35,43 @@ export {
   RESEARCH_TITLE,
   ROLLBACK_RECOVERY_SLUG,
   SNAPSHOT_RESTORE_SLUG,
+  UPTIME_PROBES_SLUG,
   WEBSOCKET_IDLE_COST_SLUG,
 };
 
 export const RESEARCH_PUBLICATIONS: readonly ResearchPublication[] = [
+  {
+    slug: UPTIME_PROBES_SLUG,
+    title: 'How uptime checks affect scale-to-zero compute costs',
+    summary:
+      'We tested a FastAPI app on Gregale with no checks, five-minute checks and 30-second checks. Compare metered compute and response times across nine runs.',
+    publishedOn: '2026-12-17',
+    measuredOn: '2026-12-17',
+    datasetDownloads: [
+      {
+        name: 'Reproduction kit (tar.gz)',
+        path: 'reproduction.tar.gz',
+        encodingFormat: 'application/gzip',
+      },
+      { name: 'Request log (CSV)', path: 'capture/traffic.csv', encodingFormat: 'text/csv' },
+      {
+        name: 'Meter readings, round 1',
+        path: 'capture/ledger-1.json',
+        encodingFormat: 'application/json',
+      },
+      {
+        name: 'Meter readings, round 2',
+        path: 'capture/ledger-2.json',
+        encodingFormat: 'application/json',
+      },
+      {
+        name: 'Meter readings, round 3',
+        path: 'capture/ledger-3.json',
+        encodingFormat: 'application/json',
+      },
+      { name: 'Verified results', path: 'summary.json', encodingFormat: 'application/json' },
+    ],
+  },
   {
     slug: WEBSOCKET_IDLE_COST_SLUG,
     title: 'WebSocket & SSE idle cost compared across 8 platforms',

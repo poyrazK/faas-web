@@ -2599,6 +2599,33 @@ describeBuilt('prerendered pages', () => {
     );
   });
 
+  it('publishes the uptime study, chart, metering evidence and runnable archive', () => {
+    const slug = 'uptime-probes-2026-12-17';
+    const route = '/research/' + slug;
+    const page = readFileSync('dist' + route + '/index.html', 'utf8');
+    const kit = 'dist' + route + '/reproduction.tar.gz';
+    const members = execFileSync('tar', ['-tzf', kit], { encoding: 'utf8' }).trim().split('\n');
+    expect(page).toContain('rel="canonical" href="https://gregale.dev' + route + '"');
+    expect(page).toContain('src="' + route + '/compute.svg"');
+    expect(readFileSync('dist/research/index.html', 'utf8')).toContain('href="' + route + '"');
+    expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain('https://gregale.dev' + route);
+    expect(readFileSync('dist' + route + '.md', 'utf8')).toContain('python3 analyze.py --verify');
+    for (const file of [
+      'capture/traffic.csv',
+      'capture/ledger-1.json',
+      'capture/ledger-2.json',
+      'capture/ledger-3.json',
+      'summary.json',
+    ]) {
+      expect(page).toContain('href="' + route + '/' + file + '"');
+      expect(page).toContain('"contentUrl":"https://gregale.dev' + route + '/' + file + '"');
+      expect(members).toContain(slug + '/' + file);
+    }
+    expect(members).toHaveLength(14);
+    expect(members).toContain(slug + '/fixture/main.py');
+    expect(members).toContain(slug + '/analyze.py');
+  });
+
   it('publishes the WebSocket and SSE idle cost matrix kit and Dataset metadata', () => {
     const slug = 'websocket-sse-idle-cost-matrix-2026-12-09';
     const route = `/research/${slug}`;

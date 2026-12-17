@@ -23,6 +23,7 @@ export const RESEARCH_TITLE = 'Research & Benchmarks';
 export const RESEARCH_DESCRIPTION =
   'Reproducible PaaS benchmarks, Firecracker restore timings, intermittent FastAPI cost models, and 8-platform rollback matrices with raw CSV/JSON data.';
 
+export const UPTIME_PROBES_SLUG = 'uptime-probes-2026-12-17';
 export const MCP_HOSTING_MATRIX_SLUG = 'mcp-server-hosting-matrix-2026-12-09';
 export const WEBSOCKET_IDLE_COST_SLUG = 'websocket-sse-idle-cost-matrix-2026-12-09';
 export const ROLLBACK_RECOVERY_SLUG = 'paas-rollback-and-migration-recovery-matrix-2026-11-26';
