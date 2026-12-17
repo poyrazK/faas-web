@@ -160,6 +160,21 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'deploy-eleventy-on-gregale',
+    title: 'Deploy Eleventy on Gregale with Caddy',
+    summary:
+      'Build a Markdown site, deploy its static output from the CLI or GitHub, and verify clean URLs, shared CSS and a custom 404 page.',
+    publishedOn: '2026-12-17',
+    updatedOn: '2026-12-17',
+    faq: [
+      {
+        question: 'Does an Eleventy site need a running Node.js server?',
+        answer:
+          'Node.js builds the site. The final container runs Caddy and serves the generated files, so it does not need Node.js or the Eleventy development server.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-jekyll-on-gregale',
     title: 'Deploy Jekyll on Gregale with Caddy',
     summary:
@@ -9510,6 +9525,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       NESTJS_SLUG,
       GO_API_SLUG,
       RUST_AXUM_SLUG,
+      'deploy-eleventy-on-gregale',
       'deploy-jekyll-on-gregale',
       'deploy-gleam-on-gregale',
       'deploy-ziex-on-gregale',
