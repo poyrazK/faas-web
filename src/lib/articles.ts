@@ -160,6 +160,21 @@ const BOOT_CHECK_SLUG = 'test-docker-image-boots-before-deploy';
 
 export const ARTICLES: readonly Article[] = [
   {
+    slug: 'deploy-panel-on-gregale',
+    title: 'Deploy a Panel dashboard on Gregale and test WebSocket recovery',
+    summary:
+      'Set an exact WebSocket origin, test a live Python callback and check how a brief disconnect affects two Panel sessions.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'Does a successful Panel health check mean the widgets work?',
+        answer:
+          'The liveness endpoint checks the HTTP server. Change a widget and verify the value returned by Python to test the WebSocket connection too.',
+      },
+    ],
+  },
+  {
     slug: 'deploy-lume-on-gregale',
     title: 'Deploy Lume 4 on Gregale with clean URLs',
     summary:
@@ -9570,6 +9585,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       NESTJS_SLUG,
       GO_API_SLUG,
       RUST_AXUM_SLUG,
+      'deploy-panel-on-gregale',
       'deploy-lume-on-gregale',
       'deploy-vuepress-on-gregale',
       'deploy-wagtail-on-gregale',
