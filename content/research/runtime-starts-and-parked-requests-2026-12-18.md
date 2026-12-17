@@ -13,7 +13,7 @@ Gregale ran and funded this test on its own US infrastructure. We used a single 
 | Go      |              633 ms |             494 ms |                   139 ms |        607–1,646 ms |
 | Rust    |              627 ms |             492 ms |                   142 ms |          608–643 ms |
 
-The first two columns show medians from eight pairs per server. We subtracted the second time from the first **within each pair** before taking the median difference. That value can differ from the difference between the two column medians. [Download all 32 pairs](/research/runtime-starts-and-parked-requests-2026-12-18/hosted.csv).
+The parked and running times are medians from eight pairs per server. We subtracted the second time from the first **within each pair** before taking the median difference. That value can differ from the difference between the two column medians. [Download all 32 pairs](/research/runtime-starts-and-parked-requests-2026-12-18/hosted.csv).
 
 ## Did the same process come back?
 
@@ -32,7 +32,7 @@ We launched a new process for each trial and waited for it to report its listeni
 | Go 1.26.11     |                           4.7 ms |                               5.1 ms |
 | Rust 1.90.0    |                           2.6 ms |                               3.0 ms |
 
-These are 25 launches per example on one Apple silicon Mac with normal operating system caches. Each round included all four examples in shuffled order following one unmeasured run per server. We compiled Go and Rust before measuring. Each launch included interpreter or executable startup, imports and listener setup. The second column also includes the local client request and response.
+These are 25 launches per example on one Apple silicon Mac with normal operating system caches. Each round included all four examples in shuffled order following one unmeasured run per server. We compiled Go and Rust before measuring. Each launch included interpreter or executable startup, imports and listener setup. Time to the full body also includes the local client request and response.
 
 Node.js, Python and Go used their standard HTTP libraries. The Rust sample is a small blocking TCP responder for these requests. It implements much less HTTP behavior than a production framework. The results describe these four programs. They cannot establish a language ranking for production services.
 
