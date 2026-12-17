@@ -1,4 +1,8 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
+const Playground = lazy(() => import('./playground'));
+import { featureFlags } from '@/lib/feature-flags';
+import { tabId, Tabs } from '../tabs';
+import { HostedRuns } from './hosted-runs';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { MoreHoriz, OpenNewWindow, Plus } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
@@ -501,34 +505,87 @@ function AgentsBody({
  * Account › Agents: the coding agents connected to the workspace, the
  * requests waiting for the person, and each agent's reach and budget.
  */
-export function AgentsPage() {
+const views = [
+  { key: 'connections', label: 'Connections' },
+  { key: 'playground', label: 'Playground' },
+  { key: 'runs', label: 'Hosted runs' },
+  { key: 'inbox', label: 'Approval inbox' },
+] as const;
+
+export type AgentSearch = {
+  view?: (typeof views)[number]['key'];
+  app?: string;
+  agent?: string;
+  session?: string;
+};
+
+export function AgentsPage({
+  search,
+  select,
+}: { search?: AgentSearch; select?: (next: AgentSearch) => void } = {}) {
   const workspace = useWorkspaceTarget();
   const [connecting, setConnecting] = useState(false);
+  const [local, setLocal] = useState<AgentSearch>({});
+  const choice = search ?? local;
+  const change = select ?? setLocal;
+  const hosted = featureFlags.hostedAgentRuns && workspace.ready && !workspace.org;
+  const view = hosted ? (choice.view ?? 'connections') : 'connections';
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Agents"
-        help="Coding agents such as Claude Code, Codex and Cursor that deploy and look after your apps. See what each may do, what it changed, and what is waiting for your approval."
+        help={
+          view === 'connections'
+            ? 'Coding agents such as Claude Code, Codex and Cursor that deploy and look after your apps. See what each may do, what it changed, and what is waiting for your approval.'
+            : view === 'playground'
+              ? 'Run a deployed session agent, review its actions and inspect each turn.'
+              : 'Inspect hosted agents running in your account and review the tool calls waiting for you.'
+        }
         actions={
-          // Quiet here: when a request is waiting, reviewing it is the one action.
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-1.5"
-            onClick={() => setConnecting(true)}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Connect an agent
-          </Button>
+          view === 'connections' && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              onClick={() => setConnecting(true)}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Connect an agent
+            </Button>
+          )
         }
       />
-      {workspace.ready && (
-        <AgentsBody
-          key={workspace.org ?? 'personal'}
-          org={workspace.org}
-          label={workspace.label}
-          onConnect={() => setConnecting(true)}
+      {hosted && (
+        <Tabs
+          panelId="agent-view"
+          label="Agent views"
+          value={view}
+          options={views}
+          onChange={(next) => change(next === 'connections' ? {} : { view: next })}
         />
+      )}
+      {workspace.ready && (
+        <div
+          className="flex min-w-0 flex-col gap-6"
+          role={hosted ? 'tabpanel' : undefined}
+          id="agent-view"
+          aria-labelledby={hosted ? tabId('agent-view', view) : undefined}
+        >
+          {hosted && view === 'playground' ? (
+            <Suspense fallback={<p role="status">Opening playground…</p>}>
+              <Playground selection={choice} choose={change} />
+            </Suspense>
+          ) : featureFlags.hostedAgentRuns && view !== 'connections' ? (
+            <HostedRuns key={view} inbox={view === 'inbox'} />
+          ) : (
+            <AgentsBody
+              key={workspace.org ?? 'personal'}
+              org={workspace.org}
+              label={workspace.label}
+              onConnect={() => setConnecting(true)}
+            />
+          )}
+        </div>
       )}
       <ConnectAgentDialog open={connecting} onClose={() => setConnecting(false)} />
     </div>

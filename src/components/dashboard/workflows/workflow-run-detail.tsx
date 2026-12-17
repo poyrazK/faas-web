@@ -27,6 +27,8 @@ import {
 } from '@/lib/api/workflows';
 import { WorkflowStatus, runState } from './workflow-status';
 import { RunCallbacks, SendEventButton } from './workflow-run-signals';
+import { featureFlags } from '@/lib/feature-flags';
+import { AgentActivity } from './agent-activity';
 
 /** apid's own words for where a run stands (WorkflowRunDiagnosticsResponse.state_reason). */
 export const STATE_REASON: Record<WorkflowDiagnostics['state_reason'], string> = {
@@ -505,49 +507,54 @@ function RunSteps({
   ];
 
   return (
-    <Panel
-      title="Steps"
-      help="Each step's latest state. Open a step for its attempts."
-      padded={false}
-    >
-      <div className="p-5 pt-3">
-        <ResourceTable
-          rows={rows}
-          columns={columns}
-          loading={steps.isPending}
-          error={steps.error}
-          onRetry={() => void steps.refetch()}
-          emptyMessage="No steps recorded yet."
-          desktopMinWidth="md:min-w-[640px]"
-          onRowClick={(r) => setOpen(open === r.id ? null : r.id)}
-          rowActions={(r) => (
-            <div className="flex flex-col items-end gap-1.5 sm:flex-row sm:justify-end sm:gap-2">
-              {r.diag?.retry_eligible && (
+    <>
+      {featureFlags.hostedAgentRuns && steps.data && !steps.error && (
+        <AgentActivity run={run} slug={slug} steps={steps.data.steps} />
+      )}
+      <Panel
+        title="Steps"
+        help="Each step's latest state. Open a step for its attempts."
+        padded={false}
+      >
+        <div className="p-5 pt-3">
+          <ResourceTable
+            rows={rows}
+            columns={columns}
+            loading={steps.isPending}
+            error={steps.error}
+            onRetry={() => void steps.refetch()}
+            emptyMessage="No steps recorded yet."
+            desktopMinWidth="md:min-w-[640px]"
+            onRowClick={(r) => setOpen(open === r.id ? null : r.id)}
+            rowActions={(r) => (
+              <div className="flex flex-col items-end gap-1.5 sm:flex-row sm:justify-end sm:gap-2">
+                {r.diag?.retry_eligible && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={retry.isPending}
+                    aria-label={`Retry step ${r.step.step_name}`}
+                    onClick={() => void onRetry(r)}
+                  >
+                    Retry
+                  </Button>
+                )}
                 <Button
                   size="sm"
-                  variant="outline"
-                  disabled={retry.isPending}
-                  aria-label={`Retry step ${r.step.step_name}`}
-                  onClick={() => void onRetry(r)}
+                  variant="ghost"
+                  aria-expanded={open === r.id}
+                  aria-label={`${open === r.id ? 'Hide' : 'Show'} attempts for ${r.step.step_name}`}
+                  onClick={() => setOpen(open === r.id ? null : r.id)}
                 >
-                  Retry
+                  Attempts
                 </Button>
-              )}
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-expanded={open === r.id}
-                aria-label={`${open === r.id ? 'Hide' : 'Show'} attempts for ${r.step.step_name}`}
-                onClick={() => setOpen(open === r.id ? null : r.id)}
-              >
-                Attempts
-              </Button>
-            </div>
-          )}
-        />
-        {open && <StepAttempts runId={run.id} step={open} />}
-      </div>
-    </Panel>
+              </div>
+            )}
+          />
+          {open && <StepAttempts runId={run.id} step={open} />}
+        </div>
+      </Panel>
+    </>
   );
 }
 

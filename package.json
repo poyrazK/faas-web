@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port 3000",
     "dev:mock": "MOCK_API=1 vite --port 3000",
+    "dev:playground": "MOCK_API=1 VITE_API_URL= VITE_FEATURE_AGENTS=1 VITE_FEATURE_HOSTED_AGENT_RUNS=1 vite --host 127.0.0.1 --port 3000",
     "build:mock": "MOCK_API=1 vite build --mode development --outDir dist-mock",
     "preview:mock": "MOCK_API=1 vite preview --outDir dist-mock --port 4173",
     "tour": "node scripts/tour.mjs",

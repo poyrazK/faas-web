@@ -17,6 +17,13 @@ import {
  */
 const STATES: Record<string, { label: string; color: string; icon: typeof CheckCircle }> = {
   pending: { label: 'Queued', color: 'var(--chart-muted)', icon: Clock },
+  queued: { label: 'Queued', color: 'var(--chart-muted)', icon: Clock },
+  starting: { label: 'Starting', color: 'var(--status-warning)', icon: RefreshDouble },
+  delivering: { label: 'Delivering', color: 'var(--status-warning)', icon: RefreshDouble },
+  stopping: { label: 'Stopping', color: 'var(--status-warning)', icon: Clock },
+  awaiting_approval: { label: 'Needs approval', color: 'var(--status-warning)', icon: Clock },
+  timed_out: { label: 'Timed out', color: 'var(--status-critical)', icon: WarningTriangle },
+  out_of_memory: { label: 'Out of memory', color: 'var(--status-critical)', icon: WarningTriangle },
   running: { label: 'Running', color: 'var(--status-warning)', icon: RefreshDouble },
   awaiting_event: { label: 'Waiting', color: 'var(--status-warning)', icon: Clock },
   retrying: { label: 'Retrying', color: 'var(--status-warning)', icon: RefreshDouble },

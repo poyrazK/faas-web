@@ -30,6 +30,8 @@ import * as debugEvidence from './debug-evidence';
 import * as realtimeMock from './realtime';
 import * as budgetMock from './budgets';
 import * as agentMock from './agents';
+import * as hosted from './hosted-runs';
+import * as sessionAgents from './agent-sessions';
 import * as sloMock from './slos';
 import * as freezeMock from './release-freezes';
 import * as scheduleMock from './scheduled-releases';
@@ -10378,6 +10380,18 @@ function agentCall<T>(fn: () => T): T {
     throw err;
   }
 }
+route('GET', '/v1/agent-runs', ({ query }) => agentCall(() => hosted.list(query)));
+route('GET', '/v1/agent-runs/{id}', ({ params }) => agentCall(() => hosted.find(params.id)));
+route('DELETE', '/v1/agent-runs/{id}', ({ params }) => agentCall(() => hosted.cancel(params.id)));
+route('GET', '/v1/agent-runs/{id}/outputs', ({ params }) =>
+  agentCall(() => hosted.outputs(params.id))
+);
+route('GET', '/v1/agent-runs/{id}/approvals', ({ params }) =>
+  agentCall(() => hosted.requests(params.id))
+);
+route('POST', '/v1/agent-runs/{id}/approvals/{approval_id}', ({ params, body }) =>
+  agentCall(() => hosted.decide(params.id, params.approval_id, body))
+);
 route('GET', '/v1/agent-connections', () => agentMock.list());
 route('POST', '/v1/agent-connections/revoke_all', () => agentMock.revokeAll());
 route('DELETE', '/v1/agent-connections/{id}', ({ params }) =>
@@ -13106,9 +13120,12 @@ route('POST', '/v1/apps/{slug}/workflows/{name}/runs', ({ params, body, req }) =
   automationRunKeys.set(requestKey, run);
   return status(201, run);
 });
+sessionAgents.registerSessionAgents(route, Problem);
 const workflowMock = workflowHandlers(Problem);
 route('GET', '/v1/workflows/runs/{id}', workflowMock.run);
 route('GET', '/v1/workflows/runs/{id}/steps', ({ params }) => {
+  const sessionSteps = sessionAgents.steps(params.id);
+  if (sessionSteps) return { steps: sessionSteps };
   const run = findWorkflowRun(params.id);
   if (run) advanceWorkflowRun(run);
   return { steps: automationMock.steps.get(params.id) ?? [] };
@@ -13141,7 +13158,11 @@ route('GET', '/v1/workflows/runs/{id}/steps/{step}/attempts', ({ params }) => {
   };
 });
 
-route('GET', '/v1/workflows/runs/{id}/diagnostics', workflowMock.diagnostics);
+route(
+  'GET',
+  '/v1/workflows/runs/{id}/diagnostics',
+  (ctx) => sessionAgents.diagnostics(ctx.params.id) ?? workflowMock.diagnostics(ctx)
+);
 route('GET', '/v1/workflows/runs/{id}/resumes', workflowMock.resumes);
 route('GET', '/v1/workflows/runs/{id}/callbacks', workflowMock.callbacks);
 route('POST', '/v1/workflows/runs/{id}/callbacks/{callback_id}', workflowMock.completeCallback);
