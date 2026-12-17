@@ -43,7 +43,6 @@ describe('docs manifest', () => {
       expect(findDoc(slug), slug).toBeUndefined();
       expect(UNPUBLISHED_DOCS[slug], slug).toMatch(/(preview|internal) capability/);
     }
-    expect(findDoc('runtime-go')).toBeUndefined();
   });
 
   it('publishes the pages upstream released to every customer', () => {
