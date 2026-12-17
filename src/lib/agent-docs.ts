@@ -295,9 +295,11 @@ export function llmsIndex(
     `## ${TOOLS_TITLE}\n\n- [All ${TOOLS_TITLE.toLowerCase()}](${siteUrl}/tools.md): Browser-based developer tools from Gregale.\n${toolLinks(siteUrl)}`
   );
   const research = RESEARCH_PUBLICATIONS.map(
-    (entry) => `- [${entry.title}](${siteUrl}/research/${entry.slug}.md): ${entry.summary}`
+    (entry) => `- [${entry.title}](${siteUrl}/research/${entry.slug}.md) · ${entry.measuredOn}`
   );
-  parts.push(`## ${RESEARCH_TITLE}\n\n${research.join('\n')}`);
+  parts.push(
+    `## ${RESEARCH_TITLE}\n\n- [All studies and summaries](${siteUrl}/research.md)\n${research.join('\n')}`
+  );
   const featuredArticles = FEATURED_ARTICLE_SLUGS.map((slug) => {
     const entry = ARTICLE_BY_SLUG.get(slug)!;
     return `- [${entry.title}](${siteUrl}/articles/${entry.slug}.md): ${entry.summary}`;

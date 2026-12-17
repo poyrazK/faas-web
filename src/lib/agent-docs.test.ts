@@ -132,6 +132,15 @@ describe('llmsIndex', () => {
     }
   });
 
+  it('keeps each study discoverable with full summaries in the research index', () => {
+    expect(index).toContain(`(${SITE}/research.md)`);
+    const research = researchIndexPage(SITE);
+    for (const entry of RESEARCH_PUBLICATIONS) {
+      expect(index).toContain(`[${entry.title}](${SITE}/research/${entry.slug}.md)`);
+      expect(research).toContain(entry.summary);
+    }
+  });
+
   it('keeps llms.txt compact, highlights featured articles and links /articles.md and /tools.md', () => {
     expect(index).toContain(`(${SITE}/articles.md)`);
     expect(index).toContain(`(${SITE}/tools.md)`);

@@ -46,6 +46,7 @@ const {
   RESEARCH_TITLE,
   ROLLBACK_RECOVERY_SLUG,
   SNAPSHOT_RESTORE_SLUG,
+  UPTIME_PROBES_SLUG,
   WEBSOCKET_IDLE_COST_SLUG,
 } = await import('../src/lib/research.ts');
 const { ARTICLES, ARTICLES_DESCRIPTION, ARTICLES_TITLE, plainFaq } =
@@ -93,7 +94,8 @@ const ARTICLE_ROUTES = ['/articles', ...ARTICLE_BY_ROUTE.keys()];
 const FEATURE_BY_ROUTE = new Map(FEATURES.map((feature) => [`/features/${feature.slug}`, feature]));
 const FEATURE_ROUTES = ['/features', ...FEATURE_BY_ROUTE.keys()];
 const { INTEGRATIONS } = await import('../src/lib/integrations.ts');
-const { INTEGRATIONS_TITLE, INTEGRATIONS_DESCRIPTION } = await import('../src/lib/collection-meta.ts');
+const { INTEGRATIONS_TITLE, INTEGRATIONS_DESCRIPTION } =
+  await import('../src/lib/collection-meta.ts');
 const INTEGRATION_BY_ROUTE = new Map(INTEGRATIONS.map((guide) => [guide.path, guide]));
 const INTEGRATION_ROUTES = ['/integrations', ...INTEGRATION_BY_ROUTE.keys()];
 const SOLUTION_BY_ROUTE = new Map(
@@ -827,7 +829,10 @@ for (const route of ROUTES) {
           name: title,
           description: isFeatures ? FEATURES_DESCRIPTION : INTEGRATIONS_DESCRIPTION,
           url: absolute(route),
-          dateModified: [...pages.values()].map((page) => page.updatedOn).sort().at(-1),
+          dateModified: [...pages.values()]
+            .map((page) => page.updatedOn)
+            .sort()
+            .at(-1),
           publisher: { '@id': `${SITE_URL}/#org` },
           mainEntity: {
             '@type': 'ItemList',
@@ -1564,6 +1569,35 @@ console.log('  wrote feed.xml');
 
 // Package the published inputs, with a directory prefix so the archive
 // can be extracted anywhere without overwriting unrelated files.
+const uptimeFiles = [
+  'README.md',
+  'analyze.py',
+  'run.py',
+  'meter.py',
+  'compute.svg',
+  'fixture/gregale.yaml',
+  'fixture/main.py',
+  'fixture/requirements.txt',
+  'capture/start.txt',
+  'capture/traffic.csv',
+  'capture/ledger-1.json',
+  'capture/ledger-2.json',
+  'capture/ledger-3.json',
+  'summary.json',
+];
+execFileSync(
+  'tar',
+  [
+    '--format=ustar',
+    '-czf',
+    join(DIST, 'research', UPTIME_PROBES_SLUG, 'reproduction.tar.gz'),
+    '-C',
+    join(DIST, 'research'),
+    ...uptimeFiles.map((file) => join(UPTIME_PROBES_SLUG, file)),
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: '1' } }
+);
+
 const fastapiReproductionFiles = [
   'README.md',
   'analyze.py',
