@@ -1967,6 +1967,54 @@ export const DOC_SECTIONS: DocSection[] = [
           'Call LLM providers through Gregale with your provider SDK: held keys, token and cost caps, routes and usage.',
       },
       {
+        slug: 'ai-gateway-guardrails',
+        guideOf: 'outbound-integrations',
+        source: 'docs/ai-gateway-guardrails.md',
+        title: 'AI guardrails, content policy and moderation',
+        summary:
+          'Limit each app’s models and output, redact or block personal data and secrets, and moderate requests and answers.',
+      },
+      {
+        slug: 'ai-gateway-customer-spend',
+        guideOf: 'outbound-integrations',
+        source: 'docs/ai-gateway-customer-spend.md',
+        title: 'Track and cap AI spend per customer',
+        summary:
+          'Count AI calls against the customer they serve, cap each customer’s daily tokens and cost, and bill the spend on.',
+      },
+      {
+        slug: 'ai-gateway-managed-prompts',
+        guideOf: 'outbound-integrations',
+        source: 'docs/ai-gateway-managed-prompts.md',
+        title: 'Managed prompts',
+        summary:
+          'Version prompts on Gregale, call them by name, and canary, evaluate or roll back a prompt without a deploy.',
+      },
+      {
+        slug: 'ai-gateway-model-canaries',
+        guideOf: 'outbound-integrations',
+        source: 'docs/ai-gateway-model-canaries.md',
+        title: 'Model canaries, evaluations and replay',
+        summary:
+          'Replay real calls on a new model, judge the answers, canary it on a share of calls, and roll back a worse release.',
+      },
+      {
+        slug: 'ai-gateway-usage-quality',
+        guideOf: 'outbound-integrations',
+        source: 'docs/ai-gateway-usage-quality.md',
+        title: 'Tags, traces and quality',
+        summary:
+          'Break AI cost down by your own tags, follow an agent’s calls as one trace, and see when answer quality drops.',
+      },
+      {
+        slug: 'ai-gateway-caching',
+        guideOf: 'outbound-integrations',
+        source: 'docs/ai-gateway-caching.md',
+        title: 'Cache AI responses',
+        summary:
+          'Answer repeated AI calls from the gateway’s response cache instead of paying the provider again.',
+      },
+      {
         slug: 'internal-services',
         source: 'docs/internal-services.md',
         title: 'Internal services',
