@@ -417,7 +417,8 @@ export function Launch({
       ) : (
         <p className={muted}>
           At this volume, expect about {volume > 0 ? (1000 / volume).toFixed(1) : '—'} days to reach
-          50 candidate tasks. Allow additional time for outcomes. More evidence may be needed.
+          50 candidate tasks. Allow extra time for results. You may need more tasks to measure
+          savings.
         </p>
       )}
       {options.agent_checks_enabled && (
@@ -661,7 +662,7 @@ function LiveReview({
           ))}
       </div>
       {change.isError && (
-        <p role="alert">Decision rejected. Review the latest evidence and your permissions.</p>
+        <p role="alert">Decision rejected. Check the latest results and your permissions.</p>
       )}
     </div>
   );
@@ -713,9 +714,9 @@ function Decision({ review: v }: { review: Review }) {
     awaiting_outcomes: 'Waiting for the outcome deadline',
     route_mismatch: 'Pinned deployment, prompt or routes changed',
     operational_regression: 'Operational threshold exceeded',
-    late_evidence: 'Late evidence invalidated promotion',
-    agent_evidence_changed: 'Rehearsal expired or its signed evidence no longer matches',
-    evidence_unavailable: 'Required release evidence is unavailable',
+    late_evidence: 'A late task result reversed the promotion',
+    agent_evidence_changed: 'The rehearsal expired or its signed results no longer match',
+    evidence_unavailable: 'Required release checks are unavailable',
   };
   return (
     <>
@@ -726,7 +727,7 @@ function Decision({ review: v }: { review: Review }) {
         </p>
         <p className="text-sm">
           {d.estimated_savings_millicents_per_completion === null ? (
-            'Savings are unavailable until the evidence is complete.'
+            'There are no savings estimates yet.'
           ) : (
             <>
               Estimated savings per completion{' '}
@@ -756,7 +757,7 @@ function Decision({ review: v }: { review: Review }) {
         {r.candidate_revision}
       </p>
       <p className={muted}>
-        Offline evidence · CI{' '}
+        Prelaunch checks · CI{' '}
         {r.agent_run
           ? 'verified rehearsal ' + r.agent_run
           : c.ci

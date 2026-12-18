@@ -214,7 +214,7 @@ export function FallbackAnalysis({ review }: { review: Evidence }) {
       </div>
       <p className="text-muted-foreground">
         Task spend includes all recorded charges, including failed work. Backup charges cover later
-        targets only. Unverified tasks lack enough evidence to confirm primary-only routing. This
+        targets only. Unverified tasks have incomplete records and no confirmed backup use. This
         analysis has no effect on promotion.
       </p>
       <PriceScenario review={review} />

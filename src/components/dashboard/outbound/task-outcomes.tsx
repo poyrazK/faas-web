@@ -232,7 +232,7 @@ const reasons: Record<string, string> = {
   completion_threshold: 'Completion is below the required confidence threshold.',
   quality_threshold: 'Quality is below the required confidence threshold.',
   latency_threshold: 'The candidate exceeds the p95 time limit.',
-  savings_not_established: 'The evidence does not establish savings.',
+  savings_not_established: 'The results do not show a clear cost saving.',
 };
 function Results({
   report,
