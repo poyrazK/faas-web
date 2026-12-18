@@ -1412,7 +1412,8 @@ export const DOC_SECTIONS: DocSection[] = [
         guideOf: 'data-api',
         source: 'docs/data-api-onboarding.md',
         title: 'Your first Gregale data application',
-        summary: 'Start from a working typed app locally, then swap in your own tables and policies.',
+        summary:
+          'Start from a working typed app locally, then swap in your own tables and policies.',
       },
       {
         slug: 'data-api-reference',
@@ -1426,7 +1427,8 @@ export const DOC_SECTIONS: DocSection[] = [
         guideOf: 'data-api',
         source: 'docs/data-api-compatibility.md',
         title: 'Supabase client compatibility',
-        summary: 'Run supabase-js and postgrest-js code against a Gregale Data API with a new URL and key.',
+        summary:
+          'Run supabase-js and postgrest-js code against a Gregale Data API with a new URL and key.',
       },
       {
         slug: 'redis',
