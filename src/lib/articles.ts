@@ -2624,6 +2624,405 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'csrf-verification-failed',
+    title: 'CSRF verification failed in Django: causes and fixes',
+    summary:
+      'Django’s 403 “CSRF verification failed” behind HTTPS usually means the Origin check failed: trust the proxy’s X-Forwarded-Proto or list trusted origins.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'What does CSRF verification failed. Request aborted. mean?',
+        answer:
+          'Django’s CSRF middleware rejected a POST. The reason line on the 403 page, or the django.security.csrf log warning, says which check failed.',
+      },
+      {
+        question: 'Why does CSRF fail only in production behind HTTPS?',
+        answer:
+          'A proxy ends TLS and forwards plain HTTP, so the browser’s https:// Origin does not match the scheme Django sees. Set SECURE_PROXY_SSL_HEADER to the proxy’s X-Forwarded-Proto header.',
+      },
+      {
+        question: 'When do I need CSRF_TRUSTED_ORIGINS?',
+        answer:
+          'When the form or script posting to Django is on another host, such as www posting to api. Each entry needs its scheme, for example https://www.example.com.',
+      },
+      {
+        question: 'What does CSRF cookie not set mean?',
+        answer:
+          'The browser sent no csrftoken cookie. Render the form with {% csrf_token %}, and check CSRF_COOKIE_SECURE on plain HTTP and CSRF_COOKIE_DOMAIN.',
+      },
+      {
+        question: 'Should I use csrf_exempt to fix it?',
+        answer:
+          'No. csrf_exempt removes the protection. Tell Django the real scheme and trusted origins instead.',
+      },
+    ],
+  },
+  {
+    slug: 'certificate-verify-failed',
+    title: 'SSL: CERTIFICATE_VERIFY_FAILED in Python: causes and fixes',
+    summary:
+      'Python’s CERTIFICATE_VERIFY_FAILED means no trusted chain: no CA bundle, a server missing its intermediate, a company proxy’s root, or requests using certifi.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'What does unable to get local issuer certificate mean in Python?',
+        answer:
+          'Python could not find the certificate that issued the server’s certificate: either the machine has no CA bundle, or the server did not send its intermediate certificate.',
+      },
+      {
+        question: 'How do I fix CERTIFICATE_VERIFY_FAILED on macOS?',
+        answer:
+          'With Python from the python.org installer, run Install Certificates.command from its Applications folder. Homebrew Python uses Homebrew OpenSSL’s bundle instead.',
+      },
+      {
+        question: 'Why does the site work in a browser but fail in Python?',
+        answer:
+          'Browsers can fetch a missing intermediate certificate themselves and use the operating system’s trust store. Python does neither by default.',
+      },
+      {
+        question: 'How do I make requests trust a company proxy certificate?',
+        answer:
+          'Set REQUESTS_CA_BUNDLE to a PEM bundle that includes the company root, or call truststore.inject_into_ssl() to use the operating system’s trust store.',
+      },
+      {
+        question: 'Is verify=False a safe fix?',
+        answer:
+          'No. It accepts any certificate, including an attacker’s. Fix the bundle or the server’s chain instead.',
+      },
+    ],
+  },
+  {
+    slug: 'unexpected-token-in-json-at-position-0',
+    title: 'Unexpected token < in JSON at position 0: why fetch got HTML',
+    summary:
+      'Unexpected token ’<’ … is not valid JSON means response.json() got an HTML page: an SPA fallback, a wrong URL, a login redirect or a proxy error page.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'What does Unexpected token < in JSON at position 0 mean?',
+        answer:
+          'The code parsed a response as JSON, but the response was an HTML page. The < is the start of <!DOCTYPE html> or <html>.',
+      },
+      {
+        question: 'Why does my API return index.html?',
+        answer:
+          'A single-page app fallback on the static host or dev server answered a path that is not a file. Route /api to the backend, or call the API by its full URL.',
+      },
+      {
+        question: 'How do I see what the server actually returned?',
+        answer:
+          'Read the body with res.text() and log res.status, the Content-Type header, res.url and the first 200 characters, or run curl -i on the same URL.',
+      },
+      {
+        question: 'What does Unexpected end of JSON input mean?',
+        answer:
+          'The body was empty, for example a 204 response or an error with no body, so there was nothing to parse.',
+      },
+      {
+        question: 'Is "is not valid JSON" the same error?',
+        answer:
+          'Yes. Newer V8 versions in Chrome and Node quote the start of the body, as in Unexpected token ’<’, "<!DOCTYPE "... is not valid JSON.',
+      },
+    ],
+  },
+  {
+    slug: 'attempted-relative-import-with-no-known-parent-package',
+    title: 'Attempted relative import with no known parent package: how to fix it',
+    summary:
+      'Python raises this when a file with from .x import y runs as a script. Run python -m package.module, or give Uvicorn or Gunicorn its dotted path.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'What does attempted relative import with no known parent package mean?',
+        answer:
+          'Python loaded the file as a top-level module, usually __main__ from python file.py, so a relative import such as from .db import x has no package to start from.',
+      },
+      {
+        question: 'How do I fix it?',
+        answer:
+          'Run the module from the directory that contains the package with python -m app.main, or switch to absolute imports such as from app.db import x.',
+      },
+      {
+        question: 'Why does uvicorn main:app fail but uvicorn app.main:app work?',
+        answer:
+          'Started inside app/, the module is called main and has no parent package. From the project root, app.main belongs to the app package, so relative imports work.',
+      },
+      {
+        question: 'What does attempted relative import beyond top-level package mean?',
+        answer:
+          'The module has a package, but the import uses .. to climb above the top package. Start from a higher directory or use an absolute import.',
+      },
+    ],
+  },
+  {
+    slug: 'npm-err-code-elifecycle',
+    title: 'npm ERR! code ELIFECYCLE: how to find the real error',
+    summary:
+      'ELIFECYCLE only says an npm script failed. Read the output above it and the exit code: 1 is a tool error, 127 a missing command, 137 out of memory.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'What does npm ERR! code ELIFECYCLE mean?',
+        answer:
+          'An npm script such as build or start exited with a non-zero code. npm reports that it failed; the reason is in the lines the script printed above it.',
+      },
+      {
+        question: 'Why don’t I see ELIFECYCLE with newer npm?',
+        answer:
+          'npm 7 and later dropped the word. Running a script in the current package they print nothing of their own and exit with the script’s code; pnpm still prints ELIFECYCLE.',
+      },
+      {
+        question: 'What does exit code 137 mean in an npm build?',
+        answer:
+          'The process was killed from outside, almost always by the out-of-memory killer. Lower Node’s heap with NODE_OPTIONS=--max-old-space-size or use a larger build machine.',
+      },
+      {
+        question: 'Why does the build say command not found?',
+        answer:
+          'Exit code 127 means the tool is not in node_modules/.bin, often because devDependencies were skipped with --omit=dev or NODE_ENV=production during install.',
+      },
+    ],
+  },
+  {
+    slug: 'x509-certificate-signed-by-unknown-authority',
+    title: 'x509: certificate signed by unknown authority: causes and fixes',
+    summary:
+      'Go, Docker and kubectl print this when no trusted root signed the server’s certificate: a scratch image without CA certs, a private CA or a company proxy.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'What does x509: certificate signed by unknown authority mean?',
+        answer:
+          'A Go program could not trace the server’s certificate to any root certificate it trusts. Docker, kubectl, Helm and Terraform are written in Go and print the same error.',
+      },
+      {
+        question: 'Why does my Go app fail only in Docker?',
+        answer:
+          'A FROM scratch image has no CA certificates. Copy /etc/ssl/certs/ca-certificates.crt from the build stage, or import golang.org/x/crypto/x509roots/fallback.',
+      },
+      {
+        question: 'How do I fix it for a private Docker registry?',
+        answer:
+          'Give the Docker daemon the registry’s CA in /etc/docker/certs.d/<registry>:<port>/ca.crt. Docker Desktop reads the operating system’s trust store instead.',
+      },
+      {
+        question: 'Why does it work on my Mac but not in a Linux container?',
+        answer:
+          'On macOS Go asks the operating system to verify, and it can fetch a missing intermediate certificate. On Linux Go does not, so a server that omits its intermediate fails there.',
+      },
+      {
+        question: 'Should I set InsecureSkipVerify?',
+        answer:
+          'No. It accepts any certificate. Add the right root to the image or to a CertPool instead.',
+      },
+    ],
+  },
+  {
+    slug: 'cannot-use-import-statement-outside-a-module',
+    title: 'Cannot use import statement outside a module: how to fix it',
+    summary:
+      'Node loaded a file with import as CommonJS: a "type": "commonjs" package, a .cjs file, TypeScript built to the wrong format, Jest or a browser script.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'What does Cannot use import statement outside a module mean?',
+        answer:
+          'A file that uses import was loaded as CommonJS. Node treats .cjs files and .js files under "type": "commonjs" as CommonJS.',
+      },
+      {
+        question: 'How do I fix it in Node?',
+        answer:
+          'Set "type": "module" in package.json or rename the file to .mjs. If the package must stay CommonJS, use require() or await import() in that file.',
+      },
+      {
+        question: 'Why does it work without a type field?',
+        answer:
+          'Current Node versions detect import syntax in a package with no "type" field, reparse the file as an ES module and print a MODULE_TYPELESS_PACKAGE_JSON warning.',
+      },
+      {
+        question: 'How do I fix it in Jest?',
+        answer:
+          'Let Babel transform the ES-module package by excluding it from transformIgnorePatterns, run Jest in ES module mode, or use Node 24.9 or later where Jest can require ES modules.',
+      },
+      {
+        question: 'What about the browser?',
+        answer: 'Add type="module" to the script tag that loads the file.',
+      },
+    ],
+  },
+  {
+    slug: 'websocket-connection-failed',
+    title: 'WebSocket connection failed: find the cause and fix it',
+    summary:
+      'Browsers hide why a WebSocket failed. Check the upgrade response: a dropped Upgrade header, ws:// on HTTPS, an idle timeout, a deploy or no sticky sessions.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'What does WebSocket connection failed mean?',
+        answer:
+          'The upgrade request did not get 101 Switching Protocols, or the connection broke before it opened. Browsers leave the error empty and report close code 1006.',
+      },
+      {
+        question: 'How do I find out why a WebSocket failed?',
+        answer:
+          'Open the browser’s network panel, filter by WS, and read the status of the upgrade request, then check the server or proxy log for the same request.',
+      },
+      {
+        question: 'Why does my WebSocket disconnect after about a minute?',
+        answer:
+          'A proxy or load balancer closed it for being idle, for example nginx’s 60-second proxy_read_timeout or Heroku’s 55-second window. Send a heartbeat and reconnect on close.',
+      },
+      {
+        question: 'Why does nginx break WebSockets?',
+        answer:
+          'Upgrade and Connection are hop-by-hop headers. Without proxy_http_version 1.1 and both headers set, nginx forwards a normal request and the app never upgrades.',
+      },
+      {
+        question: 'Do CORS headers affect WebSockets?',
+        answer:
+          'No. Browsers send an Origin header with the upgrade, and the server’s own origin check decides whether to accept it.',
+      },
+    ],
+  },
+  {
+    slug: 'request-header-or-cookie-too-large',
+    title: '400 Request Header Or Cookie Too Large: causes and fixes',
+    summary:
+      'nginx answers 400 when one header line, usually Cookie, passes its 8 KB buffer. Find the cookies filling it and keep sessions on the server.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'What does Request Header Or Cookie Too Large mean?',
+        answer:
+          'nginx refused the request because one header line, almost always Cookie, is bigger than its buffer: 8 KB by default.',
+      },
+      {
+        question: 'How do I fix it as a visitor?',
+        answer:
+          'Clear the cookies for that site, including its parent domain, and reload the page.',
+      },
+      {
+        question: 'How do I fix it on my site?',
+        answer:
+          'Find the largest cookies, keep sessions server-side with only an ID in the cookie, stop setting cookies on the parent domain, and remove duplicate cookies with different paths.',
+      },
+      {
+        question: 'What is the difference between 400 and 431 for large headers?',
+        answer:
+          'nginx answers 400 Request Header Or Cookie Too Large. Node.js and some load balancers answer 431 Request Header Fields Too Large; Node’s limit is 16 KiB for all headers.',
+      },
+    ],
+  },
+  {
+    slug: 'crashloopbackoff',
+    title: 'CrashLoopBackOff: what it means and how to fix it',
+    summary:
+      'CrashLoopBackOff means a container keeps exiting and Kubernetes waits longer between restarts. Read kubectl logs --previous and the exit code to find why.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'What does CrashLoopBackOff mean?',
+        answer:
+          'A container in the pod keeps exiting, and the kubelet waits before restarting it: 10 seconds, then 20, 40 and so on, up to 5 minutes.',
+      },
+      {
+        question: 'How do I find why a pod is in CrashLoopBackOff?',
+        answer:
+          'Run kubectl describe pod to read Last State, Reason and Exit Code, and kubectl logs --previous to see what the crashed run printed.',
+      },
+      {
+        question: 'What does exit code 0 in CrashLoopBackOff mean?',
+        answer:
+          'The process finished instead of running as a server. Run the server in the foreground as the main process, or run the task as a Job.',
+      },
+      {
+        question: 'Can a liveness probe cause CrashLoopBackOff?',
+        answer:
+          'Yes. A probe on the wrong port or one that starts before a slow app is ready kills the container. Add a startupProbe so liveness checks wait for startup.',
+      },
+      {
+        question: 'How long until Kubernetes resets the back-off?',
+        answer:
+          'After the container has run for 10 minutes without problems, the kubelet resets the restart delay.',
+      },
+    ],
+  },
+  {
+    slug: 'gunicorn-workers',
+    title: 'Gunicorn workers: how many to run and which worker class to use',
+    summary:
+      'Gunicorn starts one sync worker unless you set --workers. Start from (2 × cores) + 1, cap it by memory per worker, and add threads for I/O-bound apps.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'How many workers does Gunicorn start by default?',
+        answer:
+          'One sync worker, unless the WEB_CONCURRENCY environment variable is set. A sync worker serves one request at a time.',
+      },
+      {
+        question: 'How many Gunicorn workers should I use?',
+        answer:
+          'Start from (2 × CPU cores) + 1, then make sure workers × memory per worker fits in RAM with headroom. For I/O-bound apps, use fewer workers with --threads.',
+      },
+      {
+        question: 'Which setting wins: --workers, WEB_CONCURRENCY or gunicorn.conf.py?',
+        answer:
+          'The command line wins, then GUNICORN_CMD_ARGS, then gunicorn.conf.py, then WEB_CONCURRENCY. A gunicorn.conf.py in the working directory is loaded automatically.',
+      },
+      {
+        question: 'What does WORKER TIMEOUT mean in Gunicorn?',
+        answer:
+          'A worker was silent for longer than --timeout (30 seconds by default), so the master killed and replaced it. For sync workers that means one request ran too long.',
+      },
+      {
+        question: 'Is uvicorn.workers.UvicornWorker deprecated?',
+        answer:
+          'Yes. Uvicorn warns that the uvicorn.workers module is deprecated. Install the uvicorn-worker package and use -k uvicorn_worker.UvicornWorker instead.',
+      },
+    ],
+  },
+  {
+    slug: 'no-healthy-upstream',
+    title: 'no healthy upstream: what the Envoy 503 means and how to fix it',
+    summary:
+      'no healthy upstream is Envoy’s 503 when it has no backend to send to. Check for ready pods, Service selectors, Istio subsets and outlier detection.',
+    publishedOn: '2026-12-18',
+    updatedOn: '2026-12-18',
+    faq: [
+      {
+        question: 'What does no healthy upstream mean?',
+        answer:
+          'Envoy could not pick a backend for the request, so it answered 503. The cluster for that route had no hosts, or every host was marked unhealthy.',
+      },
+      {
+        question: 'Which response flag goes with no healthy upstream?',
+        answer:
+          'UH, which Envoy defines as no healthy upstream hosts in the upstream cluster. UF is a failed connection to a host that exists, and NR means no route matched.',
+      },
+      {
+        question: 'How do I fix no healthy upstream in Istio?',
+        answer:
+          'Check that the Service has ready pods and that its selector matches them, that DestinationRule subsets match running pods, and that outlier detection has not ejected every host.',
+      },
+      {
+        question: 'Why does Envoy sometimes send traffic to unhealthy hosts instead?',
+        answer:
+          'Panic mode. When fewer hosts than the panic threshold (50% by default) are healthy, Envoy ignores health status and balances across all hosts.',
+      },
+    ],
+  },
+  {
     slug: '504-gateway-timeout',
     title: '504 Gateway Timeout: what it means and how to fix it',
     summary:
@@ -9467,6 +9866,7 @@ const RELATED_ARTICLES: Record<string, string> = {
   'container-compatibility': `${ROLLBACK_PROOF_LINK} ${BOOT_CHECK_LINK} ${CONTAINER_COMPAT_LINK} ${COMPOSE_LINK} ${RAILS_LINK} ${RUST_AXUM_LINK} ${MICROVM_LINK} ${FREE_DOCKER_LINK} ${PRIVATE_REGISTRY_LINK} ${EXEC_FORMAT_LINK} ${DENO_SUNSET_LINK}`,
   'registry-credentials': `${PRIVATE_REGISTRY_LINK} ${CONTAINER_COMPAT_LINK} ${IMAGE_PULL_LINK}`,
   auth: ACCESS_CONTROL_LINK,
+  frameworks: `Step-by-step deploys for more frameworks: [Eleventy](/articles/deploy-eleventy-on-gregale), [Jekyll](/articles/deploy-jekyll-on-gregale), [Lume](/articles/deploy-lume-on-gregale), [VuePress](/articles/deploy-vuepress-on-gregale), [Quasar SSG](/articles/deploy-quasar-ssg-on-gregale), [Wagtail](/articles/deploy-wagtail-on-gregale), [Fastify](/articles/deploy-fastify-on-gregale), [Ktor](/articles/deploy-ktor-on-gregale), [Panel](/articles/deploy-panel-on-gregale), [Gleam](/articles/deploy-gleam-on-gregale) and [Ziex](/articles/deploy-ziex-on-gregale).`,
 };
 
 /** Answer articles: how Gregale works, without the vendor roundups or head-to-heads. */
@@ -9743,6 +10143,18 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'subprocess-exited-with-error',
       'externally-managed-environment',
       'imagepullbackoff',
+      'csrf-verification-failed',
+      'certificate-verify-failed',
+      'unexpected-token-in-json-at-position-0',
+      'attempted-relative-import-with-no-known-parent-package',
+      'npm-err-code-elifecycle',
+      'x509-certificate-signed-by-unknown-authority',
+      'cannot-use-import-statement-outside-a-module',
+      'websocket-connection-failed',
+      'request-header-or-cookie-too-large',
+      'crashloopbackoff',
+      'gunicorn-workers',
+      'no-healthy-upstream',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',
