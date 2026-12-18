@@ -1431,6 +1431,92 @@ export const DOC_SECTIONS: DocSection[] = [
           'Run supabase-js and postgrest-js code against a Gregale Data API with a new URL and key.',
       },
       {
+        slug: 'data-api-querying',
+        guideOf: 'data-api',
+        source: 'docs/data-api/querying.md',
+        title: 'Querying a Data API',
+        summary:
+          'Generate typed clients, filter and page rows, call functions, and keep tokens current.',
+      },
+      {
+        slug: 'data-api-authorization',
+        guideOf: 'data-api',
+        source: 'docs/data-api/authorization.md',
+        title: 'Authorizing a Data API',
+        summary:
+          'Verify JWTs from your identity provider and let row-level security decide each row.',
+      },
+      {
+        slug: 'data-api-schema-changes',
+        guideOf: 'data-api',
+        source: 'docs/data-api/migrations.md',
+        title: 'Deploying Data API schema changes',
+        summary:
+          'Ship migrations, policies and functions through a reviewed, coordinated workflow.',
+      },
+      {
+        slug: 'data-api-operations',
+        guideOf: 'data-api',
+        source: 'docs/data-api/operations.md',
+        title: 'Operating a Data API',
+        summary: 'Watch health and recent requests, set request budgets, and rotate keys.',
+      },
+      {
+        slug: 'data-api-workflows',
+        guideOf: 'data-api',
+        source: 'docs/data-api/workflows.md',
+        title: 'Recovery and background workflows',
+        summary:
+          'Resumable uploads, background imports and exports, and CI checks for policies and functions.',
+      },
+      {
+        slug: 'data-api-live-reads',
+        guideOf: 'data-api',
+        source: 'docs/data-api-live-reads.md',
+        title: 'Keep Data API results live',
+        summary:
+          'Stream rows and every committed change to the client, filtered by row-level security.',
+      },
+      {
+        slug: 'data-api-file-storage',
+        guideOf: 'data-api',
+        source: 'docs/data-api-file-storage.md',
+        title: 'Store files with a Data API',
+        summary:
+          'Upload, download and remove files as rows that your row-level security policies govern.',
+      },
+      {
+        slug: 'data-api-change-hooks',
+        guideOf: 'data-api',
+        source: 'docs/data-api-change-hooks.md',
+        title: 'React to row changes with change hooks',
+        summary:
+          'Turn committed inserts, updates and deletes into events that apps and workflows subscribe to.',
+      },
+      {
+        slug: 'data-api-vector-search',
+        guideOf: 'data-api',
+        source: 'docs/data-api-vector-search.md',
+        title: 'Vector, full-text and hybrid search with a Data API',
+        summary:
+          'Store embeddings with pgvector and find the nearest rows under row-level security.',
+      },
+      {
+        slug: 'data-api-row-history',
+        guideOf: 'data-api',
+        source: 'docs/data-api-row-history.md',
+        title: 'Row history and restore with a Data API',
+        summary: 'Record who changed which columns of a row and when, and restore earlier values.',
+      },
+      {
+        slug: 'data-api-scheduled-jobs',
+        guideOf: 'data-api',
+        source: 'docs/data-api-scheduled-jobs.md',
+        title: 'Schedule database functions on a Data API',
+        summary:
+          'Call a database function on a schedule, such as a nightly cleanup, without another app.',
+      },
+      {
         slug: 'redis',
         source: 'docs/redis.md',
         title: 'Redis-compatible caches (Valkey)',
