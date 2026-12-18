@@ -7,6 +7,7 @@ import { useUnsavedGuard } from '@/lib/use-unsaved-guard';
 import { FUNCTION_STARTERS, languageOf, type FunctionLanguage } from '@/lib/function-starters';
 import { gzip, tarball } from '@/lib/tar';
 import { RepoPicker } from '@/components/dashboard/repo-picker';
+import { FirstGitPreview } from './first-git-preview';
 import { GitHubConnectForm } from '@/components/dashboard/github-connect-form';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowRight, Check, RefreshDouble } from 'iconoir-react';
@@ -186,6 +187,7 @@ function CreateAppWizard({
   const { addWorkflow } = useData();
   const { account, loading: authLoading } = useAuth();
   const workspace = useWorkspaceTarget();
+  const [previewOpen, setPreviewOpen] = useState(false);
   const projects = useProjects(onboarding ? '' : (account?.id ?? ''));
   const [projectChoice, setProjectChoice] = useState<{ org: string | null; id: string }>();
   const projectList = projects.data ?? [];
@@ -1220,6 +1222,17 @@ function CreateAppWizard({
         </div>
       );
     if (source === 'import') return null;
+    const privatePreview =
+      source === 'git' && githubConnected && workspace.ready && !workspace.org && !initialProject;
+    if (privatePreview && previewOpen)
+      return (
+        <FirstGitPreview
+          key={account?.id}
+          repository={repoValid ? repo : ''}
+          disabled={deploymentDisabled}
+          onBack={() => setPreviewOpen(false)}
+        />
+      );
     return (
       <div className="flex flex-col gap-8">
         {/* GitHub's own connect form lives here, so this station's
@@ -1236,6 +1249,19 @@ function CreateAppWizard({
           }}
         />
         {sourceLevelError && <FieldError id={`${uid}-source-error`}>{sourceLevelError}</FieldError>}
+        {privatePreview && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
+            <div>
+              <h3 className="text-sm font-medium">Private FastAPI preview</h3>
+              <p className="text-sm text-muted-foreground">
+                Try a repository or pull request before sending production traffic.
+              </p>
+            </div>
+            <Button type="button" variant="outline" onClick={() => setPreviewOpen(true)}>
+              Start or resume preview
+            </Button>
+          </div>
+        )}
         {source === 'git' && !githubConnected && (
           <div
             role="status"
