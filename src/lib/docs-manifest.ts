@@ -866,6 +866,12 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Pick a size or set RAM, CPU, instance limits and floors, and preview the change.',
       },
       {
+        slug: 'route-splits',
+        source: 'docs/route-splits.md',
+        title: 'Route resource peaks and route splits',
+        summary: 'Find the route that makes an app big and move it to its own app.',
+      },
+      {
         slug: 'health-checks',
         source: 'docs/health-checks.md',
         title: 'Health checks and restarts',
@@ -1394,6 +1400,35 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Custom Postgres roles',
         summary:
           'Declare the group roles a self-hosted tool expects, grant them to your logins, and switch with SET ROLE.',
+      },
+      {
+        slug: 'data-api',
+        source: 'docs/data-api.md',
+        title: 'Data API',
+        summary: 'Serve a managed PostgreSQL database over HTTP with typed clients (beta).',
+      },
+      {
+        slug: 'data-api-onboarding',
+        guideOf: 'data-api',
+        source: 'docs/data-api-onboarding.md',
+        title: 'Your first Gregale data application',
+        summary:
+          'Start from a working typed app locally, then swap in your own tables and policies.',
+      },
+      {
+        slug: 'data-api-reference',
+        guideOf: 'data-api',
+        source: 'docs/data-api-reference.md',
+        title: 'Data API reference',
+        summary: 'Queries, authorization, schema deployment and operations for a Data API.',
+      },
+      {
+        slug: 'data-api-compatibility',
+        guideOf: 'data-api',
+        source: 'docs/data-api-compatibility.md',
+        title: 'Supabase client compatibility',
+        summary:
+          'Run supabase-js and postgrest-js code against a Gregale Data API with a new URL and key.',
       },
       {
         slug: 'redis',
@@ -2271,6 +2306,41 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Gregale Issues reference',
         summary:
           'Every Issues setting: exception reporting, OpenTelemetry, triage, notifications, limits and privacy.',
+      },
+      {
+        slug: 'issues-report-exceptions',
+        guideOf: 'issues',
+        source: 'docs/issues-report-exceptions.md',
+        title: 'Report exceptions to Gregale Issues',
+        summary: 'Send exceptions from Node, Python or Go, the REST API or OpenTelemetry.',
+      },
+      {
+        slug: 'issues-source-maps',
+        guideOf: 'issues',
+        source: 'docs/issues-source-maps.md',
+        title: 'Show original source in Node stack traces',
+        summary: 'Map minified Node frames back to source with source maps.',
+      },
+      {
+        slug: 'issues-grouping',
+        guideOf: 'issues',
+        source: 'docs/issues-grouping.md',
+        title: 'Control how errors group into issues',
+        summary: 'Grouping strategies, error codes, and merging or splitting issues.',
+      },
+      {
+        slug: 'issues-alerts',
+        guideOf: 'issues',
+        source: 'docs/issues-alerts.md',
+        title: 'Get alerted on new issues, regressions and error spikes',
+        summary: 'Webhooks, frequency rules, customer-impact and compound alerts.',
+      },
+      {
+        slug: 'issues-ownership',
+        guideOf: 'issues',
+        source: 'docs/issues-ownership.md',
+        title: 'Route issues to owners and share triage views',
+        summary: 'Ownership rules, teams, CODEOWNERS import, saved views and bulk triage.',
       },
       {
         slug: 'alerts',
