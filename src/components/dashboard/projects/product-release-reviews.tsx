@@ -245,7 +245,7 @@ function CreateReleaseReview({ scope, onSaved }: { scope: Scope; onSaved: (id: s
           </label>
           <p className="text-xs text-muted-foreground">
             {kind === 'funnel'
-              ? 'The window ends at capture and starts within the funnel’s lookback, the published version, and retained telemetry.'
+              ? 'The review ends at capture. Its start depends on the funnel lookback, when the version was published, and the event history available.'
               : 'Accounts enter while the selected version is published. The review records whether they returned the following UTC week and which cohorts are still pending.'}
           </p>
           {create.isError && (
@@ -394,7 +394,7 @@ function ReleaseReviewDetails({
         <>
           {review.requests.variants.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              No request telemetry was recorded for this flag version in the review window.
+              No requests were recorded for this flag version during the review window.
             </p>
           )}
           <p className="text-xs text-muted-foreground">
@@ -410,7 +410,7 @@ function ReleaseReviewDetails({
           />
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">Review evidence is unavailable.</p>
+        <p className="text-sm text-muted-foreground">Review data is unavailable.</p>
       )}
     </section>
   );
