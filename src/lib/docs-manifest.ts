@@ -1402,6 +1402,33 @@ export const DOC_SECTIONS: DocSection[] = [
           'Declare the group roles a self-hosted tool expects, grant them to your logins, and switch with SET ROLE.',
       },
       {
+        slug: 'data-api',
+        source: 'docs/data-api.md',
+        title: 'Data API',
+        summary: 'Serve a managed PostgreSQL database over HTTP with typed clients (beta).',
+      },
+      {
+        slug: 'data-api-onboarding',
+        guideOf: 'data-api',
+        source: 'docs/data-api-onboarding.md',
+        title: 'Your first Gregale data application',
+        summary: 'Start from a working typed app locally, then swap in your own tables and policies.',
+      },
+      {
+        slug: 'data-api-reference',
+        guideOf: 'data-api',
+        source: 'docs/data-api-reference.md',
+        title: 'Data API reference',
+        summary: 'Queries, authorization, schema deployment and operations for a Data API.',
+      },
+      {
+        slug: 'data-api-compatibility',
+        guideOf: 'data-api',
+        source: 'docs/data-api-compatibility.md',
+        title: 'Supabase client compatibility',
+        summary: 'Run supabase-js and postgrest-js code against a Gregale Data API with a new URL and key.',
+      },
+      {
         slug: 'redis',
         source: 'docs/redis.md',
         title: 'Redis-compatible caches (Valkey)',
