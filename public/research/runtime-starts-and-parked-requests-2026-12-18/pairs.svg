@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 634" width="880" height="634" role="img" aria-labelledby="t d">
+<title id="t">First request after explicit parking and next running request</title>
+<desc id="d">One row per pair, grouped by server. Each point measures a fresh HTTPS connection until the full response arrives. See the data table for medians.</desc>
+<rect width="100%" height="100%" rx="12" fill="#f3f7fb"/>
+<g font-family="system-ui,sans-serif" fill="#132e49">
+<text x="24" y="35" font-size="23" font-weight="700">Time to receive the complete response</text>
+<circle cx="31" cy="66" r="5" fill="#bd480c"/><text x="45" y="72" font-size="17">First after parking</text>
+<rect x="247" y="61" width="10" height="10" fill="#096591"/><text x="265" y="72" font-size="17">Next while running</text>
+<path d="M145.0 90V568" stroke="#cfdae5"/><text x="145.0" y="592" text-anchor="middle" font-size="15">0</text>
+<path d="M284.0 90V568" stroke="#cfdae5"/><text x="284.0" y="592" text-anchor="middle" font-size="15">400</text>
+<path d="M423.0 90V568" stroke="#cfdae5"/><text x="423.0" y="592" text-anchor="middle" font-size="15">800</text>
+<path d="M562.0 90V568" stroke="#cfdae5"/><text x="562.0" y="592" text-anchor="middle" font-size="15">1,200</text>
+<path d="M701.0 90V568" stroke="#cfdae5"/><text x="701.0" y="592" text-anchor="middle" font-size="15">1,600</text>
+<path d="M840.0 90V568" stroke="#cfdae5"/><text x="840.0" y="592" text-anchor="middle" font-size="15">2,000</text>
+<text x="24" y="156" font-weight="600" font-size="18">Node.js</text>
+<path d="M380.86 108H314.36" stroke="#71869d" stroke-width="1.5"/><rect x="310.36" y="104" width="8" height="8" fill="#096591"/><circle cx="380.86" cy="108" r="4.5" fill="#bd480c"/>
+<path d="M379.69 120H310.82" stroke="#71869d" stroke-width="1.5"/><rect x="306.82" y="116" width="8" height="8" fill="#096591"/><circle cx="379.69" cy="120" r="4.5" fill="#bd480c"/>
+<path d="M381.27 132H314.58" stroke="#71869d" stroke-width="1.5"/><rect x="310.58" y="128" width="8" height="8" fill="#096591"/><circle cx="381.27" cy="132" r="4.5" fill="#bd480c"/>
+<path d="M379.29 144H309.95" stroke="#71869d" stroke-width="1.5"/><rect x="305.95" y="140" width="8" height="8" fill="#096591"/><circle cx="379.29" cy="144" r="4.5" fill="#bd480c"/>
+<path d="M379.75 156H315.26" stroke="#71869d" stroke-width="1.5"/><rect x="311.26" y="152" width="8" height="8" fill="#096591"/><circle cx="379.75" cy="156" r="4.5" fill="#bd480c"/>
+<path d="M367.89 168H314.07" stroke="#71869d" stroke-width="1.5"/><rect x="310.07" y="164" width="8" height="8" fill="#096591"/><circle cx="367.89" cy="168" r="4.5" fill="#bd480c"/>
+<path d="M368.21 180H316.44" stroke="#71869d" stroke-width="1.5"/><rect x="312.44" y="176" width="8" height="8" fill="#096591"/><circle cx="368.21" cy="180" r="4.5" fill="#bd480c"/>
+<path d="M380.04 192H312.79" stroke="#71869d" stroke-width="1.5"/><rect x="308.79" y="188" width="8" height="8" fill="#096591"/><circle cx="380.04" cy="192" r="4.5" fill="#bd480c"/>
+<text x="24" y="274" font-weight="600" font-size="18">Python</text>
+<path d="M370.07 226H326.82" stroke="#71869d" stroke-width="1.5"/><rect x="322.82" y="222" width="8" height="8" fill="#096591"/><circle cx="370.07" cy="226" r="4.5" fill="#bd480c"/>
+<path d="M379.41 238H313.93" stroke="#71869d" stroke-width="1.5"/><rect x="309.93" y="234" width="8" height="8" fill="#096591"/><circle cx="379.41" cy="238" r="4.5" fill="#bd480c"/>
+<path d="M368.47 250H319.74" stroke="#71869d" stroke-width="1.5"/><rect x="315.74" y="246" width="8" height="8" fill="#096591"/><circle cx="368.47" cy="250" r="4.5" fill="#bd480c"/>
+<path d="M765.63 262H314.83" stroke="#71869d" stroke-width="1.5"/><rect x="310.83" y="258" width="8" height="8" fill="#096591"/><circle cx="765.63" cy="262" r="4.5" fill="#bd480c"/>
+<path d="M373.92 274H315.54" stroke="#71869d" stroke-width="1.5"/><rect x="311.54" y="270" width="8" height="8" fill="#096591"/><circle cx="373.92" cy="274" r="4.5" fill="#bd480c"/>
+<path d="M369.87 286H314.22" stroke="#71869d" stroke-width="1.5"/><rect x="310.22" y="282" width="8" height="8" fill="#096591"/><circle cx="369.87" cy="286" r="4.5" fill="#bd480c"/>
+<path d="M366.66 298H314.57" stroke="#71869d" stroke-width="1.5"/><rect x="310.57" y="294" width="8" height="8" fill="#096591"/><circle cx="366.66" cy="298" r="4.5" fill="#bd480c"/>
+<path d="M377.93 310H314.65" stroke="#71869d" stroke-width="1.5"/><rect x="310.65" y="306" width="8" height="8" fill="#096591"/><circle cx="377.93" cy="310" r="4.5" fill="#bd480c"/>
+<text x="24" y="392" font-weight="600" font-size="18">Go</text>
+<path d="M363.35 344H315.55" stroke="#71869d" stroke-width="1.5"/><rect x="311.55" y="340" width="8" height="8" fill="#096591"/><circle cx="363.35" cy="344" r="4.5" fill="#bd480c"/>
+<path d="M366.39 356H309.19" stroke="#71869d" stroke-width="1.5"/><rect x="305.19" y="352" width="8" height="8" fill="#096591"/><circle cx="366.39" cy="356" r="4.5" fill="#bd480c"/>
+<path d="M356.96 368H315.87" stroke="#71869d" stroke-width="1.5"/><rect x="311.87" y="364" width="8" height="8" fill="#096591"/><circle cx="356.96" cy="368" r="4.5" fill="#bd480c"/>
+<path d="M355.88 380H319.32" stroke="#71869d" stroke-width="1.5"/><rect x="315.32" y="376" width="8" height="8" fill="#096591"/><circle cx="355.88" cy="380" r="4.5" fill="#bd480c"/>
+<path d="M716.97 392H317.27" stroke="#71869d" stroke-width="1.5"/><rect x="313.27" y="388" width="8" height="8" fill="#096591"/><circle cx="716.97" cy="392" r="4.5" fill="#bd480c"/>
+<path d="M372.75 404H315.29" stroke="#71869d" stroke-width="1.5"/><rect x="311.29" y="400" width="8" height="8" fill="#096591"/><circle cx="372.75" cy="404" r="4.5" fill="#bd480c"/>
+<path d="M358.64 416H318.78" stroke="#71869d" stroke-width="1.5"/><rect x="314.78" y="412" width="8" height="8" fill="#096591"/><circle cx="358.64" cy="416" r="4.5" fill="#bd480c"/>
+<path d="M367.01 428H318.04" stroke="#71869d" stroke-width="1.5"/><rect x="314.04" y="424" width="8" height="8" fill="#096591"/><circle cx="367.01" cy="428" r="4.5" fill="#bd480c"/>
+<text x="24" y="510" font-weight="600" font-size="18">Rust</text>
+<path d="M368.45 462H318.22" stroke="#71869d" stroke-width="1.5"/><rect x="314.22" y="458" width="8" height="8" fill="#096591"/><circle cx="368.45" cy="462" r="4.5" fill="#bd480c"/>
+<path d="M366.29 474H315.2" stroke="#71869d" stroke-width="1.5"/><rect x="311.20" y="470" width="8" height="8" fill="#096591"/><circle cx="366.29" cy="474" r="4.5" fill="#bd480c"/>
+<path d="M363.8 486H312.19" stroke="#71869d" stroke-width="1.5"/><rect x="308.19" y="482" width="8" height="8" fill="#096591"/><circle cx="363.8" cy="486" r="4.5" fill="#bd480c"/>
+<path d="M362.99 498H316.5" stroke="#71869d" stroke-width="1.5"/><rect x="312.50" y="494" width="8" height="8" fill="#096591"/><circle cx="362.99" cy="498" r="4.5" fill="#bd480c"/>
+<path d="M356.27 510H317.83" stroke="#71869d" stroke-width="1.5"/><rect x="313.83" y="506" width="8" height="8" fill="#096591"/><circle cx="356.27" cy="510" r="4.5" fill="#bd480c"/>
+<path d="M362.15 522H311.93" stroke="#71869d" stroke-width="1.5"/><rect x="307.93" y="518" width="8" height="8" fill="#096591"/><circle cx="362.15" cy="522" r="4.5" fill="#bd480c"/>
+<path d="M363.1 534H317.43" stroke="#71869d" stroke-width="1.5"/><rect x="313.43" y="530" width="8" height="8" fill="#096591"/><circle cx="363.1" cy="534" r="4.5" fill="#bd480c"/>
+<path d="M360.84 546H312.7" stroke="#71869d" stroke-width="1.5"/><rect x="308.70" y="542" width="8" height="8" fill="#096591"/><circle cx="360.84" cy="546" r="4.5" fill="#bd480c"/>
+<text x="498" y="622" text-anchor="middle" font-size="16">Milliseconds from the client</text></g></svg>
