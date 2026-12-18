@@ -2414,6 +2414,54 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'One health verdict and the reason for a rollback.',
       },
       {
+        slug: 'debug-capture',
+        guideOf: 'debug-status',
+        source: 'docs/debug-capture.md',
+        title: 'Capture an incident with a debug bundle',
+        summary:
+          'Save the evidence for a failing route, a slowdown or a cold start before you change anything.',
+      },
+      {
+        slug: 'debug-evidence',
+        guideOf: 'debug-status',
+        source: 'docs/debug-evidence.md',
+        title: 'Open the evidence behind an incident',
+        summary:
+          'Where to look first in a saved incident, its retained requests and the release changes.',
+      },
+      {
+        slug: 'debug-verify',
+        guideOf: 'debug-status',
+        source: 'docs/debug-verify.md',
+        title: 'Verify that a fix recovered an incident',
+        summary:
+          'Check a fix against the saved baseline, with verdicts, exit codes and waits for new traffic.',
+      },
+      {
+        slug: 'debug-follow-ups',
+        guideOf: 'debug-status',
+        source: 'docs/debug-follow-ups.md',
+        title: 'Write an incident handoff with notes and follow-ups',
+        summary:
+          'Hand an incident to the next person with notes, follow-ups and the verification timeline.',
+      },
+      {
+        slug: 'debug-incidents',
+        guideOf: 'debug-status',
+        source: 'docs/debug-incidents.md',
+        title: 'Find saved incidents and hand off a shift',
+        summary:
+          'Search saved incidents offline, pick up the ones that are due and list open follow-ups.',
+      },
+      {
+        slug: 'debug-archives',
+        guideOf: 'debug-status',
+        source: 'docs/debug-archives.md',
+        title: 'Export, import and merge incident archives',
+        summary:
+          'Move an incident between people and machines as one archive file, then merge it back.',
+      },
+      {
         slug: 'debug-regressions',
         guideOf: 'debug-status',
         source: 'docs/debug-regressions.md',
