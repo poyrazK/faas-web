@@ -340,6 +340,124 @@ security:
   - bearerAuth: []
 
 paths:
+  /v1/first-git-previews:
+    get:
+      tags: [previews]
+      operationId: listFirstGitPreviews
+      summary: Find recent private Git previews to resume from another client.
+      description: Requires personal workspace deploy access. Returns up to 20 recent reviews with any accepted deployment identity. Refresh the selected review before applying. This read never starts a build or wakes a preview.
+      responses:
+        '200':
+          description: Retained preview reviews, newest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FirstGitPreviewList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /v1/first-git-previews/plan:
+    post:
+      tags: [previews]
+      operationId: planFirstGitPreview
+      summary: Review a private first preview from a GitHub repository or pull request URL.
+      description: Requires account-wide deploy access. Resolves the exact head through the connected installation, reports quota for a repository preview, and inspects one FastAPI workload without allocating an app or build.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FirstGitPreviewPlanRequest' }
+      responses:
+        '200':
+          description: Reviewed first Git preview source and configuration requirements.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FirstGitPreview' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /v1/first-git-previews/apply:
+    post:
+      tags: [previews]
+      operationId: applyFirstGitPreview
+      summary: Apply the reviewed preview, production stage, or first activation.
+      description: Requires account-wide deploy access and a current signed review for this account. When a preview key is missing, secret request access lets the caller obtain a signed-in owner entry link. Apply the same operation again after the owner sets the test value. Set stage_production to stage a verified repository preview's commit in the default production scope with zero traffic. Set activate_production with the signed activation_review to publish the exact staged production release after approval. Retries recover the exact accepted deployment or activation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FirstGitPreviewOperation' }
+      responses:
+        '200':
+          description: Configuration is required or the review has changed, or the production activation receipt is available. Missing keys include the signed-in owner entry link.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FirstGitPreview' }
+        '202':
+          description: The exact deployment was accepted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeploymentResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /v1/first-git-previews/status:
+    post:
+      tags: [previews]
+      operationId: getFirstGitPreviewStatus
+      summary: Review configuration or recover the accepted first Git deployment.
+      description: Requires account-wide deploy access and the operation ID. Reports missing keys in the requested scope before acceptance and the retained deployment identity afterward. Set activate_production to review or read the activation receipt without probing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FirstGitPreviewOperation' }
+      responses:
+        '200':
+          description: Resumable first Git preview operation and its accepted deployment, when available.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FirstGitPreview' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /v1/first-git-previews/verify:
+    post:
+      tags: [previews]
+      operationId: verifyFirstGitPreview
+      summary: Verify the response of the exact first Git deployment.
+      description: Requires account-wide deploy access and the operation ID. Runs the reviewed GET against the accepted deployment once it is ready. With stage_production, the result contains the saved production response metadata. With activate_production, returns the activation review or checks the public response against the exact activated deployment. The application request may wake the app.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FirstGitPreviewOperation' }
+      responses:
+        '200':
+          description: Exact preview or production response evidence from the approved check.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FirstGitPreview' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /v1/support/notifications:
     get:
       tags:
@@ -75001,6 +75119,176 @@ components:
       description: "Cursor — the last id from the previous page (omit for the first page)."
 
   schemas:
+    FirstGitNextAction:
+      description: Use the parent operation_id with the indicated tool and flags. For approved activation also pass activation.review_token as activation_review. Actions confer no permissions.
+      type: object
+      required: [id, label, actor, requires_approval, traffic_effect]
+      properties:
+        id: {type: string}
+        label: {type: string}
+        actor: {type: string}
+        tool: {type: string}
+        arguments:
+          type: object
+          additionalProperties: {type: boolean}
+        requires_approval: {type: boolean}
+        traffic_effect: {type: string}
+        deployment_id: {type: string}
+        expires_at: {type: string, format: date-time}
+    FirstGitPreview:
+      description: The current first Git preview state, with its exact deployment and recorded response evidence.
+      type: object
+      required: [status, commit_sha, source_root, framework, start_command, check_path, app, preview_app, visibility, verified]
+      properties:
+        operation_id: {type: string}
+        status: {type: string}
+        pull_request: {type: string, format: uri}
+        repository_url: {type: string, format: uri}
+        production: { $ref: '#/components/schemas/FirstGitProductionStage' }
+        activation: { $ref: '#/components/schemas/FirstGitProductionActivation' }
+        quota: { $ref: '#/components/schemas/FirstGitPreviewQuota' }
+        commit_sha: {type: string}
+        current_head_sha: {type: string}
+        head_status: {type: string}
+        source_root: {type: string}
+        base_branch: {type: string}
+        preview_app_limit: {type: integer}
+        framework: {type: string}
+        start_command: {type: string}
+        check_path: {type: string}
+        app: {type: string}
+        preview_app: {type: string}
+        visibility: {type: string, enum: [internal, public]}
+        preview_url: {type: string, format: uri}
+        review_url: {type: string, format: uri}
+        missing_keys:
+          type: array
+          items: {type: string}
+        secret_entry:
+          $ref: '#/components/schemas/FirstGitPreviewSecretEntry'
+        review_expires_at: {type: string, format: date-time}
+        deployment_id: {type: string}
+        deployment_status: {type: string}
+        verification:
+          $ref: '#/components/schemas/DeploymentResponseCheckResult'
+        proof: { $ref: '#/components/schemas/PreviewVerificationResponse' }
+        verified: {type: boolean}
+        automatic_previews: {type: boolean}
+        repository_previews: {type: boolean}
+        next_actions:
+          type: array
+          items: { $ref: '#/components/schemas/FirstGitNextAction' }
+    FirstGitPreviewList:
+      type: object
+      description: Recent Git preview reviews visible to this account.
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/FirstGitPreview' }
+    FirstGitPreviewOperation:
+      description: An exact Git preview operation that a developer or assistant can resume.
+      type: object
+      required: [operation_id]
+      properties:
+        operation_id: {type: string}
+        repository_scope: {type: boolean, description: Opt in to automatic private previews for eligible pull requests on the reviewed base branch. Only accepted when enabling previews.}
+        fresh_probe: {type: boolean, description: Request a new GET on preview verify even if a saved proof exists.}
+        stage_production: {type: boolean, description: Stage or recover a first production build at zero traffic from this verified repository preview.}
+        activate_production: {type: boolean, description: Review or recover first public activation of the verified production stage.}
+        activation_review: {type: string, description: Signed review token required on apply after explicit approval of the public release.}
+    FirstGitPreviewPlanRequest:
+      type: object
+      description: Provide exactly one GitHub source selector.
+      properties:
+        pull_request: {type: string, format: uri}
+        repository_url: {type: string, format: uri, description: Preview the default branch of a connected repository.}
+        source_root: {type: string}
+        check_path: {type: string}
+    FirstGitPreviewQuota:
+      description: The account capacity available to start a first Git preview.
+      type: object
+      required: [app_slots_available, developer_slots_available, needs_app_slot, needs_developer_slot]
+      properties:
+        app_slots_available: {type: integer, minimum: 0}
+        developer_slots_available: {type: integer, minimum: 0}
+        needs_app_slot: {type: boolean}
+        needs_developer_slot: {type: boolean}
+    FirstGitPreviewSecretEntry:
+      description: A signed-in owner handoff for a missing private preview configuration key.
+      type: object
+      required: [key, scope, entry_url, expires_at]
+      properties:
+        key: {type: string}
+        scope: {type: string, enum: [pr-preview, default]}
+        entry_url: {type: string, format: uri}
+        expires_at: {type: string, format: date-time}
+    FirstGitProductionActivation:
+      description: The review or retained receipt for activating the first public release.
+      type: object
+      required: [production_url, traffic_percent]
+      properties:
+        production_url: {type: string, format: uri}
+        visibility: {type: string, enum: [internal, public]}
+        traffic_percent: {type: integer, minimum: 0, maximum: 100}
+        review_token: {type: string}
+        review_expires_at: {type: string, format: date-time}
+        accepted_at: {type: string, format: date-time}
+        proof: { $ref: '#/components/schemas/PromotionServingVerification' }
+    FirstGitProductionStage:
+      description: The production candidate built from the verified first Git preview.
+      type: object
+      required: [preview_deployment_id, scope, traffic_percent]
+      properties:
+        preview_deployment_id: {type: string, format: uuid}
+        scope: {type: string, enum: [default]}
+        traffic_percent: {type: integer, minimum: 0, maximum: 0}
+    PreviewVerificationResponse:
+      description: "The response check recorded against a specific preview deployment and commit."
+      type: object
+      required: [root_slug, commit_sha, deployment_id, http_status, verified, checked_at]
+      properties:
+        root_slug: { type: string }
+        commit_sha: { type: string }
+        deployment_id: { type: string }
+        http_status: { type: integer, minimum: 200, maximum: 599 }
+        verified: { type: boolean }
+        checked_at: { type: string, format: date-time }
+        review_url: { type: string, format: uri, description: Signed-in dashboard link to the exact deployment after a successful check. }
+        checked_path: { type: string, description: Checked application path when it has no query parameters. }
+        diagnostics: { $ref: '#/components/schemas/PreviewVerificationDiagnostics' }
+
+    PreviewVerificationDiagnostics:
+      description: Signed-in evidence and read-only lookup for an automatic preview check's original failed response.
+      type: object
+      required: [url, lookup]
+      properties:
+        url: {type: string, format: uri}
+        lookup: {$ref: '#/components/schemas/PreviewRequestLookup'}
+
+    PromotionServingVerification:
+      description: "The observed production response and its serving deployment after promotion."
+      type: object
+      required: [status, expected_deployment_id, checked_at]
+      properties:
+        status: { type: string, enum: [pending, verified, failed, unavailable, superseded] }
+        expected_deployment_id: { type: string }
+        observed_deployment_id: { type: string }
+        url: { type: string, format: uri }
+        http_status: { type: integer }
+        checked_at: { type: string, format: date-time }
+        request_id: { type: string, description: Gateway request ID of the attributed production response when captured. }
+
+    PreviewRequestLookup:
+      description: "The app, workload, deployment and request identifiers used to retrieve retained preview diagnostics."
+      type: object
+      required: [app, workload_app, deployment_id, request_id]
+      properties:
+        app: {type: string, description: Production parent app slug.}
+        workload_app: {type: string, description: Production workload app slug.}
+        deployment_id: {type: string, description: "Deployment UUID recorded on the retained preview request."}
+        request_id: {type: string, pattern: '^[a-f0-9]{32}$'}
+
     SupportContext:
       type: object
       additionalProperties: false
