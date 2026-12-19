@@ -1,0 +1,167 @@
+**`Error loading ASGI app` means Uvicorn could not turn the string you gave
+it, such as `main:app`, into an application object.** The text after it
+says which half failed: `Could not import module "main"` means Python found
+no module by that name from where Uvicorn started; `Attribute "app" not
+found in module "main"` means the module imported but has no variable called
+`app`; `Import string "main" must be in format "<module>:<attribute>"` means
+the colon and variable name are missing.
+
+Check the three parts of the import string against your project:
+
+```sh
+pwd                          # Uvicorn imports from here
+ls main.py app/__init__.py   # does the module path exist from this directory?
+grep -n "FastAPI(" -r --include=*.py .   # which file creates the app, and under what name?
+```
+
+If the app is created as `app = FastAPI()` in `main.py` in the current
+directory, the command is `uvicorn main:app`. In `src/api/main.py`, it's
+`uvicorn api.main:app --app-dir src` or `uvicorn src.api.main:app`, depending
+on how the code imports its own modules.
+
+## The three messages and what each one means
+
+Uvicorn splits the string at the colon, imports the left half with Python's
+`importlib`, then looks up the right half as an attribute. We ran each
+mistake against Uvicorn 0.58.0 on Python 3.15 with a one-file app in
+`main.py`:
+
+| Command                                                 | Output                                                                                   |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `uvicorn mian:app`                                      | `Error loading ASGI app. Could not import module "mian".`                                |
+| `uvicorn main:api`                                      | `Error loading ASGI app. Attribute "api" not found in module "main".`                    |
+| `uvicorn main`                                          | `Error loading ASGI app. Import string "main" must be in format "<module>:<attribute>".` |
+| `uvicorn api.main:app` (app is in `src/api/`)           | A traceback ending in `ModuleNotFoundError: No module named 'api'`                       |
+| `uvicorn broken:app` (module imports a missing package) | A traceback ending in `ModuleNotFoundError: No module named 'not_installed_pkg'`         |
+
+The last two rows matter. Uvicorn prints the short `Could not import module`
+message only when the missing module is exactly the one you named. When the
+missing name is something else, such as the first part of a dotted path or a
+package your code imports, Uvicorn re-raises Python's own error. A
+`ModuleNotFoundError` for a dependency is therefore an install problem, not
+an import string problem: see
+[ModuleNotFoundError: No module named](/articles/modulenotfounderror-no-module-named).
+
+## Common causes
+
+### 1. Uvicorn runs from a different directory
+
+Python resolves `main` against the directories on `sys.path`, and Uvicorn
+puts the current working directory first. Run the same command one
+directory up or down and the module disappears. This is the usual cause in
+Docker images and process managers, where the working directory is not the
+project root:
+
+```dockerfile
+WORKDIR /srv/app
+COPY . .
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+If `main.py` is in `/srv/app/src`, either set `WORKDIR /srv/app/src` or keep
+the root and pass `--app-dir src`, which adds that directory to the import
+path.
+
+### 2. The app lives in a package under `src/`
+
+With a `src/` layout, `api.main` isn't importable from the project root,
+because `src` itself isn't on the path. Two commands work:
+
+```sh
+uvicorn api.main:app --app-dir src     # src/ becomes an import root
+uvicorn src.api.main:app               # src is imported as a package
+```
+
+Pick the one that matches how your code imports itself. If `main.py` says
+`from api.db import engine`, use `--app-dir src`; the second form would then
+fail inside your module with `No module named 'api'`. Both commands started
+the server in our test, with or without an `__init__.py`.
+
+### 3. The variable has a different name
+
+FastAPI apps are often called `api`, `application` or `server`, and the
+default in tutorials is `app`. The part after the colon must match the
+variable exactly. An app built by a function needs `--factory`:
+
+```python
+def create_app() -> FastAPI:
+    app = FastAPI()
+    ...
+    return app
+```
+
+```sh
+uvicorn main:create_app --factory
+```
+
+Without the flag, Uvicorn 0.58 still noticed the factory in our test, called
+it and served requests, but printed `ASGI app factory detected. Using it, but
+please consider setting the --factory flag explicitly.` Set the flag rather
+than rely on that guess.
+
+### 4. The module fails while importing
+
+Any exception raised at import time, such as a missing environment variable
+read with `os.environ["DATABASE_URL"]` or a syntax error, stops the load.
+Uvicorn shows the original traceback. Read the last line of it, not the
+first: the first lines are Uvicorn's own frames.
+
+### 5. A file or folder shadows the module
+
+A package folder `app/` (with an `__init__.py`) next to a file called
+`app.py`, or a module named like an installed package (`fastapi.py`,
+`uvicorn.py`), makes Python import something other than your file. Rename the file. `python -c "import main;
+print(main.__file__)"` from the same directory shows what Python actually
+loads.
+
+## How hosting platforms find a FastAPI app
+
+The error usually appears after a deploy because the platform's start
+command doesn't match the project. Checked 19 December 2026:
+
+| Platform                | How the app is located                                                                                                                      | What to change                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Uvicorn                 | The `module:attribute` string you pass; `--app-dir` adds an import root; `--factory` for app factories                                      | The command                                                                |
+| Vercel                  | An `app` defined at the top level of `app.py`, `index.py`, `server.py`, `main.py`, `wsgi.py` or `asgi.py`                                   | `tool.vercel.entrypoint` in `pyproject.toml`, such as `backend.server:app` |
+| Heroku, Render, Railway | The start command or `Procfile` line you write                                                                                              | That command, including `--host 0.0.0.0` and the platform's port           |
+| Gregale                 | Finds the module that creates `FastAPI()` and starts `uvicorn main:app --host 0.0.0.0 --port $PORT`; falls back to `app:app` with a warning | `hosting.start` in `gregale.yaml`                                          |
+
+## Fix it on Gregale
+
+Gregale [deploys FastAPI from source](/docs/deploy-fastapi): it installs your
+dependencies, looks for the module that creates `FastAPI()` and infers the
+Uvicorn command. When it can't find one, it falls back to `app:app` and
+warns, and a project whose app is `main:app` then fails with `Could not
+import module "app"`. Check what detection found before you deploy:
+
+```sh
+gregale deploy --dry-run
+gregale scan --explain
+```
+
+To skip inference, set the command yourself:
+
+```yaml
+# gregale.yaml
+hosting:
+  start: uvicorn api.main:app --app-dir src --host 0.0.0.0 --port $PORT
+  health: /healthz
+```
+
+Keep `--host 0.0.0.0` and `--port $PORT`; Uvicorn's default
+`127.0.0.1:8000` can't be reached from outside the instance. List `uvicorn`
+in your dependencies, and start it directly rather than through `uv run` or
+`poetry run`. If a deploy still fails to start, `gregale logs my-api
+--latest-failure` shows the traceback from the failed release.
+
+Related: [ModuleNotFoundError: No module named](/articles/modulenotfounderror-no-module-named),
+[attempted relative import with no known parent package](/articles/attempted-relative-import-with-no-known-parent-package),
+[Gunicorn workers](/articles/gunicorn-workers) and
+[502 Bad Gateway](/articles/502-bad-gateway).
+
+Sources: Uvicorn's [settings reference](https://uvicorn.dev/settings/) and
+its [`importer.py`](https://github.com/Kludex/uvicorn/blob/main/uvicorn/importer.py),
+Vercel's [FastAPI guide](https://vercel.com/docs/frameworks/backend/fastapi)
+and Python's [module search path](https://docs.python.org/3/library/sys_path_init.html),
+checked 19 December 2026. Error output reproduced locally with Uvicorn 0.58.0
+on Python 3.15.0.
