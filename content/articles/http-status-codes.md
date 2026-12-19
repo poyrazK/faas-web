@@ -50,7 +50,8 @@ added by other RFCs, such as 429 in RFC 6585.
 | 409  | Conflict               | The request conflicts with the current state, such as a duplicate     |                                                                        |
 | 410  | Gone                   | It existed and was removed for good                                   |                                                                        |
 | 413  | Content Too Large      | The body is bigger than a server on the way accepts                   | [413 Request Entity Too Large](/articles/413-request-entity-too-large) |
-| 415  | Unsupported Media Type | The server doesn't accept this `Content-Type`                         |                                                                        |
+| 415  | Unsupported Media Type | The server doesn't accept this `Content-Type`                         | [415 Unsupported Media Type](/articles/415-unsupported-media-type)     |
+| 421  | Misdirected Request    | The connection reached a server that won't answer for this host       | [421 Misdirected Request](/articles/421-misdirected-request)           |
 | 422  | Unprocessable Content  | Well-formed, but fails validation                                     | [422 Unprocessable Entity](/articles/422-unprocessable-entity)         |
 | 429  | Too Many Requests      | Rate limited; wait for `Retry-After`                                  | [429 Too Many Requests](/articles/429-too-many-requests)               |
 

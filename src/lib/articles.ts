@@ -3743,6 +3743,246 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'prisma-p2024-connection-pool-timeout',
+    title: 'Prisma P2024: connection pool timeout, causes and fixes',
+    summary:
+      "Every connection in Prisma's pool stayed busy past the pool timeout. Size the pool per instance, shorten transactions and budget for rolling deploys.",
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does Prisma error P2024 mean?',
+        answer:
+          "A query waited longer than the pool timeout for a free connection, because every connection in that Prisma Client's pool was busy. The message shows the timeout and connection limit in use.",
+      },
+      {
+        question: "Why don't I see P2024 on Prisma 7?",
+        answer:
+          "Prisma 7 uses driver adapters by default, so the driver's pool handles waiting. With @prisma/adapter-pg, requests queue with no timeout unless you set connectionTimeoutMillis, and then fail with timeout exceeded when trying to connect.",
+      },
+      {
+        question: "What are Prisma 6's default pool settings?",
+        answer:
+          'connection_limit defaults to the number of physical CPUs times two plus one, and pool_timeout to 10 seconds. Set both as parameters on the connection URL.',
+      },
+      {
+        question: 'Why does P2024 appear during deployments?',
+        answer:
+          'During a rolling deploy, old and new instances run at once, each with its own pool, so the database briefly sees up to twice the connections. Count peak instances when you size pools.',
+      },
+    ],
+  },
+  {
+    slug: 'prisma-p1017-server-has-closed-the-connection',
+    title: 'Prisma P1017: Server has closed the connection, and the fix',
+    summary:
+      'The pooled connection Prisma used was already closed by a restart, a timeout or a load balancer. Retire idle connections sooner and retry safely.',
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What causes Prisma P1017?',
+        answer:
+          'The database connection was closed before Prisma used it: the server restarted or failed over, a timeout or an admin ended the session, or a load balancer or NAT dropped the idle TCP connection.',
+      },
+      {
+        question: 'What does Prisma 7 show instead of P1017?',
+        answer:
+          "With a driver adapter you get the driver's error. In our test with @prisma/adapter-pg, a terminated connection raised P2039 with PostgreSQL code 57P01, terminating connection due to administrator command.",
+      },
+      {
+        question: 'How do I stop P1017 errors?',
+        answer:
+          'Close idle connections before anything on the network does: set max_idle_connection_lifetime on Prisma 6, or idleTimeoutMillis on Prisma 7, below the shortest idle timeout on the path.',
+      },
+      {
+        question: 'Is it safe to retry after P1017?',
+        answer:
+          'Retry reads. A write may or may not have reached the database, so make it idempotent first, for example with a unique key and INSERT ... ON CONFLICT DO NOTHING.',
+      },
+    ],
+  },
+  {
+    slug: 'postgres-duplicate-key-violates-unique-constraint',
+    title: 'duplicate key value violates unique constraint in Postgres',
+    summary:
+      'PostgreSQL error 23505: an insert hit an existing key. Reset a sequence left behind by an import, or make replayed writes idempotent with ON CONFLICT.',
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does duplicate key value violates unique constraint mean?',
+        answer:
+          'An INSERT or UPDATE tried to store a value that a primary key or unique index already holds. The DETAIL line names the key and the value, and the SQLSTATE is 23505.',
+      },
+      {
+        question: 'Why does a normal insert fail on the id column after an import?',
+        answer:
+          "The import wrote explicit ids without moving the sequence, so the next generated id already exists. Run setval(pg_get_serial_sequence('table', 'id'), max(id)) to move it past the highest id.",
+      },
+      {
+        question: 'Why does ON CONFLICT still raise a duplicate key error?',
+        answer:
+          'ON CONFLICT with a target only handles conflicts on that index. If another unique column collides, PostgreSQL raises the error. Target the colliding column, or leave the target out.',
+      },
+      {
+        question: 'Why are there gaps in my ids after errors?',
+        answer:
+          'PostgreSQL never gives back a sequence value, even when the insert that took it fails or its transaction rolls back. Gaps are normal.',
+      },
+    ],
+  },
+  {
+    slug: 'canceling-statement-due-to-conflict-with-recovery',
+    title: 'canceling statement due to conflict with recovery (Postgres)',
+    summary:
+      "A read replica cancelled a query so it could keep replaying the primary's changes. Retry, raise max_standby_streaming_delay or use hot_standby_feedback.",
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does canceling statement due to conflict with recovery mean?',
+        answer:
+          "A query on a hot standby was cancelled because replaying the primary's changes needed to remove rows or take a lock the query still needed, and the query had held up replay past max_standby_streaming_delay.",
+      },
+      {
+        question: 'What is the default max_standby_streaming_delay?',
+        answer:
+          '30 seconds. It is the total time the replica may spend applying WAL it has received before it cancels conflicting queries, not a per-query timeout.',
+      },
+      {
+        question: 'Does hot_standby_feedback stop these errors?',
+        answer:
+          'It stops conflicts from VACUUM removing rows a replica query can still see, because the primary keeps those rows. The cost is bloat on the primary while long replica queries run.',
+      },
+      {
+        question: 'Can I just retry the cancelled query?',
+        answer:
+          "Yes. PostgreSQL's docs say a cancelled query may well succeed if you run it again in a new transaction, since the conflict depends on what was being replayed at the time.",
+      },
+    ],
+  },
+  {
+    slug: 'postgres-create-index-concurrently',
+    title: 'Postgres CREATE INDEX CONCURRENTLY: locks, failures, retries',
+    summary:
+      "Build an index without blocking writes. Why it can't run in a transaction, what waits on old snapshots, and how to clear an INVALID index.",
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'Does CREATE INDEX block writes in PostgreSQL?',
+        answer:
+          'Yes. A plain CREATE INDEX blocks inserts, updates and deletes on the table until it finishes. In our test on 3 million rows, an insert waited 10.4 seconds during a 10.5-second build.',
+      },
+      {
+        question: 'Why does CREATE INDEX CONCURRENTLY fail inside a transaction block?',
+        answer:
+          "PostgreSQL doesn't allow it in a transaction block. Turn off your migration tool's transaction for that migration, as Rails's disable_ddl_transaction! and Alembic's autocommit_block do.",
+      },
+      {
+        question: 'How do I fix an INVALID index after a failed concurrent build?',
+        answer:
+          "Drop it with DROP INDEX CONCURRENTLY and build it again, or rebuild it with REINDEX INDEX CONCURRENTLY. Don't rely on IF NOT EXISTS, which skips the build and keeps the invalid index.",
+      },
+      {
+        question: 'Why is CREATE INDEX CONCURRENTLY stuck?',
+        answer:
+          "It waits for transactions that might still see the table's old state, including ones on other tables. pg_stat_progress_create_index shows the phase, such as waiting for old snapshots.",
+      },
+    ],
+  },
+  {
+    slug: 'alembic-multiple-heads',
+    title: 'Alembic multiple heads: merge revisions and fix upgrade head',
+    summary:
+      'Two migrations share a parent, so alembic upgrade head fails. Merge the heads with alembic merge, and catch forks in CI before they reach a deploy.',
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does Multiple head revisions are present mean in Alembic?',
+        answer:
+          "Two revisions have the same down_revision, so the history has two ends. Alembic can't tell which one head means, so upgrade head and revision both fail.",
+      },
+      {
+        question: 'How do I fix multiple heads in Alembic?',
+        answer:
+          'Run alembic merge -m "merge" heads, which writes a revision whose down_revision lists both heads, then commit it. alembic heads should show one head afterward.',
+      },
+      {
+        question: 'Should I use alembic upgrade heads instead?',
+        answer:
+          'Only for a deliberate multi-branch setup. It applies both branches but leaves two heads, so the next revision and upgrade head still fail.',
+      },
+      {
+        question: 'How do I stop multiple heads reaching production?',
+        answer:
+          'Fail CI when alembic heads prints more than one line, for example with test "$(alembic heads | wc -l)" -eq 1.',
+      },
+    ],
+  },
+  {
+    slug: '415-unsupported-media-type',
+    title: '415 Unsupported Media Type: what it means and how to fix it',
+    summary:
+      "The server refused the body's Content-Type, charset or encoding. Send Content-Type: application/json, keep multipart boundaries, and check what the API accepts.",
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does 415 Unsupported Media Type mean?',
+        answer:
+          "The server won't process the request body in the format it was sent: the Content-Type isn't accepted, or its charset or Content-Encoding can't be decoded.",
+      },
+      {
+        question: 'Why does curl -d get a 415 from a JSON API?',
+        answer:
+          'curl -d sends Content-Type: application/x-www-form-urlencoded unless you set the header. Add -H "Content-Type: application/json", or use --json in curl 7.82 and later.',
+      },
+      {
+        question: 'Why does FastAPI return 422 instead of 415?',
+        answer:
+          'FastAPI validates the body against your model and reports the wrong format as a validation failure. In our test, text/plain got 422 model_attributes_type from FastAPI and 415 from Flask.',
+      },
+      {
+        question: 'What is the difference between 415 and 422?',
+        answer:
+          "415 means the body's format isn't accepted at all. 422 means the format is fine but the values fail validation.",
+      },
+    ],
+  },
+  {
+    slug: '421-misdirected-request',
+    title: '421 Misdirected Request: what it means and how to fix it',
+    summary:
+      'The TLS connection and the Host header point at different sites. Fix the SNI your proxy sends, or the TLS settings that differ between the two sites.',
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does 421 Misdirected Request mean?',
+        answer:
+          "The request arrived on a connection the server won't use for that hostname, usually because the TLS handshake chose a different site than the Host header names.",
+      },
+      {
+        question: 'Why does nginx proxy_pass get 421 from an Apache backend?',
+        answer:
+          'nginx sends no SNI to HTTPS backends unless proxy_ssl_server_name is on, so Apache picks its default site and rejects a Host header for another one. Set proxy_ssl_server_name on and proxy_ssl_name $host.',
+      },
+      {
+        question: 'Can a client retry a 421?',
+        answer:
+          'Yes. RFC 9110 lets a client retry a 421 over a different connection, whether or not the method is idempotent.',
+      },
+      {
+        question: 'What is SSLVHostSNIPolicy in Apache?',
+        answer:
+          'A directive added in Apache 2.4.66 that sets how strictly Apache compares the site chosen by SNI with the site named by Host. The default, secure, answers 421 when certificates, ciphers, protocols or client-certificate settings differ.',
+      },
+    ],
+  },
+  {
     slug: '504-gateway-timeout',
     title: '504 Gateway Timeout: what it means and how to fix it',
     summary:
@@ -10899,6 +11139,14 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'current-transaction-is-aborted',
       'postgres-idle-in-transaction',
       'prepared-statement-already-exists',
+      'prisma-p2024-connection-pool-timeout',
+      'prisma-p1017-server-has-closed-the-connection',
+      'postgres-duplicate-key-violates-unique-constraint',
+      'canceling-statement-due-to-conflict-with-recovery',
+      'postgres-create-index-concurrently',
+      'alembic-multiple-heads',
+      '415-unsupported-media-type',
+      '421-misdirected-request',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',
