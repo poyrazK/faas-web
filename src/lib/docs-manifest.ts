@@ -624,6 +624,46 @@ export const DOC_SECTIONS: DocSection[] = [
           'Promote a tested artifact and its configuration from one environment to the next.',
       },
       {
+        slug: 'environment-promotion-postgres-checks',
+        guideOf: 'environment-promotion',
+        source: 'docs/environment-promotion-postgres-checks.md',
+        title: 'Check PostgreSQL before an environment promotion',
+        summary:
+          'Review restore drills, staged writer evidence and schema drift before a promotion reaches PostgreSQL.',
+      },
+      {
+        slug: 'environment-promotion-backups',
+        guideOf: 'environment-promotion',
+        source: 'docs/environment-promotion-backups.md',
+        title: 'Require verified backups for environment promotions',
+        summary:
+          'Require a recent verified PostgreSQL backup before promotions, check it, and refresh stale ones.',
+      },
+      {
+        slug: 'environment-promotion-backup-schedules',
+        guideOf: 'environment-promotion',
+        source: 'docs/environment-promotion-backup-schedules.md',
+        title: 'Plan PostgreSQL backup schedules for protected environments',
+        summary:
+          'Pick a daily backup time that finishes before backups expire, apply it and follow the first run.',
+      },
+      {
+        slug: 'environment-promotion-health',
+        guideOf: 'environment-promotion',
+        source: 'docs/environment-promotion-health.md',
+        title: 'Verify health during an environment promotion',
+        summary:
+          'Probe routes before and after cutover, promote services with their workers, and abort or recover.',
+      },
+      {
+        slug: 'environment-promotion-migrations',
+        guideOf: 'environment-promotion',
+        source: 'docs/environment-promotion-migrations.md',
+        title: 'Promote a release with a database migration',
+        summary:
+          'Run a backward-compatible migration during promotion and recover one that was interrupted.',
+      },
+      {
         slug: 'environment-branches',
         guideOf: 'environment-promotion',
         source: 'docs/environment-branches.md',
