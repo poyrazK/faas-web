@@ -3023,6 +3023,246 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'error-loading-asgi-app',
+    title: "Error loading ASGI app: fix Uvicorn's import string",
+    summary:
+      'Uvicorn could not import your app from the module:attribute string. What each of its three messages means and how to fix the path, name or directory.',
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does Error loading ASGI app mean?',
+        answer:
+          'Uvicorn could not turn the import string, such as main:app, into an application. The rest of the message says whether the module, the attribute or the string format was wrong.',
+      },
+      {
+        question: 'How do I fix Could not import module main?',
+        answer:
+          'Run Uvicorn from the directory that contains main.py, or pass --app-dir with the directory that does. For a src layout, use uvicorn api.main:app --app-dir src.',
+      },
+      {
+        question: 'Why does Uvicorn show a ModuleNotFoundError traceback instead?',
+        answer:
+          "Uvicorn prints the short message only when the module you named is missing. When another module is missing, such as a package your code imports, it re-raises Python's error.",
+      },
+      {
+        question: 'How do I run an app factory with Uvicorn?',
+        answer:
+          'Pass the factory function and the --factory flag, for example uvicorn main:create_app --factory.',
+      },
+    ],
+  },
+  {
+    slug: 'eaddrinuse-address-already-in-use',
+    title: 'EADDRINUSE: address already in use in Node.js, and the fix',
+    summary:
+      'listen EADDRINUSE means another socket holds the port. Find the process with lsof, ss or netstat, and stop duplicate listen() calls and stale dev servers.',
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does EADDRINUSE mean?',
+        answer:
+          'Your server tried to bind to a port that another socket already holds, so listen() failed. Node emits it as an error event and exits if nothing handles it.',
+      },
+      {
+        question: 'How do I find what is using a port?',
+        answer:
+          "Run lsof -nP -iTCP:3000 -sTCP:LISTEN on macOS or Linux, ss -ltnp 'sport = :3000' on Linux, or netstat -ano with findstr :3000 on Windows.",
+      },
+      {
+        question: 'Why do I get EADDRINUSE on port 5000 on a Mac?',
+        answer:
+          'The AirPlay Receiver in Control Center listens on port 5000. Turn it off in System Settings or use another port.',
+      },
+      {
+        question: 'How do I stop EADDRINUSE in tests?',
+        answer:
+          'Export the app without calling listen() and let the test client bind its own port, or listen on port 0 and read the chosen port from server.address().',
+      },
+    ],
+  },
+  {
+    slug: 'no-open-ports-detected',
+    title: 'No open ports detected on Render: causes and fixes',
+    summary:
+      'Render found nothing listening on your web service. Bind to 0.0.0.0 on PORT, open the port before slow startup work, or run the process as a worker.',
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does No open ports detected mean on Render?',
+        answer:
+          'Render scanned the web service and found no port bound before its scan timed out, so the deploy failed.',
+      },
+      {
+        question: 'Which port does Render expect?',
+        answer:
+          'The port in the PORT environment variable, 10000 by default, on host 0.0.0.0. Render can usually detect another bound port.',
+      },
+      {
+        question: 'Why does my app work locally but fail on Render?',
+        answer:
+          "Most dev servers bind to localhost, which only accepts connections from the same machine. Render's port scan and proxy connect from outside, so bind to 0.0.0.0.",
+      },
+      {
+        question: "What if my service doesn't serve HTTP?",
+        answer:
+          "Run it as a background worker instead of a web service, so Render doesn't expect a port.",
+      },
+    ],
+  },
+  {
+    slug: 'expected-response-code-220-empty-response',
+    title: 'Expected response code 220 but got an empty response (SMTP)',
+    summary:
+      'Your mailer connected but no SMTP greeting arrived. Match port 465 or 587 to the TLS mode, and check provider limits and blocked outbound mail ports.',
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does Expected response code 220 but got an empty response mean?',
+        answer:
+          'The mail library opened a connection to the SMTP server but read nothing where the 220 greeting should be. The connection closed, the TLS mode is wrong, or something in between intercepted it.',
+      },
+      {
+        question: 'Which TLS setting goes with port 465 and port 587?',
+        answer:
+          'Port 465 uses TLS from the first byte (smtps, or ssl in older Laravel). Port 587 starts in plain text and upgrades with STARTTLS (smtp, or tls in older Laravel).',
+      },
+      {
+        question: 'Why does Symfony Mailer say got empty code?',
+        answer:
+          'It is the same failure. Symfony Mailer, used by Laravel 9 and later, words it as Expected response code "220" but got empty code.',
+      },
+      {
+        question: 'Can I send mail over SMTP from Gregale?',
+        answer:
+          "Port 25 and 2525 are closed on every plan. Ports 465 and 587 reach only destinations on the app's egress allowlist, so most apps use their provider's HTTP API.",
+      },
+    ],
+  },
+  {
+    slug: 'ehostunreach-no-route-to-host',
+    title: 'EHOSTUNREACH: no route to host, and how to fix it',
+    summary:
+      'EHOSTUNREACH means the system found no way to the host: a firewall rejected the connection, the host is down on your network, or no route exists.',
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does EHOSTUNREACH mean?',
+        answer:
+          "The operating system reported that the destination host can't be reached: a router or firewall sent back an ICMP host unreachable or prohibited message, the host didn't answer ARP, or the route marks it unreachable.",
+      },
+      {
+        question: 'Why do I get No route to host when ping works?',
+        answer:
+          'A firewall on the target is probably rejecting the port with icmp-host-prohibited or icmp-admin-prohibited, which the client sees as EHOSTUNREACH.',
+      },
+      {
+        question: 'How is EHOSTUNREACH different from ECONNREFUSED and ETIMEDOUT?',
+        answer:
+          'ECONNREFUSED means the host answered and the port is closed. ETIMEDOUT means nothing answered. EHOSTUNREACH means the host itself was reported unreachable.',
+      },
+      {
+        question: 'Can an app on Gregale connect to a private 10.x address?',
+        answer:
+          "No. Gregale refuses outbound connections to private ranges, link-local and metadata addresses. Use the service's public TLS endpoint, or call other Gregale apps by name.",
+      },
+    ],
+  },
+  {
+    slug: 'current-transaction-is-aborted',
+    title: 'current transaction is aborted: fix PostgreSQL error 25P02',
+    summary:
+      'A statement earlier in the transaction failed, so PostgreSQL ignores every command until rollback. Find the first error, then roll back or use a savepoint.',
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does current transaction is aborted mean?',
+        answer:
+          'An earlier statement in the same transaction failed. PostgreSQL ignores every further command until the transaction ends, and COMMIT then rolls back.',
+      },
+      {
+        question: 'How do I find the real error?',
+        answer:
+          'Look for the first error in that transaction, in the server log or in an exception your code caught and ignored. The aborted error is SQLSTATE 25P02; the first error has its own code.',
+      },
+      {
+        question: 'How do I continue a transaction after an expected error?',
+        answer:
+          'Set a savepoint before the statement and ROLLBACK TO SAVEPOINT when it fails. For duplicate keys, INSERT ... ON CONFLICT avoids the error.',
+      },
+      {
+        question: 'What is idle in transaction (aborted)?',
+        answer:
+          "A session whose transaction failed and whose client hasn't rolled back yet. It keeps its connection and any locks until the client ends the transaction.",
+      },
+    ],
+  },
+  {
+    slug: 'postgres-idle-in-transaction',
+    title: 'Postgres idle in transaction: find it, fix it, time it out',
+    summary:
+      'An idle in transaction session holds locks and a connection while the app does other work. Find it in pg_stat_activity and set a timeout for it.',
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'What does idle in transaction mean in PostgreSQL?',
+        answer:
+          'The session opened a transaction, ran at least one statement and is waiting for the client. The transaction stays open and keeps its locks.',
+      },
+      {
+        question: 'How do I find idle in transaction sessions?',
+        answer:
+          "Query pg_stat_activity for state LIKE 'idle in transaction%' and sort by xact_start. pg_blocking_pids shows which of them block other sessions.",
+      },
+      {
+        question: 'How do I stop sessions staying idle in transaction?',
+        answer:
+          'Keep slow work such as HTTP calls outside transactions, end every error path with a rollback, and set idle_in_transaction_session_timeout.',
+      },
+      {
+        question: 'Does idle_in_transaction_session_timeout end only the transaction?',
+        answer:
+          'No. PostgreSQL closes the whole connection with FATAL: terminating connection due to idle-in-transaction timeout, so the client sees a connection error on its next query.',
+      },
+    ],
+  },
+  {
+    slug: 'prepared-statement-already-exists',
+    title: 'prepared statement already exists: PgBouncer and Prisma fix',
+    summary:
+      "Transaction pooling moved a named prepared statement onto another client's connection. Enable PgBouncer prepared statement support or turn them off.",
+    publishedOn: '2026-12-19',
+    updatedOn: '2026-12-19',
+    faq: [
+      {
+        question: 'Why do I get prepared statement s0 already exists?',
+        answer:
+          'Your app uses a pooler in transaction mode, and two clients prepared a statement with the same name on one shared server connection.',
+      },
+      {
+        question: 'How do I fix it with PgBouncer?',
+        answer:
+          'On PgBouncer 1.21 or later, set max_prepared_statements above zero; 1.24 and later default to 200. Use 1.26.2 or later for the CVE-2026-145681 fix.',
+      },
+      {
+        question: 'Do I still need pgbouncer=true in Prisma?',
+        answer:
+          'Only for PgBouncer below 1.21. Prisma recommends leaving it off on 1.21 and later with max_prepared_statements above zero.',
+      },
+      {
+        question: 'Does max_prepared_statements fix SQL PREPARE and EXECUTE?',
+        answer:
+          'No. PgBouncer only tracks protocol-level prepared statements from drivers. SQL-level PREPARE, EXECUTE and DEALLOCATE go straight to PostgreSQL.',
+      },
+    ],
+  },
+  {
     slug: '504-gateway-timeout',
     title: '504 Gateway Timeout: what it means and how to fix it',
     summary:
@@ -10155,6 +10395,14 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'crashloopbackoff',
       'gunicorn-workers',
       'no-healthy-upstream',
+      'error-loading-asgi-app',
+      'eaddrinuse-address-already-in-use',
+      'no-open-ports-detected',
+      'expected-response-code-220-empty-response',
+      'ehostunreach-no-route-to-host',
+      'current-transaction-is-aborted',
+      'postgres-idle-in-transaction',
+      'prepared-statement-already-exists',
       'migrate-val-town-http-to-gregale',
       'migrate-val-town-mcp-server-to-gregale',
       'migrate-aws-app-runner-service',
