@@ -1816,6 +1816,22 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'Durable workflows written as ordinary async functions.',
       },
       {
+        slug: 'code-workflows-agents',
+        guideOf: 'code-workflows',
+        source: 'docs/code-workflows-agents.md',
+        title: 'Run an AI agent in a durable workflow',
+        summary:
+          'Run runAgent in a durable workflow with approval tools, turn and cost budgets, sandbox commands and workspaces.',
+      },
+      {
+        slug: 'code-workflows-agent-sessions',
+        guideOf: 'code-workflows',
+        source: 'docs/code-workflows-agent-sessions.md',
+        title: 'Keep an AI agent session across workflow runs',
+        summary:
+          'Keep an agent session across workflow runs, stream draft text, approve tool calls and review saved Git patches.',
+      },
+      {
         slug: 'stored-workflows',
         source: 'docs/stored-workflow-authoring.md',
         title: 'Build stored workflows',
