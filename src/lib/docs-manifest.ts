@@ -1219,6 +1219,38 @@ export const DOC_SECTIONS: DocSection[] = [
           'Send requests to a protected preview, trace them, read logs, and run the preview code locally.',
       },
       {
+        slug: 'github-staged-production',
+        guideOf: 'preview-environments',
+        source: 'docs/github-staged-production.md',
+        title: 'Stage production releases from GitHub',
+        summary:
+          'Stage each merge at zero traffic and hold it until browser, CI and deployment checks pass.',
+      },
+      {
+        slug: 'github-production-promotion',
+        guideOf: 'preview-environments',
+        source: 'docs/github-production-promotion.md',
+        title: 'Promote and roll back staged production releases',
+        summary:
+          'Promote a staged release from a reviewed pull request or automatically, and roll it back.',
+      },
+      {
+        slug: 'github-production-checks',
+        guideOf: 'preview-environments',
+        source: 'docs/github-production-checks.md',
+        title: 'Diagnose a failed production check',
+        summary:
+          'Find the first failing release, compare it with the last passing one, and reproduce the failure.',
+      },
+      {
+        slug: 'github-production-repair',
+        guideOf: 'preview-environments',
+        source: 'docs/github-production-repair.md',
+        title: 'Repair a failed production release',
+        summary:
+          'Test a fix against the original failing request, submit it as a pull request, and verify it.',
+      },
+      {
         slug: 'dev',
         source: 'docs/gregale-dev.md',
         title: 'Remote dev environments',
