@@ -82,6 +82,17 @@ function deployment(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function servingHealth(ids: string[]) {
+  return {
+    app_id: 'app-1',
+    scope: 'default',
+    phase: 'serving',
+    evaluated_at: new Date().toISOString(),
+    valid_for_seconds: 60,
+    serving_deployment_ids: ids,
+  };
+}
+
 async function mount(entry = '/dashboard/apps/alpha/releases/dep-1') {
   const root = createRootRoute({ component: Outlet });
   const dashboard = createRoute({
@@ -150,6 +161,106 @@ describe('Release page', () => {
     await mount();
     expect(await screen.findByRole('heading', { level: 1, name: 'v14' })).toBeInTheDocument();
     expect(screen.getByText('Live · 100% of traffic')).toBeInTheDocument();
+  });
+
+  it('separates a requested candidate, its built image, and the release receiving traffic', async () => {
+    fixtures.deployment = deployment({ traffic_percent: 0, commit_sha: 'requested-commit' });
+    fixtures.summary = {
+      deployment: fixtures.deployment,
+      changes: [],
+      rollback_target_id: 'rollback-1',
+      rollback_target_revision: 12,
+    };
+    routes.set('/v1/apps/{slug}/health', servingHealth(['serving-1']));
+    routes.set('/v1/deployments/{id}/diff', {
+      from: { deployment_id: 'prior-1' },
+      to: { deployment_id: 'dep-1' },
+      summary: 'One config key',
+      code: { changed: false, image_changed: false },
+      config: {
+        known: true,
+        variables: [{ key: 'SAMPLE_FLAG', change: 'changed' }],
+        secrets: [],
+      },
+      dependencies: { known: true, added: [], removed: [], changed: [] },
+      runtime: [],
+      database: { changed: false },
+    });
+    const router = await mount();
+    const evidence = within(await screen.findByRole('region', { name: 'What’s actually live?' }));
+    expect(evidence.getByText('requested-commit')).toBeInTheDocument();
+    expect(evidence.getByText('Build succeeded')).toBeInTheDocument();
+    expect(
+      evidence.getByRole('button', { name: 'Copy: release image digest sha256:aaaa' })
+    ).toBeInTheDocument();
+    expect(
+      await evidence.findByText('This release is not a current traffic target')
+    ).toBeInTheDocument();
+    expect(evidence.getByRole('link', { name: 'serving-' })).toHaveAttribute(
+      'href',
+      '/dashboard/apps/alpha/releases/serving-1'
+    );
+    expect(evidence.getByRole('link', { name: 'v12' })).toHaveAttribute(
+      'href',
+      '/dashboard/apps/alpha/releases/rollback-1'
+    );
+    await userEvent.click(evidence.getByRole('button', { name: /Config vs previous: 1 variable/ }));
+    expect(router.state.location.search).toMatchObject({ panel: 'changes' });
+  });
+
+  it('shows split routing without treating a built release as the only traffic target', async () => {
+    fixtures.deployment = deployment({ traffic_percent: 25 });
+    routes.set('/v1/apps/{slug}/health', servingHealth(['serving-1', 'dep-1']));
+    await mount();
+    const evidence = within(await screen.findByRole('region', { name: 'What’s actually live?' }));
+    expect(await evidence.findByText('This release shares traffic')).toBeInTheDocument();
+    expect(evidence.getByText(/Routing checked/)).toBeInTheDocument();
+  });
+
+  it.each([
+    { evaluated_at: '2020-01-01T00:00:00Z' },
+    { app_id: 'other-app' },
+    { scope: 'staging' },
+  ])(
+    'does not present stale, cross-app or cross-scope evidence as current (%j)',
+    async (override) => {
+      routes.set('/v1/apps/{slug}/health', { ...servingHealth(['dep-1']), ...override });
+      await mount();
+      const evidence = within(await screen.findByRole('region', { name: 'What’s actually live?' }));
+      expect(
+        await evidence.findByText('Current serving evidence unavailable.')
+      ).toBeInTheDocument();
+      expect(
+        evidence.queryByRole('list', { name: 'Recorded traffic targets' })
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it.each([{ scope: 'staging' }, { kind: 'preview' }])(
+    'does not fetch production serving health for an isolated release (%j)',
+    async (override) => {
+      fixtures.deployment = deployment(override);
+      routes.set('/v1/apps/{slug}/health', servingHealth(['dep-1']));
+      await mount();
+      const evidence = within(await screen.findByRole('region', { name: 'What’s actually live?' }));
+      expect(
+        evidence.getByText('Default-scope HTTP routing evidence is not available here.')
+      ).toBeInTheDocument();
+      expect(spyApi('GET').mock.calls.some(([path]) => path === '/v1/apps/{slug}/health')).toBe(
+        false
+      );
+    }
+  );
+
+  it('does not infer a build from a digest or current routing from a 100% release row', async () => {
+    fixtures.deployment = deployment({ build_id: null });
+    await mount();
+    const evidence = within(await screen.findByRole('region', { name: 'What’s actually live?' }));
+    expect(evidence.getByText('Image attached; no build recorded')).toBeInTheDocument();
+    expect(await evidence.findByText('Current serving evidence unavailable.')).toBeInTheDocument();
+    expect(
+      evidence.queryByText('This is the only recorded traffic target')
+    ).not.toBeInTheDocument();
   });
 
   it('polls while deploying and keeps an open popup open', async () => {

@@ -23,6 +23,7 @@ import { ReleaseProcess } from '../release-process';
 import { DeploymentCacheRefresh } from '../deployment-cache-refresh';
 import { ReleaseDetailsPopup, ReleaseFacts, relativeTime } from './facts';
 import { ReleaseHeader, releaseName } from './release-header';
+import { ReleaseVerification } from './release-verification';
 import { ReleasePanelHost, useReleasePanel, type ReleasePanelSpec } from './panel-host';
 import type { ReleasePanel } from './panels';
 import { ReleaseTileGrid } from './tile';
@@ -71,7 +72,8 @@ export function ReleasePage({
   const buildPhase = owned?.build_id
     ? queryPhase({ error: buildQuery.error, loading: buildQuery.isPending, isEmpty: !build })
     : 'empty';
-  const summary = useDeploymentSummary(owned ? appSlug : '', owned?.id ?? '').data;
+  const summaryQuery = useDeploymentSummary(owned ? appSlug : '', owned?.id ?? '');
+  const summary = summaryQuery.error ? undefined : summaryQuery.data;
   const buildLog = useLogStream(
     { kind: 'build', deploymentId: owned?.id ?? '', limit: 500 },
     Boolean(owned)
@@ -156,6 +158,14 @@ export function ReleasePage({
           onRetryOptions={failed ? () => openRollout('recover') : undefined}
         />
       )}
+      <ReleaseVerification
+        slug={ctx.slug}
+        deployment={ctx.deployment}
+        build={build}
+        summary={ctx.summary}
+        buildLoading={buildPhase === 'loading'}
+        onOpenChanges={() => open('changes')}
+      />
       <section aria-label="Process" className="well flex flex-col gap-3 rounded-xl bg-muted/40 p-4">
         <p className="text-sm">{shippedLine(ctx.deployment, build)}</p>
         <ReleaseProcess phases={releaseProcess(ctx.deployment)} />
