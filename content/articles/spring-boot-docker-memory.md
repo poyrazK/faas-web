@@ -115,6 +115,7 @@ more threads or larger payloads may need more headroom.
 | Build exceeds the filesystem limit                 | Check the size of the unpacked runtime and jar, not just registry download size.                               |
 | Build succeeds, startup says the port never opened | Check `PORT`, the bound address, and whether the Java process exited.                                          |
 | HTTP works but readiness is 404                    | Check Actuator is installed and the probe group is enabled. Also check the configured health path.             |
+| The app starts but its tables are missing          | Check that Flyway ran; see [Flyway not running](/articles/spring-boot-flyway-not-running).                     |
 | Java logs an `OutOfMemoryError`                    | Identify whether it was heap, direct buffer, or another JVM allocation.                                        |
 | The platform reports an OOM kill                   | Check total instance memory, not only the heap. Leave room for native memory and test under your real traffic. |
 

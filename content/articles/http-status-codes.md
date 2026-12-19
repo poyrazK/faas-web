@@ -116,6 +116,9 @@ Retry with exponential backoff only when the request is safe to repeat: a
   first), 403, 404, 409, 413 and 422. The same request will fail the same
   way.
 
+gRPC has its own status codes and its own retry rules; see
+[gRPC status codes mapped to HTTP](/articles/grpc-status-codes-http-mapping).
+
 ## Errors that aren't status codes
 
 Some failures happen before any HTTP status exists: the connection is
