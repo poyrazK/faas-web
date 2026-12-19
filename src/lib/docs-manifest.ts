@@ -1421,6 +1421,22 @@ export const DOC_SECTIONS: DocSection[] = [
           'Schedule restore drills, get an email when recovery evidence goes stale, and review every database.',
       },
       {
+        slug: 'postgres-restore-drill-schedules',
+        guideOf: 'postgres',
+        source: 'docs/postgres-restore-drill-schedules.md',
+        title: 'Schedule PostgreSQL restore drills with row checks and policies',
+        summary:
+          'Run restore drills on a schedule with row checks, change them safely, and gate releases on fresh drill evidence.',
+      },
+      {
+        slug: 'postgres-recovery-rehearsals',
+        guideOf: 'postgres',
+        source: 'docs/postgres-recovery-rehearsals.md',
+        title: 'Rehearse app recovery from a PostgreSQL restore',
+        summary:
+          'Restore a copy, run your release against it, check a GET response and use the evidence in CI.',
+      },
+      {
         slug: 'postgres-branches',
         guideOf: 'postgres',
         source: 'docs/postgres-branches.md',
@@ -1451,6 +1467,22 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Troubleshoot managed PostgreSQL',
         summary:
           'Fixes for permission denied, pooler surprises, branch and restore limits, held databases and slow first requests.',
+      },
+      {
+        slug: 'postgres-incident-triage',
+        guideOf: 'postgres',
+        source: 'docs/postgres-incident-triage.md',
+        title: 'Triage a PostgreSQL incident',
+        summary:
+          'Read one incident report for a database, sample live pressure, find the blocking session and watch lock waits.',
+      },
+      {
+        slug: 'postgres-query-regressions',
+        guideOf: 'postgres',
+        source: 'docs/postgres-query-regressions.md',
+        title: 'Catch PostgreSQL query regressions around a release',
+        summary:
+          'Compare queries before and after a promotion, alert on regressions, check a query budget and preview rollout capacity.',
       },
       {
         slug: 'postgres-migration-role-vs-app-role',
