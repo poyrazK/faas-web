@@ -85,12 +85,23 @@ enable a flag, whitespace is not trimmed, and an unset variable is absent from
 the build rather than empty. Changing a flag needs a redeploy, because Vite
 inlines the value into the compiled client.
 
-| Environment variable           | Default | Effect                                                                                                                  |
-| ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `VITE_FEATURE_EXAMPLE`         | off     | Reference flag. Gates nothing; proves wiring.                                                                           |
-| `VITE_FEATURE_ONBOARDING_V2`   | off     | Sample/repository quickstart with account-scoped resume and API-confirmed live completion.                              |
-| `VITE_FEATURE_ERROR_REPORTING` | off     | Browser error capture and redaction (`lib/error-reporting.ts`). The transport is a no-op until a destination is chosen. |
-| `VITE_FEATURE_AGENTS`          | off     | The Agents pages (`/dashboard/agents`) and the organization agent policy. Held back until launch.                       |
+| Environment variable             | Default | Effect                                                                                                                                    |
+| -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_FEATURE_EXAMPLE`           | off     | Reference flag. Gates nothing; proves wiring.                                                                                             |
+| `VITE_FEATURE_ONBOARDING_V2`     | off     | Sample/repository quickstart with account-scoped resume and API-confirmed live completion.                                                |
+| `VITE_FEATURE_ERROR_REPORTING`   | off     | Browser error capture and redaction (`lib/error-reporting.ts`). The transport is a no-op until a destination is chosen.                   |
+| `VITE_FEATURE_AGENTS`            | off     | The Agents pages (`/dashboard/agents`) and the organization agent policy. Held back until launch.                                         |
+| `VITE_FEATURE_HOSTED_AGENT_RUNS` | off     | Agent activity on workflow runs. With `VITE_FEATURE_AGENTS`, adds the Playground, hosted run history and tool reviews to personal Agents. |
+
+### Try the Agent Playground
+
+Run `npm run dev:playground` and open the local URL printed by Vite. Use **Dev · open dashboard**, then **Agents → Playground** in the personal workspace. Choose `api-gateway` and `repair`. Review the proposed edit, approve it, then inspect **Changes**, **Usage** and **Debug**. Reload the page and send a follow-up. Use **History** to find an earlier conversation, or **New session** to try rejection, cancellation and retry.
+
+The local demo uses in-memory fixtures for the model and sandbox. Restart Vite to reset them. **Hosted runs** and **Approval inbox** use separate sample runs.
+
+Both flags in the table above must be enabled for the Playground in a real console. The backend also needs agent access and production workflows enabled. Deploy a `defineSessionAgent` workflow with `code.agent_session: true` to list it before the first verified session. Use `savePatch: true` for Git diffs and `streamText: true` for incremental assistant text.
+
+For a live preview, deploy the matching agent API with the `state=awaiting_approval` filter first. Keep access limited to enabled accounts. The approval inbox groups hosted tool requests by run. Workflow agent decisions use the app's existing workflow run detail and event permissions. A decision sent to a workflow is a signal. Check the subsequent steps to see what actually ran.
 
 ### First-signup onboarding preview
 

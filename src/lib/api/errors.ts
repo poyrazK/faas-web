@@ -99,7 +99,8 @@ function synthesise(status: number, code: string, title: string, detail?: string
  * re-read defensively rather than assumed.
  */
 export async function toApiError(response: Response, parsed?: unknown): Promise<ApiError> {
-  const problem = asProblem(parsed) ?? asProblem(await readBody(response));
+  const problem =
+    asProblem(parsed, response.status) ?? asProblem(await readBody(response), response.status);
 
   if (problem) return new ApiError(problem);
 
@@ -133,7 +134,7 @@ async function readBody(response: Response): Promise<unknown> {
 }
 
 /** A Problem is only trustworthy if it carries the two fields we branch on. */
-function asProblem(value: unknown): Problem | undefined {
+function asProblem(value: unknown, httpStatus: number): Problem | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const candidate = value as Partial<Problem>;
   if (typeof candidate.code !== 'string') return undefined;
@@ -141,7 +142,7 @@ function asProblem(value: unknown): Problem | undefined {
     ...candidate,
     code: candidate.code,
     title: candidate.title ?? candidate.code,
-    status: typeof candidate.status === 'number' ? candidate.status : 500,
+    status: typeof candidate.status === 'number' ? candidate.status : httpStatus,
   } as Problem;
 }
 

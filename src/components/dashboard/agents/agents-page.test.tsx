@@ -5,6 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { problem, renderWithProviders, routeApi, type Handlers } from '@/test/monetization';
 import type { AgentApproval, AgentBudget, AgentConnection } from '@/lib/api/agents';
 
+const flags = vi.hoisted(() => ({ hostedAgentRuns: false }));
+vi.mock('@/lib/feature-flags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/feature-flags')>()),
+  featureFlags: flags,
+}));
+
 const workspace = vi.hoisted(() => ({
   org: null as string | null,
   label: 'Personal',
@@ -86,6 +92,8 @@ function handlers(over: Handlers = {}): Handlers {
 }
 
 beforeEach(() => {
+  flags.hostedAgentRuns = false;
+  workspace.ready = true;
   workspace.org = null;
   workspace.label = 'Personal';
   navigate.mockReset();
@@ -93,6 +101,29 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('AgentsPage', () => {
+  it('only mounts the hosted inbox in a ready personal workspace with the build flag enabled', async () => {
+    const user = userEvent.setup();
+    const { GET } = routeApi(handlers({ 'GET /v1/agent-runs': () => ({ items: [] }) }));
+    for (const [enabled, org, ready] of [
+      [false, null, true],
+      [true, 'acme', true],
+      [true, null, false],
+    ] as const) {
+      flags.hostedAgentRuns = enabled;
+      workspace.org = org;
+      workspace.ready = ready;
+      const view = renderWithProviders(<AgentsPage />);
+      expect(screen.queryByRole('tab', { name: 'Approval inbox' })).toBeNull();
+      expect(screen.queryByRole('tab', { name: 'Playground' })).toBeNull();
+      view.unmount();
+    }
+    expect(GET.mock.calls.some(([path]) => path === '/v1/agent-runs')).toBe(false);
+    workspace.ready = true;
+    renderWithProviders(<AgentsPage />);
+    expect(await screen.findByRole('tab', { name: 'Playground' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('tab', { name: 'Approval inbox' }));
+    await screen.findByText(/No tool requests/);
+  });
   it('answers first: how many agents, and that nothing is waiting', async () => {
     routeApi(handlers());
     renderWithProviders(<AgentsPage />);

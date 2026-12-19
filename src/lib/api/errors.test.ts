@@ -16,6 +16,11 @@ function problemResponse(status: number, body: unknown): Response {
 }
 
 describe('toApiError', () => {
+  it('uses the HTTP status if a problem omits it', async () => {
+    const error = await toApiError(problemResponse(403, { code: 'forbidden' }));
+    expect(error.isForbidden).toBe(true);
+    expect(error.isRetryable).toBe(false);
+  });
   it('shows secret finding locations without including credential snippets', () => {
     const error = new ApiError({
       code: 'secret_scan_strict',
