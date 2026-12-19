@@ -526,13 +526,26 @@ export function ChannelPicker({
   onChange,
   idPrefix = 'channel',
   limitNote = `A rule delivers to at most ${MAX_CHANNELS_PER_RULE} channels.`,
+  optionsQuery,
+  emptyAction = (
+    <a className="text-brand underline" href="/dashboard/alerts?view=channels">
+      Add Slack, PagerDuty or email
+    </a>
+  ),
 }: {
   value: string[];
   onChange: (ids: string[]) => void;
   idPrefix?: string;
   limitNote?: string;
+  optionsQuery?: {
+    data?: Pick<NotificationChannel, 'id' | 'name' | 'kind'>[];
+    isPending: boolean;
+    error: unknown;
+  };
+  emptyAction?: React.ReactNode;
 }) {
-  const channels = useNotificationChannels();
+  const accountChannels = useNotificationChannels(!optionsQuery);
+  const channels = optionsQuery ?? accountChannels;
   const list = channels.data ?? [];
   const phase = queryPhase({
     error: channels.error,
@@ -551,11 +564,7 @@ export function ChannelPicker({
             loadingMessage="Reading channels…"
             emptyMessage="No channels yet."
           />
-          {phase === 'empty' && (
-            <a className="text-brand underline" href="/dashboard/alerts?view=channels">
-              Add Slack, PagerDuty or email
-            </a>
-          )}
+          {phase === 'empty' && emptyAction}
         </div>
       ) : (
         <div className="flex flex-wrap gap-1.5 pt-1.5">
