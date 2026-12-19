@@ -38,6 +38,7 @@ type Destination = 'Metrics' | 'Deployments' | 'Logs' | 'Errors' | 'Runtime';
 
 interface AppOverviewProps {
   analytics?: ReactNode;
+  website?: ReactNode;
   app: Workflow;
   /** The app slug and the Traffic window, so errors are judged on Traffic's figures. */
   slug: string;
@@ -82,6 +83,7 @@ export function AppOverview({
   slug,
   analyticsSince = '24h',
   analytics,
+  website,
   releases,
   metrics,
   metricsAccess,
@@ -178,6 +180,7 @@ export function AppOverview({
         </section>
       </div>
 
+      {website}
       <section
         aria-label="Traffic snapshot"
         className="min-w-0 surface rounded-[1.25rem] bg-card p-5 sm:p-6"

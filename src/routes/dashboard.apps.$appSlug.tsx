@@ -19,6 +19,8 @@ import { AppHealthPanel } from '@/components/dashboard/app-health';
 import { AppUsagePanel, WakeTimelinePanel } from '@/components/dashboard/app-insights';
 import { AwakeRoutesPanel, DependencyLatencyPanel } from '@/components/dashboard/app-observability';
 import { AppOverview } from '@/components/dashboard/app-overview';
+import { WebsiteLaunchChecklist } from '@/components/dashboard/website-launch-checklist';
+import { WebsiteReleaseChecks } from '@/components/dashboard/website-release-checks';
 import { AppRetryDefaults } from '@/components/dashboard/app-retry-defaults';
 import {
   APP_TAB_CAPABILITY,
@@ -544,6 +546,18 @@ function FunctionDetailPage() {
                           })
                         }
                       />
+                    ) : undefined
+                  }
+                  website={
+                    account && fn.visibility === 'public' ? (
+                      <div key={`${account.id}:${fn.id}`} className="flex min-w-0 flex-col gap-5">
+                        <WebsiteLaunchChecklist slug={fn.id} accountId={account.id} />
+                        <WebsiteReleaseChecks
+                          slug={fn.id}
+                          releases={releases}
+                          onOpenDeployment={(id) => void navigate(releaseLink(id, { slug: fn.id }))}
+                        />
+                      </div>
                     ) : undefined
                   }
                   app={fn}
