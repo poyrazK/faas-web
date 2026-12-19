@@ -77,8 +77,9 @@ ALTER TABLE events SET (autovacuum_vacuum_scale_factor = 0.02);
 `VACUUM` can't remove a row version that some open transaction might still
 see. A session [idle in transaction](/articles/postgres-idle-in-transaction)
 for hours, a long report, an abandoned prepared transaction, or a long
-query on a replica with `hot_standby_feedback` on all hold the horizon
-back. Autovacuum runs, and `n_dead_tup` stays high. Check the oldest
+query on a replica with `hot_standby_feedback` on (the setting that
+avoids [conflict with recovery](/articles/canceling-statement-due-to-conflict-with-recovery)
+cancellations caused by cleanup) all hold the horizon back. Autovacuum runs, and `n_dead_tup` stays high. Check the oldest
 transactions:
 
 ```sql
