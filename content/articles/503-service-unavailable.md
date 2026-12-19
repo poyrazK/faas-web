@@ -1,7 +1,8 @@
 **A 503 Service Unavailable means the server can't handle the request right
 now, but expects to later.** The HTTP standard, RFC 9110, gives two reasons:
 "temporary overload or scheduled maintenance". In practice a 503 also comes
-from a proxy or load balancer with no healthy app behind it, from a rate
+from a proxy or load balancer with no healthy app behind it (Envoy's
+[no healthy upstream](/articles/no-healthy-upstream)), from a rate
 limiter, and from platforms that use 503 for most of their own errors. To fix
 it, find which layer sent the 503 and why it had nothing to serve with; to
 handle it as a client, wait and retry.

@@ -10,13 +10,13 @@ added by other RFCs, such as 429 in RFC 6585.
 
 ## The five classes
 
-| Class   | Meaning                                   | Example                   |
-| ------- | ----------------------------------------- | ------------------------- |
-| **1xx** | Informational: the request continues      | 101 Switching Protocols   |
-| **2xx** | Success                                   | 200 OK                    |
-| **3xx** | Redirection: the client must go elsewhere | 301 Moved Permanently     |
-| **4xx** | Client error: fix the request             | 404 Not Found             |
-| **5xx** | Server error: the server failed           | 500 Internal Server Error |
+| Class   | Meaning                                   | Example                                                                                   |
+| ------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **1xx** | Informational: the request continues      | 101 Switching Protocols, which opens a [WebSocket](/articles/websocket-connection-failed) |
+| **2xx** | Success                                   | 200 OK                                                                                    |
+| **3xx** | Redirection: the client must go elsewhere | 301 Moved Permanently                                                                     |
+| **4xx** | Client error: fix the request             | 404 Not Found                                                                             |
+| **5xx** | Server error: the server failed           | 500 Internal Server Error                                                                 |
 
 ## 2xx success
 
