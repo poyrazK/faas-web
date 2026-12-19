@@ -17,6 +17,45 @@ Or pick what you want to do:
 To deploy an MCP server of your own for agents to call, see
 [Host an MCP server](mcp-hosting.md).
 
+For a Gregale-hosted stateless agent, see [Wake a hosted agent on an
+event](agent-event-subscriptions.md) to connect production platform events,
+Web Watch or a signed webhook to a conversation thread. To run a check
+at a fixed interval, [schedule recurring wake-ups](agent-schedules.md). Use
+[agent handoffs](agent-handoffs.md) to pass a task to another hosted
+agent and receive the result on the original thread.
+When a task needs a person's decision or more context, [ask a person for
+input](agent-human-input.md) and resume when their reply arrives.
+When several threads need the same staging environment or test fixture,
+[reserve a shared resource](agent-resource-locks.md) and wake the next
+thread automatically on release or expiry.
+To prepare files once and try changes in independent sandboxes,
+[save and reuse a workspace checkpoint](agent-workspace-checkpoints.md).
+To give a second agent a single file, [share an artifact through a
+handoff](agent-artifacts.md).
+To keep a small JSON value between calls, [remember data in a thread,
+app or project](agent-memory.md).
+To divide a backlog among available workers, [share a production work
+queue](agent-work-queues.md). The submitting thread can
+[wait for results and collect a batch](agent-work-queues.md#collect-a-batch-of-results)
+and [exchange files with workers](agent-work-queues.md#share-files-through-a-queue).
+Use [worker pools](agent-worker-pools.md) to start threads for queued jobs
+within a concurrency cap, attempt budget and lifetime.
+To run multiple stages without waking the producer between them,
+[link jobs to their prerequisites](agent-work-queues.md#run-jobs-in-dependency-order).
+Producers can [require structured results and named files](agent-work-queues.md#require-job-outputs)
+before dependent jobs start.
+Workers can [pass named files between jobs](agent-work-queues.md#pass-files-between-dependent-jobs)
+and the submitting thread can see which jobs imported each file.
+Workers can [save a checkpoint and resume on another thread](agent-work-queues.md#resume-a-job-from-a-checkpoint)
+while the producer tracks progress.
+The submitting thread can [inspect and replay failed jobs](agent-work-queues.md#recover-failed-jobs)
+without rerunning successful work.
+
+The [Rust starter's thread trace](../cmd/gregale/templates/agent-infinity-rust/README.md#inspect-tool-calls)
+shows which tools answered, which calls are still waiting, and what needs
+attention after a failed output check. Operators can [verify the hosted
+toolset and inspect dispatch metrics](agent-tool-operations.md).
+
 To set up one agent step by step, see
 [Deploy with Claude Code](claude-code.md), [Deploy with Codex](codex.md),
 [Deploy with Cursor](cursor.md), [Deploy with Antigravity](antigravity.md) or
@@ -25,6 +64,28 @@ To set up one agent step by step, see
 Starting with an empty directory and a Free account? Follow the
 [private Node quickstart](quickstart.md#deploy-a-private-node-app-on-free)
 for a small internal HTTP app and a CLI deploy, verify, and edit loop.
+
+## Recover a private preview in a fresh MCP client
+
+Use `gregale_plan_first_git_preview` for the initial review of a connected
+GitHub repository. After reconnecting, find the existing review with
+`gregale_list_first_git_previews`. Resume its `operation_id` with
+`gregale_continue_first_git_preview`. Check the commit, deployment ID and
+HTTP status in the [private preview workflow](pr-preview-create.md#start-or-resume-a-private-fastapi-preview).
+
+Read `next_actions` on each receipt. For a tool action, combine its
+`arguments` with the parent `operation_id`. A production recovery action
+names the accepted production deployment. Check it against the result.
+A separate owner approval is required for each write. For activation, show
+the exact commit, deployment, hostname and 100% traffic effect before adding
+`activation.review_token` as `activation_review`. Never log the token.
+When the action points to an owner form, share the entry link privately and
+leave the value to the owner.
+
+Normal recovery can return saved proof. To check the private deployment
+again, pass `fresh_probe: true` with just the operation ID to
+`gregale_continue_first_git_preview`. Require the new `verification` and
+the selected deployment ID. This GET may wake the app.
 
 ## Guides
 
@@ -36,6 +97,7 @@ for a small internal HTTP app and a CLI deploy, verify, and edit loop.
 - [Approve or deny an agent's request](agent-approval-requests.md)
 - [Limit how much an AI coding agent can spend](agent-budget.md)
 - [Which agent changes count against its budget](agent-budget-pricing.md)
+- [Keep a runaway agent in check](agent-guardrails.md)
 - [See what your coding agents did](agent-activity.md)
 - [Undo changes made by an AI coding agent](agent-undo.md)
 
@@ -68,10 +130,14 @@ problem: the client's config, this project's `.mcp.json`, the agent key, your
 connected agents and approval requests waiting for you. Projects made with
 `gregale init` include a `.mcp.json`, so agents opened there are offered
 Gregale (`--no-mcp` leaves it out). For an agent in GitHub Actions, `gregale mcp connect --ci --repo OWNER/NAME`
-mints an agent key, stores it as the repository secret `GREGALE_AGENT_KEY`
-with `gh` (it is never shown), and writes `.github/workflows/gregale-agent.yml`
-for you to commit. The key asks your approval only before billing changes
-unless you pass `--approvals` or changed your account's default. For other
+creates an agent connection with no stored key and writes
+`.github/workflows/gregale-agent.yml` for you to commit. Each run of that
+workflow, on the repository's default branch (or `--branch`), trades GitHub's
+OIDC token for a one-hour token that acts as the connection; pull request runs
+are refused (see [MCP](mcp.md#keyless-ci-agents)). `--key` instead stores an
+agent key as the repository secret `GREGALE_AGENT_KEY` with `gh` (it is never
+shown). The connection asks your approval only before billing changes unless
+you pass `--approvals` or changed your account's default. For other
 clients, add the server yourself:
 
 Claude Code:
@@ -129,33 +195,24 @@ agent key instead; see
 
 ## Install the Claude Code plugin
 
-The hosted plugin adds `/gregale:diagnose` for read-only investigations
-and `/gregale:deploy` for planning, verifying and rolling back releases.
-It connects to Gregale’s MCP server without a separate CLI installation
-or a second MCP setup.
+The `gregale` plugin connects Claude Code to the hosted MCP server and adds
+two skills:
 
-[Open Gregale in the Claude directory](https://claude.ai/plugins/id/aabb57ff-2d04-464a-8bb4-dc628bb4d365%40anthropic-plugin-directory?via=directory)
-and select **Add**, or run this once inside Claude Code 2.1.275 or later.
-
-```text
-/plugin install gregale --marketplace gregale-dev/gregale-claude-code-plugin
+```sh
+claude plugin marketplace add poyrazK/faas-web
+claude plugin install gregale@gregale
 ```
 
-Use one method. If the older CLI-based plugin is enabled, disable that
-copy in `/plugin` first. Open `/mcp`, select Gregale and sign in through
-your browser. Choose **Inspect only** and replace `my-api` with an app
-you can inspect.
+- `/gregale:deploy` deploys the current project, verifies an application response
+  and rolls back if the new release fails.
+- `/gregale:diagnose` finds why an app is failing from its deployments,
+  health, errors and logs.
 
-```text
-/gregale:diagnose Which release is serving my-api? Check its health without changing anything.
-```
-
-For request timelines, grant diagnostic access to the selected app.
-The **Diagnose and recover** toolset adds latency and regression checks.
-Choose **Deploy and manage apps** when you want to make changes. Review
-the target, files and traffic effect before approving deployment.
-[Try the local review](claude-code.md#install-the-gregale-plugin) if
-you have no deployed app yet.
+The first time Claude Code connects, you sign in to Gregale in the browser as
+above. Choose "Diagnose and recover" there if you want `/gregale:diagnose` to
+use the request and regression tools; with "Core tools" it runs the matching
+`gregale` CLI commands instead. The skills deploy with the `gregale` CLI, so
+install it and log in or set `GREGALE_TOKEN` first.
 
 ## Project instructions for agents
 
