@@ -3023,6 +3023,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'postgres-could-not-serialize-access-due-to-concurrent-update',
+    title: 'Postgres: could not serialize access due to concurrent update',
+    summary:
+      'SQLSTATE 40001: another transaction changed a row yours was about to update. Retry the whole transaction with backoff, or use a conditional UPDATE.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What does could not serialize access due to concurrent update mean?',
+        answer:
+          'Your transaction runs at REPEATABLE READ or SERIALIZABLE, and another transaction committed a change to a row this one then tried to update, delete or lock. PostgreSQL cancels it with SQLSTATE 40001 instead of applying the change on top of a version it never saw.',
+      },
+      {
+        question: 'How do I fix a 40001 serialization failure?',
+        answer:
+          'Retry the whole transaction from BEGIN, redoing its reads, a few times with a short random backoff. If it only adjusts a counter or a balance, one conditional UPDATE at READ COMMITTED avoids the error entirely.',
+      },
+      {
+        question: 'Is READ COMMITTED safer because it never raises 40001?',
+        answer:
+          'No. In our test, 20 buyers that read the stock and wrote back a value computed in the app took 20 orders for 10 items at READ COMMITTED, with no error. Stricter isolation turns those lost updates into 40001 errors you can retry.',
+      },
+      {
+        question: 'Should I also retry unique violations?',
+        answer:
+          "PostgreSQL's docs say some 23505 and 23P01 failures can come from concurrent transactions and may be worth retrying, but only where your application can tell they aren't a real duplicate.",
+      },
+    ],
+  },
+  {
+    slug: 'postgres-deadlock-detected',
+    title: 'Postgres deadlock detected (40P01): find and fix it',
+    summary:
+      "Two transactions waited on each other's row locks, so PostgreSQL cancelled one. Read the server log, lock rows in key order and retry on 40P01.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What does ERROR: deadlock detected mean in PostgreSQL?',
+        answer:
+          'Two or more transactions were each waiting for a lock another held. PostgreSQL found the cycle after deadlock_timeout, 1 second by default, and cancelled one of them with SQLSTATE 40P01. That transaction is rolled back completely.',
+      },
+      {
+        question: 'Where do I find the queries involved in a deadlock?',
+        answer:
+          "In the PostgreSQL server log. The client error names only process and transaction ids, with a hint to see the server log, which prints each process's statement.",
+      },
+      {
+        question: 'How do I prevent deadlocks?',
+        answer:
+          'Lock rows in one fixed order in every code path, for example with SELECT ... WHERE id = ANY($1) ORDER BY id FOR UPDATE before updating them. In our test that took deadlocks from 59 to 0.',
+      },
+      {
+        question: 'Should I retry a transaction after a deadlock?',
+        answer:
+          "Yes, as a safety net: retry the whole transaction from BEGIN. Retries don't remove the cause, though; each deadlock still costs at least deadlock_timeout of waiting.",
+      },
+    ],
+  },
+  {
+    slug: 'postgres-statement-timeout',
+    title: 'Postgres statement_timeout: set it per role and per query',
+    summary:
+      'Fix canceling statement due to statement timeout (57014): set timeouts per role, raise them with SET LOCAL, and stop pooled SETs leaking.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What does canceling statement due to statement timeout mean?',
+        answer:
+          'A query ran longer than the statement_timeout in effect for its session, so PostgreSQL cancelled it with SQLSTATE 57014. Inside a transaction, the whole transaction is aborted until you roll back.',
+      },
+      {
+        question: 'How do I give batch jobs a longer timeout than web requests?',
+        answer:
+          "Set it per role: ALTER ROLE web SET statement_timeout = '2s' and ALTER ROLE batch SET statement_timeout = 0. For one slow step, use SET LOCAL statement_timeout inside that transaction.",
+      },
+      {
+        question: 'Why does a request get a timeout it never set?',
+        answer:
+          'Another request ran a session-level SET on the same pooled connection. In our tests, the setting leaked through a node-postgres pool and through PgBouncer in transaction mode. Use SET LOCAL instead.',
+      },
+      {
+        question: 'Should I set statement_timeout in postgresql.conf?',
+        answer:
+          "PostgreSQL's docs advise against it, because it would affect all sessions. Set it per role, per database or per transaction instead.",
+      },
+    ],
+  },
+  {
+    slug: 'postgres-table-bloat',
+    title: 'Postgres table bloat: measure it and reclaim the space',
+    summary:
+      'Dead rows from updates and deletes keep tables large. Measure with pgstattuple, let VACUUM reuse space, and know what VACUUM FULL locks.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What causes table bloat in PostgreSQL?',
+        answer:
+          'An UPDATE writes a new row version and a DELETE only marks a row dead. Until VACUUM runs, the old versions take space. In our test, four full-table updates took a 47 MB table to 243 MB.',
+      },
+      {
+        question: 'Does VACUUM shrink the table file?',
+        answer:
+          'Rarely. Plain VACUUM makes the space reusable, so the table stops growing, but it only gives back empty pages at the end of the file. Shrinking needs a rewrite such as VACUUM FULL or pg_repack.',
+      },
+      {
+        question: 'Is VACUUM FULL safe on a production table?',
+        answer:
+          'It holds an ACCESS EXCLUSIVE lock for the whole run, which blocks reads too. In our test a one-row lookup waited 14.5 seconds. pg_repack holds exclusive locks only briefly.',
+      },
+      {
+        question: 'Why does autovacuum run but dead rows stay?',
+        answer:
+          'Something holds back the cleanup horizon: a session idle in transaction, a long report, an abandoned prepared transaction or a replica query with hot_standby_feedback on.',
+      },
+    ],
+  },
+  {
+    slug: 'postgres-replication-slot-lag',
+    title: 'Postgres replication slot filling the disk: find and fix it',
+    summary:
+      "An unread replication slot keeps every WAL file its consumer hasn't confirmed. Find it, drop or resume it, and cap it with max_slot_wal_keep_size.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Why is pg_wal growing past max_wal_size?',
+        answer:
+          'Usually a replication slot whose consumer stopped reading. PostgreSQL keeps all WAL the slot still needs, without limit. In our test an idle logical slot held 366 MB while pg_wal without a slot stayed at 128 MB.',
+      },
+      {
+        question: 'How do I find which slot holds WAL?',
+        answer:
+          'Query pg_replication_slots and order by pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn). An inactive slot (active = f) with a large value is the usual culprit.',
+      },
+      {
+        question: 'What does max_slot_wal_keep_size do?',
+        answer:
+          'It caps the WAL a slot may hold. Past it, PostgreSQL removes the WAL and marks the slot lost, so the disk is safe but the consumer must be resynced from a fresh snapshot.',
+      },
+      {
+        question: 'Does reading the slot free the space at once?',
+        answer:
+          'No. Consuming the changes moves the slot forward, and PostgreSQL removes the old WAL at the following checkpoints.',
+      },
+    ],
+  },
+  {
+    slug: 'pg-restore-single-table',
+    title: 'Restore a single table from a pg_dump backup',
+    summary:
+      'Restore one table into a scratch database with pg_restore -t, copy back the rows you need, and use a -L list when you need its keys and indexes.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How do I restore one table from a pg_dump file?',
+        answer:
+          "Restore it into a scratch database with pg_restore -d scratch -t orders backup.dump, then copy the rows you need into production with psql's \\copy. The dump must be in custom, directory or tar format.",
+      },
+      {
+        question: 'Why is my restored table missing its primary key and indexes?',
+        answer:
+          "pg_restore's -t flag, unlike pg_dump's, doesn't include objects that belong to the table, such as indexes. In our test it also left out the primary key, the foreign key and the id default.",
+      },
+      {
+        question: 'How do I restore a table with its indexes and constraints?',
+        answer:
+          'Write a list with pg_restore -l, keep the entries for the table, its sequence, default, data, primary key and indexes, and restore with pg_restore -L list.toc.',
+      },
+      {
+        question: 'Can I restore one table from a plain SQL dump?',
+        answer:
+          'Not with pg_restore. Load the whole .sql file into a scratch database with psql -f, then copy the rows you need across.',
+      },
+    ],
+  },
+  {
+    slug: 'postgres-gin-jsonb-path-ops',
+    title: 'Postgres jsonb_path_ops vs jsonb_ops GIN indexes',
+    summary:
+      "jsonb_path_ops builds a smaller, faster GIN index for @> queries but can't serve key-exists operators. Measured sizes, plans and when to use each.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What is the difference between jsonb_ops and jsonb_path_ops?',
+        answer:
+          'jsonb_ops indexes every key and value separately; jsonb_path_ops indexes a hash of each value with its path. In our test jsonb_path_ops was 28 MB instead of 36 MB and inserts ran more than twice as fast.',
+      },
+      {
+        question: 'Which operators does jsonb_path_ops support?',
+        answer:
+          "Containment (@>) and the JSON path operators @? and @@. It can't serve the key-exists operators ?, ?| and ?&.",
+      },
+      {
+        question: "Why isn't my GIN index used for attrs->>'color' = 'red'?",
+        answer:
+          '->> extracts text, and no GIN operator class indexes that. Rewrite it as attrs @> \'{"color":"red"}\', or add a B-tree index on the expression (attrs->>\'color\').',
+      },
+      {
+        question: 'When is jsonb_path_ops slow?',
+        answer:
+          'PostgreSQL\'s docs note that searching for a structure with no values, such as {"a": {}}, needs a full-index scan, because jsonb_path_ops creates no entries for it.',
+      },
+    ],
+  },
+  {
+    slug: 'prisma-p1001-cant-reach-database-server',
+    title: "Prisma P1001: Can't reach database server, and the fix",
+    summary:
+      "Prisma never connected: the host didn't resolve, nothing listened or packets were dropped. Find which, and why it works locally but not in a deploy.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What does Prisma error P1001 mean?',
+        answer:
+          "Prisma couldn't open a network connection to the database: the host name didn't resolve, nothing accepted the connection, or the attempt timed out. Credentials and the database name haven't been checked at that point.",
+      },
+      {
+        question: 'Why does P1001 happen in deploys but not locally?',
+        answer:
+          "The deploy uses a different URL or network: localhost or a Docker service name that only exists locally, a private host the build step can't reach, an IP allowlist, or a blocked outbound port.",
+      },
+      {
+        question: 'Does Prisma 7 still throw P1001?',
+        answer:
+          "Model queries with @prisma/adapter-pg raised PrismaClientKnownRequestError with code P1001 in our test, but $queryRaw raised P2010 with the driver's message. The CLI still reports P1001.",
+      },
+      {
+        question: 'Should I run prisma migrate deploy during the Docker build?',
+        answer:
+          "No. The build often can't reach the database. Run it in a release or pre-deploy step; prisma generate doesn't need a database and can stay in the build.",
+      },
+    ],
+  },
+  {
+    slug: 'prisma-p3018-migration-failed',
+    title: 'Prisma P3018: migration failed, and how to recover',
+    summary:
+      "A migration's SQL failed and later deploys stop with P3009. Find what was applied, fix the database, then run prisma migrate resolve.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What does Prisma error P3018 mean?',
+        answer:
+          "One of a migration's SQL statements failed in the database. Prisma records the migration as failed, and every later prisma migrate deploy stops with P3009 until you resolve it.",
+      },
+      {
+        question: 'Was any of the failed migration applied?',
+        answer:
+          'Usually not on PostgreSQL: a script of several statements runs as one implicit transaction, so it rolls back completely. A migration with its own BEGIN and COMMIT can be half applied.',
+      },
+      {
+        question: 'Should I use migrate resolve --rolled-back or --applied?',
+        answer:
+          "Use --rolled-back when the database has none of the migration's changes, after you fix the data or the SQL. Use --applied when you finished the migration by hand.",
+      },
+      {
+        question: 'Why does CREATE INDEX CONCURRENTLY fail in a Prisma migration?',
+        answer:
+          'Prisma runs the migration in a transaction, and PostgreSQL refuses CREATE INDEX CONCURRENTLY there, with error 25001. Build it by hand and mark the migration applied, or give it a file of its own.',
+      },
+    ],
+  },
+  {
+    slug: 'prisma-migrate-deploy-vs-db-push',
+    title: 'Prisma migrate deploy vs db push vs migrate dev',
+    summary:
+      "Which Prisma command belongs in production. db push keeps no history, migrate dev can reset, and migrate deploy doesn't check for drift.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Can I use prisma db push in production?',
+        answer:
+          "Avoid it. It changes the schema without migration files or history, so there's nothing to review or replay, and with --accept-data-loss it drops columns and their data.",
+      },
+      {
+        question: 'Why does migrate deploy fail with P3005?',
+        answer:
+          'The database already has tables but no Prisma migration history, often because it was set up with db push. Baseline it: create a migration matching the schema and mark it applied with migrate resolve --applied.',
+      },
+      {
+        question: 'Does prisma migrate deploy detect drift?',
+        answer:
+          'No. In our test it printed No pending migrations to apply against a database with a hand-added column. Run prisma migrate diff with --exit-code in CI to catch drift.',
+      },
+      {
+        question: 'Is prisma migrate dev safe on a shared database?',
+        answer:
+          'No. When it finds drift it offers to reset the schema, which drops all data. Point it only at a local development database.',
+      },
+    ],
+  },
+  {
+    slug: 'nestjs-typeorm-migrations-production',
+    title: 'TypeORM migrations in production for NestJS apps',
+    summary:
+      'Run compiled TypeORM migrations once per deploy. Why the glob finds nothing, why migrationsRun races across replicas, and why synchronize is off.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Why does TypeORM say No migrations are pending when they are?',
+        answer:
+          'The migrations glob matched no files, for example a src/*.ts glob in an image that ships only dist. TypeORM treats that as nothing to do and exits 0. Point the glob at the compiled .js files.',
+      },
+      {
+        question: 'Is migrationsRun: true safe with several instances?',
+        answer:
+          "No. Every instance runs migrations on boot, and TypeORM doesn't stop two from running the same one. In our test the second replica failed with duplicate key value violates unique constraint pg_class_relname_nsp_index.",
+      },
+      {
+        question: 'Should I use synchronize: true in production?',
+        answer:
+          "No. TypeORM's docs warn it can lose production data. Generate migrations and run them instead.",
+      },
+      {
+        question: 'Where should TypeORM migrations run?',
+        answer:
+          'Once per deploy, in a release or pre-deploy step, before the new version serves, with npx typeorm migration:run -d dist/data-source.js.',
+      },
+    ],
+  },
+  {
+    slug: 'drizzle-migrations-production',
+    title: 'Drizzle migrations in production: generate, ship, migrate',
+    summary:
+      'Generate SQL with drizzle-kit, ship meta/_journal.json, and run migrate() once per deploy. What breaks when files, journals or replicas disagree.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: "Why does Drizzle say Can't find meta/_journal.json file?",
+        answer:
+          'The migrations folder shipped without its meta directory. Drizzle reads the journal to know which SQL files exist and in which order, so it must be deployed with them.',
+      },
+      {
+        question: 'Why was my hand-written Drizzle migration ignored?',
+        answer:
+          'Drizzle applies the files its journal lists, not every .sql file. Create custom migrations with drizzle-kit generate --custom --name, which adds an empty file to the journal for you to fill in.',
+      },
+      {
+        question: 'Does Drizzle re-run a migration I edited?',
+        answer:
+          'No. In our test an edited, already-applied file was skipped with no warning, so environments drift apart. Write a new migration instead.',
+      },
+      {
+        question: 'Can I call migrate() when each instance starts?',
+        answer:
+          'It races when several instances start together. In our test the second replica failed with duplicate key value violates unique constraint pg_type_typname_nsp_index. Run it once per deploy.',
+      },
+    ],
+  },
+  {
+    slug: 'sqlalchemy-queuepool-limit-reached',
+    title: 'SQLAlchemy QueuePool limit reached: causes and fixes',
+    summary:
+      "Every connection in the engine's pool was checked out past pool_timeout. Close sessions, size pools per process and budget connections.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What does QueuePool limit of size 5 overflow 10 reached mean?',
+        answer:
+          "All connections in that engine's pool were checked out, and a request waited pool_timeout seconds without getting one. The defaults are pool_size 5, max_overflow 10 and pool_timeout 30.",
+      },
+      {
+        question: 'Does increasing pool_size fix QueuePool timeouts?',
+        answer:
+          "Only if the process really runs more concurrent database work than the pool allows. If sessions aren't closed, a bigger pool only delays the error.",
+      },
+      {
+        question: 'How do I find a connection leak in SQLAlchemy?',
+        answer:
+          'Watch engine.pool.checkedout() or engine.pool.status(). A count that only grows means sessions or connections are never returned; use with Session(engine) as session so they close on every path.',
+      },
+      {
+        question: 'How many connections will my app open?',
+        answer:
+          'Each process has its own pool, so count processes times pool_size plus max_overflow across every replica and worker. In our test four processes with default engines made 60 server connections.',
+      },
+    ],
+  },
+  {
+    slug: 'api-idempotency-key',
+    title: 'Idempotency keys for API retries: a design that holds',
+    summary:
+      'Make POST retries safe: claim the key in the same transaction as the work, store the response, and reject a reused key with a different body.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What is an idempotency key?',
+        answer:
+          'A unique value a client sends with a request, usually in an Idempotency-Key header, so the server can recognise a retry and return the first result instead of doing the work again.',
+      },
+      {
+        question: "Why isn't checking for the key first enough?",
+        answer:
+          'Two concurrent requests can both see the key missing and both do the work. In our test, check-then-insert charged twice on a double submit. Claim the key with a unique insert first.',
+      },
+      {
+        question: 'What should a server return when a key is reused with a different body?',
+        answer:
+          'An error. The IETF Idempotency-Key draft suggests 422 Unprocessable Content, and 409 Conflict while the first request is still running.',
+      },
+      {
+        question: 'How long should idempotency keys be kept?',
+        answer:
+          "Longer than your clients' retry window. Stripe removes keys after they're at least 24 hours old.",
+      },
+    ],
+  },
+  {
+    slug: 'node-stdout-maxbuffer-exceeded',
+    title: 'Node.js stdout maxBuffer length exceeded: fix it',
+    summary:
+      'exec killed the child after 1 MiB of output. Stream output with spawn instead of buffering it, or raise maxBuffer only for sized output.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What does stdout maxBuffer length exceeded mean?',
+        answer:
+          'A child process started with exec, execFile or execSync printed more than maxBuffer bytes, 1 MiB by default, so Node.js killed it and kept only the first 1 MiB of output.',
+      },
+      {
+        question: 'Does the child process finish after the maxBuffer error?',
+        answer:
+          'No. In our test the child was stopped partway and never wrote its final marker, so a migration or build run this way can be left half done.',
+      },
+      {
+        question: 'Why does execSync fail with ENOBUFS?',
+        answer:
+          'That is how the synchronous APIs report the same limit: an ENOBUFS error and a child killed with SIGTERM. Code that only catches the RangeError misses it.',
+      },
+      {
+        question: 'Should I set maxBuffer to Infinity?',
+        answer:
+          "No. The whole output then sits in the parent's memory. Use spawn with stdio: 'inherit' or read the stream instead.",
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-error-525-526',
+    title: 'Cloudflare error 525 vs 526: origin TLS failures',
+    summary:
+      '525 means the TLS handshake with your origin failed; 526 means Full (strict) rejected its certificate. How to test the origin and fix each one.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What is the difference between Cloudflare error 525 and 526?',
+        answer:
+          '525 means the TLS handshake between Cloudflare and the origin failed. 526 means the handshake worked but the origin certificate failed validation, which happens only in Full (strict) mode.',
+      },
+      {
+        question: 'What causes Cloudflare error 525?',
+        answer:
+          "The origin stops the handshake before sending a certificate, doesn't accept the SNI host name, shares no TLS version, cipher suite or key exchange group with Cloudflare, or times out.",
+      },
+      {
+        question: 'What causes Cloudflare error 526?',
+        answer:
+          "An expired or revoked certificate, a self-signed one, a host name missing from its Common Name or SAN, or an incomplete chain where the origin doesn't send its intermediate certificate.",
+      },
+      {
+        question: 'Should I switch from Full (strict) to Full to fix 526?',
+        answer:
+          "Only as a stopgap. Full doesn't validate the origin certificate at all. Fix the certificate, then switch back to Full (strict).",
+      },
+    ],
+  },
+  {
     slug: 'error-loading-asgi-app',
     title: "Error loading ASGI app: fix Uvicorn's import string",
     summary:
@@ -10635,6 +11115,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'crashloopbackoff',
       'gunicorn-workers',
       'no-healthy-upstream',
+      'postgres-could-not-serialize-access-due-to-concurrent-update',
+      'postgres-deadlock-detected',
+      'postgres-statement-timeout',
+      'postgres-table-bloat',
+      'postgres-replication-slot-lag',
+      'pg-restore-single-table',
+      'postgres-gin-jsonb-path-ops',
+      'prisma-p1001-cant-reach-database-server',
+      'prisma-p3018-migration-failed',
+      'prisma-migrate-deploy-vs-db-push',
+      'nestjs-typeorm-migrations-production',
+      'drizzle-migrations-production',
+      'sqlalchemy-queuepool-limit-reached',
+      'api-idempotency-key',
+      'node-stdout-maxbuffer-exceeded',
+      'cloudflare-error-525-526',
       'error-loading-asgi-app',
       'eaddrinuse-address-already-in-use',
       'no-open-ports-detected',
