@@ -44,8 +44,8 @@ as written.
 ### 2. A header or cookie that's too large
 
 nginx reads each request header into a buffer of 8 KB by default
-(`large_client_header_buffers 4 8k`). A longer header gets "400 Request Header
-Or Cookie Too Large". The usual culprit is a cookie that grew, or many cookies
+(`large_client_header_buffers 4 8k`). A longer header gets ["400 Request Header
+Or Cookie Too Large"](/articles/request-header-or-cookie-too-large). The usual culprit is a cookie that grew, or many cookies
 on one domain. As a visitor, clear the site's cookies. As the site owner, keep
 cookies small, or raise the buffer size:
 
