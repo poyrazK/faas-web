@@ -122,3 +122,5 @@ PostgreSQL, deployed as one project from its Compose file with
 `gregale deploy --project`. The API wakes the worker only when there's work,
 so both stop when idle. See [Multi-service apps](multi-service-apps.md) for
 how the Compose file maps to Gregale.
+
+Keeping an existing Atlas database? See [Deploy Express with MongoDB Atlas](/articles/deploy-express-mongodb-atlas-static-ip) for static egress and connection checks.
