@@ -143,8 +143,9 @@ and [query regressions](/docs/postgres-query-regressions).
 
 Related: [fix FastAPI Postgres too many connections](/articles/fix-fastapi-postgres-too-many-connections),
 [Prisma P1017: server has closed the connection](/articles/prisma-p1017-server-has-closed-the-connection),
-[Prisma migrate deploy before traffic](/articles/prisma-migrate-deploy-before-traffic) and
-[prepared statement already exists](/articles/prepared-statement-already-exists).
+[Prisma migrate deploy before traffic](/articles/prisma-migrate-deploy-before-traffic),
+[prepared statement already exists](/articles/prepared-statement-already-exists) and
+[Prisma Accelerate after its retirement](/articles/prisma-accelerate-pricing-retirement).
 
 Sources: Prisma's [connection pool](https://www.prisma.io/docs/orm/prisma-client/setup-and-configuration/databases-connections/connection-pool)
 page and [v6 error reference](https://www.prisma.io/docs/orm/v6/reference/error-reference),

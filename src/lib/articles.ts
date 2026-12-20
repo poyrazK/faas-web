@@ -4671,6 +4671,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'postgres-replica-lag-read-after-write',
+    title: 'Postgres replica lag: stop stale reads after a write',
+    summary:
+      'Reads sent to a Postgres replica right after a commit usually miss it. Measured stale reads, lag under load, and the LSN check that fixed them.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: "Why doesn't my Postgres read replica show the row I just inserted?",
+        answer:
+          'Streaming replication is asynchronous by default: the primary confirms the commit before the replica replays it. In our test 969 of 1,000 reads sent to the replica straight after a write missed the new row.',
+      },
+      {
+        question: 'How do I get read-after-write consistency with a Postgres replica?',
+        answer:
+          "Record pg_current_wal_lsn() on the primary after the write, and before the read check that the replica's pg_last_wal_replay_lsn() has reached it. If it hasn't within a short wait, read from the primary.",
+      },
+      {
+        question: 'How far behind can a Postgres replica fall?',
+        answer:
+          'It depends on write volume and long queries on the replica. In our test the median gap was under 0.1 ms, but under load one read waited 626 ms for the row to appear.',
+      },
+      {
+        question: 'Does synchronous_commit remote_apply prevent stale replica reads?',
+        answer:
+          'Yes: the commit returns only after the replica has applied it, and we saw 0 stale reads. Every write waits for the replica, and if the replica stops responding, writes stop too.',
+      },
+    ],
+  },
+  {
+    slug: 'postgres-failover-retries-lost-writes',
+    title: 'Postgres failover: retries, lost writes and hung commits',
+    summary:
+      'What an app sees during a Postgres failover: measured write gaps, a failed write that was already saved, and a copied setting that hung every commit.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How long are Postgres writes down during a failover?',
+        answer:
+          'As long as detection plus promotion. In our test promotion took about 0.1 seconds, so writes failed for 0.24 seconds when the standby was promoted at once and for 10.3 seconds when promotion waited 10 seconds.',
+      },
+      {
+        question: 'Can a Postgres write that returned an error still be committed?',
+        answer:
+          'Yes. If the primary fails after committing but before the reply arrives, the client sees an error for a saved write. In our synchronous-standby run one failed write was already on the new primary.',
+      },
+      {
+        question: 'How do I retry Postgres writes safely during a failover?',
+        answer:
+          'Give each write an idempotency key with a unique constraint, retry with the same key, and insert with on conflict (key) do nothing, so a retry of a write that already committed changes nothing.',
+      },
+      {
+        question: 'Why do writes hang after promoting a Postgres standby?',
+        answer:
+          'The standby may have inherited synchronous_standby_names from the primary through pg_basebackup. The promoted node then waits for a standby of its own; clear the setting and reload before promoting.',
+      },
+    ],
+  },
+  {
+    slug: 'postgres-major-version-upgrade-downtime',
+    title: 'Postgres major version upgrade: downtime of three methods',
+    summary:
+      'A 255 MB Postgres 16 to 17 upgrade three ways: write downtime for dump and restore, pg_upgrade --link and logical replication, plus the sequence trap.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How long does a Postgres major version upgrade take?',
+        answer:
+          'It depends on the method. For a 255 MB database in our test, writes stopped for 4.3 to 4.9 seconds with dump and restore, 2.7 seconds with pg_upgrade --link, and 15 ms with a logical replication cutover.',
+      },
+      {
+        question: 'Does pg_upgrade keep optimizer statistics?',
+        answer:
+          'Not before PostgreSQL 18: pg_upgrade 17 printed that statistics are not transferred, so run vacuumdb --all --analyze-in-stages after starting. PostgreSQL 18 keeps optimizer statistics, but not extended statistics.',
+      },
+      {
+        question: 'Why do I get duplicate key errors after a logical replication upgrade?',
+        answer:
+          "Logical replication copies rows with their IDs but not sequence changes, so the new database's sequences stay behind. Before switching writes, set each sequence past the source's last value.",
+      },
+      {
+        question: 'Can I roll back after pg_upgrade --link?',
+        answer:
+          "Not by starting the old cluster: once the new cluster has started, the old one can't be safely started, because they share data files. Take a backup first, or use logical replication with a reverse subscription.",
+      },
+    ],
+  },
+  {
+    slug: 'mysql-to-postgres-pgloader-migration',
+    title: 'MySQL to Postgres with pgloader: what the defaults lose',
+    summary:
+      'pgloader exited 0 with an empty orders table. Tested MySQL 8.4 to Postgres 17: zero dates, sequences that reuse IDs, and case-sensitive lookups.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Why did pgloader load 0 rows but exit 0?',
+        answer:
+          'A row failed to convert, so pgloader skipped the table and counted one error, and the exit code stayed 0. In our test, zero dates such as 0000-00-00 emptied the orders table. Check row counts, not the exit code.',
+      },
+      {
+        question: 'How do I convert MySQL zero dates with pgloader?',
+        answer:
+          'Add cast rules such as type date to date drop not null using zero-dates-to-null. The built-in rules only convert zero dates in columns whose default is a zero date.',
+      },
+      {
+        question: 'Why do new Postgres rows reuse deleted MySQL IDs after pgloader?',
+        answer:
+          "pgloader sets each sequence to the largest ID it loaded, not to MySQL's AUTO_INCREMENT. Set the sequence to AUTO_INCREMENT minus one before the app writes.",
+      },
+      {
+        question: 'Why are email lookups case-sensitive after moving from MySQL to Postgres?',
+        answer:
+          "MySQL's default utf8mb4_0900_ai_ci collation ignores case and accents; Postgres text compares exactly. Use citext for the column, or a nondeterministic ICU collation to ignore accents too.",
+      },
+    ],
+  },
+  {
+    slug: 'sqlite-to-postgres-pgloader-migration',
+    title: 'SQLite to Postgres with pgloader: what the defaults get wrong',
+    summary:
+      'Tested SQLite to Postgres with pgloader: Unix-second dates that empty a table, a missing foreign key under a green summary, and reused user IDs.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Why does pgloader fail with timestamp out of range on a SQLite file?',
+        answer:
+          "Some DATETIME values are stored as Unix seconds, and pgloader reads them as date strings: 1780000004 became the year 1780000004. Convert them with datetime(col, 'unixepoch') in a copy of the file first.",
+      },
+      {
+        question: 'Why is my foreign key missing after pgloader finished successfully?',
+        answer:
+          "SQLite doesn't enforce foreign keys by default, so rows can point at deleted parents. pgloader's ALTER TABLE then fails, and in our test the summary still showed a check mark. Remove or move those rows before loading.",
+      },
+      {
+        question: 'Why are my timestamps off by hours after moving from SQLite to Postgres?',
+        answer:
+          "SQLite datetime text has no time zone, so Postgres reads it in the server's zone. Load with SET PostgreSQL PARAMETERS timezone to 'UTC' if the values were written in UTC.",
+      },
+      {
+        question: 'How do I set Postgres sequences after migrating from SQLite?',
+        answer:
+          "Read SELECT name, seq FROM sqlite_sequence and setval each Postgres sequence to that value. pgloader uses the largest remaining ID, so a new row can reuse a deleted row's ID.",
+      },
+    ],
+  },
+  {
+    slug: 'mongodb-to-postgres-jsonb-or-tables',
+    title: 'MongoDB to Postgres: JSONB column or relational tables?',
+    summary:
+      '100,000 exported MongoDB orders in Postgres two ways: how many a strict schema rejects, query speed, size, and WAL per update for JSONB and tables.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Should I store MongoDB documents as JSONB in Postgres?',
+        answer:
+          'JSONB loads every document as it is and answers indexed containment lookups fast. In our test, typed tables ran a monthly revenue report 2.7 times faster and wrote about a sixth of the WAL per update.',
+      },
+      {
+        question: 'How do I import a mongoexport file into Postgres?',
+        answer:
+          'Load each line into a jsonb column with \\copy, then insert into your final tables, unwrapping Extended JSON: $oid for IDs, $date for dates and $numberDecimal for decimals.',
+      },
+      {
+        question: 'Why do MongoDB documents fail to load into Postgres tables?',
+        answer:
+          'Collections drift: in our 100,000 orders, 2,124 pointed at deleted customers, 7,354 had quantities stored as strings and 2,432 had float prices. A strict schema rejected 11,546 orders.',
+      },
+      {
+        question: 'Is updating JSONB in Postgres slower than updating a column?',
+        answer:
+          'It writes more. Postgres stores a JSONB value as one unit, so changing one quantity in a 456-byte order wrote about 1,000 bytes of WAL, against 176 bytes for one row in a table.',
+      },
+    ],
+  },
+  {
+    slug: 'firestore-rules-to-postgres-row-level-security',
+    title: 'Firestore security rules to Postgres row-level security',
+    summary:
+      'Firestore rules rewritten as Postgres policies matched for 200 users, then leaked three ways: table owners, a missing UPDATE policy and pooled connections.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How do I convert Firestore security rules to Postgres?',
+        answer:
+          "Map each collection to a table with row-level security enabled, each allow to a policy for that action, request.auth.uid to a per-transaction setting such as current_setting('app.uid', true), and get() lookups to EXISTS subqueries.",
+      },
+      {
+        question: 'Why does row-level security not apply to my queries?',
+        answer:
+          "Superusers and roles with BYPASSRLS always skip policies, and a table's owner skips them unless the table has FORCE ROW LEVEL SECURITY. In our test the owning superuser saw all 1,552 rows.",
+      },
+      {
+        question: 'Why does my UPDATE affect 0 rows with row-level security?',
+        answer:
+          'No policy covers UPDATE, so Postgres applies its default deny and returns success with 0 rows. Add a FOR UPDATE policy with USING and WITH CHECK clauses.',
+      },
+      {
+        question: 'Is set_config safe for row-level security with a connection pool?',
+        answer:
+          "Only transaction-local. set_config('app.uid', uid, false) stayed on the connection and showed the previous user's notes to the next request; with true, the setting ended at commit.",
+      },
+    ],
+  },
+  {
+    slug: 'prisma-accelerate-pricing-retirement',
+    title: 'Prisma Accelerate pricing after its December 2026 retirement',
+    summary:
+      'Prisma Accelerate for outside databases was retired on 8 December 2026. What replaces its pool and cache, a dated cost model and a measured app cache.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Is Prisma Accelerate still available?',
+        answer:
+          "Not for databases outside Prisma Postgres: Prisma retired that on 8 December 2026 and blocks its requests. Hosted Accelerate connections to Prisma Postgres still work for now, with at least 30 days' notice promised before a new cutoff.",
+      },
+      {
+        question: 'What replaces Prisma Accelerate connection pooling?',
+        answer:
+          "Your database host's pooled connection string, which most managed Postgres hosts include, or Prisma Postgres, which pools connections on every plan.",
+      },
+      {
+        question: 'What replaces Prisma Accelerate caching?',
+        answer:
+          'Prisma says there is no drop-in replacement and Prisma Postgres has no query cache. Cache results in your app with a time to live, and delete the key when a write changes them.',
+      },
+      {
+        question: 'How much does Prisma Postgres cost per query?',
+        answer:
+          'It bills operations, one per SQL statement. Checked 20 December 2026: Starter is $10 a month with 1 million included and $8 per extra million; Pro is $49 with 10 million and $2 per extra million.',
+      },
+    ],
+  },
+  {
+    slug: 'neon-postgres-pricing-bursty-workload',
+    title: 'Neon Postgres pricing for a bursty app with preview branches',
+    summary:
+      'A dated Neon Launch cost model from an hourly trace: compute, storage, restore history and preview branches, and what scale to zero and old branches add.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much does Neon Postgres cost per month?',
+        answer:
+          'It depends mostly on compute hours. Our bursty app with 10 GB and 40 preview branches a month came to $27.53 on Launch at the rates checked 20 December 2026: $0.106 per CU-hour and $0.35 per GB-month.',
+      },
+      {
+        question: 'Does disabling scale to zero on Neon cost more?',
+        answer:
+          'Yes: compute then stays at least at 0.25 CU, 182.5 CU-hours a month or $19.35 on Launch before traffic. In our model it raised the month from $27.53 to $40.20.',
+      },
+      {
+        question: 'How are Neon branches billed?',
+        answer:
+          'Launch includes 10 branches per project and bills $0.002 an hour for each branch beyond that, plus the compute each branch uses. Branches left in place cost us $17.51 a month in extra branch-hours.',
+      },
+      {
+        question: 'How is Neon restore history billed?',
+        answer:
+          'At $0.20 per GB-month of change records kept in the history window, which defaults to 1 day and goes up to 7 days on Launch and 30 on Scale. It grows with write volume, not database size.',
+      },
+    ],
+  },
+  {
+    slug: 'aurora-serverless-v2-cost-between-bursts',
+    title: 'Aurora Serverless v2 cost between bursts of traffic',
+    summary:
+      'A dated minute-level cost model of Aurora Serverless v2 for an intermittent API: minimum ACUs, auto-pause, resumes, and Standard vs I/O-Optimized.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much does Aurora Serverless v2 cost when idle?',
+        answer:
+          'Its minimum capacity, all month. At 0.5 ACU that is 365 ACU-hours, $43.80 a month at the $0.12 us-east-1 rate checked 20 December 2026, plus storage. Scaling to 0 ACU with auto-pause leaves only storage while paused.',
+      },
+      {
+        question: 'Can Aurora Serverless v2 scale to zero?',
+        answer:
+          'Yes, with a minimum capacity of 0 ACU and auto-pause. It pauses when no user connections arrive for an interval from 5 minutes to 1 day; AWS gives about 15 seconds as a typical resume.',
+      },
+      {
+        question: "Why doesn't my Aurora Serverless v2 instance pause?",
+        answer:
+          "Something connects more often than the pause interval, such as a monitor that queries the database, or the cluster has logical replication enabled. Aurora's own health checks don't count.",
+      },
+      {
+        question: 'When is Aurora I/O-Optimized worth it?',
+        answer:
+          'AWS positions it for clusters where I/O is more than 25% of Aurora spend. In our model I/O was about 11%, and I/O-Optimized cost $66.59 against $52.51 on Standard.',
+      },
+    ],
+  },
+  {
+    slug: 'supabase-pricing-production-staging-previews',
+    title: 'Supabase pricing for production, staging and previews',
+    summary:
+      'A dated Supabase Pro cost model for one production app with staging and preview branches: which line item moves the bill, and when Team changes it.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much does Supabase cost with staging and preview branches?',
+        answer:
+          'In our model, checked 20 December 2026: $51.03 a month for production on Small, staging on Micro and ten 3-day previews on Pro, and $139.46 when ten previews stayed open all month.',
+      },
+      {
+        question: 'How are Supabase preview branches billed?',
+        answer:
+          'Each branch runs its own instance and bills compute by the hour, $0.01344 an hour on the default Micro size, with no fixed fee per branch. A preview branch is deleted when its pull request is merged or closed.',
+      },
+      {
+        question: 'Does each Supabase project cost extra?',
+        answer:
+          'Yes. The $25 Pro fee covers the organization and includes $10 of compute credits, enough for one Micro instance; each further Micro project or persistent branch adds about $9.81 a month.',
+      },
+      {
+        question: 'Should staging be a Supabase branch or a separate project?',
+        answer:
+          "Supabase recommends a persistent branch for staging. On the same compute size it costs the same as a separate project, and it isn't deleted when a pull request closes.",
+      },
+    ],
+  },
+  {
+    slug: 'supabase-egress-which-downloads-drive-bill',
+    title: 'Supabase egress: which downloads drive the bill',
+    summary:
+      'A dated Supabase egress model: why cache misses cost three times hits, and how smaller responses, CDN hits and fewer function downloads change it.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much does Supabase charge for egress?',
+        answer:
+          'Checked 20 December 2026: on Pro and Team, 250 GB of uncached and 250 GB of cached egress are included per organization, then $0.09 per GB uncached and $0.03 per GB cached.',
+      },
+      {
+        question: 'What is cached egress on Supabase?',
+        answer:
+          'Egress its CDN serves from cache, mostly Storage files through the Smart CDN. API responses, Edge Function responses, pooler traffic and cache misses are uncached egress.',
+      },
+      {
+        question: 'How do I reduce Supabase egress?',
+        answer:
+          'Select only the columns and rows a view needs, serve files from Storage through the CDN instead of streaming them through functions, use public buckets for shared assets, and move large exports off the pooler.',
+      },
+      {
+        question: "Does pg_dump through Supabase's pooler count as egress?",
+        answer:
+          'Yes. Data a client reads through the shared pooler is counted as Shared Pooler Egress, uncached, so a nightly 3 GB dump adds about 90 GB a month.',
+      },
+    ],
+  },
+  {
+    slug: 'supabase-storage-cost-image-heavy-app',
+    title: 'Supabase Storage cost for an image-heavy app',
+    summary:
+      'A dated Supabase Storage model for 20,000 photo uploads a month: three retention windows, on-the-fly transformations vs pre-generated sizes, and delivery.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much does Supabase Storage cost?',
+        answer:
+          "Checked 20 December 2026: Pro includes 100 GB, then $0.0213 per GB-month, measured in GB-hours so the month's average counts. In our model, 2,096 GB kept for two years cost $42.52 a month.",
+      },
+      {
+        question: 'How are Supabase image transformations billed?',
+        answer:
+          'Per distinct original image transformed in the billing period, whatever the number of sizes: 100 included on Pro, then $5 per 1,000, billed in whole packages. The count resets every month.',
+      },
+      {
+        question: 'How do I reduce Supabase image transformation costs?',
+        answer:
+          'Generate the sizes your site uses at upload and store them, so pages request stored files instead of transforms. In our model that removed a $960 monthly charge for $0.20 a month of extra storage per month of uploads.',
+      },
+      {
+        question: 'Does deleting old files lower the Supabase storage bill immediately?',
+        answer:
+          "No. Storage is billed on the average over the billing period, so a deletion late in the month lowers that month's bill only a little; the full effect shows in the next cycle.",
+      },
+    ],
+  },
+  {
+    slug: 'planetscale-vs-supabase-schema-changes',
+    title: 'PlanetScale vs Supabase for frequent schema changes',
+    summary:
+      "PlanetScale's non-blocking deploy requests are a Vitess feature; Supabase runs plain Postgres DDL. Measured write stalls per migration, rollback and cost.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Does PlanetScale Postgres support deploy requests?',
+        answer:
+          'No. PlanetScale documents deploy requests for its Vitess (MySQL-compatible) databases; on PlanetScale Postgres you apply standard DDL on each branch and copy changes to production by hand.',
+      },
+      {
+        question: 'Can I revert a PlanetScale schema change?',
+        answer:
+          'On Vitess, yes: a deployment can be reverted for up to 30 minutes, and writes made in that time are kept. After 30 minutes it becomes permanent.',
+      },
+      {
+        question: 'Do Supabase migrations lock tables?',
+        answer:
+          'They run plain Postgres DDL, so it depends on the statement. In our test a constant-default column add stalled writes 0.01 s, a column type change 2.76 s, and any DDL queued behind a long transaction stalled writes until it ended.',
+      },
+      {
+        question: 'How do I stop a Postgres migration from blocking all writes?',
+        answer:
+          "Set lock_timeout, for example 1 second, so a migration that can't get its lock fails instead of queuing every write behind it, and build indexes with CREATE INDEX CONCURRENTLY.",
+      },
+    ],
+  },
+  {
+    slug: 'supabase-vs-mongodb-product-catalog',
+    title: 'Supabase vs MongoDB for a catalog with changing attributes',
+    summary:
+      'A 200,000-product catalog in Postgres JSONB, measured: filtered search, index sizes, price updates and new attributes, set against MongoDB Atlas.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Is Postgres JSONB a good replacement for MongoDB for a product catalog?',
+        answer:
+          'For flexible attributes, yes: a GIN index with jsonb_path_ops answers containment filters on any key. In our test a filtered search over 200,000 products took 6.1 ms, and 2.6 ms with two hot attributes as columns.',
+      },
+      {
+        question: 'How do I index unknown attributes in Postgres?',
+        answer:
+          'Store them in a jsonb column and add a GIN index with jsonb_path_ops for @> containment queries. Add expression or column indexes for the few attributes most filters use.',
+      },
+      {
+        question: 'Is adding a new attribute faster in JSONB or as a column?',
+        answer:
+          'A new key costs nothing until you backfill it: setting it on 40,000 existing rows wrote 23 MB of WAL. A nullable column added in under a millisecond, because Postgres only changes the catalog.',
+      },
+      {
+        question: 'How much does MongoDB Atlas cost compared with Supabase?',
+        answer:
+          'Checked 20 December 2026: Atlas dedicated clusters start at $0.08 an hour, $56.94 a month; Supabase Pro starts at $25 a month, with $10 of compute credits that cover a Micro instance.',
+      },
+    ],
+  },
+  {
+    slug: 'airtable-to-supabase-internal-tool',
+    title: 'When to move an internal tool from Airtable to Supabase',
+    summary:
+      'The thresholds for moving an internal tool from Airtable to Supabase: record and API limits, sync time at 5 requests a second, and lost concurrent edits.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'When should I move from Airtable to a database?',
+        answer:
+          "When a base nears its record limit (50,000 on Team, 125,000 on Business), a sync needs more than Airtable's 5 requests a second per base, or records carry money and concurrent edits must not be lost.",
+      },
+      {
+        question: 'What is the Airtable API rate limit?',
+        answer:
+          '5 requests a second per base and 50 a second per user token, checked 20 December 2026. Exceeding it returns 429 and the client must wait 30 seconds. Batches hold up to 10 records, so writes top out at 50 records a second.',
+      },
+      {
+        question: "How do I stop two people overwriting each other's edits in Postgres?",
+        answer:
+          'Add a version column and save with UPDATE ... WHERE id = $1 AND version = $2. If 0 rows change, someone saved first: reload and retry. In our test that turned 200 lost edits into 200 reported conflicts.',
+      },
+      {
+        question: 'Can Supabase read my Airtable data during a migration?',
+        answer:
+          "Yes. Supabase's Airtable wrapper lets Postgres read Airtable bases and tables, so you can copy or compare data while both systems run.",
+      },
+    ],
+  },
+  {
     slug: 'prisma-p1001-cant-reach-database-server',
     title: "Prisma P1001: Can't reach database server, and the fix",
     summary:
@@ -13568,6 +14048,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'grpc-vs-rest-internal-services',
       'sli-slo-sla-intermittent-traffic',
       'postgres-gin-jsonb-path-ops',
+      'postgres-replica-lag-read-after-write',
+      'postgres-failover-retries-lost-writes',
+      'postgres-major-version-upgrade-downtime',
+      'mysql-to-postgres-pgloader-migration',
+      'sqlite-to-postgres-pgloader-migration',
+      'mongodb-to-postgres-jsonb-or-tables',
+      'firestore-rules-to-postgres-row-level-security',
+      'prisma-accelerate-pricing-retirement',
+      'neon-postgres-pricing-bursty-workload',
+      'aurora-serverless-v2-cost-between-bursts',
+      'supabase-pricing-production-staging-previews',
+      'supabase-egress-which-downloads-drive-bill',
+      'supabase-storage-cost-image-heavy-app',
+      'planetscale-vs-supabase-schema-changes',
+      'supabase-vs-mongodb-product-catalog',
+      'airtable-to-supabase-internal-tool',
       'prisma-p1001-cant-reach-database-server',
       'prisma-p3018-migration-failed',
       'prisma-migrate-deploy-vs-db-push',
