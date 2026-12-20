@@ -37,6 +37,11 @@ ss -ltnp | grep 3000
 Nothing on the port means nothing to connect to: start the server and read its
 output or log for why it stopped.
 
+> **On Gregale:** an app that has scaled to zero still accepts the connection.
+> Gregale holds the request while the app wakes, and a browser sees a short
+> waking page if that takes more than 1.5 seconds, then the app. See
+> [what browsers see while an app wakes](/docs/scale-to-zero-wake-page).
+
 ### 2. It listens on 127.0.0.1 only
 
 A server bound to `127.0.0.1` (or `localhost`) accepts connections from the

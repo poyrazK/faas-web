@@ -30,6 +30,11 @@ Accept the request, start the work in a background job, and return
 done. Cloudflare recommends this status polling for large HTTP processes, and
 it keeps working however long the job takes.
 
+> **On Gregale:** if the slow request is a webhook, Gregale can answer it for
+> your app. A durable webhook endpoint verifies the sender's signature, stores
+> the event and returns `202 Accepted` at once, then wakes the app and delivers
+> the event, so the sender never waits on your handler. See [durable webhooks while scaled to zero](/articles/durable-inbound-webhooks-scale-to-zero).
+
 ### 2. Start the response sooner
 
 The 125 seconds count until the origin starts answering. Sending headers early

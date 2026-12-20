@@ -72,6 +72,13 @@ the work in a queue or background job. The client polls the job or receives
 a webhook when it's done. On Gregale, `gregale invocation run --async` runs
 a request this way and can call a webhook on success or failure.
 
+> **On Gregale:** for incoming webhooks, the platform can answer the sender
+> itself. A durable webhook endpoint checks the signature (Stripe, GitHub,
+> Shopify, Standard Webhooks or your own HMAC), stores the event, answers
+> `202 Accepted` and then delivers it to your app, retrying failed deliveries.
+> In a production test on 17 December 2026, a signed GitHub delivery to a
+> parked app was accepted in 0.32 seconds. See [durable webhooks while scaled to zero](/articles/durable-inbound-webhooks-scale-to-zero).
+
 ### 3. Send the response sooner
 
 Some limits stop counting once the response starts. Cloudflare's 125 seconds

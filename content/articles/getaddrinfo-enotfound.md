@@ -53,6 +53,12 @@ cluster, and company hostnames only on the company VPN. The same code fails on
 any other machine. Use the hostname that's valid where the code runs, from
 configuration.
 
+> **On Gregale:** deploy a Compose file as a project and its services call
+> each other by name through URLs Gregale injects: each `depends_on` entry gets
+> a `GREGALE_SERVICE_<NAME>_URL` variable, and every service answers at
+> `http://<name>.svc.gregale:10081`. See
+> [private service networking](/solutions/multi-service-networking).
+
 ### 5. DNS inside a container or behind a VPN
 
 A container uses the resolver in its `/etc/resolv.conf`; when that resolver is
