@@ -49,6 +49,13 @@ A dependency that wasn't installed, an asset that wasn't built, code that
 expects a migration the database doesn't have yet. If 500s started at the
 moment of a deploy, roll back first and debug second.
 
+> **On Gregale:** a production release of an app that already serves traffic
+> goes out as a canary by default, starting with 1% of requests. If the new
+> release answers with more 5xx errors than the one it replaces, Gregale moves
+> the traffic back on its own. In a production test on 17 December 2026, a
+> release that answered 500 on `/` was rolled back about 35 seconds after it
+> went live. See [canary deploys with automatic rollback](/articles/canary-deploys).
+
 ### 5. Server configuration (Apache and PHP)
 
 On Apache, a syntax error in `.htaccess` returns 500 for every request in that
@@ -108,9 +115,12 @@ It shows the request ID, route and time. [Find which deployment caused a
 500](/articles/find-which-deployment-caused-a-500) goes from there to the
 deployment and instance that served the request and its runtime logs. If the
 500s started with a release, `gregale rollback my-api` returns to the
-previous one without a rebuild. Deploys made with `--rollout safe` roll back
-on their own when, in a new release's first 5 minutes of traffic, at least 5
-of its responses are 5xx and those are at least half its requests.
+previous one without a rebuild. A production release of an app that already
+serves traffic rolls back on its own by
+[default](/docs/rollouts#safe-by-default): its canary stops when it returns
+more 5xx errors than the release it replaces, and it rolls back when, in its
+first 5 minutes of traffic, at least 5 of its responses are 5xx and those are
+at least half its requests.
 
 For every status code and when to send it, see the
 [HTTP status codes reference](/articles/http-status-codes).

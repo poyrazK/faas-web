@@ -1026,7 +1026,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'A 502 Bad Gateway means a proxy got no valid response from your app: it refused, crashed or closed the connection. How to find the cause and fix it.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-20',
     faq: [
       {
         question: 'What does 502 Bad Gateway mean?',
@@ -1146,7 +1146,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'A 500 means your app hit an error it didn’t handle, usually an uncaught exception. How to find the failed request in the logs and fix the cause.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-20',
     faq: [
       {
         question: 'What does 500 Internal Server Error mean?',
@@ -1625,7 +1625,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Chrome shows ERR_CONNECTION_REFUSED when nothing accepts the connection: a stopped server, one bound to 127.0.0.1, the wrong port, or a rejecting firewall.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-20',
     faq: [
       {
         question: 'What does ERR_CONNECTION_REFUSED mean?',
@@ -1765,7 +1765,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'ECONNREFUSED means nothing listens at that address and port: the service is down or still starting, on another host, or localhost means the container itself.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-20',
     faq: [
       {
         question: 'What does ECONNREFUSED mean?',
@@ -2319,7 +2319,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Cloudflare error 524 means your origin took longer than 125 seconds to answer. Return a 202 and poll, start the response sooner, or find the slow request.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-20',
     faq: [
       {
         question: 'What does Cloudflare error 524 mean?',
@@ -2354,7 +2354,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Trace a Go timeout to DNS, a connection, a database pool or a slow response. Use httptrace and DB.Stats to find where the time went.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-13',
+    updatedOn: '2026-12-20',
     faq: [
       {
         question: 'What does context deadline exceeded mean?',
@@ -2424,7 +2424,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'getaddrinfo ENOTFOUND means Node.js could not resolve a hostname: a typo, a URL where a host belongs, an unset variable or a name that only resolves elsewhere.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-20',
     faq: [
       {
         question: 'What does getaddrinfo ENOTFOUND mean?',
@@ -5428,7 +5428,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'A 504 means a proxy, load balancer or CDN gave up waiting for your app. Find the hop that timed out, its limit, and how to fix or raise it.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-20',
     faq: [
       {
         question: 'What does 504 Gateway Timeout mean?',
