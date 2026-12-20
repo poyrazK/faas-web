@@ -3503,6 +3503,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'postgres-listen-notify-queue',
+    title: 'Postgres LISTEN/NOTIFY as a job queue: what gets lost',
+    summary:
+      'NOTIFY is delivered only to sessions listening at commit. What we lost through poolers and disconnects, and how to pair it with a table you can replay.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Can I use Postgres LISTEN/NOTIFY as a job queue?',
+        answer:
+          'Only as a wake-up signal. A notification reaches the sessions listening when the transaction commits and is never stored. Keep the jobs in a table and use NOTIFY to tell workers to look.',
+      },
+      {
+        question: 'Why does LISTEN receive nothing through PgBouncer?',
+        answer:
+          'In transaction mode, the LISTEN runs on whichever server connection the pooler picked for that transaction, then that connection goes back to the pool. In our test the listener got 0 of 10 notifications with no error; session mode got all 10.',
+      },
+      {
+        question: 'What happens to notifications sent while a listener is disconnected?',
+        answer:
+          'They are lost. In our test a listener that was away for 0.8 seconds missed 8 of 20 notifications. Replaying from the table with id > last seen recovered all 8.',
+      },
+      {
+        question: 'Is NOTIFY sent if the transaction rolls back?',
+        answer:
+          'No. A NOTIFY in a rolled-back transaction is never delivered, and one in a committed transaction arrives only after COMMIT. Identical payloads sent in one transaction are folded into one.',
+      },
+    ],
+  },
+  {
+    slug: 'partition-existing-postgres-table',
+    title: 'Partition an existing Postgres table without downtime',
+    summary:
+      'Convert a live table to a partitioned one: build the new parent beside it, attach the old table as a partition, and swap names in a short lock.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Can I convert an existing Postgres table to a partitioned table in place?',
+        answer:
+          "No. ALTER TABLE can't turn a regular table into a partitioned one. Create a new partitioned parent, attach the existing table to it as one partition, and swap the names in one short transaction.",
+      },
+      {
+        question: 'How do I attach the old table without a long lock?',
+        answer:
+          "Add a CHECK constraint matching the partition bounds as NOT VALID, then VALIDATE it, which doesn't block writes. ATTACH PARTITION then skips its scan: 0.54 ms in our test instead of 717.8 ms.",
+      },
+      {
+        question: 'Why does the primary key have to include the partition key?',
+        answer:
+          'PostgreSQL enforces unique constraints per partition, so a primary key on a partitioned table must contain the partition column, for example (id, created_at).',
+      },
+      {
+        question: 'How do I delete old data from a partitioned table quickly?',
+        answer:
+          'Detach and drop the partition instead of deleting rows. In our test DETACH PARTITION CONCURRENTLY took 1.9 ms and DROP 18 ms, against 107 ms and 40 MB of WAL for a DELETE that left the table the same size.',
+      },
+    ],
+  },
+  {
+    slug: 'postgres-logical-replication-ddl',
+    title: 'Postgres logical replication and DDL: schema changes',
+    summary:
+      "Logical replication doesn't copy schema changes. The order to apply DDL on both sides, the errors that stop it, and the sequences to fix at cutover.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Does PostgreSQL logical replication replicate DDL?',
+        answer:
+          "No. CREATE, ALTER and DROP aren't replicated, so you apply each schema change to the subscriber yourself. Sequences aren't kept in step either.",
+      },
+      {
+        question: 'In what order should I apply a schema change?',
+        answer:
+          'Add things on the subscriber first, then the publisher: a new column on the subscriber before the publisher writes it. Remove things on the publisher first, then the subscriber.',
+      },
+      {
+        question: 'Why did replication stop after I added a column?',
+        answer:
+          "The publisher sent rows with a column the subscriber's table doesn't have. The apply worker errors and retries, and nothing else replicates until you add the column on the subscriber.",
+      },
+      {
+        question: 'Why do I get duplicate key errors after switching to the subscriber?',
+        answer:
+          "Its sequences were never advanced. In our test the subscriber's sequence was at 1001 while max(id) was 2003. Set every sequence past the copied data before writes start.",
+      },
+    ],
+  },
+  {
+    slug: 'postgres-schema-per-tenant',
+    title: 'Postgres schema per tenant vs shared tables with RLS',
+    summary:
+      'Shared tables with row-level security, a schema per tenant or a database per tenant: what each costs to migrate and run, measured at 10 and 100 tenants.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Should each tenant get its own Postgres schema?',
+        answer:
+          'Usually not. A schema per tenant multiplies every migration and catalog entry by the number of tenants. Shared tables with a tenant_id column and row-level security scale further with one migration.',
+      },
+      {
+        question: 'How do I enforce tenant isolation with row-level security?',
+        answer:
+          "Add a policy that compares tenant_id with a setting such as current_setting('app.tenant_id', true), enable RLS and FORCE it so the table owner is checked too, and set the tenant per transaction with SET LOCAL.",
+      },
+      {
+        question: "Why does a pooled connection see another tenant's data?",
+        answer:
+          'A session-level SET of the tenant id stays on the server connection and the pooler hands it to the next request. Use SET LOCAL inside each transaction instead.',
+      },
+      {
+        question: 'What happens if the tenant setting is empty?',
+        answer:
+          "current_setting with missing_ok returns an empty string once the setting has been used in the session, and casting that to an integer fails. Wrap it in nullif(..., '') so an unset tenant sees no rows.",
+      },
+    ],
+  },
+  {
+    slug: 'transactional-outbox-postgres',
+    title: 'Transactional outbox in Postgres: a pattern that holds',
+    summary:
+      'Write the event in the same transaction as the change, publish it with a SKIP LOCKED relay, and deduplicate by event id. Tested through crashes.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What is the transactional outbox pattern?',
+        answer:
+          'Your app writes the event into an outbox table in the same transaction as the data change. A separate relay reads unpublished rows, publishes them and marks them sent, so the change and its event commit together or not at all.',
+      },
+      {
+        question: 'Can the outbox deliver an event twice?',
+        answer:
+          "Yes. If the relay crashes after publishing but before marking rows sent, it sends them again. In our test 50 events went out twice, and the consumer's ON CONFLICT on event_id kept one of each.",
+      },
+      {
+        question: 'How do several relays avoid publishing the same row?',
+        answer:
+          'Select a batch with FOR UPDATE SKIP LOCKED in one transaction. In our test two relays published 400 events with no duplicates.',
+      },
+      {
+        question: 'What goes wrong without an outbox?',
+        answer:
+          'If the app commits the order and then crashes before publishing, the event is lost. In our test the order was saved and 0 events were delivered, with nothing left to retry.',
+      },
+    ],
+  },
+  {
+    slug: 'pgvector-ivfflat-vs-hnsw',
+    title: 'pgvector IVFFlat vs HNSW: build time, recall and speed',
+    summary:
+      'Measured on 100,000 vectors: HNSW reached 0.97 recall at 0.5 ms with defaults but built 4x slower. When to pick each index and how to tune it.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Should I use HNSW or IVFFlat in pgvector?',
+        answer:
+          'HNSW in most cases: in our test it reached 0.97 recall@10 at 0.5 ms per query with default settings. IVFFlat built 4 to 5 times faster and smaller, but needed probes raised to 40 for the same recall.',
+      },
+      {
+        question: 'Why is my IVFFlat index giving bad results?',
+        answer:
+          'It was built before the data arrived or probes is left at 1. Built on 1% of the rows, our index found 0.883 of the neighbours at probes 10 against 0.930 after a rebuild.',
+      },
+      {
+        question: 'Why does building an HNSW index take so long?',
+        answer:
+          "The graph didn't fit in maintenance_work_mem; pgvector prints a notice when that happens. Our build took 39.1 s at the default 64 MB and about 21 s with 1 GB and two parallel workers.",
+      },
+      {
+        question: 'Does an HNSW index slow down inserts?',
+        answer:
+          'Yes. In our test a single-row insert took 1.70 ms with an HNSW index, 0.42 ms with IVFFlat and 0.33 ms with none. Load bulk data first and build the index after.',
+      },
+    ],
+  },
+  {
+    slug: 'bullmq-job-deduplication',
+    title: 'BullMQ job deduplication: jobId vs deduplication modes',
+    summary:
+      "A fixed jobId blocks every later job with that id while the old job is kept, silently. How BullMQ's simple, throttle and debounce modes behave.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Why does BullMQ ignore a job I added?',
+        answer:
+          "A job with the same jobId still exists, finished or failed. BullMQ returns the existing job's id and adds nothing, with no event and no error. In our test a fixed id ran once and never again.",
+      },
+      {
+        question: 'What is the difference between jobId and deduplication in BullMQ?',
+        answer:
+          'jobId is a primary key that holds while the job exists. The deduplication option frees its key when the job finishes or fails, or after a ttl, and emits a deduplicated event when it drops a job.',
+      },
+      {
+        question: 'How do I debounce jobs in BullMQ?',
+        answer:
+          'Add the job with a delay and deduplication { id, ttl, extend: true, replace: true }. Each new add resets the delay and replaces the data, so only the latest job of a burst runs.',
+      },
+      {
+        question: 'Does BullMQ deduplication make my jobs idempotent?',
+        answer:
+          'No. It stops duplicate adds, but a job retried after a worker crash still runs again. Guard side effects with the job id, for example with a unique constraint in your database.',
+      },
+    ],
+  },
+  {
+    slug: 'bullmq-global-concurrency',
+    title: 'BullMQ global concurrency: one limit for all workers',
+    summary:
+      'Worker concurrency is per process, so replicas multiply it. Measured: 4 replicas hit a 5-call quota with 20 at once until setGlobalConcurrency(5).',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Is BullMQ worker concurrency global?',
+        answer:
+          'No. The concurrency option limits one Worker in one process. In our test 4 replicas at concurrency 5 sent 20 calls at once to an upstream that allowed 5.',
+      },
+      {
+        question: 'How do I limit concurrency across all BullMQ workers?',
+        answer:
+          'Call queue.setGlobalConcurrency(n). The limit is stored in Redis and every worker obeys it. In our test 2 or 4 replicas then never exceeded 5 in flight.',
+      },
+      {
+        question: 'Does global concurrency make jobs finish slower?',
+        answer:
+          "It makes them finish no faster than the limit allows: 300 calls of 100 ms at 5 at a time took 6.5 s with 1, 2 or 4 replicas. That is the point, since the upstream can't take more.",
+      },
+      {
+        question: 'Should I use a rate limiter or global concurrency?',
+        answer:
+          'Global concurrency when the upstream limits calls in flight. A Worker limiter with max and duration when it limits calls per time window.',
+      },
+    ],
+  },
+  {
+    slug: 'pg-boss-vs-bullmq',
+    title: 'pg-boss vs BullMQ: Postgres or Redis for Node job queues',
+    summary:
+      'Measured pickup latency, database load and retries for pg-boss 12 and BullMQ 6, and when a job that commits with your data is worth the polling.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Is pg-boss slower than BullMQ?',
+        answer:
+          'At picking up jobs, yes. In our test BullMQ started jobs in 1 ms at the median at 20 to 500 jobs a second. pg-boss with default polling took about a second; tuned, about 0.2 to 0.26 seconds.',
+      },
+      {
+        question: "What can pg-boss do that BullMQ can't?",
+        answer:
+          'Create a job in the same database transaction as your data, so the job exists if and only if the change committed. With BullMQ you need an outbox for that.',
+      },
+      {
+        question: 'Does pg-boss LISTEN/NOTIFY mode work through PgBouncer?',
+        answer:
+          'Not in transaction mode. In our test pg-boss logged that its channel registration was lost and pickup took over 6 seconds, worse than plain polling.',
+      },
+      {
+        question: 'Why does pg-boss fail with permission denied on startup?',
+        answer:
+          "It creates its schema and tables on first start, and the login can't create objects. Install it with a login that can, and start the app with migrate: false and the schema it can read and write.",
+      },
+    ],
+  },
+  {
+    slug: 'celery-retry-backoff-jitter',
+    title: 'Celery retry backoff and jitter: stop retry storms',
+    summary:
+      'Measured with 200 failing tasks: backoff alone retried in sync bursts, jitter cut the peak from 118 to 26 but stretched the tail to 67 seconds.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What does retry_jitter do in Celery?',
+        answer:
+          "It replaces each backoff wait with a random value between 0 and that wait, so tasks that failed together don't retry together. It is on by default when retry_backoff is on.",
+      },
+      {
+        question: 'Why do Celery retries still overload my API?',
+        answer:
+          'Without jitter, retries stay synchronized. In our test 200 tasks came back in the same half second, 118 requests at once; with jitter the biggest burst was 26.',
+      },
+      {
+        question: 'Why did my Celery tasks give up before the outage ended?',
+        answer:
+          'Full jitter halves the average total wait. With max_retries 4, our tasks waited about 7.5 seconds on average and only 21 of 200 outlasted a 12-second outage. Raise max_retries or add expires.',
+      },
+      {
+        question: 'How do I cap the total time a Celery task keeps retrying?',
+        answer:
+          'Pass expires to apply_async. In our test expires=20 stopped every retry at 20 seconds, whatever max_retries allowed.',
+      },
+    ],
+  },
+  {
+    slug: 'celery-worker-memory-leak',
+    title: 'Celery worker memory keeps growing: find it and cap it',
+    summary:
+      'Tell a leak from a high-water mark, cap it with max-tasks-per-child or max-memory-per-child, and keep tasks when the kernel kills a child.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: "Why does my Celery worker's memory keep growing?",
+        answer:
+          'Something keeps a reference between tasks: a module-level list or cache, a client that buffers, or an ORM session that is never closed. In our test a module-level list grew the worker by about 4 MB per task.',
+      },
+      {
+        question: 'What does --max-memory-per-child do?',
+        answer:
+          'It replaces a pool child once its resident memory passes the limit, in KiB, after the current task finishes. In our test 200000 kept the leaky worker under 199 MB at 36% lower throughput.',
+      },
+      {
+        question: 'Is memory that jumps once and stays flat a leak?',
+        answer:
+          'Usually not. Python keeps memory it allocated for many small objects. In our test one large task took a worker to 609 MB, where it stayed; a leak keeps climbing.',
+      },
+      {
+        question: 'Does Celery rerun a task when the worker is OOM-killed?',
+        answer:
+          'Not by default: the task fails with WorkerLostError. With acks_late and reject_on_worker_lost it is requeued and runs again, so it must be safe to repeat.',
+      },
+    ],
+  },
+  {
+    slug: 'socket-io-connection-state-recovery',
+    title: 'Socket.IO connection state recovery: when it works',
+    summary:
+      'Recovery restores rooms and missed events only if the server still has the session. What failed with the Redis adapter and redeploys, and the fix.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Why is socket.recovered always false?',
+        answer:
+          "The adapter can't store packets, the disconnect was longer than maxDisconnectionDuration, or the process holding the session is gone. In our test the Redis pub/sub adapter never recovered and logged no warning.",
+      },
+      {
+        question: 'Which Socket.IO adapters support connection state recovery?',
+        answer:
+          "The default in-memory adapter, the Redis Streams adapter and the MongoDB adapter since 0.3.0. The Redis pub/sub adapter doesn't; Postgres and Cluster support was work in progress on 20 December 2026.",
+      },
+      {
+        question: 'Does connection state recovery survive a deploy?',
+        answer:
+          'Only with a store-backed adapter and a server that closes its sockets before exiting. In our test the Redis Streams adapter recovered in the new process when SIGTERM called io.close(), and lost 20 events without it.',
+      },
+      {
+        question: 'Do I still need a resync if recovery is on?',
+        answer:
+          'Yes. Recovery fails after long disconnects and lost sessions. Number your events and have the client ask for everything after the last one it saw when socket.recovered is false.',
+      },
+    ],
+  },
+  {
+    slug: 'socket-io-redis-adapter-multiple-nodes',
+    title: 'Socket.IO on multiple nodes: Redis adapter and sticky sessions',
+    summary:
+      "Broadcasts don't cross servers without an adapter, and polling fails without sticky sessions. What we saw with two nodes, a proxy and a Redis outage.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: "Why don't clients on other servers get my Socket.IO events?",
+        answer:
+          'Without an adapter, io.to(room).emit() only reaches clients on the server that called it. In our test the client on the second server got 0 of 39 events until we added the Redis adapter.',
+      },
+      {
+        question: 'Why does Socket.IO fail with Session ID unknown?',
+        answer:
+          "A long-polling request reached a server that didn't create the session, which answers HTTP 400. Turn on sticky sessions or use the WebSocket transport only.",
+      },
+      {
+        question: 'Does the Socket.IO Redis adapter lose events?',
+        answer:
+          'Events published while a server is disconnected from Redis are lost. In our test a 3-second Redis outage cost the client on the other server 36 events; a pub/sub reconnect alone lost none.',
+      },
+      {
+        question: "Do I need sticky sessions with transports: ['websocket']?",
+        answer:
+          'No. A WebSocket stays on the server that accepted it, so a round-robin proxy works. In our test the WebSocket-only client got all 40 events where the polling client never connected.',
+      },
+    ],
+  },
+  {
+    slug: 'spring-boot-flyway-not-running',
+    title: 'Spring Boot Flyway migrations not running: the fixes',
+    summary:
+      'On Spring Boot 4, flyway-core alone no longer runs migrations and logs nothing. Add the starter, then check profiles, locations and the login.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Why are my Flyway migrations not running in Spring Boot 4?',
+        answer:
+          "Boot 4 moved Flyway's auto-configuration into its own module. Add spring-boot-starter-flyway; with flyway-core alone, our app started with no Flyway output and an empty database.",
+      },
+      {
+        question: 'How do I know Flyway ran at startup?',
+        answer:
+          "Its log prints the Database line, the migrations it applied and Successfully applied N migrations, or that the schema is up to date. No Flyway lines at all means it didn't run.",
+      },
+      {
+        question: 'What does Unsupported Database: PostgreSQL mean in Flyway?',
+        answer:
+          "The database's Flyway module is missing. Since Flyway 10, PostgreSQL support is the separate flyway-database-postgresql artifact.",
+      },
+      {
+        question: 'Why does Flyway say No migrations found in a container?',
+        answer:
+          'The location is a filesystem path that only exists on your laptop. Use the default classpath:db/migration and set spring.flyway.fail-on-missing-locations=true so a wrong path stops the start.',
+      },
+    ],
+  },
+  {
+    slug: 'grpc-status-codes-http-mapping',
+    title: 'gRPC status codes to HTTP status codes, both ways',
+    summary:
+      'The 16 gRPC codes as grpc-gateway and Connect map them to HTTP, and what a gRPC client sees when a proxy returns 404, 429 or 504 instead.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What HTTP status does gRPC NOT_FOUND map to?',
+        answer:
+          '404, in grpc-gateway and Connect. UNAVAILABLE maps to 503, UNAUTHENTICATED to 401, RESOURCE_EXHAUSTED to 429 and DEADLINE_EXCEEDED to 504.',
+      },
+      {
+        question: 'What gRPC status does an HTTP 404 from a proxy become?',
+        answer:
+          "UNIMPLEMENTED, under the gRPC spec's HTTP to gRPC mapping. A 400 becomes INTERNAL, and 429, 502, 503 and 504 all become UNAVAILABLE.",
+      },
+      {
+        question: 'What HTTP status does a gRPC error use on the wire?',
+        answer:
+          '200. The error is in the grpc-status trailer, or in the headers for a Trailers-Only response. In our test NOT_FOUND came back as HTTP/2 200 with grpc-status: 5.',
+      },
+      {
+        question: 'Which gRPC status codes are safe to retry?',
+        answer:
+          "UNAVAILABLE, the code gRPC's docs describe as transient. A proxy's 504 also turns into UNAVAILABLE and gets retried, so make non-idempotent calls safe to repeat.",
+      },
+    ],
+  },
+  {
+    slug: 'fastmcp-client-call-tool-test',
+    title: "Test MCP tools with the FastMCP client's call_tool",
+    summary:
+      'list_tools checks schemas, not behaviour. Call tools with known inputs from a FastMCP client and assert results, errors and a deadline after deploys.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How do I call an MCP tool from Python?',
+        answer:
+          'Open a FastMCP Client on the server URL in an async with block and await client.call_tool(name, arguments, timeout=...). The result has data, structured_content, content and is_error.',
+      },
+      {
+        question: 'Why did my MCP readiness check pass when a tool was broken?',
+        answer:
+          'Readiness and drift checks list tools without calling them. In our test a revision that returned the wrong total had identical schemas; only a call_tool assertion caught it.',
+      },
+      {
+        question: "What does FastMCP's call_tool do when the tool fails?",
+        answer:
+          "It raises ToolError with the tool's message. Pass raise_on_error=False to get the result back with is_error set to True instead.",
+      },
+      {
+        question: 'How do I stop an MCP tool test from hanging?',
+        answer:
+          'Pass timeout to call_tool. In our test timeout=2 raised RequestTimeoutError after 2.0 seconds, and the same session still worked for the next call.',
+      },
+    ],
+  },
+  {
     slug: 'error-loading-asgi-app',
     title: "Error loading ASGI app: fix Uvicorn's import string",
     summary:
@@ -11131,6 +11611,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'api-idempotency-key',
       'node-stdout-maxbuffer-exceeded',
       'cloudflare-error-525-526',
+      'postgres-listen-notify-queue',
+      'partition-existing-postgres-table',
+      'postgres-logical-replication-ddl',
+      'postgres-schema-per-tenant',
+      'transactional-outbox-postgres',
+      'pgvector-ivfflat-vs-hnsw',
+      'bullmq-job-deduplication',
+      'bullmq-global-concurrency',
+      'pg-boss-vs-bullmq',
+      'celery-retry-backoff-jitter',
+      'celery-worker-memory-leak',
+      'socket-io-connection-state-recovery',
+      'socket-io-redis-adapter-multiple-nodes',
+      'spring-boot-flyway-not-running',
+      'grpc-status-codes-http-mapping',
+      'fastmcp-client-call-tool-test',
       'error-loading-asgi-app',
       'eaddrinuse-address-already-in-use',
       'no-open-ports-detected',

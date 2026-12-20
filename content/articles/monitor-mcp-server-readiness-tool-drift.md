@@ -52,7 +52,8 @@ catalog_digest: passed
 ```
 
 It initializes the server, pings it and lists its catalog, without calling
-tools. `--json` adds the protocol version, the number of tools and the
+tools. To check what tools return, call them from a client; see
+[testing MCP tools with call_tool](/articles/fastmcp-client-call-tool-test). `--json` adds the protocol version, the number of tools and the
 catalog digest. For a server behind OAuth, pass a probe token with
 `--token-env`.
 
