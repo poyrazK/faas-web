@@ -3203,6 +3203,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'canary-vs-blue-green-vs-rolling-deployment',
+    title: 'Canary vs blue-green vs rolling deploys under a capacity limit',
+    summary:
+      'Canary, blue-green and rolling deploys under the same bad release and the same check: extra capacity, failed requests and time to recover.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What is the difference between canary and blue-green deployment?',
+        answer:
+          'Blue-green starts a full second copy of the app and moves all traffic at once, so it needs double capacity. A canary sends a small share of traffic, such as 1%, to the new release first and moves up only while it stays healthy.',
+      },
+      {
+        question: 'Which deployment strategy fails the fewest requests?',
+        answer:
+          'In our simulation of a release that failed one request in five, with the same 15-second check, the canary failed 12–14 requests, a rolling deploy 350–369 and blue-green 440.',
+      },
+      {
+        question: 'How much extra capacity does each deployment strategy need?',
+        answer:
+          'For N serving instances: blue-green needs 2N at its peak, a rolling deploy with maxSurge 1 needs N + 1, and a canary with a traffic router needs N + 1.',
+      },
+      {
+        question: 'Why is rolling back a rolling deployment slow?',
+        answer:
+          'The rolling deploy has already stopped old instances, so going back means starting them again. In our test that took 9–10 seconds with a 1.5-second startup; blue-green and the canary only moved traffic.',
+      },
+    ],
+  },
+  {
+    slug: 'github-actions-rollback-after-failed-smoke-test',
+    title: 'Roll back from GitHub Actions after a failed smoke test',
+    summary:
+      'Roll back from GitHub Actions when an external smoke test fails, without undoing a newer release: curl flags that hide failures, and a guarded rollback.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How do I roll back a deployment in GitHub Actions when a smoke test fails?',
+        answer:
+          'Run the rollback in a step with if: failure(), and pass it the deployment ID the deploy step created, so it acts only if that release is still the one serving traffic.',
+      },
+      {
+        question: 'Why does my curl smoke test pass when the app returns 500?',
+        answer:
+          'Without --fail, curl exits 0 for any HTTP status it receives. Add --fail (or -f) so a 4xx or 5xx exits 22, and --max-time so a hanging app fails too.',
+      },
+      {
+        question: 'Should a smoke test use curl --retry?',
+        answer:
+          'Carefully. curl treats 500 and 503 as transient and retries them; in our test --retry 3 turned a route that failed two requests in three into a pass.',
+      },
+      {
+        question: 'Can a late GitHub Actions job roll back a newer release?',
+        answer:
+          'Yes, if it rolls back to the previous release. A deploy from another workflow or a laptop skips the concurrency group, so check that your own deployment is still serving before you roll back.',
+      },
+    ],
+  },
+  {
+    slug: 'block-breaking-schema-change-before-merge',
+    title: 'Block a breaking Postgres schema change before merge',
+    summary:
+      "A migration that applies in CI can still break the release serving traffic. Three checks we tested: a copy with rows, the old release's queries, and squawk.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Why does a breaking migration pass CI?',
+        answer:
+          "CI usually migrates an empty database and runs the new code's tests. A NOT NULL column applies to empty tables, and a rename only breaks the previous release, which CI never runs.",
+      },
+      {
+        question: 'How do I test a migration against the release that is still serving?',
+        answer:
+          'Keep a small file of the SQL each release runs, migrate a copy of the database, and run the file from the last release tag against it. In our test that caught a column rename that applied cleanly.',
+      },
+      {
+        question: 'Does squawk catch breaking Postgres migrations?',
+        answer:
+          'It flagged both breaking changes in our test, renaming-column and adding-required-field, but it also exited 1 on a safe ADD COLUMN until lock_timeout and statement_timeout were set.',
+      },
+      {
+        question: 'How do I add a NOT NULL column without breaking the old release?',
+        answer:
+          'Give it a constant default: ADD COLUMN tenant_id bigint NOT NULL DEFAULT 0. On PostgreSQL 11 and later it skips the table rewrite; on 50,000 rows it took 5 ms and the old insert still worked.',
+      },
+    ],
+  },
+  {
+    slug: 'rds-proxy-vs-pgbouncer',
+    title: 'RDS Proxy vs PgBouncer under a burst of short connections',
+    summary:
+      "A 200-client connection burst through PgBouncer, a SET that leaked to other clients, and RDS Proxy's pinning rules and price per vCPU, checked December 2026.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Is RDS Proxy better than PgBouncer?',
+        answer:
+          "Neither wins everywhere. RDS Proxy is managed and pins clients that change session state, but works only inside the database's VPC and bills per database vCPU. PgBouncer runs anywhere and shares more, but session state leaks unless your code avoids it.",
+      },
+      {
+        question: 'How much does RDS Proxy cost?',
+        answer:
+          'In US East it is $0.015 per vCPU-hour of the database, minimum 2 vCPUs, so $21.90 a month for a 2 vCPU instance. On Aurora Serverless v2 it is $0.015 per ACU-hour with an 8 ACU minimum, $87.60 a month.',
+      },
+      {
+        question: 'What is RDS Proxy pinning?',
+        answer:
+          'When a client changes session state, for example with SET, a temporary table or a session advisory lock, RDS Proxy keeps that client on one database connection until it disconnects. No other client can use that connection meanwhile.',
+      },
+      {
+        question: 'What happens to SET in PgBouncer transaction mode?',
+        answer:
+          "The setting stays on the server connection and the next client gets it. In our test a 50 ms statement_timeout set by one client cancelled another client's 100 ms query. Use SET LOCAL inside a transaction instead.",
+      },
+    ],
+  },
+  {
+    slug: 'pgvector-hosting-production',
+    title: 'pgvector hosting: versions, index memory and restore time',
+    summary:
+      'What to check before hosting pgvector in production: build memory, restore time and embedding width, with a measured HNSW build and host versions.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Which managed Postgres hosts support pgvector?',
+        answer:
+          'All the ones we checked on 20 December 2026: Neon and Google Cloud SQL run 0.8.7, Amazon RDS runs 0.8.0 to 0.8.6 depending on the minor version, and Gregale runs 0.8.7 on PostgreSQL 16 to 18.',
+      },
+      {
+        question: 'How much memory does an HNSW index build need?',
+        answer:
+          'About the size of the finished index. Our 20,000 rows of 1,536-dimension vectors made a 156 MB index; with the 64 MB default it built in 35 seconds, with 512 MB in 9 seconds.',
+      },
+      {
+        question: 'Can pgvector index 3,072-dimension embeddings?',
+        answer:
+          'Not as the vector type, which HNSW and IVFFlat index only up to 2,000 dimensions. Use halfvec, which indexes up to 4,000 dimensions at half the storage.',
+      },
+      {
+        question: 'Does restoring a pgvector database rebuild the index?',
+        answer:
+          'A logical restore from pg_dump does: the dump holds the rows and a CREATE INDEX statement, so the HNSW build runs again during the restore.',
+      },
+    ],
+  },
+  {
+    slug: 'nextjs-prisma-postgres-connection-budget',
+    title: 'Keep Next.js and Prisma inside a Postgres connection budget',
+    summary:
+      'Prisma 7 opens 10 Postgres connections per process by default. Measured leaks from hot reload, pool sizing for Next.js, and the v6 to v7 changes.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How many connections does Prisma 7 open?',
+        answer:
+          "With the pg driver adapter, up to 10 per Prisma Client by default, the pg pool's max. Set max in the PrismaPg options; connection_limit in the URL no longer applies, and in our test it still opened 10.",
+      },
+      {
+        question: 'Why does Next.js development run out of database connections with Prisma?',
+        answer:
+          'Hot reload re-runs modules, so a module-level new PrismaClient() creates a new pool each time while the old one stays open. In our test 10 reloads held 10 connections; reusing one client on globalThis held 1.',
+      },
+      {
+        question: 'What is the Prisma 7 pool timeout?',
+        answer:
+          "With the pg adapter, connectionTimeoutMillis defaults to 0, which means no timeout: a query waits for a free connection indefinitely. Prisma 6's pool_timeout was 10 seconds.",
+      },
+      {
+        question: 'Why does prisma generate fail with PrismaConfigEnvError?',
+        answer:
+          "prisma.config.ts used env() for a variable the build doesn't have. env() throws when the variable is unset; read it with process.env instead so generate works without it.",
+      },
+    ],
+  },
+  {
+    slug: 'staging-shutdown-schedule-vs-auto-sleep',
+    title: 'Staging environments: shutdown schedule or automatic sleep?',
+    summary:
+      'A dated cost model for 10 staging environments: always on, a weekday shutdown schedule, or sleep on demand, with missed starts and a sensitivity check.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much does a staging shutdown schedule save?',
+        answer:
+          'Stopping weekday nights and weekends, 08:00 to 20:00 on, bills about 261 of 730 hours a month. In our AWS model that cut one environment from $110.49 to $40.96, about 63%.',
+      },
+      {
+        question: 'Does automatic sleep cost less than a schedule for staging?',
+        answer:
+          'When use is sparse, yes: six 20-minute sessions a weekday with a 5-minute idle timeout bill about 54 hours a month. It stays ahead until an environment is awake about 12 hours every weekday.',
+      },
+      {
+        question: "Why doesn't my staging environment ever sleep?",
+        answer:
+          'Something keeps sending requests before the idle timeout ends: an uptime check, a test loop or webhook retries. Point monitors at production or run them on a schedule.',
+      },
+      {
+        question: 'Does a stopped RDS instance still cost money?',
+        answer:
+          'Yes. AWS stops billing instance hours but still bills provisioned storage and backups, and it starts a stopped instance again after 7 days.',
+      },
+    ],
+  },
+  {
+    slug: 'lambda-provisioned-concurrency-cost',
+    title: 'When is Lambda provisioned concurrency worth paying for?',
+    summary:
+      'Provisioned concurrency breaks even at 60% utilization. A dated cost model of all-day vs scheduled capacity on one API trace, with spillover counted.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much does Lambda provisioned concurrency cost?',
+        answer:
+          'In US East it is $0.0000041667 per GB-second while enabled, about $5.48 a month for one 512 MB environment left on all day, plus a lower duration rate of $0.0000097222 per GB-second for requests it serves.',
+      },
+      {
+        question: 'When does provisioned concurrency save money?',
+        answer:
+          'When each provisioned environment is busy more than 60% of the time it is enabled: below that, the reservation costs more than the duration discount saves.',
+      },
+      {
+        question: 'Should I schedule Lambda provisioned concurrency?',
+        answer:
+          'If your traffic has a predictable peak, yes. In our model, 15 environments on weekdays 08:00 to 20:00 cost $126.44 a month against $131.34 with none and $171.28 with 15 all day.',
+      },
+      {
+        question: 'What happens when requests exceed provisioned concurrency?',
+        answer:
+          'Lambda serves them on standard, unreserved concurrency. Those environments may cold-start; their logs show an Init Duration.',
+      },
+    ],
+  },
+  {
+    slug: 'aws-app-runner-pricing-quiet-hours',
+    title: 'AWS App Runner pricing for a service with quiet hours',
+    summary:
+      'Price an existing App Runner service month by month: provisioned memory, active vCPU, builds, a scheduled pause, and the payback on moving off it.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Can I still use AWS App Runner?',
+        answer:
+          'Existing customers can, including creating new services. App Runner stopped accepting new customers on 30 April 2026, and AWS recommends Amazon ECS Express Mode to new ones.',
+      },
+      {
+        question: 'How is App Runner billed when idle?',
+        answer:
+          "A provisioned instance that isn't handling requests bills memory only, $0.007 per GB-hour in US East. Active instances add $0.064 per vCPU-hour, with a one-minute vCPU minimum each time an instance starts processing.",
+      },
+      {
+        question: 'Does pausing App Runner save money?',
+        answer:
+          'It stops the memory charge while paused. For a 2 GB service paused on weekday nights and weekends, that saved $6.57 of a $30.04 month in our model, and nothing answers requests while it is paused.',
+      },
+      {
+        question: 'Is it worth migrating off App Runner to save money?',
+        answer:
+          'Rarely for a small service. A 16-hour migration at $100 an hour takes 53 months to repay on a $30 monthly bill, even if the new platform were free.',
+      },
+    ],
+  },
+  {
+    slug: 'nextjs-background-jobs-long-running',
+    title: 'Move long-running jobs out of a Next.js request handler',
+    summary:
+      'Run long Next.js jobs from a job row and a worker, not the request. Tested: reloads, cancel and a killed worker, with one job and one file each time.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How do I run a background job in Next.js?',
+        answer:
+          'Have the server action insert a job row and return its ID, run the work in a separate worker process that claims rows with a lease, and let the page poll the row for progress.',
+      },
+      {
+        question: 'Why does my Next.js report run twice?',
+        answer:
+          'The work runs inside the request. A reload drops the response but not the handler, and the next submit starts another run: in our test two reloads made three runs and three files.',
+      },
+      {
+        question: 'Can I use after() in Next.js for background jobs?',
+        answer:
+          "Only for best-effort work. Next.js documents that after() runs in the request's process, isn't retried and stops at maxDuration or when the server stops; it points work that must finish to a background job.",
+      },
+      {
+        question: 'How do I cancel a running background job?',
+        answer:
+          'Store a cancel flag on the job row and have the worker check it between steps. In our test a cancel took effect 115 ms after the request, within one 300 ms step.',
+      },
+    ],
+  },
+  {
+    slug: 'nightly-batch-cloud-run-jobs-railway-render',
+    title: '90-minute nightly batch: Cloud Run Jobs, Railway or Render?',
+    summary:
+      'A dated cost model for a 90-minute nightly batch with one retry on Cloud Run Jobs, Railway and Render, and what each does when a run hangs.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much does a nightly batch job cost on Cloud Run Jobs?',
+        answer:
+          'At 1 vCPU and 2 GiB, 30 runs of 90 minutes plus one 60-minute failed attempt bill 46 hours: $3.64 at Tier 1 rates before the free tier, in our December 2026 model.',
+      },
+      {
+        question: 'What is the maximum runtime of a cron job on Render?',
+        answer:
+          'Render stops an active cron job run after 12 hours, and at most one run of a cron job is active at a time.',
+      },
+      {
+        question: 'What happens if a Railway cron job never finishes?',
+        answer:
+          "Railway doesn't terminate it, keeps billing it, and skips each new scheduled run while the previous one is still active. Make the script exit on its own deadline.",
+      },
+      {
+        question: 'What is the Cloud Run Jobs task timeout?',
+        answer:
+          '10 minutes by default; you can raise it up to 168 hours. Set it above your slowest normal run so a stuck task stops there.',
+      },
+    ],
+  },
+  {
+    slug: 'static-outbound-ip-cost-vercel-railway-render',
+    title: 'Static outbound IP cost on Vercel, Railway and Render',
+    summary:
+      "What a fixed outbound IP costs for production and staging on Vercel, Railway and Render, which addresses are shared, and what a proxy can't cover.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much do Vercel static IPs cost?',
+        answer:
+          '$100 per project per month on Pro or Enterprise, plus Private Data Transfer from $0.15 per GB, checked 20 December 2026. The addresses come from a pool shared with a small group of customers in the region.',
+      },
+      {
+        question: 'Does Railway charge for static outbound IPs?',
+        answer:
+          'Railway lists no separate fee: they are part of the Pro plan, which has a $20 monthly minimum usage. Railway says the addresses may be shared with other customers.',
+      },
+      {
+        question: 'Does Render have static outbound IPs?',
+        answer:
+          'Every Render region has shared outbound IP ranges at no charge. Dedicated IPs, a set of three IPv4 addresses in one region, cost $100 a month per set and need a Pro workspace.',
+      },
+      {
+        question: 'Can an HTTP proxy give my app a static IP for database connections?',
+        answer:
+          'Usually not on its own: an HTTP proxy covers clients that honor HTTPS_PROXY, but database drivers, SMTP and other raw TCP clients need SOCKS support in the driver or a tunnel.',
+      },
+    ],
+  },
+  {
+    slug: 'websocket-vs-http-latency',
+    title: 'WebSocket vs HTTP latency: when does a socket help?',
+    summary:
+      'Measured p50 and p95 for HTTPS and WebSocket at a 40 ms round trip: warm, cold and reconnecting, plus push vs polling delay for server updates.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Is WebSocket faster than HTTP?',
+        answer:
+          'Not for one request and its reply on a connection that is already open. In our test at a 40 ms round trip, an open WebSocket took 43.4 ms p50 and a reused HTTPS connection 44.1 ms: both are one round trip.',
+      },
+      {
+        question: 'Why is my HTTP API slower than WebSocket?',
+        answer:
+          'Usually because each request opens a new connection. A new HTTPS connection cost 89.5 ms p50 in our test, about twice a reused one; check that your client keeps connections alive.',
+      },
+      {
+        question: 'When should I use WebSockets instead of HTTP?',
+        answer:
+          "When the server needs to push updates the client didn't ask for, or the client sends many small messages a second. For occasional request and reply, HTTPS with keep-alive is simpler and as fast.",
+      },
+      {
+        question: 'How long does a WebSocket reconnect take?',
+        answer:
+          'At least two round trips before the first message: TLS, then the HTTP upgrade. In our test a reconnect plus one message took 131.1 ms p50 at a 40 ms round trip, not counting the TCP handshake.',
+      },
+    ],
+  },
+  {
+    slug: 'mcp-server-behind-nginx',
+    title: 'MCP server behind Nginx: stop buffered event streams',
+    summary:
+      'Tested Nginx configs for a Streamable HTTP MCP server: what delays progress events, what drops idle calls, and how to keep sessions on one instance.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Why are MCP progress events delayed behind Nginx?',
+        answer:
+          'In our test, gzip on text/event-stream with proxy buffering on held every event until the tool finished. Turn buffering off for /mcp, or leave text/event-stream out of gzip_types.',
+      },
+      {
+        question: 'Does Nginx proxy_buffering break MCP Streamable HTTP?',
+        answer:
+          'Not on its own in our test with Nginx 1.31.11: events arrived on time with buffering on. The official TypeScript and Python SDKs also send X-Accel-Buffering: no, which turns buffering off for that response.',
+      },
+      {
+        question: 'Why does my MCP tool call fail after 60 seconds behind Nginx?',
+        answer:
+          'proxy_read_timeout defaults to 60 seconds between reads. A stream that sends nothing for longer is closed; send keepalives every 15 seconds, as the SDKs do by default, or raise the timeout.',
+      },
+      {
+        question: 'Why do I get 404 Session not found with two MCP server instances?',
+        answer:
+          'Round robin sends requests to an instance that never saw the session. Route by session ID, keep the server stateless, or store sessions outside the process.',
+      },
+    ],
+  },
+  {
+    slug: 'api-versioning-old-and-new-clients',
+    title: 'API versioning while old and new clients are both active',
+    summary:
+      'Tested URL and header versioning with old and new clients: what breaks in place, how to count who is still on v1, and how to retire it safely.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What is the best way to version a REST API?',
+        answer:
+          'Ship breaking changes as a new version next to the old one. URL versions such as /v1/ and /v2/ are the simplest to log, cache and diff; header versions keep one URL but need Vary and a default version.',
+      },
+      {
+        question: 'How do I tell clients an API version is deprecated?',
+        answer:
+          'Add a Deprecation header with the deprecation time as @ plus a Unix timestamp, a Sunset header with the shutdown date, and a Link with rel="deprecation" pointing to the migration guide.',
+      },
+      {
+        question: 'How do I know when it is safe to remove an old API version?',
+        answer:
+          'Log the version and API key on every request and list the keys still calling it. Remove the version when that list is empty or the published sunset date has passed.',
+      },
+      {
+        question: 'What is an API brownout?',
+        answer:
+          'A short, announced window in which the old version refuses some requests, for example with 410 and a link to the migration guide, so clients that ignore deprecation headers notice before the real cutoff.',
+      },
+    ],
+  },
+  {
+    slug: 'pg-dump-server-version-mismatch',
+    title: 'pg_dump: aborting because of server version mismatch',
+    summary:
+      'Fix the pg_dump server version mismatch error, tested on PostgreSQL 16 and 17: which client to run, which restores fail, and how to verify the data.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What does pg_dump server version mismatch mean?',
+        answer:
+          "Your pg_dump is an older major version than the database server, and pg_dump refuses to dump a newer server. Run a pg_dump at the server's major version or newer.",
+      },
+      {
+        question: 'Can I restore a PostgreSQL 17 dump into PostgreSQL 16?',
+        answer:
+          "It isn't supported. In our test pg_restore 16 couldn't read a 17 custom-format file, and loading with the 17 client failed on transaction_timeout, though the data arrived. Restore into 17 or newer instead.",
+      },
+      {
+        question: 'What does unsupported version (1.16) in file header mean?',
+        answer:
+          'The dump was written by a newer pg_dump than the pg_restore reading it. Restore with a pg_restore of the same or a newer major version.',
+      },
+      {
+        question: 'Why does my restore exit 0 but tables are missing?',
+        answer:
+          'psql continues after errors by default, so an early failure can leave tables out while the exit code stays 0. Rerun with -v ON_ERROR_STOP=1 and fix the first error.',
+      },
+    ],
+  },
+  {
     slug: 'drizzle-vs-prisma-production-migrations',
     title: 'Drizzle vs Prisma: queries, migrations and release safety',
     summary:
@@ -12561,6 +13041,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'postgres-table-bloat',
       'postgres-replication-slot-lag',
       'pg-restore-single-table',
+      'canary-vs-blue-green-vs-rolling-deployment',
+      'github-actions-rollback-after-failed-smoke-test',
+      'block-breaking-schema-change-before-merge',
+      'rds-proxy-vs-pgbouncer',
+      'pgvector-hosting-production',
+      'nextjs-prisma-postgres-connection-budget',
+      'staging-shutdown-schedule-vs-auto-sleep',
+      'lambda-provisioned-concurrency-cost',
+      'aws-app-runner-pricing-quiet-hours',
+      'nextjs-background-jobs-long-running',
+      'nightly-batch-cloud-run-jobs-railway-render',
+      'static-outbound-ip-cost-vercel-railway-render',
+      'websocket-vs-http-latency',
+      'mcp-server-behind-nginx',
+      'api-versioning-old-and-new-clients',
+      'pg-dump-server-version-mismatch',
       'drizzle-vs-prisma-production-migrations',
       'nestjs-bullmq-separate-worker',
       'laravel-reverb-production-deploy',
