@@ -147,7 +147,8 @@ See [Postgres incident triage](/docs/postgres-incident-triage).
 
 Related: [idle in transaction](/articles/postgres-idle-in-transaction),
 [replication slot lag](/articles/postgres-replication-slot-lag),
-[statement timeout](/articles/postgres-statement-timeout) and
+[statement timeout](/articles/postgres-statement-timeout),
+[partitioning an existing table](/articles/partition-existing-postgres-table) and
 [managed Postgres pricing compared](/articles/managed-postgres-pricing-compared).
 
 Sources: PostgreSQL's [routine vacuuming](https://www.postgresql.org/docs/current/routine-vacuuming.html),

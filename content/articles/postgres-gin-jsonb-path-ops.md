@@ -116,7 +116,8 @@ The release command gets the `migration` login, which
 
 Related: [table bloat](/articles/postgres-table-bloat),
 [test a migration on a Postgres branch](/articles/test-migration-postgres-branch-ttl),
-[slow first query after idle](/articles/postgres-slow-first-query-after-idle)
+[slow first query after idle](/articles/postgres-slow-first-query-after-idle),
+[pgvector IVFFlat vs HNSW](/articles/pgvector-ivfflat-vs-hnsw)
 and [rename a column during a rolling deploy](/articles/rename-postgres-column-rolling-deploy).
 
 Sources: PostgreSQL's [JSON types and indexing](https://www.postgresql.org/docs/current/datatype-json.html#JSON-INDEXING),

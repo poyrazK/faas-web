@@ -3203,6 +3203,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'drizzle-vs-prisma-production-migrations',
+    title: 'Drizzle vs Prisma: queries, migrations and release safety',
+    summary:
+      'Drizzle vs Prisma on the same transaction, rename and release test: generated SQL, install size, startup, and which tool stops a bad migration.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Is Drizzle or Prisma better for production migrations?',
+        answer:
+          'Prisma has more guard rails: on a column rename it refused to run without a terminal and warned about data loss. Drizzle produced a clean RENAME COLUMN when asked in a terminal, but without one it exited 0 and wrote no migration.',
+      },
+      {
+        question: 'Does Prisma or Drizzle run fewer SQL queries?',
+        answer:
+          "For a relation read, Drizzle ran one SELECT with a LATERAL json_agg join, and Prisma's include ran two SELECTs, one per table.",
+      },
+      {
+        question: 'How big are Prisma and Drizzle in a production image?',
+        answer:
+          'In our test the runtime install was 75 MB for Prisma (326 MB with the CLI for migrate deploy) and 17 MB for Drizzle, which can run migrations from drizzle-orm itself.',
+      },
+      {
+        question: 'Is renaming a column safe with either ORM?',
+        answer:
+          'No. The release still serving traffic reads the old name and fails at once. Add the new column, write both, backfill, switch reads, and drop the old column in a later release.',
+      },
+    ],
+  },
+  {
+    slug: 'nestjs-bullmq-separate-worker',
+    title: 'NestJS + BullMQ: run the worker separately from the API',
+    summary:
+      'Run NestJS BullMQ processors in their own worker process: module split, shutdown hooks, the BullMQ 6 ioredis gotcha, job serialization and stalled jobs.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How do I run a BullMQ worker separately in NestJS?',
+        answer:
+          'Put the queue registration and the @Processor class in a WorkerModule, start it with NestFactory.createApplicationContext and no listen(), and keep the processor out of the API module so the API only adds jobs.',
+      },
+      {
+        question: 'Why does BullMQ say it could not load the optional ioredis package?',
+        answer:
+          'BullMQ 6 lists ioredis as an optional peer, so it is no longer installed with BullMQ. Run npm install ioredis. Without it our worker logged the error in a loop and wrote 406 MB in seconds.',
+      },
+      {
+        question: 'Why did my NestJS BullMQ job run twice?',
+        answer:
+          "Without app.enableShutdownHooks(), SIGTERM ended the worker mid-job. The job's lock expired and the stalled-job check gave it to the next worker 60 seconds later, so it ran again.",
+      },
+      {
+        question: 'Why does a Date in my BullMQ job arrive as a string?',
+        answer:
+          'Job data is stored as JSON. A Date becomes a string, a Set or Map becomes an empty object, class instances lose their methods, and a BigInt throws. Pass ids and plain values.',
+      },
+    ],
+  },
+  {
+    slug: 'laravel-reverb-production-deploy',
+    title: 'Laravel Reverb in production: queue, restarts and limits',
+    summary:
+      'Run Laravel Reverb with a queue worker and a public WebSocket endpoint: what a restart loses, why queued broadcasts lag, and the 1,024 connection limit.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What processes does Laravel Reverb need in production?',
+        answer:
+          'Three: the web app, a queue worker that sends ShouldBroadcast events, and the long-running reverb:start server behind a public WebSocket endpoint, kept running by a process manager.',
+      },
+      {
+        question: 'Why do clients miss events after Reverb restarts?',
+        answer:
+          'Reverb forwards messages only to connected clients and keeps no history. In our test pusher-js took about 15 seconds to reconnect, and 16 events sent in that window reached nobody. Reload state on reconnect.',
+      },
+      {
+        question: 'Why are Laravel broadcasts delayed by up to a second?',
+        answer:
+          'A queued broadcast waits for the queue worker. With queue:work --sleep=1 the delay was 564 ms at the median. ShouldBroadcastNow skipped the queue and took 2.6 ms.',
+      },
+      {
+        question: 'How many connections can Laravel Reverb handle?',
+        answer:
+          'Without ext-uv, Reverb uses stream_select, which is typically limited to 1,024 open files. Our Reverb exited at 1,100 connections with exit code 0. Install ext-uv and raise the open file limit.',
+      },
+    ],
+  },
+  {
+    slug: 'hangfire-postgresql-separate-worker',
+    title: 'Hangfire with PostgreSQL and a separate .NET worker',
+    summary:
+      'Split Hangfire into an API that enqueues and a worker that processes, on PostgreSQL: what we saw on SIGTERM, SIGKILL, polling and schema rights.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How do I run Hangfire in a separate worker process?',
+        answer:
+          'Call AddHangfire with the same PostgreSQL storage in the API and the worker, and call AddHangfireServer only in the worker. Both need the assembly that contains the job classes.',
+      },
+      {
+        question: 'Why is my Hangfire job stuck after the worker crashed?',
+        answer:
+          'A killed worker leaves the job fetched, and with the default 30-minute InvisibilityTimeout no other worker takes it. Turn on UseSlidingInvisibilityTimeout and use a short timeout.',
+      },
+      {
+        question: 'Why does RecurringJob.AddOrUpdate fail in my API?',
+        answer:
+          'The static RecurringJob class needs JobStorage.Current, which an API without a Hangfire server had not set. Use IRecurringJobManager from dependency injection instead.',
+      },
+      {
+        question: 'How often does Hangfire.PostgreSql poll the database?',
+        answer:
+          'Every 15 seconds by default (QueuePollInterval). Idle, our API and worker ran 109 transactions a minute; with a 1-second interval it was 328.',
+      },
+    ],
+  },
+  {
+    slug: 'goose-migrations-go-container',
+    title: 'Goose migrations in a Go container, embedded in the binary',
+    summary:
+      'Embed Goose migrations in a Go binary and run them before traffic: out-of-order files, failed migrations, CONCURRENTLY, and an old build on a new schema.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How do I ship Goose migrations in a Docker image?',
+        answer:
+          'Embed the SQL files with //go:embed, create a goose.NewProvider over them, and add a migrate subcommand to the binary. The image then needs no SQL files or goose CLI; our static binary was 11.2 MB.',
+      },
+      {
+        question: 'What does Goose do with a migration merged out of order?',
+        answer:
+          'It stops with an error: detected 1 missing (out-of-order) migration lower than database version. WithAllowOutofOrder, or -allow-missing in the CLI, applies it.',
+      },
+      {
+        question: 'Why does CREATE INDEX CONCURRENTLY fail in Goose?',
+        answer:
+          'Goose runs each file in a transaction, and PostgreSQL refuses CONCURRENTLY inside one. Put -- +goose NO TRANSACTION on the first line of that file.',
+      },
+      {
+        question: 'Does Goose warn when the database is newer than the build?',
+        answer:
+          'No. A build that knew versions 1 and 2, run against a database at version 4, printed database version 4 and exited 0. Add your own check if you need one.',
+      },
+    ],
+  },
+  {
+    slug: 'pnpm-deploy-monorepo-package',
+    title: 'pnpm deploy: ship one package of a monorepo',
+    summary:
+      'Package one pnpm workspace member for production: build order, --prod, what pnpm deploy copies, and why a reinstall in the output fails.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What does pnpm deploy do?',
+        answer:
+          "It copies one workspace package and its production dependencies, including other workspace packages, into a folder you can run on its own. In our test the API's output was 11 MB with --prod and 88 MB without.",
+      },
+      {
+        question: 'Why does my pnpm deploy output fail with ERR_MODULE_NOT_FOUND?',
+        answer:
+          "The shared workspace package wasn't built before the deploy. pnpm deploy copies it by its files list, which matched nothing, and still exited 0. Run pnpm --filter app... build first.",
+      },
+      {
+        question: 'Can I run pnpm install inside the pnpm deploy output?',
+        answer:
+          "No. Its package.json points the workspace dependency at the build machine's path, so the install failed with ERR_PNPM_FS_PACKLIST_IO. Copy the output's node_modules into the image instead.",
+      },
+      {
+        question: 'What does the three-dot filter mean in pnpm?',
+        answer:
+          '--filter @acme/api... selects the package and every workspace package it depends on, so a build runs the libraries first, in dependency order.',
+      },
+    ],
+  },
+  {
+    slug: 'liquibase-vs-flyway',
+    title: 'Liquibase vs Flyway for reviewing database releases',
+    summary:
+      'Flyway OSS and Liquibase on the same four changes: SQL preview, undo, checksum errors, failed migrations and drift. What each free edition gives reviewers.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Can Flyway show the SQL before it runs?',
+        answer:
+          'Not in the open-source edition: dryRunOutput failed with Upgrade required. flyway info lists pending versions, so reviewers read the SQL files themselves. Liquibase updateSQL printed the pending SQL in its free edition.',
+      },
+      {
+        question: 'Can Flyway or Liquibase undo a migration?',
+        answer:
+          'Flyway OSS refused undo; it needs a paid edition. Liquibase rollback undid the last changeset in our test, using the rollback SQL written with it.',
+      },
+      {
+        question: 'Why does Flyway say migration checksum mismatch?',
+        answer:
+          'An already-applied file changed, even by a comment. Revert the change, or run flyway repair to update the history. Liquibase blocks the same case with ValidationFailedException; clearCheckSums resets it.',
+      },
+      {
+        question: 'Do Flyway or Liquibase detect manual schema changes?',
+        answer:
+          'Flyway validate compares files with its history table, so it passed after a manual ALTER TABLE. Liquibase diff against a reference database listed the extra column.',
+      },
+    ],
+  },
+  {
+    slug: 'postgres-vs-redis-cache',
+    title: 'Postgres vs Redis cache: when an indexed query is enough',
+    summary:
+      'When to skip Redis: indexed Postgres reads against a Redis cache at 1 and 32 clients, and how often each invalidation pattern served stale data.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Is Postgres fast enough without a Redis cache?',
+        answer:
+          'For indexed reads of data in memory, often yes. With one client, Postgres had a p50 of 0.06 ms against 0.09 ms for a warm Redis cache. The cache helped at 32 concurrent clients, when requests queued for connections.',
+      },
+      {
+        question: 'When should I add Redis in front of Postgres?',
+        answer:
+          'When you measure p99 growing with concurrency from pool waits on hot reads. Our cache cut p99 from 2.3–6.2 ms to 0.7–1.0 ms at 32 clients.',
+      },
+      {
+        question: 'Should I delete the cache key before or after the update?',
+        answer:
+          'After. Deleting first left stale entries 4.5–12.3% of the time in our test, deleting after the update 1.0–1.3%. TTL alone was stale almost every time.',
+      },
+      {
+        question: 'Can a cache-aside pattern serve stale data?',
+        answer:
+          'Yes. A reader that read the old row just before a write can put it back into the cache after the delete. The stale entry then lives until its TTL expires.',
+      },
+    ],
+  },
+  {
+    slug: 'websocket-vs-sse-vs-polling-chat',
+    title: 'WebSocket vs SSE vs polling for chat with idle users',
+    summary:
+      'WebSocket, SSE, long polling and short polling for a chat app: what each lost after a dropped connection, and idle traffic per user per hour.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Should I use WebSocket or SSE for chat?',
+        answer:
+          'SSE to receive plus POST to send suits chats where users mostly read. Use a WebSocket when clients send often, and write reconnect code for it, since the WebSocket API has none built in.',
+      },
+      {
+        question: 'Does a WebSocket reconnect automatically?',
+        answer:
+          "No. When the connection dropped, our client without reconnect code lost 10 of 20 messages. SSE's EventSource reconnected by itself and sent Last-Event-ID so the server could replay.",
+      },
+      {
+        question: 'How much traffic does an idle chat connection use?',
+        answer:
+          'In our test, per idle user per hour: about 960 bytes for a WebSocket with 30-second pings, 1.4 KB for SSE, 26 KB for long polling and 128 KB for polling every 5 seconds.',
+      },
+      {
+        question: 'Is long polling still useful?',
+        answer:
+          'As a fallback. It delivered all messages with a 2.8 ms median delay and works through proxies that buffer streaming responses, at the cost of more bytes per idle user.',
+      },
+    ],
+  },
+  {
+    slug: 'websocket-load-test-k6',
+    title: 'Load-test a WebSocket backend with k6',
+    summary:
+      'A k6 WebSocket load test that measures delivery time, not connect time: results at 1,000 and 4,000 sockets, memory per socket, and three traps.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How do I load test WebSockets with k6?',
+        answer:
+          'Use k6/experimental/websockets in k6 1.5, ramp virtual users that each hold a socket, publish messages at your real rate, and record send-to-receive time in a Trend with thresholds.',
+      },
+      {
+        question: 'Why does k6 say unknown dependency k6/websockets?',
+        answer:
+          "The module isn't in that build. In k6 v1.5.0 the WebSocket API is k6/experimental/websockets, with timers from k6/timers.",
+      },
+      {
+        question: 'What should a WebSocket load test measure?',
+        answer:
+          'Delivery time from publish to receipt and memory per open socket. In our test connect time stayed low while delivery p99 grew from 35 ms at 1,000 sockets to 309 ms at 4,000.',
+      },
+      {
+        question: "Why does k6 report can't assign requested address?",
+        answer:
+          'The load generator ran out of local ports. Sockets that close quickly sit in TIME_WAIT; generate large socket counts from several machines or addresses.',
+      },
+    ],
+  },
+  {
+    slug: 'fastmcp-vs-fastapi',
+    title: 'FastMCP vs FastAPI for exposing an existing API to agents',
+    summary:
+      'FastMCP.from_fastapi against a separate FastMCP server over the same API: tool schemas, auth headers, schema changes and startup, tested.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Should I use FastMCP.from_fastapi or write MCP tools by hand?',
+        answer:
+          'For agents outside your team, write a small separate FastMCP server with a few deliberate tools. from_fastapi is quick, but it exposes every route, turns headers into tool arguments, and changes tools whenever the API changes.',
+      },
+      {
+        question: 'Why does FastMCP from_fastapi return 401?',
+        answer:
+          "FastMCP strips the client's Authorization header before forwarding, and forward_client_headers didn't restore it in 4.2.10. Declare auth with FastAPI Security() dependencies and copy the header in an httpx event hook.",
+      },
+      {
+        question: 'Why does my generated MCP tool ask for an authorization argument?',
+        answer:
+          'FastAPI Header() parameters become tool inputs. Declare credentials as Security() dependencies instead so they stay out of the tool schema.',
+      },
+      {
+        question: 'Does FastMCP slow down my FastAPI startup?',
+        answer:
+          'Importing FastMCP added about 1.1 seconds to process start in our test: 368 ms for the API alone, 1,536 ms with MCP mounted.',
+      },
+    ],
+  },
+  {
+    slug: 'mcp-server-per-customer-vs-multi-tenant',
+    title: 'One MCP server per customer or a shared multi-tenant one',
+    summary:
+      'Shared vs per-customer MCP servers, tested with two tenants: a tool without a tenant filter, PostgreSQL row-level security, and pooled connections.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Should each customer get their own MCP server?',
+        answer:
+          'Usually not. One shared server with the tenant enforced in the database is simpler to run. Give a customer their own server when they need their own data store, region or release schedule.',
+      },
+      {
+        question: 'How do I isolate tenants in a shared MCP server?',
+        answer:
+          "Map the caller's token to a tenant on the server, set it per transaction with set_config(..., true), and let PostgreSQL row-level security filter every query. Never take the tenant from tool arguments.",
+      },
+      {
+        question: 'Why does row-level security not filter my queries?',
+        answer:
+          "The table owner bypasses RLS by default. In our test, a server logged in as the owner returned both tenants' rows; a separate role returned only its tenant's.",
+      },
+      {
+        question: 'Do MCP OAuth scopes isolate tenants?',
+        answer:
+          'No. Scopes decide which tools a caller can see and call. Which rows a tool returns must be checked in the query or by the database.',
+      },
+    ],
+  },
+  {
+    slug: 'mcp-tool-failure-logging',
+    title: 'What to log when an MCP tool fails in production',
+    summary:
+      "One structured log line per MCP tool call: fields, outcome classes, trace ids, and the leaks and costs we found in FastMCP's default logging.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What should I log for an MCP tool call?',
+        answer:
+          'Tool name, call id, trace id, a hash of the caller, argument names and sizes, an outcome class, the downstream status and the duration. That was about 300 bytes per call in our test.',
+      },
+      {
+        question: 'Why are all my FastMCP tool errors the same exception?',
+        answer:
+          "FastMCP wraps the tool's exception before middleware sees it. Classify the error by e.__cause__, the original exception.",
+      },
+      {
+        question: 'Should MCP tool logs include arguments?',
+        answer:
+          'Log argument names and sizes, not values. Tool arguments carry emails, addresses and free text copied from the conversation.',
+      },
+      {
+        question: 'How do I stop internal errors reaching the model?',
+        answer:
+          'Create the server with mask_error_details=True. A bug then shows the client only Error calling tool, while explicit ToolError messages still pass through.',
+      },
+    ],
+  },
+  {
+    slug: 'graphql-rate-limiting-query-cost',
+    title: 'GraphQL rate limiting by query cost and tenant',
+    summary:
+      'Rate-limit GraphQL by operation cost per tenant: a request limit let heavy reports through, a cost limit returned 429. Estimates, budgets and libraries.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How do I rate limit a GraphQL API?',
+        answer:
+          "Estimate each operation's cost before it runs by multiplying list sizes down the selection, reject operations over a maximum, and spend the rest from a per-tenant budget of points per second.",
+      },
+      {
+        question: "Why doesn't a request rate limit work for GraphQL?",
+        answer:
+          'One request can cost 1 read or 11,051. A 10 requests-per-second limit let every heavy report through in our test, 884,160 reads in 10 seconds.',
+      },
+      {
+        question: 'How do you calculate GraphQL query cost?',
+        answer:
+          "Add one per object or list field per parent, and multiply child costs by each list's first argument. Our estimate of 11,051 matched the reads the server counted.",
+      },
+      {
+        question: 'Should a GraphQL rate limit return HTTP 429?',
+        answer:
+          'Yes, with Retry-After, so clients and proxies treat it as an ordinary rate limit. Our plugin returned a GraphQL error with code RATE_LIMITED, which Yoga sent with status 429.',
+      },
+    ],
+  },
+  {
+    slug: 'grpc-vs-rest-internal-services',
+    title: 'gRPC vs REST for high-volume internal service calls',
+    summary:
+      'gRPC vs REST between Node services, measured: throughput, latency, message size, encoding time, and the keepCase bug that silently dropped fields.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Is gRPC faster than REST?',
+        answer:
+          'Not always. In our Node test, HTTP/1.1 JSON handled 24–26k lookups a second over warm connections against 7.8–9.8k for gRPC. Measure your own language and library.',
+      },
+      {
+        question: 'Is protobuf smaller than JSON?',
+        answer:
+          'Yes. Our customer record was 250 bytes as protobuf and 665 bytes as JSON. Encoding was slower and decoding slightly faster than JSON in Node.',
+      },
+      {
+        question: 'Why are fields missing from my gRPC messages in Node?',
+        answer:
+          'Field name casing. proto-loader converts names to camelCase by default, and protobufjs dropped snake_case fields without an error. Set keepCase: true on every side.',
+      },
+      {
+        question: 'When should I choose gRPC over REST?',
+        answer:
+          'When you want one typed contract for many languages, deadlines carried with each call, or streaming. REST is simpler for browsers and for debugging with curl.',
+      },
+    ],
+  },
+  {
+    slug: 'sli-slo-sla-intermittent-traffic',
+    title: 'SLI vs SLO vs SLA for an API with intermittent traffic',
+    summary:
+      'SLI, SLO and SLA defined, then tested on a low-traffic week: a night outage no request metric saw, retries that spent the budget, and probes.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What is the difference between an SLI, SLO and SLA?',
+        answer:
+          'An SLI is a measured ratio of good to valid events. An SLO is your internal target for it over a window. An SLA is a contract with customers, with a remedy such as credits when it is missed.',
+      },
+      {
+        question: 'How do I measure an SLO for an API with little traffic?',
+        answer:
+          'Count user operations rather than HTTP requests, use a 7- or 28-day window, and add an outside probe so outages with no traffic count. In our simulated week a 40-minute night outage was invisible to every request-based SLI.',
+      },
+      {
+        question: 'Should retries count against the error budget?',
+        answer:
+          "Count each user action once, by its final attempt. Counting every HTTP attempt let one user's retries spend a whole 99.9% weekly budget in our calculation.",
+      },
+      {
+        question: 'Should the SLA be lower than the SLO?',
+        answer:
+          'Yes. Set the SLA below the SLO so the team reacts when the SLO is at risk, before the contract is.',
+      },
+    ],
+  },
+  {
     slug: 'postgres-gin-jsonb-path-ops',
     title: 'Postgres jsonb_path_ops vs jsonb_ops GIN indexes',
     summary:
@@ -12081,6 +12561,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'postgres-table-bloat',
       'postgres-replication-slot-lag',
       'pg-restore-single-table',
+      'drizzle-vs-prisma-production-migrations',
+      'nestjs-bullmq-separate-worker',
+      'laravel-reverb-production-deploy',
+      'hangfire-postgresql-separate-worker',
+      'goose-migrations-go-container',
+      'pnpm-deploy-monorepo-package',
+      'liquibase-vs-flyway',
+      'postgres-vs-redis-cache',
+      'websocket-vs-sse-vs-polling-chat',
+      'websocket-load-test-k6',
+      'fastmcp-vs-fastapi',
+      'mcp-server-per-customer-vs-multi-tenant',
+      'mcp-tool-failure-logging',
+      'graphql-rate-limiting-query-cost',
+      'grpc-vs-rest-internal-services',
+      'sli-slo-sla-intermittent-traffic',
       'postgres-gin-jsonb-path-ops',
       'prisma-p1001-cant-reach-database-server',
       'prisma-p3018-migration-failed',

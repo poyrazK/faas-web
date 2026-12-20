@@ -82,7 +82,8 @@ Don't make the app serve HTTPS on `$PORT`.
 Related: [ERR_CERT_COMMON_NAME_INVALID](/articles/err-cert-common-name-invalid)
 when a certificate arrives but names the wrong host, and
 [ERR_TOO_MANY_REDIRECTS](/articles/err-too-many-redirects) for HTTPS redirect
-loops.
+loops, and [Cloudflare errors 525 and 526](/articles/cloudflare-error-525-526)
+when the TLS failure is between Cloudflare and your origin.
 
 Sources: Chromium's [network error list](https://github.com/chromium/chromium/blob/main/net/base/net_error_list.h)
 and [TLS error mapping](https://github.com/chromium/chromium/blob/main/net/ssl/openssl_ssl_util.cc),

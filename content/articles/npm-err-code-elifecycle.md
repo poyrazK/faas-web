@@ -139,7 +139,9 @@ machines have 8 GB. A Gregale build runs in its own microVM with 2 vCPU and
 
 Related: [subprocess-exited-with-error](/articles/subprocess-exited-with-error)
 for the Python equivalent, [Cannot use import statement outside a module](/articles/cannot-use-import-statement-outside-a-module),
-and [test that a Docker image boots before you deploy](/articles/test-docker-image-boots-before-deploy).
+[test that a Docker image boots before you deploy](/articles/test-docker-image-boots-before-deploy)
+and [stdout maxBuffer length exceeded](/articles/node-stdout-maxbuffer-exceeded)
+when a script's child process prints too much.
 
 Sources: npm's [`npm run`](https://docs.npmjs.com/cli/commands/npm-run-script)
 and [`npm ci`](https://docs.npmjs.com/cli/commands/npm-ci) docs,
