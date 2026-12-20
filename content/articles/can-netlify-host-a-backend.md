@@ -107,3 +107,5 @@ December 3, 2026. That day Netlify Server was in Early Access and free to use.
 We didn’t deploy to Netlify for this page. Gregale’s plans and limits are from
 its plans page on the same date, and its restore times from
 [cold start times by language](/articles/cold-start-times-by-language).
+
+For a site that needs one recurring or long-running job, [Render vs Netlify for a site with a background job](/articles/render-vs-netlify-site-with-background-job) compares the limits and prices both.

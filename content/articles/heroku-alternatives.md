@@ -273,3 +273,5 @@ December 6, 2026:
 [Coolify pricing](https://coolify.io/pricing),
 [AWS Elastic Beanstalk pricing](https://aws.amazon.com/elasticbeanstalk/pricing/),
 [Gregale pricing](/pricing).
+
+For apps with worker dynos and Heroku Scheduler, [Railway vs Heroku for workers and scheduled jobs](/articles/railway-vs-heroku-workers-scheduled-jobs) tests what each platform's shutdown window does to jobs during a deploy.

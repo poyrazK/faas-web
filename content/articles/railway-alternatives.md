@@ -211,3 +211,5 @@ Checked against each vendor's own pages on December 6, 2026:
 [An update on Heroku](https://www.heroku.com/blog/an-update-on-heroku/),
 [Coolify pricing](https://coolify.io/pricing),
 [Gregale pricing](/pricing).
+
+If a volume is part of the bill, [Railway volume pricing over a year](/articles/railway-volume-pricing-over-a-year) models what the volume and its backups cost as data grows.

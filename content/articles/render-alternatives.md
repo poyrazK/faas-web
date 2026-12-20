@@ -211,3 +211,5 @@ Dokploy, Railway Serverless and the Fly.io free plan on December 6, 2026:
 [Coolify pricing](https://coolify.io/pricing),
 [Dokploy pricing](https://dokploy.com/pricing),
 [Gregale pricing](/pricing).
+
+If bandwidth is what grows your Render bill, [Render bandwidth pricing for a JSON API](/articles/render-bandwidth-pricing-api) measures how much compression saves.

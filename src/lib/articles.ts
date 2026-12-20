@@ -3413,6 +3413,484 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'cloudflare-workers-vs-containers-native-dependencies',
+    title: 'Cloudflare Workers vs Containers for native dependencies',
+    summary:
+      "sharp bundled for a Worker but failed at startup. Measured a WebAssembly fallback's CPU and output size, and what a Container costs instead.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Can I use sharp in a Cloudflare Worker?',
+        answer:
+          "No. sharp depends on a compiled libvips binary. In our test Wrangler bundled it into 272.63 KiB without a warning, then the Workers runtime refused to start it because it couldn't load sharp's native code.",
+      },
+      {
+        question: 'What image library works in Cloudflare Workers?',
+        answer:
+          "WebAssembly libraries such as photon run in a Worker. In our test photon used about 4 times sharp's CPU per JPEG resize (33.9 ms against 8.3 ms), wrote JPEGs twice the size, and its WebP output was lossless.",
+      },
+      {
+        question: 'How much does a Cloudflare Container cost compared with a Worker?',
+        answer:
+          "For a million resizes a month, our model came to $5.08 on a Worker with photon and $11.93 for a basic 1 GiB Container awake all month, both including the $5 Workers Paid plan. A Container bills memory for every second it's awake.",
+      },
+      {
+        question: 'When should I use a Cloudflare Container instead of a Worker?',
+        answer:
+          "When the code needs native binaries, more than the Worker's 128 MB of memory, or a full Linux filesystem. If a WebAssembly build does the job within the Worker's CPU limits, the Worker costs less.",
+      },
+    ],
+  },
+  {
+    slug: 'railway-vs-cloudflare-workers-typescript-api',
+    title: 'Railway vs Cloudflare Workers for a TypeScript API',
+    summary:
+      'Both start at $5 a month. Measured bcrypt at 68 ms of CPU in workerd, Postgres pooling and idle memory to show where each runtime fits.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Can I use bcrypt in Cloudflare Workers?',
+        answer:
+          "bcryptjs runs, but at cost 10 it used 68 ms of CPU per hash in our local workerd test, above the Free plan's 10 ms limit per request. On the Paid plan it works and is billed per CPU-millisecond.",
+      },
+      {
+        question: 'Does node-postgres work in Cloudflare Workers?',
+        answer:
+          "Yes, with the nodejs_compat flag: pg 8 connected and queried in our local workerd test. A Worker can't keep a pool between requests, so use Hyperdrive, which Workers includes, to pool connections near the database.",
+      },
+      {
+        question: 'How much does a small API cost on Railway?',
+        answer:
+          'Railway Hobby is $5 a month including $5 of usage. Our idle Node API held 41 MB, about $0.41 of memory a month at $10 per GB, plus CPU at $20 per vCPU-month.',
+      },
+      {
+        question: 'How should I hash passwords in Cloudflare Workers?',
+        answer:
+          "Web Crypto's PBKDF2 runs as native code. In our local workerd test it took 7 ms at 100,000 iterations and 46 ms at the 600,000 that OWASP recommends, against 68 ms for bcryptjs at cost 10.",
+      },
+    ],
+  },
+  {
+    slug: 'render-bandwidth-pricing-api',
+    title: 'Render bandwidth pricing for a JSON API',
+    summary:
+      "Render charges $0.15 per GB past each plan's allowance. Measured how gzip cut a JSON API's bandwidth bill from $18.13 to $1.79 a month.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much does Render charge for bandwidth?',
+        answer:
+          'Workspaces include 5 GB a month on Hobby, 25 GB on Pro and 1 TB on Scale. Beyond that Render charges $0.15 per GB, checked 20 December 2026.',
+      },
+      {
+        question: 'Does gzip reduce my Render bandwidth bill?',
+        answer:
+          'Yes, for JSON by a lot. Our 50-order list response went from 24,993 bytes to 4,316 gzipped. In a model of 25 million responses a month on Pro, bandwidth past the allowance fell from $18.13 to $1.79.',
+      },
+      {
+        question: 'Is Render Scale worth it for bandwidth alone?',
+        answer:
+          "No. Past 1 TB both plans pay $0.15 per GB, so Pro stays $327.75 a month less however much you send. Scale's extra allowance is worth $146.25 of Pro overage.",
+      },
+      {
+        question: 'What counts as bandwidth on Render?',
+        answer:
+          "HTTP and WebSocket responses, outbound calls your services make, and Render Postgres or Key Value responses to clients outside Render. Private network traffic in the same region, inbound requests and log streams don't count.",
+      },
+    ],
+  },
+  {
+    slug: 'docker-swarm-alternatives-without-kubernetes',
+    title: 'Docker Swarm alternatives without Kubernetes',
+    summary:
+      'Leaving Swarm starts with an inventory: Compose accepted every Swarm key in our stack. What placement, secrets and volumes become elsewhere.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Can Docker Compose run a Docker Swarm stack file?',
+        answer:
+          "Compose 5.3.1 accepted our Swarm stack: docker compose config exited 0 and kept every key. Accepting the file isn't the same as running it the way Swarm did; placement, overlay networks and rolling updates need answers on the new host.",
+      },
+      {
+        question: 'What replaces Docker Swarm without Kubernetes?',
+        answer:
+          'One host running Compose, or a platform that deploys Compose files. One host has nothing to place or fail over; a platform applies replicas, memory limits and health checks but handles placement and releases itself.',
+      },
+      {
+        question: 'What happens to Docker Swarm secrets when I move?',
+        answer:
+          "Swarm secrets are encrypted in the swarm and given only to services granted them. They don't travel with the stack file, so recreate each one as a secret or variable on the new host.",
+      },
+      {
+        question: 'How do I test a move off Docker Swarm?',
+        answer:
+          'Compare docker service inspect with the stack file, move volume data to a bucket, deploy the target beside Swarm with its own URL, smoke-test both, then switch DNS with a lowered TTL and keep Swarm running until the TTL has passed.',
+      },
+    ],
+  },
+  {
+    slug: 'railway-vs-heroku-workers-scheduled-jobs',
+    title: 'Railway vs Heroku for workers and scheduled jobs',
+    summary:
+      "Heroku gives a worker 30 seconds after SIGTERM; Railway's default is 0. Tested what that does to jobs during deploys, and compared costs.",
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How long does Railway wait before stopping a worker on deploy?',
+        answer:
+          '0 seconds by default. Set RAILWAY_DEPLOYMENT_DRAINING_SECONDS to give the old deployment time to finish its job. Heroku waits 30 seconds after SIGTERM before SIGKILL.',
+      },
+      {
+        question: 'Why did my worker send duplicate emails after a deploy?',
+        answer:
+          'The job was killed after its email went out, and the retry ran it again. In our test, 10 deploys with a 0-second window interrupted a job every time and sent 2 duplicate emails. Use an idempotency key built from the job ID.',
+      },
+      {
+        question: 'How much does Heroku cost for a web process, two workers and Postgres?',
+        answer:
+          '$27.38 a month in our model: three Basic dynos at $7, Essential-0 Postgres at $5 and about $1.38 of Scheduler dyno time for a 2-minute job every 10 minutes.',
+      },
+      {
+        question: 'How often can Railway cron jobs run?',
+        answer:
+          'At least 5 minutes apart, and a run is skipped while the previous one is still active. Heroku Scheduler offers every 10 minutes, hourly or daily, and its runs are expected but not guaranteed.',
+      },
+    ],
+  },
+  {
+    slug: 'render-vs-vercel-nextjs-background-worker',
+    title: 'Render vs Vercel for a Next.js app with a background worker',
+    summary:
+      'A Render worker is $7; the smallest Vercel Daemon uses $15.48 of memory a month. Measured a nightly export that needs no worker at all.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Can Vercel run a background worker?',
+        answer:
+          'Yes, with Vercel Daemons, in beta: a container from a Dockerfile that runs continuously in 1, 2, 4 or 8 GiB sizes. On Pro it bills Provisioned Memory at $0.0212 per GB-hour for every hour it runs, about $15.48 a month for 1 GiB.',
+      },
+      {
+        question: 'Do Vercel Daemons run in preview deployments?',
+        answer:
+          "No. Vercel doesn't start Daemons in Preview or Development environments. Vercel Queues, also in beta, do work in preview deployments.",
+      },
+      {
+        question: 'Does a nightly export need a background worker?',
+        answer:
+          "Often not. Our 500,000-row CSV export took about 4 seconds and 71 MB, well inside a Vercel function's 300-second default. Its 33.9 MB file has to be streamed or written to storage, because unstreamed function responses are limited to 4.5 MB.",
+      },
+      {
+        question: 'How much does a Render background worker cost?',
+        answer:
+          "A Starter background worker is $7 a month for 512 MB, prorated by the second. It runs continuously and doesn't receive network traffic.",
+      },
+    ],
+  },
+  {
+    slug: 'docker-container-hosting-cost-duty-cycle',
+    title: 'Docker container hosting cost by duty cycle',
+    summary:
+      'Simulated a month of traffic: the idle timeout, more than the request count, decides how long a container stays awake and what it costs.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How long does a scale-to-zero container stay awake?',
+        answer:
+          'It depends on the idle timeout. In our simulation at 5,000 requests a day, a 1-second timeout kept a container awake 48 hours a month, a 1-minute timeout 663 hours and a 5-minute timeout the whole month.',
+      },
+      {
+        question: 'Does an uptime monitor stop my container from scaling to zero?',
+        answer:
+          'A check every minute keeps a container with a 1-minute or longer idle timeout awake all month. With a 1-second timeout, the same checks kept it awake about 14.6 hours.',
+      },
+      {
+        question: 'What does a 512 MB container cost on Fly.io with autostop?',
+        answer:
+          "In our model, $0.71 a month at 50 requests a day and the full $3.69 at 5,000, because Fly's stop loop runs every few minutes. A stopped Machine bills only its root filesystem, $0.15 per GB for 30 days.",
+      },
+      {
+        question: 'Which platform costs least for five small containers?',
+        answer:
+          'In our model at 5,000 requests a day each, Gregale Hobby was $10, Fly.io $18.45, Railway $25.11, Render $35 and Cloudflare Containers $37.91. For a single container, Fly with autostop was lowest.',
+      },
+    ],
+  },
+  {
+    slug: 'team-hosting-cost-api-worker-postgres',
+    title: 'Team hosting cost for an API, worker and Postgres',
+    summary:
+      'A team of four with production and staging: about $20 on Railway Pro, $30 on Gregale Pro, $65 on Render and $91 or more on Vercel.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much does Vercel charge per team member?',
+        answer:
+          'Vercel Pro includes one deploying seat; each extra Owner, Member or Developer seat is $20 a month. Viewer seats are free.',
+      },
+      {
+        question: 'Does Render charge per user?',
+        answer:
+          'Not on the Pro workspace, which is $25 a month plus compute and includes unlimited users.',
+      },
+      {
+        question: 'What does a staging environment add to the bill?',
+        answer:
+          "On Render it's three more services, $20 a month in our stack. On Vercel a custom environment runs its own Daemon, another $15.48. On Railway and Gregale it bills only what it uses.",
+      },
+      {
+        question: 'How many seats does Gregale include?',
+        answer: "10 on Hobby, 50 on Pro and 200 on Scale, and they aren't billed per person.",
+      },
+    ],
+  },
+  {
+    slug: 'queue-worker-cost-when-idle',
+    title: 'What a queue worker costs when no jobs arrive',
+    summary:
+      'An idle worker polling Postgres used 1.95 s of CPU an hour. Memory is what you pay for; polling costs latency and database queries.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Does polling the database every second use much CPU?',
+        answer:
+          'Not on the worker: our idle Node worker used 1,949 ms of CPU an hour polling every second and 98 ms with LISTEN/NOTIFY. Polling does send 2.63 million queries a month to the database.',
+      },
+      {
+        question: 'How long does a job wait before a polling worker picks it up?',
+        answer:
+          'In our test a 1-second poll took 575 ms at the median and 926 ms at most; a 5-second poll took 2,676 ms at the median. LISTEN/NOTIFY picked jobs up in 1 ms.',
+      },
+      {
+        question: 'How much does an idle worker cost on Render or Heroku?',
+        answer:
+          '$7 a month on either: both price an instance by size, so a worker holding 44 MB pays for 512 MB. On Railway, which bills memory used, the same worker came to about $0.45.',
+      },
+      {
+        question: 'Is LISTEN/NOTIFY reliable enough for a job queue?',
+        answer:
+          "Use it to wake the worker, not as the only signal. Notifications aren't stored, so a worker that's reconnecting misses them; keep a fallback poll every 30 to 60 seconds.",
+      },
+    ],
+  },
+  {
+    slug: 'railway-vs-coolify-outgrowing-one-server',
+    title: 'Railway vs Coolify when you outgrow one server',
+    summary:
+      'Coolify scales out to standalone servers behind your own load balancer; Railway uses replicas. What moves first, and the cost at two sizes.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Can Coolify load balance across multiple servers?',
+        answer:
+          "Not by itself. Coolify can deploy one app to several standalone servers, each with its own instance, but you add a load balancer in front, such as Hetzner's LB11 at 7.49 euros a month.",
+      },
+      {
+        question: 'Does Coolify still support Docker Swarm?',
+        answer:
+          'Its Swarm support is experimental and deprecated, and Coolify v5 will remove it in favor of native Compose replicas and its own scaling. New deployments should use standalone servers and a load balancer.',
+      },
+      {
+        question: 'Can a Railway service with a volume have replicas?',
+        answer:
+          "No. A service with a volume can't have replicas, so the database and uploaded files need their own services before you scale out.",
+      },
+      {
+        question: "What doesn't Coolify multi-server support?",
+        answer:
+          "The application's Servers page doesn't support Docker Compose apps, Coolify won't add a server to an app with persistent storage, and pull request previews deploy only to the primary server.",
+      },
+    ],
+  },
+  {
+    slug: 'render-vs-netlify-site-with-background-job',
+    title: 'Render vs Netlify for a site with a background job',
+    summary:
+      'Netlify runs jobs as functions with 30-second and 15-minute limits; Render needs a cron or worker. Measured an export and priced both.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How long can a Netlify scheduled function run?',
+        answer:
+          '30 seconds. Background functions run for up to 15 minutes and synchronous functions for 60 seconds, checked 20 December 2026.',
+      },
+      {
+        question: 'Does Netlify retry background functions?',
+        answer:
+          'Yes. After an error it retries once after one minute and again two minutes later, so anything the job did before the error can happen again. Make the job safe to repeat.',
+      },
+      {
+        question: 'How much does a Render cron job cost?',
+        answer:
+          'Render bills cron jobs by the second with a $1 monthly minimum per cron service, and a run stops after 12 hours.',
+      },
+      {
+        question: 'How many Netlify credits does a deploy use?',
+        answer:
+          "15 credits for each production deploy; Deploy Previews and branch deploys use none. In our scenario, 30 production deploys were 42% of the month's credits.",
+      },
+    ],
+  },
+  {
+    slug: 'railway-volume-pricing-over-a-year',
+    title: 'Railway volume pricing over a year, backups included',
+    summary:
+      'Railway bills volumes at $0.15 per GB-month used. A year-long model shows backups of a busy Postgres volume costing more than the volume.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'How much does a Railway volume cost?',
+        answer:
+          "$0.15 per GB-month of space used, billed by the minute. Volumes start at 5 GB on Hobby and 50 GB on Pro, grow without downtime and can't shrink.",
+      },
+      {
+        question: 'How are Railway backups billed?',
+        answer:
+          'Backups are incremental and copy-on-write; you pay for the data exclusive to them at the volume rate. In our model of a Postgres volume rewriting 0.25 GB a day, all three schedules cost $21.85 in a year against $19.78 for the volume.',
+      },
+      {
+        question: 'Should I store uploads on a Railway volume?',
+        answer:
+          "Object storage costs less: Railway Buckets are $0.015 per GB-month, a tenth of the volume rate, and don't cause downtime on redeploy. In our uploads case that was $3.06 a year instead of $30.61.",
+      },
+      {
+        question: 'How long does Railway keep scheduled backups?',
+        answer:
+          'Daily backups are kept 6 days, weekly 27 days and monthly 89 days. Pro workspaces turn all three on by default for new database templates.',
+      },
+    ],
+  },
+  {
+    slug: 'move-netlify-site-api-background-jobs',
+    title: "Move a Netlify site's API and background jobs",
+    summary:
+      'Keep the site on Netlify and repoint the /api rewrite. A script that lists every function, schedule and form, and where each one goes.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Can I keep my site on Netlify and host the API elsewhere?',
+        answer:
+          'Yes. Point a rewrite such as /api/* at the new backend with status 200, and the browser stays on one origin. Netlify ends proxied requests after 26 seconds, so a long job has to answer 202 and finish in a worker.',
+      },
+      {
+        question: 'How do I find all the background and scheduled functions in a Netlify project?',
+        answer:
+          'Check both places each can be declared: background mode in config.background or a -background file name, and schedules in code or in netlify.toml. Our inventory script lists both, plus proxies and Netlify Forms.',
+      },
+      {
+        question: 'What replaces Netlify scheduled functions?',
+        answer:
+          "Cron jobs on the new host, in UTC like Netlify's. Netlify's scheduled functions run for at most 30 seconds and only on the published deploy.",
+      },
+      {
+        question: 'Do proxied requests still use Netlify credits?',
+        answer:
+          'Yes. They count as web requests, 2 credits per 10,000, and their responses as bandwidth, 20 credits per GB. The compute credits for the functions you move go away.',
+      },
+    ],
+  },
+  {
+    slug: 'aws-lambda-alternatives-event-driven',
+    title: 'AWS Lambda alternatives for an event-driven backend',
+    summary:
+      'Moving off Lambda means replacing its triggers. Simulated SQS batch failures: without partial batch responses, 65% extra handler runs.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'What happens to an SQS batch when one message fails in Lambda?',
+        answer:
+          'If the handler throws, the whole batch returns to the queue and messages that succeeded run again. In our simulation of 100,000 messages at batch size 100, that meant 65,300 extra handler runs and 1,700 healthy messages in the dead-letter queue.',
+      },
+      {
+        question: 'How do I stop Lambda from retrying a whole SQS batch?',
+        answer:
+          'Turn on ReportBatchItemFailures on the event source mapping and return the IDs of the failed messages from the handler. Only those return to the queue.',
+      },
+      {
+        question: "What replaces Lambda's SQS trigger outside AWS?",
+        answer:
+          "A queue that pushes each message to an HTTP endpoint, such as Google Cloud Tasks, or a worker that pulls. EventBridge schedules become the platform's cron.",
+      },
+      {
+        question: 'How long can a Lambda function run?',
+        answer:
+          'Up to 30 minutes. AWS recommends an SQS visibility timeout of at least six times the function timeout, so 3 hours for a 30-minute function.',
+      },
+    ],
+  },
+  {
+    slug: 'move-off-aws-fargate-small-ecs-service',
+    title: 'Move off AWS Fargate for a small ECS service',
+    summary:
+      'One small Fargate task cost $9.01 a month; its load balancer and IPv4 addresses $33.22. What ties a service to AWS before you move it.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Why does my small Fargate service cost so much?',
+        answer:
+          'Usually the load balancer and addresses, not the task. In our us-east-1 model, a 0.25 vCPU, 0.5 GB task was $9.01 a month, the Application Load Balancer $22.27 and three public IPv4 addresses $10.95.',
+      },
+      {
+        question: 'How much does a public IPv4 address cost on AWS?',
+        answer: '$0.005 an hour, whether in use or idle: $3.65 a month for each address.',
+      },
+      {
+        question: 'What stops an ECS service from moving off AWS?',
+        answer:
+          'A task role that calls AWS without keys, an RDS database in private subnets, Cloud Map or Service Connect discovery, and EFS volumes. Each needs a replacement before the container moves.',
+      },
+      {
+        question: 'How do I see what my ECS service really costs?',
+        answer:
+          'In Cost Explorer, group a month by usage type and compare the Fargate vCPU and GB hours with LoadBalancerUsage, LCUUsage and PublicIPv4:InUseAddress.',
+      },
+    ],
+  },
+  {
+    slug: 'elastic-beanstalk-alternatives',
+    title: 'Elastic Beanstalk alternatives and what to move',
+    summary:
+      'Moving off Beanstalk means moving .ebextensions, hooks and cron.yaml. A script lists them; worker routes move as HTTP endpoints.',
+    publishedOn: '2026-12-20',
+    updatedOn: '2026-12-20',
+    faq: [
+      {
+        question: 'Does AWS charge for Elastic Beanstalk?',
+        answer:
+          'No. You pay for the AWS resources it creates, such as EC2 instances, load balancers and S3 storage.',
+      },
+      {
+        question: 'What replaces an Elastic Beanstalk worker environment?',
+        answer:
+          "Beanstalk's daemon sends each SQS message as an HTTP POST to localhost, so your app already handles jobs as HTTP routes. A queue that pushes HTTP, or a cron that calls the same routes, replaces it.",
+      },
+      {
+        question: 'What replaces Elastic Beanstalk traffic splitting?',
+        answer:
+          'Canary releases with automatic rollback: a share of traffic goes to the new version for an evaluation period, and the release rolls back if it fails.',
+      },
+      {
+        question: 'What should I check before leaving Elastic Beanstalk?',
+        answer:
+          'The .ebextensions keys such as packages, commands, container_commands and files; .platform hooks and nginx snippets; the Procfile; cron.yaml; and any files written to host paths such as /etc/cron.d.',
+      },
+    ],
+  },
+  {
     slug: 'lambda-provisioned-concurrency-cost',
     title: 'When is Lambda provisioned concurrency worth paying for?',
     summary:
@@ -13528,6 +14006,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'pgvector-hosting-production',
       'nextjs-prisma-postgres-connection-budget',
       'staging-shutdown-schedule-vs-auto-sleep',
+      'cloudflare-workers-vs-containers-native-dependencies',
+      'railway-vs-cloudflare-workers-typescript-api',
+      'render-bandwidth-pricing-api',
+      'docker-swarm-alternatives-without-kubernetes',
+      'railway-vs-heroku-workers-scheduled-jobs',
+      'render-vs-vercel-nextjs-background-worker',
+      'docker-container-hosting-cost-duty-cycle',
+      'team-hosting-cost-api-worker-postgres',
+      'queue-worker-cost-when-idle',
+      'railway-vs-coolify-outgrowing-one-server',
+      'render-vs-netlify-site-with-background-job',
+      'railway-volume-pricing-over-a-year',
+      'move-netlify-site-api-background-jobs',
+      'aws-lambda-alternatives-event-driven',
+      'move-off-aws-fargate-small-ecs-service',
+      'elastic-beanstalk-alternatives',
       'lambda-provisioned-concurrency-cost',
       'aws-app-runner-pricing-quiet-hours',
       'nextjs-background-jobs-long-running',
