@@ -33,6 +33,12 @@ docker compose ps
 ss -ltnp | grep 5432    # on the service's host: is anything listening?
 ```
 
+> **On Gregale:** a call to a service that has scaled to zero waits while
+> Gregale restores the service, then goes through, so a parked service doesn't
+> cause ECONNREFUSED. Services in a Gregale project also wake together: when
+> one starts waking, Gregale starts the services it usually calls, so the
+> waits overlap. See [waking chained services together](/articles/chained-cold-starts-wake-services-together).
+
 ### 2. localhost inside a container
 
 Inside a container, `localhost` is the container itself, not your machine and

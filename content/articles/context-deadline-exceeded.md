@@ -76,6 +76,12 @@ A one-second timeout can cover a warm call and still fail the first one, which
 also pays for DNS, the TLS handshake, or a cold start of the service being
 called. Measure the first call, not only the average.
 
+> **On Gregale:** when the service being called has scaled to zero, service
+> wake-ahead shortens that first call. As soon as one service in a project
+> starts waking, Gregale starts the services it usually calls. In a production
+> test on 17 December 2026, a call to a parked back-end service took 31–61 ms
+> with wake-ahead and 227–405 ms without it. See [waking chained services together](/articles/chained-cold-starts-wake-services-together).
+
 ## Find the slow step
 
 Suppose a handler has 2 seconds and spends 1.8 seconds on SQL. Even if you
