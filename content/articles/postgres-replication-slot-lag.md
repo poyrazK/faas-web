@@ -114,7 +114,8 @@ storage pool: 1 GiB on Hobby, 5 GiB on Pro and 20 GiB on Scale. See
 
 Related: [table bloat](/articles/postgres-table-bloat),
 [restore a single table](/articles/pg-restore-single-table),
-[undo a bad delete with point-in-time restore](/articles/undo-bad-delete-postgres-point-in-time-restore)
+[undo a bad delete with point-in-time restore](/articles/undo-bad-delete-postgres-point-in-time-restore),
+[schema changes under logical replication](/articles/postgres-logical-replication-ddl)
 and [managed Postgres pricing compared](/articles/managed-postgres-pricing-compared).
 
 Sources: PostgreSQL's [WAL settings](https://www.postgresql.org/docs/current/runtime-config-wal.html),
