@@ -19,6 +19,7 @@ import {
   portOverrideError,
 } from '@/lib/oci-image';
 import { workerCreateRequest, workerLifecycleErrors } from '@/lib/worker-image';
+import { planDefaultMemoryMb } from '@/lib/plan';
 import {
   clearImageOperation,
   creationReplayAllowed,
@@ -139,7 +140,9 @@ function ImageJourney({
   const [image, setImage] = useState('');
   const [port, setPort] = useState('');
   const [health, setHealth] = useState('');
-  const [memory, setMemory] = useState(128);
+  // A new image app starts at the plan's default size (Free 256 MB), as the
+  // API does when ram_mb is omitted.
+  const [memory, setMemory] = useState(() => planDefaultMemoryMb(maxMemory));
   const [restartPolicy, setRestartPolicy] = useState<
     'always' | 'on-failure' | 'unless-stopped' | 'no'
   >('always');
@@ -502,7 +505,7 @@ function ImageJourney({
         current.deployRequest.overrides?.port ? String(current.deployRequest.overrides.port) : ''
       );
       setHealth(current.deployRequest.overrides?.healthcheck?.path ?? '');
-      setMemory(current.createRequest.ram_mb ?? 128);
+      setMemory(current.createRequest.ram_mb ?? planDefaultMemoryMb(maxMemory));
       setAllowAuto(current.deployRequest.full_rootfs_allow_auto === true);
       setRestartPolicy(current.createRequest.restart_policy ?? 'always');
       setStartupDeadline(current.createRequest.startup_deadline_s ?? 0);

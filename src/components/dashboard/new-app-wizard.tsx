@@ -72,6 +72,7 @@ import {
   appQuotaExceeded,
   appQuotaRemaining,
   memoryAllowed,
+  planDefaultMemoryMb,
   residentInstancesAllowed,
 } from '@/lib/plan';
 import { cn } from '@/lib/utils';
@@ -320,10 +321,14 @@ function CreateAppWizard({
         template?.runtime ??
         (picked ? catalogRuntime : null) ??
         'node22');
-  // Start at the platform floor. The previous 512 MB default guaranteed a
-  // failed Free-plan submission before the customer had seen the limit.
+  // Start at the plan's default size, the same one the API gives an app
+  // created without ram_mb: Free 256 MB, other plans 512 MB. A template's
+  // size is a floor, not a cap, so a small starter still gets the default.
+  // The old 128 MB start left Free apps at half the memory their plan
+  // includes, and Flask/Django apps ran out of memory on their first deploy.
   const [memoryDraft, setMemoryMb] = useState<number | null>(null);
-  const memoryMb = memoryDraft ?? template?.memoryMb ?? 128;
+  const planDefaultMb = planDefaultMemoryMb(account?.limits.ram_mb);
+  const memoryMb = memoryDraft ?? Math.max(template?.memoryMb ?? 0, planDefaultMb);
   const [scaleToZero, setScaleToZero] = useState(true);
   const canKeepResident = residentInstancesAllowed(account);
   const effectiveScaleToZero = scaleToZero || !canKeepResident;

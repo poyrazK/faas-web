@@ -238,7 +238,22 @@ describe('NewAppWizard source picker', () => {
     expect(screen.getByText('Repository').nextElementSibling).toHaveTextContent(
       'gregale/demo@main'
     );
-    expect(screen.getByText('Memory').nextElementSibling).toHaveTextContent('128 MB');
+    // Hobby's default size, the same one the API gives an app without ram_mb.
+    expect(screen.getByText('Memory').nextElementSibling).toHaveTextContent('512 MB');
+  });
+
+  it('starts a Free app at the 256 MB its plan includes', async () => {
+    mocks.account.plan = 'free';
+    mocks.account.limits = { ram_mb: 256, deployed_apps: 1 };
+    const user = userEvent.setup();
+    render(<NewAppWizard />);
+    await user.click(screen.getByRole('button', { name: 'Git repository' }));
+    await user.type(await screen.findByLabelText('Repository'), 'gregale/demo');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByLabelText('App name');
+    await user.click(screen.getByRole('button', { name: 'Review' }));
+    await screen.findByRole('button', { name: 'Deploy app' });
+    expect(screen.getByText('Memory').nextElementSibling).toHaveTextContent('256 MB');
   });
 
   it('moves to the chosen source’s own station, and back to the sources', async () => {
@@ -1039,7 +1054,7 @@ describe('NewAppWizard Git submission', () => {
     expect(details).not.toHaveAttribute('open');
     // The configuration step fades in; finding its text does not mean the
     // entrance animation has made it visible yet.
-    await waitFor(() => expect(screen.getByText('128 MB memory · Sleeps when idle')).toBeVisible());
+    await waitFor(() => expect(screen.getByText('512 MB memory · Sleeps when idle')).toBeVisible());
     await user.click(summary);
     expect(details).toHaveAttribute('open');
     expect(screen.getByRole('switch', { name: /sleep when idle/i })).toBeVisible();
