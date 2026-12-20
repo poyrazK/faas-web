@@ -111,3 +111,5 @@ December 9, 2026:
 [Railway pricing](https://railway.com/pricing),
 [Fly.io pricing](https://fly.io/pricing?view=full),
 [Supabase pricing](https://supabase.com/pricing).
+
+For a whole team stack with staging, [team hosting cost for an API, worker and Postgres](/articles/team-hosting-cost-api-worker-postgres) adds compute and databases to the seat prices.

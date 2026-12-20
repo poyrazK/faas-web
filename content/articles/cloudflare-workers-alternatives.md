@@ -132,3 +132,5 @@ Lambda, Deno Deploy and the Fly.io free plan on December 6, 2026:
 [Deno Deploy pricing](https://deno.com/deploy/pricing),
 [Deno is joining Cloudflare](https://deno.com/blog/cloudflare),
 [Gregale pricing](/pricing).
+
+If a native package such as sharp is what pushes you off Workers, see [Cloudflare Workers vs Containers for native dependencies](/articles/cloudflare-workers-vs-containers-native-dependencies); for a TypeScript API with Postgres, [Railway vs Cloudflare Workers](/articles/railway-vs-cloudflare-workers-typescript-api) compares CPU, connection pooling and cost.
