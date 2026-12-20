@@ -33738,6 +33738,382 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{slug}/session-agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List production code workflows that support agent sessions.
+         * @description Includes declared session agents and those verified on the current deployment.
+         */
+        get: operations["discoverWorkflowSessionAgents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/workflows/{name}/agent-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+            };
+            cookie?: never;
+        };
+        /** Search session history by user message or session ID, newest first. */
+        get: operations["listWorkflowAgentSessions"];
+        put?: never;
+        /**
+         * Create a persistent session for a code workflow.
+         * @description Requires agent access and a production app without platform tenants. Requires deploy write scope.
+         */
+        post: operations["createWorkflowAgentSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/workflows/{name}/agent-sessions/{session}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the conversation and cumulative usage.
+         * @description Requires agent access and a production app without platform tenants. Requires read scope.
+         */
+        get: operations["getWorkflowAgentSession"];
+        put?: never;
+        post?: never;
+        /**
+         * Close a session after its last run finishes.
+         * @description Requires agent access and a production app without platform tenants. Requires deploy write scope.
+         */
+        delete: operations["closeWorkflowAgentSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/workflows/{name}/agent-sessions/{session}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admit one message as an independent workflow run.
+         * @description Requires agent access and a production app without platform tenants. Requires deploy write scope.
+         */
+        post: operations["sendWorkflowAgentMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/workflows/{name}/agent-sessions/{session}/runs/{run}/model-stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish assistant text from the active model step.
+         * @description The session workflow SDK opens one duplex request per model invocation.
+         *     Requires deploy write access and streaming enabled on this session workflow.
+         *     Send one JSON header with the driver invocation and step name, followed
+         *     by newline-delimited JSON strings of visible text, up to 16384 UTF-8 bytes.
+         *     Response events report ready, alive, saved or cancelled. The session
+         *     event stream serves the text to subscribers.
+         */
+        post: operations["publishWorkflowAgentModelText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/workflows/{name}/agent-sessions/{session}/runs/{run}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Replay and follow session progress and optional assistant text.
+         * @description Requires agent access and read scope for the production app.
+         *     The cursor is exclusive. Last-Event-ID takes precedence over after.
+         *     Clear the previous draft on message.started, append message.delta text
+         *     and replace the draft with message.completed text on success.
+         */
+        get: operations["streamWorkflowAgentEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/workflows/{name}/agent-sessions/{session}/runs/{run}/approvals/{approval}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+                /** @description The wait name after the run ID and colon in approvalId. */
+                approval: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Inspect a pending approval and its input.
+         * @description Requires agent access and deploy write scope for the production app.
+         */
+        get: operations["getWorkflowAgentApproval"];
+        put?: never;
+        /**
+         * Approve or reject a pending tool call.
+         * @description Requires agent access and deploy write scope for the production app.
+         */
+        post: operations["decideWorkflowAgentApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/workflows/{name}/agent-sessions/{session}/runs/{run}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a workflow belonging to this session.
+         * @description Requires agent access and deploy write scope for the production app.
+         */
+        post: operations["cancelWorkflowAgentTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/workflows/{name}/agent-sessions/{session}/runs/{run}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit the last failed or cancelled message as a separate run.
+         * @description Requires agent access and deploy write scope for the production app.
+         */
+        post: operations["retryWorkflowAgentTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/workflows/{name}/agent-sessions/{session}/runs/{run}/patch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read an opt-in workspace patch bounded by the output policy.
+         * @description Requires agent access and deploy write scope for the production app.
+         */
+        get: operations["getWorkflowAgentPatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List hosted runs for the signed-in account, newest first.
+         * @description Requires hosted agent access and read scope. The awaiting_approval filter selects running agents with at least one open tool request. The underlying run state remains running.
+         */
+        get: operations["listHostedAgentRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a hosted run.
+         * @description Requires hosted agent access and read scope.
+         */
+        get: operations["getHostedAgentRun"];
+        put?: never;
+        post?: never;
+        /**
+         * Request cancellation. Started runs stop asynchronously.
+         * @description Requires hosted agent access and deploy write scope.
+         */
+        delete: operations["cancelHostedAgentRun"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-runs/{id}/outputs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the result, file manifest and log tail of a finished run.
+         * @description Requires hosted agent access and read scope.
+         */
+        get: operations["getHostedAgentRunOutputs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-runs/{id}/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the tool requests and decisions for a run.
+         * @description Requires hosted agent access and read scope.
+         */
+        get: operations["listHostedAgentRunApprovals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-runs/{id}/approvals/{approval_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide one open tool request. A closed request returns 409.
+         * @description Requires hosted agent access and deploy write scope.
+         */
+        post: operations["decideHostedAgentRunApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agent-connections": {
         parameters: {
             query?: never;
@@ -69814,8 +70190,10 @@ export interface components {
              */
             enabled?: boolean;
         };
-        /** @description A code-first workflow's entry handler. Exactly one of run or path. Gregale POSTs the run's journal to it at every durable boundary; the SDKs (@gregale/sdk-node/workflows, faas_sdk.workflows) answer with the operations the code reaches next. A code workflow has an empty steps list. */
+        /** @description A code-first workflow's entry handler. Exactly one of run or path. Gregale POSTs the run's journal to it at every durable boundary; the SDKs (@gregale/sdk-node/workflows, gregale.workflows) answer with the operations the code reaches next. A code workflow has an empty steps list. */
         WorkflowCodeSpec: {
+            /** @description Advertise this code workflow in the agent playground. */
+            agent_session?: boolean;
             /** @description Handler name; the entry path is /<run>. */
             run?: string;
             /** @description Explicit entry path starting with '/'. */
@@ -83150,6 +83528,158 @@ export interface components {
             projects?: string[];
             /** @description Kinds of action the agent must have a person approve, including its organization's floor. */
             approvals?: ("delete" | "production" | "credentials" | "billing")[];
+        };
+        HostedAgentRunList: {
+            items: components["schemas"]["HostedAgentRun"][];
+            /** Format: uuid */
+            next_before?: string;
+        };
+        HostedAgentOutcome: {
+            code: string;
+            message?: string;
+        };
+        WorkflowAgentSessionSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @description First 100 characters of the first user message. */
+            title: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            state: "ready" | "running" | "exhausted" | "incomplete" | "closed" | "expired";
+            count: number;
+        };
+        WorkflowAgentSessionOptions: {
+            /** @default 86400 */
+            lifetimeSeconds?: number;
+            budget?: components["schemas"]["WorkflowAgentSessionBudget"];
+        };
+        WorkflowAgentSessionBudget: {
+            /** @default 10 */
+            maxRuns?: number;
+            /** Format: int64 */
+            maxTokens?: number;
+            maxToolCalls?: number;
+            maxSandboxJobs?: number;
+            maxCostUSD?: number;
+        };
+        WorkflowAgentTurn: {
+            /** Format: uuid */
+            runId: string;
+            /** Format: uuid */
+            retryOf?: string;
+            message: string;
+            status: string;
+            text?: string;
+            stopReason?: string;
+        };
+        WorkflowAgentSession: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "ready" | "running" | "exhausted" | "incomplete" | "closed" | "expired";
+            /** Format: date-time */
+            expiresAt: string;
+            budget: components["schemas"]["WorkflowAgentSessionBudget"];
+            /** Format: uuid */
+            snapshotId?: string;
+            turns: components["schemas"]["WorkflowAgentTurn"][];
+            used: {
+                /** Format: int64 */
+                tokens: number;
+                estimatedCostUSD: number;
+                toolCalls: number;
+                sandboxJobs: number;
+            };
+        };
+        HostedAgentRun: {
+            /** Format: uuid */
+            id: string;
+            agent: string;
+            /** Format: uuid */
+            agent_id: string;
+            agent_version: number;
+            trigger: string;
+            /** Format: uuid */
+            tenant?: string;
+            dedupe_key?: string;
+            checkout?: {
+                repository: string;
+                commit: string;
+                /** Format: int64 */
+                installation_id?: number;
+            };
+            github?: {
+                repository: string;
+                /** Format: int64 */
+                number: number;
+                /** Format: int64 */
+                installation_id?: number;
+            };
+            /** @enum {string} */
+            state: "queued" | "starting" | "running" | "delivering" | "succeeded" | "failed" | "cancelled" | "timed_out" | "out_of_memory";
+            ram_mb?: number;
+            timeout_sec: number;
+            attempt: number;
+            /** Format: date-time */
+            queued_at: string;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            running_at?: string;
+            /** Format: date-time */
+            cancel_requested_at?: string;
+            /** Format: date-time */
+            finished_at?: string;
+            outcome?: components["schemas"]["HostedAgentOutcome"];
+        };
+        HostedAgentApprovalList: {
+            items: components["schemas"]["HostedAgentApproval"][];
+        };
+        HostedAgentApproval: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            run_id: string;
+            tool: string;
+            arguments_sha256: string;
+            /** @description Untrusted text supplied by the agent. */
+            arguments_summary: string;
+            /** @enum {string} */
+            state: "pending" | "approved" | "denied" | "expired" | "closed";
+            note?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            decided_at?: string;
+        };
+        HostedAgentDecision: {
+            /** @enum {string} */
+            decision: "approve" | "deny";
+            /** @description At most 1024 UTF-8 bytes. */
+            note?: string;
+        };
+        HostedAgentOutputs: {
+            result?: unknown;
+            log_tail: string;
+            log_truncated: boolean;
+            files: {
+                name: string;
+                size: number;
+                sha256: string;
+            }[];
+            deliveries?: {
+                type: string;
+                state: string;
+                attempts: number;
+                url?: string;
+                truncated?: boolean;
+                outcome?: components["schemas"]["HostedAgentOutcome"];
+                /** Format: date-time */
+                finished_at?: string;
+            }[];
         };
         /** @description The agents connected to the account, newest first. */
         AgentConnectionsResponse: {
@@ -169780,6 +170310,656 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    discoverWorkflowSessionAgents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Available session workflow names. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: string[];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listWorkflowAgentSessions: {
+        parameters: {
+            query?: {
+                /** @description Literal search of up to 128 UTF-8 bytes. */
+                q?: string;
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped session summaries and an optional cursor. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        next?: string;
+                        items: components["schemas"]["WorkflowAgentSessionSummary"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createWorkflowAgentSession: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowAgentSessionOptions"];
+            };
+        };
+        responses: {
+            /** @description The session and its messages. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowAgentSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getWorkflowAgentSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session and its messages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowAgentSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    closeWorkflowAgentSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session and its messages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowAgentSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    sendWorkflowAgentMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Maximum 4096 UTF-8 bytes. */
+                    message: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The accepted or replayed turn. Poll the session to read the completed result. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowAgentTurn"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    publishWorkflowAgentModelText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {"invocation":3,"step":"agent.repair.turn.1"}
+                 *     "Checking the test"
+                 *     " results."
+                 */
+                "application/x-ndjson": string;
+            };
+        };
+        responses: {
+            /** @description Model stream accepted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    streamWorkflowAgentEvents: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: {
+                "Last-Event-ID"?: number;
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result for the specified session run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example id: 1
+                     *     event: run.queued
+                     *     data: {"id":1,"type":"run.queued","runId":"e23ac21c-52ef-4a0c-923e-539d02356588","data":{}}
+                     */
+                    "text/event-stream": string;
+                };
+            };
+            /** @description The terminal event has already been delivered. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getWorkflowAgentApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+                /** @description The wait name after the run ID and colon in approvalId. */
+                approval: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result for the specified session run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        approvalId: string;
+                        /** Format: uuid */
+                        runId: string;
+                        tool: string;
+                        input: unknown;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    decideWorkflowAgentApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+                /** @description The wait name after the run ID and colon in approvalId. */
+                approval: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    approved: boolean;
+                    /** @description At most 1024 UTF-8 bytes. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Result for the specified session run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        approvalId: string;
+                        approved: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelWorkflowAgentTurn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result for the specified session run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowAgentTurn"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    retryWorkflowAgentTurn: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The newly admitted or replayed turn. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowAgentTurn"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getWorkflowAgentPatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description App slug. Lowercase letters, digits, hyphens; must start and end with alnum. */
+                slug: components["parameters"]["Slug"];
+                name: string;
+                session: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result for the specified session run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        patch: string;
+                        truncated: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listHostedAgentRuns: {
+        parameters: {
+            query?: {
+                agent?: string;
+                tenant?: string;
+                state?: "queued" | "starting" | "running" | "delivering" | "succeeded" | "failed" | "cancelled" | "timed_out" | "out_of_memory" | "awaiting_approval";
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Runs and the cursor for the next page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedAgentRunList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getHostedAgentRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read a hosted run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedAgentRun"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelHostedAgentRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Request cancellation. Started runs stop asynchronously. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedAgentRun"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getHostedAgentRunOutputs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read the result, file manifest and log tail of a finished run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedAgentOutputs"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listHostedAgentRunApprovals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read the tool requests and decisions for a run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedAgentApprovalList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    decideHostedAgentRunApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostedAgentDecision"];
+            };
+        };
+        responses: {
+            /** @description Decide one open tool request. A closed request returns 409. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedAgentApproval"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
         };
     };

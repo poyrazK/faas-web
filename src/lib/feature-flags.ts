@@ -75,6 +75,10 @@ export const featureFlags = {
    */
   agents:
     import.meta.env.VITE_FEATURE_AGENTS === '1' || import.meta.env.VITE_FEATURE_AGENTS === 'true',
+  /** Hosted runs use the account API. Keep separate from connected agents. */
+  hostedAgentRuns:
+    import.meta.env.VITE_FEATURE_HOSTED_AGENT_RUNS === '1' ||
+    import.meta.env.VITE_FEATURE_HOSTED_AGENT_RUNS === 'true',
 } as const;
 
 export type FeatureFlags = typeof featureFlags;
