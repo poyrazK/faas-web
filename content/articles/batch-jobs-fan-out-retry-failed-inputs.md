@@ -208,3 +208,5 @@ Pro and 4096 MB on Scale. See [Gregale pricing](/pricing) and
 [Jobs](/docs/jobs) for every rule.
 
 If workers produce reports or snapshots, see [how to download a finished job’s files without rerunning it](/articles/download-files-after-a-background-job-finishes).
+
+Choosing where the workers run? [Lambda or Fargate for batch jobs](/articles/lambda-vs-fargate-batch-jobs-cost) prices 1,000 jobs from 10 seconds to 20 minutes.

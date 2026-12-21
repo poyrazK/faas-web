@@ -150,3 +150,5 @@ internal services scale to zero when idle, so you pay for the time they run;
 a background worker runs, and is billed, all the time. See
 [Gregale pricing](/pricing), [Deploy a multi-service app](/docs/multi-service)
 and [container compatibility](/docs/container-compatibility).
+
+Wondering when Compose stops being enough? [Docker Compose or Kubernetes on one server](/articles/docker-compose-vs-kubernetes-single-host) measures the deploy gap.

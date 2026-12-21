@@ -86,3 +86,5 @@ includes an allowance and stops at a spend cap you set. See
 [Gregale pricing](/pricing), [Get started](/docs/quickstart), and
 [Canary deploys with automatic rollback](/articles/canary-deploys) for how a
 release is protected.
+
+If you are weighing a cluster instead, [managed or self-managed Kubernetes](/articles/managed-kubernetes-vs-self-managed-cluster) lists what each leaves with you.

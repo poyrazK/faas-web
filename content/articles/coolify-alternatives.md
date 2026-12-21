@@ -139,3 +139,5 @@ Checked against each vendor's own pages on December 6, 2026:
 [Gregale pricing](/pricing).
 
 Coming from Docker Swarm rather than Coolify? [Docker Swarm alternatives without Kubernetes](/articles/docker-swarm-alternatives-without-kubernetes) starts with an inventory of the stack file.
+
+Deciding between self-hosted panels? [Coolify or Easypanel](/articles/coolify-vs-easypanel) compares licenses, backups and updates.

@@ -150,3 +150,5 @@ Sources: the [pgvector README](https://github.com/pgvector/pgvector) and
 [changelog](https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md),
 checked 20 December 2026. Numbers reproduced locally with pgvector 0.8.0 and
 PostgreSQL 16.15.
+
+Choosing where to run it? [pgvector hosting for production](/articles/pgvector-hosting-production) checks whether each host's memory fits the HNSW graph.

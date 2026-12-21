@@ -118,3 +118,5 @@ Sources: NIST [SP 800-145, The NIST Definition of Cloud Computing](https://csrc.
 (September 2011) and Heroku's
 [announcement of the end of its free plans](https://www.heroku.com/blog/next-chapter/),
 checked on 8 December 2026.
+
+For container teams choosing between a PaaS and serverless containers, [PaaS or CaaS](/articles/paas-vs-caas-container-teams) lists who owns ingress, scaling, patching, rollback and recovery.

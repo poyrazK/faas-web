@@ -183,3 +183,5 @@ Fly.io free plan checked on December 6, 2026:
 [Cloud Run pricing](https://cloud.google.com/run/pricing),
 [Coolify pricing](https://coolify.io/pricing),
 [Gregale pricing](/pricing).
+
+Weighing DigitalOcean's own Kubernetes instead? [App Platform or DOKS for three services](/articles/digitalocean-app-platform-vs-kubernetes) compares cost, rollback and upgrades.

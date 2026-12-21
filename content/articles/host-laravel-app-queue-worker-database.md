@@ -359,3 +359,5 @@ Checked on December 1, 2026:
 [Gregale managed PostgreSQL](/docs/postgres),
 [Gregale crons](/docs/crons) and
 [Deploy a Laravel app on Gregale](/docs/deploy-laravel).
+
+Pricing a managed option first? [Laravel Cloud or AWS for one Laravel app](/articles/laravel-cloud-vs-aws-pricing) prices both at low and steady load.
