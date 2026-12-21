@@ -90,7 +90,14 @@ function WebhookTesterPage() {
             <li>
               <strong className="font-medium text-foreground">Replay it locally.</strong> Copy the
               request as curl, pointed at <code className="font-mono">localhost</code>, to send the
-              same headers and body to the handler you are writing.
+              same headers and body to the handler you are writing. The{' '}
+              <Link
+                to="/tools/curl-converter"
+                className="text-brand underline-offset-4 hover:underline"
+              >
+                curl converter
+              </Link>{' '}
+              turns that command into Python, JavaScript or Go.
             </li>
           </ol>
         </section>

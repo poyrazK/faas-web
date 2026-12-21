@@ -1,5 +1,6 @@
 import type { FaqEntry } from './faq.ts';
 import { RESTORE_CONTEXT, RESTORE_TARGET } from './platform-claims.ts';
+import { featureVendorsMarkdown, vendorsForFeature } from './feature-vendors.ts';
 import { templatesForFeature } from './public-templates.ts';
 
 /**
@@ -29,6 +30,9 @@ export interface Feature {
   category: string;
   maturity: string;
   plans: string;
+  /** Send visitors to plan details when the feature requires a subscription. */
+  pricingCta?: string;
+  publishedOn?: string;
   title: string;
   headline: string;
   summary: string;
@@ -45,23 +49,25 @@ export interface Feature {
   faq: readonly FaqEntry[];
 }
 
-export const FEATURES_TITLE = 'Features';
-export const FEATURES_DESCRIPTION =
-  'The platform capabilities that set Gregale apart: database-synced rollbacks, pre-wake edge WAF, scale-to-zero realtime, durable webhooks, Firecracker snapshot restore, zero-secret outbound relays, hosted MCP servers, and hard spend caps.';
+import { FEATURES_DESCRIPTION, FEATURES_TITLE } from './collection-meta.ts';
+
+export { FEATURES_DESCRIPTION, FEATURES_TITLE };
 
 export const FEATURES: readonly Feature[] = [
   {
     slug: 'database-rollbacks',
     category: 'Data & releases',
     maturity: 'GA',
-    plans: 'Hobby, Pro, Scale',
+    plans: 'Pro or Scale with a free database slot',
+    pricingCta: 'See database plans',
     title: 'Database-synced rollbacks',
     headline: 'Roll back your app and its managed PostgreSQL database together',
     summary:
-      'Undo a broken release across both application code and managed PostgreSQL in one phased operation that preserves post-deploy writes in the original database.',
+      'Roll back an app and one managed PostgreSQL database together. The original keeps later writes. The restored copy needs a free permanent slot.',
     overview:
-      'Rolling back an application container without reversing its schema migration often leaves production broken. Gregale coordinates code rollback and managed PostgreSQL point-in-time recovery as one tracked switch, staging and verifying credentials on the restored database copy before fencing traffic.',
-    updatedOn: '2026-11-26',
+      'A plain Gregale rollback leaves PostgreSQL unchanged. If the previous release needs the old data, Gregale can switch the app to that release and a restored copy of one database attached for migrations. The current release keeps serving until Gregale verifies the new credentials.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-14',
     codeTitle: 'Roll back code and database together, or restore data independently',
     codeLanguage: 'bash',
     codeSnippet: `gregale rollback my-api --to v41 --restore-databases
@@ -70,17 +76,17 @@ export const FEATURES: readonly Feature[] = [
 gregale postgres restore orders --name orders-0900 --point-in-time 2026-11-26T09:00:00Z --switch my-api`,
     highlights: [
       {
-        title: 'Undoes release migrations automatically',
+        title: 'One database per switch',
         detail:
-          'Pass --restore-databases to restore each database migrated by undone releases back to the exact start timestamp of the earliest replaced release command.',
+          'With --restore-databases, Gregale restores one managed PostgreSQL database to the start of the earliest release command being undone. The restore point must fall inside the 7-day window.',
       },
       {
-        title: 'Non-destructive copy semantics',
+        title: 'Later orders stay on the original',
         detail:
-          'Restores into a new database (<name>-before-v<revision>) so writes recorded after the restore point stay intact in the original database.',
+          'If an order arrives after the restore point, the app will no longer see it after the switch. Compare the original with the copy before reconciling later orders and edits.',
       },
       {
-        title: 'Verified phased cutover',
+        title: 'Credential checks before the switch',
         detail:
           'Your current release keeps serving while Gregale restores the copy, stages credentials, and checks SQL connectivity before fencing and switching the app.',
       },
@@ -94,10 +100,10 @@ gregale postgres restore orders --name orders-0900 --point-in-time 2026-11-26T09
       {
         capability: 'Coordinated code + DB rollback',
         typicalPaas: 'Reverts image only; manual DB backup restore and rebind',
-        gregale: 'One CLI command restores both to the migration boundary',
+        gregale: 'Switches to the earlier code and a restored copy of one database',
       },
       {
-        capability: 'Post-incident writes preservation',
+        capability: 'Writes after the restore point',
         typicalPaas: 'In-place restores risk overwriting recent rows',
         gregale: 'Creates a new restored copy and leaves original DB intact',
       },
@@ -108,6 +114,8 @@ gregale postgres restore orders --name orders-0900 --point-in-time 2026-11-26T09
       },
     ],
     docSlugs: [
+      { slug: 'rollback-with-database', label: 'Roll back code and one database' },
+      { slug: 'postgres-point-in-time-restore', label: 'Restore windows and database limits' },
       { slug: 'releases', label: 'Releases & rollbacks' },
       { slug: 'postgres', label: 'Managed PostgreSQL' },
       { slug: 'rollouts', label: 'Canary rollouts' },
@@ -120,6 +128,16 @@ gregale postgres restore orders --name orders-0900 --point-in-time 2026-11-26T09
       'atomic-multi-service-releases',
     ],
     faq: [
+      {
+        question: 'Can one rollback restore multiple PostgreSQL databases?',
+        answer:
+          'No. Gregale supports one database per switch. If release commands migrated several databases, restore each separately and check the bindings and schema compatibility before rolling back the code.',
+      },
+      {
+        question: 'Can I use the temporary restore slot for a coordinated rollback?',
+        answer:
+          'No. The copy becomes the database serving the app and needs a free permanent slot. Hobby includes one database, so the original already fills the plan. Pro and Scale also need room for the copy. The temporary extra slot is for a standalone restore.',
+      },
       {
         question: 'Does --restore-databases overwrite my existing PostgreSQL database?',
         answer:
@@ -149,7 +167,7 @@ gregale postgres restore orders --name orders-0900 --point-in-time 2026-11-26T09
       'In-path OWASP Core Rule Set WAF blocking, adaptive proof-of-work browser challenges, declarative edge caching, and replayable trace tests that reject hostile traffic before waking parked compute.',
     overview:
       'On scale-to-zero platforms without edge enforcement, every scanner probe or credential-stuffing burst wakes a container and bills compute. Gregale evaluates WAF rules, rate limits, IP/country/token checks, and browser challenges in the public edge path so blocked requests receive 403 at $0 compute cost.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Trace and test edge rules locally or against a live project environment',
     codeLanguage: 'bash',
     codeSnippet: `# Replay a versioned edge-rule scenario from a JSON file
@@ -230,13 +248,15 @@ gregale edge rule trace my-api --project shop --environment staging --url https:
     category: 'Realtime',
     maturity: 'Beta',
     plans: 'Hobby, Pro, Scale',
-    title: 'Scale-to-zero managed realtime',
-    headline: 'Hold WebSockets and SSE connections open while your backend sleeps at $0',
+    pricingCta: 'See realtime plans',
+    title: 'Managed WebSocket and SSE hosting for idle apps',
+    headline: 'Keep WebSocket and SSE clients connected while your app sleeps',
     summary:
-      'Gregale terminates long-lived WebSocket and Server-Sent Events connections at the edge, handles heartbeats while your backend stays parked, and wakes your app only when messages arrive or you broadcast.',
+      'Gregale holds idle connections at the edge. Hobby costs $10 a month and includes up to 200 concurrent connections per account. App compute pauses while the backend sleeps. Outbound messages count toward app egress.',
     overview:
-      'Holding idle WebSockets inside your own backend forces at least one instance to remain running around the clock. Gregale Managed Realtime decouples persistent socket termination from your application compute so clients stay connected for hours while you pay only for actual request handling.',
-    updatedOn: '2026-11-26',
+      'For a job progress page, let each browser subscribe to a channel. A worker publishes an update when the job finishes. Gregale handles heartbeats between updates. If your app needs to read every raw frame, use direct WebSockets and budget for a running instance.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-13',
     codeTitle: 'Create a managed realtime endpoint and broadcast from anywhere',
     codeLanguage: 'bash',
     codeSnippet: `# Create an endpoint backed by your app callbacks (pipe secret via stdin)
@@ -244,8 +264,8 @@ printf '%s\\n' "$CALLBACK_TOKEN" | gregale realtime create my-app \\
   --callback-url https://my-app.example.com \\
   --callback-auth-token-stdin
 
-# Publish to a channel from your backend, CI job, or CLI without holding sockets
-gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"ready"}'`,
+# Set ENDPOINT_ID to the ID returned above, then send a sample update
+gregale realtime publish my-app "$ENDPOINT_ID" notifications --data '{"status":"ready"}'`,
     highlights: [
       {
         title: 'Heartbeats handled while parked',
@@ -272,7 +292,8 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
       {
         capability: 'Idle client WebSocket connections',
         typicalPaas: 'Keeps app container running and billed 24/7',
-        gregale: 'Held by Gregale edge while app stays parked at $0',
+        gregale:
+          'Edge holds connections without running the app. Paid plan and egress limits apply.',
       },
       {
         capability: 'Client transport support',
@@ -292,11 +313,15 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
       { slug: 'billing', label: 'Billing' },
     ],
     articleSlugs: [
+      'websockets-scale-to-zero-platforms-compared',
       'websockets-sse-scale-to-zero',
       'scale-to-zero-without-cold-starts',
       'hard-cloud-spend-caps',
     ],
-    researchSlugs: ['paas-intermittent-api-cost-model-2026-11-25'],
+    researchSlugs: [
+      'websocket-sse-idle-cost-matrix-2026-12-09',
+      'paas-intermittent-api-cost-model-2026-11-25',
+    ],
     faq: [
       {
         question: 'Which parts of Managed Realtime are Beta today vs. Preview?',
@@ -304,9 +329,14 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
           'Realtime endpoints, WebSocket and SSE connections held while your app is parked, callbacks, live publish, direct/principal send, connection operations, and fair-use limits are Beta on every paid plan. Retained history/resumable protocol, presence, occupancy, tickets, and worker groups are per-account Preview.',
       },
       {
-        question: 'Does holding 1,000 open WebSocket clients bill compute on my app?',
+        question: 'Which plan supports 1,000 concurrent connections?',
         answer:
-          'No app compute is billed while your app is parked and connections are idle because Gregale handles heartbeats at the realtime edge. Your app is billed only during active callbacks or backend requests.',
+          'Pro allows 1,000 simultaneous WebSocket and SSE connections across the account. Scale allows 5,000. Count open tabs and streams across all endpoints, and leave room for reconnects. Per-node and per-address limits also apply.',
+      },
+      {
+        question: 'What does a dashboard with 100 idle connections cost?',
+        answer:
+          'One dashboard with 100 connected browsers fits the Hobby account limit of 200. The $10 monthly plan includes realtime. Heartbeats use no app compute while the app sleeps. Callbacks consume compute and delivered messages use the app’s egress allowance.',
       },
       {
         question: 'What if I want to handle raw WebSocket frames directly inside my app process?',
@@ -320,13 +350,15 @@ gregale realtime publish my-app <endpoint-id> notifications --data '{"status":"r
     category: 'Async & workflows',
     maturity: 'GA & Beta',
     plans: 'Hobby, Pro, Scale',
+    pricingCta: 'See workflow plans',
     title: 'Durable webhooks, delayed tasks & workflows',
-    headline: 'Accept Stripe and GitHub webhooks while your app is asleep — zero lost events',
+    headline: 'Queue signed webhooks while your app sleeps',
     summary:
-      'Verify and persist inbound webhooks before responding, schedule one-shot delayed invocations, run crons and pull-queue workers, and execute multi-step workflows with automatic retries and dead-letter recovery.',
+      'On Hobby and higher plans, Gregale verifies incoming signatures and saves each webhook before replying. If your app is asleep, Gregale wakes it to deliver the event and retries failed deliveries.',
     overview:
       'External webhook providers time out or fail deliveries if a sleeping backend takes too long to respond or hits a transient error. Gregale combines signature verification, durable queuing, delayed tasks, batch jobs, crons, and multi-step workflow recovery natively on the same platform.',
-    updatedOn: '2026-11-26',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-13',
     codeTitle: 'Register a durable Stripe webhook and inspect dead-letter entries',
     codeLanguage: 'bash',
     codeSnippet: `curl -X POST https://api.gregale.dev/v1/apps/my-api/inbound-webhooks \\
@@ -424,7 +456,7 @@ gregale dlq list my-api`,
     summary: `Every workload runs in its own Firecracker microVM that snapshots to disk at zero RAM cost (${RESTORE_TARGET}) and pre-wakes internal service dependencies automatically.`,
     overview:
       'Most scale-to-zero platforms force either shared container kernels, multi-second cold starts, or cascading delays when an edge API calls internal microservices. Gregale pairs hardware-virtualized Firecracker snapshots with Service Wake-Ahead, after-restore lifecycle hooks, and zero-rewrite OCI compatibility.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Configure after_restore hooks and multi-service wake-ahead in YAML',
     codeLanguage: 'yaml',
     codeSnippet: `# gregale.yaml — refresh in-memory connections right after snapshot restore
@@ -522,7 +554,7 @@ services:
       'Inject upstream API credentials at Gregale’s outbound relay, exchange short-lived OIDC workload identity tokens, scan deployments for CVEs and leaked secrets, and reload secrets without dropping traffic.',
     overview:
       'Storing raw vendor API keys in container environment variables exposes credentials to application-level RCE, dependency supply-chain leaks, or stale snapshots. Gregale removes static secrets wherever possible and strictly controls every credential that remains.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Keep vendor keys in Gregale’s outbound relay and rotate app secrets safely',
     codeLanguage: 'bash',
     codeSnippet: `# Seal a provider Authorization header in Gregale's outbound relay (never exposed in app env)
@@ -607,24 +639,26 @@ gregale env rotate --app my-api DATABASE_URL="$NEW_DATABASE_URL" --restart`,
     category: 'AI & MCP',
     maturity: 'Beta',
     plans: 'Hobby, Pro, Scale',
-    title: 'Hosted MCP servers',
-    headline: 'Deploy scale-to-zero Streamable HTTP MCP servers with verified tool scopes',
+    pricingCta: 'See MCP hosting plans',
+    title: 'MCP server hosting for Node.js, Python and Go',
+    headline: 'Host a remote MCP server in Node.js, Python or Go',
     summary:
-      'Scaffold Streamable HTTP MCP servers in Node, Go, or Python, lock down every tool behind gregale-mcp.json allowlists, scale to zero between agent sessions, and monitor readiness continuously.',
+      'Run a Streamable HTTP server locally for free. Hosting starts on Hobby at $10 a month with a 60-second request limit. Gregale checks tool discovery before sending traffic to the new version.',
     overview:
-      'Remote Model Context Protocol servers sit idle between agent bursts yet need strict tool authorization and health verification before Claude, Cursor, Codex, or VS Code connect. Gregale treats MCP hosting as a first-class workload with official starters, protocol checks, and zero-idle billing.',
-    updatedOn: '2026-11-26',
-    codeTitle: 'Scaffold a Streamable HTTP MCP server and lock down tool allowlists',
+      'Start with the Node.js example and call its add tool on your machine. You should get 12. Before deploying, review the tool permissions in gregale-mcp.json and check that your longest call fits the plan timeout.',
+    publishedOn: '2026-12-08',
+    updatedOn: '2026-12-13',
+    codeTitle: 'Try a local MCP tool before choosing a plan',
     codeLanguage: 'bash',
-    codeSnippet: `# Create a Node, Go (--runtime go), or Python (--runtime python) MCP server
+    codeSnippet: `# Terminal 1, with the Gregale CLI and Node.js installed
 gregale mcp server init --path ./my-mcp
+cd my-mcp
+npm ci
+npm start
 
-# gregale-mcp.json — unlisted tools are hidden and refused with 403 tool_access_denied
-# {
-#   "auth": {
-#     "tool_scopes": { "lookup": [], "greet": [] }
-#   }
-# }`,
+# Terminal 2
+gregale mcp client call --url http://127.0.0.1:8080/mcp \\
+  --tool add --arguments '{"a":7,"b":5}'`,
     highlights: [
       {
         title: 'Official Node, Go & Python starters',
@@ -639,7 +673,7 @@ gregale mcp server init --path ./my-mcp
       {
         title: 'Scale-to-zero between agent calls',
         detail:
-          'Hosted MCP servers run in isolated Firecracker microVMs that park at $0 between sessions and wake on demand without idling GPUs or VM instances.',
+          'A parked server uses no billable app compute. The next call wakes it, so allow extra time for the first request after a quiet period.',
       },
       {
         title: 'Protocol diagnostics & readiness checks',
@@ -651,7 +685,7 @@ gregale mcp server init --path ./my-mcp
       {
         capability: 'Idle MCP server billing',
         typicalPaas: 'Fixed monthly container charge even between sessions',
-        gregale: 'Parks to $0 idle between agent calls; wakes on /mcp requests',
+        gregale: 'No compute charge while parked. The monthly plan still applies.',
       },
       {
         capability: 'Per-tool allowlists & scoping',
@@ -677,8 +711,16 @@ gregale mcp server init --path ./my-mcp
       'hosting-mcp-server-deploy-logs-rollback',
       'best-cloud-for-ai-coding-agents',
     ],
-    researchSlugs: ['agent-ops-guardrails-matrix-2026-11-25'],
+    researchSlugs: [
+      'mcp-server-hosting-matrix-2026-12-09',
+      'agent-ops-guardrails-matrix-2026-11-25',
+    ],
     faq: [
+      {
+        question: 'Which plan fits a slow MCP tool?',
+        answer:
+          'Hobby allows up to 60 seconds per request. For a 90-second tool, choose Pro or Scale. Pro allows up to 300 seconds. On Scale you can raise the request timeout to 900 seconds. Check the client timeout too.',
+      },
       {
         question: 'Which MCP transport and runtimes does Gregale support?',
         answer:
@@ -708,7 +750,7 @@ gregale mcp server init --path ./my-mcp
       'Hard monthly overage ceilings turned on by default on every paid plan, scoped strict budgets across orgs, projects, and previews, live cost forecasts, and FOCUS 1.4 invoice exports.',
     overview:
       'Most PaaS platforms notify you after a traffic loop or forgotten staging environment has already inflated your invoice. Gregale enforces hard spend ceilings automatically on every plan, stops noisy PR previews when budgets trip, and pairs usage tracking with standard FinOps exports.',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-08',
     codeTitle: 'Check your spend cap, forecast monthly costs, and export FOCUS data',
     codeLanguage: 'bash',
     codeSnippet: `gregale billing spend-cap
@@ -818,13 +860,17 @@ export function featureMarkdown(feature: Feature, siteUrl: string): string {
     `# ${feature.title}`,
     `> ${feature.summary}`,
     `Category: ${feature.category} · Maturity: ${feature.maturity} · Plans: ${feature.plans} · Updated ${feature.updatedOn}`,
+    ...(feature.pricingCta ? [`[${feature.pricingCta}](${siteUrl}/pricing)`] : []),
     feature.overview,
     `## ${feature.codeTitle}\n\n\`\`\`${feature.codeLanguage}\n${feature.codeSnippet}\n\`\`\``,
     `## Key capabilities\n\n${highlights}`,
     `## Typical PaaS vs. Gregale\n\n${table}`,
-    `## Documentation\n\n${docs}`,
-    `## Related guides\n\n${articles}`,
   ];
+
+  const vendors = vendorsForFeature(feature.slug);
+  if (vendors) sections.push(featureVendorsMarkdown(vendors));
+
+  sections.push(`## Documentation\n\n${docs}`, `## Related guides\n\n${articles}`);
 
   if (feature.researchSlugs?.length) {
     const studies = feature.researchSlugs

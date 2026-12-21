@@ -122,7 +122,7 @@ function WillItRun() {
         to="/"
         className="mb-8 inline-flex items-center gap-2 rounded text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
       >
-        <img src="/favicon.png" alt="" className="size-6" /> Gregale
+        <img src="/favicon.png" alt="" width={24} height={24} className="size-6" /> Gregale
       </Link>
       <header className="mb-8">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Will it run here?</h1>

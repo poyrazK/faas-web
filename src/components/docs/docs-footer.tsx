@@ -1,5 +1,6 @@
 import {
   COMPARE_LINKS,
+  INTEGRATION_LINKS,
   FooterAnchor,
   LATEST_ARTICLE_LINKS,
   type FooterLink,
@@ -18,6 +19,7 @@ export const DOCS_FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: 'Pricing', href: '/pricing', publicRoute: '/pricing' },
       { label: 'Features', href: '/features', publicRoute: '/features' },
+      ...INTEGRATION_LINKS,
       { label: 'Solutions', href: '/solutions', publicRoute: '/solutions' },
       { label: 'Templates', href: '/templates', publicRoute: '/templates' },
       { label: 'Will it run?', href: '/will-it-run', publicRoute: '/will-it-run' },

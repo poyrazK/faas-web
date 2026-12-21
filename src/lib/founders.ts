@@ -24,6 +24,7 @@ export interface Founder {
   role: string;
   bio: string;
   links: FounderLink[];
+  sameAs?: string[];
 }
 
 export const FOUNDERS: Founder[] = [
@@ -33,6 +34,7 @@ export const FOUNDERS: Founder[] = [
     role: 'Co-founder',
     bio: 'Poyraz is a co-founder of Gregale, based in Turkey. He works on the platform and the guides on this site, and takes the founder calls.',
     links: [{ label: 'Book a 20-minute call', href: 'https://cal.com/poyrazk/talk-to-a-founder' }],
+    sameAs: ['https://github.com/poyrazK'],
   },
   {
     slug: 'bahadir-kosapinar',
@@ -57,6 +59,7 @@ export function founderPersons(siteUrl: string) {
     jobTitle: founder.role,
     url: `${siteUrl}${founderPath(founder)}`,
     worksFor: { '@id': `${siteUrl}/#org` },
+    ...(founder.sameAs?.length ? { sameAs: founder.sameAs } : {}),
   }));
 }
 

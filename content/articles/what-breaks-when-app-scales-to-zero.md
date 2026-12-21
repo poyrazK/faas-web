@@ -217,7 +217,9 @@ looks like it expects data to last.
 If an app has already lost a SQLite file or uploads in a redeploy on
 Railway, Render or Heroku,
 [SQLite data or uploads lost after a redeploy](/articles/sqlite-data-lost-after-redeploy)
-covers what each platform keeps and how to keep the data next time.
+covers what each platform keeps and how to keep the data next time. For when
+each platform stops an idle app and how it wakes it, see
+[which hosting platforms scale to zero](/articles/which-hosting-platforms-scale-to-zero).
 
 Sources, checked 2026-12-04:
 [Railway Metal](https://docs.railway.com/platform/railway-metal),

@@ -115,7 +115,9 @@ to 1 minute.
 To deploy your own, our [Spring Boot guide](/docs/deploy-spring-boot) covers
 the Dockerfile, PostgreSQL and Flyway migrations, and
 [gregale-dev/spring-boot-postgres](https://github.com/gregale-dev/spring-boot-postgres)
-is a complete Spring Boot API with PostgreSQL.
+is a complete Spring Boot API with PostgreSQL. If migrations stop running
+after an upgrade to Spring Boot 4, see
+[Spring Boot Flyway migrations not running](/articles/spring-boot-flyway-not-running).
 
 ## What we verified
 

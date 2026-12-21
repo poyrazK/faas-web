@@ -1,11 +1,5 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { useReducedMotion } from './use-reduced-motion';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { MARKS, type MarkName } from './deploy-flow-marks';
 import './deploy-flow.css';
 
@@ -44,13 +38,6 @@ const LOOP = DEPLOY_STEPS.length + RUNNING + 5; // beats, with a rest at the end
 const FIRST_TICK = 6;
 const FINISHED = DEPLOY_STEPS.length + RUNNING;
 const PROMPT = 'Deploy my-api and give it a database.';
-
-const REDUCE = '(prefers-reduced-motion: reduce)';
-const subscribeMotion = (notify: () => void) => {
-  const query = window.matchMedia(REDUCE);
-  query.addEventListener('change', notify);
-  return () => query.removeEventListener('change', notify);
-};
 
 type StepState = 'pending' | 'running' | 'done';
 export const stepState = (tick: number, i: number): StepState =>
@@ -230,11 +217,7 @@ function useConnectors(stage: React.RefObject<HTMLDivElement | null>) {
 export function DeployFlow() {
   const stage = useRef<HTMLDivElement>(null);
   // The server snapshot is "moving", so the prerendered frame is mid-deploy.
-  const reduce = useSyncExternalStore(
-    subscribeMotion,
-    () => window.matchMedia(REDUCE).matches,
-    () => false
-  );
+  const reduce = useReducedMotion();
   const [beat, setTick] = useState(FIRST_TICK);
   // Under reduced motion the picture rests on the finished deploy.
   const tick = reduce ? FINISHED : beat;

@@ -1,12 +1,26 @@
-**A Cloud Run service request can run for up to 60 minutes (3,600 seconds);
-the default is 5 minutes. When a request runs past its timeout, Cloud Run
-closes the connection and returns HTTP 504, but the container isn’t stopped
-and may keep working on it.** WebSocket connections are requests too, so they
-are cut at the same timeout. For work that takes longer than an hour, a Cloud
-Run job can run each task for up to 7 days (168 hours).
+**Cloud Run gives a service request 5 minutes by default and up to 60 minutes
+(3,600 seconds).** When that limit expires, Cloud Run returns HTTP 504 and
+closes the connection. The handler can keep working. Check whether it already
+finished before retrying a request that writes data.
 
-_Gregale publishes this page. Cloud Run’s limits come from Google’s docs,
-checked on December 3, 2026:
+## Which timeout fired?
+
+Check the service configuration with `gcloud run services describe my-service --format export`.
+Find `timeoutSeconds` and compare it with the duration in the request log
+for the revision that served the request.
+
+| Symptom                                                     | First check                                         | Next step                                                                                                                |
+| ----------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| A 504 arrives at 300 seconds                                | Does the serving revision use the 5-minute default? | Check the handler logs, then [change the service timeout](#how-to-change-the-timeout) if the work can finish in an hour. |
+| The caller gives up at 30 seconds on a 5-minute service     | Did the app keep processing after the caller left?  | Compare the client and proxy deadlines with the application server’s worker timeout.                                     |
+| A scheduled call fails at 30 minutes on a 60-minute service | Check the scheduler’s attempt deadline.             | Have the endpoint start a job and return a job ID.                                                                       |
+| An open WebSocket closes at the same interval each time     | Compare connection age with the service timeout.    | [Reconnect the client](#websockets-on-cloud-run) and resume from the last received event.                                |
+
+For example, a client with a 30-second timeout will still give up at 30
+seconds if you raise the Cloud Run timeout from 5 to 20 minutes. A client
+timeout alone can’t tell you whether Cloud Run returned a 504.
+
+_Gregale publishes this page. We used Google’s documentation on
 [request timeout](https://cloud.google.com/run/docs/configuring/request-timeout),
 [WebSockets](https://cloud.google.com/run/docs/triggering/websockets),
 [job task timeout](https://cloud.google.com/run/docs/configuring/task-timeout),
@@ -32,7 +46,8 @@ service, its own timeout applies, so a Cloud Scheduler job stops waiting after
 
 ## How to change the timeout
 
-With the gcloud CLI, in seconds or as a duration such as `20m`:
+This sets the timeout to the 60-minute maximum. For 20 minutes, use
+`--timeout=20m`.
 
 ```bash
 gcloud run services update my-service --timeout=3600
@@ -44,9 +59,8 @@ under **Requests → Request timeout** when you edit the service in the console.
 Each change creates a new revision.
 
 Check your server too. Gunicorn, for example, kills a sync worker that stays
-busy for more than 30 seconds by default, whatever Cloud Run allows; raise
-`--timeout`, or set it to 0 and let Cloud Run’s timeout apply. Some clients
-also give up sooner than Cloud Run does.
+silent for more than 30 seconds by default. Look for `WORKER TIMEOUT` in
+the logs before adjusting the worker setting.
 
 ## What happens at the timeout
 
@@ -94,8 +108,8 @@ GiB-seconds and 2 million requests a month.
 - **Cloud Run jobs.** A task can run for up to 7 days, and a job can split
   its work across many tasks. Google recommends turning on retries,
   especially for long tasks. Jobs always use instance-based billing.
-- **Cloud Tasks.** Queue the work and let a task call your service, with
-  automatic retries, for up to 30 minutes per attempt.
+- **Cloud Tasks.** If you can split the work, queue smaller calls that
+  finish within the 30-minute limit per attempt.
 - **Workflows with callbacks.** For a workflow step that runs longer than 30
   minutes, Google suggests a Cloud Run job or a callback endpoint.
 - **Cloud Run instances**, in preview since August 2026, run a single
@@ -113,10 +127,12 @@ Cloud Run allows more time than Gregale does. Gregale’s HTTP request timeouts
 are 30 seconds on Free, 1 minute on Hobby, 5 minutes on Pro and 15 minutes on
 Scale, and its jobs run each task for up to 5 minutes on Hobby, 30 minutes on
 Pro and 1 hour on Scale. If your problem is a request or a job that needs more
-time, stay on Cloud Run.
+time, stay on Cloud Run. If you are leaving Cloud Run for other reasons,
+[Cloud Run alternatives](/articles/cloud-run-alternatives) compares seven
+platforms on free tiers, idle billing and Postgres.
 
-Where Gregale differs is long-lived connections. Gregale’s managed realtime
-service holds the client’s WebSocket or SSE connection itself, so a client can
+Gregale’s [managed realtime service](/features/realtime-scale-to-zero)
+holds the client’s WebSocket or SSE connection at the edge, so a client can
 stay connected for hours while your app is parked, and the app isn’t billed
 for the open connection. It isn’t on Gregale Free; Hobby, at $10 a month,
 allows 200 concurrent connections per account, Pro 1,000 and Scale 5,000. See
@@ -125,7 +141,9 @@ allows 200 concurrent connections per account, Pro 1,000 and Scale 5,000. See
 
 ## What we verified
 
-Cloud Run’s timeouts, WebSocket behavior, billing and prices are from Google’s
-docs on December 3, 2026, and Gunicorn’s default from its settings reference.
+We checked Cloud Run’s request, WebSocket and job task limits in Google’s
+docs on December 13, 2026. Billing and prices were checked
+on December 3, 2026. Gunicorn’s default comes from its
+[worker timeout setting](https://gunicorn.org/reference/settings/#timeout).
 We did not run a 60-minute Cloud Run request for this page. Gregale’s limits
 are from its plans page and plan limits table on the same date.

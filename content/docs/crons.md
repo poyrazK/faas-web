@@ -4,14 +4,21 @@ A cron sends an HTTP `POST` to a path on your app on a schedule. The app does
 not have to be running: Gregale wakes it for the request, exactly as it does
 for visitor traffic, and lets it scale back to zero afterwards.
 
-Crons are available on Hobby, Pro and Scale. Free accounts get
-`402 plan_crons_not_allowed`.
+Every plan includes crons. On Free you get one cron per account, and it runs
+at most once an hour.
 
-| Plan | Crons per app | Crons per account |
-|---|---|---|
-| Hobby | 5 | 10 |
-| Pro | 20 | 50 |
-| Scale | 100 | 500 |
+| Plan | Crons per app | Crons per account | Most frequent schedule |
+|---|---|---|---|
+| Free | 1 | 1 | Hourly (`0 * * * *`) |
+| Hobby | 5 | 10 | Every minute |
+| Pro | 20 | 50 | Every minute |
+| Scale | 100 | 500 | Every minute |
+
+On Free, a schedule whose minute field selects more than one minute, such as
+`*/5 * * * *` or `0,30 * * * *`, is refused with `402 plan_cron_too_frequent`.
+It names the limit and how often the schedule would run. If you move to Free
+from a paid plan, a cron that runs more often than hourly pauses until you
+change its schedule or upgrade.
 
 Disabled crons count toward both limits. A request over a limit gets
 `403 plan_cron_quota` with the limit and your current count.
@@ -33,7 +40,7 @@ gregale cron create --app my-api --interactive   # pick a path, preview run time
 month, month, day of week). The finest granularity is one minute. A schedule
 that can never fire, such as `0 0 30 2 *`, is rejected. To read an expression
 in plain English and see its next runs in any time zone, paste it into the
-[cron expression generator](/tools/cron).
+[cron expression generator](https://gregale.dev/tools/cron).
 
 `--path` is the request path on your app and defaults to `/`. It starts with a
 single `/`, may carry a query string, and is at most 2,048 bytes; whitespace,

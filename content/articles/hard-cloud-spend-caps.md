@@ -28,16 +28,16 @@ Changing the spend cap requires an `admin`-scoped credential plus multi-factor a
 
 ## What stops—and what stays safe—at the cap
 
-When monthly overage reaches the cap, billing stops cleanly at that exact dollar figure (raising the cap later does not retroactively bill traffic skipped while capped):
+When monthly overage reaches the [account spend cap](/features/strict-budgets), billing stops at that amount. If you raise the cap later, Gregale does not bill you for traffic it refused.
 
 - **Workloads pause within one scheduler tick:** Running instances and `min_instances` floors stop, and new wake-triggering requests return `HTTP 402` (`admission_refused`).
 - **Nothing is deleted:** Managed PostgreSQL pauses with all data intact, object storage keeps serving within its plan limit, and queued webhooks, crons, delayed tasks, and async invocations wait instead of losing retry attempts—running again when the cap is raised or the next month begins.
-- **Edge blocks cost zero compute:** Rate limits, IP blocks, country rules, and token gates set in edge rules refuse abusive requests at the edge without waking your app or burning compute.
+- **Edge blocks cost zero compute.** [Edge rules](/features/edge-security) can reject requests by rate, IP address, country or token before your app wakes.
 
 ## Granular valves: egress hard-stops and preview-only shutoffs
 
 - **Egress stops by default:** Free (`10 GiB`), Hobby (`100 GiB`), Pro (`500 GiB`), and Scale (`2,000 GiB`) pause apps once monthly egress hits the plan allowance (while databases and buckets stay up) unless you explicitly opt into `$0.03` per GiB overage (`gregale billing egress-overage on`), which is also bounded by your spend cap.
-- **Stop PR previews without touching production:** Monitored budgets with `"action": "stop_previews"` pause pull-request preview environments at a dollar threshold (for example `$10.00` compute with a 30-second drain) while keeping production APIs online.
+- **Stop PR previews without touching production:** [Separate budgets for PR previews](/solutions/hard-cloud-cost-control) with `"action": "stop_previews"` pause pull-request preview environments at a dollar threshold (for example `$10.00` compute with a 30-second drain) while keeping production APIs online.
 - **Forecasts and FinOps export:** Track projected month-end bills with `gregale billing forecast` (after one full day of usage) and export invoices in FOCUS 1.4 format with `gregale billing export` (beta).
 
 ## Tradeoffs: availability vs cost certainty

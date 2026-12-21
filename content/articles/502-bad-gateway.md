@@ -30,6 +30,11 @@ platform gives you, usually in the `PORT` environment variable.
 These 502s are instant, and they happen on every request until the app is
 back.
 
+> **On Gregale:** an app that has scaled to zero doesn't answer 502 while it
+> starts. A request that arrives while the app is parked waits for the wake and
+> gets the app's own response, and a browser opening a page sees a short waking
+> page if the wake takes more than 1.5 seconds. See [what browsers see while an app wakes](/docs/scale-to-zero-wake-page).
+
 ### 2. The app dies in the middle of a request
 
 The process is killed while handling a request, so the proxy's connection
@@ -95,8 +100,8 @@ you already have, and give the platform's drain period enough time.
    | `upstream sent too big header while reading response header from upstream`           | Response headers bigger than `proxy_buffer_size`                                |
    | `no live upstreams while connecting to upstream`                                     | Every server in the upstream group is marked down                               |
 
-3. **Check the app's logs at the same moment** for crashes, out-of-memory
-   kills and restarts.
+3. **Check the app's logs at the same moment** for crashes,
+   [out-of-memory kills](/articles/exit-code-137-oomkilled) and restarts.
 4. **Call the app directly**, skipping the proxy, from the proxy's host or
    network: `curl -v http://10.0.0.5:8080/health`. If that fails too, the
    problem is the app; if it works, look at the proxy's configuration.

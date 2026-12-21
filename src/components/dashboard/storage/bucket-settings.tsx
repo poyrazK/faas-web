@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, Circle, Pause, RefreshDouble } from 'iconoir-react';
 import { InlinePhase, queryPhase } from '@/components/dashboard/primitives';
@@ -7,16 +7,19 @@ import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { Timestamp } from '@/components/ui/timestamp';
 import { useToast } from '@/components/ui/toast';
+import { formatUsageBytes } from '@/lib/usage-format';
 import { cn } from '@/lib/utils';
 import {
   clearBucketLifecycle,
   lifecycleKey,
+  previewBucketLifecycle,
   setBucketLifecycle,
   setBucketVersioning,
   useBucketLifecycle,
   useBucketVersioning,
   versioningKey,
   type BucketVersioning,
+  type LifecyclePreview,
   type ObjectBucket,
   type VersioningStatus,
 } from '@/lib/api/object-storage';
@@ -29,6 +32,8 @@ import {
   type RuleDraft,
 } from './lifecycle-draft';
 import { LifecycleEditor } from './lifecycle-editor';
+import { CleanupHistory } from './cleanup-history';
+import { CleanupReclaimEstimate } from './cleanup-reclaim-estimate';
 import { CorsSetting } from './cors-setting';
 import { EncryptionSetting } from './encryption-setting';
 import { ObjectLockSetting } from './object-lock-setting';
@@ -80,6 +85,7 @@ export function BucketSettings({
   enabled = true,
   onDelete,
   deleting,
+  cleanupHeadingRef,
 }: {
   slug: string;
   bucket: ObjectBucket;
@@ -87,6 +93,7 @@ export function BucketSettings({
   enabled?: boolean;
   onDelete: () => void;
   deleting: boolean;
+  cleanupHeadingRef?: Ref<HTMLHeadingElement>;
 }) {
   const [editingRules, setEditingRules] = useState(false);
   const [editingCors, setEditingCors] = useState(false);
@@ -113,6 +120,7 @@ export function BucketSettings({
             bucket={bucket}
             enabled={enabled}
             onEditing={setEditingRules}
+            headingRef={cleanupHeadingRef}
           />
         </section>
       </CapabilityGate>
@@ -308,11 +316,13 @@ function LifecycleSetting({
   bucket,
   enabled,
   onEditing,
+  headingRef,
 }: {
   slug: string;
   bucket: ObjectBucket;
   enabled: boolean;
   onEditing: (editing: boolean) => void;
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const lifecycle = useBucketLifecycle(slug, bucket.id);
   const phase = queryPhase({ loading: lifecycle.isPending, error: lifecycle.error });
@@ -351,7 +361,22 @@ function LifecycleSetting({
         error,
       }),
   });
+  const preview = useMutation({
+    mutationFn: (next: RuleDraft[]) => previewBucketLifecycle(slug, bucket.id, next.map(fromDraft)),
+  });
   const problems = drafts ? draftProblems(drafts) : [];
+  const canPreview = drafts?.some(
+    (rule) => rule.enabled && (rule.expire !== 'none' || rule.noncurrent || rule.abort)
+  );
+  // Each edit creates a new draft array. Only show a report for the reviewed draft.
+  const showingPreview = drafts === preview.variables;
+
+  const requestPreview = () => {
+    if (!drafts || !canPreview) return;
+    setTried(true);
+    if (problems.some((problem) => problem.length)) return;
+    preview.mutate(drafts);
+  };
 
   const submit = async () => {
     if (!drafts) return;
@@ -384,7 +409,9 @@ function LifecycleSetting({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">Cleanup rules</h3>
+        <h3 ref={headingRef} tabIndex={-1} className="text-sm font-medium">
+          Cleanup rules
+        </h3>
         {phase === 'ready' && !drafts && (
           <Button
             variant="outline"
@@ -425,6 +452,17 @@ function LifecycleSetting({
             <Button type="submit" size="sm" disabled={save.isPending}>
               {save.isPending ? 'Saving…' : 'Save rules'}
             </Button>
+            {canPreview && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={preview.isPending || save.isPending}
+                onClick={requestPreview}
+              >
+                {preview.isPending ? 'Checking…' : 'Preview cleanup'}
+              </Button>
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -435,6 +473,15 @@ function LifecycleSetting({
               Cancel
             </Button>
           </div>
+          {showingPreview && preview.isError && (
+            <p role="alert" className="text-sm text-[color:var(--status-critical)]">
+              {storageRefusal(
+                preview.error,
+                'Bucket versioning is changing. Try the preview again when it settles.'
+              ) ?? 'Could not preview cleanup. Try again.'}
+            </p>
+          )}
+          {showingPreview && preview.data && <CleanupPreview report={preview.data} />}
         </form>
       ) : rules.length === 0 ? (
         <p className="text-sm text-muted-foreground">
@@ -452,6 +499,165 @@ function LifecycleSetting({
           )}
         </ul>
       )}
+      {!drafts && <CleanupHistory key={bucket.id} slug={slug} bucket={bucket.id} />}
     </>
+  );
+}
+
+const cleanupEffect: Record<LifecyclePreview['matches'][number]['action'], string> = {
+  permanently_delete: 'Permanently delete the object',
+  create_delete_marker: 'Create a delete marker and retain the version',
+  create_null_delete_marker: 'Create a delete marker and remove any null version',
+  retain_noncurrent: 'Keep the object as an older version',
+  remove_current: 'Remove the current object',
+};
+
+type OlderPreview = NonNullable<LifecyclePreview['older_versions']>[number];
+
+const olderStatus: Record<OlderPreview['status'], string> = {
+  eligible: 'Eligible for permanent deletion',
+  protected: 'Protected',
+  unverified: 'Couldn’t verify',
+};
+
+const previewReason: Record<NonNullable<OlderPreview['reason']>, string> = {
+  legal_hold: 'Legal hold is active.',
+  event_hold: 'Event hold is active.',
+  retention: 'Retention is active.',
+  history_unavailable: 'Complete version history is unavailable.',
+  metadata_unavailable: 'Version metadata is unavailable.',
+  protection_unavailable: 'Object Lock status is unavailable.',
+  deletion_unavailable: 'Exact-version deletion is unavailable on this provider.',
+};
+
+type DeleteMarkerPreview = NonNullable<LifecyclePreview['delete_markers']>[number];
+const markerStatus: Record<DeleteMarkerPreview['status'], string> = {
+  eligible: 'Eligible to remove marker',
+  older_versions_remain: 'Older versions remain',
+  unverified: 'Couldn’t verify',
+};
+
+function CleanupPreview({ report }: { report: LifecyclePreview }) {
+  const versions = report.older_versions ?? [];
+  const markers = report.delete_markers ?? [];
+  const uploads = report.multipart_uploads ?? [];
+  return (
+    <section
+      aria-label="Cleanup preview"
+      className="well flex flex-col gap-2 rounded-xl bg-muted/40 p-4"
+    >
+      <h4 className="text-sm font-medium">Cleanup preview</h4>
+      <p role="status" className="text-sm text-muted-foreground">
+        {(report.scanned_objects > 0 ||
+          (report.scanned_versions === undefined &&
+            report.scanned_delete_markers === undefined &&
+            report.scanned_uploads === undefined)) &&
+          `${report.matches.length} of ${report.scanned_objects} checked current objects match. `}
+        {report.scanned_versions !== undefined &&
+          `${report.scanned_versions} older versions checked. `}
+        {report.scanned_versions !== undefined &&
+          versions.length === 0 &&
+          'No older-version matches found. '}
+        {report.scanned_delete_markers !== undefined &&
+          `${report.scanned_delete_markers} delete markers checked. `}
+        {report.scanned_uploads !== undefined &&
+          `${report.scanned_uploads} unfinished uploads checked. `}
+        {report.scanned_uploads !== undefined &&
+          uploads.length === 0 &&
+          'No unfinished uploads match. '}
+        {report.partial &&
+          'Partial preview. Some entries or version history were outside the checks.'}
+      </p>
+      <p className="text-sm text-muted-foreground">
+        Checked <Timestamp value={report.evaluated_at} />. Actual cleanup rechecks eligibility when
+        it runs.
+      </p>
+      <CleanupReclaimEstimate report={report} />
+      {report.matches.length > 0 && (
+        <ul className="divide-y divide-border">
+          {report.matches.map(({ key, rule_id: rule, action }) => (
+            <li key={key} className="flex flex-col gap-1 py-2 text-sm">
+              <span className="break-all font-mono text-xs">{key}</span>
+              <span className="break-all text-muted-foreground">Rule {rule}</span>
+              <span>{cleanupEffect[action]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {versions.length > 0 && (
+        <ul aria-label="Older versions" className="divide-y divide-border">
+          {versions.map((version, index) => (
+            <li
+              key={`${version.key}:${version.last_modified}:${index}`}
+              className="flex flex-col gap-1 py-2 text-sm"
+            >
+              <span className="break-all font-mono text-xs">{version.key}</span>
+              <span className="text-muted-foreground">
+                Version from <Timestamp value={version.last_modified} /> ·{' '}
+                {formatUsageBytes(version.size_bytes)}
+              </span>
+              {version.noncurrent_since && (
+                <span className="text-muted-foreground">
+                  Noncurrent since <Timestamp value={version.noncurrent_since} />
+                </span>
+              )}
+              {version.rule_id && (
+                <span className="break-all text-muted-foreground">Rule {version.rule_id}</span>
+              )}
+              <span>{olderStatus[version.status]}</span>
+              {version.reason && (
+                <span className="text-muted-foreground">
+                  {version.retain_until ? (
+                    <>
+                      Retention ends <Timestamp value={version.retain_until} />.
+                    </>
+                  ) : (
+                    previewReason[version.reason]
+                  )}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {markers.length > 0 && (
+        <ul aria-label="Delete markers" className="divide-y divide-border">
+          {markers.map((marker) => (
+            <li key={marker.key} className="flex flex-col gap-1 py-2 text-sm">
+              <span className="break-all font-mono text-xs">{marker.key}</span>
+              <span className="text-muted-foreground">
+                Delete marker from <Timestamp value={marker.last_modified} />
+              </span>
+              {marker.rule_id && (
+                <span className="break-all text-muted-foreground">Rule {marker.rule_id}</span>
+              )}
+              <span>{markerStatus[marker.status]}</span>
+              {marker.reason && (
+                <span className="text-muted-foreground">{previewReason[marker.reason]}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {uploads.length > 0 && (
+        <ul aria-label="Unfinished multipart uploads" className="divide-y divide-border">
+          {uploads.map((upload) => (
+            <li key={upload.upload_id} className="flex flex-col gap-1 py-2 text-sm">
+              <span className="break-all font-mono text-xs">{upload.key}</span>
+              <span className="text-muted-foreground">
+                Started <Timestamp value={upload.created_at} />
+              </span>
+              <span className="break-all text-muted-foreground">Rule {upload.rule_id}</span>
+              <span>{upload.status === 'busy' ? 'Busy' : 'Eligible to abort'}</span>
+              {upload.reserved_part_bytes > 0 && (
+                <span className="text-muted-foreground">
+                  {formatUsageBytes(upload.reserved_part_bytes)} reserved for tracked parts
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

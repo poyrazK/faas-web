@@ -11,7 +11,7 @@ slow work out of the request.
 | **[502 Bad Gateway](/articles/502-bad-gateway)**                 | The proxy got no valid response                             | The app crashed, refused the connection or sent a broken response                     |
 | **[503 Service Unavailable](/articles/503-service-unavailable)** | The server can't take the request now                       | Overload, maintenance, or a platform's own timeout (Heroku sends H12 timeouts as 503) |
 | **504 Gateway Timeout**                                          | The proxy waited and gave up                                | The app took longer than the proxy's limit                                            |
-| **Cloudflare 524**                                               | Cloudflare reached your server, which didn't answer in time | No response within Cloudflare's 125-second proxy read timeout                         |
+| **[Cloudflare 524](/articles/cloudflare-error-524)**             | Cloudflare reached your server, which didn't answer in time | No response within Cloudflare's 125-second proxy read timeout                         |
 
 A 504 doesn't say which proxy timed out. A request can pass through
 Cloudflare, a load balancer, nginx and your app's own server, and each has
@@ -53,6 +53,8 @@ its own limit.
 
 The limits are from each platform's documentation, checked on 7 December 2026. A dash means the docs don't state the status code.
 
+For one platform in depth, see the [Cloud Run timeout limit](/articles/cloud-run-timeout-limit), [AWS Lambda timeout limit](/articles/aws-lambda-timeout-limit) and [Vercel function timeout](/articles/vercel-function-timeout-limit) guides. Each also covers work that needs longer than one request allows.
+
 ## How to fix a 504
 
 ### 1. Make the slow request faster
@@ -69,6 +71,13 @@ belong in a request. Accept it, return `202 Accepted` with a job id, and do
 the work in a queue or background job. The client polls the job or receives
 a webhook when it's done. On Gregale, `gregale invocation run --async` runs
 a request this way and can call a webhook on success or failure.
+
+> **On Gregale:** for incoming webhooks, the platform can answer the sender
+> itself. A durable webhook endpoint checks the signature (Stripe, GitHub,
+> Shopify, Standard Webhooks or your own HMAC), stores the event, answers
+> `202 Accepted` and then delivers it to your app, retrying failed deliveries.
+> In a production test on 17 December 2026, a signed GitHub delivery to a
+> parked app was accepted in 0.32 seconds. See [durable webhooks while scaled to zero](/articles/durable-inbound-webhooks-scale-to-zero).
 
 ### 3. Send the response sooner
 

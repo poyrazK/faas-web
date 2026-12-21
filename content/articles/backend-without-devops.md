@@ -1,8 +1,9 @@
 **A startup without a DevOps engineer should host its backend on a managed
 platform that does the operations work itself: builds, safe releases and
 rollbacks, database backups, TLS, scaling, isolation, alerts and cost limits.
-Then the team only ships code.** Gregale is built for small teams in that
-position. Run `gregale deploy` or push to GitHub, and every production release
+Then the team only ships code.** Gregale lets a small team
+[run a backend without managing infrastructure](/solutions/backend-without-devops).
+Run `gregale deploy` or push to GitHub, and every production release
 reaches 1% of traffic first, moves up only while it is healthy, and rolls back
 on its own if it starts failing. APIs, background jobs, crons, workflows,
 managed PostgreSQL and object storage live on the same platform, and each app
@@ -20,7 +21,7 @@ runs in its own Firecracker microVM.
 | Domains and TLS               | Custom domains with managed certificates, on every plan                                                                                                               |
 | Secrets                       | Sealed secrets, reloaded without a restart                                                                                                                            |
 | Scaling                       | Idle apps pause about a second after their last request and wake in milliseconds; minimum instances and concurrency targets from Hobby                                |
-| Background and scheduled work | Crons from Hobby; jobs and workflows with retries (beta, from Hobby)                                                                                                  |
+| Background and scheduled work | One hourly cron on Free, more from Hobby; jobs and workflows with retries (beta, from Hobby)                                                                          |
 | Isolation and security        | A Firecracker microVM per instance, filtered outbound traffic, and deploy scans for known vulnerabilities and leaked secrets (beta)                                   |
 | Watching production           | Logs on every plan; metrics from Hobby; alerts to Slack, PagerDuty, email or webhooks (beta, from Hobby)                                                              |
 | Reviewing changes             | A preview environment for every pull request, on every plan                                                                                                           |

@@ -2,6 +2,8 @@ A Docker Compose preview environment should run the services from the pull reque
 
 [Download the runnable example](/examples/docker-compose-pr-preview-environments.zip)
 
+To take the same Compose file to production, with database migrations that run before the app starts, see [how to deploy a Docker Compose app to production](/articles/deploy-docker-compose-app-to-production).
+
 ## 1. Declare a public-facing API and a private dependency
 
 The API gets a routable app URL through `ports` (it can still require authentication). The pricing service uses `expose` without `ports`, so it stays internal while serving HTTP. `depends_on` declares the dependency Gregale should include in the preview. The `declared` service policy keeps unrelated services out.

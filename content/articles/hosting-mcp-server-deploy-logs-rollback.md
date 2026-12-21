@@ -40,10 +40,12 @@ agent gets it wrong:
   turn on human confirmation in your MCP client. Railway marks destructive
   tools so that clients which respect the hints ask first. Fly.io's server
   grants access per organization, app and operation, and its Claude Code
-  plugin adds a confirmation hook. On Gregale the check is in the platform:
-  by default, an agent's production deploy or rollback returns a review
-  link, and it goes through only after a person approves it in a signed-in
-  session. A client set to approve every tool call can't skip it.
+  plugin adds a confirmation hook. Gregale enforces
+  [approval rules for coding agents](/solutions/ai-coding-agent-guardrails).
+  Choosing **Deploy and manage apps** when connecting authorizes covered
+  deploys, promotions and checked rollbacks without another review link.
+  Organization requirements still apply. [Require a human review for
+  production](/articles/ai-agent-production-approval) if each change needs a decision.
 - **What reaches users first.** On Gregale, a deploy to an app that is
   already serving is staged at 0% of traffic until the agent promotes it
   with `gregale_promote_deployment`.
@@ -60,6 +62,10 @@ agent gets it wrong:
 
 ## Connect Gregale's MCP server
 
+[Choose a setup guide for Claude Code, ChatGPT, Codex, Cursor or VS Code](/integrations).
+These tools let a coding agent operate an app. To publish tools for your own
+users, see [remote MCP hosting and per-tool permissions](/articles/mcp-server-hosting#per-tool-permissions-for-a-remote-mcp-server).
+
 In Claude Code:
 
 ```sh
@@ -72,7 +78,7 @@ back, or "Inspect only" to let it read apps, deployments and logs. An agent
 with nobody at a browser, such as one in CI, uses an agent key instead:
 
 ```sh
-gregale key create ci-agent --scopes agent,deploy:write
+gregale key create ci-agent --scopes agent,deploy:write --approvals all
 ```
 
 ## Sources

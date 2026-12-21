@@ -1,4 +1,5 @@
 import { FEATURES } from './features.ts';
+import { INTEGRATIONS } from './integrations.ts';
 import { SOLUTIONS } from './solutions.ts';
 
 /**
@@ -96,6 +97,10 @@ export const GUIDE_API_GROUPS: Readonly<Record<string, readonly { id: string; ti
  */
 export function withPlatformLinks(slug: string, source: string): string {
   const lines = [
+    ...(slug === 'agents' ? ['- [All AI coding agent integrations](/integrations)'] : []),
+    ...INTEGRATIONS.filter(
+      (guide) => slug === 'agents' || guide.path === `/integrations/${slug}`
+    ).map((guide) => `- [${guide.client} setup and walkthrough](${guide.path})`),
     ...FEATURES.filter((feature) => feature.docSlugs.some((doc) => doc.slug === slug)).map(
       (feature) => `- Feature: [${feature.title}](/features/${feature.slug})`
     ),

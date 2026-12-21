@@ -282,6 +282,30 @@ it('submits changed live articles, features and solutions cleanly', () => {
   ]);
 });
 
+it('submits the integration directory and its public guides in release notifications', () => {
+  const paths = [
+    '/integrations',
+    '/integrations/claude-code',
+    '/integrations/chatgpt',
+    '/integrations/codex',
+    '/integrations/cursor',
+    '/integrations/vscode',
+  ];
+  const code = `
+    const paths = ['/', ...${JSON.stringify(paths)}, '/dashboard/integrations'];
+    process.stdout.write(JSON.stringify([
+      paths.filter(path => script.releasePath.test(path)),
+      script.changedPaths(['src/lib/integrations.ts'], paths),
+      script.changedPaths(['src/components/integration-page.tsx'], paths)
+    ]));
+  `;
+  expect(JSON.parse(runScript('submit-research-indexnow.mjs', code, fixture))).toEqual([
+    ['/', ...paths],
+    paths,
+    paths,
+  ]);
+});
+
 it('submits changed docs and comparison pages', () => {
   const code = `
     const paths = ['/research', '/vs/heroku', '/vs/fly', '/templates', '/docs', '/docs/billing', '/docs/plans', '/docs/api/apps'];
@@ -308,7 +332,7 @@ it('submits changed docs and comparison pages', () => {
 
 it('submits the free tools and the about page when their sources change', () => {
   const code = `
-    const paths = ['/', '/about', '/will-it-run', '/tools/cron', '/tools/cron/every-5-minutes', '/tools/webhook-tester', '/tools/jwt-decoder', '/articles/one'];
+    const paths = ['/', '/about', '/will-it-run', '/tools/cron', '/tools/cron/every-5-minutes', '/tools/webhook-tester', '/tools/jwt-decoder', '/tools/curl-converter', '/tools/curl-converter/python', '/articles/one'];
     process.stdout.write(JSON.stringify([
       script.changedPaths(['src/lib/cron-explain.ts'], paths),
       script.changedPaths(['src/routes/tools.cron.$slug.tsx'], paths),
@@ -316,11 +340,14 @@ it('submits the free tools and the about page when their sources change', () => 
       script.changedPaths(['src/lib/api/cron-occurrences.ts'], paths),
       script.changedPaths(['src/lib/webhook-tester-content.ts'], paths),
       script.changedPaths(['src/lib/jwt-decode.ts'], paths),
+      script.changedPaths(['src/lib/curl-generate.ts'], paths),
+      script.changedPaths(['src/routes/tools.curl-converter.$language.tsx'], paths),
+      script.changedPaths(['src/lib/curl-converter-content.ts'], paths),
       script.changedPaths(['src/lib/founders.ts'], paths),
       script.changedPaths(['src/routes/will-it-run.tsx'], paths),
-      ['/about', '/will-it-run', '/tools/cron', '/tools/cron/every-5-minutes', '/tools/webhook-tester', '/tools/jwt-decoder']
+      ['/about', '/will-it-run', '/tools', '/tools/cron', '/tools/cron/every-5-minutes', '/tools/webhook-tester', '/tools/jwt-decoder', '/tools/curl-converter', '/tools/curl-converter/go']
         .every((path) => script.releasePath.test(path)),
-      ['/tools', '/tools/other', '/tools/cron/a/b', '/contact'].some((path) => script.releasePath.test(path)),
+      ['/tools/other', '/tools/cron/a/b', '/tools/curl-converter/a/b', '/contact'].some((path) => script.releasePath.test(path)),
     ]));
   `;
   expect(JSON.parse(runScript('submit-research-indexnow.mjs', code, fixture))).toEqual([
@@ -330,6 +357,9 @@ it('submits the free tools and the about page when their sources change', () => 
     [],
     ['/tools/webhook-tester'],
     ['/tools/jwt-decoder'],
+    ['/tools/curl-converter', '/tools/curl-converter/python'],
+    ['/tools/curl-converter', '/tools/curl-converter/python'],
+    ['/tools/curl-converter', '/tools/curl-converter/python'],
     ['/about'],
     ['/will-it-run'],
     true,
@@ -416,10 +446,13 @@ it('accepts every path the release file can submit', () => {
     '/docs/api/apps',
     '/about',
     '/will-it-run',
+    '/tools',
     '/tools/cron',
     '/tools/cron/every-5-minutes',
     '/tools/webhook-tester',
     '/tools/jwt-decoder',
+    '/tools/curl-converter',
+    '/tools/curl-converter/python',
   ]) {
     // Past the path check, it stops at the missing key instead.
     expect(submit(path)).toContain('INDEXNOW_KEY must contain');

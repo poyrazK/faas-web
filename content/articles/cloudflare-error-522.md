@@ -17,7 +17,7 @@ visitor can't fix it; only the site's owner or host can.
 | Before the TCP connection opens | No SYN+ACK within 19 seconds of the SYN (retries after 1, 1, 1, 1, 1, 2, 4 and 8 seconds) |
 | After the connection opens      | No data above TCP, such as the TLS Server Hello, within 90 seconds                        |
 
-A 522 is different from a [524](/articles/504-gateway-timeout), where the
+A 522 is different from a [524](/articles/cloudflare-error-524), where the
 connection worked but the response took longer than Cloudflare's 125 seconds,
 and from a [521](/articles/cloudflare-error-521), where the origin refused the
 connection outright. A firewall rule that drops packets gives a 522; one that
@@ -81,6 +81,9 @@ request ID. A request to an app that scaled to zero waits while the app wakes
 instead of timing out. See the
 [503 guide](/articles/503-service-unavailable#how-gregale-reports-it) for each
 code.
+
+Without Cloudflare in front, a browser shows the same failure as
+[ERR_CONNECTION_TIMED_OUT](/articles/err-connection-timed-out).
 
 For every status code and when to send it, see the
 [HTTP status codes reference](/articles/http-status-codes).

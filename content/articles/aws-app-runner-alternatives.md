@@ -180,3 +180,5 @@ on December 3, 2026:
 [Gregale pricing](/pricing).
 
 If you already run a stateless service, follow the [App Runner migration walkthrough](/articles/migrate-aws-app-runner-service) to compare its responses on two origins before moving traffic.
+
+Leaving Elastic Beanstalk instead? [Elastic Beanstalk alternatives](/articles/elastic-beanstalk-alternatives) lists the configuration to move first.

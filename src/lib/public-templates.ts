@@ -1,3 +1,5 @@
+import { CLAUDE_PLUGIN_INSTALL } from './claude-plugin.ts';
+
 export type PublicTemplateCategory =
   | 'Application Starters'
   | 'Remote MCP Servers'
@@ -19,7 +21,7 @@ export interface PublicTemplateEntry {
 
 export const TEMPLATES_TITLE = 'Templates & Starters';
 export const TEMPLATES_DESCRIPTION =
-  'Runnable open-source application starters, scale-to-zero remote MCP servers, IDE plugins, and GitHub Actions integrations hosted on github.com/gregale-dev.';
+  'Deploy 11 open-source FastAPI, Next.js, Bun/Hono, Postgres rollback, and remote OAuth 2.1 MCP server starters in one command on Gregale.';
 
 export const TEMPLATE_CATEGORIES: readonly PublicTemplateCategory[] = [
   'Application Starters',
@@ -202,12 +204,12 @@ export const PUBLIC_TEMPLATES: readonly PublicTemplateEntry[] = [
     runtime: 'Claude Code Plugin & Marketplace',
     title: 'Gregale Plugin for Claude Code',
     summary:
-      'Claude Code plugin marketplace configuring https://api.gregale.dev/mcp, deploy/diagnose skills, and CLAUDE.md guardrails.',
-    command: '/plugin marketplace add gregale-dev/gregale-claude-code-plugin',
+      'Check app health with /gregale:diagnose and review releases with /gregale:deploy. The hosted plugin connects through your browser without a Gregale CLI install.',
+    command: CLAUDE_PLUGIN_INSTALL,
     repoUrl: 'https://github.com/gregale-dev/gregale-claude-code-plugin',
     featureSlugs: ['mcp-hosting'],
     docSlug: 'claude-code',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-16',
   },
   {
     slug: 'gregale-cursor-plugin',
@@ -221,6 +223,19 @@ export const PUBLIC_TEMPLATES: readonly PublicTemplateEntry[] = [
     featureSlugs: ['mcp-hosting'],
     docSlug: 'cursor',
     updatedOn: '2026-11-26',
+  },
+  {
+    slug: 'deploy-gregale',
+    category: 'CI/CD Integrations',
+    runtime: 'GitHub Action · @v1',
+    title: 'Deploy to Gregale GitHub Action',
+    summary:
+      'Deploy from a GitHub Actions workflow with no stored key: GitHub OIDC sign-in, a pinned CLI and a deployment link in Checks.',
+    command: 'uses: gregale-dev/deploy-gregale@v1',
+    repoUrl: 'https://github.com/gregale-dev/deploy-gregale',
+    featureSlugs: ['database-rollbacks'],
+    docSlug: 'deploy-from-github',
+    updatedOn: '2026-12-17',
   },
   {
     slug: 'setup-gregale',

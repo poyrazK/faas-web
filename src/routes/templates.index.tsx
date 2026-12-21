@@ -14,7 +14,11 @@ import { pageHead } from '@/lib/seo';
 import { DEPLOYMENT_GUIDES_ANCHOR } from '@/lib/deployment-guide-hub';
 
 export const Route = createFileRoute('/templates/')({
-  head: () => pageHead({ title: TEMPLATES_TITLE, description: TEMPLATES_DESCRIPTION }),
+  head: () =>
+    pageHead({
+      title: '11 Free Backend & MCP Server Starters: One-Click Deploy',
+      description: TEMPLATES_DESCRIPTION,
+    }),
   component: TemplatesIndex,
 });
 
@@ -116,6 +120,7 @@ function TemplatesIndex() {
                         <Link
                           to="/deploy"
                           search={deployButtonSearch(item.repoUrl)}
+                          rel="nofollow"
                           className="inline-flex items-center gap-1 rounded-full bg-brand px-3 py-1 font-medium text-brand-foreground transition-opacity hover:opacity-90"
                         >
                           Deploy on Gregale

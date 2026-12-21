@@ -29,8 +29,8 @@ The always-on cost the agent's changes keep running:
 - prewarming.
 
 Each change is priced by how much it adds at the overage rate, before it is
-made. Traffic-driven usage is not counted: your account's spend cap still
-bounds that. Lowering cost never asks, and gives the budget back.
+made. Traffic-driven usage stays outside the agent’s budget. Your
+[account spend cap](/features/strict-budgets) still limits that cost. Lowering cost never asks, and gives the budget back.
 
 The default is half your plan's default spend cap. Set one per agent:
 

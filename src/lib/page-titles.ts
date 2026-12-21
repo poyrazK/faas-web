@@ -17,11 +17,9 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/atomic-multi-service-releases':
     'Stop microservice version drift with atomic project releases',
   '/articles/aws-lambda-timeout-limit':
-    'AWS Lambda timeout: the 30-minute limit and jobs that need longer',
+    'AWS Lambda Timeout Limit (2026): 30 Min Max, 29s API Gateway Cap',
   '/articles/checkout-maintenance-without-taking-website-offline':
     'Put checkout in maintenance mode without taking your site offline',
-  '/articles/cloud-run-timeout-limit':
-    'Cloud Run request timeout limit: 5 min default, 60 max, longer jobs',
   '/articles/cloudflare-workers-free-tier-limits':
     'Cloudflare Workers free tier: 100,000 requests a day, 10 ms of CPU',
   '/articles/custom-domain-stuck-pending-dns-ssl':
@@ -59,12 +57,10 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/host-python-fastmcp-server':
     'Host a Python FastMCP remote MCP server with auth and scale to zero',
   '/articles/host-streamlit-app-without-sleeping':
-    'Streamlit app keeps sleeping? 5 hosts compared on sleep and wake time',
+    'Host a Streamlit App Without Sleeping (2026): 5 Hosts Compared',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Hosting platforms whose MCP server deploys, reads logs and rolls back',
   '/articles/is-heroku-free': 'Is Heroku free in 2026? Cheapest plans and free alternatives',
-  '/articles/managed-postgres-pricing-compared':
-    'Managed Postgres pricing in 2026: what a small database really costs',
   '/articles/mcp-server-hosting-cost':
     'How much does it cost to host an MCP server? 5 platforms compared',
   '/articles/migrate-val-town-mcp-server-to-gregale':

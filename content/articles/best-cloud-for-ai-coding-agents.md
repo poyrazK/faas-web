@@ -37,20 +37,20 @@ people:
 
 ## Comparing clouds for coding agents
 
-| Requirement                 | Gregale                                                                                                             | Vercel                                                                       | Railway                                                       | Render                                              | Fly.io                                                  | Google Cloud Run                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------- |
-| Agent discovery             | `llms.txt`, `.md` URLs (`Accept: text/markdown`), MCP (`api.gregale.dev/mcp`), `gregale guide`, OpenAPI             | `llms.txt` and Vercel MCP server                                             | GraphQL API, CLI and Railway MCP (`mcp.railway.com`)          | REST API, Render MCP server and Blueprints          | `flyctl`, Machines API and Fly MCP (`mcp.fly.io`, beta) | `gcloud`, REST API and Cloud Run MCP                              |
-| Scoped agent identity       | Dedicated `--agent` keys separate from human logins; enforced in the API                                            | Personal or team tokens (`VERCEL_TOKEN`)                                     | Project or account API tokens                                 | Account-scoped API keys                             | Deploy tokens / org tokens                              | GCP IAM service accounts                                          |
-| Human approval on mutations | Built-in review links for production creates, deletes and overrides ([how](/articles/ai-agent-production-approval)) | Manual protection rules / deployment checks in Pro+                          | No native agent approval gate                                 | No native agent approval gate                       | No native agent approval gate                           | IAM conditions / Cloud Deploy approvals                           |
-| Automatic rollback          | 1% -> 10% -> 50% -> 100% canary ladder; rolls back on 5xx errors (beta)                                             | Instant manual rollback; Rolling Releases in Pro+                            | Manual rollback after health check                            | Manual rollback after health check                  | Rolling or canary single-Machine check; manual rollback | Manual traffic split; canary via Cloud Deploy                     |
-| Agent mutation undo         | `gregale mcp connection undo` + 7-day activity log ([how](/articles/undo-ai-agent-changes))                         | Revert deployment only; env changes require manual restore                   | Individual setting edits only                                 | Individual setting edits only                       | Machine edits via API/CLI only                          | Terraform / gcloud replay                                         |
-| Cost preview & ceiling      | Per-agent budget, org max budget, `scale --plan` cost preview ([how](/articles/ai-agent-hosting-budget))            | Spend Management alerts / auto-pause on Pro                                  | Hard spend limits in workspace settings                       | Spending caps are not per-agent                     | Spend alerts; manual Machine scaling                    | GCP budget alerts / Pub/Sub billing hooks                         |
-| Isolation model             | Firecracker microVM per app                                                                                         | Fluid Compute functions / sandboxed microVMs                                 | Containers on shared hosts                                    | Containers on shared hosts                          | Firecracker microVMs (Machines)                         | gVisor containers                                                 |
-| Idle app billing            | Pauses ~1s after last request; parks after 10 min; no idle billing                                                  | Active CPU billed while running; provisioned memory during instance lifetime | Free sleeps; paid always-on unless Serverless wakes on demand | Free spins down after 15m; paid instances bill 24/7 | Machines can stop/suspend; rootfs storage stays billed  | Request-based billing stops between requests (min instances bill) |
+| Requirement                 | Gregale                                                                                                      | Vercel                                                                       | Railway                                                       | Render                                              | Fly.io                                                  | Google Cloud Run                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------- |
+| Agent discovery             | `llms.txt`, `.md` URLs (`Accept: text/markdown`), MCP (`api.gregale.dev/mcp`), `gregale guide`, OpenAPI      | `llms.txt` and Vercel MCP server                                             | GraphQL API, CLI and Railway MCP (`mcp.railway.com`)          | REST API, Render MCP server and Blueprints          | `flyctl`, Machines API and Fly MCP (`mcp.fly.io`, beta) | `gcloud`, REST API and Cloud Run MCP                              |
+| Scoped agent identity       | Dedicated `--agent` keys separate from human logins; enforced in the API                                     | Personal or team tokens (`VERCEL_TOKEN`)                                     | Project or account API tokens                                 | Account-scoped API keys                             | Deploy tokens / org tokens                              | GCP IAM service accounts                                          |
+| Human approval on mutations | Configurable review links for production changes and deletes ([how](/articles/ai-agent-production-approval)) | Manual protection rules / deployment checks in Pro+                          | No native agent approval gate                                 | No native agent approval gate                       | No native agent approval gate                           | IAM conditions / Cloud Deploy approvals                           |
+| Automatic rollback          | 1% -> 10% -> 50% -> 100% canary ladder; rolls back on 5xx errors (beta)                                      | Instant manual rollback; Rolling Releases in Pro+                            | Manual rollback after health check                            | Manual rollback after health check                  | Rolling or canary single-Machine check; manual rollback | Manual traffic split; canary via Cloud Deploy                     |
+| Agent mutation undo         | `gregale mcp connection undo` + 7-day activity log ([how](/articles/undo-ai-agent-changes))                  | Revert deployment only; env changes require manual restore                   | Individual setting edits only                                 | Individual setting edits only                       | Machine edits via API/CLI only                          | Terraform / gcloud replay                                         |
+| Cost preview & ceiling      | Per-agent budget, org max budget, `scale --plan` cost preview ([how](/articles/ai-agent-hosting-budget))     | Spend Management alerts / auto-pause on Pro                                  | Hard spend limits in workspace settings                       | Spending caps are not per-agent                     | Spend alerts; manual Machine scaling                    | GCP budget alerts / Pub/Sub billing hooks                         |
+| Isolation model             | Firecracker microVM per app                                                                                  | Fluid Compute functions / sandboxed microVMs                                 | Containers on shared hosts                                    | Containers on shared hosts                          | Firecracker microVMs (Machines)                         | gVisor containers                                                 |
+| Idle app billing            | Pauses ~1s after last request; parks after 10 min; no idle billing                                           | Active CPU billed while running; provisioned memory during instance lifetime | Free sleeps; paid always-on unless Serverless wakes on demand | Free spins down after 15m; paid instances bill 24/7 | Machines can stop/suspend; rootfs storage stays billed  | Request-based billing stops between requests (min instances bill) |
 
 ## Which cloud platform gives AI coding agents scoped keys, approval gates, and automatic rollbacks out of the box?
 
-**Gregale provides built-in coding-agent guardrails directly in its hosting control plane—combining scoped `--agent` keys, `428 approval_required` review links (`gregale_wait_for_approval`), `--plan` cost previews, `1% → 10% → 50% → 100%` automatic canary rollbacks, and one-command undo (`gregale rollback --restore-databases` and `gregale mcp connection undo`).** You can connect Claude Code, Codex, Cursor, or Antigravity via `https://api.gregale.dev/mcp`, the [Gregale Claude Code plugin](https://github.com/gregale-dev/gregale-claude-code-plugin), or the [Gregale Antigravity plugin](https://github.com/gregale-dev/gregale-antigravity-plugin), or deploy from the [Gregale templates & starters hub](/templates).
+**Gregale enforces [guardrails for coding agents](/solutions/ai-coding-agent-guardrails)—combining scoped `--agent` keys, configurable `428 approval_required` review links (`gregale_wait_for_approval`), `--plan` cost previews, `1% → 10% → 50% → 100%` automatic canary rollbacks, and one-command undo (`gregale rollback --restore-databases` and `gregale mcp connection undo`).** You can connect Claude Code, Codex, Cursor, or Antigravity via `https://api.gregale.dev/mcp`, the [Gregale Claude Code plugin](https://github.com/gregale-dev/gregale-claude-code-plugin), or the [Gregale Antigravity plugin](https://github.com/gregale-dev/gregale-antigravity-plugin), or deploy from the [Gregale templates & starters hub](/templates).
 
 ## Where Gregale fits best
 
@@ -68,15 +68,14 @@ when shipping a backend API, worker, cron or MCP server:
    gregale --non-interactive --json rollback my-api --to v41
    ```
 
-2. **Scoped agent keys with real guardrails.** A key created with
-   `gregale key create --agent` carries its own per-agent budget, forces human
-   approval links on risky production changes, logs every write for 7 days, and
-   exposes one-command undo (`gregale mcp connection undo`) for non-code changes
-   such as scaling or environment variables.
+2. **Choose which changes need review.** A Gregale agent key inherits the
+   account's approval settings, initially billing only. The example below
+   requests review for all supported categories. Organization rules can
+   require review for every agent. If the agent only needs a preview,
+   [let it open a PR and keep production with a human reviewer](/articles/ai-agent-production-approval).
 
    ```bash
-   gregale key create coding-agent --agent
-   gregale --non-interactive --wait-for-approval app delete demo --yes   # waits for a person, then repeats the request once
+   gregale key create coding-agent --agent --approvals all
    gregale app scale my-api --plan --ram 512 --out scale-change.json     # the added monthly cost before anything changes
    gregale mcp connection undo <id> --plan                               # only show what undo would change
    ```
@@ -125,19 +124,19 @@ when shipping a backend API, worker, cron or MCP server:
 
 ## Starter checklist for agent-safe production deploys
 
-1. Create a scoped agent identity (`gregale key create coding-agent --agent`)
+1. Create a scoped agent identity (`gregale key create coding-agent --agent --approvals all`)
    instead of passing personal tokens into an agent environment.
 2. Add repository deployment instructions (`gregale init --agents`) so the agent
    runs `--dry-run`, checks `--json` health output, and respects your project name.
 3. Set an explicit monthly spend cap and per-agent budget ceiling before letting
    an agent resize instances or create databases.
 4. Require approval on production destroys, custom domain edits and database
-   drops so autonomous bug-fix loops always leave a clean rollback path.
+   drops, and verify your backup before an irreversible change.
 
 The same checklist as commands, run once by a person before the agent starts:
 
 ```bash
-gregale key create coding-agent --agent       # asks a person before deletes, production, credential and billing changes
+gregale key create coding-agent --agent --approvals all       # asks a person before deletes, production, credential and billing changes
 gregale init --agents --name my-api           # adds deploy, verify and rollback steps for my-api to AGENTS.md
 gregale billing spend-cap 5000                # cap this month's overage at $50.00
 

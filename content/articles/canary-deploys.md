@@ -67,7 +67,9 @@ gregale rollback my-api                 # back to the previous release; no rebui
 Ladders: `adaptive` (1/10/50/100, the default), `aggressive` (5/50/100, a
 minute each), `balanced` (1/10/50/100, 2 minutes each), `slow` (1/10/100,
 5 minutes each), or your own stages, for example `5@1m,25@5m,100@0s`. See
-[Progressive rollouts](/docs/rollouts) for every rule.
+[Progressive rollouts](/docs/rollouts) for every rule, and
+[How the default canary decides](/docs/rollouts-automatic-canary) for when a
+stage advances, waits or rolls back.
 
 Safe rollouts apply to production releases of apps that already serve
 traffic, whether they come from the CLI, the GitHub App, `gregale project
@@ -100,12 +102,15 @@ In our hosted drill, no sampled key switched at a fixed split. Every key already
 
 ## The rest of the release toolkit
 
+See how [Gregale checks a release before and during rollout](/solutions/safe-production-deploys)
+when a deployment also changes a database or a service binding.
+
 - **Manual rollback in seconds.** `gregale rollback` reuses the previous
   build instead of rebuilding, waits until it actually serves again, and
   reports how long it took. Every rollback, automatic or manual, has a receipt.
 - **Rollbacks that include the database.** On paid plans,
-  `--restore-databases` rolls back the code and the managed Postgres database
-  together, to the moment before the release's migrations ran.
+  `--restore-databases` can [roll back code and managed Postgres together](/features/database-rollbacks)
+  to the moment before the release's migrations ran.
 - **Sticky users.** Send a `Gregale-Version-Key` header to keep one user on
   one version at a fixed split. [Try the cohort drill](#keep-users-on-the-same-version-during-a-canary-deploy).
 - **Dark deploys.** `--no-traffic` stages a new version beside the live one

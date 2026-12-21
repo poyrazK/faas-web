@@ -2,7 +2,8 @@ import posthog from 'posthog-js';
 // Bundled rather than fetched: the CSP allows scripts from 'self' only, and
 // `disable_external_dependency_loading` keeps PostHog from trying its CDN.
 import 'posthog-js/dist/recorder';
-import { attachTransport, scrubEvent } from './telemetry';
+import 'posthog-js/dist/dead-clicks-autocapture';
+import { attachTransport, privacySignal, scrubEvent } from './telemetry';
 
 /**
  * The PostHog half of `telemetry.ts`, loaded lazily by `installTelemetry` and
@@ -14,8 +15,10 @@ import { attachTransport, scrubEvent } from './telemetry';
  *   long as the tab (long enough to survive the GitHub/Google round trip).
  * - `person_profiles: 'identified_only'`: an anonymous visitor never gets a
  *   profile; a signed-in one is keyed by the opaque account id, never email.
- * - Replay masks every input everywhere, and all text inside the console and
- *   setup pages. Network requests and console logs are not recorded.
+ * - Replay starts off and `telemetry.ts` turns it on for public pages only
+ *   (`replayAllowed`): a recording keeps URLs, links and attributes, which
+ *   masking does not cover. It masks every input, and anything marked
+ *   `data-private`. Network requests and console logs are not recorded.
  * - Do Not Track and Global Privacy Control turn the whole thing off.
  * - Traffic goes to `/gust`, which `vercel.json` forwards to PostHog's EU
  *   region, so `connect-src 'self'` still holds.
@@ -26,11 +29,6 @@ const UI_HOST = 'https://eu.posthog.com';
 
 /** The masked selector for replay: the console shell and setup flows. */
 export const PRIVATE_TEXT_SELECTOR = '.console *, [data-private], [data-private] *';
-
-function privacySignal(): boolean {
-  const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
-  return nav.globalPrivacyControl === true || nav.doNotTrack === '1';
-}
 
 export function startPostHog(key: string) {
   if (!key || privacySignal()) return;
@@ -43,6 +41,7 @@ export function startPostHog(key: string) {
     person_profiles: 'identified_only',
     respect_dnt: true,
     disable_external_dependency_loading: true,
+    disable_session_recording: true,
     disable_surveys: true,
     advanced_disable_feature_flags: true,
     capture_pageview: 'history_change',
@@ -61,8 +60,9 @@ export function startPostHog(key: string) {
   });
 
   attachTransport({
-    capture: (name, props) => posthog.capture(name, props),
+    capture: (name, props, at) => posthog.capture(name, props, { timestamp: new Date(at) }),
     identify: (accountId, props) => posthog.identify(accountId, props),
     reset: () => posthog.reset(),
+    replay: (on) => (on ? posthog.startSessionRecording() : posthog.stopSessionRecording()),
   });
 }

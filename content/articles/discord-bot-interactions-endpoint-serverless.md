@@ -1,10 +1,12 @@
-**A Discord bot that only answers slash commands does not need a server
-running all day: give it an Interactions Endpoint URL, and Discord sends each
-command to it as an HTTPS request.** The bot must check the request's
-Ed25519 signature and send its first response within 3 seconds. On Gregale,
-the endpoint on this page has no dependencies beyond Node.js, wakes from a
-parked snapshot in about a quarter of a second, and costs nothing between
-commands.
+**A Discord bot that only answers slash commands can scale to zero.**
+Set an Interactions Endpoint URL and Discord sends each command to your
+app over HTTPS. This Node.js example uses only built-in modules. Your app
+must check each request's Ed25519 signature and reply or defer within
+3 seconds, including any time it takes to wake.
+
+[Compare slash commands with a Gateway worker](/articles/free-discord-bot-hosting-24-7#how-much-compute-does-a-discord-bot-use)
+or [estimate the monthly cost](/articles/free-discord-bot-hosting-24-7?estimate=http-100-1.75-256-app#hosting-cost)
+for 100 commands a day.
 
 ## Gateway or endpoint
 
@@ -167,10 +169,11 @@ We deployed this code, before the timestamp check was added, on Gregale on
 2026-11-27 and sent it interactions signed with our own key pair, after
 letting it park:
 
-- **Memory:** 68 MB while serving, inside the Free plan's 256 MB.
+- **Memory:** 68 MB while serving. We did not record the configured memory
+  or the account plan in this test.
 - **Wake from a parked snapshot:** Gregale's wake timeline showed the
   instance running 155 ms into the wake and the first byte of the `PONG` at
-  227 ms, far inside Discord's 3 seconds.
+  227 ms. This measures the first byte on Gregale. It excludes the network trip to Discord.
 - **A request with a bad signature** got `401`.
 - **Replays**, tested on 2026-12-05 with the timestamp check: a correctly
   signed `PING` timestamped 10 minutes earlier or later got `401`, and one
@@ -182,22 +185,33 @@ About a second after each interaction, with nothing in flight, Gregale
 pauses the instance, and paused seconds are not billed. If no one runs a
 command for a while, it parks to a snapshot.
 
+### Did we measure a 256 MB endpoint?
+
+Yes. In the [November 28 starter test](https://github.com/gregale-dev/discord-bot-interactions/blob/5b0200a16ee517c216859adea503674a1800d692/README.md#what-we-measured),
+a 256 MB instance sent the first byte of a `PONG` at **161 ms** after
+11 minutes idle with a snapshot, and at **1.3 seconds** without a snapshot.
+That is the memory size available on Free. The test record does not identify
+the billing plan.
+
+The [December 4 command tests](/articles/free-discord-bot-hosting-24-7#what-we-measured-on-512-mb)
+used **512 MB**. Four platform timings and nine client timings measure
+different parts of a request. None of these tests timed a reply from
+Discord’s servers. [Download the timing summary (JSON)](/examples/discord-interactions-timings.json).
+
 ## If you need the Gateway
 
-A bot that holds the Gateway open has to run all the time. On Gregale that
-is a background worker, billed for every hour: a 256 MB worker running a
-30-day month uses about 180 GB-RAM-hours, inside the 200 that the Hobby plan
-includes. You can also split the two: the endpoint for commands, scaling to
-zero, and a small worker only for the Gateway events you need.
-[Free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7)
-compares the free plans that answer commands in time or keep a Gateway bot
-running.
+A Gateway bot holds a WebSocket open and sends heartbeats even between
+commands. On Gregale that requires a paid worker. A 256 MB worker uses
+`720 × (256 + 8) ÷ 1,024 = 185.625` GB-RAM-hours in a 30-day month,
+inside the 200 that the Hobby plan includes. The extra 8 MB covers
+instance overhead. [Estimate the Gateway worker cost](/articles/free-discord-bot-hosting-24-7?estimate=worker-0-0-256-app#hosting-cost)
+or [compare free hosts](/articles/free-discord-bot-hosting-24-7#free-hosts-for-a-discord-bot).
 
 ## How other platforms handle it
 
 | Platform                      | Idle endpoint                                               | First command after idle                                              |
 | ----------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- |
-| **Gregale**                   | Paused, then parked to a snapshot; neither billed           | 227 ms to first byte in our test                                      |
+| **Gregale**                   | Paused, then parked to a snapshot; neither billed           | 227 ms to first byte on November 27, with a snapshot                  |
 | Cloudflare Workers            | Discord's own tutorial hosts an interactions bot on Workers | Not covered by the tutorial                                           |
 | Render (Free web service)     | Spins down after 15 minutes without inbound traffic         | About one minute to spin up, past the 3-second limit                  |
 | Fly.io (`auto_stop_machines`) | Stopped, or suspended with `"suspend"`                      | About 2 seconds or more stopped; a few hundred milliseconds suspended |
@@ -215,8 +229,9 @@ Sources, checked 2026-11-27:
 
 ## Pricing
 
-An interactions endpoint fits the Free plan: one app, 256 MB, and 20
-included GB-RAM-hours a month, billed only while it handles commands. A
-Gateway worker needs a paid plan to run all month. See
-[Gregale pricing](/pricing) and
-[How scaling to zero works](/docs/scale-to-zero).
+Check that your endpoint fits the Free plan's 256 MB memory limit and
+20 included GB-RAM-hours a month. The allowance covers one HTTP app.
+Running time includes the delay before pausing and any background work.
+A Gateway worker needs a paid plan to run all month. See
+[Gregale pricing](/pricing#free-api-compute) and
+[how scaling to zero works](/docs/scale-to-zero).

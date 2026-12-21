@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/cache-refresh';
 import { ruleAction } from '@/lib/api/edge-rules';
 import { errorMessage } from '@/lib/api/errors';
+import { CacheRefreshRecheck } from './cache-refresh-recheck';
 import type { components } from '@/lib/api/schema';
 import { FIELD } from '@/components/ui/field';
 import { formatRelative } from '@/lib/mock-data';
@@ -411,6 +412,16 @@ export function CacheRefreshDialog({
             )}
             {restoring && result.state === 'active' && (
               <p>Restored from cache without waking the app.</p>
+            )}
+            {result.state === 'active' && result.confirmed_at && expectedRelease && (
+              <CacheRefreshRecheck
+                key={result.id}
+                slug={slug}
+                accountId={accountId}
+                ruleId={rule.id}
+                receipt={result}
+                disabled={!canSubmit}
+              />
             )}
             {canUndo && (
               <div className="mt-2 space-y-2 border-t border-border pt-2">

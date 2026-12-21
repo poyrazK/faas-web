@@ -1,0 +1,64 @@
+{
+  "scenarios": [
+    {
+      "id": "single_quiet_ws",
+      "label": "1 quiet WebSocket all month (0 app messages/day)",
+      "description": "One WebSocket client connected continuously for 30 days (720 hours / 43,200 minutes) carrying protocol keepalive pings only. Models minimum cost to keep 1 quiet socket connected.",
+      "protocol": "ws",
+      "concurrent_connections": 1,
+      "requires_always_on_tier": false,
+      "container_ram_mb": 256,
+      "railway_avg_vcpu": "0.05",
+      "app_messages_per_month": 30,
+      "app_callbacks_per_month": 30,
+      "aws_heartbeat_pings_per_hour": 6,
+      "cloud_run_vcpu": "1",
+      "cloud_run_gib": "0.5"
+    },
+    {
+      "id": "team_180_quiet_ws",
+      "label": "180 quiet WebSockets (1 app message/client/day)",
+      "description": "180 concurrent quiet WebSocket clients connected for 30 days (within Gregale Hobby 200-connection ceiling, above Pusher Free 100-connection ceiling), sending 1 sporadic app message per client per day (5,400 app messages/mo).",
+      "protocol": "ws",
+      "concurrent_connections": 180,
+      "requires_always_on_tier": true,
+      "container_ram_mb": 512,
+      "railway_avg_vcpu": "0.05",
+      "app_messages_per_month": 5400,
+      "app_callbacks_per_month": 5400,
+      "aws_heartbeat_pings_per_hour": 6,
+      "cloud_run_vcpu": "1",
+      "cloud_run_gib": "0.5"
+    },
+    {
+      "id": "scale_2000_quiet_ws",
+      "label": "2,000 quiet WebSockets (10 app messages/client/day)",
+      "description": "2,000 concurrent quiet WebSocket clients connected for 30 days sending 10 messages per client per day (600,000 app messages/mo). Exceeds free pub/sub caps and Cloud Run's 1,000-socket/container ceiling.",
+      "protocol": "ws",
+      "concurrent_connections": 2000,
+      "requires_always_on_tier": true,
+      "container_ram_mb": 512,
+      "railway_avg_vcpu": "0.05",
+      "app_messages_per_month": 600000,
+      "app_callbacks_per_month": 600000,
+      "aws_heartbeat_pings_per_hour": 6,
+      "cloud_run_vcpu": "1",
+      "cloud_run_gib": "0.5"
+    },
+    {
+      "id": "sse_500_quiet_clients",
+      "label": "500 quiet browser SSE clients (1 push/client/day)",
+      "description": "500 concurrent EventSource Server-Sent Events streams held open for 30 days delivering 1 notification per client per day (15,000 events/mo). Tests edge offload protocols that fail on SSE.",
+      "protocol": "sse",
+      "concurrent_connections": 500,
+      "requires_always_on_tier": true,
+      "container_ram_mb": 512,
+      "railway_avg_vcpu": "0.05",
+      "app_messages_per_month": 15000,
+      "app_callbacks_per_month": 500,
+      "aws_heartbeat_pings_per_hour": 0,
+      "cloud_run_vcpu": "1",
+      "cloud_run_gib": "0.5"
+    }
+  ]
+}

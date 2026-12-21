@@ -15,8 +15,8 @@ A point-in-time restore gives you the database as it was at one moment. If
 you move your app onto that copy, everything written after that moment is
 gone from what the app sees: the orders that came in after the mistake, the
 users who signed up, the rows your jobs updated. That is the right trade when
-the mistake ruined everything after it, such as a migration that rewrote a
-table; for that case, [roll back the code and the database together](/articles/rollback-code-and-database).
+the migration made later data unusable. Before you roll back the code and
+database together, see [which orders survived a PostgreSQL restore](/articles/rollback-code-and-database#what-happens-to-orders-after-a-postgresql-restore).
 
 A `DELETE` with a wrong or missing `WHERE` is different: the damage is a set
 of rows that are missing, and everything else is fine. So read the missing

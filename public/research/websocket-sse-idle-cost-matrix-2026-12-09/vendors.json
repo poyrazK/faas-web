@@ -1,0 +1,175 @@
+{
+  "checked_on": "2026-12-09",
+  "currency": "USD",
+  "prices_exclude_tax": true,
+  "days_per_month": 30,
+  "hours_per_month": 720,
+  "minutes_per_month": 43200,
+  "seconds_per_month": 2592000,
+  "vendors": {
+    "gregale": {
+      "label": "Gregale Managed Realtime (Beta)",
+      "architecture": "edge_offload_bundled",
+      "supports_ws": true,
+      "supports_sse": true,
+      "idle_app_compute_billed": false,
+      "free_supports_realtime": false,
+      "overage_per_gb_ram_hour": "0.05",
+      "ram_with_overhead_mb": 520,
+      "billed_seconds_per_isolated_callback": "1.75",
+      "plans": [
+        {
+          "name": "Hobby",
+          "monthly_usd": "10.00",
+          "max_connections": 200,
+          "included_gb_ram_hours": "200",
+          "included_egress_gib": "100"
+        },
+        {
+          "name": "Pro",
+          "monthly_usd": "30.00",
+          "max_connections": 1000,
+          "included_gb_ram_hours": "1000",
+          "included_egress_gib": "500"
+        },
+        {
+          "name": "Scale",
+          "monthly_usd": "99.00",
+          "max_connections": 5000,
+          "included_gb_ram_hours": "3000",
+          "included_egress_gib": "2000"
+        }
+      ],
+      "source_url": "https://gregale.dev/docs/realtime",
+      "pricing_url": "https://gregale.dev/docs/plans",
+      "notes": "Holds WS and SSE sockets at the edge while the backend microVM parks at $0 compute; no per-connection fee. Managed realtime is unavailable on Free (Beta on Hobby/Pro/Scale; resumable history/presence/channel_rules in per-account Preview)."
+    },
+    "cloudflare_do": {
+      "label": "Cloudflare Durable Objects (Hibernation)",
+      "architecture": "edge_offload_bundled",
+      "supports_ws": true,
+      "supports_sse": false,
+      "idle_app_compute_billed": false,
+      "workers_free_daily_request_limit": 100000,
+      "workers_paid_monthly_usd": "5.00",
+      "included_requests": 1000000,
+      "extra_requests_per_million_usd": "0.15",
+      "included_gb_seconds": 400000,
+      "extra_gb_seconds_per_million_usd": "12.50",
+      "ws_incoming_message_billing_ratio": 20,
+      "source_url": "https://developers.cloudflare.com/durable-objects/best-practices/websockets/",
+      "pricing_url": "https://developers.cloudflare.com/durable-objects/platform/pricing/",
+      "notes": "Hibernation evicts idle WebSocket DOs from memory ($0 duration; setWebSocketAutoResponse pings are free; incoming WS messages bill at 20:1). Hibernation covers WebSocket servers only; SSE streams do not hibernate."
+    },
+    "aws_api_gateway": {
+      "label": "AWS API Gateway WebSocket APIs",
+      "architecture": "serverless_gateway",
+      "supports_ws": true,
+      "supports_sse": false,
+      "idle_app_compute_billed": false,
+      "per_million_connection_minutes_usd": "0.25",
+      "per_million_messages_usd": "1.00",
+      "max_connection_hours": 2,
+      "idle_timeout_minutes": 10,
+      "source_url": "https://aws.amazon.com/api-gateway/pricing/",
+      "pricing_url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-execution-service-websocket-limits-table.html",
+      "notes": "Usage-only gateway fee ($0.25/M conn-min + $1.00/M messages). Connections terminate after 2h max lifetime and 10m idle timeout, requiring <=10m keepalive pings and 2h reconnects plus separate Lambda/connection-store logic. WebSocket-only."
+    },
+    "ably": {
+      "label": "Ably (Free / Pro MAU)",
+      "architecture": "edge_offload_pubsub",
+      "supports_ws": true,
+      "supports_sse": true,
+      "idle_app_compute_billed": false,
+      "free_max_maus": 500,
+      "free_max_connections": 500,
+      "free_max_messages_per_month": 6000000,
+      "pro_monthly_usd": "35.00",
+      "pro_annual_monthly_usd": "29.00",
+      "pro_included_maus": 1000,
+      "pro_overage_per_mau_usd": "0.05",
+      "source_url": "https://ably.com/pricing",
+      "pricing_url": "https://ably.com/pricing",
+      "notes": "Separate managed pub/sub supporting both WebSockets and SSE. Free covers up to 500 MAUs and 500 concurrent connections ($0); Pro billed monthly starts at $35/mo for 1,000 MAUs ($29/mo annual) + $0.05/additional MAU."
+    },
+    "pusher": {
+      "label": "Pusher Channels",
+      "architecture": "edge_offload_pubsub",
+      "supports_ws": true,
+      "supports_sse": false,
+      "idle_app_compute_billed": false,
+      "plans": [
+        {
+          "name": "Sandbox (Free)",
+          "monthly_usd": "0.00",
+          "max_connections": 100,
+          "max_messages_per_day": 200000
+        },
+        {
+          "name": "Startup",
+          "monthly_usd": "49.00",
+          "max_connections": 500,
+          "max_messages_per_day": 1000000
+        },
+        {
+          "name": "Pro",
+          "monthly_usd": "99.00",
+          "max_connections": 2000,
+          "max_messages_per_day": 4000000
+        },
+        {
+          "name": "Business",
+          "monthly_usd": "299.00",
+          "max_connections": 5000,
+          "max_messages_per_day": 10000000
+        }
+      ],
+      "source_url": "https://pusher.com/channels/pricing/",
+      "pricing_url": "https://pusher.com/channels/pricing/",
+      "notes": "Fixed tiered WS pub/sub by max concurrent connections and messages/day (counting both publish in and fan-out delivery out). Standard Channels does not offload raw browser EventSource SSE streams."
+    },
+    "fly": {
+      "label": "Fly.io (shared-cpu-1x)",
+      "architecture": "direct_container",
+      "supports_ws": true,
+      "supports_sse": true,
+      "idle_app_compute_billed": true,
+      "machine_256mb_monthly_usd": "2.19",
+      "machine_512mb_monthly_usd": "3.69",
+      "sockets_per_instance": 1000,
+      "source_url": "https://fly.io/docs/about/pricing/",
+      "pricing_url": "https://fly.io/docs/reference/fly-proxy-autostop-autostart/",
+      "notes": "Fly Proxy stops the last Machine only when it has no active traffic/connections. Open WS/SSE sockets keep the Machine running 24/7 ($2.19/mo at 256 MB, $3.69/mo at 512 MB)."
+    },
+    "railway": {
+      "label": "Railway (Hobby usage-based)",
+      "architecture": "direct_container",
+      "supports_ws": true,
+      "supports_sse": true,
+      "idle_app_compute_billed": true,
+      "hobby_minimum_monthly_usd": "5.00",
+      "ram_per_gb_month_usd": "10.00",
+      "cpu_per_vcpu_month_usd": "20.00",
+      "sockets_per_instance": 1000,
+      "source_url": "https://docs.railway.com/reference/pricing/plans",
+      "pricing_url": "https://docs.railway.com/reference/app-sleeping",
+      "notes": "Railway Serverless pauses after 5-10 minutes without outbound traffic; WebSocket/SSE sockets and heartbeats prevent sleeping so the container runs 24/7 against the $5/mo Hobby minimum ($10/GB RAM + $20/vCPU-mo)."
+    },
+    "cloud_run": {
+      "label": "Google Cloud Run (instance-based)",
+      "architecture": "direct_container",
+      "supports_ws": true,
+      "supports_sse": true,
+      "idle_app_compute_billed": true,
+      "vcpu_second_usd": "0.00001800",
+      "gib_second_usd": "0.00000200",
+      "free_vcpu_seconds": 240000,
+      "free_gib_seconds": 450000,
+      "max_sockets_per_container": 1000,
+      "max_request_timeout_minutes": 60,
+      "source_url": "https://cloud.google.com/run/pricing",
+      "pricing_url": "https://cloud.google.com/run/docs/triggering/websockets",
+      "notes": "Open WebSockets and SSE streams bill instance time continuously and close at the 60-minute max request timeout (forcing periodic client reconnects), capped at 1,000 concurrent connections per container."
+    }
+  }
+}

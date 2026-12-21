@@ -22,6 +22,8 @@ import {
   type ObjectVersion,
   type VersionMarker,
 } from '@/lib/api/object-storage';
+import type { VerifiedDownloadSource } from '@/lib/api/object-storage-verified-download';
+import { savedDownloadId } from '@/lib/api/object-storage-persistent-download';
 import { useCapabilityAccess } from '@/lib/api/capabilities';
 import { lockEnabled } from './object-lock-setting';
 import { storageRefusal } from './refusals';
@@ -56,6 +58,10 @@ export function ObjectVersions({
   onPrefix,
   maxBytes,
   signingEnabled,
+  verifying,
+  onVerifyDownload,
+  onKeepDownload,
+  savedDownloadIds,
 }: {
   slug: string;
   bucket: ObjectBucket;
@@ -63,6 +69,10 @@ export function ObjectVersions({
   onPrefix: (prefix: string) => void;
   maxBytes: number;
   signingEnabled: boolean;
+  verifying?: boolean;
+  onVerifyDownload?: (source: VerifiedDownloadSource) => Promise<void>;
+  onKeepDownload?: (source: VerifiedDownloadSource) => Promise<void>;
+  savedDownloadIds?: ReadonlySet<string>;
 }) {
   const [marker, setMarker] = useState<VersionMarker | null>(null);
   const [shownPrefix, setShownPrefix] = useState(prefix);
@@ -230,6 +240,7 @@ export function ObjectVersions({
                     {versions.map((v) => {
                       const readable = !v.delete_marker && v.version_id !== NULL_VERSION;
                       const fits = v.size_bytes <= maxBytes;
+                      const source = { key: v.key, bytes: v.size_bytes, versionId: v.version_id };
                       return (
                         <li
                           key={v.version_id}
@@ -264,6 +275,31 @@ export function ObjectVersions({
                                 Download
                               </Button>
                             )}
+                            {readable && onVerifyDownload && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-label={`Verify download of version ${v.version_id} of ${v.key}`}
+                                disabled={!signingEnabled || verifying}
+                                onClick={() => void onVerifyDownload(source)}
+                              >
+                                Verify download
+                              </Button>
+                            )}
+                            {readable &&
+                              onKeepDownload &&
+                              source.bytes > 0 &&
+                              !savedDownloadIds?.has(savedDownloadId(source)) && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  aria-label={`Keep progress on this device for version ${v.version_id} of ${v.key}`}
+                                  disabled={!signingEnabled || verifying}
+                                  onClick={() => void onKeepDownload(source)}
+                                >
+                                  Keep progress on this device
+                                </Button>
+                              )}
                             {readable && !v.is_latest && fits && (
                               <Button
                                 size="sm"

@@ -30,7 +30,13 @@ vi.mock('@/lib/api/queries', () => ({
   useDeleteEdgeRule: () => ({ mutateAsync: state.remove }),
   useUpdateEdgeRule: () => ({ mutateAsync: state.update }),
 }));
-vi.mock('@/lib/api/cache-check', () => ({ useCheckEdgeRuleCache: state.check }));
+vi.mock('@/lib/api/cache-check', () => ({
+  useCheckEdgeRuleCache: state.check,
+  useInspectEdgeRuleCache: () => ({ reset: vi.fn() }),
+}));
+vi.mock('@/lib/api/cache-saved-checks', () => ({
+  useCreateCacheSavedCheck: () => ({ reset: vi.fn() }),
+}));
 vi.mock('@/lib/auth', () => ({
   useAuth: () => ({ account: { id: state.accountId, plan: 'hobby' } }),
 }));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARTICLE_TOPICS, ARTICLES } from './articles';
 import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
+import { DOC_ENTRIES } from './docs-manifest';
 
 const bodies = import.meta.glob<string>('../../content/articles/*.md', {
   query: '?raw',
@@ -11,6 +12,8 @@ const sources = import.meta.glob<string>(
   [
     '../../content/docs/multi-service.md',
     '../../content/docs/container-compatibility.md',
+    '../../content/docs/compose-*.md',
+    '../../content/docs/container-*.md',
     '../../content/docs/edge-rules.md',
     '../../content/docs/security.md',
     '../../content/docs/alerts.md',
@@ -24,7 +27,17 @@ const sources = import.meta.glob<string>(
 // Prose wraps, so compare with runs of whitespace collapsed.
 const flat = (text: string) => text.replace(/\s+/g, ' ');
 const body = (slug: string) => flat(bodies[`../../content/articles/${slug}.md`]);
-const doc = (name: string) => flat(sources[`../../content/docs/${name}.md`]);
+// A page that was split into task guides states its facts across the
+// overview and those guides.
+const doc = (name: string) =>
+  flat(
+    [
+      sources[`../../content/docs/${name}.md`],
+      ...DOC_ENTRIES.filter((entry) => entry.guideOf === name).map(
+        (entry) => sources[`../../content/docs/${entry.slug}.md`] ?? ''
+      ),
+    ].join('\n\n')
+  );
 const faq = (slug: string) =>
   ARTICLES.find((article) => article.slug === slug)!
     .faq.map((entry) => entry.answer)
@@ -117,6 +130,175 @@ const DEPLOYMENT_GUIDES = [
   'cloudflare-error-520',
   'cloudflare-error-521',
   'cloudflare-error-522',
+  'err-connection-refused',
+  'err-ssl-protocol-error',
+  'err-too-many-redirects',
+  'err-cert-common-name-invalid',
+  'econnrefused',
+  'econnreset-socket-hang-up',
+  'exit-code-137-oomkilled',
+  'javascript-heap-out-of-memory',
+  'no-space-left-on-device',
+  'dns-probe-finished-nxdomain',
+  'err-name-not-resolved',
+  'err-connection-timed-out',
+  'err-connection-reset',
+  'err-connection-closed',
+  'err-empty-response',
+  'err-http2-protocol-error',
+  'err-ssl-version-or-cipher-mismatch',
+  'err-cert-authority-invalid',
+  'err-cert-date-invalid',
+  'cloudflare-error-1016',
+  'cloudflare-error-524',
+  'context-deadline-exceeded',
+  'etimedout',
+  'getaddrinfo-enotfound',
+  'modulenotfounderror-no-module-named',
+  'exec-format-error',
+  'subprocess-exited-with-error',
+  'externally-managed-environment',
+  'imagepullbackoff',
+  'csrf-verification-failed',
+  'certificate-verify-failed',
+  'unexpected-token-in-json-at-position-0',
+  'attempted-relative-import-with-no-known-parent-package',
+  'npm-err-code-elifecycle',
+  'x509-certificate-signed-by-unknown-authority',
+  'cannot-use-import-statement-outside-a-module',
+  'websocket-connection-failed',
+  'request-header-or-cookie-too-large',
+  'crashloopbackoff',
+  'gunicorn-workers',
+  'no-healthy-upstream',
+  'postgres-could-not-serialize-access-due-to-concurrent-update',
+  'postgres-deadlock-detected',
+  'postgres-statement-timeout',
+  'postgres-table-bloat',
+  'postgres-replication-slot-lag',
+  'pg-restore-single-table',
+  'canary-vs-blue-green-vs-rolling-deployment',
+  'github-actions-rollback-after-failed-smoke-test',
+  'block-breaking-schema-change-before-merge',
+  'rds-proxy-vs-pgbouncer',
+  'pgvector-hosting-production',
+  'nextjs-prisma-postgres-connection-budget',
+  'staging-shutdown-schedule-vs-auto-sleep',
+  'cloudflare-workers-vs-containers-native-dependencies',
+  'railway-vs-cloudflare-workers-typescript-api',
+  'render-bandwidth-pricing-api',
+  'docker-swarm-alternatives-without-kubernetes',
+  'railway-vs-heroku-workers-scheduled-jobs',
+  'render-vs-vercel-nextjs-background-worker',
+  'docker-container-hosting-cost-duty-cycle',
+  'team-hosting-cost-api-worker-postgres',
+  'queue-worker-cost-when-idle',
+  'railway-vs-coolify-outgrowing-one-server',
+  'render-vs-netlify-site-with-background-job',
+  'railway-volume-pricing-over-a-year',
+  'move-netlify-site-api-background-jobs',
+  'aws-lambda-alternatives-event-driven',
+  'move-off-aws-fargate-small-ecs-service',
+  'elastic-beanstalk-alternatives',
+  'lambda-provisioned-concurrency-cost',
+  'aws-app-runner-pricing-quiet-hours',
+  'nextjs-background-jobs-long-running',
+  'nightly-batch-cloud-run-jobs-railway-render',
+  'static-outbound-ip-cost-vercel-railway-render',
+  'websocket-vs-http-latency',
+  'mcp-server-behind-nginx',
+  'api-versioning-old-and-new-clients',
+  'pg-dump-server-version-mismatch',
+  'drizzle-vs-prisma-production-migrations',
+  'nestjs-bullmq-separate-worker',
+  'laravel-reverb-production-deploy',
+  'hangfire-postgresql-separate-worker',
+  'goose-migrations-go-container',
+  'pnpm-deploy-monorepo-package',
+  'liquibase-vs-flyway',
+  'postgres-vs-redis-cache',
+  'websocket-vs-sse-vs-polling-chat',
+  'websocket-load-test-k6',
+  'fastmcp-vs-fastapi',
+  'mcp-server-per-customer-vs-multi-tenant',
+  'mcp-tool-failure-logging',
+  'graphql-rate-limiting-query-cost',
+  'grpc-vs-rest-internal-services',
+  'sli-slo-sla-intermittent-traffic',
+  'postgres-gin-jsonb-path-ops',
+  'postgres-replica-lag-read-after-write',
+  'postgres-failover-retries-lost-writes',
+  'postgres-major-version-upgrade-downtime',
+  'mysql-to-postgres-pgloader-migration',
+  'sqlite-to-postgres-pgloader-migration',
+  'mongodb-to-postgres-jsonb-or-tables',
+  'firestore-rules-to-postgres-row-level-security',
+  'prisma-accelerate-pricing-retirement',
+  'neon-postgres-pricing-bursty-workload',
+  'aurora-serverless-v2-cost-between-bursts',
+  'supabase-pricing-production-staging-previews',
+  'supabase-egress-which-downloads-drive-bill',
+  'supabase-storage-cost-image-heavy-app',
+  'planetscale-vs-supabase-schema-changes',
+  'supabase-vs-mongodb-product-catalog',
+  'airtable-to-supabase-internal-tool',
+  'prisma-p1001-cant-reach-database-server',
+  'prisma-p3018-migration-failed',
+  'prisma-migrate-deploy-vs-db-push',
+  'nestjs-typeorm-migrations-production',
+  'drizzle-migrations-production',
+  'sqlalchemy-queuepool-limit-reached',
+  'api-idempotency-key',
+  'node-stdout-maxbuffer-exceeded',
+  'cloudflare-error-525-526',
+  'postgres-listen-notify-queue',
+  'partition-existing-postgres-table',
+  'postgres-logical-replication-ddl',
+  'postgres-schema-per-tenant',
+  'transactional-outbox-postgres',
+  'pgvector-ivfflat-vs-hnsw',
+  'bullmq-job-deduplication',
+  'bullmq-global-concurrency',
+  'pg-boss-vs-bullmq',
+  'celery-retry-backoff-jitter',
+  'celery-worker-memory-leak',
+  'socket-io-connection-state-recovery',
+  'socket-io-redis-adapter-multiple-nodes',
+  'spring-boot-flyway-not-running',
+  'grpc-status-codes-http-mapping',
+  'fastmcp-client-call-tool-test',
+  'celery-beat-single-scheduler',
+  'flask-celery-app-context',
+  'fastapi-celery-separate-workers',
+  'celery-vs-dramatiq',
+  'django-rq-vs-celery',
+  'laravel-horizon-restart-without-losing-jobs',
+  'symfony-messenger-retry-failed-messages',
+  'django-channels-redis-multiple-replicas',
+  'graphql-subscriptions-multiple-replicas',
+  'redis-streams-vs-pub-sub',
+  'stripe-checkout-session-completed-fulfill-once',
+  'stripe-subscription-webhooks-access-sync',
+  'langgraph-postgres-checkpointer-resume',
+  'langgraph-streaming-fastapi-reconnect',
+  'mcp-elicitation-example',
+  'mcp-server-rate-limit-expensive-tools',
+  'error-loading-asgi-app',
+  'eaddrinuse-address-already-in-use',
+  'no-open-ports-detected',
+  'expected-response-code-220-empty-response',
+  'ehostunreach-no-route-to-host',
+  'current-transaction-is-aborted',
+  'postgres-idle-in-transaction',
+  'prepared-statement-already-exists',
+  'prisma-p2024-connection-pool-timeout',
+  'prisma-p1017-server-has-closed-the-connection',
+  'postgres-duplicate-key-violates-unique-constraint',
+  'canceling-statement-due-to-conflict-with-recovery',
+  'postgres-create-index-concurrently',
+  'alembic-multiple-heads',
+  '415-unsupported-media-type',
+  '421-misdirected-request',
   'migrate-val-town-http-to-gregale',
   'migrate-val-town-mcp-server-to-gregale',
   'migrate-aws-app-runner-service',
@@ -126,6 +308,7 @@ const DEPLOYMENT_GUIDES = [
   'verify-cdn-cache-refresh-after-deploy',
   'per-route-upload-size-limits',
   'cron-404-after-rollback',
+  'retry-failed-cron-jobs',
   'private-cron-endpoint',
   'deploy-fastapi-sse-streaming',
   'deploy-react-fastapi-same-domain',
@@ -336,8 +519,8 @@ describe('how-to guides', () => {
     expect(scaleToZero).toContain('`x-faas-wake: hot`');
     expect(text).toContain('--min 1 # always keep 1 instance warm');
     expect(scaleToZero).toContain('--min 1 # always keep 1 instance warm');
-    expect(text).toContain('keep an instance running on Pro or Scale');
-    expect(scaleToZero).toContain('Hobby and Free reject `--min > 0`');
+    expect(text).toContain('keep an instance running on any paid plan');
+    expect(scaleToZero).toContain('Free rejects `--min > 0`');
 
     const summary = JSON.parse(
       sources['../../public/research/firecracker-snapshot-restore-ssd-2026-09-09/summary.json']
@@ -603,6 +786,17 @@ describe('per-route upload size limits', () => {
   });
 });
 
+describe('cron outcome retry guide', () => {
+  it('distinguishes a retry from a new occurrence and keeps the hold case explicit', () => {
+    const guide = body('retry-failed-cron-jobs');
+    expect(guide).toContain('/examples/cron-outcome-retry.zip');
+    expect(guide).toContain('X-Gregale-Outcome-Code: upstream_unavailable');
+    expect(guide).toContain('"uncertain_outcome": "hold"');
+    expect(guide).toContain('same invocation ID');
+    expect(guide).toContain('does not simulate a missing receipt');
+  });
+});
+
 describe('private cron endpoint guide', () => {
   it('proves denial and scheduled execution separately', () => {
     const guide = body('private-cron-endpoint');
@@ -647,6 +841,21 @@ describe('per-tenant rate-limit walkthrough', () => {
     expect(page).toContain('"missing_key_policy": "reject"');
     expect(page).toContain('/examples/per-tenant-rate-limit.zip');
     expect(body(RATE_LIMIT)).toContain(`/articles/${TENANT_THROTTLE}`);
+  });
+});
+
+describe('completed Job outputs guide', () => {
+  it('distinguishes verified bucket downloads from native artifact downloads and disk recovery', () => {
+    const slug = 'download-files-after-a-background-job-finishes';
+    const guide = body(slug);
+    expect(ARTICLES.some((article) => article.slug === slug)).toBe(true);
+    expect(guide).toContain('GREGALE_OUTPUT_MANIFEST_PATH');
+    expect(guide).toContain('gregale bucket download');
+    expect(guide).toContain('object_storage_unsupported');
+    expect(guide).toContain('not disk recovery');
+    expect(guide).toContain('exactly one run after collection');
+    expect(guide).toContain('/examples/completed-job-outputs.zip');
+    expect(body('batch-jobs-fan-out-retry-failed-inputs')).toContain('/articles/' + slug);
   });
 });
 

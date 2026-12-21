@@ -34,7 +34,8 @@ import { CapabilityNotice } from './capability-notice';
 import { DeploymentProgress } from './deployment-progress';
 import {
   AdvancedSettings,
-  APP_ACCESS_OPTIONS,
+  appAccessOptions,
+  publicAccessSummary,
   SettingChoices,
   SettingRow,
   SettingsSection,
@@ -909,7 +910,7 @@ function ImageJourney({
                       value={visibility}
                       disabled={reviewing || frozen}
                       onChange={setVisibility}
-                      options={APP_ACCESS_OPTIONS}
+                      options={appAccessOptions(plan)}
                     />
                   </SettingRow>
                 )}
@@ -1205,7 +1206,7 @@ function ImageJourney({
                                 value:
                                   visibility === 'internal'
                                     ? 'Internal only. No public endpoint.'
-                                    : 'Public URL. Your app controls authentication.',
+                                    : publicAccessSummary(plan),
                               },
                             ]
                           : []),

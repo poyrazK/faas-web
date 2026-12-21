@@ -14,7 +14,7 @@ gregale deploy --image registry.example.com/team/api@sha256:<digest>
 ```
 
 - **Full OCI metadata honored:** Preserves `ENTRYPOINT`, `CMD`, `ENV`, `WORKDIR`, `USER`, `STOPSIGNAL`, `HEALTHCHECK`, and exposed ports (binding `0.0.0.0:$PORT`, default `8080`, port `80` also supported), plus Compose overrides (`build.args`, `build.target`, BuildKit `build.secrets` up to `16` per build, and runtime `/run/secrets` files up to `16` per service).
-- **Private registries supported cleanly:** Store scoped credentials for Docker Hub, Amazon ECR (auto-exchanges read-only IAM keys for 12-hour passwords), Google Artifact Registry, and Azure Container Registry via `gregale registry set --app APP_ID --registry ... --password-stdin`.
+- **Private registries supported cleanly:** Store scoped credentials for Docker Hub, Amazon ECR (auto-exchanges read-only IAM keys for 12-hour passwords), Google Artifact Registry, and Azure Container Registry via `gregale registry set --app APP_ID --registry ... --password-stdin`. See [deploy a private Docker image from GHCR, ECR or Docker Hub](/articles/deploy-private-docker-image-ghcr-ecr-docker-hub).
 - **Automatic platform HTTP health conversion:** Simple `curl` or `wget` `HEALTHCHECK` probes checking the app's serving port automatically promote to native platform HTTP readiness checks so your image needs neither tool installed, while `depends_on: {condition: service_healthy | service_completed_successfully}` coordinates startup order and migrations.
 
 ## Built-in snapshot-restore safety
@@ -26,6 +26,9 @@ Because scale-to-zero containers resume from process memory snapshots, Gregale s
 - **Startup preflight validation:** Checks executable entrypoint paths before booting VMs, failing fast with `image_manifest_invalid` instead of crash-looping.
 
 ## Contract boundaries to plan around
+
+[Compare free Docker hosting plans](/articles/free-docker-container-hosting)
+to find one that fits your image size and memory requirements.
 
 Gregale targets stateless `Linux/amd64` OCI images with ephemeral root filesystems (layers capped at `2,000,000` entries and `2x` ephemeral disk budget): store persistent state in managed PostgreSQL or object storage rather than Docker `VOLUME` mounts, avoid privileged mode or Docker sockets, and place large temporary scratch files under `WORKDIR` or `HOME` since `/tmp` and `/dev/shm` use RAM-backed `tmpfs` (up to half of instance RAM). Full-rootfs images work automatically on paid plans and via explicit opt-in on Free.
 

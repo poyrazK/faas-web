@@ -14,15 +14,15 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/features':
     'What sets Gregale apart: database-synced rollbacks, an edge WAF, scale-to-zero realtime, durable webhooks, snapshot restore, hosted MCP servers and spend caps.',
   '/features/durable-webhooks-and-workflows':
-    'Verify and store inbound webhooks before responding, schedule delayed invocations, run crons and queue workers, and run multi-step workflows with retries.',
+    'Explore signed requests, durable queues and retries for Stripe and other webhook senders on Hobby and higher plans.',
   '/features/edge-security':
     'An OWASP Core Rule Set WAF, proof-of-work browser challenges, edge caching and replayable trace tests that stop hostile traffic before it wakes your app.',
   '/features/firecracker-scale-to-zero':
     'Every workload runs in its own Firecracker microVM that snapshots to disk at zero RAM cost and pre-wakes the internal services it depends on.',
   '/features/mcp-hosting':
-    'Scaffold Streamable HTTP MCP servers in Node, Go or Python, lock every tool behind an allowlist, and scale to zero between agent sessions.',
+    'Try a local MCP server in Node.js, Python or Go. Compare Streamable HTTP hosting from $10 a month, request timeouts and tool permissions.',
   '/features/realtime-scale-to-zero':
-    'Gregale holds WebSocket and SSE connections and heartbeats at the edge while your backend is parked, and wakes it only when messages arrive.',
+    'Compare WebSocket and SSE hosting for 200 to 5,000 connections. See how idle clients, callbacks and outbound messages affect your bill.',
   '/features/strict-budgets':
     'Hard monthly overage ceilings on by default for every paid plan, budgets for orgs, projects and previews, live cost forecasts and FOCUS invoice exports.',
   '/features/zero-secret-outbound':
@@ -34,7 +34,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/research/paas-rollback-and-migration-recovery-matrix-2026-11-26':
     '8 backend platforms tested on 8 recovery controls: rollbacks, pre-traffic migrations, 5xx canaries, Postgres PITR and coordinated code + database rollback.',
   '/solutions/ai-coding-agent-guardrails':
-    'Replace prompt-only rules with enforced limits: scoped agent keys, human approval links, spend ceilings an agent can’t raise, 7-day undo and an MCP server.',
+    'Give coding agents PR previews, require a human reviewer for production and configure Gregale agent approvals, budgets and undo for API and MCP access.',
   '/solutions/backend-without-devops':
     'Replace an EC2, RDS, S3 and Datadog setup with git-push deploys, TLS, managed Postgres with PITR, PR previews, object storage and one-line tracing.',
   '/solutions/hard-cloud-cost-control':
@@ -44,7 +44,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/solutions/safe-production-deploys':
     'Every production deploy starts at 1% of traffic, rolls back on 5xx errors or slowdowns, checks bindings first, and can restore code with Postgres.',
   '/solutions/scale-to-zero-apis':
-    'Gregale pauses idle HTTP instances about a second after the last request and wakes them from memory snapshots in milliseconds, with crons still running.',
+    'Estimate scale-to-zero API costs on Free and Hobby. See when billing pauses, what wakes an app and whether a Docker container fits the free plan.',
   '/vs/cloudflare-workers':
     'Gregale vs Cloudflare Workers: V8 isolates and Containers vs Firecracker microVMs, full CPython and Docker support, bundled Postgres and canary rollbacks.',
   '/vs/digitalocean':
@@ -53,8 +53,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Gregale vs Replit: moving production APIs and AI-built backends from browser workspaces to Git-based Firecracker microVMs with rollbacks and spend caps.',
   '/articles/ai-agent-hosting-budget':
     'Stop an AI agent running up your cloud bill: narrow credentials, AWS and Google Cloud budgets that act, and a per-agent budget that prices changes first.',
-  '/articles/ai-agent-production-approval':
-    'Stop an AI coding agent changing production without asking: agent permission rules, CI reviewers, narrow tokens, and approval built into the platform API.',
   '/articles/antigravity-ide-mcp-server-deploy':
     'Connect Google Antigravity IDE to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own MCP server at $0 idle.',
   '/articles/atomic-multi-service-releases':
@@ -133,8 +131,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Ship exactly what you tested in staging to production without rebuilding: Gregale promotes the same build and non-secret config and keeps prod secrets.',
   '/articles/pull-queue-workers-workload-identity':
     'Run queue workers in production without managing RabbitMQ or SQS: Gregale workers lease and ack messages from a managed queue and autoscale on its depth.',
-  '/articles/railway-alternatives':
-    'Railway alternatives: Render, Fly.io, Northflank, Cloud Run, DigitalOcean, Heroku, Gregale and Coolify compared on free plans, prices and idle billing.',
   '/articles/remote-dev-environment-without-docker-desktop':
     'Run gregale dev for an isolated, auto-expiring cloud dev environment with hot reload, managed Postgres and production routing. No local Docker needed.',
   '/articles/render-alternatives':
@@ -145,8 +141,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Replit alternatives for production: Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean compared for Git-owned AI-built backends with spend caps.',
   '/articles/scale-to-zero-cron-jobs-event-triggers':
     'Run DST-safe HTTP crons, delayed tasks up to 365 days and CloudEvents inboxes with zero idle compute and 30+ days of dead-letter retention on Gregale.',
-  '/articles/scale-to-zero-without-cold-starts':
-    'Gregale pauses idle apps in memory about a second after the last request and resumes them in about a millisecond; parked apps wake from a snapshot.',
   '/articles/sidecar-companions-without-kubernetes':
     'Run OpenTelemetry, Sentry or Datadog sidecars, or your own pinned images, next to your app on Gregale, declared in gregale.yaml with no Kubernetes.',
   '/articles/sqlite-data-lost-after-redeploy':

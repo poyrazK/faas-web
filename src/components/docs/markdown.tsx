@@ -3,7 +3,7 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Link } from '@tanstack/react-router';
 import { CopyButton } from '@/components/docs/copy-button';
-import { resolveDocHref } from '@/lib/docs-links';
+import { resolveDocHref, siteRelativeHref } from '@/lib/docs-links';
 import { slugifyHeading } from '@/lib/doc-markdown';
 import { rehypeHighlightCode } from '@/lib/syntax-highlight';
 import { remarkDropHtmlComments } from '@/lib/remark-drop-html-comments';
@@ -216,7 +216,9 @@ export function Markdown({ source, sourcePath }: { source: string; sourcePath?: 
         components={{
           ...COMPONENTS,
           a: ({ href, children }) => (
-            <DocLink href={resolveDocHref(href ?? '', sourcePath)}>{children}</DocLink>
+            <DocLink href={siteRelativeHref(resolveDocHref(href ?? '', sourcePath))}>
+              {children}
+            </DocLink>
           ),
         }}
       >

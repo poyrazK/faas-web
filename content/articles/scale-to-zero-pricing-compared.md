@@ -135,9 +135,10 @@ zero.
 ### Gregale
 
 Gregale bills each second an instance runs, at its plan's memory plus 8 MB,
-with CPU included. A request-serving app pauses about a second after its last
-request, and if it stays idle it later parks as a snapshot that uses no memory.
-Neither state is billed. Gregale Free is $0 for 1 app with 256 MB and 20
+with CPU included. A [scale-to-zero API](/solutions/scale-to-zero-apis)
+pauses about a second after its last request. If it stays idle, it later parks
+as a snapshot that uses no memory. Neither state is billed.
+Gregale Free is $0 for 1 app with 256 MB and 20
 GB-RAM-hours a month, and it stops at that allowance instead of charging.
 Gregale Hobby: $10 a month for 5 apps with 512 MB each, 200 GB-RAM-hours and
 one managed Postgres database. Paid plans bill $0.05 per GB-RAM-hour beyond
@@ -159,6 +160,12 @@ it works.
   app in about a millisecond. See
   [Scale to zero without slow cold starts](/articles/scale-to-zero-without-cold-starts)
   for wake times on each platform.
+
+Postgres is billed separately on most of these platforms.
+[Managed Postgres pricing compared](/articles/managed-postgres-pricing-compared)
+works out the same kind of bills for a small database. For when each platform
+stops an idle app and how it wakes, rather than what it charges, see
+[which hosting platforms scale to zero](/articles/which-hosting-platforms-scale-to-zero).
 
 ## How the numbers were calculated
 
@@ -184,7 +191,7 @@ Busier traffic changes the picture. An API that never goes quiet for more than
 a second or two bills all month on Gregale too. In
 [the PaaS cost model](/research/paas-intermittent-api-cost-model-2026-11-25), a
 continuously busy API with Postgres costs $18.54 a month on Gregale Hobby,
-more than on Fly.io, Railway or Render.
+more than on Fly.io, Railway or Render. For the measured effect of burst vs evenly spaced 30-second traffic and how Koyeb Light Sleep and Unikraft Cloud cooldowns compare, see [Why request timing changes microVM bills](/articles/microvm-suspend-vs-pause-in-ram-fly-koyeb-unikraft).
 
 ## Sources
 

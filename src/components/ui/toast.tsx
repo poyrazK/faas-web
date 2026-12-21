@@ -93,7 +93,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           an error interrupts (`alert`) while a success waits its turn
           (`status`). A wrapping `aria-live` on top of those would announce
           every toast twice. */}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2">
+      <div
+        data-private
+        className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
+      >
         <AnimatePresence initial={false}>
           {toasts.map((t) => {
             const { icon: Icon, color } = KIND[t.kind];

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { DOC_ENTRIES, DOC_SECTIONS, docNeighbours, findDoc } from './docs-manifest';
 import { CATALOG_ROUTES, DOC_ALIASES, UNPUBLISHED_DOCS, resolveDocPath } from './docs-catalog';
 import { docSource } from './docs-content';
+import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
 import { extractHeadings, readingMinutes, slugifyHeading, stripTitle } from './doc-markdown';
 
 /**
@@ -42,7 +43,6 @@ describe('docs manifest', () => {
       expect(findDoc(slug), slug).toBeUndefined();
       expect(UNPUBLISHED_DOCS[slug], slug).toMatch(/(preview|internal) capability/);
     }
-    expect(findDoc('runtime-go')).toBeUndefined();
   });
 
   it('publishes the pages upstream released to every customer', () => {
@@ -169,6 +169,18 @@ describe('readingMinutes', () => {
 });
 
 describe('vendored content', () => {
+  it('keeps the PostgreSQL introduction and search summary aligned with the plans', () => {
+    const intro = docSource('postgres')!.split('## ')[0].replace(/\s+/g, ' ');
+    const eligible = PLAN_CATALOG.plans.filter((plan) => plan.postgres);
+    const plans = new Intl.ListFormat('en-GB').format(eligible.map((plan) => plan.name));
+    for (const text of [intro, findDoc('postgres')!.summary]) {
+      expect(text).toContain(`${plans} include managed PostgreSQL`);
+    }
+    const entry = eligible[0];
+    expect(intro).toContain(`${entry.name} costs ${formatPlanPrice(entry.monthly)} a month`);
+    expect(intro).toContain(`${entry.postgres!.storageGib} GiB of storage`);
+  });
+
   it.each(['dpa', 'subprocessors'])('publishes %s without maintainer comments', (slug) => {
     const source = docSource(slug);
     expect(source).toBeDefined();

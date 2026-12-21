@@ -1,4 +1,5 @@
 import type { AppSource } from './new-app-source';
+import { publicAccessSummary } from './new-app-settings';
 import { sourceName } from './new-app-sources';
 
 export interface SummaryRow {
@@ -29,6 +30,8 @@ export interface SummaryInput {
   memoryMb: number;
   scaleToZero: boolean;
   visibility: 'public' | 'internal';
+  /** The account's plan: it decides whether a public URL wants an API key. */
+  plan?: string;
   predictedUrl?: string;
 }
 
@@ -72,9 +75,7 @@ export function summaryRows(i: SummaryInput): SummaryRow[] {
       key: 'visibility',
       label: 'Access',
       value:
-        i.visibility === 'internal'
-          ? 'Internal only. No public URL.'
-          : 'Public URL. Your app controls authentication.',
+        i.visibility === 'internal' ? 'Internal only. No public URL.' : publicAccessSummary(i.plan),
     });
   }
   if (i.step >= 2) {

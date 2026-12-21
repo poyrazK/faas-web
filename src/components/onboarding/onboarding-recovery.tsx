@@ -15,6 +15,7 @@ import { sampleVersion, type OnboardingDraft, type OnboardingOwner } from '@/lib
 import { onboardingProgress } from '@/lib/onboarding-progress';
 import { resourceId } from '@/lib/resource-id';
 import { OnboardingSuccess } from './onboarding-success';
+import { organicLive } from '@/lib/organic-analytics';
 import { onboardingEvent } from '@/lib/onboarding-events';
 import { markOnboarded } from '@/lib/auth';
 
@@ -94,7 +95,10 @@ export function OnboardingRecovery({
   useEffect(() => {
     if (!permitted || inventoryUnavailable) return;
     // The flag-off dashboard checks the legacy marker; a confirmed live app counts.
-    if (progress === 'live') markOnboarded();
+    if (progress === 'live') {
+      markOnboarded();
+      organicLive(owner.account, progress);
+    }
     if (progress === 'live' || progress === 'failed')
       onboardingEvent(
         progress === 'live' ? 'deployment_live' : 'deployment_failed',

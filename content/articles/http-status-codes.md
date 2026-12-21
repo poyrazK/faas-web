@@ -10,13 +10,13 @@ added by other RFCs, such as 429 in RFC 6585.
 
 ## The five classes
 
-| Class   | Meaning                                   | Example                   |
-| ------- | ----------------------------------------- | ------------------------- |
-| **1xx** | Informational: the request continues      | 101 Switching Protocols   |
-| **2xx** | Success                                   | 200 OK                    |
-| **3xx** | Redirection: the client must go elsewhere | 301 Moved Permanently     |
-| **4xx** | Client error: fix the request             | 404 Not Found             |
-| **5xx** | Server error: the server failed           | 500 Internal Server Error |
+| Class   | Meaning                                   | Example                                                                                   |
+| ------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **1xx** | Informational: the request continues      | 101 Switching Protocols, which opens a [WebSocket](/articles/websocket-connection-failed) |
+| **2xx** | Success                                   | 200 OK                                                                                    |
+| **3xx** | Redirection: the client must go elsewhere | 301 Moved Permanently                                                                     |
+| **4xx** | Client error: fix the request             | 404 Not Found                                                                             |
+| **5xx** | Server error: the server failed           | 500 Internal Server Error                                                                 |
 
 ## 2xx success
 
@@ -50,7 +50,8 @@ added by other RFCs, such as 429 in RFC 6585.
 | 409  | Conflict               | The request conflicts with the current state, such as a duplicate     |                                                                        |
 | 410  | Gone                   | It existed and was removed for good                                   |                                                                        |
 | 413  | Content Too Large      | The body is bigger than a server on the way accepts                   | [413 Request Entity Too Large](/articles/413-request-entity-too-large) |
-| 415  | Unsupported Media Type | The server doesn't accept this `Content-Type`                         |                                                                        |
+| 415  | Unsupported Media Type | The server doesn't accept this `Content-Type`                         | [415 Unsupported Media Type](/articles/415-unsupported-media-type)     |
+| 421  | Misdirected Request    | The connection reached a server that won't answer for this host       | [421 Misdirected Request](/articles/421-misdirected-request)           |
 | 422  | Unprocessable Content  | Well-formed, but fails validation                                     | [422 Unprocessable Entity](/articles/422-unprocessable-entity)         |
 | 429  | Too Many Requests      | Rate limited; wait for `Retry-After`                                  | [429 Too Many Requests](/articles/429-too-many-requests)               |
 
@@ -114,6 +115,43 @@ Retry with exponential backoff only when the request is safe to repeat: a
 - **Don't retry without changing something:** 400, 401 (refresh the token
   first), 403, 404, 409, 413 and 422. The same request will fail the same
   way.
+
+gRPC has its own status codes and its own retry rules; see
+[gRPC status codes mapped to HTTP](/articles/grpc-status-codes-http-mapping).
+
+## Errors that aren't status codes
+
+Some failures happen before any HTTP status exists: the connection is
+refused, the TLS handshake fails, or the process dies. Browsers and runtimes
+report those with their own codes.
+
+| Error                              | Where you see it                  | Guide                                                                              |
+| ---------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------- |
+| ERR_CONNECTION_REFUSED             | Chrome                            | [Nothing accepted the connection](/articles/err-connection-refused)                |
+| ERR_CONNECTION_TIMED_OUT           | Chrome                            | [Nothing answered the connection](/articles/err-connection-timed-out)              |
+| ERR_CONNECTION_RESET               | Chrome                            | [The connection was reset](/articles/err-connection-reset)                         |
+| ERR_CONNECTION_CLOSED              | Chrome                            | [The connection was closed early](/articles/err-connection-closed)                 |
+| ERR_EMPTY_RESPONSE                 | Chrome                            | [The server sent nothing back](/articles/err-empty-response)                       |
+| ERR_NAME_NOT_RESOLVED              | Chrome                            | [The name didn't resolve](/articles/err-name-not-resolved)                         |
+| DNS_PROBE_FINISHED_NXDOMAIN        | Chrome                            | [DNS says the name doesn't exist](/articles/dns-probe-finished-nxdomain)           |
+| ERR_SSL_PROTOCOL_ERROR             | Chrome                            | [The HTTPS handshake broke](/articles/err-ssl-protocol-error)                      |
+| ERR_SSL_VERSION_OR_CIPHER_MISMATCH | Chrome                            | [No TLS version or cipher in common](/articles/err-ssl-version-or-cipher-mismatch) |
+| ERR_HTTP2_PROTOCOL_ERROR           | Chrome                            | [An HTTP/2 stream was reset](/articles/err-http2-protocol-error)                   |
+| NET::ERR_CERT_COMMON_NAME_INVALID  | Chrome                            | [The certificate names another host](/articles/err-cert-common-name-invalid)       |
+| NET::ERR_CERT_AUTHORITY_INVALID    | Chrome                            | [The certificate's signer isn't trusted](/articles/err-cert-authority-invalid)     |
+| NET::ERR_CERT_DATE_INVALID         | Chrome                            | [Expired certificate, or a wrong clock](/articles/err-cert-date-invalid)           |
+| Cloudflare error 1016              | Cloudflare error page             | [Cloudflare can't resolve the origin](/articles/cloudflare-error-1016)             |
+| Cloudflare error 524               | Cloudflare error page             | [The origin took over 125 seconds](/articles/cloudflare-error-524)                 |
+| ERR_TOO_MANY_REDIRECTS             | Chrome                            | [A redirect loop](/articles/err-too-many-redirects)                                |
+| ECONNREFUSED                       | Node.js, Python, database clients | [Nothing listening at that address](/articles/econnrefused)                        |
+| ECONNRESET, socket hang up         | Node.js, Python                   | [The connection closed mid-request](/articles/econnreset-socket-hang-up)           |
+| ETIMEDOUT                          | Node.js                           | [Nothing answered the connection](/articles/etimedout)                             |
+| getaddrinfo ENOTFOUND              | Node.js                           | [The hostname didn't resolve](/articles/getaddrinfo-enotfound)                     |
+| context deadline exceeded          | Go programs and tools             | [A Go deadline ran out](/articles/context-deadline-exceeded)                       |
+| ModuleNotFoundError                | Python                            | [The module isn't installed](/articles/modulenotfounderror-no-module-named)        |
+| Exit code 137, OOMKilled           | Docker, Kubernetes, shells        | [Killed for using too much memory](/articles/exit-code-137-oomkilled)              |
+| JavaScript heap out of memory      | Node.js                           | [V8 hit its heap limit](/articles/javascript-heap-out-of-memory)                   |
+| No space left on device (ENOSPC)   | Any process writing files         | [A full disk, or no inodes left](/articles/no-space-left-on-device)                |
 
 ## Status codes on Gregale
 

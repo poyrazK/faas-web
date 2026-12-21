@@ -13,7 +13,11 @@ import { featureFlags } from './feature-flags';
  * to `EventProps` with the same rule.
  *
  * The transport is the lazily loaded `telemetry-posthog.ts`; events fired
- * before it arrives are queued (bounded) and flushed in order.
+ * before it arrives are queued (bounded, kept across a page load in the tab's
+ * session storage) and flushed in order.
+ *
+ * Session replay runs on public pages only (`replayAllowed`): never in the
+ * console, on setup pages, or on a URL that carries a query.
  */
 
 export type AuthMode = 'signin' | 'signup';
@@ -49,31 +53,98 @@ export type EventName = keyof EventProps;
 
 /** What the PostHog chunk exposes back to this module. */
 export interface TelemetryTransport {
-  capture(name: string, props: Record<string, unknown>): void;
+  /** `at` is when it happened (ms), which can be before PostHog loaded. */
+  capture(name: string, props: Record<string, unknown>, at: number): void;
   identify(accountId: string, props: Record<string, string>): void;
   reset(): void;
+  /** Starts or stops session replay; see `replayAllowed`. */
+  replay(on: boolean): void;
 }
 
+type Capture = { kind: 'capture'; name: string; props: Record<string, unknown>; at: number };
 type Pending =
-  | { kind: 'capture'; name: string; props: Record<string, unknown> }
+  | Capture
   | { kind: 'identify'; accountId: string; props: Record<string, string> }
   | { kind: 'reset' };
 
 /** A page that never loads the chunk must not grow an unbounded array. */
 export const MAX_QUEUED = 50;
 
+const QUEUE_KEY = 'gregale.telemetry.queue';
+
 let transport: TelemetryTransport | null = null;
 let queue: Pending[] = [];
+let restored = false;
+let identified = false;
+let wantReplay = false;
 let previousPath: string | null = null;
 let currentPath: string | null = null;
 
+/** Do Not Track and Global Privacy Control turn product analytics off. */
+export function privacySignal(): boolean {
+  try {
+    const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+    return nav.globalPrivacyControl === true || nav.doNotTrack === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Flag on and the visitor has not opted out: otherwise nothing is kept or sent. */
+function active(): boolean {
+  return featureFlags.productAnalytics && !privacySignal();
+}
+
+/**
+ * Events fired before PostHog loads wait in memory, and a sign-in often
+ * leaves the page first (GitHub, Google, the CLI redirect). The waiting
+ * events are mirrored to the tab's session storage so the next page sends
+ * them; they hold fixed labels only, like everything else here.
+ */
+function restoreQueue() {
+  if (restored) return;
+  restored = true;
+  try {
+    const raw = window.sessionStorage.getItem(QUEUE_KEY);
+    if (!raw) return;
+    const stored: unknown = JSON.parse(raw);
+    if (!Array.isArray(stored)) return;
+    const earlier = stored.filter(
+      (item): item is Capture =>
+        Boolean(item) &&
+        item.kind === 'capture' &&
+        typeof item.name === 'string' &&
+        typeof item.at === 'number' &&
+        Boolean(item.props) &&
+        typeof item.props === 'object'
+    );
+    queue = [...earlier, ...queue].slice(0, MAX_QUEUED);
+  } catch {
+    /* No storage, or not ours: start empty. */
+  }
+}
+
+function storeQueue() {
+  try {
+    const captures = queue.filter((item) => item.kind === 'capture');
+    if (captures.length) window.sessionStorage.setItem(QUEUE_KEY, JSON.stringify(captures));
+    else window.sessionStorage.removeItem(QUEUE_KEY);
+  } catch {
+    /* Without storage, events queued on a page that is left are lost. */
+  }
+}
+
 function send(item: Pending) {
   if (!transport) {
-    if (queue.length < MAX_QUEUED) queue.push(item);
+    restoreQueue();
+    if (queue.length < MAX_QUEUED) {
+      queue.push(item);
+      if (item.kind === 'capture') storeQueue();
+    }
     return;
   }
   try {
-    if (item.kind === 'capture') transport.capture(item.name, item.props);
+    if (item.kind === 'capture') transport.capture(item.name, item.props, item.at);
     else if (item.kind === 'identify') transport.identify(item.accountId, item.props);
     else transport.reset();
   } catch {
@@ -82,19 +153,25 @@ function send(item: Pending) {
 }
 
 export function track<K extends EventName>(name: K, props: EventProps[K]): void {
-  if (!featureFlags.productAnalytics) return;
-  send({ kind: 'capture', name, props: { ...props } });
+  if (!active()) return;
+  send({ kind: 'capture', name, props: { ...props }, at: Date.now() });
 }
 
 /** Ties this browser's events to an account. Only the opaque account id. */
 export function identify(accountId: string, props: { plan?: string } = {}): void {
-  if (!featureFlags.productAnalytics || !accountId) return;
+  if (!active() || !accountId) return;
+  identified = true;
   send({ kind: 'identify', accountId, props: props.plan ? { plan: props.plan } : {} });
 }
 
-/** On sign-out: the next person on this browser starts anonymous. */
+/**
+ * When the session ends (sign-out or expiry): the next person on this browser
+ * starts anonymous. A visitor who was never identified keeps their anonymous
+ * id, so a refused sign-in does not cut their visit in two.
+ */
 export function resetIdentity(): void {
-  if (!featureFlags.productAnalytics) return;
+  if (!active() || !identified) return;
+  identified = false;
   send({ kind: 'reset' });
 }
 
@@ -102,9 +179,31 @@ export function resetIdentity(): void {
 export function attachTransport(next: TelemetryTransport | null): void {
   transport = next;
   if (!next) return;
+  restoreQueue();
   const pending = queue;
   queue = [];
+  storeQueue();
   pending.forEach(send);
+  setReplay(wantReplay);
+}
+
+function setReplay(on: boolean) {
+  wantReplay = on;
+  try {
+    transport?.replay(on);
+  } catch {
+    /* Analytics never breaks the page it is measuring. */
+  }
+}
+
+/**
+ * The router reports where it is about to go, before that page renders. A
+ * page that must not be recorded stops the recording here, so none of it is
+ * ever in a snapshot.
+ */
+export function noteLeaving(toPath: string, toSearch = ''): void {
+  if (!active()) return;
+  if (!replayAllowed(toPath, toSearch)) setReplay(false);
 }
 
 /**
@@ -112,15 +211,16 @@ export function attachTransport(next: TelemetryTransport | null): void {
  * change on client-side navigation, so this is how a form tells "came from
  * the pricing page" from "opened a link from outside".
  */
-export function notePath(path: string): void {
-  if (!featureFlags.productAnalytics || path === currentPath) return;
+export function notePath(path: string, search = ''): void {
+  if (!active()) return;
+  setReplay(replayAllowed(path, search));
+  if (path === currentPath) return;
   previousPath = currentPath;
   currentPath = path;
-  // Replay masks all text under `[data-private]` (telemetry-posthog.ts). The
-  // console shell is masked by its own class; this covers the setup pages
-  // that render outside it.
+  // Replay is off on these pages (`replayAllowed`); the attribute also masks
+  // their text (telemetry-posthog.ts) in case a recording is ever running.
   try {
-    document.documentElement.toggleAttribute('data-private', isPrivatePath(path));
+    document.documentElement.toggleAttribute('data-private', hidesContent(path));
   } catch {
     /* No document (prerender): nothing is being recorded either. */
   }
@@ -132,7 +232,7 @@ export function notePath(path: string): void {
  * off it is not in the build at all.
  */
 export function installTelemetry(key: string | undefined): void {
-  if (!featureFlags.productAnalytics || !key) return;
+  if (!active() || !key) return;
   const start = () => {
     void import('./telemetry-posthog')
       .then((m) => m.startPostHog(key))
@@ -162,7 +262,7 @@ const OAUTH_KEY = 'gregale.telemetry.oauth';
  * until the handoff reports how it ended.
  */
 export function rememberOAuth(mode: AuthMode, method: AuthMethod): void {
-  if (!featureFlags.productAnalytics) return;
+  if (!active()) return;
   try {
     window.sessionStorage.setItem(OAUTH_KEY, `${mode}:${method}`);
   } catch {
@@ -171,7 +271,7 @@ export function rememberOAuth(mode: AuthMode, method: AuthMethod): void {
 }
 
 export function consumeOAuth(): { mode: AuthMode; method: AuthMethod } | null {
-  if (!featureFlags.productAnalytics) return null;
+  if (!active()) return null;
   try {
     const raw = window.sessionStorage.getItem(OAUTH_KEY);
     window.sessionStorage.removeItem(OAUTH_KEY);
@@ -218,6 +318,35 @@ export function isPrivatePath(path: string): boolean {
   return /^\/(dashboard|onboarding|invite|cli-auth)(\/|$)/.test(path);
 }
 
+const KEPT_PARAMS = /^(utm_[a-z]+|ref)$/;
+
+/**
+ * Pages whose content is the visitor's own, although the path is public: the
+ * JWT decoder prints the claims of whatever token is pasted into it.
+ */
+const PERSONAL_TOOL = /^\/tools\/jwt-decoder(\/|$)/;
+
+/** Pages where clicked text is dropped from events and replay never runs. */
+export function hidesContent(path: string): boolean {
+  return isPrivatePath(path) || PERSONAL_TOOL.test(path);
+}
+
+/**
+ * Whether session replay may record this page. A recording keeps the page's
+ * URL, its links and its attributes, and masking covers text only — so replay
+ * runs only where none of those can name a customer's things: public pages,
+ * opened without any query beyond campaign parameters (`?next=` holds a
+ * console path, `?repo=` a repository).
+ */
+export function replayAllowed(path: string, search = ''): boolean {
+  if (hidesContent(path)) return false;
+  let allowed = true;
+  new URLSearchParams(search).forEach((_, key) => {
+    if (!KEPT_PARAMS.test(key)) allowed = false;
+  });
+  return allowed;
+}
+
 /**
  * The shape of a path without the customer's identifiers in it. Public pages
  * keep their path (`/pricing`, `/docs/quickstart`) — that is the point of
@@ -235,8 +364,6 @@ export function routeShape(path: string): string {
   if (parts.length <= keep) return '/' + parts.join('/');
   return `/${parts.slice(0, keep).join('/')}/:id${parts.length > keep + 1 ? '/…' : ''}`;
 }
-
-const KEPT_PARAMS = /^(utm_[a-z]+|ref)$/;
 
 /** A URL with only campaign parameters kept, and no fragment. */
 export function scrubUrl(raw: string): string {
@@ -292,11 +419,56 @@ function scrubLocations(props: Record<string, unknown>) {
   }
 }
 
+/**
+ * Heatmap points arrive grouped under the full URL of the page they were on,
+ * as the object's keys. Same shaping as every other URL; pages that become
+ * the same URL share one list.
+ */
+function scrubHeatmap(data: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown[]> = {};
+  for (const [url, points] of Object.entries(data)) {
+    const key = scrubUrl(url);
+    if (!key || !Array.isArray(points)) continue;
+    out[key] = [...(out[key] ?? []), ...(points as unknown[])];
+  }
+  return out;
+}
+
+/**
+ * A recording names its page in rrweb's meta event (type 4, `data.href`) and
+ * in PostHog's `$url_changed` / `$pageview` custom events (type 5,
+ * `data.payload.href`). Replay is stopped before a private page renders, but
+ * the address bar has already changed by then, so these are shaped too.
+ */
+function scrubSnapshot(data: unknown) {
+  if (!Array.isArray(data)) return;
+  for (const item of data as { type?: unknown; data?: Record<string, unknown> }[]) {
+    const body = item?.data;
+    if (!body || typeof body !== 'object') continue;
+    if (item.type === 4 && typeof body.href === 'string') body.href = scrubUrl(body.href);
+    const payload = body.payload as Record<string, unknown> | undefined;
+    if (
+      item.type === 5 &&
+      payload &&
+      typeof payload === 'object' &&
+      typeof payload.href === 'string'
+    )
+      payload.href = scrubUrl(payload.href);
+  }
+}
+
 /** Mutates and returns PostHog event properties. Pure apart from that, for tests. */
 export function scrubProperties(props: Record<string, unknown>): Record<string, unknown> {
   const path = typeof props.$pathname === 'string' ? props.$pathname : '';
-  const isPrivate = isPrivatePath(path);
+  const isPrivate = hidesContent(path);
   scrubLocations(props);
+  // The tab title names the app, release or agent on console pages, and a
+  // page view can fire before the next page has replaced it. The path says
+  // which page it was.
+  delete props.title;
+  if (props.$heatmap_data && typeof props.$heatmap_data === 'object')
+    props.$heatmap_data = scrubHeatmap(props.$heatmap_data as Record<string, unknown>);
+  scrubSnapshot(props.$snapshot_data);
   if (isPrivate) {
     delete props.$el_text;
     if (typeof props.$elements_chain === 'string')
@@ -333,6 +505,9 @@ export function scrubEvent<
 export function resetTelemetryForTests(): void {
   transport = null;
   queue = [];
+  restored = false;
+  identified = false;
+  wantReplay = false;
   previousPath = null;
   currentPath = null;
 }

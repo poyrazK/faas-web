@@ -24,24 +24,25 @@ Render, Heroku and Vercel come from their docs as checked for our pages on
 [Render’s free tier](/articles/does-render-free-tier-sleep) and
 [Heroku’s plans](/articles/is-heroku-free) (December 2) and
 [Vercel’s runtimes](/articles/can-vercel-run-python-go-docker) (December 3).
-Gregale’s come from its [plans page](/docs/plans)._
+We rechecked Railway’s Serverless behavior on December 14. Gregale’s defaults
+come from its [idle timeout guide](/docs/scale-to-zero-idle-timeout)._
 
 ## At a glance
 
-| Platform                      | Scales to zero?                                  | When it scales down                                                                          | The first request after                                                                   |
-| ----------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Gregale**                   | Yes, every app on every plan                     | Pauses about a second after the last request when idle; parks after 1 to 10 minutes, by plan | Resumes from a pause in about a millisecond; restores in 50 to 83 ms                      |
-| **Google Cloud Run**          | Yes, by default                                  | When no requests are in flight; an idle instance can stay up to 15 minutes                   | A cold start; its docs give no figure                                                     |
-| **Azure Container Apps**      | Yes, by default                                  | When its scale rule sees no work; event rules wait a 300-second cool-down                    | A cold start; its docs give no figure                                                     |
-| **Fly.io**                    | Yes, with the settings `fly launch` writes       | After several idle minutes; the proxy checks every few minutes                               | About 2 seconds or more from stopped; a few hundred ms from suspended                     |
-| **Koyeb**                     | Yes, on Standard instances and the Free Instance | After 5 idle minutes; 1 hour on the Free Instance                                            | 1 to 5 seconds from Deep Sleep; about 200 ms from Light Sleep (preview)                   |
-| **Modal**                     | Yes, by default                                  | After its `scaledown_window` of idle seconds                                                 | A cold start; its docs give no figure                                                     |
-| **Vercel**                    | Functions yes; containers scale down             | Containers after 5 idle minutes in production, 30 seconds in previews                        | A cold start; see [Does Vercel have cold starts?](/articles/does-vercel-have-cold-starts) |
-| **Railway**                   | Yes, when you turn on Serverless                 | After 5 minutes without outbound traffic, checked on an interval                             | A short delay, by Railway’s docs                                                          |
-| **Render**                    | Free web services only                           | After 15 minutes without inbound traffic                                                     | About a minute                                                                            |
-| **Heroku**                    | Eco dynos only                                   | After 30 minutes without web traffic                                                         | A short delay; Heroku gives no number                                                     |
-| **DigitalOcean App Platform** | In private preview, for web services             | After an inactivity period you set, from 10 minutes to 24 hours                              | Its docs give no figure                                                                   |
-| **AWS App Runner**            | No                                               | Never below the minimum number of provisioned instances                                      | No cold start, because an instance is always provisioned                                  |
+| Platform                      | Scales to zero?                                  | When it scales down                                                                                                   | The first request after                                                                   |
+| ----------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Gregale**                   | Yes, idle HTTP apps on every plan                | Pauses about a second after the last request when idle; parks after 1 to 10 minutes, by plan, unless it freezes first | In our test, restore medians were 50 to 83 ms and client header times were 460 to 514 ms  |
+| **Google Cloud Run**          | Yes, by default                                  | When no requests are in flight; an idle instance can stay up to 15 minutes                                            | A cold start; its docs give no figure                                                     |
+| **Azure Container Apps**      | Yes, by default                                  | When its scale rule sees no work; event rules wait a 300-second cool-down                                             | A cold start; its docs give no figure                                                     |
+| **Fly.io**                    | Yes, with the settings `fly launch` writes       | After several idle minutes; the proxy checks every few minutes                                                        | About 2 seconds or more from stopped; a few hundred ms from suspended                     |
+| **Koyeb**                     | Yes, on Standard instances and the Free Instance | After 5 idle minutes; 1 hour on the Free Instance                                                                     | 1 to 5 seconds from Deep Sleep; about 200 ms from Light Sleep (preview)                   |
+| **Modal**                     | Yes, by default                                  | After its `scaledown_window` of idle seconds                                                                          | A cold start; its docs give no figure                                                     |
+| **Vercel**                    | Functions yes; containers scale down             | Containers after 5 idle minutes in production, 30 seconds in previews                                                 | A cold start; see [Does Vercel have cold starts?](/articles/does-vercel-have-cold-starts) |
+| **Railway**                   | Yes, when you turn on Serverless                 | Typically 5 to 10 minutes without outbound traffic                                                                    | A short delay, by Railway’s docs                                                          |
+| **Render**                    | Free web services only                           | After 15 minutes without inbound traffic                                                                              | About a minute                                                                            |
+| **Heroku**                    | Eco dynos only                                   | After 30 minutes without web traffic                                                                                  | A short delay; Heroku gives no number                                                     |
+| **DigitalOcean App Platform** | In private preview, for web services             | After an inactivity period you set, from 10 minutes to 24 hours                                                       | Its docs give no figure                                                                   |
+| **AWS App Runner**            | No                                               | Never below the minimum number of provisioned instances                                                               | No cold start, because an instance is always provisioned                                  |
 
 ## Platform by platform
 
@@ -97,11 +98,11 @@ memory is billed while they run.
 
 ### Does Railway scale to zero?
 
-Yes, once you enable Serverless (formerly App Sleeping) on a service. Railway
-puts it to sleep after 5 minutes without outbound traffic, sampled on an
-interval, so in practice it takes a little longer. Database connections,
-telemetry and calls to other services on the private network count as
-traffic and keep it awake. The first request wakes it, after a short delay.
+Yes. Enable Serverless and deploy the service for the setting to take
+effect. Railway checks outbound traffic periodically. Services usually
+sleep after 5 to 10 minutes without it. Database connections, telemetry
+and calls to other services can keep the service awake. The first request
+wakes it after a short delay.
 
 ### Does Render scale to zero?
 
@@ -135,22 +136,30 @@ compares the replacements.
 
 ## Where Gregale fits
 
-Gregale scales every app to zero, on every plan, without a setting to turn
-on. About a second after its last request, an idle app’s microVM pauses in
-memory, and paused seconds aren’t billed; the next request resumes it in
-about a millisecond. (An app busy with timers or background work keeps
-running while it works; [how scaling to zero works](/docs/scale-to-zero) has
-the details.) An app left idle parks: after 1 minute on Free and Hobby, 5
-minutes on Pro and 10 minutes on Scale, it’s saved to a snapshot and holds no
-memory. The next request restores it from the snapshot in 50 to 83 ms in
-[our measurements](/articles/cold-start-times-by-language). An app that has
-to stay warm can keep minimum instances, billed like any running instance;
-see [scaling policy](/docs/scaling-policy).
+Gregale can scale an idle HTTP app to zero on every plan. On nodes that
+support pausing, an idle microVM normally pauses about a second after the
+last request. Paused seconds are free and the app resumes in about a
+millisecond. An app busy with [background work](/docs/scale-to-zero)
+can keep running. The default timeout is 1 minute on Free and Hobby, 5
+minutes on Pro and 10 minutes on Scale. The app may freeze in memory before
+parking on disk. In [our five-runtime test](/articles/cold-start-times-by-language),
+snapshot restore medians ranged from 50 to 83 ms. Median time to response
+headers ranged from 460 to 514 ms, including network time. See [the first request
+after an idle hour](/articles/scale-to-zero-without-cold-starts) for the
+measurement method. Set [minimum instances](/docs/scaling-policy) to keep
+an app warm and pay for the running time.
 
 Most of the platforms above wait minutes before they stop billing, so an app
 that gets a request every minute or two never sleeps there. For what that
 does to a monthly bill on Cloud Run, Fly.io, Railway, Koyeb, Render and
 Gregale, see [Scale-to-zero pricing in 2026](/articles/scale-to-zero-pricing-compared).
+
+Moving off one of these platforms? See
+[Cloud Run alternatives](/articles/cloud-run-alternatives),
+[Fly.io alternatives](/articles/flyio-alternatives),
+[Railway alternatives](/articles/railway-alternatives),
+[Render alternatives](/articles/render-alternatives) and
+[Koyeb alternatives](/articles/koyeb-alternatives).
 
 ## What we verified
 

@@ -1,3 +1,4 @@
+import { freeApiExamples } from './compute-estimates.ts';
 import {
   DOC_SECTIONS,
   DOCS_DESCRIPTION,
@@ -25,6 +26,14 @@ import {
   cronPageTitle,
 } from './cron-pages.ts';
 import { FEATURES, FEATURES_DESCRIPTION, FEATURES_TITLE } from './features.ts';
+import {
+  ACCESS_GUIDE,
+  DEMO_NOTICE,
+  INTEGRATIONS,
+  MCP_ENDPOINT,
+  type Integration,
+} from './integrations.ts';
+import { INTEGRATIONS_TITLE, INTEGRATIONS_DESCRIPTION } from './collection-meta.ts';
 import { SOLUTIONS, SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE } from './solutions.ts';
 import {
   WEBHOOK_TESTER_DESCRIPTION,
@@ -32,6 +41,13 @@ import {
   WEBHOOK_TESTER_ROUTE,
 } from './webhook-tester.ts';
 import { JWT_DECODER_DESCRIPTION, JWT_DECODER_NAME, JWT_DECODER_ROUTE } from './jwt-decoder.ts';
+import {
+  CURL_CONVERTER_DESCRIPTION,
+  CURL_CONVERTER_NAME,
+  CURL_CONVERTER_ROUTE,
+  CURL_LANGUAGE_PAGES,
+  curlLanguageRoute,
+} from './curl-converter.ts';
 import {
   PUBLIC_TEMPLATES,
   TEMPLATE_CATEGORIES,
@@ -41,9 +57,11 @@ import {
 import type { Comparison } from './compare.ts';
 import type { FaqEntry } from './faq.ts';
 import { formatCatalogPrice, type CatalogPlan } from './plan-catalog-parser.ts';
+import { ABOUT_DESCRIPTION, ABOUT_TITLE, FOUNDERS, founderPath } from './founders.ts';
 import {
   PLATFORM_AVAILABILITY,
   INSTALL_COMMAND,
+  IDLE_BILLING_CLAIM,
   RESTORE_CONTEXT,
   RESTORE_TARGET,
 } from './platform-claims.ts';
@@ -97,6 +115,41 @@ export const AGENT_CORE_SLUGS = [
 
 /** About 34k tokens at four bytes a token. */
 export const LLMS_SMALL_MAX_BYTES = 136_000;
+
+/** Curated index target so agents can scan `/llms.txt` in a single fetch. */
+export const LLMS_INDEX_MAX_BYTES = 55_000;
+
+/**
+ * Core wedge and high-intent engineering guides highlighted directly in
+ * `/llms.txt`. All 265 articles remain indexed in `/articles.md`.
+ */
+export const FEATURED_ARTICLE_SLUGS = [
+  'best-cloud-for-ai-coding-agents',
+  'ai-agent-production-approval',
+  'scale-to-zero-without-cold-starts',
+  'cold-start-times-by-language',
+  'mcp-server-hosting',
+  'canary-deploys',
+  'rollback-code-and-database',
+  'railway-json-config-as-code-deprecated',
+  'cloud-run-timeout-limit',
+  'aws-lambda-timeout-limit',
+  'host-streamlit-app-without-sleeping',
+  'railway-alternatives',
+  'cloudflare-workers-alternatives',
+  'deploy-docker-compose-app-to-production',
+  'preview-environments',
+  'why-is-replit-so-expensive',
+  'custom-domains-for-saas-customers',
+  'private-cron-endpoint',
+] as const;
+
+const ARTICLE_BY_SLUG = new Map(ARTICLES.map((entry) => [entry.slug, entry]));
+for (const slug of FEATURED_ARTICLE_SLUGS) {
+  if (!ARTICLE_BY_SLUG.has(slug)) {
+    throw new Error(`llms.txt: featured article slug ${slug} is not published`);
+  }
+}
 
 export const markdownUrl = (siteUrl: string, slug: string): string => `${siteUrl}/docs/${slug}.md`;
 
@@ -154,6 +207,10 @@ function toolLinks(siteUrl: string): string {
     `- [${CRON_TOOL_NAME}](${siteUrl}${CRON_TOOL_ROUTE}): ${CRON_TOOL_DESCRIPTION}`,
     `- [${WEBHOOK_TESTER_NAME}](${siteUrl}${WEBHOOK_TESTER_ROUTE}): ${WEBHOOK_TESTER_DESCRIPTION}`,
     `- [${JWT_DECODER_NAME}](${siteUrl}${JWT_DECODER_ROUTE}): ${JWT_DECODER_DESCRIPTION}`,
+    `- [${CURL_CONVERTER_NAME}](${siteUrl}${CURL_CONVERTER_ROUTE}): ${CURL_CONVERTER_DESCRIPTION}`,
+    ...CURL_LANGUAGE_PAGES.map(
+      (page) => `- [${page.title}](${siteUrl}${curlLanguageRoute(page)}): ${page.description}`
+    ),
     ...CRON_PAGES.map(
       (page) =>
         `- [${cronPageTitle(page)}](${siteUrl}${cronPageRoute(page)}): ${cronPageDescription(page)}`
@@ -210,9 +267,16 @@ export function llmsIndex(
     parts.push(
       `Coding agents: start with [Use Gregale from coding agents](${markdownUrl(siteUrl, AGENTS_SLUG)}). ` +
         `[llms-small.txt](${siteUrl}/llms-small.txt) holds the pages needed to deploy and debug an app in one file; ` +
+        `[llms-benchmarks.txt](${siteUrl}/llms-benchmarks.txt) holds pricing, benchmarks and vendor comparisons; ` +
         `[llms-full.txt](${siteUrl}/llms-full.txt) holds every page below, over 1 MB.`
     );
   }
+  const integrations = INTEGRATIONS.map(
+    (guide) => `- [${guide.title}](${siteUrl}${guide.path}.md) · ${guide.status}`
+  );
+  parts.push(
+    `## Integrations\n\n- [All integrations](${siteUrl}/integrations.md)\n${integrations.join('\n')}`
+  );
   const features = FEATURES.map(
     (entry) => `- [${entry.title}](${siteUrl}/features/${entry.slug}.md): ${entry.summary}`
   );
@@ -227,15 +291,22 @@ export function llmsIndex(
   parts.push(
     `## ${TEMPLATES_TITLE}\n\n- [All templates & starters](${siteUrl}/templates.md): ${TEMPLATES_DESCRIPTION}\n- [Community Q&A Discussions](https://github.com/gregale-dev/community/discussions): Public architecture guides, troubleshooting, and answered Q&A threads on GitHub.\n${templates.join('\n')}`
   );
-  parts.push(`## ${TOOLS_TITLE}\n\n${toolLinks(siteUrl)}`);
+  parts.push(
+    `## ${TOOLS_TITLE}\n\n- [All ${TOOLS_TITLE.toLowerCase()}](${siteUrl}/tools.md): Browser-based developer tools from Gregale.\n${toolLinks(siteUrl)}`
+  );
   const research = RESEARCH_PUBLICATIONS.map(
-    (entry) => `- [${entry.title}](${siteUrl}/research/${entry.slug}.md): ${entry.summary}`
+    (entry) => `- [${entry.title}](${siteUrl}/research/${entry.slug}.md) · ${entry.measuredOn}`
   );
-  parts.push(`## ${RESEARCH_TITLE}\n\n${research.join('\n')}`);
-  const articles = ARTICLES.map(
-    (entry) => `- [${entry.title}](${siteUrl}/articles/${entry.slug}.md): ${entry.summary}`
+  parts.push(
+    `## ${RESEARCH_TITLE}\n\n- [All studies and summaries](${siteUrl}/research.md)\n${research.join('\n')}`
   );
-  parts.push(`## ${ARTICLES_TITLE}\n\n${articles.join('\n')}`);
+  const featuredArticles = FEATURED_ARTICLE_SLUGS.map((slug) => {
+    const entry = ARTICLE_BY_SLUG.get(slug)!;
+    return `- [${entry.title}](${siteUrl}/articles/${entry.slug}.md): ${entry.summary}`;
+  });
+  parts.push(
+    `## ${ARTICLES_TITLE}\n\n- [All ${ARTICLES.length} engineering articles](${siteUrl}/articles.md): ${ARTICLES_DESCRIPTION}\n${featuredArticles.join('\n')}`
+  );
   if (comparisons.length) {
     const links = comparisons.map(
       (entry) => `- [${comparisonTitle(entry)}](${siteUrl}/vs/${entry.slug}.md): ${entry.summary}`
@@ -248,14 +319,18 @@ export function llmsIndex(
   ];
   for (const section of sections) {
     const heading = section.title === OPTIONAL_SECTION ? 'Optional' : section.title;
-    parts.push(`## ${heading}\n\n${docLinks(section, siteUrl)}`);
+    parts.push(`## ${heading}\n\n${docLinks(section, siteUrl, true)}`);
   }
   return parts.join('\n\n') + '\n';
 }
 
-/** A docs section's pages as a Markdown list of their Markdown copies. */
-function docLinks(section: DocSection, siteUrl: string): string {
+/**
+ * A docs section's pages as a Markdown list of their Markdown copies. With
+ * `skipGuides`, task guides are left out: their overview page links them.
+ */
+function docLinks(section: DocSection, siteUrl: string, skipGuides = false): string {
   return section.entries
+    .filter((entry) => !(skipGuides && entry.guideOf))
     .map((entry) => `- [${entry.title}](${markdownUrl(siteUrl, entry.slug)}): ${entry.summary}`)
     .join('\n');
 }
@@ -271,6 +346,7 @@ const page = (parts: string[]): string => parts.join('\n\n') + '\n';
  */
 export function homePage(intro: string, faq: readonly FaqEntry[], siteUrl: string): string {
   const next = [
+    `- [${INTEGRATIONS_TITLE}](${siteUrl}/integrations.md): ${INTEGRATIONS_DESCRIPTION}`,
     `- [${FEATURES_TITLE}](${siteUrl}/features.md): ${FEATURES_DESCRIPTION}`,
     `- [${TEMPLATES_TITLE}](${siteUrl}/templates.md): ${TEMPLATES_DESCRIPTION}`,
     `- [Pricing](${siteUrl}/pricing.md): plans, included compute and pricing questions`,
@@ -278,7 +354,9 @@ export function homePage(intro: string, faq: readonly FaqEntry[], siteUrl: strin
     `- [${SOLUTIONS_TITLE}](${siteUrl}/solutions.md): ${SOLUTIONS_DESCRIPTION}`,
     `- [${ARTICLES_TITLE}](${siteUrl}/articles.md): ${ARTICLES_DESCRIPTION}`,
     `- [${RESEARCH_TITLE}](${siteUrl}/research.md): ${RESEARCH_DESCRIPTION}`,
-    `- [llms.txt](${siteUrl}/llms.txt): every page on this site, as Markdown links`,
+    `- [${TOOLS_TITLE}](${siteUrl}/tools.md): free browser-based cron, webhook, JWT and curl tools`,
+    `- [${ABOUT_TITLE}](${siteUrl}/about.md): ${ABOUT_DESCRIPTION}`,
+    `- [llms.txt](${siteUrl}/llms.txt): curated Markdown index for coding agents`,
   ];
   return page([
     renderIntro(intro),
@@ -304,6 +382,7 @@ export function pricingPage(
   siteUrl: string
 ): string {
   const price = (amount: number) => formatCatalogPrice(amount, catalog.currency);
+  const model = freeApiExamples(catalog.plans[0]);
   const table = [
     '| Plan | Monthly | Deployed apps | PR preview environments | Developer apps | Concurrent instances | RAM / app | Included GB-RAM-hours | App egress / month | App layer | Idle timeout | Max request timeout |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|',
@@ -335,6 +414,15 @@ export function pricingPage(
     `Every limit, plan by plan: [Plans and limits](${markdownUrl(siteUrl, 'plans')}). ` +
       `The same plans as JSON: [pricing.json](${siteUrl}/pricing.json). ` +
       `Measured compute use and monthly estimates: [intermittent FastAPI cost study](${siteUrl}/research/${FASTAPI_COST_SLUG}.md).`,
+    '## Will my API fit on Free?',
+    `${model.formula}. A ${model.configuredMb} MB app includes ${model.overheadMb} MB of additional overhead for billing, giving ${model.meteredMb} MB. Free stops at ${model.includedGbRamHours} GB-RAM-hours with no overage charge.`,
+    `${model.assumptions} The FastAPI study measured ${model.billedSecondsPerRequest} billed seconds per isolated request, including the delay before pausing. The following estimates use ${model.days} days.`,
+    model.examples
+      .map(
+        (row) =>
+          `- [${row.requestsPerDay.toLocaleString('en-US')} requests/day](${siteUrl}${row.calculatorPath}) use ${row.runningHours.toFixed(2)} running hours and ${row.gbRamHours.toFixed(2)} GB-RAM-hours, ${row.withinFreeCompute ? 'within' : 'above'} the Free allowance.`
+      )
+      .join('\n'),
     questions(faq),
     `Canonical URL: ${siteUrl}/pricing`,
   ]);
@@ -362,6 +450,50 @@ export function articlesIndexPage(siteUrl: string): string {
         `- [${entry.title}](${siteUrl}/articles/${entry.slug}.md) · Updated ${entry.updatedOn}: ${entry.summary}`
     ).join('\n'),
     `Canonical URL: ${siteUrl}/articles`,
+  ]);
+}
+
+export function integrationsIndexPage(siteUrl: string): string {
+  return page([
+    `# ${INTEGRATIONS_TITLE}`,
+    INTEGRATIONS_DESCRIPTION,
+    `Hosted MCP server: \`${MCP_ENDPOINT}\`. Sign in with OAuth and start with Inspect only.`,
+    INTEGRATIONS.map(
+      (guide) =>
+        `- [${guide.client}](${siteUrl}${guide.path}.md) · ${guide.status} · ${guide.demo.title}`
+    ).join('\n'),
+    `[Agent documentation](${siteUrl}/docs/agents.md)`,
+    `[Start free](${siteUrl}/signup)`,
+    `Canonical URL: ${siteUrl}/integrations`,
+  ]);
+}
+
+export function integrationPage(guide: Integration, siteUrl: string): string {
+  const { demo } = guide;
+  return page([
+    `# ${guide.title}`,
+    `Gregale · ${guide.status} · Updated ${guide.updatedOn}`,
+    guide.intro,
+    `## ${guide.setupTitle}`,
+    ...(guide.install ? [`[${guide.install.label}](${guide.install.href})`] : []),
+    ...guide.steps.map(
+      ({ instruction, copy }, i) => `${i + 1}. ${instruction}` + (copy ? `\n\n   \`${copy}\`` : '')
+    ),
+    `[${guide.reference.label}](${guide.reference.href.startsWith('/') ? siteUrl + guide.reference.href + '.md' : guide.reference.href})`,
+    '## Choose permissions',
+    ...ACCESS_GUIDE.map(({ title, body }) => `### ${title}\n\n${body}`),
+    DEMO_NOTICE,
+    `[Approval rules](${siteUrl}/docs/agent-approval-settings.md)`,
+    `## ${demo.title}`,
+    demo.context,
+    `[${demo.link.label}](${siteUrl}${demo.link.href}.md)`,
+    ...demo.stages.map(
+      ({ name, prompt, check, result }) => `### ${name}\n\n> ${prompt}\n\n\`${check}\`\n\n${result}`
+    ),
+    questions(guide.faq),
+    `[Start free](${siteUrl}/signup)`,
+    `[All integrations](${siteUrl}/integrations.md)`,
+    `Canonical URL: ${siteUrl}${guide.path}`,
   ]);
 }
 
@@ -420,6 +552,49 @@ export function researchIndexPage(siteUrl: string): string {
     ).join('\n'),
     `Canonical URL: ${siteUrl}/research`,
   ]);
+}
+
+/** The free tools hub as Markdown. */
+export function toolsIndexPage(siteUrl: string): string {
+  return page([
+    `# ${TOOLS_TITLE}`,
+    '> Free browser-based developer tools from Gregale: cron expression generator, webhook request inspector, JWT decoder, and curl converter.',
+    toolLinks(siteUrl),
+    `Canonical URL: ${siteUrl}/tools`,
+  ]);
+}
+
+/** The About page as Markdown. */
+export function aboutPage(siteUrl: string): string {
+  const founders = FOUNDERS.map((founder) => {
+    const profileLinks = [
+      `[Profile](${siteUrl}${founderPath(founder)})`,
+      ...(founder.sameAs ?? []).map((url) => `[GitHub](${url})`),
+      ...founder.links.map((link) => `[${link.label}](${link.href})`),
+    ];
+    return `- **${founder.name}** (${founder.role}): ${founder.bio} (${profileLinks.join(' · ')})`;
+  }).join('\n');
+  return page([
+    `# ${ABOUT_TITLE}`,
+    `> ${ABOUT_DESCRIPTION}`,
+    `Gregale hosts web apps, APIs and MCP servers on Firecracker microVMs that scale to zero. ${IDLE_BILLING_CLAIM} ${PLATFORM_AVAILABILITY}`,
+    `## Founders\n\n${founders}`,
+    `## Where Gregale runs\n\nDedicated bare-metal servers from OVHcloud in Beauharnois, Quebec, Canada. See [Subprocessors](${markdownUrl(siteUrl, 'subprocessors')}) and [Security](${markdownUrl(siteUrl, 'security')}).`,
+    `Canonical URL: ${siteUrl}/about`,
+  ]);
+}
+
+/**
+ * Pricing, benchmark research studies and vendor comparisons bundled together
+ * so agents evaluating platforms can read facts without loading all 265 articles.
+ */
+export function llmsBenchmarks(
+  intro: string,
+  pricingMd: string,
+  researchPages: string[],
+  comparisonPages: string[]
+): string {
+  return llmsFull(intro, [pricingMd, ...researchPages, ...comparisonPages]);
 }
 
 export function llmsFull(intro: string, pages: string[]): string {

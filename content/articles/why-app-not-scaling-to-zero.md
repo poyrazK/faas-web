@@ -65,6 +65,10 @@ app must keep a heartbeat running, declare `pause: never` in `gregale.yaml`
 and expect to pay for its idle timeout. See
 [Scale to zero](/docs/scale-to-zero#paused-between-requests).
 
+If an external monitor hits your application, count those requests separately.
+Our [FastAPI uptime study](/research/uptime-probes-2026-12-17) compares billed
+compute with checks every 30 seconds, every five minutes and no checks.
+
 ## What we measured
 
 We deployed a small Node.js app on Gregale on 2026-11-28 with a 10 s idle
@@ -106,6 +110,6 @@ Checked against each vendor's public documentation on November 28, 2026:
 
 The debugger is free on Hobby ($10 a month), Pro ($30) and Scale ($99).
 Running instances are billed per second for the app's memory, and paused
-and frozen seconds aren't billed. Minimum instances (`--min`) are on Pro and
-Scale and are billed while they run. See [Scale to zero](/docs/scale-to-zero)
+and frozen seconds aren't billed. Minimum instances (`--min`) are on every
+paid plan and are billed while they run. See [Scale to zero](/docs/scale-to-zero)
 and [Gregale pricing](/pricing).

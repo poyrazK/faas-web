@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, Circle, NavArrowRight, RefreshDouble, Xmark } from 'iconoir-react';
 import { InlinePhase, queryPhase } from '@/components/dashboard/primitives';
@@ -11,6 +11,7 @@ import { formatUsageBytes } from '@/lib/usage-format';
 import {
   abortMultipartUpload,
   multipartKey,
+  uploadCapacityKey,
   useMultipartParts,
   useMultipartUploads,
   type MultipartUpload,
@@ -36,7 +37,15 @@ function SessionChip({ state }: { state: MultipartUpload['state'] }) {
  * (and its reserved capacity) until it completes, is aborted, or expires 24
  * hours after it started.
  */
-export function MultipartUploads({ slug, bucket }: { slug: string; bucket: ObjectBucket }) {
+export function MultipartUploads({
+  slug,
+  bucket,
+  detailsRef,
+}: {
+  slug: string;
+  bucket: ObjectBucket;
+  detailsRef?: Ref<HTMLDetailsElement>;
+}) {
   const uploads = useMultipartUploads(slug, bucket.id);
   const items = uploads.data?.items ?? [];
   const phase = queryPhase({
@@ -52,6 +61,7 @@ export function MultipartUploads({ slug, bucket }: { slug: string; bucket: Objec
     mutationFn: (upload: string) => abortMultipartUpload(slug, bucket.id, upload),
     onSuccess: () => {
       void cache.invalidateQueries({ queryKey: multipartKey(slug, bucket.id) });
+      void cache.invalidateQueries({ queryKey: uploadCapacityKey(slug, bucket.id) });
       toast({ kind: 'success', title: 'Upload aborted' });
     },
     onError: (error) =>
@@ -76,9 +86,9 @@ export function MultipartUploads({ slug, bucket }: { slug: string; bucket: Objec
       abort.mutate(u.id);
   };
 
-  const unfinished = items.filter((u) => OPEN.has(u.state)).length;
+  const unfinished = items.filter((u) => u.state !== 'completed' && u.state !== 'aborted').length;
   return (
-    <details className="storage-disclosure group flex flex-col">
+    <details ref={detailsRef} className="storage-disclosure group flex flex-col">
       <summary className="pressable flex w-fit cursor-pointer list-none items-center gap-1.5 rounded text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
         <NavArrowRight
           aria-hidden="true"

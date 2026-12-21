@@ -58,18 +58,44 @@ export function SettingChoices<T extends string>({
   );
 }
 
-export const APP_ACCESS_OPTIONS = [
-  {
-    value: 'public',
-    label: 'Public URL',
-    description: 'Reachable over the internet. Your app controls authentication.',
-  },
-  {
-    value: 'internal',
-    label: 'Internal only',
-    description: 'Called by apps in your account. No public URL.',
-  },
-] as const;
+/**
+ * Whether a new public app answers only requests that carry an API key. apid
+ * creates an app with `require_authn` on for every plan but Free
+ * (pkg/api/limits.go `RequireAuthnDefault`), and the gateway enforces it on
+ * the public URL whatever the app's own authentication does.
+ */
+export function publicKeyByDefault(plan: string | undefined): boolean {
+  return Boolean(plan) && plan !== 'free';
+}
+
+/** What a public app's URL asks of a caller, on the account's plan. */
+export function publicAccessDescription(plan: string | undefined): string {
+  return publicKeyByDefault(plan)
+    ? 'Reachable over the internet. Requests need an API key until you turn off Require API key in the app’s settings.'
+    : 'Reachable over the internet. Your app controls authentication.';
+}
+
+/** The Access row of a summary: the same fact, said once. */
+export function publicAccessSummary(plan: string | undefined): string {
+  return publicKeyByDefault(plan)
+    ? 'Public URL. Requests need an API key until you turn it off in the app’s settings.'
+    : 'Public URL. Your app controls authentication.';
+}
+
+export function appAccessOptions(plan: string | undefined) {
+  return [
+    {
+      value: 'public',
+      label: 'Public URL',
+      description: publicAccessDescription(plan),
+    },
+    {
+      value: 'internal',
+      label: 'Internal only',
+      description: 'Called by apps in your account. No public URL.',
+    },
+  ] as const;
+}
 
 /** The actual defaults stay visible even while optional controls are folded away. */
 export function AdvancedSettings({

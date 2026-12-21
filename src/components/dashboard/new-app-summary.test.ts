@@ -21,6 +21,21 @@ const value = (input: Partial<SummaryInput>, key: string) =>
   summaryRows({ ...base, ...input }).find((r) => r.key === key)?.value;
 
 describe('summaryRows', () => {
+  // apid turns require_authn on for every plan but Free (pkg/api/limits.go
+  // RequireAuthnDefault), and the gateway then wants an API key.
+  it('says a public URL wants an API key on every plan but Free', () => {
+    expect(value({ step: 1, plan: 'free' }, 'visibility')).toBe(
+      'Public URL. Your app controls authentication.'
+    );
+    for (const plan of ['hobby', 'pro', 'scale'])
+      expect(value({ step: 1, plan }, 'visibility')).toBe(
+        'Public URL. Requests need an API key until you turn it off in the app’s settings.'
+      );
+    expect(value({ step: 1, plan: 'scale', visibility: 'internal' }, 'visibility')).toBe(
+      'Internal only. No public URL.'
+    );
+  });
+
   it('shows nothing before a source is chosen', () => {
     expect(summaryRows({ ...base, source: undefined })).toEqual([]);
   });

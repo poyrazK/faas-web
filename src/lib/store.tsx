@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   keys,
@@ -14,6 +14,7 @@ import { slugIndex, toDeployment, toWorkflow } from './api/adapters';
 import { useCreateWorkspaceApp } from './api/workspace-apps';
 import { useAuth } from './auth';
 import { isPaidPlan } from './plan';
+import { organicDeploymentHistory } from './organic-analytics';
 import { isDeploymentTerminal } from './deployment-status';
 import { NOW, type Deployment, type Runtime, type Workflow } from './mock-data';
 
@@ -83,7 +84,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // Metrics are a separate query on purpose: a degraded Prometheus zeroes this
   // response without taking the app list down with it, and the list is what the
   // console is actually for.
-  const { account } = useAuth();
+  const { account, loading, user } = useAuth();
   const paidAccess = isPaidPlan(account?.plan);
   const metricsQuery = useAppsMetrics(DEFAULT_RANGE, { enabled: paidAccess });
 
@@ -92,6 +93,30 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const apps = useMemo(() => appsQuery.data ?? [], [appsQuery.data]);
   const latestAppDeployments = useLatestAppDeployments();
+
+  // Also catch a first live release seen after leaving the wizard, including
+  // a CLI deployment. Reuse the console's own history without any extra polls.
+  useEffect(() => {
+    if (
+      !import.meta.env.PROD ||
+      loading ||
+      !account?.created_at ||
+      !user?.email ||
+      account.email.toLowerCase() !== user.email.toLowerCase() ||
+      !appsQuery.isSuccess ||
+      !deploymentsQuery.isSuccess
+    )
+      return;
+    organicDeploymentHistory(account, apps, deploymentsQuery.data.items ?? []);
+  }, [
+    account,
+    loading,
+    user,
+    apps,
+    appsQuery.isSuccess,
+    deploymentsQuery.isSuccess,
+    deploymentsQuery.data,
+  ]);
 
   // The account-wide list remains the source for global history, but its first
   // 50 rows cannot identify every app's latest deployment. The batch response

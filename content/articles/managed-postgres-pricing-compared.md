@@ -1,13 +1,49 @@
-**What a small managed Postgres database costs depends first on whether it can
-sleep.** Neon, Railway and Gregale stop the database's compute when it is idle,
-so a database used a few hours a day costs little or nothing. Supabase, Render,
-Fly.io, Heroku and DigitalOcean bill a running instance all month. For a
-database that must stay on, the smallest paid plans start at $4 a month on
-Fly.io, $5 on Heroku and $6.30 on Render.
+**A 400 MB database that runs three hours a day can cost $0 on Neon
+Free.** The same database fits in Gregale Hobby at $10 a month, including
+hosting for up to five apps. If your database has to stay online, compare
+the second row below. Gregale's standard plans require idle suspension.
 
-_Gregale publishes this page. Every price names its vendor and comes from that
-vendor's own pricing page or docs, checked on November 28, 2026. Railway's Free plan was rechecked on
-December 4, 2026._
+[See the API and database totals](#what-an-api-and-postgres-cost-together)
+if you are budgeting for both. For backup windows and storage limits,
+[jump to the plan comparison](#at-a-glance).
+
+_Gregale publishes this comparison. We checked vendor prices on November 28,
+2026 and rechecked the Railway, Neon and Gregale examples on December 13, 2026._
+
+## Two monthly bills, worked out
+
+These are database-only estimates for a 30-day month in USD, including
+any required subscription. They exclude app hosting, egress, support and tax.
+
+| Workload                                         | Gregale         | Neon             | Railway        | Fly.io | Heroku | Render | DigitalOcean | Supabase      |
+| ------------------------------------------------ | --------------- | ---------------- | -------------- | -----: | -----: | -----: | -----------: | ------------- |
+| **A.** 400 MB of data, awake about 3 hours a day | $10.00 on Hobby | $0 on Free       | $0 on Free     |  $4.00 |  $5.00 |  $6.30 |       $15.15 | $0 on Free    |
+| **B.** 1 GB of data, always on                   | Not offered     | $19.43 on Launch | $5.00 on Hobby |  $4.00 |  $5.00 |  $6.30 |       $15.15 | $25.00 on Pro |
+
+## What an API and Postgres cost together
+
+Add one API that runs for 100 billable hours to workload A. The database
+uses 400 MB of storage and runs for 90 hours, including idle time before
+suspension. Assume no other workloads, extra backups or billable transfer.
+
+| Paid plan     | API usage                 | Database usage                          | Total for the month |
+| ------------- | ------------------------- | --------------------------------------- | ------------------- |
+| Gregale Hobby | 50.78 of 200 GB-RAM-hours | 22.5 of 25 CU-hours and 400 MB of 1 GiB | **$10**             |
+| Railway Hobby | About $0.97               | About $0.50 including the volume        | **$5**              |
+
+On [Gregale Hobby](/pricing), a 512 MB app plus 8 MB of overhead uses
+`100 × 520 / 1,024` GB-RAM-hours. The database uses `90 × 0.25` CU-hours.
+If you already pay for Hobby and have those allowances left, adding this
+database costs **$0 extra**. Check [database usage and overage](/docs/postgres-usage-limits)
+if it wakes frequently.
+
+On [Railway Hobby](https://docs.railway.com/pricing/plans), assume the API
+averages 0.5 GB and 0.1 vCPU while running. At $10 per GB-month and $20
+per vCPU-month, that costs `($5 + $2) × 100 / 720`. The database averages
+0.25 GB and 0.05 vCPU, plus a 0.4 GB volume at $0.15 per GB-month.
+The combined $1.47 fits in the $5 subscription. This example assumes
+[Serverless](https://docs.railway.com/reference/app-sleeping) is enabled and
+both services actually sleep. A persistent connection can change the bill.
 
 ## At a glance
 
@@ -22,21 +58,11 @@ December 4, 2026._
 | **Heroku**       | Essential-0: $5 a month with 1 GB of storage and 20 connections                 | Runs all the time                                                                | None on Essential; daily logical backups are free            | None                                                  |
 | **DigitalOcean** | $15.15 a month for 1 GiB of RAM, 1 vCPU and 10 GiB of disk                      | Runs all the time                                                                | Any point in the previous 7 days                             | None                                                  |
 
-## Two monthly bills, worked out
-
-Each cell is the lowest bill for the database alone, for a 30-day month, on
-that provider's own prices. Apps, egress and support plans are not included.
-
-| Workload                                         | Gregale         | Neon             | Railway        | Fly.io | Heroku | Render | DigitalOcean | Supabase      |
-| ------------------------------------------------ | --------------- | ---------------- | -------------- | -----: | -----: | -----: | -----------: | ------------- |
-| **A.** 400 MB of data, awake about 3 hours a day | $10.00 on Hobby | $0 on Free       | $0 on Free     |  $4.00 |  $5.00 |  $6.30 |       $15.15 | $0 on Free    |
-| **B.** 1 GB of data, always on                   | Not offered     | $19.43 on Launch | $5.00 on Hobby |  $4.00 |  $5.00 |  $6.30 |       $15.15 | $25.00 on Pro |
-
-What is behind each cell:
+## Why the database bills differ
 
 - **A, a database used a few hours a day.** Neon, Railway and Gregale bill
   only the time the database is awake. On Neon, 90 hours at 0.25 CU is 22.5
-  CU-hours, inside the Free plan's 100. On Railway Free, 90 hours at 256 MB and
+  CU-hours, inside the Free plan's 100. On Railway Free, 90 hours at 0.25 GB and
   0.05 vCPU, plus the volume, comes to about $0.50 of the $5. On Gregale, 90
   hours at the development class's smallest size of 0.25 compute units is 22.5
   of Hobby's 25 CU-hours, so the bill is Hobby's $10, which also covers 5
@@ -45,16 +71,15 @@ What is behind each cell:
 - **B, a database that must answer instantly at any hour.** The smallest
   always-on plans differ in memory: 256 MB on Fly.io and Render, 1 GB on
   Supabase and DigitalOcean, and about 1 GB on Neon at 0.25 CU. Railway's
-  usage for a database averaging 256 MB and 0.05 vCPU is about $3.65 a month,
+  usage for a database averaging 0.25 GB and 0.05 vCPU is about $3.65 a month,
   inside the $5 that Hobby includes. Neon bills 180 CU-hours with scale to
   zero turned off. Gregale does not offer always-on compute on its plans:
   Hobby's 25 CU-hours keep a database awake about 100 hours a month at its
   smallest size.
 
-So the cheapest choice is Neon Free for a database that sleeps, and Fly.io,
-Heroku or Render for one that must stay on. Gregale costs more for a database
-alone. It is cheapest when the $10 also replaces app hosting: Hobby runs 5
-apps and their database, and both stop billing between requests.
+If you already have app hosting, price the database alone. If you are
+moving both, compare the combined monthly minimum and check how much of
+the compute allowance you can use before hitting a limit.
 
 ## What you give up on the cheapest plans
 
@@ -87,6 +112,7 @@ Every Gregale plan above Free includes managed Postgres. Gregale Hobby: $10 a
 month for 5 apps, with one managed database, 1 GiB of pooled storage, 25
 CU-hours of compute a month, 1 GiB of restore history and a 7-day restore
 window. Pro has 3 databases, 5 GiB and 75 CU-hours; Scale has 10, 20 GiB and 200.
+[Compare Gregale plans](/pricing) to see how much app compute each includes.
 
 A database's compute suspends after 2 minutes without activity by default,
 and you can set it from 1 minute to 1 hour. Every wake bills at least that
@@ -98,7 +124,8 @@ app bound to it starts waking. See the measurements and settings in
 Without overage, the plan is a limit: at the compute allowance, databases are
 suspended until the month ends, and nothing past the plan is billed. With
 overage on, compute past the allowance costs $0.2331 per CU-hour and storage
-past the pool $0.50 per GiB-month, up to your spend cap. A database runs in
+past the pool $0.50 per GiB-month, up to your
+[monthly spend cap](/solutions/hard-cloud-cost-control). A database runs in
 a single zone, and Gregale makes no high-availability promise for it;
 point-in-time restore and the 7-day undo of a delete are the recovery paths.
 
@@ -111,7 +138,7 @@ Every workload uses a 30-day month (720 hours).
 - **Workload B:** the database runs all 720 hours with 1 GB of data.
 - **Neon:** 0.25 CU, Neon's default Free size, at Launch prices when Free does
   not cover it.
-- **Railway:** a database averaging 256 MB of memory and 0.05 vCPU while
+- **Railway:** a database averaging 0.25 GB of memory and 0.05 vCPU while
   awake, with a volume the size of its data.
 - **Render:** Basic-256mb with 1 GB of storage, Render's smallest size.
 - **Fly.io, Heroku, DigitalOcean and Supabase:** each provider's smallest

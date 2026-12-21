@@ -1,0 +1,65 @@
+{
+  "title": "Discord interactions on Gregale",
+  "scope": "Published observations from simulated requests. No run measured delivery to Discord. The source records do not establish a Free account test. Configured memory and memory used are different quantities.",
+  "units": "milliseconds",
+  "observations": [
+    {
+      "date": "2026-11-27",
+      "source": "https://gregale.dev/articles/discord-bot-interactions-endpoint-serverless#what-we-measured",
+      "configuredMb": null,
+      "memoryUsedMb": 68,
+      "plan": null,
+      "request": "PING",
+      "start": "snapshot",
+      "instanceRunningMs": 155,
+      "platformFirstByteMs": 227
+    },
+    {
+      "date": "2026-11-28",
+      "source": "https://github.com/gregale-dev/discord-bot-interactions/blob/5b0200a16ee517c216859adea503674a1800d692/README.md#what-we-measured",
+      "configuredMb": 256,
+      "plan": null,
+      "request": "PING",
+      "start": "snapshot",
+      "idleMinutes": 11,
+      "instanceRunningMs": 95,
+      "platformFirstByteMs": 161
+    },
+    {
+      "date": "2026-11-28",
+      "source": "https://github.com/gregale-dev/discord-bot-interactions/blob/5b0200a16ee517c216859adea503674a1800d692/README.md#what-we-measured",
+      "configuredMb": 256,
+      "plan": null,
+      "request": "PING",
+      "start": "cold",
+      "platformFirstByteMs": 1300
+    },
+    {
+      "date": "2026-12-04",
+      "source": "https://gregale.dev/articles/free-discord-bot-hosting-24-7#what-we-measured-on-512-mb",
+      "configuredMb": 512,
+      "plan": null,
+      "request": "/ping",
+      "start": "snapshot",
+      "platform": {
+        "count": 4,
+        "snapshotRestoreMs": {
+          "min": 51,
+          "max": 68
+        },
+        "firstByteMs": {
+          "min": 164,
+          "max": 197
+        }
+      },
+      "client": {
+        "location": "Istanbul",
+        "count": 9,
+        "roundTripMs": {
+          "min": 620,
+          "max": 740
+        }
+      }
+    }
+  ]
+}

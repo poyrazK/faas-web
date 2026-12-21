@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
 import { ARTICLES } from './articles';
 import { findDoc } from './docs-manifest';
+import { FEATURE_VENDORS, vendorsForFeature } from './feature-vendors';
 import {
   FEATURES,
   FEATURES_DESCRIPTION,
@@ -59,12 +62,32 @@ describe('features catalog', () => {
     }
   });
 
+  it('keeps hosted MCP and realtime limits in sync with the published plans', () => {
+    const [, hobby, pro, scale] = PLAN_CATALOG.plans;
+    const realtime = findFeature('realtime-scale-to-zero')!;
+    const mcp = findFeature('mcp-hosting')!;
+    for (const feature of [mcp, realtime]) {
+      expect(feature.summary).toContain(`${formatPlanPrice(hobby.monthly)} a month`);
+    }
+    const plans = readFileSync('content/docs/plans.md', 'utf8')
+      .split('## Managed realtime')[1]
+      .split('## ')[0];
+    for (const plan of [hobby, pro, scale]) {
+      const row = plans.split('\n').find((line) => line.startsWith(`| **${plan.name}** |`))!;
+      const limit = row.split('|')[4].trim();
+      expect(JSON.stringify(realtime)).toContain(limit);
+      expect(plan.maxRequestTimeout).toMatch(/^\d+m$/);
+      expect(mcp.faq[0].answer).toContain(`${parseInt(plan.maxRequestTimeout, 10) * 60} seconds`);
+    }
+  });
+
   it('renders valid Markdown copies for every feature', () => {
     for (const feature of FEATURES) {
       const md = featureMarkdown(feature, 'https://gregale.dev');
       expect(md.startsWith(`# ${feature.title}\n`)).toBe(true);
       expect(md).toContain(feature.summary);
       expect(md).toContain('## Typical PaaS vs. Gregale');
+      expect(md).toContain(`## ${vendorsForFeature(feature.slug)?.heading}`);
       expect(md).toContain(feature.codeSnippet);
       for (const question of feature.faq) {
         expect(md).toContain(`### ${question.question}\n\n${question.answer}`);
@@ -72,6 +95,34 @@ describe('features catalog', () => {
       expect(
         md.trimEnd().endsWith(`Canonical URL: https://gregale.dev/features/${feature.slug}`)
       ).toBe(true);
+    }
+  });
+
+  it('dates and sources a vendor comparison for every feature', () => {
+    const slugs = new Set(FEATURES.map((feature) => feature.slug));
+    expect(Object.keys(FEATURE_VENDORS).sort()).toEqual([...slugs].sort());
+
+    for (const feature of FEATURES) {
+      const vendors = vendorsForFeature(feature.slug);
+      expect(vendors, `${feature.slug}: missing vendor section`).toBeDefined();
+      if (!vendors) continue;
+      expect(vendors.heading).toMatch(/^How /);
+      expect(vendors.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(vendors.checkedOn <= feature.updatedOn).toBe(true);
+
+      const platforms = vendors.rows.map((row) => row.platform);
+      expect(new Set(platforms).size).toBe(platforms.length);
+      expect(platforms.filter((name) => name !== 'Gregale').length).toBeGreaterThanOrEqual(4);
+      expect(platforms.at(-1)).toBe('Gregale');
+      for (const row of vendors.rows) expect(row.approach.trim().length).toBeGreaterThan(20);
+
+      expect(vendors.sources.length).toBeGreaterThanOrEqual(3);
+      for (const source of vendors.sources) expect(source.url).toMatch(/^https:\/\//);
+
+      const combined = JSON.stringify(vendors).toLowerCase();
+      expect(combined).not.toContain('open source');
+      expect(combined).not.toContain('open-source');
+      expect(combined).not.toContain('`');
     }
   });
 });

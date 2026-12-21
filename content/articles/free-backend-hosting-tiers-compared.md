@@ -6,6 +6,14 @@ accounts for a $29 Pro subscription first. Which one fits depends on
 whether your app can sleep, how long its first request may wait, and whether
 going over should cost money or switch the app off.
 
+**Will a small API fit Gregale Free?** At 1,000 isolated calls a day and 1.75
+billed seconds each, the [256 MB example](#will-my-api-stay-within-gregale-free)
+uses 3.76 of the 20 included GB-RAM-hours in 30 days. The app stops at the allowance.
+[Estimate your own traffic](/articles/free-backend-hosting-tiers-compared#hosting-cost) before signing up.
+
+Bringing a container? [Compare free Docker hosts](/articles/free-docker-container-hosting)
+by image support, memory limits and wake times.
+
 _Gregale publishes this page. Every limit names its vendor and comes from that
 vendor's own pricing page or docs, checked on November 28, 2026. Railway's Free plan was rechecked on
 December 4, 2026._
@@ -14,7 +22,7 @@ December 4, 2026._
 
 | Free tier                    | Free each month                                                                                | When the app is idle                                                        | When you go past it                                                                                                                  |
 | ---------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gregale Free**             | 1 app with 256 MB and 20 GB-RAM-hours, 10 GiB of egress                                        | Pauses about a second after each request; resumes in about a millisecond    | The app stops until the month ends or you upgrade; Free never bills                                                                  |
+| **Gregale Free**             | 1 app with 256 MB and 20 GB-RAM-hours, 10 GiB of egress                                        | Pauses while idle. A parked app must restore or start cold.                 | The app stops until the month ends or you upgrade; Free never bills                                                                  |
 | **Google Cloud Run**         | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests (request-based billing)       | Scales to zero; idle instances cost nothing unless they are minimums        | Billed at standard rates; sign-up needs a credit card or other payment method                                                        |
 | **AWS Lambda**               | 1 million requests and 400,000 GB-seconds, on the AWS Free and Paid plans                      | Runs only per request                                                       | The Paid plan bills it; the Free plan spends credits and closes after 6 months or when they run out                                  |
 | **Cloudflare Workers**       | 100,000 requests a day, 10 ms of CPU time per request, 128 MB per isolate                      | No server to keep running                                                   | Error 1027 until midnight UTC, or the route bypasses the Worker                                                                      |
@@ -46,7 +54,11 @@ December 4, 2026._
 - **An API that must answer quickly after a quiet hour.** Render Free makes the
   first visitor wait
   [about a minute](/articles/does-render-free-tier-sleep) and Koyeb's Free Instance sleeps after an
-  hour. Gregale Free resumes a paused app in about a millisecond.
+  hour. On Gregale Free, allow for a snapshot restore after a quiet hour.
+  A resume of about a millisecond applies only while the app is paused in
+  memory. If no usable snapshot exists, the app starts cold. Measure the
+  complete response from your client, including the network.
+  [Compare pause and restore timings](/articles/scale-to-zero-without-cold-starts).
 - **A process that must stay connected.** A bot holding a WebSocket or a worker
   polling a queue never goes quiet. Oracle Cloud's Always Free VMs and Fly.io's
   Free plan (a 256 MB Machine running all month is $2.19) keep it running.
@@ -54,9 +66,9 @@ December 4, 2026._
   Railway's own figures its $5 covers 500 MB of memory or 0.25 vCPU running
   all month, not both.
   [Free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7)
-  compares these plans for a polling bot, and
-  [free Discord bot hosting 24/7](/articles/free-discord-bot-hosting-24-7) for
-  a Gateway bot.
+  compares these plans for a polling bot. Our guide to
+  [Discord slash commands and Gateway workers](/articles/free-discord-bot-hosting-24-7#how-much-compute-does-a-discord-bot-use)
+  shows how a persistent connection changes the monthly bill.
 - **A database as well.** Neon Free pairs with any of these. Render's free
   Postgres expires after 30 days, so it suits a demo, not a product.
 - **No bill, ever.** Pick a tier that stops instead of charging: Workers,
@@ -87,12 +99,35 @@ December 4, 2026._
   billed; without one, Render suspends Free services instead. Render may also
   suspend a Free web service that sends an uncommonly high volume of traffic.
 
+## Will my API stay within Gregale Free?
+
+**A 256 MB API fits at 1,000 requests a day and exceeds Free at 5,400**
+under the assumptions below. Gregale limits monthly compute. The number of
+requests that fit depends on how long the instance runs.
+
+Take one HTTP instance with no sidecars, no database and no other usage.
+Assume 30 days of evenly spaced requests at 1.75 billed seconds each, as
+measured in the [FastAPI test](/research/intermittent-fastapi-cost-2026-11-24).
+That time includes the delay before pausing. A 256 MB instance adds 8 MB of
+overhead for billing, so the calculation uses **264 MB**.
+
+- **1,000 requests a day** use **3.76 GB-RAM-hours in 30 days**.
+- **5,400 requests a day** take 5,400 × 30 × 1.75 ÷ 3,600 = 78.75 running
+  hours. At 264 MB, that is 78.75 × 264 ÷ 1,024 ≈ **20.30 GB-RAM-hours**.
+  Using 256 MB alone gives 19.69 and incorrectly puts this workload on Free.
+- **6,000 requests a day** take 87.5 running hours. Multiplying by 264 and
+  dividing by 1,024 gives **22.56 GB-RAM-hours**, above the 20 included.
+
+With those assumptions, **5,319 requests a day** fit the monthly compute
+allowance. At 5,320, the estimate just exceeds it. Leave room for slower
+requests, background jobs or other workloads. [Compare the estimates](/pricing#free-api-compute)
+and check [egress and request timeouts](/docs/plans) separately. Managed
+Postgres starts on Hobby.
+
 ## What Gregale Free covers
 
-Gregale bills each second an app runs, at its plan's memory plus 8 MB, and a
-request-serving app pauses about a second after its last request. In
-[a measured FastAPI test](/research/intermittent-fastapi-cost-2026-11-24), an
-isolated request kept the app billed for about 1.75 seconds. At 264 MB, Gregale
+An idle HTTP app pauses about a second after its last request. Time spent
+paused or parked costs no compute. At 264 MB, Gregale
 Free's 20 GB-RAM-hours are about 77.6 billed hours, or about 160,000
 well-spaced requests a month. Requests that arrive together share the same
 awake time, so bursty traffic stretches further.

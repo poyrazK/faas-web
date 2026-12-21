@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
@@ -140,6 +140,220 @@ it('queues routes together and shows the route with a mismatched release ID', as
     '/api/plans returned release pricing-41. Expected pricing-42.'
   );
   expect(screen.getByRole('list', { name: 'Selected routes' })).toHaveTextContent('/api/pricing');
+});
+
+it('rechecks a selected confirmed route against the receipt version', async () => {
+  api.POST.mockClear();
+  const receipt = {
+    id: 'verified-receipt',
+    host: 'shop.example.test',
+    path: '/api/pricing',
+    paths: ['/api/pricing', '/api/plans'],
+    state: 'active',
+    expected_release_id: 'pricing-42',
+    allow_wake: false,
+    woke_app: false,
+    created_at: '2026-11-26T19:00:00Z',
+    confirmed_at: '2026-11-26T19:00:05Z',
+  };
+  const checkedAt = '2026-11-26T19:02:00Z';
+  const rows = [
+    { responded: true, result: { state: 'fresh', tier: 'shared', content_version: 'pricing-42' } },
+    { responded: true, result: { state: 'fresh', tier: 'local', content_version: 'pricing-41' } },
+    { responded: true, result: { state: 'missing', tier: 'local' } },
+    { responded: false, result: { state: 'unavailable', reason: 'gateway_unavailable' } },
+  ];
+  api.GET.mockResolvedValue(receipt);
+  api.POST.mockResolvedValue({
+    receipt_id: receipt.id,
+    host: receipt.host,
+    path: '/api/plans',
+    expected_content_version: receipt.expected_release_id,
+    checked_at: checkedAt,
+    gateways: rows.map((row) => ({ ...row, checked_at: checkedAt })),
+  });
+  const rule = {
+    id: 'pricing',
+    kind: 'cache',
+    enabled: true,
+    match_path: '/api/pricing',
+    match_host: 'shop.example.test',
+  } as components['schemas']['EdgeRuleResponse'];
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CacheRefreshDialog slug="shop" accountId="acct" rule={rule} onClose={() => {}} />
+    </QueryClientProvider>
+  );
+  const route = await screen.findByRole('combobox', { name: 'Route to recheck' });
+  expect(api.POST).not.toHaveBeenCalled();
+  await user.selectOptions(route, '/api/plans');
+  await user.click(screen.getByRole('button', { name: 'Recheck cached release' }));
+  expect(api.POST).toHaveBeenCalledExactlyOnceWith(
+    '/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/recheck',
+    {
+      params: { path: { slug: 'shop', id: 'pricing', receipt_id: receipt.id } },
+      body: { path: '/api/plans' },
+    }
+  );
+  expect(await screen.findByText('1 match · 1 version mismatch')).toBeVisible();
+  expect(screen.getByText('2 fresh · 1 missing · 1 unavailable')).toBeVisible();
+  expect(screen.getByText('3 of 4 gateways responded')).toBeVisible();
+  await user.click(screen.getByText('Gateway results'));
+  expect(screen.getByText('Version mismatch')).toBeVisible();
+  expect(screen.getByText('pricing-41')).toBeVisible();
+  await user.selectOptions(route, '/api/pricing');
+  expect(screen.queryByText('1 match · 1 version mismatch')).toBeNull();
+});
+
+it('rechecks a whole receipt and keeps partial results during a single-route follow-up', async () => {
+  api.POST.mockClear();
+  const receipt = {
+    id: 'grouped-receipt',
+    host: 'shop.example.test',
+    path: '/api/pricing',
+    paths: ['/api/pricing', '/api/plans', '/api/catalog'],
+    state: 'active',
+    expected_release_id: 'pricing-42',
+    allow_wake: false,
+    woke_app: false,
+    created_at: '2026-11-26T19:00:00Z',
+    confirmed_at: '2026-11-26T19:00:05Z',
+  };
+  const checkedAt = '2026-11-26T19:02:00Z';
+  const observed = (version: string) => ({
+    checked_at: checkedAt,
+    responded: true,
+    result: { state: 'fresh', tier: 'shared', content_version: version },
+  });
+  const target = {
+    receipt_id: receipt.id,
+    host: receipt.host,
+    expected_content_version: receipt.expected_release_id,
+    checked_at: checkedAt,
+  };
+  api.GET.mockResolvedValue(receipt);
+  api.POST.mockResolvedValueOnce({
+    ...target,
+    routes: [
+      { path: '/api/pricing', gateways: [observed('pricing-42'), observed('pricing-42')] },
+      { path: '/api/plans', gateways: [observed('pricing-42'), observed('pricing-41')] },
+      { path: '/api/catalog', detail: 'The cache rule was removed.' },
+    ],
+  }).mockResolvedValueOnce({
+    ...target,
+    path: '/api/plans',
+    gateways: [observed('pricing-42'), observed('pricing-42')],
+  });
+  const rule = {
+    id: 'pricing',
+    kind: 'cache',
+    enabled: true,
+    match_path: '/api/pricing',
+    match_host: 'shop.example.test',
+  } as components['schemas']['EdgeRuleResponse'];
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CacheRefreshDialog slug="shop" accountId="acct" rule={rule} onClose={() => {}} />
+    </QueryClientProvider>
+  );
+
+  await user.click(await screen.findByRole('button', { name: 'Recheck all published routes' }));
+  expect(api.POST).toHaveBeenCalledExactlyOnceWith(
+    '/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/recheck-all',
+    { params: { path: { slug: 'shop', id: 'pricing', receipt_id: receipt.id } } }
+  );
+  const group = within(await screen.findByRole('region', { name: 'Grouped cache recheck' }));
+  expect(group.getByRole('heading', { name: '/api/pricing' })).toBeVisible();
+  expect(group.getByText('2 of 2 gateways match')).toBeVisible();
+  expect(group.getByText('1 match · 1 version mismatch')).toBeVisible();
+  expect(group.getByText('The cache rule was removed.')).toBeVisible();
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Route to recheck' }),
+    '/api/plans'
+  );
+  await user.click(screen.getByRole('button', { name: 'Recheck cached release' }));
+  expect(api.POST).toHaveBeenNthCalledWith(
+    2,
+    '/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/recheck',
+    {
+      params: { path: { slug: 'shop', id: 'pricing', receipt_id: receipt.id } },
+      body: { path: '/api/plans' },
+    }
+  );
+  await waitFor(() => expect(screen.getAllByText('2 of 2 gateways match')).toHaveLength(2));
+  expect(group.getByText('1 match · 1 version mismatch')).toBeVisible();
+});
+
+it('saves the selected receipt route and lets the customer confirm the version change', async () => {
+  api.POST.mockClear();
+  const receipt = {
+    id: 'verified-receipt',
+    host: 'shop.example.test',
+    path: '/api/pricing',
+    paths: ['/api/pricing', '/api/plans'],
+    state: 'active',
+    expected_release_id: 'pricing-42',
+    allow_wake: false,
+    woke_app: false,
+    created_at: '2026-11-26T19:00:00Z',
+    confirmed_at: '2026-11-26T19:00:05Z',
+  };
+  const check = {
+    id: 'saved-check',
+    rule_id: 'plans',
+    inspection: { host: receipt.host, path: '/api/plans' },
+    expected_content_version: 'pricing-41',
+  };
+  api.GET.mockResolvedValue(receipt);
+  api.POST.mockResolvedValueOnce({ check, confirmation_required: true })
+    .mockResolvedValueOnce({ check, confirmation_required: true })
+    .mockResolvedValueOnce({
+      check: { ...check, expected_content_version: 'pricing-42' },
+      confirmation_required: false,
+    });
+  const rule = {
+    id: 'pricing',
+    kind: 'cache',
+    enabled: true,
+    match_path: '/api/pricing',
+    match_host: receipt.host,
+  } as components['schemas']['EdgeRuleResponse'];
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CacheRefreshDialog slug="shop" accountId="acct" rule={rule} onClose={() => {}} />
+    </QueryClientProvider>
+  );
+
+  await user.selectOptions(
+    await screen.findByRole('combobox', { name: 'Route to recheck' }),
+    '/api/plans'
+  );
+  const endpoint = '/v1/apps/{slug}/edge-rules/{id}/cache-refresh/{receipt_id}/save-check';
+  const params = { path: { slug: 'shop', id: 'pricing', receipt_id: receipt.id } };
+  await user.click(screen.getByRole('button', { name: 'Save route as a cache check' }));
+  expect(api.POST).toHaveBeenCalledExactlyOnceWith(endpoint, {
+    params,
+    body: { path: '/api/plans' },
+  });
+  const prompt = await screen.findByText(/Saved version.*Published version/);
+  expect(prompt).toHaveTextContent('pricing-41');
+  expect(prompt).toHaveTextContent('pricing-42');
+  await user.click(screen.getByRole('button', { name: 'Keep saved version' }));
+  expect(api.POST).toHaveBeenCalledTimes(1);
+
+  await user.click(screen.getByRole('button', { name: 'Save route as a cache check' }));
+  await user.click(await screen.findByRole('button', { name: 'Update expected version' }));
+  expect(api.POST).toHaveBeenNthCalledWith(3, endpoint, {
+    params,
+    body: {
+      path: '/api/plans',
+      confirm_update: { check_id: check.id, expected_content_version: 'pricing-41' },
+    },
+  });
+  expect(await screen.findByText('Saved to cache checks.')).toBeVisible();
 });
 
 it('restores the previous confirmed group and shows the undo receipt', async () => {

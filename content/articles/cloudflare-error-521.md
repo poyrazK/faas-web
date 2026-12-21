@@ -85,6 +85,9 @@ with a stable code such as `app_unavailable` in the body and the
 [503 guide](/articles/503-service-unavailable#how-gregale-reports-it) for each
 code.
 
+Without Cloudflare in front, a browser shows the same refusal as
+[ERR_CONNECTION_REFUSED](/articles/err-connection-refused).
+
 For every status code and when to send it, see the
 [HTTP status codes reference](/articles/http-status-codes).
 

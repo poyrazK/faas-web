@@ -1,5 +1,8 @@
 import { formatCatalogPrice, type CatalogPlan } from './plan-catalog-parser.ts';
 import type { FaqEntry } from './faq.ts';
+import { comparisonPageTitle } from './collection-meta.ts';
+
+export { comparisonPageTitle };
 
 /**
  * Comparison pages: /vs/<slug>.
@@ -12,13 +15,13 @@ import type { FaqEntry } from './faq.ts';
  * - Every Gregale figure is computed from the generated plan catalog, never
  *   typed, so a price change updates every page.
  * - Every competitor figure comes from that competitor's own pricing page or
- *   docs, listed in `sources`, and is dated by `COMPARISONS_CHECKED`. Re-check
- *   them before changing that date. Third-party summaries are not a source.
+ *   docs, listed in `sources`. Re-check the whole page before setting its
+ *   `checkedOn` date. Third-party summaries are not a source.
  * - Each page says where the competitor is the better choice. A comparison
  *   that only flatters Gregale is not believed, and it is not true.
  */
 
-/** When the competitor figures below were last read from their sources. */
+/** Original publication and default review date for the comparison series. */
 export const COMPARISONS_CHECKED = '2026-11-26';
 
 interface Catalog {
@@ -36,6 +39,7 @@ export interface ComparisonRow {
 export interface Comparison {
   slug: string;
   competitor: string;
+  checkedOn?: string;
   /** Meta description and the line under the heading. */
   summary: string;
   rows: ComparisonRow[];
@@ -89,7 +93,8 @@ function gregaleFacts(catalog: Catalog) {
         `${usd(catalog.overagePerGbHour)} per GB-RAM-hour, up to a spend cap you set.`,
       idle:
         'About a second after its last request, an idle app pauses and stops being billed; the ' +
-        'next request resumes it in milliseconds. After 10 minutes it parks to a snapshot. An ' +
+        'next request resumes it in milliseconds. If it stays quiet, it parks to a snapshot on ' +
+        'disk, by default within 10 minutes and sooner when the node needs the memory. An ' +
         'app doing background work keeps running, and billed, while it works. On every plan.',
       isolation: 'A Firecracker microVM per instance.',
       postgres: `Managed PostgreSQL on ${hobby.name} and above, bound to the app as DATABASE_URL.`,
@@ -297,7 +302,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'show-waking-up-page-during-cold-start',
         'fastapi-background-jobs-postgres',
         'preview-environments',
-        'fix-cors-errors-without-changing-backend-code',
+        'host-streamlit-app-without-sleeping',
         'does-render-free-tier-sleep',
       ],
       faq: [
@@ -319,8 +324,9 @@ export function comparisons(catalog: Catalog): Comparison[] {
           answer:
             'Yes, and much sooner: on every plan, an idle app pauses about a second after its ' +
             'last request and stops being billed, then resumes in milliseconds. Render free ' +
-            'services wait 15 minutes and take about a minute to spin back up. After 10 minutes ' +
-            'a Gregale app parks to a snapshot of its running state instead of shutting down.',
+            'services wait 15 minutes and take about a minute to spin back up. A Gregale app that ' +
+            'stays quiet parks to a snapshot of its running state, by default within 10 minutes, ' +
+            'instead of shutting down.',
         },
         {
           question: 'What happens if a release breaks?',
@@ -340,9 +346,8 @@ export function comparisons(catalog: Catalog): Comparison[] {
     {
       slug: 'railway',
       competitor: 'Railway',
-      summary:
-        'Gregale vs Railway: plans, usage-based pricing, sleeping services and safe releases ' +
-        'compared, and how to move a Railway service to Gregale.',
+      checkedOn: '2026-12-13',
+      summary: `Railway Hobby includes $5 of usage. Gregale ${g.hobby.name} costs ${g.usd(g.hobby.monthly)} a month and includes managed Postgres. Compare compute, idle time and rollbacks.`,
       rows: [
         {
           topic: 'Free plan',
@@ -354,7 +359,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Cheapest paid option',
           gregale: g.rows.paid,
-          them: 'Railway Hobby: $5 a month, which includes $5 of usage.',
+          them: 'Railway Hobby costs $5 a month with $5 of usage included. At $8 of usage, the total is $8 before tax.',
         },
         {
           topic: 'How compute is billed',
@@ -367,17 +372,17 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them:
             'Free services sleep when idle. Other services run, and bill, all the time unless you turn on ' +
             'the Serverless setting, which sleeps a service 5 to 10 minutes after its last outbound ' +
-            'traffic and charges no compute while it sleeps. The first request after a sleep may return a 502.',
+            'traffic. An active database connection can keep the service awake.',
         },
         {
           topic: 'Releases',
           gregale: g.rows.releases,
-          them: 'Health-checked deploys: the new deployment takes over once it is healthy. Rolling back is manual, from the dashboard.',
+          them: 'With a health check configured, traffic switches after the endpoint returns a 2xx response. You can roll back from the dashboard.',
         },
         {
           topic: 'Databases',
           gregale: g.rows.postgres,
-          them: 'One-click Postgres, Redis, MySQL and MongoDB.',
+          them: 'Templates for PostgreSQL, Redis, MySQL and MongoDB. Database compute and volume storage count toward usage.',
         },
         {
           topic: 'Local disk',
@@ -408,10 +413,9 @@ export function comparisons(catalog: Catalog): Comparison[] {
       faq: [
         {
           question: 'Is Gregale cheaper than Railway?',
-          answer: costAnswer(
-            'Railway charges $10 per GB of memory a month plus CPU, so for an app that never ' +
-              'idles Railway is usually cheaper.'
-          ),
+          answer:
+            `For a single service using $3 of resources a month, Railway Hobby costs $5 and Gregale ${g.hobby.name} starts at ${g.usd(g.hobby.monthly)}. ` +
+            `For an app with a database, add the memory, CPU and volume charges for both services on Railway. Gregale ${g.hobby.name} includes managed PostgreSQL and ${g.hobby.includedGbHours} GB-RAM-hours for apps. Check the database allowance separately.`,
         },
         {
           question: 'Can I move a Railway service to Gregale?',
@@ -424,11 +428,8 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           question: 'Do Gregale apps sleep like Railway free services?',
           answer:
-            'Yes, on every plan and sooner: an idle app pauses about a second after its last ' +
-            'request and stops being billed, then resumes in milliseconds; after 10 minutes it ' +
-            'parks to a snapshot. Railway services sleep only on the Free plan or with the ' +
-            'Serverless setting, 5 to 10 minutes after their last outbound traffic. Use ' +
-            'min_instances to keep an app warm.',
+            'An idle HTTP app can pause about a second after the last request on any Gregale plan. Paused time uses no billable compute. Background work can keep an app active. ' +
+            'Railway Free services sleep after 5 to 10 minutes without outbound traffic. On paid plans, enable Serverless and redeploy for the setting to take effect.',
         },
         {
           question: 'What happens if a release breaks?',
@@ -442,8 +443,18 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       sources: [
         { label: 'Railway pricing', url: 'https://railway.com/pricing' },
-        { label: 'Railway plans', url: 'https://docs.railway.com/reference/pricing/plans' },
+        { label: 'Railway plans', url: 'https://docs.railway.com/pricing/plans' },
+        { label: 'Railway Free plan', url: 'https://docs.railway.com/pricing/free-plan' },
         { label: 'Railway Serverless', url: 'https://docs.railway.com/reference/app-sleeping' },
+        { label: 'Railway databases', url: 'https://docs.railway.com/databases' },
+        {
+          label: 'Railway health checks',
+          url: 'https://docs.railway.com/deployments/healthchecks',
+        },
+        {
+          label: 'Railway rollbacks',
+          url: 'https://docs.railway.com/deployments/deployment-actions',
+        },
       ],
     },
     {
@@ -647,6 +658,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'static-egress-ip-scale-to-zero',
         'synthetic-uptime-checks-scale-to-zero',
         'zero-secret-outbound-api-relay',
+        'cloud-run-timeout-limit',
       ],
       faq: [
         {
@@ -1571,6 +1583,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'best-cloud-for-ai-coding-agents',
         'ai-agent-production-approval',
         'undo-ai-agent-changes',
+        'why-is-replit-so-expensive',
       ],
       faq: [
         {

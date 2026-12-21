@@ -3,21 +3,28 @@ import { CacheCheckDialog } from '@/components/dashboard/edge-rules/cache-check-
 import { EdgeRuleDialog } from '@/components/dashboard/edge-rules/dialog';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
-import { useCacheActivity, useCacheAwakeComparison } from '@/lib/api/cache-activity';
+import {
+  useCacheActivity,
+  useCacheAwakeComparison,
+  useCacheRefreshImpact,
+} from '@/lib/api/cache-activity';
 import { useCacheDeployPlan, useCacheWakeRefillImpact } from '@/lib/api/cache-refresh';
 import { errorMessage } from '@/lib/api/errors';
 import { ruleAction } from '@/lib/api/edge-rules';
 import { useApp, useAppEdgeRules } from '@/lib/api/queries';
 import type { components } from '@/lib/api/schema';
 import { PurgeCacheControl } from './app-lifecycle';
+import { AlertRuleForm } from './alert-rule-form';
 import { CacheRefreshDialog, canRefreshOnPublish } from './cache-refresh-dialog';
 import { CacheDeployPlanDialog } from './cache-deploy-plan';
+import { CacheSavedChecksDialog } from './cache-saved-checks-dialog';
 import { InlinePhase, Panel, queryPhase } from './primitives';
 
 type Row = components['schemas']['EdgeRuleCacheActivityRow'];
 type Rule = components['schemas']['EdgeRuleResponse'];
 const isActive = (rule: Rule) => rule.enabled && !rule.expired && rule.mode !== 'log';
-type Action = 'check' | 'refresh' | 'purge' | 'publish' | 'refill-impact';
+type Action =
+  'check' | 'refresh' | 'purge' | 'publish' | 'refill-impact' | 'wake-alert' | 'refresh-impact';
 type RefillEvidence = components['schemas']['CacheWakeRefillEvidence'];
 const count = (value: number | undefined) => value?.toLocaleString() ?? '—';
 const exactPath = (path: string) => path.startsWith('/') && !/[?*[\]\\]/u.test(path);
@@ -27,6 +34,54 @@ function bypassReason(row: Row | undefined) {
   if (row.bypass_credentials >= row.bypass_request)
     return `Credentials or cookies (${count(row.bypass_credentials)})`;
   return `Request ineligible (${count(row.bypass_request)})`;
+}
+
+function RequestWakeReasons({ row }: { row?: Row }) {
+  const wakes = row?.route_wakes;
+  if (!wakes) return count(wakes);
+  const reasons = row?.route_wake_reasons;
+  const breakdown = [
+    {
+      label: 'Expired copy',
+      total: reasons?.expired_copy,
+      detail: 'Review the freshness and stale windows.',
+    },
+    {
+      label: 'No usable copy found',
+      total: reasons?.no_usable_copy,
+      detail: 'Check whether this route needs a refresh after publish or deploy.',
+    },
+    {
+      label: 'Cache store unavailable',
+      total: reasons?.cache_store_unavailable,
+      detail: 'Check cache availability before changing the rule.',
+    },
+    {
+      label: 'Unknown',
+      total: reasons?.unknown ?? wakes,
+      detail: 'Gateway evidence is incomplete for these wakes.',
+    },
+  ];
+  return (
+    <>
+      {count(wakes)}
+      <details className="mt-1 text-left text-xs">
+        <summary className="cursor-pointer underline">Why requests woke the app</summary>
+        <dl className="mt-2 space-y-2">
+          {breakdown
+            .filter(({ total }) => total && total > 0)
+            .map(({ label, total, detail }) => (
+              <div key={label}>
+                <dt className="font-medium">
+                  {label} · {count(total)}
+                </dt>
+                <dd className="text-muted-foreground">{detail}</dd>
+              </div>
+            ))}
+        </dl>
+      </details>
+    </>
+  );
 }
 
 function WakeRefillActivity({
@@ -77,18 +132,33 @@ function WakeRefillActivity({
   );
 }
 
-export function CacheActivityPanel({ slug, accountId }: { slug: string; accountId: string }) {
+export function CacheActivityPanel({
+  slug,
+  accountId,
+  alertsEnabled,
+  refreshRuleId,
+  onCloseRefreshRule,
+}: {
+  slug: string;
+  accountId: string;
+  alertsEnabled?: boolean;
+  refreshRuleId?: string;
+  onCloseRefreshRule?: () => void;
+}) {
   const rulesQuery = useAppEdgeRules(slug, accountId);
   const activity = useCacheActivity(slug, accountId);
   const { plan, pause } = useCacheDeployPlan(slug, accountId);
   const app = useApp(slug, undefined, accountId).data;
   const [compareRule, setCompareRule] = useState<string>();
   const [showDeployPlan, setShowDeployPlan] = useState(false);
+  const [showSavedChecks, setShowSavedChecks] = useState(false);
   const [dialog, setDialog] = useState<{ ruleId: string; action: Action }>();
   const rules = (rulesQuery.data ?? []).filter(
     (rule) => rule.kind === 'cache' && rule.account_id === accountId
   );
-  const selected = rules.find((rule) => rule.id === dialog?.ruleId && isActive(rule));
+  const currentDialog =
+    dialog ?? (refreshRuleId ? { ruleId: refreshRuleId, action: 'refresh' } : undefined);
+  const selected = rules.find((rule) => rule.id === currentDialog?.ruleId && isActive(rule));
   const comparing = rules.find((rule) => rule.id === compareRule && isActive(rule));
   const metrics = new Map((activity.data?.rules ?? []).map((row) => [row.rule_id, row]));
   const phase = queryPhase({
@@ -99,6 +169,7 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
 
   function close() {
     setDialog(undefined);
+    if (refreshRuleId) onCloseRefreshRule?.();
   }
 
   return (
@@ -106,9 +177,14 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
       title="Cache activity"
       help="Activity over the last 24 hours. Edge responses include stale copies. Origin requests include retries and refreshes."
       actions={
-        <Button variant="outline" onClick={() => setShowDeployPlan(true)}>
-          Refresh after deploy
-        </Button>
+        <>
+          <Button variant="outline" onClick={() => setShowSavedChecks(true)}>
+            Saved cache checks
+          </Button>
+          <Button variant="outline" onClick={() => setShowDeployPlan(true)}>
+            Refresh after deploy
+          </Button>
+        </>
       }
     >
       {showDeployPlan && (
@@ -117,6 +193,14 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
           accountId={accountId}
           rules={rules}
           onClose={() => setShowDeployPlan(false)}
+        />
+      )}
+      {showSavedChecks && (
+        <CacheSavedChecksDialog
+          key={`${accountId}:${slug}`}
+          slug={slug}
+          accountId={accountId}
+          onClose={() => setShowSavedChecks(false)}
         />
       )}
       {phase !== 'ready' ? (
@@ -145,7 +229,7 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
           ) : null}
           {pause.error && <p role="alert">{errorMessage(pause.error)}</p>}
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-sm">
+            <table className="w-full min-w-[800px] text-left text-sm">
               <caption className="caption-top text-left text-xs text-muted-foreground">
                 Last 24 hours
               </caption>
@@ -162,6 +246,9 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
                   </th>
                   <th scope="col" className="py-2 pr-3 text-right font-medium">
                     Refresh wakes
+                  </th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">
+                    Request wakes
                   </th>
                   <th scope="col" className="py-2 pr-3 text-right font-medium">
                     After a wake
@@ -207,6 +294,15 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
                             >
                               Compare awake time
                             </button>
+                            <button
+                              type="button"
+                              className="underline"
+                              onClick={() =>
+                                setDialog({ ruleId: rule.id, action: 'refresh-impact' })
+                              }
+                            >
+                              Compare refresh settings
+                            </button>
                             {Boolean(row?.refresh_wakes) && !refreshOnlyWhenAwake && (
                               <button
                                 type="button"
@@ -214,6 +310,15 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
                                 onClick={() => setDialog({ ruleId: rule.id, action: 'refresh' })}
                               >
                                 Review refresh settings
+                              </button>
+                            )}
+                            {alertsEnabled && (
+                              <button
+                                type="button"
+                                className="underline"
+                                onClick={() => setDialog({ ruleId: rule.id, action: 'wake-alert' })}
+                              >
+                                Create wake alert
                               </button>
                             )}
                             {canRefreshOnPublish(rule) && (
@@ -269,6 +374,9 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
                       <td className="py-3 pr-3 text-right tabular-nums">
                         {count(row?.refresh_wakes)}
                       </td>
+                      <td className="py-3 pr-3 text-right tabular-nums">
+                        <RequestWakeReasons row={row} />
+                      </td>
                       <td className="py-3 pr-3 text-right text-xs tabular-nums">
                         <WakeRefillActivity
                           row={row}
@@ -294,7 +402,7 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
         </div>
       )}
 
-      {selected && dialog?.action === 'check' && (
+      {selected && currentDialog?.action === 'check' && (
         <CacheCheckDialog
           key={selected.id}
           slug={slug}
@@ -303,7 +411,7 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
           onClose={close}
         />
       )}
-      {selected && dialog?.action === 'refresh' && (
+      {selected && currentDialog?.action === 'refresh' && (
         <EdgeRuleDialog
           key={selected.id}
           open
@@ -314,7 +422,34 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
           onClose={close}
         />
       )}
-      {selected && dialog?.action === 'publish' && canRefreshOnPublish(selected) && (
+      {selected && currentDialog?.action === 'refresh-impact' && (
+        <CacheRefreshImpactDialog
+          slug={slug}
+          accountId={accountId}
+          rule={selected}
+          onClose={close}
+        />
+      )}
+      {selected && currentDialog?.action === 'wake-alert' && alertsEnabled && (
+        <Modal open title="Cache wake alert" onClose={close}>
+          <AlertRuleForm
+            key={selected.id}
+            slug={slug}
+            initial={{
+              name: Array.from(`Cache refresh wakes · ${selected.match_path}`)
+                .slice(0, 64)
+                .join(''),
+              metric: 'cache_refresh_wakes',
+              comparison: 'gte',
+              threshold: '3',
+              window: '1h',
+              cacheRule: { id: selected.id, path: selected.match_path },
+            }}
+            onCreated={close}
+          />
+        </Modal>
+      )}
+      {selected && currentDialog?.action === 'publish' && canRefreshOnPublish(selected) && (
         <CacheRefreshDialog
           key={selected.id}
           slug={slug}
@@ -325,7 +460,7 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
           onClose={close}
         />
       )}
-      {selected && dialog?.action === 'refill-impact' && (
+      {selected && currentDialog?.action === 'refill-impact' && (
         <WakeRefillPauseComparison
           slug={slug}
           accountId={accountId}
@@ -334,7 +469,7 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
           onClose={close}
         />
       )}
-      {selected && dialog?.action === 'purge' && app?.id && (
+      {selected && currentDialog?.action === 'purge' && app?.id && (
         <Modal
           open
           title="Purge this path"
@@ -358,6 +493,118 @@ export function CacheActivityPanel({ slug, accountId }: { slug: string; accountI
         </Modal>
       )}
     </Panel>
+  );
+}
+
+const refreshModeLabel = (onlyWhenAwake: boolean) =>
+  onlyWhenAwake ? 'Only while the app is running' : 'Refresh can wake the app';
+
+function CacheRefreshImpactDialog({
+  slug,
+  accountId,
+  rule,
+  onClose,
+}: {
+  slug: string;
+  accountId: string;
+  rule: Rule;
+  onClose: () => void;
+}) {
+  const comparison = useCacheRefreshImpact(slug, accountId, rule);
+  const result = comparison.error ? null : comparison.data;
+  const before = result?.before;
+  const after = result?.after;
+  const change = result?.change;
+  const rows = [
+    {
+      label: 'Background refresh wakes',
+      before: before?.refresh_wakes,
+      after: after?.refresh_wakes,
+    },
+    {
+      label: 'Request-triggered wakes',
+      before: before?.request_wakes,
+      after: after?.request_wakes,
+    },
+    { label: 'Eligible GETs', before: before?.eligible_gets, after: after?.eligible_gets },
+  ];
+  return (
+    <Modal open title="Refresh settings impact" description={rule.match_path} onClose={onClose}>
+      <div className="space-y-3 text-sm" aria-live="polite">
+        {comparison.isPending && <p>Reading the refresh change and gateway observations…</p>}
+        {(comparison.error ||
+          (!comparison.isPending && !result) ||
+          result?.state === 'unavailable') && (
+          <p>
+            Complete gateway observations are unavailable for these windows.{' '}
+            <button type="button" className="underline" onClick={() => void comparison.refetch()}>
+              Retry
+            </button>
+          </p>
+        )}
+        {result?.state === 'baseline_unavailable' && (
+          <p>
+            Gregale needs a recorded refresh mode switch and a full day under the previous settings.
+          </p>
+        )}
+        {result?.state === 'collecting' && (
+          <p>Collecting data for the first full day after the refresh mode switch.</p>
+        )}
+        {result?.state === 'low_traffic' && before && after && (
+          <p>
+            Each window needs at least 20 eligible GETs. Before {count(before.eligible_gets)} ·
+            After {count(after.eligible_gets)}.
+          </p>
+        )}
+        {result?.state === 'traffic_changed' && before && after && (
+          <p>
+            Traffic changed by more than 20%. Before {count(before.eligible_gets)} eligible GETs ·
+            After {count(after.eligible_gets)}.
+          </p>
+        )}
+        {result?.state === 'ready' && before && after && change && (
+          <>
+            <table className="w-full text-left">
+              <caption className="pb-2 text-left text-xs text-muted-foreground">
+                Two 24-hour windows, excluding the hour of the refresh mode switch
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Metric</th>
+                  <th scope="col">
+                    Before
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {refreshModeLabel(change.before_only_when_awake)}
+                    </span>
+                  </th>
+                  <th scope="col">
+                    After
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {refreshModeLabel(change.after_only_when_awake)}
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.label}>
+                    <th scope="row" className="font-normal">
+                      {row.label}
+                    </th>
+                    <td>{count(row.before)}</td>
+                    <td>{count(row.after)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="text-xs text-muted-foreground">
+              Counts are sampled. Release changes and traffic patterns can also affect these
+              observations.
+            </p>
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }
 

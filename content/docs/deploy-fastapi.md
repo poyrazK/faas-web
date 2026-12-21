@@ -153,6 +153,6 @@ runs the migration as the release command. Clone it, or create your own
 repository from it as a GitHub template.
 
 To serve a React frontend and FastAPI behind the same hostname, see
-[Deploy React and FastAPI on one domain](/articles/deploy-react-fastapi-same-domain).
+[Deploy React and FastAPI on one domain](https://gregale.dev/articles/deploy-react-fastapi-same-domain).
 
-For incremental responses, [deploy a FastAPI SSE endpoint and check for buffering at the public URL](/articles/deploy-fastapi-sse-streaming).
+For incremental responses, [deploy a FastAPI SSE endpoint and check for buffering at the public URL](https://gregale.dev/articles/deploy-fastapi-sse-streaming).

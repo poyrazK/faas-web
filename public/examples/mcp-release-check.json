@@ -1,0 +1,666 @@
+{
+  "date": "2026-12-14",
+  "platform": "Gregale",
+  "starter": "mcp-node",
+  "cli": "v0.1.18-rc.403",
+  "plan": "Scale",
+  "size": "small",
+  "protocol": "2026-07-28",
+  "scope": "One isolated public app. Each timestamp starts parallel tools/list and tools/call (greet) requests. Elapsed times include the client network. Sampling cannot establish continuous uptime.",
+  "promoted": false,
+  "trafficPercent": {
+    "baseline": 100,
+    "candidate": 0
+  },
+  "candidateHealth": true,
+  "candidateDiscovery": [
+    {
+      "name": "modern_catalog_discovery",
+      "status": "failed",
+      "detail": "MCP JSON-RPC error -32603"
+    }
+  ],
+  "candidateReadiness": [
+    {
+      "name": "configuration",
+      "status": "passed"
+    },
+    {
+      "name": "initialize",
+      "status": "passed"
+    },
+    {
+      "name": "catalog",
+      "status": "failed",
+      "detail": "Catalog metadata could not be completely validated"
+    }
+  ],
+  "durationMs": 113922,
+  "exitCode": 1,
+  "samples": [
+    {
+      "phase": "before",
+      "started": "2026-12-14T14:43:37.550Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 810
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 748
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:43:38.367Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 617
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 794
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:43:41.163Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 192
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 372
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:43:43.537Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 163
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 321
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:43:45.860Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 171
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 331
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:43:48.193Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 175
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 367
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:43:50.561Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 312
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 492
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:43:53.059Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 162
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 321
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:43:55.381Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 161
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 319
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:43:57.703Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 261
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 434
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:00.138Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 172
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 349
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:02.489Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 161
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 318
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:04.808Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 376
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 543
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:07.353Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 176
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 347
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:09.702Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 176
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 350
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:12.052Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 356
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 712
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:14.765Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 211
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 565
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:17.342Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 171
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 337
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:19.681Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 292
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 489
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:22.172Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 175
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 545
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:24.718Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 162
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 328
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:27.048Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 210
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 396
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:29.445Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 177
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 372
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:31.820Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 197
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 364
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:34.186Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 161
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 318
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:36.505Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 171
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 342
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:38.849Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 168
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 336
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:41.187Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 165
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 321
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:43.511Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 159
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 322
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:45.834Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 171
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 339
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:48.175Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 176
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 387
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:50.563Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 167
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 346
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:52.911Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 167
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 339
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:55.251Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 941
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 1198
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:44:58.450Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 171
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 337
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:00.788Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 167
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 336
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:03.125Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 166
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 337
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:05.464Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 161
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 322
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:07.789Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 167
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 330
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:10.120Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 168
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 336
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:12.458Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 235
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 400
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:14.859Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 168
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 340
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:17.200Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 165
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 331
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:19.533Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 229
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 465
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:22.000Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 248
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 440
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:24.441Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 173
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 341
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:26.783Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 169
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 344
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:29.129Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 169
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 339
+      }
+    },
+    {
+      "phase": "during",
+      "started": "2026-12-14T14:45:31.471Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 213
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 390
+      }
+    },
+    {
+      "phase": "after",
+      "started": "2026-12-14T14:45:34.289Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 167
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 338
+      }
+    },
+    {
+      "phase": "after",
+      "started": "2026-12-14T14:45:36.628Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 188
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 541
+      }
+    },
+    {
+      "phase": "after",
+      "started": "2026-12-14T14:45:39.174Z",
+      "list": {
+        "value": "add,greet,stream_demo",
+        "ms": 168
+      },
+      "greet": {
+        "value": "Hello, sample!",
+        "ms": 338
+      }
+    }
+  ]
+}

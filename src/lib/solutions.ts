@@ -21,6 +21,7 @@ export interface SolutionDocLink {
 export interface Solution {
   slug: string;
   kicker: string;
+  pricingCta?: string;
   title: string;
   summary: string;
   problemStatement: string;
@@ -33,26 +34,27 @@ export interface Solution {
   faq: readonly FaqEntry[];
 }
 
-export const SOLUTIONS_TITLE = 'Solutions';
-export const SOLUTIONS_DESCRIPTION =
-  'Backend, deployment, cost-control and AI-agent problems Gregale solves out of the box, each with how it works and where to start.';
+import { SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE } from './collection-meta.ts';
+
+export { SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE };
 
 export const SOLUTIONS: readonly Solution[] = [
   {
     slug: 'scale-to-zero-apis',
     kicker: 'Idle compute & latency',
-    title: 'Stop paying for idle APIs without 60-second cold starts',
+    pricingCta: 'Compare API plans',
+    title: 'Scale-to-zero API hosting for intermittent traffic',
     summary:
-      'Gregale pauses idle HTTP instances about a second after their last request, wakes from Firecracker memory snapshots in milliseconds, and keeps WebSockets, webhooks, caching and crons working while compute sleeps.',
+      'Run a small HTTP API on Free with 256 MB of RAM and 20 GB-RAM-hours a month. Gregale pauses an idle API about a second after the last request. You pay for app compute only while the instance runs.',
     problemStatement:
-      'Traditional PaaS providers bill fixed containers 24/7 or shut free apps down completely, causing minute-long cold starts and dropped sockets, webhooks and background triggers.',
+      'Count the time every instance runs, including background work. For a 256 MB API with 8 MB of overhead, 50 running hours use 12.89 GB-RAM-hours. At 100 hours you would exceed Free’s 20 GB-RAM-hours and the app would stop. Hobby costs $10 a month and includes 200 GB-RAM-hours shared across up to five apps.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-13',
     painPoints: [
       {
-        before: 'Paid PaaS dynos bill 24/7 even when traffic drops overnight or between webhooks.',
+        before: 'Fixed monthly instances keep billing between requests, even overnight.',
         withGregale:
-          'Instances pause ~1 second after the last response and park to memory snapshots after 10 minutes at zero billed compute.',
+          'An idle HTTP app can pause about a second after a response. Running background work can keep it awake and billed.',
       },
       {
         before:
@@ -64,10 +66,12 @@ export const SOLUTIONS: readonly Solution[] = [
         before:
           'WebSocket pings, Stripe webhooks and health probes keep serverless instances pinned awake.',
         withGregale:
-          'Managed realtime holds edge sockets, inbound webhooks queue at the edge with 202 Accepted, and fresh gateway cache hits skip app execution.',
+          'On paid plans, managed realtime holds idle connections and durable webhooks queue deliveries. Direct WebSockets keep the app running.',
       },
     ],
     articleSlugs: [
+      'scale-to-zero-pricing-compared',
+      'free-docker-container-hosting',
       'scale-to-zero-without-cold-starts',
       'websockets-sse-scale-to-zero',
       'durable-inbound-webhooks-scale-to-zero',
@@ -77,6 +81,7 @@ export const SOLUTIONS: readonly Solution[] = [
     ],
     docSlugs: [
       { slug: 'scale-to-zero', label: 'Scale to zero' },
+      { slug: 'plans', label: 'Plan limits' },
       { slug: 'realtime', label: 'Managed realtime' },
       { slug: 'inbound-webhooks', label: 'Inbound webhooks' },
       { slug: 'cache', label: 'Edge response cache' },
@@ -86,12 +91,13 @@ export const SOLUTIONS: readonly Solution[] = [
     researchSlugs: [
       'firecracker-snapshot-restore-ssd-2026-09-09',
       'intermittent-fastapi-cost-2026-11-24',
+      'websocket-sse-idle-cost-matrix-2026-12-09',
     ],
     faq: [
       {
         question: 'How fast does an idle Gregale app pause billing?',
         answer:
-          'About a second after answering its last request, compute pausing stops billing immediately. After 10 minutes of inactivity, the instance parks to a Firecracker memory snapshot.',
+          'An eligible idle HTTP instance pauses about a second after its last response. Paused seconds are free. The plan’s idle timeout controls when an idle app can park. A running worker or a direct WebSocket connection can keep an instance active.',
       },
       {
         question: 'Can my API still accept WebSockets, webhooks and crons while scaled to zero?',
@@ -175,17 +181,17 @@ export const SOLUTIONS: readonly Solution[] = [
     kicker: 'AI agent operations',
     title: 'Let Claude Code, Cursor, Codex and Gemini CLI deploy without breaking production',
     summary:
-      'Replace prompt-only rules with platform-enforced scoped `--agent` keys, explicit human approval links for destructive mutations, spend ceilings an agent cannot raise, 7-day mutation undo, and an OAuth MCP server.',
+      'Let coding agents open preview deployments while a person approves production. Configure review categories for direct API calls, set spend limits and undo recent changes on Gregale.',
     problemStatement:
       'Prompt instructions in AGENTS.md cannot hold under pressure: an autonomous coding agent given raw cloud keys can delete databases, run up overage bills or push broken schemas straight to production.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-14',
     painPoints: [
       {
         before:
           'Prompt rules like "never delete production" fail when agents try to fix failing tasks.',
         withGregale:
-          'Server-side enforcement with scoped `--agent` keys refuses destructive production deletions and schema changes until a signed-in human approves.',
+          'Require `production` and `delete` approvals for direct agent requests. The initial account setting covers billing only. Use an organization policy to require review across the team.',
       },
       {
         before:
@@ -220,12 +226,20 @@ export const SOLUTIONS: readonly Solution[] = [
       { slug: 'gemini-cli', label: 'Gemini CLI guide' },
       { slug: 'mcp-hosting', label: 'Host remote MCP servers' },
     ],
-    researchSlugs: ['agent-ops-guardrails-matrix-2026-11-25'],
+    researchSlugs: [
+      'agent-ops-guardrails-matrix-2026-11-25',
+      'mcp-server-hosting-matrix-2026-12-09',
+    ],
     faq: [
+      {
+        question: 'Can an agent deploy a preview while a person approves production?',
+        answer:
+          'Yes. Use the Gregale GitHub App for eligible pull requests and hand production to a GitHub Actions job with a required environment reviewer. Check bot PR eligibility, compare the preview commit to the PR head and keep production credentials with the reviewed job.',
+      },
       {
         question: 'How does Gregale stop an AI coding agent from deleting production services?',
         answer:
-          'When connected via a scoped `--agent` token or OAuth MCP session, destructive actions pause on the server and return a human approval URL that only a signed-in account owner or admin can authorize.',
+          'Require the delete category for agent keys and check hosted MCP grants. An organization can require approval for every agent. The member who connected the agent or an organization owner or admin reviews the exact request in the dashboard.',
       },
       {
         question: 'Can an AI coding agent raise my cloud spend cap?',
@@ -486,6 +500,7 @@ export function solutionMarkdown(
     `Gregale Solutions · ${solution.kicker} · Updated ${solution.updatedOn}`,
     `> ${solution.summary}`,
     solution.problemStatement,
+    ...(solution.pricingCta ? [`[${solution.pricingCta}](${base}/pricing)`] : []),
     `## What breaks vs. how Gregale solves it\n\n${painTable}`,
     `## Deep-dive guides\n\n${articles}`,
     `## Documentation\n\n${docs}`,

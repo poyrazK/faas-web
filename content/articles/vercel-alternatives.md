@@ -192,3 +192,5 @@ Cloudflare Workers and the Fly.io free plan on December 6, 2026:
 [Gregale pricing](/pricing).
 
 [Keep Vercel for the frontend and deploy FastAPI separately](/articles/deploy-fastapi-backend-nextjs-vercel).
+
+If what you need is a worker next to a Next.js app, [Render vs Vercel for a Next.js app with a background worker](/articles/render-vs-vercel-nextjs-background-worker) compares Render workers with Vercel Daemons.

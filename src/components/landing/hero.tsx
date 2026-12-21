@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from './use-reduced-motion';
+import { motion } from 'motion/react';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
 import { SweepLink } from '@/components/sweep-link';
@@ -12,7 +13,7 @@ import {
 } from '@/lib/platform-claims';
 import { DeployTerminal } from './deploy-terminal';
 import { EASE } from './reveal';
-import { LIQUID_PRESETS, LiquidField } from './liquid-field';
+import { HeroLight } from './hero-light';
 import { HeroHeadline } from './hero-headline';
 import { CompatibilityEntry } from './compatibility-entry';
 
@@ -39,13 +40,23 @@ function Emblem() {
       className="pointer-events-none absolute inset-x-0 top-[72px] flex justify-center sm:top-[96px]"
       style={{ mixBlendMode: 'overlay', opacity: 1 }}
     >
-      <img
-        src="/gregale-frosted.png"
-        alt=""
-        width={1246}
-        height={1246}
-        className="h-[300px] w-[300px] sm:h-[520px] sm:w-[520px]"
-      />
+      <picture>
+        <source
+          type="image/webp"
+          media="(max-width: 639px)"
+          srcSet="/gregale-frosted-300.webp 1x, /gregale-frosted-600.webp 2x"
+        />
+        <source type="image/webp" srcSet="/gregale-frosted-600.webp 1x, /gregale-frosted.webp 2x" />
+        <img
+          src="/gregale-frosted.png"
+          alt=""
+          width={1040}
+          height={1040}
+          fetchPriority="high"
+          decoding="async"
+          className="h-[300px] w-[300px] sm:h-[520px] sm:w-[520px]"
+        />
+      </picture>
     </div>
   );
 }
@@ -59,7 +70,7 @@ export function Hero() {
         aria-label="Gregale backend platform"
         className="relative isolate flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden px-4 pt-24 pb-36 sm:px-6 sm:pb-44"
       >
-        <LiquidField params={LIQUID_PRESETS.gregale} fadeBottom={0.28} />
+        <HeroLight />
         <Emblem />
 
         <div className="relative z-10 flex w-full max-w-[54rem] flex-col items-center text-center">

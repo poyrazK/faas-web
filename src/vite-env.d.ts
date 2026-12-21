@@ -27,3 +27,7 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+declare module 'virtual:latest-articles' {
+  export const LATEST_ARTICLES: readonly { slug: string; title: string }[];
+}

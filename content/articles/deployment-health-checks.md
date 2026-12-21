@@ -14,6 +14,8 @@ hosting:
 
 Return `200` when the app can serve and `503` while it cannot. Make this route lightweight and keep it outside login redirects. Return only a readiness signal, not dependency credentials or error details. In the demo, the file `release.txt` picks which revision the app returns and whether its readiness route fails.
 
+For a remote MCP server, a healthy HTTP endpoint can still hide a broken tool catalog. In our [failed MCP release test](/articles/mcp-server-hosting#what-happens-if-a-new-release-cannot-list-its-tools), the candidate passed its health check but failed `tools/list`. The `gregale mcp server deploy` command checked discovery before moving traffic, so the previous version kept answering.
+
 ## 2. Deploy a known good revision
 
 Run these blocks in the same Bash session from the extracted starter directory. Export a Gregale API key with permission to create, deploy and delete a test app as `GREGALE_TOKEN`. Use a test workspace, not a shared production workspace. The create request must return HTTP 201 for a fresh app; a name conflict stops the drill.

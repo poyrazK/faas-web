@@ -6,6 +6,8 @@ Deploy React and FastAPI as **two separate apps behind one origin**. Gregale ser
 
 Vite's [`server.proxy`](https://vite.dev/config/server-options.html#server-proxy) runs on the development server. It does not ship in `dist/`. If `fetch('/api/message')` works locally but returns a 404 or HTML after deploy, make production route `/api` to the backend instead of sending it to the static frontend.
 
+If an open tab instead shows “Failed to fetch dynamically imported module” after a redeploy, see [how to fix Vite's “Failed to fetch dynamically imported module” after a deploy](/articles/vite-failed-to-fetch-dynamically-imported-module-after-deploy).
+
 | Browser request                             | App that serves it |
 | ------------------------------------------- | ------------------ |
 | `GET /` and `GET /assets/…`                 | React frontend     |

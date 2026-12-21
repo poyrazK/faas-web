@@ -1,30 +1,35 @@
-**The main Railway alternatives in 2026 are Render, Fly.io, Northflank, Google
-Cloud Run, DigitalOcean App Platform, Heroku and Gregale, or self-hosted
-Coolify if you would rather run your own servers.** Teams usually
-leave Railway for a bill they can predict or for safer releases. Render and
-DigitalOcean App Platform charge a fixed price per instance. Cloud Run bills
-per request. Fly.io also bills by the second but runs in many regions.
-Northflank can run in your own cloud account. Gregale pairs a fixed monthly
-plan and a hard spend cap with apps that stop billing about a second after
-they go idle, and rolls each release out gradually with automatic rollback, in
-a microVM per app.
+**If your Railway Hobby usage stays under $5 a month, switching to
+another paid host may cost more.** Railway credits the subscription
+toward usage. A $3 workload costs $5 in total, and an $8 workload costs $8,
+before tax. Check the [Railway billing examples](https://docs.railway.com/pricing/plans)
+against your last invoice before moving.
+
+For a fixed instance price, start with Render or DigitalOcean App Platform.
+For traffic that arrives in bursts, compare Cloud Run and Gregale. If a
+worker must stay connected all day, compare the full month of compute
+and [check the cost of idle connections](/articles/websockets-scale-to-zero-platforms-compared).
+The [eight alternatives](#at-a-glance) include both managed hosts and a
+self-hosted option.
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on December 6, 2026._
+own pricing page or docs, checked on December 6, 2026. We rechecked Railway
+and Coolify pricing on December 13, 2026._
 
 ## Why teams look for a Railway alternative
 
-- **The bill follows usage.** On top of the plan, Railway bills memory at $10
+- **The bill follows usage.** Railway meters memory at $10
   per GB a month and CPU at $20 per vCPU a month, by the second. That is
   efficient for a busy service but harder to predict than a fixed price.
 - **Compute stays on.** Railway's free services sleep when idle. Otherwise a
   service runs, and bills, all the time unless you turn on Railway's
-  Serverless setting, which sleeps it 5 to 10 minutes after its last outbound
-  traffic.
-- **Releases switch all at once.** A new Railway deployment takes all traffic
-  once its health check passes. There is no gradual percentage rollout, and
-  rolling back is a manual step.
+  [Serverless setting](https://docs.railway.com/reference/app-sleeping) and
+  redeploy. A service can then sleep after 5 to 10 minutes without outbound
+  traffic. An active database connection can keep it awake.
+- **Releases switch traffic after a health check.** With a
+  [health check](https://docs.railway.com/deployments/healthchecks) configured,
+  Railway switches traffic when the endpoint returns a 2xx response. You
+  can [roll back from the dashboard](https://docs.railway.com/deployments/deployment-actions).
 
 ## At a glance
 
@@ -37,6 +42,7 @@ own pricing page or docs, checked on December 6, 2026._
 | **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                     | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
 | **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
 | **Heroku**                    | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle       | Heroku Basic dyno: $7 a month, 0.5 GB, always on         | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time                |
+| **Coolify**                   | Self-host the dashboard for free on your own server                         | Coolify Cloud starts at $5 a month for 2 servers         | You pay the server provider separately                                    | The server bill continues while apps are idle                           |
 
 ## The alternatives
 
@@ -65,8 +71,7 @@ are built in, with a preview environment for every pull request on every plan.
 - **Watch out for:** one region today; no durable local disk, so state goes in
   managed PostgreSQL or object storage; no managed MySQL or MongoDB. An app
   busy around the clock usually costs less on Railway. Progressive rollouts,
-  jobs, workflows and MCP hosting are in beta, and managed PostgreSQL and
-  crons start on Hobby.
+  jobs, workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows one hourly cron.
 
 ### Render
 
@@ -169,11 +174,12 @@ they bill all month whether or not your apps get traffic.
 Gregale builds Node, Python and Go from source, or uses your Dockerfile,
 reads the start command in a `railpack.json`, and takes configuration as
 environment variables and secrets. Deploy, then move the database to managed
-PostgreSQL. [Migrate from Railway](/docs/migrate-from-railway) maps each
+PostgreSQL on Hobby or above. [Compare the app and database bill](/articles/managed-postgres-pricing-compared#what-an-api-and-postgres-cost-together)
+before moving the data. [Migrate from Railway](/docs/migrate-from-railway) maps each
 Railway setting step by step; see also the
 [Gregale vs Railway comparison](/vs/railway). If the service has a
 `railway.json` or `railway.toml`, Railway stops reading it on January 1, 2027:
-[railway.json (Config as Code) is deprecated](/articles/railway-json-config-as-code-deprecated)
+[the Railway configuration migration guide](/articles/railway-json-config-as-code-deprecated)
 shows where each field goes in `gregale.yaml`.
 
 In commands, from the app's repository:
@@ -205,3 +211,5 @@ Checked against each vendor's own pages on December 6, 2026:
 [An update on Heroku](https://www.heroku.com/blog/an-update-on-heroku/),
 [Coolify pricing](https://coolify.io/pricing),
 [Gregale pricing](/pricing).
+
+If a volume is part of the bill, [Railway volume pricing over a year](/articles/railway-volume-pricing-over-a-year) models what the volume and its backups cost as data grows.

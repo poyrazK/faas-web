@@ -73,8 +73,7 @@ traffic and rolls back on its own if 5xx errors rise.
 - **Watch out for:** one region today; no persistent disks, so state goes in
   managed PostgreSQL or object storage; not built for static sites. An app
   busy around the clock can cost less on a $7 Render Starter instance.
-  Progressive rollouts, jobs, workflows and MCP hosting are in beta, and
-  managed PostgreSQL and crons start on Hobby.
+  Progressive rollouts, jobs, workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows one hourly cron.
 
 ### Railway
 
@@ -212,3 +211,5 @@ Dokploy, Railway Serverless and the Fly.io free plan on December 6, 2026:
 [Coolify pricing](https://coolify.io/pricing),
 [Dokploy pricing](https://dokploy.com/pricing),
 [Gregale pricing](/pricing).
+
+If bandwidth is what grows your Render bill, [Render bandwidth pricing for a JSON API](/articles/render-bandwidth-pricing-api) measures how much compression saves.

@@ -1,7 +1,8 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
-import { ARTICLES, ARTICLES_TITLE, articleDate } from '@/lib/articles';
+import type { Article } from '@/lib/articles';
+import { ARTICLES_TITLE, articleDate } from '@/lib/collection-meta';
 import { START_FREE_CTA } from '@/lib/platform-claims';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
@@ -10,17 +11,38 @@ import { metaDescriptionFor } from '@/lib/meta-descriptions';
 import { pageTitleFor } from '@/lib/page-titles';
 import { ABOUT_ROUTE, FOUNDERS, HOW_WE_TEST_ANCHOR } from '@/lib/founders';
 
-const bodies = import.meta.glob<string>('../../content/articles/*.md', {
-  query: '?raw',
-  import: 'default',
+const pages = import.meta.glob<{ article: Article; body: string }>('../../content/articles/*.md', {
+  query: '?article',
 });
 
 export const Route = createFileRoute('/articles/$slug')({
   loader: async ({ params }) => {
-    const article = ARTICLES.find((entry) => entry.slug === params.slug);
-    const load = bodies[`../../content/articles/${params.slug}.md`];
-    if (!article || !load) throw notFound();
-    return { article, body: await load() };
+    const load = pages[`../../content/articles/${params.slug}.md`];
+    if (!load) throw notFound();
+    const estimate =
+      params.slug === 'free-backend-hosting-tiers-compared' ||
+      params.slug === 'free-discord-bot-hosting-24-7';
+    const [{ article, body }, calculator, preview, latency, migration] = await Promise.all([
+      load(),
+      estimate ? import('@/components/hosting-estimate') : undefined,
+      params.slug === 'ai-agent-production-approval'
+        ? import('@/components/preview-review-example')
+        : undefined,
+      params.slug === 'cold-start-times-by-language'
+        ? import('@/components/runtime-latency')
+        : undefined,
+      params.slug === 'railway-json-config-as-code-deprecated'
+        ? import('@/components/migration-check')
+        : undefined,
+    ]);
+    return {
+      article,
+      body,
+      Estimate: calculator?.HostingEstimate,
+      PreviewReview: preview?.PreviewReviewExample,
+      Latency: latency?.RuntimeLatency,
+      MigrationCheck: migration?.MigrationCheck,
+    };
   },
   head: ({ loaderData }) => {
     const article = loaderData?.article;
@@ -33,7 +55,12 @@ export const Route = createFileRoute('/articles/$slug')({
 });
 
 function ArticlePage() {
-  const { article, body } = Route.useLoaderData();
+  const { article, body, Estimate, PreviewReview, Latency, MigrationCheck } = Route.useLoaderData();
+  const split = MigrationCheck
+    ? body.indexOf('\n## Config files compared')
+    : Estimate || PreviewReview || Latency
+      ? body.indexOf('\n## ')
+      : -1;
   return (
     <article className="max-w-3xl">
       <header className="border-b border-border pb-8">
@@ -79,7 +106,23 @@ function ArticlePage() {
           like the table on the /vs pages, and never split a word such as a
           platform name across lines. */}
       <div className="[&_table]:min-w-[36rem] [&_td]:[overflow-wrap:normal] [&_th]:[overflow-wrap:normal]">
-        <Markdown source={body} />
+        {split > 0 ? (
+          <>
+            <Markdown source={body.slice(0, split)} />
+            {Estimate && (
+              <Estimate
+                key={article.slug}
+                discord={article.slug === 'free-discord-bot-hosting-24-7'}
+              />
+            )}
+            {PreviewReview && <PreviewReview />}
+            {Latency && <Latency />}
+            {MigrationCheck && <MigrationCheck />}
+            <Markdown source={body.slice(split)} />
+          </>
+        ) : (
+          <Markdown source={body} />
+        )}
       </div>
       <section aria-labelledby="faq-title" className="mt-12 border-t border-border pt-10">
         <h2 id="faq-title" className="text-3xl font-medium tracking-tight">

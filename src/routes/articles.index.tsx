@@ -1,16 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
-import {
-  ARTICLES,
-  ARTICLES_DESCRIPTION,
-  ARTICLES_TITLE,
-  articleDate,
-  groupedArticles,
-} from '@/lib/articles';
+import { ARTICLES, articleDate, groupedArticles } from '@/lib/articles';
+import { ARTICLES_DESCRIPTION, ARTICLES_TITLE } from '@/lib/collection-meta';
 import { pageHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/articles/')({
-  head: () => pageHead({ title: ARTICLES_TITLE, description: ARTICLES_DESCRIPTION }),
+  head: () =>
+    pageHead({ title: 'Articles & Engineering Guides', description: ARTICLES_DESCRIPTION }),
   component: ArticlesIndex,
 });
 
@@ -102,10 +98,12 @@ function ArticlesIndex() {
                       <h3 className="text-xl font-medium tracking-tight sm:text-2xl">
                         {article.title}
                       </h3>
-                      <ArrowRight
+                      <span
                         aria-hidden="true"
-                        className="mt-1 size-5 shrink-0 text-brand transition-transform group-hover:translate-x-1"
-                      />
+                        className="mt-1 shrink-0 text-brand transition-transform group-hover:translate-x-1"
+                      >
+                        →
+                      </span>
                     </div>
                     <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base">
                       {article.summary}

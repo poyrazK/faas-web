@@ -1,11 +1,12 @@
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
+import { hasOAuthPending } from './lib/auth';
 import { routeTree } from './routeTree.gen';
 import { RouteError, RoutePending } from './components/route-status';
 import { featureFlags } from './lib/feature-flags';
 import { installErrorReporting } from './lib/error-reporting';
-import { installTelemetry, notePath } from './lib/telemetry';
+import { installTelemetry, noteLeaving, notePath } from './lib/telemetry';
 import './index.css';
 
 // Off by default; with the flag off this folds away and the reporter is not
@@ -40,8 +41,15 @@ const router = createRouter({
 // Product analytics, off by default (see `lib/telemetry.ts`). The router
 // reports each page so a sign-in form knows which page sent the visitor.
 if (featureFlags.productAnalytics) {
-  notePath(router.state.location.pathname);
-  router.subscribe('onResolved', (event) => notePath(event.toLocation.pathname));
+  notePath(router.state.location.pathname, router.state.location.searchStr);
+  // Replay stops before a page it must not record renders, and starts again
+  // once a page it may record has.
+  router.subscribe('onBeforeNavigate', (event) =>
+    noteLeaving(event.toLocation.pathname, event.toLocation.searchStr)
+  );
+  router.subscribe('onResolved', (event) =>
+    notePath(event.toLocation.pathname, event.toLocation.searchStr)
+  );
   installTelemetry(import.meta.env.VITE_POSTHOG_KEY);
 }
 
@@ -51,22 +59,29 @@ declare module '@tanstack/react-router' {
   }
 }
 
-/**
- * `createRoot`, not `hydrateRoot`, even though public routes ship prerendered
- * markup (see `scripts/prerender.mjs`).
- *
- * Hydration was tried and does not reconcile: the router wraps matches in
- * Suspense on the client, so React finds a boundary where the server wrote
- * real markup and bails out of hydration with a mismatch. Mounting fresh is
- * the same outcome without the warning, and React clears and paints in one
- * task, so there is no visible flash.
- *
- * The prerender is therefore aimed at consumers that never run this file at
- * all — crawlers, social unfurlers, and no-JS readers. That is what it was
- * added for; hydration would only have been a bonus.
- */
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!;
+const app = (
   <StrictMode>
     <RouterProvider router={router} />
   </StrictMode>
 );
+
+// The console can be served the landing HTML as its SPA fallback. Only
+// hydrate matching public documents, never OAuth handoffs or empty dev shells.
+const path = window.location.pathname;
+const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+if (
+  root.hasChildNodes() &&
+  canonical &&
+  new URL(canonical.href).pathname === path &&
+  ((path === '/' && !hasOAuthPending()) ||
+    /^\/(articles|features|integrations|solutions|vs|docs)\/[^/]+$/.test(path) ||
+    ['/about', '/tools', '/pricing', '/integrations'].includes(path))
+) {
+  // Wait for both the lazy route component and its loader. Mounting the
+  // pending UI first would drop the readable HTML. Hydration also lets
+  // HeadContent claim the existing title and description without duplicating them.
+  void router.load().then(() => ReactDOM.hydrateRoot(root, app));
+} else {
+  ReactDOM.createRoot(root).render(app);
+}

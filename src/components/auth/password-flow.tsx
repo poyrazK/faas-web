@@ -341,8 +341,11 @@ export function PasswordFlow({
             {/* The server answers identically for an unregistered address, so
                 this copy must not promise that an email is definitely coming. */}
             <p className="mt-2 text-sm text-muted-foreground">
-              If <span className="text-foreground">{email}</span> is registered, a reset link is on
-              its way.
+              If{' '}
+              <span data-private className="text-foreground">
+                {email}
+              </span>{' '}
+              is registered, a reset link is on its way.
             </p>
             <button
               type="button"

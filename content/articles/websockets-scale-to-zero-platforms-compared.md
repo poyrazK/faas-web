@@ -12,6 +12,9 @@ with the WebSocket Hibernation API, Amazon API Gateway WebSocket APIs, and
 Gregale managed realtime. Each holds the connection somewhere other than your
 running code.
 
+To estimate a monthly bill, [compare idle WebSocket and SSE costs across eight platforms](/research/websocket-sse-idle-cost-matrix-2026-12-09)
+for scenarios ranging from one quiet socket to 2,000.
+
 _Gregale publishes this page. Every limit and price names its vendor and comes
 from that vendor's own docs or pricing page. The hosting table and free options
 were checked on December 4, 2026, and the cost comparison on November 28, 2026._
@@ -142,7 +145,7 @@ SSE connections the same way as WebSockets, with the app parked.
 
 ## Gregale managed realtime
 
-Gregale's realtime service holds the client's WebSocket or SSE connection
+[Gregale managed realtime](/features/realtime-scale-to-zero) holds the client's WebSocket or SSE connection
 instead of your app. It answers heartbeats while the app is parked, turns each
 client frame into a `POST` to your `/realtime/message` callback, and delivers
 what your backend publishes. Realtime has no separate charge: delivered
@@ -166,6 +169,8 @@ for the setup. A runnable chat and notifications example is
 Streamlit apps hold one WebSocket per open browser tab, so the same rules
 decide when they can sleep; see
 [Where to host a Streamlit app in 2026](/articles/host-streamlit-app-without-sleeping).
+For a deeper side-by-side look at connection-offload proxies (Cloudflare Durable Objects Hibernation, Fastly Fanout, Pushpin GRIP, AWS API Gateway, and Gregale Managed Realtime), see
+[WebSocket & SSE offload compared](/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives), and for external messaging SaaS see [Pusher & Ably alternatives](/articles/pusher-ably-alternatives-websockets-scale-to-zero).
 
 ## Sources
 

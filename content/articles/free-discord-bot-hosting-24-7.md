@@ -1,87 +1,97 @@
-**Yes, for a bot that only answers slash commands, buttons and modals. Give
-it an Interactions Endpoint URL, and Discord sends each one to the bot as an
-HTTPS request, so the bot only has to run while it answers, and a free plan
-that sleeps or scales to zero can host it. The catch is time: the bot must
-answer within 3 seconds, so a host that takes a minute to wake fails the first
-command after a quiet spell. A bot built on the Gateway, as most discord.js
-and discord.py bots are, holds a WebSocket open and needs a process running
-all month: Fly.io’s Free plan with a card, Railway Free for a small bot, and
-Oracle Cloud’s Always Free VMs give you one, and GitHub Actions is not allowed
-for it.**
+**Can I host a Discord slash-command bot for free?** Yes. Set an
+[Interactions Endpoint URL](https://docs.discord.com/developers/interactions/overview)
+and Discord sends each command to your app over HTTPS. The app can sleep between
+requests. It must reply or defer within [3 seconds](https://docs.discord.com/developers/interactions/receiving-and-responding),
+including the wake and network time.
 
-_Gregale publishes this page. Discord’s rules come from its
-[interactions overview](https://docs.discord.com/developers/interactions/overview),
-[receiving and responding](https://docs.discord.com/developers/interactions/receiving-and-responding)
-and [Gateway](https://docs.discord.com/developers/events/gateway) docs, checked
-on December 4, 2026, as were Railway’s
-[Free plan](https://docs.railway.com/pricing/free-plan), Fly.io’s
-[pricing](https://fly.io/docs/about/pricing/) and PythonAnywhere’s
-[allowlist](https://www.pythonanywhere.com/whitelist/) and [free account features](https://help.pythonanywhere.com/pages/FreeAccountsFeatures/). The other hosts’
-limits come from their own docs, as checked for our pages on
-[free Telegram bot hosting](/articles/free-telegram-bot-hosting-24-7) and
-[Vercel](/articles/can-vercel-run-python-go-docker) (December 3) and
-[Render’s free tier](/articles/does-render-free-tier-sleep) (December 2).
-Gregale’s come from its [plans page](/docs/plans), and its numbers from a
-test we ran on December 4._
+**Does your bot watch messages, member joins or voice activity?** Use a
+[Discord Gateway](https://docs.discord.com/developers/events/gateway) worker.
+It keeps a WebSocket open even when nobody runs a command. Gregale Free
+supports HTTP interactions. A continuously connected bot on Gregale needs
+a worker on Hobby or higher.
 
-## Gateway or endpoint decides it
+[Compare free hosts](#free-hosts-for-a-discord-bot) or
+[check the 256 MB wake test](#what-we-measured-on-256-mb).
 
-Discord delivers interactions in one of two ways, and its docs call them
-mutually exclusive:
+## Should I use a Discord interactions endpoint or a Gateway bot?
 
-- **The Gateway.** The bot opens a WebSocket to Discord and keeps it open,
-  sending a heartbeat on a timer. This is the default, and what discord.js and
-  discord.py use. The connection has to stay up, so the process runs all the
-  time. A bot that reacts to messages, members joining, presence or voice
-  needs it.
-- **An Interactions Endpoint URL.** You set a public HTTPS URL in the
-  Developer Portal, and Discord sends each slash command, button press, menu
-  choice or modal submission there as a `POST`. Nothing runs in between.
+- **A slash command such as `/poll` and its voting buttons** can use one
+  public HTTPS endpoint. Discord sends a `POST` for each interaction.
+  Start with the [Node.js walkthrough](/articles/discord-bot-interactions-endpoint-serverless)
+  or the [runnable starter](https://github.com/gregale-dev/discord-bot-interactions).
+- **A bot that watches every new channel message** needs a persistent
+  Gateway connection and regular heartbeats. Budget for all 720 hours
+  in a 30-day month, even if you expect only a handful of messages.
+- **A bot that does both** can receive commands over HTTP and use the
+  Gateway for other events. Choose one delivery method for interactions.
+  Once you set the URL, the same command will no longer arrive through
+  the Gateway. You still need the connected worker for message events.
 
-The endpoint has one hard rule: the first response must reach Discord within
-3 seconds of the event, or Discord invalidates the interaction’s token and the
-user sees an error. Telegram repeats a webhook that fails and keeps updates for
-24 hours; a Discord interaction gets one chance. So on a host that sleeps, the
-wake has to fit inside those 3 seconds too. Our
-[endpoint guide](/articles/discord-bot-interactions-endpoint-serverless) has
-the complete Node.js bot, with no dependencies, and how to connect it.
+## How much compute does a Discord bot use?
+
+For one 256 MB instance, Gregale bills 264 MB including 8 MB of overhead.
+These estimates assume 30 days, no database, no sidecars and no other usage.
+
+- [100 slash commands a day](/articles/free-discord-bot-hosting-24-7?estimate=http-100-1.75-256-app#hosting-cost)
+  at 1.75 billed seconds each use **0.38 GB-RAM-hours**.
+  That fits the 20 included on Free. This example borrows the average
+  running time from [eight isolated FastAPI requests](/research/intermittent-fastapi-cost-2026-11-24).
+  Replace it with your own billed time. The time an instance runs
+  includes the delay before pausing and can exceed the time a user waits.
+- [One always-on Gateway bot](/articles/free-discord-bot-hosting-24-7?estimate=worker-0-0-256-app#hosting-cost)
+  uses **185.63 GB-RAM-hours**. The calculation is
+  `720 × (256 + 8) ÷ 1,024 = 185.625`. A single 256 MB worker fits the
+  200 GB-RAM-hours included on Hobby at $10 a month. Raising the memory to
+  512 MB takes the same worker to 365.63 GB-RAM-hours, or about $18.28
+  with compute overage at [published prices](/docs/plans).
 
 ## Free hosts for a Discord bot
 
-| Free plan                | Slash-command bot (endpoint)                                                                                 | Gateway bot, all month                                                                                                      | The catch                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale Free**         | Yes: a parked bot answered 164 to 197 ms after a command reached it                                          | No: 20 GB-RAM-hours run a 256 MB process for about 80 hours                                                                 | 1 app with 256 MB, HTTP only, requests up to 30 seconds                                                                      |
-| Cloudflare Workers Free  | Yes: Discord’s own tutorial hosts a bot on Workers; 100,000 requests a day                                   | No: a Worker runs only while it handles a request                                                                           | 10 ms of CPU time per request                                                                                                |
-| Vercel Hobby             | Yes: a Node.js, Python or Go function                                                                        | For about a week: a Daemon (in beta) bills 2 GB of provisioned memory every hour it runs, and Hobby includes 360 GB-hours   | 4 hours of Active CPU and 1 million invocations a month                                                                      |
-| Render Free              | Only while awake: after 15 minutes idle the next command waits about a minute, far past the 3 seconds        | Only if an outside ping keeps it awake, since the Gateway connection is outbound; one service fits 750 free hours           | The bot must also serve HTTP for the ping, and it loses local files at each spin-down                                        |
-| PythonAnywhere Beginner  | Yes, as a Flask web app; `discord.com` is on the free allowlist for follow-up messages                       | No: always-on tasks are for paid accounts, though `gateway.discord.gg` is on the allowlist                                  | The web app expires after 1 month, and outbound HTTP(S) goes only to allowlisted sites                                       |
-| Railway Free             | Yes, but it sleeps after 5 to 10 minutes without outbound traffic, and Railway doesn’t say how fast it wakes | Yes, if small: the Gateway connection is outbound traffic, so the bot never sleeps; $5 covers 500 MB or 0.25 vCPU all month | Services stop until the next billing cycle when the $5 runs out                                                              |
-| Fly.io Free plan         | Yes, with one Machine kept running                                                                           | Yes: Fly prices “a Discord bot … running 24/7” on a 256 MB Machine at $2.21 a month, of the $5                              | $5 a month needs a card ($1 once, for 7 days, without one); past $5 the whole month is billed                                |
-| Oracle Cloud Always Free | Yes                                                                                                          | Yes: a VM of your own                                                                                                       | Oracle may reclaim an instance whose CPU and network use (and memory, on Arm) stay under 20% for 7 days, as a quiet bot’s do |
-| GitHub Actions           | No                                                                                                           | No: a job stops after 6 hours                                                                                               | GitHub’s terms rule out using hosted runners for anything unrelated to the repository’s software                             |
+| Free plan                                                                             | Slash-command bot (endpoint)                                                                                         | Gateway bot, all month                                                                                           | The catch                                                                                                                      |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Gregale Free**                                                                      | Yes, for HTTPS interactions. Test the first response after idle on 256 MB.                                           | No. Free is HTTP only and a 24/7 worker exceeds its compute allowance.                                           | 1 app with 256 MB, HTTP only, requests up to 30 seconds                                                                        |
+| [Cloudflare Workers Free](https://developers.cloudflare.com/workers/platform/limits/) | Yes. [Discord’s tutorial](https://docs.discord.com/developers/tutorials/hosting-on-cloudflare-workers) uses Workers. | A request handler alone cannot maintain the Gateway session all month.                                           | 100,000 requests a day and 10 ms of CPU time per request                                                                       |
+| [Vercel Hobby](https://vercel.com/docs/plans/hobby)                                   | Yes, with an HTTP function for a personal project.                                                                   | A function ends. A [Daemon](https://vercel.com/docs/daemons) consumes provisioned memory for every hour it runs. | Check the monthly memory and CPU quotas before choosing a Daemon.                                                              |
+| [Render Free](https://render.com/docs/free)                                           | Only while awake. A free web service spins down after 15 minutes without inbound traffic.                            | An outbound Gateway connection alone does not keep a free web service awake.                                     | A wake takes about a minute, beyond Discord’s deadline.                                                                        |
+| PythonAnywhere Beginner                                                               | Yes, as a Flask web app; `discord.com` is on the free allowlist for follow-up messages                               | No: always-on tasks are for paid accounts, though `gateway.discord.gg` is on the allowlist                       | The web app expires after 1 month, and outbound HTTP(S) goes only to allowlisted sites                                         |
+| [Railway Free](https://docs.railway.com/pricing/free-plan)                            | Yes, subject to wake time after 5 to 10 minutes without outbound traffic.                                            | Outbound WebSocket traffic keeps a small bot awake within the usage allowance.                                   | The $5 monthly credit covers compute, storage and egress together.                                                             |
+| [Fly.io Free](https://fly.io/changelog/introducing-the-free-plan/)                    | Yes, with a Machine kept running.                                                                                    | A small always-on Machine can fit the $5 monthly allowance.                                                      | [Adding a card](https://fly.io/pricing/) unlocks the recurring allowance. At the threshold the account moves to Pay As You Go. |
+| Oracle Cloud Always Free                                                              | Yes                                                                                                                  | Yes: a VM of your own                                                                                            | Oracle may reclaim an instance whose CPU and network use (and memory, on Arm) stay under 20% for 7 days, as a quiet bot’s do   |
+| GitHub Actions                                                                        | No                                                                                                                   | No: a job stops after 6 hours                                                                                    | GitHub’s terms rule out using hosted runners for anything unrelated to the repository’s software                               |
 
-Three things the table doesn’t show:
-
-- **The 3 seconds include the wake.** Answering with type `5`, a deferred
-  response, buys 15 minutes for the real reply, but the process must be up to
-  send it. A host that starts a container or a stopped VM on the first request
-  spends part of the 3 seconds before your code runs.
-- **Railway and Render count different traffic.** Railway puts a service to
-  sleep when it stops sending traffic, and says a bot holding a WebSocket
-  stays awake. Render spins a free service down when nothing comes in, and a
-  Gateway connection the bot opened doesn’t count, so a Gateway bot there
-  needs an HTTP route and outside pings.
-- **Railway’s $5 pays for everything at once.** It covers 500 MB of memory or
-  0.25 vCPU running all month, not both, and egress comes out of it too. A
-  small bot fits; one that caches whole servers in memory runs out before the
-  month ends.
+A CPU limit, a response deadline and a compute allowance answer different
+questions. Cloudflare’s 10 ms measures CPU work on a request. Discord’s
+3 seconds cover elapsed time until the first response. Gregale’s monthly
+allowance depends on [running time and memory](/pricing#free-api-compute).
 
 ## Where Gregale fits
 
-A slash-command bot fits the Free plan: 1 app with 256 MB and 20 GB-RAM-hours
-a month, and requests can take up to 30 seconds. An app parks after 1 minute
-idle and holds no memory while parked. Free is HTTP only, which is all an
-endpoint needs.
+Gregale Free includes 1 app with 256 MB and 20 GB-RAM-hours a month.
+The default idle timeout is 1 minute on Free. The host allows a request
+to take up to 30 seconds, but Discord still needs an initial response
+within 3 seconds. For a long task, defer promptly and send the result
+later. A [background worker](/docs/multi-service) runs continuously and
+requires a paid plan.
+
+### What we measured on 256 MB
+
+On November 28, 2026, we ran the [Discord starter at 256 MB](https://github.com/gregale-dev/discord-bot-interactions/blob/5b0200a16ee517c216859adea503674a1800d692/README.md#what-we-measured).
+That matches the memory available on Gregale Free. The test record
+does not identify the account plan. We sent a simulated Discord `PING`
+and timed the first byte of the `PONG` on Gregale.
+
+- **After 11 minutes idle**, the instance was running 95 ms into the
+  wake from a snapshot. It sent the first byte at **161 ms**.
+- **Without a snapshot**, the first byte took **1.3 seconds**.
+
+These are individual observations. Discord still has to receive the
+response over the network. Test your own slash command after idle and
+after a fresh deploy before relying on the deadline.
+
+### What we measured on 512 MB
+
+**The timings below come from a 512 MB instance.** Free has 256 MB, so
+these results cannot establish its response time.
 
 On December 4, 2026 we deployed the bot from
 [gregale-dev/discord-bot-interactions](https://github.com/gregale-dev/discord-bot-interactions),
@@ -99,15 +109,12 @@ way Discord does:
 - **The checks Discord runs:** a `PING` got `{"type":1}`, and a request with
   a bad signature got `401`.
 
-The same bot used 68 MB of memory in our
-[endpoint guide](/articles/discord-bot-interactions-endpoint-serverless).
+The same bot used 68 MB of memory in the separate
+[November 27 test](/articles/discord-bot-interactions-endpoint-serverless#what-we-measured).
+That figure describes usage while serving. The November 27 report does
+not specify the configured memory or billing plan.
 
-A Gateway bot runs on Gregale as a worker: a service without `ports:` in a
-[project](/docs/multi-service) runs all the time and is billed for every hour.
-A 256 MB worker running a 30-day month uses about 180 GB-RAM-hours, inside the
-200 that Hobby includes for $10 a month. You can also split the bot: commands
-on the endpoint, scaling to zero, and a small worker only for the Gateway
-events you need.
+[Download the timing summary and sources (JSON)](/examples/discord-interactions-timings.json)
 
 ## What to get right on any host
 
@@ -127,10 +134,14 @@ events you need.
 
 ## What we verified
 
-Discord’s, Railway’s, Fly.io’s and PythonAnywhere’s docs on December 4, 2026;
-the other hosts’ limits on the dates above. We didn’t deploy a bot to the
-other hosts for this page. Gregale’s plans are from its plans page on
-December 4, and the wake times from our own test that day, after which we
-deleted the test app. The bot’s memory use is from our
-[endpoint guide](/articles/discord-bot-interactions-endpoint-serverless),
-measured on November 27, 2026.
+Gregale publishes this comparison. On December 14, 2026 we checked
+Discord’s delivery rules, Gregale’s [plans](/docs/plans), Cloudflare’s
+limits and the hosting policies linked in the table for Railway, Render,
+Fly.io and Vercel. We tested only Gregale. All the timings above came
+from simulated requests.
+
+For PythonAnywhere, we checked the [allowlist](https://www.pythonanywhere.com/whitelist/)
+and [free account features](https://help.pythonanywhere.com/pages/FreeAccountsFeatures/)
+on December 4. On December 14 we also checked [Oracle’s idle VM policy](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm),
+[GitHub Actions job limits](https://docs.github.com/en/actions/reference/limits)
+and [GitHub’s runner terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features).

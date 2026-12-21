@@ -37,7 +37,9 @@ steps:
 ```
 
 The Action is pinned to a commit, and Dependabot can update it from the
-`# v0` comment. Gregale accepts the token only from the repository you
+`# v0` comment. Writing the workflow by hand? The same Action is on GitHub
+Marketplace as [Deploy to Gregale](https://github.com/marketplace/actions/deploy-to-gregale):
+`uses: gregale-dev/deploy-gregale@v1`. Gregale accepts the token only from the repository you
 connected through the Gregale GitHub App, so a workflow in another
 repository can't deploy with it. With `--wait-for CI`, a push deploys once your `CI`
 workflow passes for that commit; a failed run, a pull request run or a run

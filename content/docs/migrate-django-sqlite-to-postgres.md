@@ -4,6 +4,18 @@ Build the PostgreSQL schema with Django migrations, load the SQLite rows with th
 
 For example, suppose projects **7** and **120** still exist, and a task points to project **120**. You once issued project **500**, then deleted it. The migration should leave both existing project URLs intact, preserve the task's foreign key, and keep `/projects/500` missing. The first new project should get an ID above **500**.
 
+## The short version
+
+The usual way to move a Django app's data from SQLite to PostgreSQL:
+
+1. Export the data from SQLite: `python manage.py dumpdata --natural-foreign --exclude contenttypes --exclude auth.permission --indent 2 > data.json`. Leave out `--natural-primary` for models whose URLs use their IDs, so the IDs are exported too.
+2. Install a PostgreSQL driver (`pip install "psycopg[binary]"`) and point `DATABASES["default"]` at PostgreSQL with `"ENGINE": "django.db.backends.postgresql"`.
+3. Create the schema on PostgreSQL: `python manage.py migrate`.
+4. Load the data: `python manage.py loaddata data.json`. Django resets each loaded table's sequence to its largest ID afterwards.
+5. Check the pages and relationships that depend on those IDs before switching traffic.
+
+Step 4 sets each sequence to the largest ID that still exists. If you deleted rows with higher IDs and those IDs must never be reused, carry over the old high-water mark as well; [why keeping the old sequence value matters](#why-keeping-the-old-sequence-value-matters) explains it. The rest of this page rehearses the whole move on a sample app.
+
 ## Rehearse with the sample Django app
 
 [Download the Django SQLite cutover starter](/examples/django-sqlite-postgres.zip) and unpack it. It contains a synthetic fixture and sequence manifest exported from one consistent SQLite snapshot. The checked-in example contains neither a live database nor customer data.

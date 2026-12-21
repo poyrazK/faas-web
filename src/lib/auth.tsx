@@ -14,6 +14,7 @@ import { ApiError } from './api/errors';
 import { endServerSessionBestEffort } from './api/logout';
 import type { components } from './api/schema';
 import { safeInternalPath } from './redirect';
+import { clearOrganicVisit, organicAccount, organicSignupAttempt } from './organic-analytics';
 import { identify, resetIdentity } from './telemetry';
 
 /**
@@ -106,6 +107,7 @@ export function readSession(): User | null {
 export function markOAuthPending(returnTo?: string) {
   if (typeof window === 'undefined') return;
   try {
+    organicSignupAttempt();
     window.sessionStorage.setItem(OAUTH_PENDING_KEY, 'true');
     const next = safeInternalPath(returnTo);
     if (next) window.sessionStorage.setItem(OAUTH_RETURN_KEY, next);
@@ -286,6 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(next);
       if (next) setSessionExpired(false);
       if (!next) {
+        resetIdentity();
         sessionGeneration.current++;
         void queryClient.cancelQueries({ queryKey: ['account'] });
         queryClient.removeQueries({ queryKey: ['account'] });
@@ -313,7 +316,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionError(null);
     // The server is authoritative on the address; a hint written from a typo'd
     // or since-changed email gets corrected here.
-    if (next.email) setSession(userFor(next.email));
+    if (next.email) {
+      setSession(userFor(next.email));
+      organicAccount(next);
+    }
   }, [queryClient, setSession]);
 
   /**
@@ -326,8 +332,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // With no backend there is no cookie, so every call is a 401; under the
       // dev bypass that must not bounce the designer back to sign-in.
       if (isDevBypass()) return;
-      if (readSession()) setSessionExpired(true);
+      if (readSession()) {
+        setSessionExpired(true);
+        clearOrganicVisit();
+      }
       sessionGeneration.current++;
+      resetIdentity();
       writeSession(null);
       setUser(null);
       // Preserve the rejecting request's ApiError so OAuth recovery can
@@ -382,6 +392,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = useCallback(
     async (email: string, password: string) => {
+      organicSignupAttempt();
       await unwrap(
         api.POST('/signup', {
           body: { email: email.trim(), password },
@@ -409,8 +420,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const signOut = useCallback(async () => {
     exitDevBypass();
+    clearOrganicVisit();
     setSession(null);
-    resetIdentity();
     await endServerSessionBestEffort();
   }, [setSession]);
 

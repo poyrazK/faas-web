@@ -1,0 +1,44 @@
+{
+  "off": {
+    "users": 15,
+    "probes": 0,
+    "errors": 0,
+    "wakes": 0,
+    "awake_seconds": 30,
+    "by_round": [5200, 5200, 5200],
+    "mb_seconds": 15600,
+    "increase_pct": 0.0,
+    "gb_ram_hours": 0.0042318,
+    "repeated_30d_gb_ram_hours": 12.188,
+    "user_median_ms": 505.43,
+    "user_p95_nearest_rank_ms": 647.81
+  },
+  "300s": {
+    "users": 15,
+    "probes": 3,
+    "errors": 0,
+    "wakes": 0,
+    "awake_seconds": 33,
+    "by_round": [5720, 5720, 5720],
+    "mb_seconds": 17160,
+    "increase_pct": 10.0,
+    "gb_ram_hours": 0.0046549,
+    "repeated_30d_gb_ram_hours": 13.406,
+    "user_median_ms": 499.23,
+    "user_p95_nearest_rank_ms": 569.32
+  },
+  "30s": {
+    "users": 15,
+    "probes": 30,
+    "errors": 0,
+    "wakes": 0,
+    "awake_seconds": 60,
+    "by_round": [10400, 10400, 10400],
+    "mb_seconds": 31200,
+    "increase_pct": 100.0,
+    "gb_ram_hours": 0.0084635,
+    "repeated_30d_gb_ram_hours": 24.375,
+    "user_median_ms": 495.05,
+    "user_p95_nearest_rank_ms": 544.49
+  }
+}

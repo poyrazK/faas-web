@@ -17,7 +17,7 @@ const commitSha = /^[a-f0-9]{40}$/;
 // pages, docs, the free tools and the about page share one release file and
 // one submission.
 export const releasePath =
-  /^\/(?:pricing|templates|deploy|about|will-it-run|(?:research|articles|features|solutions)(?:\/[a-z0-9_-]+)?|vs\/[a-z0-9_-]+|docs(?:\/[a-z0-9_-]+){0,2}|tools\/(?:cron(?:\/[a-z0-9-]+)?|webhook-tester|jwt-decoder))?$/;
+  /^\/(?:pricing|templates|deploy|about|will-it-run|(?:research|articles|features|integrations|solutions)(?:\/[a-z0-9_-]+)?|vs\/[a-z0-9_-]+|docs(?:\/[a-z0-9_-]+){0,2}|tools(?:\/(?:cron(?:\/[a-z0-9-]+)?|webhook-tester|jwt-decoder|curl-converter(?:\/[a-z]+)?))?)?$/;
 const vercel = 'vercel[bot]';
 
 function isAncestor(before, after) {
@@ -64,7 +64,7 @@ export function changedPaths(files, livePaths) {
   if (files.includes('scripts/prerender.mjs')) return livePaths;
   const changed = new Set();
   const add = (paths) => paths.forEach((path) => changed.add(path));
-  for (const collection of ['research', 'articles', 'features', 'solutions']) {
+  for (const collection of ['research', 'articles', 'features', 'integrations', 'solutions']) {
     if (
       files.some(
         (file) =>
@@ -73,6 +73,9 @@ export function changedPaths(files, livePaths) {
     ) {
       add(under(`/${collection}`, livePaths));
     }
+  }
+  if (files.includes('src/components/integration-page.tsx')) {
+    add(under('/integrations', livePaths));
   }
   // Comparison pages compute Gregale's figures from the plan catalog.
   if (
@@ -120,6 +123,18 @@ export function changedPaths(files, livePaths) {
   ) {
     changed.add('/deploy');
   }
+  if (
+    files.some(
+      (file) =>
+        file === 'src/routes/tools.index.tsx' ||
+        file === 'src/lib/cron-pages.ts' ||
+        file === 'src/lib/webhook-tester.ts' ||
+        file === 'src/lib/jwt-decoder.ts' ||
+        file === 'src/lib/curl-converter.ts'
+    )
+  ) {
+    changed.add('/tools');
+  }
   // The cron tool and its expression pages share the parser, platform table
   // and page copy.
   if (
@@ -142,6 +157,17 @@ export function changedPaths(files, livePaths) {
     )
   ) {
     changed.add('/tools/webhook-tester');
+  }
+  // The converter and its language pages share the parser, generators and copy.
+  if (
+    files.some(
+      (file) =>
+        /^src\/lib\/curl-(?:parse|generate|converter|converter-content)\.ts$/.test(file) ||
+        file.startsWith('src/components/tools/curl-converter') ||
+        file.startsWith('src/routes/tools.curl-converter.')
+    )
+  ) {
+    add(under('/tools/curl-converter', livePaths));
   }
   if (
     files.some(

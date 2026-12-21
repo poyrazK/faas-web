@@ -129,7 +129,10 @@ gregale rollback my-api                                          # back to the p
 
 For one platform in depth, see the comparisons
 [Gregale vs Render](/vs/render), [Gregale vs Railway](/vs/railway) and
-[Gregale vs Fly.io](/vs/fly).
+[Gregale vs Fly.io](/vs/fly). To look beyond these three, see
+[Render alternatives](/articles/render-alternatives),
+[Railway alternatives](/articles/railway-alternatives) and
+[Fly.io alternatives](/articles/flyio-alternatives).
 
 ## Sources
 

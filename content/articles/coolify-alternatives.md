@@ -121,6 +121,7 @@ travel with your Dockerfile.
 ## Full side-by-side comparison
 
 - [Gregale vs Coolify](/vs/coolify)
+- [Dokploy alternatives: managed PaaS vs self-hosted VPS](/articles/dokploy-alternatives)
 - [Container compatibility docs](/docs/container-compatibility)
 
 ## Sources
@@ -136,3 +137,5 @@ Checked against each vendor's own pages on December 6, 2026:
 [Fly.io pricing](https://fly.io/docs/about/pricing/),
 [Northflank pricing](https://northflank.com/pricing),
 [Gregale pricing](/pricing).
+
+Coming from Docker Swarm rather than Coolify? [Docker Swarm alternatives without Kubernetes](/articles/docker-swarm-alternatives-without-kubernetes) starts with an inventory of the stack file.

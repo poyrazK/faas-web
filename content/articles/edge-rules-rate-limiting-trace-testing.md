@@ -6,7 +6,7 @@ On most platforms, adding request throttling, path validation, or IP allowlists 
 
 ## Programmable edge rules that protect idle apps
 
-Gregale evaluates edge rules at the gateway before waking your app, in a strict cheapest-first pipeline (`route`, `maintenance`, `redirect`, `rewrite`, `headers`, `cors`, `ip`, `geo`, `jwt`, `limit`, `throttle`, `waf`, `validate`, `challenge`, `cache`, `async`, and `budget`):
+Gregale evaluates [edge rules](/features/edge-security) at the gateway before waking your app, in a strict cheapest-first pipeline (`route`, `maintenance`, `redirect`, `rewrite`, `headers`, `cors`, `ip`, `geo`, `jwt`, `limit`, `throttle`, `waf`, `validate`, `challenge`, `cache`, `async`, and `budget`):
 
 ```sh
 # Rate-limit searches across all app hosts without waking VMs on 429s

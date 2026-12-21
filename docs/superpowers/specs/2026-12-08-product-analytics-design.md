@@ -17,7 +17,8 @@ tracker strips the query string there, so those visits look identical.
 1. Answer, per visitor, where they came from, what they pressed, and where
    they stopped — on the landing page, `/login`, `/signup`, onboarding and the
    console.
-2. See it: masked session replay, rage clicks and dead clicks.
+2. See it: masked session replay on the public site and the sign-in pages;
+   rage clicks and dead clicks everywhere.
 3. Name the moments that matter as events, so funnels survive redesigns.
 4. Count every error a person is shown (toast, failed panel, broken route).
 
@@ -48,28 +49,46 @@ Microsoft Clarity (third-party script and US storage).
 **Loading.** `lib/telemetry.ts` is the only API the app calls. It is tiny,
 typed, and a no-op with the flag off. `installTelemetry` dynamically imports
 `lib/telemetry-posthog.ts` on idle; with the flag off the chunk is not in the
-build. Events fired before it loads queue (max 50) and flush in order.
+build. Events fired before it loads queue (max 50) and flush in order, with
+the time they happened. The queue is mirrored to the tab's session storage, so
+a click that leaves the page first (GitHub, Google, the CLI redirect) is sent
+from the next page instead of being lost.
 
 **Transport.** `posthog.init({ api_host: '/gust' })`; `vercel.json` forwards
 `/gust/*` to `https://eu.i.posthog.com`. The recorder is bundled
-(`posthog-js/dist/recorder`) and `disable_external_dependency_loading` is on,
+(`posthog-js/dist/recorder`, and `dead-clicks-autocapture` beside it — an
+extension PostHog would otherwise fetch from its CDN) and
+`disable_external_dependency_loading` is on,
 so `script-src 'self'` and `connect-src 'self'` hold.
 
 **Storage and identity.** `persistence: 'sessionStorage'` (no cookies, gone
 with the tab, survives the OAuth round trip). `person_profiles:
 'identified_only'`. After `/v1/account` loads, `identify(account.id, {plan})`;
-`resetIdentity()` on sign-out. Do Not Track and Global Privacy Control turn
-PostHog off entirely.
+`resetIdentity()` when the session ends (sign-out or expiry), and only for a
+browser that was identified, so a refused sign-in keeps its anonymous visit
+whole. Do Not Track and Global Privacy Control turn it off entirely: nothing
+is queued, stored or loaded.
 
 **Masking.**
 
-- Replay: every input masked; all text masked under `.console` and under
-  `html[data-private]`, which `notePath` sets on `/dashboard`, `/onboarding`,
-  `/invite`, `/cli-auth`. No network or console-log recording.
+- Replay runs on public pages only (`replayAllowed`). A recording keeps the
+  page's URL, its links and its attributes, and masking covers text only, so
+  it is off in the console, on `/onboarding`, `/invite`, `/cli-auth`, on the
+  JWT decoder (it prints the pasted token's claims), and on any URL with a
+  query beyond `utm_*`/`ref` (`/login?next=…`, `/deploy?repo=…`). It starts
+  off; the router stops it before such a page renders (`onBeforeNavigate`)
+  and starts it once an allowed page has (`onResolved`). The cost: a sign-in
+  reached by redirect is measured by events but not recorded.
+- Where it runs: every input masked; text masked under `[data-private]` —
+  the address on the password-reset confirmation and every toast (the welcome
+  toast carries a first name). No network or console-log recording.
 - Events (`before_send` → `scrubProperties`): URLs keep only `utm_*` and
   `ref`; private paths become shapes (`/dashboard/apps/:id/…`,
   `/invite/:id`); on private paths autocapture loses element text and
-  `href`/`title`/`aria-label`/`value`/`data-*` attributes.
+  `href`/`title`/`aria-label`/`value`/`data-*` attributes, and so does the
+  JWT decoder. The tab title is dropped from every event (console titles name
+  the app, release or agent). Heatmap points are grouped under shaped URLs,
+  and the page addresses inside a recording are shaped the same way.
 
 **Events** (closed list in `EventProps`):
 
@@ -97,8 +116,10 @@ following `auth_succeeded` in the same session.
 ## Turning it on
 
 1. Merge the privacy notice change, poyrazK/faas#8604 (Privacy §1–4, §6,
-   DPA §7, sub-processor `analytics-posthog`). Its 30-day notice runs from
-   2026-12-08, so the flag goes on no earlier than **2027-01-07**.
+   DPA §7, sub-processor `analytics-posthog`). The 30-day notice starts when
+   it is published, so the flag goes on no earlier than 30 days after that.
+   (It was drafted for 2026-12-08 → 2027-01-07 and had not merged by
+   2026-12-21; its dates move with it.)
 2. Create a PostHog EU project and sign PostHog's DPA from the organization
    settings (then flip `dpa_signed` in faas `subprocessors.json`). Turn on
    session replay, autocapture, heatmaps and **Discard client IP data**; set

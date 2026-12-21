@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "rules": [
+    { "outcome_codes": ["upstream_unavailable"], "action": "retry" },
+    { "outcome_codes": ["invalid_record"], "action": "fail_partition" }
+  ],
+  "unmatched_failure": "fail_partition",
+  "uncertain_outcome": "hold"
+}

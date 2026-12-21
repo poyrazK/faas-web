@@ -1,36 +1,41 @@
-**You can run a Docker container for free on Render, Google Cloud Run, Azure Container Apps, Vercel, Railway, Fly.io, Oracle Cloud or Gregale.
-They differ in how much memory a free container gets and what happens while
-it sits idle. Render stops it after 15 minutes and takes about a minute to
-start it again. Koyeb still has a Free Instance, but new Koyeb accounts must
-subscribe to Pro ($29 a month) first. Cloud Run and Azure scale to zero and start a container on the
-next request. Gregale parks it after a minute, and in our test a parked
-Docker Hub image sent its first byte about 0.2 seconds after a request
-reached it. Hugging Face and Heroku no longer run a Docker container for
-free.**
+**For a small HTTP container, Render Free gives you 512 MB and Gregale Free
+gives you 256 MB.** Both can cost $0 a month. Render spins down after 15
+idle minutes and takes about a minute to wake. Gregale parks after one
+minute. In our six tests with a small Go image, Gregale sent the first byte
+162 to 249 ms after the request reached it.
 
-_Gregale publishes this page. The hosts’ Docker support and free plans were
-checked on their own pages on December 4, 2026:
-[Render Docker](https://render.com/docs/docker),
-[Render prebuilt images](https://render.com/docs/deploying-an-image),
-[Render free instances](https://render.com/docs/free),
-[Koyeb prebuilt images](https://www.koyeb.com/docs/build-and-deploy/prebuilt-docker-images),
-[Koyeb Instances](https://www.koyeb.com/docs/reference/instances),
-[Koyeb Scale-to-Zero](https://www.koyeb.com/docs/run-and-scale/scale-to-zero),
-[Cloud Run pricing](https://cloud.google.com/run/pricing),
-[Azure Container Apps pricing](https://azure.microsoft.com/en-us/pricing/details/container-apps/),
-[Railway services](https://docs.railway.com/guides/services),
-[Railway’s Free plan](https://docs.railway.com/pricing/free-plan),
-[Fly.io Dockerfile deploys](https://fly.io/docs/languages-and-frameworks/dockerfile/),
-[Fly.io pricing](https://fly.io/docs/about/pricing/),
-[Hugging Face Spaces](https://huggingface.co/docs/hub/spaces-overview) and
-[Docker Spaces](https://huggingface.co/docs/hub/spaces-sdks-docker).
-Vercel’s Container runtime comes from our
-[Vercel page](/articles/can-vercel-run-python-go-docker) (December 3), and
-Oracle’s Always Free VMs and Hugging Face’s PRO price from our pages on
-[free backend tiers](/articles/free-backend-hosting-tiers-compared) and
-[Gradio hosting](/articles/host-gradio-demo-scale-to-zero). Gregale’s come
-from its [plans page](/docs/plans), and its numbers from a test we ran on
-December 4._
+**Will your Docker app stay free?** On Gregale Free, 50 running hours at
+256 MB use 12.89 of the monthly 20 GB-RAM-hours, including 8 MB of overhead.
+At 100 hours, the same container would exceed that limit. For a public
+Dockerfile, [check compatibility with Gregale](/will-it-run) before comparing
+[free plans by memory and sleep limits](#free-docker-hosts-compared).
+
+## What cheap Docker hosting costs after the free tier
+
+Suppose one small API uses **100 billable instance hours** in a month.
+Assume each account has its full allowance available. These are compute
+and subscription costs in USD, before tax, builds, storage and data transfer.
+Each host counts time differently, so the same traffic can produce different
+billable hours.
+
+| Host                             | What 100 hours uses                                                      | Monthly bill                                                               |
+| -------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Cloud Run, request-based billing | 1 vCPU and 512 MiB in `us-central1`, under 2 million requests            | **$4.32**                                                                  |
+| Gregale Free                     | 256 MB plus 8 MB of overhead would use 25.78 GB-RAM-hours                | **$0**, but the app stops after about 78 hours at the 20 GB-RAM-hour limit |
+| Gregale Hobby                    | 512 MB plus 8 MB of overhead uses 50.78 of the included 200 GB-RAM-hours | **$10** for the plan                                                       |
+
+On [Cloud Run](https://cloud.google.com/run/pricing), 100 hours is 360,000
+vCPU-seconds. Subtract the first 180,000 free and multiply the rest by
+$0.000024. The 180,000 GiB-seconds of memory fit within the free allowance.
+On [Gregale](/pricing), multiply hours by the billed memory in MB and
+divide by 1,024. Hobby covers up to five apps sharing the allowance.
+
+[Railway Free](https://docs.railway.com/pricing/free-plan) stops at $5 of
+monthly usage. Hours alone won’t tell you the cost because CPU and memory
+usage vary. [Railway Hobby](https://docs.railway.com/pricing/plans) costs
+$5 a month and includes $5 of usage. If your resources cost $8, the total
+is $8. For a comparison based on request frequency, see
+[three monthly bills for the same API](/articles/scale-to-zero-pricing-compared#three-monthly-bills-worked-out).
 
 ## Free Docker hosts compared
 
@@ -71,13 +76,18 @@ dyno, Eco, costs $5 a month and sleeps after 30 minutes.
 
 ## Where Gregale fits
 
-Gregale runs any Linux/amd64 image that serves HTTP, without rewriting it as
-a function: an image from a registry (`gregale deploy --image`), one that
-exists only on your machine (`--local-image`), or a Dockerfile it builds.
+Gregale runs stateless Linux/amd64 HTTP containers. Deploy an image from a
+registry (`gregale deploy --image`), upload a local image (`--local-image`)
+or let Gregale build your Dockerfile.
 The Free plan gives you 1 app with 256 MB and 20 GB-RAM-hours a month, takes
 images up to 256 MB, and allows requests up to 30 seconds. An app parks after
-1 minute idle and holds no memory while parked, so the 20 GB-RAM-hours go to
-the time it actually runs.
+1 minute idle and holds no memory while parked. With
+[scale-to-zero API hosting](/solutions/scale-to-zero-apis), only time spent
+running counts toward the 20 GB-RAM-hours.
+
+If you already have an image, run `gregale deploy check --image IMAGE`
+with your image reference in place of `IMAGE`. The [container compatibility guide](/docs/container-compatibility)
+covers the port, architecture and filesystem checks.
 
 On December 4, 2026 we deployed the public `traefik/whoami` image from
 Docker Hub, pinned by digest, with `gregale deploy --image`.
@@ -106,7 +116,30 @@ to 1 minute.
 
 ## What we verified
 
-The hosts’ pages on the dates above. We didn’t deploy a container to the
-other hosts for this page. Gregale’s plans are from its plans page on
-December 4, 2026, and the numbers from our own test that day, after which we
-deleted the test app.
+We calculated the 100-hour examples from Cloud Run and Gregale prices and
+checked Railway’s subscription terms on December 13, 2026. We tested wake
+times on Gregale only and deleted the test app afterward.
+
+_Gregale publishes this page. The hosts’ Docker support and free plans were
+checked on their own pages on December 4, 2026:
+[Render Docker](https://render.com/docs/docker),
+[Render prebuilt images](https://render.com/docs/deploying-an-image),
+[Render free instances](https://render.com/docs/free),
+[Koyeb prebuilt images](https://www.koyeb.com/docs/build-and-deploy/prebuilt-docker-images),
+[Koyeb Instances](https://www.koyeb.com/docs/reference/instances),
+[Koyeb Scale-to-Zero](https://www.koyeb.com/docs/run-and-scale/scale-to-zero),
+[Cloud Run pricing](https://cloud.google.com/run/pricing),
+[Azure Container Apps pricing](https://azure.microsoft.com/en-us/pricing/details/container-apps/),
+[Railway services](https://docs.railway.com/guides/services),
+[Railway’s Free plan](https://docs.railway.com/pricing/free-plan),
+[Fly.io Dockerfile deploys](https://fly.io/docs/languages-and-frameworks/dockerfile/),
+[Fly.io pricing](https://fly.io/docs/about/pricing/),
+[Hugging Face Spaces](https://huggingface.co/docs/hub/spaces-overview) and
+[Docker Spaces](https://huggingface.co/docs/hub/spaces-sdks-docker).
+Vercel’s Container runtime comes from our
+[Vercel page](/articles/can-vercel-run-python-go-docker) (December 3), and
+Oracle’s Always Free VMs and Hugging Face’s PRO price from our pages on
+[free backend tiers](/articles/free-backend-hosting-tiers-compared) and
+[Gradio hosting](/articles/host-gradio-demo-scale-to-zero). Gregale’s come
+from its [plans page](/docs/plans), and its numbers from a test we ran on
+December 4._

@@ -53,7 +53,9 @@ laptop in Turkey, calling `grpc-greeter.gregale.app:443` over TLS:
 | `Count(5)`, server stream             | `OK`, 5 messages, one a second         | 5,170 ms |
 
 The app's own status codes and messages reached the client unchanged, so
-the `grpc-status` trailer made it through. The stream's messages arrived at
+the `grpc-status` trailer made it through. How those codes map to HTTP, and
+what a client sees when a proxy answers instead, is in
+[gRPC status codes and HTTP](/articles/grpc-status-codes-http-mapping). The stream's messages arrived at
 162, 1,162, 2,163, 3,163 and 4,164 ms, as the server sent them, not in one
 batch at the end. Twenty more calls, each on a new connection, all
 returned `OK`. A call on a new connection took 0.7 to 1.2 seconds, with

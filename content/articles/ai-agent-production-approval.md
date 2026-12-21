@@ -1,94 +1,153 @@
-**To stop an AI coding agent from changing production without asking you first, put an approval step on every path it can reach production through: the agent's own tool permissions, your deploy pipeline, and the credentials it holds.** On most stacks those are three separate settings: ask-before-run rules in the agent (Claude Code's `ask` and `deny` permission rules, for example), a required reviewer on the production environment in CI (GitHub Actions environments), and a credential too narrow to make the change by itself. On Gregale the last one is built into the platform: an agent key has to get a person's approval before any risky production call, whichever tool makes it, while reads stay ungated.
+**Let the coding agent open a pull request and let the host build the preview.
+Require a person to approve the production job.** The agent needs permission
+to push its branch and open the PR. It can share the preview URL and commit
+without a production deploy key.
 
-## The usual setup, on any stack
+On Gregale, the GitHub App can build the preview while GitHub Actions waits for
+a human reviewer before deploying to production. Two settings matter.
+**Bot-authored PRs skip previews by default**, and **an agent key asks for
+billing approval only by default**. Check the [preview policy](/docs/pr-preview-settings)
+and [agent approval settings](/docs/agent-approval-settings) separately.
 
-1. **Rules in the agent.** Claude Code reads `allow`, `ask` and `deny` permission rules from its settings files and applies them in this order: deny, then ask, then allow. An `ask` rule makes it stop and confirm before a matching command runs; a `deny` rule blocks it:
+## How to deploy a preview and require human approval for production
 
-   ```json
-   {
-     "permissions": {
-       "ask": ["Bash(git push *)", "Bash(kubectl apply *)"],
-       "deny": ["Bash(aws *)", "Bash(terraform destroy *)"]
-     }
-   }
-   ```
+1. **Set up the production job first.** Have a maintainer create a GitHub
+   environment named `production`, add a required human reviewer, prevent
+   self-review and restrict deployments to protected release branches.
+   Set the deploy job's `environment` to `production`. The name alone
+   creates no review requirement. [GitHub limits required reviewers](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+   to public repositories on Free, Pro and Team.
+2. **Give production a single deployment path.** The Gregale GitHub App
+   normally deploys pushes to the production branch immediately. Have a
+   maintainer [hand production to GitHub Actions](/docs/github-deploy-after-ci)
+   using `gregale github setup`. Confirm `production_trigger: actions` and
+   review the generated workflow before allowing pushes. The GitHub App
+   still builds PR previews. Check release tags, manual runs and other
+   workflows too. Each production job must require review.
+3. **Keep the agent on a feature branch.** Require human review of changes
+   to the production branch and its workflow files. Dismiss stale reviews on
+   new commits. The agent can push an eligible same-repository PR and report
+   the [Gregale preview check](/docs/pr-preview-github-status) without access
+   to the production job or production credentials. Keep the production
+   deploy credential in the protected environment and out of PR workflows.
+4. **Review the exact change.** Match the PR head to the preview check,
+   open the preview and test the changed behavior. After merge, compare the
+   production job's commit and diff with the reviewed change. Squashing or
+   merging can create a different SHA. Approve that job only when you know
+   what it will ship. A new change needs a new review.
 
-   Other coding agents have their own equivalents. The rules live in each developer's client configuration and apply to that one agent.
+A PR review authorizes a merge. A required environment reviewer authorizes a
+deployment job. If a merge alone should never start production, protect
+both steps. A passing test suite cannot approve a release.
 
-2. **A required reviewer on the production environment.** In GitHub Actions, a job that targets an environment with required reviewers waits until one of up to six listed people or teams approves it, and you can stop whoever triggered the run from approving their own deploy. On GitHub Free, Pro and Team plans, required reviewers work only in public repositories.
+## How do I know the preview matches the latest commit?
 
-3. **A credential that can't do it alone.** Give the agent a token that can open pull requests and read logs but not deploy or delete, so production changes have to go through the reviewed pipeline.
+Suppose PR #42 for `shop-api` moves from `a5e129b` to `f72c410`. The URL
+`https://pr-42-shop-api.gregale.app` stays the same. If the live preview
+still reports `a5e129b`, wait. These abbreviated commits are examples.
 
-## What those layers leave open
+For a GitHub-managed app preview, a reviewer or read-only CI job can
+[wait for the current head](/docs/pr-preview-ci). Run this from a checkout
+of the PR branch at its latest commit. Use the full PR head SHA in CI.
 
-Each layer guards one path. The agent's rules don't apply when the same token is used from another tool or a script. A CI reviewer only sees jobs that reference the environment, so a direct API call with a deploy token skips it. A token narrow enough to be safe also can't roll back a bad release on its own. And on most hosting platforms there is no setting in between: a token can do whatever the account can, including deleting a database or rotating a secret.
+```sh
+HEAD_SHA=$(git rev-parse HEAD)
+gregale preview wait pr-42-shop-api --commit "$HEAD_SHA" --timeout 15m
+```
 
-## Built-in approval on Gregale
+The `gregale-preview` check covers all selected workloads. Look at its
+explanation. An ignored-path update can pass while reusing an earlier build.
+If you require a test of changed code, [confirm which build actually ran](/articles/preview-environments#verify-what-the-preview-is-serving).
 
-An agent key, or an agent connected to Gregale's hosted MCP server, must get your approval before it deletes something, deploys or rolls back a production app, creates or rotates credentials, or changes billing. The request stops with a review link; you open it, see exactly what the agent will send, and approve or deny. Reads and previews are not gated, so the agent keeps working at full speed there.
+### Why did the coding agent get a skipped preview?
+
+Gregale checks who **opened** the PR. The project setting
+`preview_bot_prs` defaults to `false`. A bot-authored PR can receive a
+neutral check even when a person pushed the latest commit. A maintainer
+can [review bot eligibility](/docs/pr-preview-settings#draft-and-bot-pull-requests)
+for trusted automation. Fork PRs are skipped separately. Treat a skipped
+check as missing preview evidence.
+
+## What if the agent also deploys directly?
+
+If the agent only needs previews, keep production access with the
+reviewed deployment job. For an agent that must propose changes through
+Gregale's API, configure review for those calls too.
+
+| Path                     | What to configure                                                                           | What a person reviews                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| GitHub production job    | Required reviewers on the job's environment                                                 | The deployment run and release commit                        |
+| Gregale agent key        | Explicit approval categories, including `production` and `delete`                           | One specific API request                                     |
+| Hosted MCP connection    | Check the access granted at connection time and require organization approvals where needed | Operations covered by the organization's required categories |
+| Gregale release approval | A rollout policy for production releases                                                    | Whether an in-progress release may advance                   |
+
+### Built-in approval on Gregale
+
+The initial account default covers **billing only**. An agent key inherits
+the account setting unless it has its own selection. A maintainer can
+require all approval categories when [creating a dedicated agent key](/docs/agent-api-key).
+
+```sh
+gregale key create coding-agent --agent --approvals all
+```
+
+The available categories are `production`, `delete`, `credentials`,
+`billing` and `undo`. Account changes apply to agents that inherit those
+settings. An organization can require categories for every agent acting in
+it. Reads and PR previews do not require a production approval. A project
+deploy can require one even when its environment is named staging.
+
+**Hosted MCP has a separate consent step.** Choosing **Deploy and manage
+apps** authorizes covered deploys, promotions and checked rollbacks when
+you connect. They can proceed without another review link. Organization
+requirements still apply. For a team that needs a person to approve each
+production request, [check the organization policy and connection grant](/docs/agent-approval-settings#agents-connected-with-deploy-access)
+before delegating.
 
 ### How the approval works
 
-1. **The agent makes the request against Gregale.** Gregale's control-plane API answers `428 approval_required` with a single-use review link instead of running the mutation.
-2. **The agent shows you the Gregale review link.** `gregale` prints it with the error, while `gregale --wait-for-approval <command>` or the hosted MCP tool `gregale_wait_for_approval` pauses and waits for your decision.
-3. **You decide, signed in to Gregale.** Gregale's dashboard review page shows the exact HTTP method, path, and request body. Only the member who connected the agent, or an owner or admin of its organization, can approve from a signed-in Gregale dashboard session (never with an API key); delete, production, credentials, or billing approvals require a sign-in within the last 15 minutes.
-4. **The agent repeats the exact Gregale request once.** It cannot swap in a different payload, and the Gregale approval request expires after 30 minutes.
-5. **A denial or timeout sticks.** If the agent retries a denied or expired action within 30 minutes, Gregale rejects it with `403 approval_denied` (with your reason) or `410 approval_expired` instead of issuing a new link, forcing the agent to stop and ask.
+1. A covered request returns `428 approval_required` and a review link.
+   The requested change waits. The CLI can wait with `--wait-for-approval`.
+2. The member who connected the agent, or an organization owner or admin,
+   [reviews the request in the dashboard](/docs/agent-approval-requests).
+   Check the method, path and body. The agent's reason is context. An API
+   key cannot approve the request. Production approval requires a sign-in
+   within the last 15 minutes.
+3. After approval, the agent repeats the exact request once. The request
+   expires after 30 minutes. Stop on `403 approval_denied` or
+   `410 approval_expired`.
 
-The agent can say why it is asking (the `Gregale-Agent-Reason` header, or
-`--agent-reason` on the CLI). The reason shows on the review page, in the
-approval email and in the agent's activity log. It is the agent's own words:
-what you approve is still the exact request shown.
+To alert a reviewer when the agent is unattended, subscribe an account
+webhook to `agent.approval.requested`, `agent.approval.approved` and
+`agent.approval.denied`. The reviewer still decides in the dashboard.
 
-### What counts as risky
+### Can a release approval keep all users on the old version?
 
-| Category      | Examples                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------- |
-| `production`  | Deploying, promoting or rolling back a production app; changing its variables, secrets or settings |
-| `delete`      | Deleting apps, databases, buckets, crons or domains                                                |
-| `credentials` | Creating or rotating keys and secrets; attaching a debugger to a developer environment             |
-| `billing`     | Plan and billing changes                                                                           |
-
-Choose the categories when you create the key; the default is all of them:
-
-```sh
-gregale key create coding-agent --agent                         # every category asks
-gregale key create ci-agent --scopes agent,deploy:write --approvals delete,billing
-```
-
-Only an agent key asks: a key without the `agent` scope does whatever its
-scopes allow, so don't give a coding agent one. An organization can require
-categories for every agent acting in it with
-`gregale org agent policy set --approvals`.
-
-### When nobody is watching
-
-Subscribe an account webhook and send approval requests where your team
-already works:
-
-```sh
-gregale webhook account add --target-url https://example.com/approvals \
-  --event agent.approval.requested --event agent.approval.denied
-```
-
-Each event names the request, the key, the category, the method and path,
-and, for a new request, its review link. It never includes the request body.
+A [Gregale release approval](/docs/release-controls#release-approvals)
+normally pauses a rollout after the first canary stage. Some production
+traffic can already reach the new version. For an existing app with a
+release command, review happens before the command runs. The first
+production release has no canary to wait in. If a person must decide
+before **any** production change, require approval before the deploy job
+starts and review any direct production access separately.
 
 ## How the options compare
 
-| Setup                                                   | Covers every risky API call                            | Stops a payload swap after review         | Covers deletes and secrets                             | Setup                                                 |
-| ------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
-| **Agent permission rules** (Claude Code `ask` / `deny`) | Only commands that agent runs                          | No                                        | Only commands the rules name                           | Per developer, per agent                              |
-| **Required reviewers** (GitHub Actions environments)    | Only jobs that reference the environment               | N/A                                       | No: a direct API call with the token skips CI          | Workflow YAML; private repos not on Free, Pro or Team |
-| **Least-privilege token**                               | Yes, by not allowing them                              | N/A                                       | Yes, by not allowing them                              | IAM roles; the agent can't roll back either           |
-| **Custom LangGraph / Temporal wrapper**                 | Only calls routed through your middleware              | Custom implementation required            | Only tools your code wraps                             | Self-hosted state and UI                              |
-| **Gregale agent keys**                                  | Yes, enforced by the platform: `428 approval_required` | Yes, the exact signed request (`30m` TTL) | Yes (`production`, `delete`, `credentials`, `billing`) | Built in (`gregale key create --agent`)               |
+- **GitHub Actions** applies required reviewers to jobs that reference the
+  protected environment. [Configure the environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+  and [protect the production branch](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches).
+- **Vercel** can create previews on branch pushes and deploy merges to the
+  production branch through its [Git integration](https://vercel.com/docs/git).
+  Check what a merge publishes before relying on a separate CI approval.
+- **Gregale** can keep preview builds on its GitHub App while handing
+  production to a reviewed job. Its agent approval policy covers requests
+  made with a configured agent identity.
 
 ## Sources
 
-Vendor behavior checked against their documentation on December 1, 2026:
-[Claude Code permissions](https://code.claude.com/docs/en/permissions),
-[GitHub Actions deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+Gregale publishes this guide. We checked the linked Gregale, GitHub and
+Vercel documentation on December 14, 2026. The PR example uses fictional
+commits to illustrate the review process.
 
 ## Related
 
@@ -100,3 +159,4 @@ Vendor behavior checked against their documentation on December 1, 2026:
 - [Let Claude Code deploy to production safely](/articles/claude-code-deploy-production-safely)
 - [Hosting platforms with an MCP server that deploys, reads logs and rolls back](/articles/hosting-mcp-server-deploy-logs-rollback)
 - Reference: [Approve an agent's risky requests](/docs/agents#approve-an-agents-risky-requests)
+- [Immutable PaaS audit logs: tracking human, API key and AI coding-agent actions](/articles/immutable-paas-audit-log-ai-coding-agents)

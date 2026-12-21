@@ -37,8 +37,9 @@ Configure `auth.tool_scopes` in `gregale-mcp.json` to authorize every exposed Fa
 
 ## Production readiness for remote MCP
 
-- **Protocol diagnostics & catalog monitoring:** Inspect verified tool discovery, client auth settings, and MCP readiness monitoring out of the box (available on Hobby, Pro, and Scale).
-- **Secrets without code leaks:** Store database credentials or external SaaS tokens via `gregale env set` (`--restart` drains and cold-boots cleanly without snapshotting stale values) or Gregale's zero-secret outbound relay.
+- **Protocol diagnostics & catalog monitoring:** [Gregale’s hosted MCP servers](/features/mcp-hosting) check tool discovery and monitor readiness on Hobby, Pro and Scale.
+- **Behaviour checks after a deploy:** discovery checks list tools without calling them, so assert real results with [FastMCP's `call_tool`](/articles/fastmcp-client-call-tool-test).
+- **Secrets without code leaks:** Store database credentials or external SaaS tokens via `gregale env set` (`--restart` drains and cold-boots cleanly without snapshotting stale values) or [Gregale’s outbound relay](/features/zero-secret-outbound).
 - **Long-running MCP Tasks (preview):** Optional PostgreSQL-backed durable MCP Tasks let heavy tool calls offload work cleanly to a Gregale worker app without timing out the HTTP client connection.
 
 ## Sources

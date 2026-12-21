@@ -199,6 +199,7 @@ describe('public hosting contract', () => {
       '/llms.txt',
       '/llms-full.txt',
       '/llms-small.txt',
+      '/llms-benchmarks.txt',
       '/pricing.json',
       '/.well-known/mcp/server-card.json',
       '/openapi.yaml',
@@ -211,6 +212,8 @@ describe('public hosting contract', () => {
       '/docs.md',
       '/articles.md',
       '/research.md',
+      '/about.md',
+      '/tools.md',
     ]) {
       expect(new RegExp(corsRule!.src!).test(path), path).toBe(true);
     }
@@ -228,7 +231,7 @@ describe('public hosting contract', () => {
     expect(mdRewrite('/articles/best-cloud-for-ai-coding-agents')?.dest).toBe('/$1/$2.md');
     expect(mdRewrite('/vs/cloud-run')?.dest).toBe('/$1/$2.md');
     expect(mdRewrite('/')?.dest).toBe('/index.md');
-    for (const path of ['/pricing', '/docs', '/articles', '/research']) {
+    for (const path of ['/pricing', '/docs', '/articles', '/research', '/about', '/tools']) {
       expect(mdRewrite(path)?.dest, path).toBe('/$1.md');
     }
     expect(mdRewrite('/dashboard')).toBeUndefined();
@@ -242,12 +245,106 @@ describe('public hosting contract', () => {
         (route) =>
           route.continue && route.headers?.Vary === 'Accept' && new RegExp(route.src!).test(path)
       );
-    for (const path of ['/', '/pricing', '/docs', '/articles', '/research', '/docs/quickstart']) {
+    for (const path of [
+      '/',
+      '/pricing',
+      '/docs',
+      '/articles',
+      '/research',
+      '/about',
+      '/tools',
+      '/docs/quickstart',
+    ]) {
       expect(varies(path), path).toBe(true);
     }
 
     const yamlHeader = preFs.find((route) => route.continue && route.src === '^/openapi\\.yaml$');
     expect(yamlHeader?.headers?.['Content-Type']).toBe('application/yaml; charset=utf-8');
+  });
+
+  it('caches public prerendered HTML at the edge without caching private or auth routes', () => {
+    const filesystem = config.routes.findIndex((route) => 'handle' in route);
+    const preFs = config.routes.slice(0, filesystem);
+    const edgeCache = preFs.find(
+      (route) => route.continue && route.headers?.['Cache-Control']?.includes('s-maxage=3600')
+    );
+    expect(edgeCache?.src).toBeDefined();
+    const re = new RegExp(edgeCache!.src!);
+    for (const path of [
+      '/',
+      '/pricing',
+      '/tools',
+      '/tools/cron/every-5-minutes',
+      '/docs/quickstart',
+      '/docs/api/apps',
+      '/articles/cloud-run-timeout-limit',
+      '/vs/vercel',
+    ]) {
+      expect(re.test(path), path).toBe(true);
+    }
+    for (const path of [
+      '/dashboard',
+      '/dashboard/apps',
+      '/onboarding',
+      '/invite/abc',
+      '/login',
+      '/signup',
+      '/status/incidents/123',
+      '/terms',
+      '/privacy',
+      '/llms.txt',
+      '/openapi.yaml',
+    ]) {
+      expect(re.test(path), path).toBe(false);
+    }
+  });
+
+  it('normalizes trailing slashes, redirects /docs/api-monetization, and marks machine/invite paths noindex', () => {
+    const filesystem = config.routes.findIndex((route) => 'handle' in route);
+    const preFs = config.routes.slice(0, filesystem);
+
+    const apiMonetization = preFs.find(
+      (route) =>
+        route.src && !route.continue && new RegExp(route.src).test('/docs/api-monetization')
+    );
+    expect(apiMonetization).toMatchObject({ status: 308, headers: { Location: '/docs/billing' } });
+
+    const trailing = preFs.find(
+      (route) =>
+        route.src &&
+        !route.continue &&
+        route.status === 308 &&
+        new RegExp(route.src).test('/articles/cloud-run-timeout-limit/')
+    );
+    expect(trailing).toBeDefined();
+    expect(
+      '/articles/cloud-run-timeout-limit/'.replace(
+        new RegExp(trailing!.src!),
+        trailing!.headers!.Location
+      )
+    ).toBe('/articles/cloud-run-timeout-limit');
+    expect(new RegExp(trailing!.src!).test('/')).toBe(false);
+
+    const noindexFiles = preFs.find(
+      (route) => route.continue && route.headers?.['X-Robots-Tag'] === 'noindex'
+    );
+    expect(noindexFiles?.src).toBeDefined();
+    for (const file of [
+      '/llms.txt',
+      '/llms-small.txt',
+      '/llms-benchmarks.txt',
+      '/llms-full.txt',
+      '/openapi.yaml',
+      '/openapi.json',
+      '/pricing.json',
+    ]) {
+      expect(new RegExp(noindexFiles!.src!).test(file), file).toBe(true);
+    }
+    const secTxt = preFs.find((route) => route.src === '^/\\.well-known/security\\.txt$');
+    expect(secTxt?.headers?.['X-Robots-Tag']).toBe('noindex');
+
+    const invite = fallbackFor('/invite/example-token');
+    expect(invite?.headers?.['X-Robots-Tag']).toBe('noindex, nofollow');
   });
 });
 

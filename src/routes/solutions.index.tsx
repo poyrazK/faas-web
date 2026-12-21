@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
-import { SOLUTIONS, SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE } from '@/lib/solutions';
+import { SOLUTIONS } from '@/lib/solutions';
+import { SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE } from '@/lib/collection-meta';
 import { pageHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/solutions/')({

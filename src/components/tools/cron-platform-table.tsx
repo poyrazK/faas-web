@@ -11,16 +11,24 @@ const FIT: Record<CronFit, { label: string; tone: string }> = {
 };
 
 /** The expression as each scheduler takes it, with the rule that changed it. */
-export function CronPlatformTable({ cron }: { cron: ParsedCron }) {
+export function CronPlatformTable({
+  cron,
+  compact = false,
+}: {
+  cron: ParsedCron;
+  compact?: boolean;
+}) {
   return (
     <section aria-labelledby="cron-platforms-title" className="mt-10">
       <h2 id="cron-platforms-title" className="text-xl font-medium tracking-tight">
         Use it on your platform
       </h2>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Schedulers disagree on time zones, day numbering and the shortest interval. This is the same
-        schedule written the way each one reads it.
-      </p>
+      {!compact && (
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Schedulers disagree on time zones, day numbering and the shortest interval. This is the
+          same schedule written the way each one reads it.
+        </p>
+      )}
       <ul className="mt-4 divide-y divide-border rounded-xl border border-border">
         {cronPlatformRows(cron).map((row) => (
           <li key={row.platform.id} className="grid gap-3 p-4 md:grid-cols-[13rem_1fr]">
@@ -48,7 +56,9 @@ export function CronPlatformTable({ cron }: { cron: ParsedCron }) {
                   {note}
                 </p>
               ))}
-              <p className="text-xs text-muted-foreground">Time zone: {row.platform.timeZone}.</p>
+              {!compact && (
+                <p className="text-xs text-muted-foreground">Time zone: {row.platform.timeZone}.</p>
+              )}
             </div>
           </li>
         ))}

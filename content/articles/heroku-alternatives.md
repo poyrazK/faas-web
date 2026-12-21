@@ -106,8 +106,7 @@ in, with a preview environment for every pull request.
 - **Watch out for:** one region today; no add-on marketplace; no durable local
   disk, so state goes in managed PostgreSQL or object storage. An app busy
   around the clock can cost less on a $7 Heroku Basic dyno. Progressive
-  rollouts, jobs, workflows and MCP hosting are in beta, and managed
-  PostgreSQL and crons start on Hobby.
+  rollouts, jobs, workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows one hourly cron.
 
 ### Render
 
@@ -245,6 +244,8 @@ rm heroku.env
 gregale app health my-api --errors
 ```
 
+Running on Heroku Postgres 15 before the January 28, 2027 forced upgrades or February 28, 2027 deletion? See [Heroku Postgres 15 EOL: upgrade or migrate](/articles/heroku-postgres-15-eol-migration-guide) for the verified `241 MB` (`1.1M`-row) zero-laptop `pg_restore` path.
+
 ## Sources
 
 Checked against each vendor's own pages on November 24, 2026, and the
@@ -272,3 +273,5 @@ December 6, 2026:
 [Coolify pricing](https://coolify.io/pricing),
 [AWS Elastic Beanstalk pricing](https://aws.amazon.com/elasticbeanstalk/pricing/),
 [Gregale pricing](/pricing).
+
+For apps with worker dynos and Heroku Scheduler, [Railway vs Heroku for workers and scheduled jobs](/articles/railway-vs-heroku-workers-scheduled-jobs) tests what each platform's shutdown window does to jobs during a deploy.
