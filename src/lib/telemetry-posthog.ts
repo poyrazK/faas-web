@@ -1,7 +1,9 @@
 import posthog from 'posthog-js';
 // Bundled rather than fetched: the CSP allows scripts from 'self' only, and
 // `disable_external_dependency_loading` keeps PostHog from trying its CDN.
-import 'posthog-js/dist/recorder';
+// `posthog-recorder`, not `recorder`: the latter is rrweb alone and never
+// registers `initSessionRecording`, so replay sat at `lazy_loading` forever.
+import 'posthog-js/dist/posthog-recorder';
 import 'posthog-js/dist/dead-clicks-autocapture';
 import { attachTransport, privacySignal, scrubEvent } from './telemetry';
 
