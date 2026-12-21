@@ -20,12 +20,12 @@ import { attachTransport, privacySignal, scrubEvent } from './telemetry';
  *   masking does not cover. It masks every input, and anything marked
  *   `data-private`. Network requests and console logs are not recorded.
  * - Do Not Track and Global Privacy Control turn the whole thing off.
- * - Traffic goes to `/gust`, which `vercel.json` forwards to PostHog's EU
+ * - Traffic goes to `/gust`, which `vercel.json` forwards to PostHog's US
  *   region, so `connect-src 'self'` still holds.
  */
 
 const API_HOST = '/gust';
-const UI_HOST = 'https://eu.posthog.com';
+const UI_HOST = 'https://us.posthog.com';
 
 /** The masked selector for replay: the console shell and setup flows. */
 export const PRIVATE_TEXT_SELECTOR = '.console *, [data-private], [data-private] *';

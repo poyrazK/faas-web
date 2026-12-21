@@ -91,7 +91,7 @@
     {
       "src": "^/gust/(.*)$",
       "methods": ["GET", "POST", "OPTIONS"],
-      "dest": "https://eu.i.posthog.com/$1"
+      "dest": "https://us.i.posthog.com/$1"
     },
     {
       "src": "^/status/slo\\.json$",

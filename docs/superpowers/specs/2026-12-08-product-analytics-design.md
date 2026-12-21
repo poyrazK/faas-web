@@ -42,9 +42,9 @@ production for the same dates as the Vercel numbers.
 
 ## Design
 
-**Tool:** PostHog Cloud EU. Chosen over Gregale's own `POST /v1/events`
-(needs a known tenant per event, no replay, no anonymous visitors yet) and
-Microsoft Clarity (third-party script and US storage).
+**Tool:** PostHog Cloud US (Gregale is a US company). Chosen over Gregale's
+own `POST /v1/events` (needs a known tenant per event, no replay, no anonymous
+visitors yet) and Microsoft Clarity (third-party script).
 
 **Loading.** `lib/telemetry.ts` is the only API the app calls. It is tiny,
 typed, and a no-op with the flag off. `installTelemetry` dynamically imports
@@ -55,7 +55,7 @@ a click that leaves the page first (GitHub, Google, the CLI redirect) is sent
 from the next page instead of being lost.
 
 **Transport.** `posthog.init({ api_host: '/gust' })`; `vercel.json` forwards
-`/gust/*` to `https://eu.i.posthog.com`. The recorder is bundled
+`/gust/*` to `https://us.i.posthog.com`. The recorder is bundled
 (`posthog-js/dist/recorder`, and `dead-clicks-autocapture` beside it — an
 extension PostHog would otherwise fetch from its CDN) and
 `disable_external_dependency_loading` is on,
@@ -120,7 +120,7 @@ following `auth_succeeded` in the same session.
    it is published, so the flag goes on no earlier than 30 days after that.
    (It was drafted for 2026-12-08 → 2027-01-07 and had not merged by
    2026-12-21; its dates move with it.)
-2. Create a PostHog EU project and sign PostHog's DPA from the organization
+2. In the PostHog US project, sign PostHog's DPA from the organization
    settings (then flip `dpa_signed` in faas `subprocessors.json`). Turn on
    session replay, autocapture, heatmaps and **Discard client IP data**; set
    event retention to 12 months and replay retention to 30 days, as the
@@ -171,4 +171,4 @@ date with a change notice.
 > is cleared when you close the tab. We use no advertising or cross-site
 > tracking cookies.
 
-§4, "Service providers" list gains "product analytics (PostHog, EU)".
+§4, "Service providers" list gains "product analytics (PostHog, US)".
