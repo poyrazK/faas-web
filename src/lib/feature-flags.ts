@@ -75,6 +75,14 @@ export const featureFlags = {
    */
   agents:
     import.meta.env.VITE_FEATURE_AGENTS === '1' || import.meta.env.VITE_FEATURE_AGENTS === 'true',
+  /**
+   * Product analytics (`lib/telemetry.ts`): PostHog events, funnels and masked
+   * session replay for the site, sign-in and console. Also needs
+   * `VITE_POSTHOG_KEY`. Keep off until the privacy notice names PostHog.
+   */
+  productAnalytics:
+    import.meta.env.VITE_FEATURE_PRODUCT_ANALYTICS === '1' ||
+    import.meta.env.VITE_FEATURE_PRODUCT_ANALYTICS === 'true',
 } as const;
 
 export type FeatureFlags = typeof featureFlags;

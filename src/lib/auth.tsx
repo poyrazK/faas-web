@@ -15,6 +15,7 @@ import { endServerSessionBestEffort } from './api/logout';
 import type { components } from './api/schema';
 import { safeInternalPath } from './redirect';
 import { clearOrganicVisit, organicAccount, organicSignupAttempt } from './organic-analytics';
+import { identify, resetIdentity } from './telemetry';
 
 /**
  * The real session layer, against `apid`'s cookie auth.
@@ -274,6 +275,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retry: false,
   });
   const account = user ? (accountQuery.data ?? null) : null;
+  // Product analytics follows the account by its opaque id, never the email.
+  const accountId = account?.id;
+  const accountPlan = account?.plan;
+  useEffect(() => {
+    if (accountId) identify(accountId, { plan: accountPlan ?? undefined });
+  }, [accountId, accountPlan]);
 
   const setSession = useCallback(
     (next: User | null) => {
@@ -281,6 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(next);
       if (next) setSessionExpired(false);
       if (!next) {
+        resetIdentity();
         sessionGeneration.current++;
         void queryClient.cancelQueries({ queryKey: ['account'] });
         queryClient.removeQueries({ queryKey: ['account'] });
@@ -329,6 +337,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearOrganicVisit();
       }
       sessionGeneration.current++;
+      resetIdentity();
       writeSession(null);
       setUser(null);
       // Preserve the rejecting request's ApiError so OAuth recovery can

@@ -89,6 +89,11 @@
       ]
     },
     {
+      "src": "^/gust/(.*)$",
+      "methods": ["GET", "POST", "OPTIONS"],
+      "dest": "https://eu.i.posthog.com/$1"
+    },
+    {
       "src": "^/status/slo\\.json$",
       "methods": ["GET", "HEAD", "OPTIONS"],
       "dest": "https://api.gregale.dev/status/slo.json",

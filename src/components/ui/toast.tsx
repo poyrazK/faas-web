@@ -13,6 +13,7 @@ import { WarningTriangle, CheckCircle, InfoCircle, Xmark } from 'iconoir-react';
 import { EASE } from '@/components/dashboard/motion';
 import { ProblemHelp } from '@/components/dashboard/problem-help';
 import { errorMessage } from '@/lib/api/errors';
+import { errorCode, track } from '@/lib/telemetry';
 
 type ToastKind = 'success' | 'error' | 'info';
 
@@ -73,6 +74,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback((t: Omit<Toast, 'id'>) => {
     const id = nextId.current++;
+    // The code only: a toast's text can name the thing that failed.
+    if (t.kind === 'error') track('ui_error_shown', { surface: 'toast', code: errorCode(t.error) });
     setToasts((prev) => [...prev, { ...t, id }]);
     const timer = setTimeout(() => {
       timers.current.delete(id);
@@ -90,7 +93,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           an error interrupts (`alert`) while a success waits its turn
           (`status`). A wrapping `aria-live` on top of those would announce
           every toast twice. */}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2">
+      <div
+        data-private
+        className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
+      >
         <AnimatePresence initial={false}>
           {toasts.map((t) => {
             const { icon: Icon, color } = KIND[t.kind];

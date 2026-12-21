@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import {
   WarningTriangle,
   CheckCircle,
@@ -10,6 +10,7 @@ import {
 } from 'iconoir-react';
 import type { LogLevel, RunState } from '@/lib/mock-data';
 import { ApiError, errorMessage } from '@/lib/api/errors';
+import { errorCode, track } from '@/lib/telemetry';
 import { SegmentedControl } from './tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sparkline, type ChartColor } from './kit/chart';
@@ -518,6 +519,10 @@ export function ErrorState({
   onRetry?: () => void;
   className?: string;
 }) {
+  // A failed read is where people get stuck; count it once per error.
+  useEffect(() => {
+    track('ui_error_shown', { surface: 'panel', code: errorCode(error) });
+  }, [error]);
   return (
     <div
       role="alert"

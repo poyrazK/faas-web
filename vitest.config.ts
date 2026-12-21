@@ -30,6 +30,7 @@ const DOM_TS_TESTS = [
   'src/lib/queue-binding-write.test.ts',
   'src/lib/queue-workload-attempt.test.ts',
   'src/lib/restore-attempt.test.ts',
+  'src/lib/telemetry.test.ts',
   'src/lib/workspace.test.ts',
 ];
 

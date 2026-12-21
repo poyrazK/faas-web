@@ -3,6 +3,7 @@ import { Link, useRouter, type ErrorComponentProps } from '@tanstack/react-route
 import { WarningTriangle, Undo } from 'iconoir-react';
 import { featureFlags } from '@/lib/feature-flags';
 import { reportError } from '@/lib/error-reporting';
+import { errorCode, track } from '@/lib/telemetry';
 import { Skeleton } from '@/components/ui/skeleton';
 
 /**
@@ -27,6 +28,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   // The router catches these, so the window listeners never see them.
   useEffect(() => {
     if (featureFlags.errorReporting) reportError('route', error);
+    track('ui_error_shown', { surface: 'route', code: errorCode(error) });
   }, [error]);
 
   return (

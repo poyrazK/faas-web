@@ -1,6 +1,7 @@
 import { useCallback, type ComponentProps } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useGlimm, type SweepOptions } from 'glimm/react';
+import { track, type CtaPlace } from '@/lib/telemetry';
 
 /**
  * Navigation wrapped in a glimm sweep.
@@ -24,9 +25,11 @@ export type SweepTo =
 type SweepLinkProps = Omit<ComponentProps<typeof Link>, 'to'> & {
   to: SweepTo;
   sweepOptions?: SweepOptions;
+  /** Marks a call to action for product analytics: where on the page it sits. */
+  cta?: CtaPlace;
 };
 
-export function SweepLink({ to, sweepOptions, children, onClick, ...rest }: SweepLinkProps) {
+export function SweepLink({ to, sweepOptions, cta, children, onClick, ...rest }: SweepLinkProps) {
   const { sweep } = useGlimm();
   const navigate = useNavigate();
 
@@ -39,6 +42,8 @@ export function SweepLink({ to, sweepOptions, children, onClick, ...rest }: Swee
       onClick={(e) => {
         // Callers use this for side effects like closing a menu.
         onClick?.(e);
+        // Before the modifier check: a cmd-click into a new tab is still a click.
+        if (cta) track('cta_clicked', { place: cta, target: to });
         // Let the browser handle modified clicks itself.
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();

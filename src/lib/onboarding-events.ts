@@ -1,6 +1,7 @@
 import { track } from '@vercel/analytics';
 import { featureFlags } from './feature-flags';
 import { onboardingKey, type OnboardingOwner } from './onboarding-draft';
+import { track as trackProduct } from './telemetry';
 
 type Event =
   | 'start'
@@ -33,15 +34,17 @@ export function onboardingEvent(
     }
     sent.add(key);
   }
+  const props = {
+    ...(details.source && ['sample', 'git', 'existing'].includes(details.source)
+      ? { source: details.source }
+      : {}),
+    ...(details.plan && ['free', 'hobby', 'pro', 'scale', 'unknown'].includes(details.plan)
+      ? { plan: details.plan }
+      : {}),
+  };
+  trackProduct(`onboarding_${event}`, props);
   try {
-    track(`onboarding_${event}`, {
-      ...(details.source && ['sample', 'git', 'existing'].includes(details.source)
-        ? { source: details.source }
-        : {}),
-      ...(details.plan && ['free', 'hobby', 'pro', 'scale', 'unknown'].includes(details.plan)
-        ? { plan: details.plan }
-        : {}),
-    });
+    track(`onboarding_${event}`, props);
   } catch {
     /* Analytics never blocks deployment or recovery. */
   }

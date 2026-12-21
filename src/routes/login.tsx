@@ -52,6 +52,7 @@ function LoginPage() {
       <PasswordFlow
         mode="signin"
         redirectTo={next}
+        reauth={Boolean(reauth)}
         description={reauth ? 'Sign in again to continue authorizing your connection.' : undefined}
       />
     </AuthLayout>
