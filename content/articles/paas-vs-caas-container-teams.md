@@ -20,9 +20,9 @@ limits on networking, regions and runtimes.**
 On 21 December 2026 we read the deployment, scaling, rollback and upgrade
 documentation for Cloud Run, Azure Container Apps, Amazon ECS on Fargate,
 EKS, GKE, AKS, DigitalOcean App Platform, Fly.io and Laravel Cloud, and listed which of the five jobs
-each leaves with the customer. Related pages on this site test several of
-these in detail: Cloud Run concurrency, App Service slots against Container
-Apps revisions, and Kubernetes node failure.
+each leaves with the customer. Related pages on this site go deeper on
+several of these: a Cloud Run concurrency test, App Service slots against
+Container Apps revisions, and what Kubernetes does when a node fails.
 
 ## Where the hours go
 
