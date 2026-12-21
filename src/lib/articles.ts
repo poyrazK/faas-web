@@ -4431,6 +4431,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'vercel-ai-gateway-alternatives-customer-spend-limits',
+    title: 'Vercel AI Gateway alternatives with per-customer spend limits',
+    summary:
+      'Eight ways to cap what each of your customers spends on AI, which caps hold under concurrent calls, and what each gateway charges on top of model prices.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can Vercel AI Gateway limit spend per customer?',
+        answer:
+          'Not directly. Its budgets cover a team, project, API key, team member or Vercel app. To limit one of your own customers, create an API key with a budget for each of them.',
+      },
+      {
+        question: 'Which AI gateway supports budgets for my own customers?',
+        answer:
+          "Cloudflare AI Gateway can group spend by a customer ID in request metadata, LiteLLM has customer organizations and members, and Gregale's gateway, in beta, takes the customer in a header. With OpenRouter, use one key per customer.",
+      },
+      {
+        question: 'Is an AI gateway budget a hard limit?',
+        answer:
+          'Often not. Vercel calls its budget a soft cap, and Cloudflare and OpenAI say spend can run slightly over. A gateway that reserves the largest possible cost before each call holds much closer to the cap.',
+      },
+      {
+        question: 'Do gateway budgets count my own provider keys?',
+        answer:
+          "It depends. On Vercel, spend on your own provider keys doesn't count toward budgets. On OpenRouter it counts only after you turn on a setting. Test the cap with the key you'll use.",
+      },
+    ],
+  },
+  {
+    slug: 'litellm-proxy-docker-persistent-budgets',
+    title: 'LiteLLM proxy in Docker: budgets that survive a restart',
+    summary:
+      'A Docker Compose setup with Postgres, what happened to a $0.10 budget after a restart, a SIGKILL and 40 calls at once, and what the proxy costs to run.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Does LiteLLM need a database?',
+        answer:
+          "Yes, for virtual keys and budgets. Without Postgres you can route calls, but spend isn't stored. In our test, a key that had used its budget was still refused after the proxy restarted.",
+      },
+      {
+        question: 'Can LiteLLM lose recorded spend?',
+        answer:
+          'Yes. Spend is written to Postgres in the background. When we killed the process right after three calls, $0.06 was never saved. A normal stop with SIGTERM wrote it.',
+      },
+      {
+        question: 'How much memory does the LiteLLM proxy need?',
+        answer:
+          'LiteLLM suggests starting load tests with 1 vCPU and 4 GiB of memory per worker, then adjusting to what you measure.',
+      },
+      {
+        question: 'What status code does LiteLLM return when a budget is used up?',
+        answer:
+          "HTTP 422 with the type budget_exceeded in the version we tested, 1.114.2. It isn't a 429, so code that handles only rate limits will miss it.",
+      },
+    ],
+  },
+  {
+    slug: 'ai-gateway-vs-mcp-gateway',
+    title: 'AI gateway vs MCP gateway: who controls spend and tools?',
+    summary:
+      'One request followed from prompt to tool call, with a forbidden refund and a looping agent run through each gateway, both and neither.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the difference between an AI gateway and an MCP gateway?',
+        answer:
+          'An AI gateway handles calls to the model: provider, budget and failover. An MCP gateway handles calls to tools: who may use which tool, and a record of what ran.',
+      },
+      {
+        question: 'Do I need both an AI gateway and an MCP gateway?',
+        answer:
+          "Use both when agents in your product change customer data. If the agent only reads the user's own data, start with the AI gateway. For staff assistants connected to company systems, start with the MCP gateway.",
+      },
+      {
+        question: 'Can an AI gateway stop an agent from calling a tool?',
+        answer:
+          "Not reliably. It sees the model asking for the tool, but your app runs it. The permission check belongs in the MCP gateway or in the tool's server.",
+      },
+      {
+        question: 'Can an MCP gateway limit AI costs?',
+        answer:
+          'No. It sees short tool calls, not the tokens the model reads and writes. In our test, a looping agent made 100 model calls behind an MCP gateway until our own limit stopped it.',
+      },
+    ],
+  },
+  {
+    slug: 'build-vs-buy-llm-router',
+    title: 'Build or buy an LLM router? Failover tests and real costs',
+    summary:
+      'Three failover policies timed against a failing and a hanging provider, a small router you can copy, and the point where a gateway fee passes your upkeep.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Should I build my own LLM router?',
+        answer:
+          'Build it for one app, two providers and simple rules. Buy or adopt one when several apps share it or when you need budgets, cost per customer and logs.',
+      },
+      {
+        question: 'How do I switch to another model provider when one fails?',
+        answer:
+          "Turn off the client's own retries, set a time limit, and call the second provider. Add a circuit breaker that skips the first provider for a few seconds after three failures in a row.",
+      },
+      {
+        question: 'Why is my LLM fallback slow?',
+        answer:
+          "The client is probably retrying the broken provider first. OpenAI's Node client makes three attempts by default, which added about 1.3 seconds on errors and over 7 seconds on a hanging provider in our test.",
+      },
+      {
+        question: 'Can I switch providers in the middle of a streamed answer?',
+        answer:
+          'Not without starting the answer again. Set a limit on the time to the first token, and treat a failure after that as an error.',
+      },
+    ],
+  },
+  {
+    slug: 'openai-api-rate-limits-multi-tenant-fairness',
+    title: 'OpenAI API rate limits: sharing one quota between customers',
+    summary:
+      'One busy customer and nine quiet ones share 2 million tokens a minute: four scheduling policies compared, with the queue code that kept everyone served.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Are OpenAI rate limits per API key or per organization?',
+        answer:
+          "They apply to your organization and project. Creating more keys or projects doesn't add capacity, because the organization's limit still covers all of them.",
+      },
+      {
+        question: 'How do I stop one customer from using the whole OpenAI rate limit?',
+        answer:
+          'Keep a queue for each customer and take one request from each in turn. In our simulation, that served every request from nine quiet customers and gave the busy one what was left.',
+      },
+      {
+        question: 'What does the slow_down error mean?',
+        answer:
+          "It is a 429 for traffic that rose too fast, even if you're under your limit. OpenAI advises raising traffic by no more than 50% every 15 minutes above 1 million tokens a minute.",
+      },
+      {
+        question: 'Do failed requests count toward the OpenAI rate limit?',
+        answer:
+          'Yes, unsuccessful requests count toward the per-minute limit. Wait for the time in the reset headers, with some random delay, instead of retrying at once.',
+      },
+    ],
+  },
+  {
+    slug: 'anthropic-prompt-caching-pricing-break-even',
+    title: 'Anthropic prompt caching pricing: when does it pay off?',
+    summary:
+      'Break-even hit rates for the 5-minute and 1-hour cache, cost per 1,000 requests at six traffic levels, and four things that quietly turn hits into writes.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How much does Anthropic prompt caching cost?',
+        answer:
+          'Writing to the 5-minute cache costs 1.25 times the input price, and the 1-hour cache 2 times. Reading costs 0.1 times on most models and 0.05 times on Opus and Sonnet 5.5 and 5.6.',
+      },
+      {
+        question: 'When does prompt caching save money?',
+        answer:
+          'After one read with the 5-minute cache and two reads with the 1-hour cache. For Sonnet 5.6 that is a hit rate of about 21% and 51%.',
+      },
+      {
+        question: 'Why is my Claude prompt not being cached?',
+        answer:
+          'It may be below the minimum length, 512 tokens on current models and up to 4,096 on older ones. There is no error. Also check that nothing before the cache marker changes, such as a timestamp.',
+      },
+      {
+        question: 'Is prompt caching the same as response caching?',
+        answer:
+          'No. Prompt caching lowers the price of reading the same prefix, and the model still writes a new answer. A response cache returns a stored answer without calling the model.',
+      },
+    ],
+  },
+  {
+    slug: 'openai-batch-api-pricing-vs-live-queue',
+    title: 'OpenAI Batch API pricing: when a live queue is better',
+    summary:
+      '20,000 records a night priced four ways on three models, with a test of late, failed and out-of-order results, and a table design that survives them.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How much does the OpenAI Batch API cost?',
+        answer:
+          'Half the standard token price, on supported models. For 20,000 records a night on GPT-6.1 Terra, we calculated $825 a month instead of $1,650.',
+      },
+      {
+        question: 'How long does an OpenAI batch take?',
+        answer:
+          'The only stated window is 24 hours. It may finish much sooner, but plan for the full day. For results in 2 or 8 hours, use a background request at 30% or 40% off.',
+      },
+      {
+        question: 'Does the Batch API return results in the same order?',
+        answer:
+          'Not necessarily. Match each result by custom_id. In our test, matching by line number attached every result to the wrong record.',
+      },
+      {
+        question: 'What happens to a batch that expires?',
+        answer:
+          'OpenAI keeps and bills the completed requests, and lists the others as batch_expired in the error file. Resubmit only those.',
+      },
+    ],
+  },
+  {
+    slug: 'openai-streaming-tool-calls-partial-arguments',
+    title: "OpenAI streaming tool calls: don't run partial arguments",
+    summary:
+      'A refund of $1,250 became $1.25 when code ran half-streamed arguments. Three ways to run a tool call, tested on one normal stream and four awkward ones.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'When is a streamed tool call complete?',
+        answer:
+          'The arguments are complete at response.function_call_arguments.done. For anything that writes or pays, wait for response.completed, because the connection can still drop in between.',
+      },
+      {
+        question: 'How do I combine streamed tool call arguments?',
+        answer:
+          'Append each delta to a buffer for its item_id, because fragments of parallel calls are mixed. Or skip the buffers and read the finished calls from response.completed.',
+      },
+      {
+        question: 'Why did my tool run twice after a reconnect?',
+        answer:
+          'The first stream ended after the tool ran, and the retry produced a new response with a new call_id. Use a key made from your own task and the object, not the call_id.',
+      },
+      {
+        question: 'Does strict mode prevent partial arguments?',
+        answer:
+          'No. Strict mode makes completed arguments match your schema. A call that was cut off is still incomplete, and a wrong value of the right type still passes.',
+      },
+    ],
+  },
+  {
+    slug: 'openai-structured-outputs-incomplete-refusal',
+    title: 'OpenAI structured outputs: refusals and cut-off answers',
+    summary:
+      'Six responses tested in the official client: which throw, which return null, and code that sorts every record into accepted, refused, split, review or failed.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Do OpenAI structured outputs always match the schema?',
+        answer:
+          "Only when the response is complete and isn't a refusal. A refusal or an answer cut off at the token limit doesn't contain a valid object.",
+      },
+      {
+        question: 'How do I detect a refusal in structured outputs?',
+        answer:
+          'Look for a content item of type refusal. The status is still completed, and output_parsed is null, so checking only for errors will miss it.',
+      },
+      {
+        question: 'What should I do when structured output is truncated?',
+        answer:
+          'Check for status incomplete with the reason max_output_tokens, then retry once with a higher limit. A retry with the same limit pays again and usually fails again.',
+      },
+      {
+        question: 'Can structured outputs contain wrong values?',
+        answer:
+          'Yes. A number can have the right type and still be wrong. Check values against each other, for example that invoice lines add up to the total.',
+      },
+    ],
+  },
+  {
+    slug: 'roll-back-ai-agent-code-prompt-model',
+    title: 'Roll back an AI agent: code, prompt and model together',
+    summary:
+      'Eight combinations of old and new parts, five of them broken, one with no error at all. A release record and a six-step rollback you can rehearse.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I roll back an AI agent?',
+        answer:
+          "Restore the code, the prompt and the model that were released together, as one change. Then run your evaluation set before you turn the agent's tools back on.",
+      },
+      {
+        question: 'Should prompts be in version control?',
+        answer:
+          'Yes, or in a prompt tool that gives each version a fixed number. The release should name an exact prompt version, never the latest.',
+      },
+      {
+        question: "Why did quality drop when I didn't deploy anything?",
+        answer:
+          'Someone may have edited a prompt outside the code, or a model alias now points to a newer version. Log the exact prompt version and model with every call.',
+      },
+      {
+        question: 'Does a rollback undo what the agent did?',
+        answer:
+          'No. It changes future calls only. Log the release ID with every action, so you can find and correct what the bad release did.',
+      },
+    ],
+  },
+  {
+    slug: 'langsmith-vs-langfuse',
+    title: 'LangSmith vs Langfuse: cost, retention and leaving later',
+    summary:
+      'Four traffic levels priced on both, from $29 to $2,645 a month, with how long traces are kept, who can export them and what self-hosting takes.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Does Langfuse cost less than LangSmith?',
+        answer:
+          'For most teams, yes. For 100,000 agent runs a month and five people, we calculated $136 on Langfuse Core and $645 on LangSmith Plus. One person with very detailed traces is closer.',
+      },
+      {
+        question: 'Can I self-host LangSmith or Langfuse?',
+        answer:
+          'Langfuse is available under the MIT license and needs web and worker containers, Postgres, ClickHouse, Redis or Valkey, and S3 storage. Self-hosted LangSmith requires the Enterprise plan.',
+      },
+      {
+        question: 'How long do LangSmith and Langfuse keep traces?',
+        answer:
+          'LangSmith keeps base traces for 14 days and extended traces for 180. Langfuse gives 30 days on Hobby, 90 days on Core and 3 years on Pro.',
+      },
+      {
+        question: 'Can I send traces to both LangSmith and Langfuse?',
+        answer:
+          'Yes. Both accept OpenTelemetry over HTTP, so one collector can send the same traces to each while you compare them.',
+      },
+    ],
+  },
+  {
+    slug: 'langgraph-vs-crewai-approval',
+    title: 'LangGraph vs CrewAI for work that waits for approval',
+    summary:
+      'The same two-approval process built in both, stopped while waiting, approved twice and crashed at the last step. What ran again and what was lost.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can LangGraph and CrewAI wait for human approval?',
+        answer:
+          'Yes. LangGraph pauses with interrupt() and a checkpointer. CrewAI Flows use the @human_feedback decorator with saved state. Both continued in a new process in our test.',
+      },
+      {
+        question: 'Why does my LangGraph node run twice?',
+        answer:
+          'When a run resumes after interrupt(), the step starts again from its first line. Put emails and other side effects in a separate step before the pause.',
+      },
+      {
+        question: 'Which recovers better from a crash, LangGraph or CrewAI?',
+        answer:
+          "LangGraph in our test: it continued at the step that failed. The CrewAI run couldn't be resumed from its saved approval, because the approval had already been used.",
+      },
+      {
+        question: 'Do I need an agent framework for approvals?',
+        answer:
+          'Not for two steps and one approval. A database row with a status and a page with a button does the same with less to maintain.',
+      },
+    ],
+  },
+  {
+    slug: 'rag-deployment-architecture-ingestion',
+    title: 'RAG deployment architecture: keep ingestion off live queries',
+    summary:
+      'Three ways to refresh documents while questions arrive: in-place updates mixed old and new content in half the answers, a second generation in none.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I update RAG documents without wrong answers?',
+        answer:
+          'Write the new documents as a second generation, check it, and switch one pointer. In our test that never mixed old and new content, while in-place updates did in about half of the answers.',
+      },
+      {
+        question: 'Should RAG ingestion run in the same service as queries?',
+        answer:
+          'No. Parsing uses a lot of memory and embedding uses your rate limit. A separate worker keeps a large upload from slowing down live answers.',
+      },
+      {
+        question: 'How much storage does a second generation need?',
+        answer:
+          'Twice the space until you remove the old one. A million vectors of 1,536 dimensions with an HNSW index need about 17 GB in each generation.',
+      },
+      {
+        question: 'Do I have to embed unchanged documents again?',
+        answer:
+          "No. Save a hash of the text with each chunk and copy the stored vector when the hash is the same and the model hasn't changed.",
+      },
+    ],
+  },
+  {
+    slug: 'pgvector-vs-pinecone',
+    title: 'pgvector vs Pinecone: filters, cost and keeping in sync',
+    summary:
+      'Filtered search measured in pgvector, Pinecone priced with 1 to 100 namespaces, and the work of keeping documents and vectors in two systems.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Is pgvector good enough instead of Pinecone?',
+        answer:
+          "For most apps with up to a few million vectors, yes, especially if the data and permissions are already in Postgres. Pinecone fits better when you want search as a separate service you don't tune.",
+      },
+      {
+        question: 'Why does pgvector return fewer rows than my limit?',
+        answer:
+          'The HNSW index finds neighbors first and applies the filter afterwards. Set hnsw.iterative_scan to strict_order. In our test, a 5% filter went from 1.8 rows to all 10.',
+      },
+      {
+        question: 'How much does Pinecone cost?',
+        answer:
+          'Builder is $20 a month flat, and Standard has a $50 minimum. A query is billed by the size of its namespace, so splitting data by customer can lower the cost a lot.',
+      },
+      {
+        question: 'Can I use pgvector with more than 2,000 dimensions?',
+        answer:
+          'Yes, with halfvec, which supports HNSW indexes up to 4,000 dimensions. A regular vector column can be indexed up to 2,000.',
+      },
+    ],
+  },
+  {
+    slug: 'embedding-models-for-rag-switch',
+    title: 'Embedding models for RAG: how to switch without a gap',
+    summary:
+      'What six models cost for 2 million chunks, why a new model on an old index finds nothing, and a six-step switch you can reverse with one setting.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Which embedding model should I use for RAG?',
+        answer:
+          'Start with a small model and keyword search, and test on 100 to 200 of your own questions. Pay for a larger model only if it finds clearly more of the right documents.',
+      },
+      {
+        question: 'Can I change embedding models without embedding everything again?',
+        answer:
+          "Usually not, because vectors from different models can't be compared. Voyage's 4 series is an exception: the vendor says its models are compatible with each other.",
+      },
+      {
+        question: 'What happens if I query an index with a different embedding model?',
+        answer:
+          "If the dimensions match, you get results with no error, but they're meaningless. In our test, the right document was in the top 5 zero percent of the time.",
+      },
+      {
+        question: 'How much does it cost to embed 2 million chunks?',
+        answer:
+          "At 400 tokens each, $16 with OpenAI's text-embedding-3-small and $104 with text-embedding-3-large, at prices from December 2026.",
+      },
+    ],
+  },
+  {
+    slug: 'rag-evaluation-metrics-release-gate',
+    title: 'RAG evaluation metrics: a release gate that can be trusted',
+    summary:
+      'The metrics that decide a release, a 240-question set that catches stale answers, and how often a gate is wrong with 50, 200 or 800 questions.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Which metrics should I use to evaluate RAG?',
+        answer:
+          'Retrieval recall, groundedness, correct refusal when no document fits, use of the current document, and cost and time per answer. Report each question type separately.',
+      },
+      {
+        question: 'How many questions does a RAG evaluation need?',
+        answer:
+          'At least 200 for an automatic gate. In our simulation, a gate for a 5-point drop blocked 20.6% of unchanged releases with 50 questions and 5.1% with 200.',
+      },
+      {
+        question: 'Can I trust an LLM to judge RAG answers?',
+        answer:
+          "Only after checking it. Mark about 50 answers yourself and compare. Fix the judge's instructions if you agree on fewer than nine in ten.",
+      },
+      {
+        question: "Why isn't an average score enough?",
+        answer:
+          'It hides rare questions. In our example the average rose 3.7 points while answers affected by outdated documents fell 26.7 points.',
+      },
+    ],
+  },
+  {
     slug: 'nextjs-background-jobs-long-running',
     title: 'Move long-running jobs out of a Next.js request handler',
     summary:
@@ -14522,6 +15002,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'aws-app-runner-pricing-quiet-hours',
       'nextjs-background-jobs-long-running',
       'nightly-batch-cloud-run-jobs-railway-render',
+      'vercel-ai-gateway-alternatives-customer-spend-limits',
+      'litellm-proxy-docker-persistent-budgets',
+      'ai-gateway-vs-mcp-gateway',
+      'build-vs-buy-llm-router',
+      'openai-api-rate-limits-multi-tenant-fairness',
+      'anthropic-prompt-caching-pricing-break-even',
+      'openai-batch-api-pricing-vs-live-queue',
+      'openai-streaming-tool-calls-partial-arguments',
+      'openai-structured-outputs-incomplete-refusal',
+      'roll-back-ai-agent-code-prompt-model',
+      'langsmith-vs-langfuse',
+      'langgraph-vs-crewai-approval',
+      'rag-deployment-architecture-ingestion',
+      'pgvector-vs-pinecone',
+      'embedding-models-for-rag-switch',
+      'rag-evaluation-metrics-release-gate',
       'static-outbound-ip-cost-vercel-railway-render',
       'websocket-vs-http-latency',
       'mcp-server-behind-nginx',

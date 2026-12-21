@@ -78,4 +78,6 @@ Vendor behavior checked against their documentation on December 1, 2026:
 - [Hard cloud spend caps that actually stop runaway bills](/articles/hard-cloud-spend-caps)
 - [Require approval before an AI coding agent changes production](/articles/ai-agent-production-approval)
 - [Undo what an AI agent changed](/articles/undo-ai-agent-changes)
+- [Cap what each customer spends on AI calls](/articles/vercel-ai-gateway-alternatives-customer-spend-limits)
+- [When Anthropic prompt caching pays off](/articles/anthropic-prompt-caching-pricing-break-even)
 - Reference: [Limit what an agent adds to your bill](/docs/agents#limit-what-an-agent-adds-to-your-bill)

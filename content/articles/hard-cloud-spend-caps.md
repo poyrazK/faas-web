@@ -44,4 +44,4 @@ When monthly overage reaches the [account spend cap](/features/strict-budgets), 
 
 A hard spend cap prioritizes zero surprise invoices over keeping production online past the ceiling: once reached, public traffic receives `HTTP 402` until you raise the cap or the month resets. For revenue-critical production services, keep the hard cap as a disaster backstop and wire budget notifications (`notify_millicents` -> Slack or PagerDuty) well below it so your team can intervene before traffic ever pauses.
 
-See [Cost controls](/docs/cost-controls), [Billing](/docs/billing), [Edge rules](/docs/edge-rules), [Cap what an AI agent adds to your hosting bill](/articles/ai-agent-hosting-budget), and [Gregale pricing](/pricing).
+See [Cost controls](/docs/cost-controls), [Billing](/docs/billing), [Edge rules](/docs/edge-rules), [Cap what an AI agent adds to your hosting bill](/articles/ai-agent-hosting-budget), [AI gateways with a spend limit per customer](/articles/vercel-ai-gateway-alternatives-customer-spend-limits), and [Gregale pricing](/pricing).

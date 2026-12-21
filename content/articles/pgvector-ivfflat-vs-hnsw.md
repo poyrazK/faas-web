@@ -141,7 +141,10 @@ level security decides which rows match. Index builds run in the release
 task with the migration login, so the `maintenance_work_mem` setting above
 belongs at the top of that migration.
 
-Related: [CREATE INDEX CONCURRENTLY](/articles/postgres-create-index-concurrently),
+Related: [pgvector vs Pinecone](/articles/pgvector-vs-pinecone),
+[refreshing RAG documents without mixed
+answers](/articles/rag-deployment-architecture-ingestion),
+[CREATE INDEX CONCURRENTLY](/articles/postgres-create-index-concurrently),
 [restoring a single table](/articles/pg-restore-single-table),
 [Postgres table bloat](/articles/postgres-table-bloat) and
 [Postgres statement timeouts](/articles/postgres-statement-timeout).

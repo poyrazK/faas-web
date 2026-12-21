@@ -266,6 +266,10 @@ If you bring a custom server, implement the checks in your application.
 - **Logs and status.** `gregale logs my-mcp --follow` and
   `gregale mcp server status --app my-mcp` show what every replica is doing.
 
+If several assistants share your servers, [AI gateway vs MCP
+gateway](/articles/ai-gateway-vs-mcp-gateway) shows which one should check
+access and which one should limit spend.
+
 ## Pricing
 
 MCP hosting is included on Gregale's Hobby, Pro and Scale plans. An MCP server

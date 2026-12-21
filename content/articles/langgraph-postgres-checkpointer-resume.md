@@ -111,6 +111,7 @@ one graph run takes longer than 30 seconds to start answering (up to 1, 5
 or 15 minutes on Hobby, Pro and Scale), or stream its progress.
 
 Related: [streaming LangGraph from FastAPI with reconnects](/articles/langgraph-streaming-fastapi-reconnect),
+[LangGraph vs CrewAI for approvals](/articles/langgraph-vs-crewai-approval),
 [retrying a failed workflow step](/articles/retry-failed-workflow-step),
 [API idempotency keys](/articles/api-idempotency-key)
 and [deploying FastAPI with SSE streaming](/articles/deploy-fastapi-sse-streaming).

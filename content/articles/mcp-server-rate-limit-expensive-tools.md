@@ -131,6 +131,8 @@ which resets it; for a strict budget, keep the counters in PostgreSQL or a
 Redis-compatible cache (in beta).
 
 Related: [per-tenant API rate limiting without Redis](/articles/per-tenant-api-rate-limiting-without-redis),
+[sharing OpenAI rate limits between customers](/articles/openai-api-rate-limits-multi-tenant-fairness),
+[AI gateway vs MCP gateway](/articles/ai-gateway-vs-mcp-gateway),
 [MCP elicitation example](/articles/mcp-elicitation-example),
 [testing FastMCP tools with the client](/articles/fastmcp-client-call-tool-test)
 and [rate limiting on the edge](/docs/edge-rate-limits).

@@ -124,6 +124,7 @@ handler reads only from Redis, so any instance can serve a reconnect.
 
 Related: [deploying FastAPI with SSE streaming](/articles/deploy-fastapi-sse-streaming),
 [resuming LangGraph runs with PostgresSaver](/articles/langgraph-postgres-checkpointer-resume),
+[streamed tool calls with partial arguments](/articles/openai-streaming-tool-calls-partial-arguments),
 [Redis Streams vs pub/sub](/articles/redis-streams-vs-pub-sub)
 and [FastAPI WebSocket reconnect after a redeploy](/articles/fastapi-websocket-reconnect-after-redeploy).
 
