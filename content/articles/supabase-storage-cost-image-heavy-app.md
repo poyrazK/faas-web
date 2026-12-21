@@ -94,6 +94,7 @@ uploads](/articles/direct-browser-uploads-resumable-multipart-storage).
 Related: [Supabase pricing with staging and previews](/articles/supabase-pricing-production-staging-previews),
 [Supabase egress](/articles/supabase-egress-which-downloads-drive-bill) and
 [find which endpoint drives your bill](/articles/find-which-app-endpoint-drives-cloud-bill).
+Moving upload code: [is Supabase Storage S3 compatible](/articles/supabase-storage-s3-compatible-client-test).
 
 Sources: Supabase's storage size and image transformation usage pages,
 checked 20 December 2026; the model described above.

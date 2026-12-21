@@ -114,6 +114,7 @@ to build.
 Related: [Firestore rules to Postgres row-level security](/articles/firestore-rules-to-postgres-row-level-security),
 [Supabase vs MongoDB for a catalog](/articles/supabase-vs-mongodb-product-catalog) and
 [SQLite to Postgres with pgloader](/articles/sqlite-to-postgres-pgloader-migration).
+Still deciding: [Supabase vs Postgres](/articles/supabase-vs-postgres).
 
 Sources: measurements with PostgreSQL 17.12 and psycopg 3.3 on one machine,
 20 December 2026; the Airtable and Supabase documentation linked above.

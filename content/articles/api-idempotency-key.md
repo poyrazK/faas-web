@@ -146,7 +146,8 @@ what makes them safe to retry, on Gregale or anywhere else.
 
 Related: [GitHub webhook redelivery and idempotency](/articles/github-webhook-redelivery-idempotency),
 [could not serialize access](/articles/postgres-could-not-serialize-access-due-to-concurrent-update),
-[retry a failed workflow step](/articles/retry-failed-workflow-step) and
+[retry a failed workflow step](/articles/retry-failed-workflow-step),
+[calling an external API from a Supabase Edge Function](/articles/supabase-edge-function-external-api-retries) and
 [422 Unprocessable Entity](/articles/422-unprocessable-entity).
 
 Sources: the IETF draft [The Idempotency-Key HTTP Header Field](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)

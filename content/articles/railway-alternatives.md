@@ -213,3 +213,5 @@ Checked against each vendor's own pages on December 6, 2026:
 [Gregale pricing](/pricing).
 
 If a volume is part of the bill, [Railway volume pricing over a year](/articles/railway-volume-pricing-over-a-year) models what the volume and its backups cost as data grows.
+
+Related: [Railway vs Supabase](/articles/railway-vs-supabase).

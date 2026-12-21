@@ -101,7 +101,8 @@ region, Beauharnois in Canada, so users far from it see more latency than
 on Workers.
 
 Related: [Cloudflare Workers alternatives](/articles/cloudflare-workers-alternatives),
-[Railway alternatives](/articles/railway-alternatives) and
+[Railway alternatives](/articles/railway-alternatives),
+[TypeScript hosting beyond cloud functions](/articles/typescript-hosting-beyond-cloud-functions) and
 [Docker container hosting cost by duty cycle](/articles/docker-container-hosting-cost-duty-cycle).
 
 Sources: Cloudflare's Workers pricing, limits, [Web

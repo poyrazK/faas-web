@@ -185,3 +185,7 @@ When finished, remove the disposable app and test project from their dashboards 
 - [Supabase Data API](https://supabase.com/docs/guides/api)
 
 Testing a schema change in a PR? See [how to bind a FastAPI preview to an isolated Supabase branch](/articles/fastapi-pr-preview-supabase-branch).
+
+Related: [Railway vs Supabase for an API and logins](/articles/railway-vs-supabase),
+[Supabase Edge Functions limits](/articles/supabase-edge-functions-limits-when-to-use-worker) and
+[Supabase Auth with a separate API](/articles/supabase-auth-nextjs-previews-separate-backend).
