@@ -147,3 +147,5 @@ on December 3, 2026. Gunicorn’s default comes from its
 [worker timeout setting](https://gunicorn.org/reference/settings/#timeout).
 We did not run a 60-minute Cloud Run request for this page. Gregale’s limits
 are from its plans page and plan limits table on the same date.
+
+Timeouts often start as queueing: [Cloud Run's concurrency setting under load](/articles/cloud-run-concurrency-setting) measures how the cap moves latency.

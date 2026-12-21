@@ -139,3 +139,5 @@ the [AWS Application Load Balancer troubleshooting guide](https://docs.aws.amazo
 [Vercel's error reference](https://vercel.com/docs/errors/NO_RESPONSE_FROM_FUNCTION)
 and [Heroku's error codes](https://devcenter.heroku.com/articles/error-codes),
 checked on 8 December 2026.
+
+If a slow route is behind the 502s, [API gateway or load balancer under a slow dependency](/articles/api-gateway-vs-load-balancer) tests where to put a per-route limit.

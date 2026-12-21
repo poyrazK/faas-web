@@ -156,3 +156,5 @@ Checked against each vendor's own pages on November 25, 2026:
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
 [Heroku pricing](https://www.heroku.com/pricing/),
 [Gregale pricing](/pricing).
+
+Moving from App Engine first? [App Engine or Cloud Run for a Python app](/articles/app-engine-vs-cloud-run-python) maps each `app.yaml` setting, and [Cloud Run's concurrency setting under load](/articles/cloud-run-concurrency-setting) shows what to set before you compare.

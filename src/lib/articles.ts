@@ -3891,6 +3891,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'lambda-vs-fargate-batch-jobs-cost',
+    title: 'Lambda vs Fargate for batch jobs: cost per 1,000 files',
+    summary:
+      "Fargate costs about half Lambda per second of CPU work. A dated model of 1,000 PDF jobs from 10 seconds to 20 minutes, with Lambda's timeout retries.",
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'Does Lambda or Fargate cost less for CPU-heavy batch jobs?',
+        answer:
+          'For jobs over about a minute, Fargate. In us-east-1, 1 vCPU and 2 GB on Fargate cost $0.0000137 a second, while Lambda at 1,769 MB, its 1-vCPU size, costs $0.0000288.',
+      },
+      {
+        question: 'When does Lambda win for batch work?',
+        answer:
+          'For short jobs that would otherwise each start a Fargate task, because Fargate bills at least one minute from the start of the image pull. Lambda also finishes a batch faster by running up to 1,000 jobs at once.',
+      },
+      {
+        question: 'What happens to a Lambda job that runs longer than 15 minutes?',
+        answer:
+          'It times out at 900 seconds. With asynchronous invocation Lambda retries it twice by default, so a job that always needs longer bills 45 minutes and produces nothing.',
+      },
+      {
+        question: 'How do I stop Lambda from retrying jobs that will time out again?',
+        answer:
+          "Set the function's maximum retry attempts to 0 with put-function-event-invoke-config, and route large inputs to a container before they start.",
+      },
+    ],
+  },
+  {
+    slug: 'azure-container-apps-vs-app-service',
+    title: 'Azure Container Apps vs App Service for one container',
+    summary:
+      'One 0.5 vCPU container costs $8 to $16 a month on Container Apps and $57 or more on App Service with a staging slot. Prices, scaling and traffic switching.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'Does Azure Container Apps cost less than App Service?',
+        answer:
+          'For a container with quiet hours, usually. Container Apps can scale to zero or bill idle replicas at a reduced rate, while an App Service plan bills every hour whatever the traffic.',
+      },
+      {
+        question: 'Do App Service deployment slots cost extra?',
+        answer:
+          "No, slots run on the same plan's instances at no extra charge, but they need the Standard, Premium or Isolated tier. The smallest Linux Premium v3 plan, P0v3, is $0.0775 an hour in eastus.",
+      },
+      {
+        question: 'How do I do a staging release on Azure Container Apps?',
+        answer:
+          'Turn on multiple revision mode, deploy the new revision with a label, test its label URL, then shift traffic by revision weight.',
+      },
+      {
+        question: 'When does a Container Apps replica bill at the idle rate?',
+        answer:
+          'When it handles no requests, uses under 0.01 vCPU and receives under 1,000 bytes a second, in a revision scaled to its minimum replica count above zero.',
+      },
+    ],
+  },
+  {
+    slug: 'app-engine-vs-cloud-run-python',
+    title: 'App Engine vs Cloud Run: moving a Python app',
+    summary:
+      'What app.yaml settings become on Cloud Run, from instance classes and static_dir to cron and login: admin, with a tested Flask app and a cost comparison.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'How do I move a Python app from App Engine to Cloud Run?',
+        answer:
+          'Add a Procfile with your gunicorn command, deploy with gcloud run deploy --source, turn each cron.yaml entry into a Cloud Scheduler job, and replace static_dir and login: admin handlers.',
+      },
+      {
+        question: "What replaces App Engine's F2 instance class on Cloud Run?",
+        answer:
+          'Cloud Run allows CPU below 1 vCPU only with a maximum concurrency of 1, so an app that served many requests per F2 instance needs 1 vCPU and about 768 MiB.',
+      },
+      {
+        question: 'How do I secure cron routes on Cloud Run?',
+        answer:
+          'Cloud Run has no X-Appengine-Cron header. Have Cloud Scheduler send an OIDC token from a service account and verify it, or keep task routes on a private service.',
+      },
+      {
+        question: 'Does App Engine or Cloud Run cost less?',
+        answer:
+          "App Engine's 28 free F-instance hours a day favor a short busy window. Cloud Run's request-based billing favors light traffic spread across the day, because an App Engine instance keeps billing 15 minutes after each request.",
+      },
+    ],
+  },
+  {
+    slug: 'cloud-run-concurrency-setting',
+    title: 'Cloud Run concurrency: what to set it to, tested',
+    summary:
+      'A load test of one instance with a 10-connection pool: concurrency 10 kept p95 at 25 ms, the default 80 raised it to 183 ms with no extra throughput.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: "What is Cloud Run's default concurrency?",
+        answer:
+          'Services created with the gcloud CLI or Terraform default to 80 times the number of vCPUs, and the console uses 80. The maximum is 1,000.',
+      },
+      {
+        question: 'How do I choose a Cloud Run concurrency value?',
+        answer:
+          'Set it near the number of requests one instance can work on before something inside it queues, often the database pool size, then confirm with a load test at a fixed arrival rate.',
+      },
+      {
+        question: 'Why did higher concurrency make latency worse without more throughput?',
+        answer:
+          'The instance was limited by CPU and by its 10 database connections, so extra requests only waited for a connection inside the app.',
+      },
+      {
+        question: 'How do Cloud Run instances relate to Postgres connections?',
+        answer:
+          "Each instance opens its own pool, so maximum instances times pool size must fit under the database's connection limit. Cloud Run allows 100 instances per revision by default.",
+      },
+    ],
+  },
+  {
+    slug: 'digitalocean-app-platform-vs-kubernetes',
+    title: 'DigitalOcean App Platform vs DOKS for three services',
+    summary:
+      'Web, API and worker with Postgres cost about $75 a month on App Platform or DOKS. Where they differ: a 35-line spec, rollback, upgrades and limits.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'Does DigitalOcean App Platform cost less than Kubernetes?',
+        answer:
+          'At the smallest highly available size for three services they cost about the same: $75.15 a month on App Platform, and $63 to $75 on DOKS before the optional $40 high-availability control plane.',
+      },
+      {
+        question: 'Can App Platform roll back a deployment?',
+        answer:
+          'Yes, to any of the ten most recent successful deployments, restoring code, configuration and the app spec for every component. Database data is not rolled back.',
+      },
+      {
+        question: 'What does App Platform not support?',
+        answer:
+          'Persistent disks, non-AMD64 images, SSH or SMTP ports, and autoscaling on shared instances. It runs containers in the gVisor sandbox, so some system calls are unavailable.',
+      },
+      {
+        question: 'How do DOKS upgrades work?',
+        answer:
+          'DigitalOcean replaces the control plane, then drains and replaces worker nodes one pool at a time, respecting PodDisruptionBudgets, and forces an upgrade when a version reaches end of support.',
+      },
+    ],
+  },
+  {
+    slug: 'flyio-vs-hetzner-multi-region',
+    title: 'Fly.io vs Hetzner for two regions and a standby',
+    summary:
+      'Two regions with a standby database cost about $112 on Fly.io and a similar euro sum on Hetzner. How failover, replication and admin differ.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'Does Fly.io or Hetzner cost less for a two-region app?',
+        answer:
+          'They come out close: about $112 a month on Fly.io with Managed Postgres Starter, and a similar sum in euros, before VAT, on Hetzner with your own Postgres replica, load balancers and backups.',
+      },
+      {
+        question: 'Does Fly.io Managed Postgres replicate across regions?',
+        answer:
+          "Its documentation describes high availability with automatic failover inside the region where you create the cluster. A second region's app Machines can still serve, but writes depend on that region.",
+      },
+      {
+        question: 'Can a Hetzner Floating IP fail over between regions?',
+        answer:
+          'No. A Floating IP moves only between servers in the same network zone, so failover between, for example, Ashburn and Nuremberg needs a DNS change.',
+      },
+      {
+        question: 'Do Fly.io volumes replicate?',
+        answer:
+          "No. A Fly volume is a slice of one server's NVMe drive attached to one Machine. Fly.io takes daily snapshots, kept 5 days by default, but replication is up to your app.",
+      },
+    ],
+  },
+  {
+    slug: 'managed-kubernetes-vs-self-managed-cluster',
+    title: 'Managed vs self-managed Kubernetes for three nodes',
+    summary:
+      'Managed control planes cost $0 to $73 a month, or $438 on extended support. What they take off you, and the node failure behavior that stays the same.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'How much does a managed Kubernetes control plane cost?',
+        answer:
+          "EKS, GKE and AKS Standard charge $0.10 an hour, about $73 a month. GKE's free credit covers one zonal or Autopilot cluster, AKS has a free tier without an uptime SLA, and DOKS charges nothing, or $40 for high availability.",
+      },
+      {
+        question: 'What happens to pods when a Kubernetes node dies?',
+        answer:
+          'With default settings the node is marked unhealthy after 50 seconds and its pods stay bound for 5 more minutes before Deployments reschedule them. StatefulSet pods with volumes wait until the node is removed or tainted out of service.',
+      },
+      {
+        question: 'Does managed Kubernetes recover from node failure faster?',
+        answer:
+          'Not by default. The provider may replace the virtual machine, but the pod eviction timings come from Kubernetes itself and apply to both.',
+      },
+      {
+        question: 'What does extended Kubernetes support cost?',
+        answer:
+          "EKS extended support, GKE's Extended channel and AKS long-term support each cost $0.60 an hour per cluster, about $438 a month, six times the standard fee.",
+      },
+    ],
+  },
+  {
+    slug: 'docker-compose-vs-kubernetes-single-host',
+    title: 'Docker Compose vs Kubernetes on a single server',
+    summary:
+      'Compose recreates containers in place, which failed 28% of requests during a 3-second boot in our test. When one server outgrows Compose, and k3s costs.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'Does docker compose up cause downtime?',
+        answer:
+          'When an image or configuration changes it stops and recreates the container, so nothing listens while the new one boots. In our test that failed 276 of 1,001 requests with a 3-second boot.',
+      },
+      {
+        question: 'Does Docker restart an unhealthy container?',
+        answer:
+          'No. Restart policies act when a container exits. A Compose health check sets a status and orders startup through depends_on, but a hung process keeps running.',
+      },
+      {
+        question: 'How much RAM does single-node Kubernetes need?',
+        answer:
+          'k3s lists a minimum of 2 CPU cores and 2 GB of RAM for its server node, before your workloads.',
+      },
+      {
+        question: 'When should I move from Docker Compose to Kubernetes?',
+        answer:
+          'When you need a second server, rolling deploys and liveness restarts as standard, or resource limits across several teams. For one server and a few services, Compose with a scripted blue-green switch is often enough.',
+      },
+    ],
+  },
+  {
+    slug: 'paas-vs-caas-container-teams',
+    title: 'PaaS vs CaaS: who owns ingress, scaling and rollback',
+    summary:
+      'How PaaS, serverless containers and Kubernetes split five jobs: ingress, scaling, patching, rollback and recovery, plus a way to price operator time.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'What is the difference between PaaS and CaaS?',
+        answer:
+          'A PaaS runs your code or image and owns routing, scaling, patching and releases. Containers as a service runs your image and leaves image patching and much of the release process to you.',
+      },
+      {
+        question: 'Who patches the operating system on Cloud Run or Fargate?',
+        answer:
+          'The platform patches the host, but the base layer of your image is yours: an OS vulnerability means rebuilding and redeploying every service.',
+      },
+      {
+        question: 'Is rollback easier on a PaaS?',
+        answer:
+          'Usually. Cloud Run, Container Apps and ECS can all go back, but you move traffic to the right revision or task definition yourself; a PaaS restores the previous release.',
+      },
+      {
+        question: 'When is a Kubernetes cluster the right choice for a container team?',
+        answer:
+          'When many services, several teams, sidecars, volumes or GPUs justify people whose job includes the cluster and its upgrades.',
+      },
+    ],
+  },
+  {
+    slug: 'api-gateway-vs-load-balancer',
+    title: 'API gateway vs load balancer under a slow dependency',
+    summary:
+      'A slow route pushed a fast one from 7 ms to 30-second timeouts; a gateway timeout made it worse and a per-route concurrency limit fixed it. Who does what.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'What is the difference between an API gateway and a load balancer?',
+        answer:
+          'A load balancer spreads traffic across healthy copies of a service. An API gateway adds per-client rules in front: API keys, quotas, JWT checks and request validation.',
+      },
+      {
+        question: 'Does a gateway timeout protect other routes from a slow endpoint?',
+        answer:
+          'No. In our test the backend kept working on abandoned requests and holding database connections, so the fast route still timed out.',
+      },
+      {
+        question: 'How do I stop one slow route from taking down the others?',
+        answer:
+          'Limit how many requests that route can have in flight at the gateway, for example with nginx limit_conn, so it can never hold every backend connection.',
+      },
+      {
+        question: 'Where should retries happen?',
+        answer:
+          'In clients, with idempotency keys. Gateways and load balancers should retry only failed connections or calls known to be idempotent.',
+      },
+    ],
+  },
+  {
+    slug: 'api-gateway-vs-alb-cost',
+    title: 'API Gateway vs ALB cost: where the break-even is',
+    summary:
+      'HTTP APIs cost less than an Application Load Balancer below about 24 million requests a month. A dated calculator with LCUs, IPv4 and large responses.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'Does API Gateway cost less than an Application Load Balancer?',
+        answer:
+          'Below about 24 million requests a month, an HTTP API is. An ALB costs about $24 a month before traffic, including two public IPv4 addresses, while HTTP APIs charge $1 per million requests.',
+      },
+      {
+        question: 'How is an ALB LCU calculated?',
+        answer:
+          'AWS measures new connections, active connections, processed bytes and rule evaluations, and bills only the highest. One LCU covers 25 new connections a second, 3,000 active a minute, 1 GB an hour or 1,000 rule evaluations a second.',
+      },
+      {
+        question: 'Why are REST APIs more expensive than HTTP APIs?',
+        answer:
+          'They start at $3.50 per million requests and add API keys, usage plans, per-client throttling, request validation, caching and WAF integration.',
+      },
+      {
+        question: 'When does an ALB cost more than API Gateway at high traffic?',
+        answer:
+          "When responses are large. At 300 KB per response, processed bytes drove the ALB to 54 LCUs and 2.6 times the HTTP API's cost for the same requests.",
+      },
+    ],
+  },
+  {
+    slug: 'cloudflare-r2-vs-s3-downloads',
+    title: 'Cloudflare R2 vs S3 for a download-heavy app',
+    summary:
+      "500 GB of files cost $7.35 a month on R2 at any download volume and $187 to $4,407 on S3 direct. Where CloudFront's flat-rate plans fit in.",
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'Does Cloudflare R2 cost less than S3 for downloads?',
+        answer:
+          'Yes, when downloads dominate. R2 has no egress charge, so you pay for storage and reads, while S3 charges from $0.09 per GB served to the internet.',
+      },
+      {
+        question: "What does CloudFront's flat-rate plan include?",
+        answer:
+          'Pro is $15 a month for 10 million requests and 50 TB of transfer, and Business $200 for 125 million and 50 TB, with no overage charges. Sustained use above the allowance can lead AWS to adjust delivery.',
+      },
+      {
+        question: "Is R2's storage price changing?",
+        answer:
+          'Yes. R2 Standard storage goes from $0.015 to $0.0185 per GB-month for subscriptions started on or after 1 January 2027, and for existing ones from 15 March 2027.',
+      },
+      {
+        question: "Can I put Cloudflare's CDN in front of S3 for large downloads?",
+        answer:
+          "Cloudflare's service terms ask customers below Enterprise to serve video and other large files through R2, Images or Stream rather than the CDN alone, and its CDN caches files only up to 512 MB.",
+      },
+    ],
+  },
+  {
+    slug: 'cloudfront-vs-cloudflare-private-downloads',
+    title: 'CloudFront vs Cloudflare for private signed downloads',
+    summary:
+      'Signed links on both, and why the cache key decides the bill: with signatures in the key, 0% cache hits; without them, 99% in our 200,000-download test.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'How do signed downloads work on Cloudflare?',
+        answer:
+          'A WAF custom rule checks an HMAC token in the query string with is_timed_hmac_valid_v0, which needs a Pro plan or higher.',
+      },
+      {
+        question: 'Why are my signed URLs not cached?',
+        answer:
+          'If the cache key includes the query string, each signature creates its own cache entry. Exclude the signing parameters from the cache key.',
+      },
+      {
+        question: 'Is it safe to cache signed downloads?',
+        answer:
+          'Yes, when the path identifies the file: CloudFront checks the signature and Cloudflare runs WAF rules before serving from cache. Avoid it if your origin returns different content for one path.',
+      },
+      {
+        question: 'How much do CloudFront invalidations cost?',
+        answer:
+          'The first 1,000 paths a month are free, then $0.005 per path. Cloudflare lets every plan purge by URL, hostname, tag or prefix, with rate limits.',
+      },
+    ],
+  },
+  {
+    slug: 'laravel-cloud-vs-aws-pricing',
+    title: 'Laravel Cloud vs AWS pricing for one Laravel app',
+    summary:
+      "Laravel Cloud's own examples cost $73 and $235 a month; the same stacks at AWS on-demand prices cost $128 and $301. Where the difference comes from.",
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'Does Laravel Cloud cost less than AWS?',
+        answer:
+          'At on-demand list prices, for the two examples Laravel Cloud publishes, yes: about $73 against $128 a month for a small SaaS app, and $235 against $301 for one running around the clock.',
+      },
+      {
+        question: 'Why does a small Laravel app cost more on AWS?',
+        answer:
+          'Nothing sleeps: Fargate runs all month, and the load balancer, public IPv4 addresses and logs are separate lines that Laravel Cloud includes.',
+      },
+      {
+        question: "How much does Laravel Cloud's managed queue cost?",
+        answer:
+          "In Laravel Cloud's example, about 40 worker-hours and 1 million operations cost $1.22 a month, because workers run only while jobs are waiting.",
+      },
+      {
+        question: 'When does AWS cost less for Laravel?',
+        answer:
+          'With 1- or 3-year Savings Plans and reserved database nodes, with large steady fleets, or when the VPC, load balancer and logging already exist for other services.',
+      },
+    ],
+  },
+  {
+    slug: 'coolify-vs-easypanel',
+    title: 'Coolify vs Easypanel: backups, updates and servers',
+    summary:
+      "Coolify is free and open source with database backups; Easypanel's free plan has 3 projects and no backups. How deploys, restores and updates compare.",
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'Is Coolify free?',
+        answer:
+          'Self-hosted Coolify is free and open source. Coolify Cloud, which runs the control plane for you, is $5 a month for 2 servers and $3 for each extra server.',
+      },
+      {
+        question: "Does Easypanel's free plan include backups?",
+        answer:
+          'No. The free plan allows up to 3 projects; database backups start with the Hobby license at $131.99 a year per server.',
+      },
+      {
+        question: 'Can Coolify manage several servers?',
+        answer:
+          'Yes. One Coolify instance connects to servers over SSH and runs apps as Docker containers on them, and the apps keep running if the instance is down.',
+      },
+      {
+        question: 'Who updates the server under Coolify or Easypanel?',
+        answer:
+          'You do on both: operating system patches, Docker upgrades and Ubuntu releases. The panels update themselves only.',
+      },
+    ],
+  },
+  {
+    slug: 'typescript-hosting-beyond-cloud-functions',
+    title: 'TypeScript hosting beyond cloud functions',
+    summary:
+      'One TypeScript codebase as a Lambda function and as a Node server: bundling, native modules, a 7.9 MB zip, scheduled tasks and when each fits.',
+    publishedOn: '2026-12-21',
+    updatedOn: '2026-12-21',
+    faq: [
+      {
+        question: 'Can the same TypeScript code run on Lambda and on a Node server?',
+        answer:
+          'Yes, if business logic lives in plain modules and each platform gets a thin entry point: a Lambda handler for API Gateway events and a node:http or framework server.',
+      },
+      {
+        question: 'Does Node run TypeScript without a build step?',
+        answer:
+          'Node 23.6 and later strip TypeScript types by default, so a server can run .ts files directly. Lambda runs the JavaScript you upload, so you bundle first.',
+      },
+      {
+        question: 'Why is my Lambda package so large with sharp?',
+        answer:
+          "sharp ships a native libvips binary per platform. For Lambda you install the Linux build for the function's architecture; in our test that made a 7.9 MB zip.",
+      },
+      {
+        question: "What are Lambda's package and payload limits?",
+        answer:
+          '50 MB zipped for direct uploads, 250 MB unzipped including layers, 6 MB synchronous request and response bodies, and 15 minutes per invocation.',
+      },
+    ],
+  },
+  {
     slug: 'lambda-provisioned-concurrency-cost',
     title: 'When is Lambda provisioned concurrency worth paying for?',
     summary:
@@ -14022,6 +14502,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'aws-lambda-alternatives-event-driven',
       'move-off-aws-fargate-small-ecs-service',
       'elastic-beanstalk-alternatives',
+      'lambda-vs-fargate-batch-jobs-cost',
+      'azure-container-apps-vs-app-service',
+      'app-engine-vs-cloud-run-python',
+      'cloud-run-concurrency-setting',
+      'digitalocean-app-platform-vs-kubernetes',
+      'flyio-vs-hetzner-multi-region',
+      'managed-kubernetes-vs-self-managed-cluster',
+      'docker-compose-vs-kubernetes-single-host',
+      'paas-vs-caas-container-teams',
+      'api-gateway-vs-load-balancer',
+      'api-gateway-vs-alb-cost',
+      'cloudflare-r2-vs-s3-downloads',
+      'cloudfront-vs-cloudflare-private-downloads',
+      'laravel-cloud-vs-aws-pricing',
+      'coolify-vs-easypanel',
+      'typescript-hosting-beyond-cloud-functions',
       'lambda-provisioned-concurrency-cost',
       'aws-app-runner-pricing-quiet-hours',
       'nextjs-background-jobs-long-running',

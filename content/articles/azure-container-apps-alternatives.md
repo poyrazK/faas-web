@@ -28,3 +28,5 @@ See [Cloud Run alternatives](/articles/cloud-run-alternatives), [Gregale outboun
 ## Sources
 
 Checked December 9, 2026: [Azure Container Apps pricing](https://azure.microsoft.com/en-us/pricing/details/container-apps/), [Azure Container Apps scaling](https://learn.microsoft.com/en-us/azure/container-apps/scale-apps), [Cloud Run pricing](https://cloud.google.com/run/pricing), [Fly.io pricing](https://fly.io/docs/about/pricing/), [Railway pricing](https://railway.com/pricing), [Render pricing](https://render.com/pricing), and [Gregale pricing](/pricing).
+
+Staying on Azure? [Container Apps or App Service for one container](/articles/azure-container-apps-vs-app-service) prices both with a staging release.

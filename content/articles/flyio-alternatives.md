@@ -191,3 +191,5 @@ Checked against each vendor's own pages on December 6, 2026:
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
 [Coolify pricing](https://coolify.io/pricing),
 [Gregale pricing](/pricing).
+
+Need two regions? [Fly.io or Hetzner for two regions and a standby](/articles/flyio-vs-hetzner-multi-region) prices both and walks through failover.
