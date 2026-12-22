@@ -45,9 +45,11 @@ export interface EventProps {
   onboarding_path_selected: { source?: string; plan?: string };
   onboarding_deployment_requested: { source?: string; plan?: string };
   onboarding_deployment_live: { source?: string; plan?: string };
-  onboarding_deployment_failed: { source?: string; plan?: string };
+  onboarding_deployment_failed: { source?: string; plan?: string; code?: string };
   onboarding_endpoint_opened: { source?: string; plan?: string };
   onboarding_setup_dismissed: { source?: string; plan?: string };
+  /** A new account has a live app, by any route including the CLI. */
+  first_deploy_live: { plan?: string };
 }
 export type EventName = keyof EventProps;
 

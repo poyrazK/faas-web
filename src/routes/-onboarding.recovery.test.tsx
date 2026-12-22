@@ -8,9 +8,13 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { ComponentProps } from 'react';
+import type { NewAppWizard } from '@/components/dashboard/new-app-wizard';
 import { useConfirm } from '@/components/ui/confirm';
 import { Route as OnboardingRoute } from './onboarding';
+
+type NewAppWizardProps = ComponentProps<typeof NewAppWizard>;
 
 const auth = vi.hoisted(() => ({
   account: { id: 'free-account', email: 'test@example.com', plan: 'free', email_verified: false },
@@ -27,8 +31,12 @@ vi.mock('@/lib/store', () => ({
 }));
 vi.mock('@/components/sweep-link', () => ({ useSweepNavigate: () => vi.fn() }));
 vi.mock('@/components/landing/shaders/pixel-beams', () => ({ PixelBeams: () => null }));
+const events = vi.hoisted(() => ({ onboardingEvent: vi.fn() }));
+vi.mock('@/lib/onboarding-events', () => events);
+const wizard = vi.hoisted(() => ({ props: undefined as NewAppWizardProps | undefined }));
 vi.mock('@/components/dashboard/new-app-wizard', () => ({
-  NewAppWizard: function RecoveryConfirmation() {
+  NewAppWizard: function RecoveryConfirmation(props: NewAppWizardProps) {
+    wizard.props = props;
     const confirm = useConfirm();
     return (
       <button
@@ -41,6 +49,8 @@ vi.mock('@/components/dashboard/new-app-wizard', () => ({
     );
   },
 }));
+
+beforeEach(() => events.onboardingEvent.mockClear());
 
 async function openOnboarding(path = '/onboarding') {
   const root = createRootRoute({ component: Outlet });
@@ -90,4 +100,42 @@ it('provides real recovery confirmation dialogs outside the dashboard shell', as
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Retry deployment' })).toBeVisible()
   );
+});
+
+const owner = { account: 'free-account', workspace: null };
+
+it('measures the page people get: start, then skip', async () => {
+  await openOnboarding();
+  await userEvent.click(await screen.findByRole('button', { name: 'Skip for now' }));
+  expect(events.onboardingEvent.mock.calls).toEqual([
+    ['start', { plan: 'free' }, { owner }],
+    ['setup_dismissed', { source: 'git', plan: 'free' }],
+  ]);
+});
+
+it('measures a starter from picked to failed and live', async () => {
+  await openOnboarding('/onboarding?source=template');
+  await screen.findByRole('button', { name: 'Skip for now' });
+  events.onboardingEvent.mockClear();
+  const deployment = { id: 'd1', app_id: 'app-1', status: 'live' } as Parameters<
+    NonNullable<NewAppWizardProps['onDeploymentLive']>
+  >[0];
+  const details = { source: 'sample', plan: 'free' };
+
+  wizard.props?.onDeploymentRequested?.();
+  wizard.props?.onDeploymentFailed?.('quota_exceeded');
+  wizard.props?.onDeploymentFailed?.('build_failed', deployment);
+  wizard.props?.onDeploymentLive?.(deployment);
+  // Filling the URL in with replace is the page settling, not a choice.
+  wizard.props?.onSearchChange?.({ source: 'template', step: 'configure' }, { replace: true });
+  wizard.props?.onSearchChange?.({ source: 'template', step: 'configure' });
+
+  const attempt = { owner, app: 'app-1', deployment: 'd1' };
+  expect(events.onboardingEvent.mock.calls).toEqual([
+    ['deployment_requested', details],
+    ['deployment_failed', { ...details, code: 'quota_exceeded' }, undefined],
+    ['deployment_failed', { ...details, code: 'build_failed' }, attempt],
+    ['deployment_live', details, attempt],
+    ['path_selected', details, { owner, app: 'sample', deployment: undefined }],
+  ]);
 });

@@ -92,20 +92,21 @@ is queued, stored or loaded.
 
 **Events** (closed list in `EventProps`):
 
-| Event                                  | Where                                                                 | Properties                                                                                |
-| -------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `cta_clicked`                          | `SweepLink cta=…` in hero, nav, mobile nav, pricing, footer, articles | `place`, `target`                                                                         |
-| `auth_viewed`                          | sign-in / sign-up form mount                                          | `mode`, `entry` (site, redirect, reauth, external, direct), `from` (previous route shape) |
-| `auth_email_entered`                   | first valid email blur                                                | `mode`                                                                                    |
-| `auth_blocked`                         | submit refused client-side                                            | `mode`, `reason` (email, password, password_short)                                        |
-| `auth_submitted`                       | password submit, GitHub/Google click                                  | `mode`, `method`                                                                          |
-| `auth_failed`                          | password sign-in/up refused                                           | `mode`, `method`, `code`                                                                  |
-| `auth_succeeded`                       | password success; OAuth handoff completes                             | `mode`, `method`                                                                          |
-| `auth_switched`                        | "Create an account" / "Sign in" link                                  | `from`                                                                                    |
-| `password_reset_opened` / `_requested` | forgot-password step                                                  | —                                                                                         |
-| `oauth_handoff_failed`                 | handoff shows its error                                               | `reason` (expired, unverified)                                                            |
-| `ui_error_shown`                       | error toast, `ErrorState` panel, `RouteError`                         | `surface`, `code`                                                                         |
-| `onboarding_*`                         | existing onboarding events, now also sent here                        | `source`, `plan`                                                                          |
+| Event                                  | Where                                                                        | Properties                                                                                |
+| -------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `cta_clicked`                          | `SweepLink cta=…` in hero, nav, mobile nav, pricing, footer, articles        | `place`, `target`                                                                         |
+| `auth_viewed`                          | sign-in / sign-up form mount                                                 | `mode`, `entry` (site, redirect, reauth, external, direct), `from` (previous route shape) |
+| `auth_email_entered`                   | first valid email blur                                                       | `mode`                                                                                    |
+| `auth_blocked`                         | submit refused client-side                                                   | `mode`, `reason` (email, password, password_short)                                        |
+| `auth_submitted`                       | password submit, GitHub/Google click                                         | `mode`, `method`                                                                          |
+| `auth_failed`                          | password sign-in/up refused                                                  | `mode`, `method`, `code`                                                                  |
+| `auth_succeeded`                       | password success; OAuth handoff completes                                    | `mode`, `method`                                                                          |
+| `auth_switched`                        | "Create an account" / "Sign in" link                                         | `from`                                                                                    |
+| `password_reset_opened` / `_requested` | forgot-password step                                                         | —                                                                                         |
+| `oauth_handoff_failed`                 | handoff shows its error                                                      | `reason` (expired, unverified)                                                            |
+| `ui_error_shown`                       | error toast, `ErrorState` panel, `RouteError`                                | `surface`, `code`                                                                         |
+| `onboarding_*`                         | both onboarding pages, whatever `onboardingV2` says                          | `source`, `plan`; `code` on `deployment_failed`                                           |
+| `first_deploy_live`                    | a new account (under 30 days) has a live app, by any route including the CLI | `plan`                                                                                    |
 
 Plus PostHog's own `$pageview`, `$pageleave` (scroll depth), `$autocapture`,
 `$rageclick`, `$dead_click`.
@@ -129,7 +130,7 @@ following `auth_succeeded` in the same session.
    `VITE_POSTHOG_KEY=phc_…`; redeploy.
 4. In PostHog build: funnels `cta_clicked → auth_viewed → auth_submitted →
 auth_succeeded` (breakdown `entry`, `method`), `auth_viewed(signup) →
-onboarding_deployment_live`; insight `ui_error_shown` by `$pathname` and
+first_deploy_live`; insight `ui_error_shown` by `$pathname` and
    `code`; a replay playlist of sessions with `auth_viewed` and no
    `auth_succeeded`.
 

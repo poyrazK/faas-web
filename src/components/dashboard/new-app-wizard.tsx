@@ -55,6 +55,7 @@ import { ApiError, errorMessage } from '@/lib/api/errors';
 import { useData } from '@/lib/store';
 import { useProjects } from '@/lib/api/projects';
 import { useWorkspaceTarget, workspaceCreateError } from '@/lib/api/workspace-apps';
+import { errorCode } from '@/lib/telemetry';
 import {
   useBindRepoFor,
   useDeployFromRefFor,
@@ -138,6 +139,10 @@ interface NewAppWizardProps {
   onDraftChange?: (draft: OnboardingDraft) => void;
   onProgress?: (draft: OnboardingDraft) => void;
   onDeploymentLive?: (deployment: Deployment) => void;
+  /** Deploy was pressed and the form was valid; fires before the app exists. */
+  onDeploymentRequested?: () => void;
+  /** The create, the submission or the build failed. `deployment` is set for a build. */
+  onDeploymentFailed?: (code: string, deployment?: Deployment) => void;
   /** Called after the first source-ref deployment has been accepted. */
   onDeploymentAccepted?: () => void;
   /** A saved app can be managed even when the first source submission fails. */
@@ -155,6 +160,7 @@ export function NewAppWizard(props: NewAppWizardProps) {
       <FirstDeploymentRecovery
         recovery={props.onSearchChange ? (props.search?.recovery ?? restored) : restored}
         onLive={props.onDeploymentLive}
+        onTerminal={(deployment) => reportFailedBuild(deployment, props.onDeploymentFailed)}
         onChange={(recovery) => {
           setRestored(recovery);
           props.onSearchChange?.({ ...props.search, recovery }, { replace: true });
@@ -163,6 +169,14 @@ export function NewAppWizard(props: NewAppWizardProps) {
       />
     );
   return <CreateAppWizard {...props} />;
+}
+
+function reportFailedBuild(
+  deployment: Deployment,
+  report: NewAppWizardProps['onDeploymentFailed']
+) {
+  if (deployment.status === 'failed')
+    report?.(errorCode({ code: deployment.error_code }), deployment);
 }
 
 function CreateAppWizard({
@@ -177,6 +191,8 @@ function CreateAppWizard({
   onDraftChange,
   onProgress,
   onDeploymentLive,
+  onDeploymentRequested,
+  onDeploymentFailed,
   onDeploymentAccepted,
   onAppCreated,
   onConnectGitHub,
@@ -708,6 +724,7 @@ function CreateAppWizard({
     }
     if (quickstart) creationLock.current = true;
     if (quickstart) onProgress?.(onboardingDraft('creating'));
+    onDeploymentRequested?.();
     setDeploying(true);
     setSubmittedSearch(search);
     setSubmissionError(null);
@@ -809,6 +826,7 @@ function CreateAppWizard({
             )
           );
         setSubmissionError(errorMessage(deploymentResult.reason));
+        onDeploymentFailed?.(errorCode(deploymentResult.reason));
         const err: unknown = deploymentResult.reason;
         // Recovery retries a Git ref; a handler written here is still on the page.
         if (source === 'git')
@@ -834,6 +852,7 @@ function CreateAppWizard({
     } catch (err) {
       createController.current = null;
       if (!mounted.current) return;
+      onDeploymentFailed?.(errorCode(err));
       if (quickstart && (!(err instanceof ApiError) || err.status >= 500)) {
         onProgress?.(onboardingDraft('unknown'));
         return;
@@ -848,6 +867,7 @@ function CreateAppWizard({
         kind: 'error',
         title: 'Could not create the app',
         description: workspaceCreateError(err, workspace),
+        code: errorCode(err),
       });
     }
   }
@@ -858,6 +878,7 @@ function CreateAppWizard({
         <FirstDeploymentRecovery
           recovery={recovery}
           onLive={onDeploymentLive}
+          onTerminal={(deployment) => reportFailedBuild(deployment, onDeploymentFailed)}
           submitting={recovery.phase === 'submitting'}
           submissionError={submissionError}
           onChange={(next) => {
@@ -897,6 +918,7 @@ function CreateAppWizard({
                   : undefined
             }
             onLive={onDeploymentLive}
+            onTerminal={(deployment) => reportFailedBuild(deployment, onDeploymentFailed)}
             appCreated={Boolean(createdId)}
             appName={name}
             deploymentId={deploymentId}

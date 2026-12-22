@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import type { NewAppSearch } from './new-app-source';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -166,9 +166,14 @@ async function nameApp(user: ReturnType<typeof userEvent.setup>, value: string) 
   await user.type(field, value);
 }
 
-async function submitGitApp(onDeploymentAccepted = vi.fn()) {
+async function submitGitApp(
+  onDeploymentAccepted = vi.fn(),
+  props: Partial<ComponentProps<typeof NewAppWizard>> = {}
+) {
   const user = userEvent.setup();
-  const view = render(<NewAppWizard onboarding onDeploymentAccepted={onDeploymentAccepted} />);
+  const view = render(
+    <NewAppWizard onboarding onDeploymentAccepted={onDeploymentAccepted} {...props} />
+  );
   await user.type(screen.getByLabelText('Repository'), 'gregale/demo');
   await user.click(screen.getByRole('button', { name: /continue/i }));
   await nameApp(user, 'demo-app');
@@ -1209,6 +1214,32 @@ describe('NewAppWizard Git submission', () => {
     await waitFor(() => expect(mocks.bindRepo).toHaveBeenCalledTimes(1));
     expect(mocks.deployFromRef).not.toHaveBeenCalled();
     expect(onDeploymentAccepted).not.toHaveBeenCalled();
+  });
+
+  it('reports a requested deployment and the API code when it is refused', async () => {
+    mocks.deployFromRef.mockRejectedValueOnce(
+      new ApiError({ status: 422, code: 'source_invalid', title: 'Source unavailable' })
+    );
+    const onDeploymentRequested = vi.fn();
+    const onDeploymentFailed = vi.fn();
+    await submitGitApp(undefined, { onDeploymentRequested, onDeploymentFailed });
+
+    await waitFor(() =>
+      expect(onDeploymentFailed).toHaveBeenCalledExactlyOnceWith('source_invalid')
+    );
+    expect(onDeploymentRequested).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the API code when the app itself cannot be created', async () => {
+    mocks.addWorkflow.mockRejectedValueOnce(
+      new ApiError({ status: 403, code: 'email_verification_required', title: 'Verify email' })
+    );
+    const onDeploymentFailed = vi.fn();
+    await submitGitApp(undefined, { onDeploymentFailed });
+
+    await waitFor(() =>
+      expect(onDeploymentFailed).toHaveBeenCalledExactlyOnceWith('email_verification_required')
+    );
   });
 
   it('completes onboarding after a successful accepted deployment', async () => {

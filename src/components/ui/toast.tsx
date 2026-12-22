@@ -28,6 +28,8 @@ interface Toast {
    * link underneath.
    */
   error?: unknown;
+  /** For analytics when `description` already explains the failure and `error` is not shown. */
+  code?: string;
 }
 
 /** Errors linger — they usually carry something the user has to act on. */
@@ -75,7 +77,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((t: Omit<Toast, 'id'>) => {
     const id = nextId.current++;
     // The code only: a toast's text can name the thing that failed.
-    if (t.kind === 'error') track('ui_error_shown', { surface: 'toast', code: errorCode(t.error) });
+    if (t.kind === 'error')
+      track('ui_error_shown', { surface: 'toast', code: t.code ?? errorCode(t.error) });
     setToasts((prev) => [...prev, { ...t, id }]);
     const timer = setTimeout(() => {
       timers.current.delete(id);

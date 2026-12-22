@@ -15,6 +15,7 @@ import { useCreateWorkspaceApp } from './api/workspace-apps';
 import { useAuth } from './auth';
 import { isPaidPlan } from './plan';
 import { organicDeploymentHistory } from './organic-analytics';
+import { firstDeployLive } from './onboarding-events';
 import { isDeploymentTerminal } from './deployment-status';
 import { NOW, type Deployment, type Runtime, type Workflow } from './mock-data';
 
@@ -108,6 +109,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     )
       return;
     organicDeploymentHistory(account, apps, deploymentsQuery.data.items ?? []);
+    firstDeployLive(account, apps, deploymentsQuery.data.items ?? []);
   }, [
     account,
     loading,

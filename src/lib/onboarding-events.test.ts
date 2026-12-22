@@ -1,11 +1,17 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ track: vi.fn(), flags: { onboardingV2: true } }));
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({
+  track: vi.fn(),
+  product: vi.fn(),
+  flags: { onboardingV2: true },
+}));
 vi.mock('@vercel/analytics', () => ({ track: mocks.track }));
+vi.mock('./telemetry', () => ({ track: mocks.product }));
 vi.mock('./feature-flags', () => ({ featureFlags: mocks.flags }));
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
   mocks.flags.onboardingV2 = true;
   vi.stubEnv('PROD', true);
 });
@@ -38,10 +44,50 @@ it('deduplicates a completion across remounts and reloads for the same actor/app
   (await import('./onboarding-events')).onboardingEvent('deployment_live', {}, receipt);
   expect(mocks.track).toHaveBeenCalledOnce();
 });
-it('does not send custom events when the feature is disabled', async () => {
+it('measures the original onboarding page too: the flag only gates the Vercel copy', async () => {
   mocks.flags.onboardingV2 = false;
-  (await import('./onboarding-events')).onboardingEvent('start');
+  (await import('./onboarding-events')).onboardingEvent('start', { plan: 'free' });
+  expect(mocks.product).toHaveBeenCalledExactlyOnceWith('onboarding_start', { plan: 'free' });
   expect(mocks.track).not.toHaveBeenCalled();
+});
+it('leaves nothing behind once the tab is closed', async () => {
+  const { onboardingEvent } = await import('./onboarding-events');
+  onboardingEvent('start', {}, { owner: { account: 'actor', workspace: null } });
+  expect(localStorage).toHaveLength(0);
+});
+it('says why a deployment failed, to product analytics only', async () => {
+  const { onboardingEvent } = await import('./onboarding-events');
+  onboardingEvent('deployment_failed', { source: 'git', code: 'source_invalid' });
+  expect(mocks.product).toHaveBeenCalledExactlyOnceWith('onboarding_deployment_failed', {
+    source: 'git',
+    code: 'source_invalid',
+  });
+  expect(mocks.track).toHaveBeenCalledExactlyOnceWith('onboarding_deployment_failed', {
+    source: 'git',
+  });
+});
+
+describe('firstDeployLive', () => {
+  const account = { id: 'a1', plan: 'free', created_at: new Date().toISOString() };
+  const app = { id: 'app-1' };
+  const live = { app_id: 'app-1', status: 'live' as const };
+
+  it('reports a new account once, however it deployed', async () => {
+    const { firstDeployLive } = await import('./onboarding-events');
+    firstDeployLive(account, [app], [{ ...live, status: 'building' }]);
+    expect(mocks.product).not.toHaveBeenCalled();
+    firstDeployLive(account, [app], [live]);
+    firstDeployLive(account, [app], [live]);
+    expect(mocks.product).toHaveBeenCalledExactlyOnceWith('first_deploy_live', { plan: 'free' });
+  });
+
+  it('ignores older accounts, unknown ages and preview apps', async () => {
+    const { firstDeployLive } = await import('./onboarding-events');
+    firstDeployLive({ ...account, created_at: '2020-01-01T00:00:00Z' }, [app], [live]);
+    firstDeployLive({ ...account, created_at: undefined }, [app], [live]);
+    firstDeployLive(account, [{ ...app, preview_of_slug: 'main-app' }], [live]);
+    expect(mocks.product).not.toHaveBeenCalled();
+  });
 });
 it('does not let analytics failure affect deployment', async () => {
   mocks.track.mockImplementationOnce(() => {

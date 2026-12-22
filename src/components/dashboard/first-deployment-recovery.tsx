@@ -15,6 +15,7 @@ export function FirstDeploymentRecovery({
   recovery,
   onChange,
   onLive,
+  onTerminal,
   accountId,
   submitting = false,
   submissionError,
@@ -23,6 +24,7 @@ export function FirstDeploymentRecovery({
   onChange: (next: DeploymentRecoveryContext) => void;
   accountId?: string;
   onLive?: (deployment: import('@/lib/api/queries').Deployment) => void;
+  onTerminal?: (deployment: import('@/lib/api/queries').Deployment) => void;
   submitting?: boolean;
   submissionError?: string | null;
 }) {
@@ -94,6 +96,7 @@ export function FirstDeploymentRecovery({
         <DeploymentProgress
           accountId={accountId}
           onLive={onLive}
+          onTerminal={onTerminal}
           appCreated
           appName={app.data.slug}
           deploymentId={recovery.deployment ?? null}
