@@ -7,7 +7,11 @@ import { RouteError, RoutePending } from './components/route-status';
 import { featureFlags } from './lib/feature-flags';
 import { installErrorReporting } from './lib/error-reporting';
 import { installTelemetry, noteLeaving, notePath } from './lib/telemetry';
+import { installTranslationGuard } from './lib/translation-guard';
 import './index.css';
+
+// Before React renders: a translated page otherwise crashes on its next update.
+installTranslationGuard();
 
 // Off by default; with the flag off this folds away and the reporter is not
 // in the bundle at all (see `lib/feature-flags.ts`).
