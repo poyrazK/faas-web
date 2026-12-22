@@ -151,6 +151,12 @@ A second run of the same workflow, with its 90-second sleep, was billed
 - **You want the app and its workflows on one platform that scales to
   zero:** Gregale, on Hobby or above.
 
+Four closer comparisons: [Restate vs
+Temporal](/articles/restate-vs-temporal-order-workflow) for orders, [Prefect vs
+Temporal](/articles/prefect-vs-temporal-worker-crash) after a worker crash,
+[Temporal vs Airflow](/articles/temporal-vs-airflow-backfills) for backfills, and
+[what self-hosting Temporal costs](/articles/temporal-self-hosted-cost).
+
 ## Sources
 
 Vendor pages read on December 6, 2026:

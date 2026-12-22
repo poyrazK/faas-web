@@ -109,7 +109,9 @@ If you need retries, delays and dead letters, a library that already uses
 a table is less work than writing them. [pg-boss vs BullMQ](/articles/pg-boss-vs-bullmq)
 measures both, including pg-boss's own `LISTEN`/`NOTIFY` wake-ups. If the
 event has to be published to another system after a commit, use a
-[transactional outbox](/articles/transactional-outbox-postgres).
+[transactional outbox](/articles/transactional-outbox-postgres). If many
+subscribers read the same events, compare [RabbitMQ, Kafka and Redis
+Streams](/articles/rabbitmq-vs-kafka-vs-redis-streams).
 
 ## On Gregale
 

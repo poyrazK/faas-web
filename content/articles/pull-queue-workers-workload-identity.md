@@ -41,4 +41,6 @@ Inside a Gregale microVM, workers authenticate with a short-lived workload-ident
 - **Batch and visibility bounds:** One call leases up to `100` messages or `8 MiB` of payloads and headers (`leases:ack`/`nack`/`extend` accept up to `100` receipts), with up to `64` concurrent waiting long-poll calls per API server per account. Default visibility timeout is `30` seconds, capped by the plan's async invocation deadline; leases exceeding their attempt budget move to dead letters with `queue_lease_attempts_exhausted`.
 - **At-least-once semantics and staging:** Handlers must be idempotent, staging environments must use push bindings rather than pull today, and workers running outside Gregale still authenticate with a scoped `queues:consume` API key.
 
+Staying on SQS? See [when a FIFO queue is worth it](/articles/sqs-fifo-vs-standard).
+
 See [Pull queue leases](/docs/queue-pull-leases), [Event-driven workloads](/docs/event-driven), [Tune scaling](/docs/scaling-policy), [Running a Node.js API and a worker together](/articles/nodejs-api-and-worker), and [Gregale pricing](/pricing).

@@ -88,6 +88,8 @@ See [Receive webhooks](/docs/inbound-webhooks), [Event-driven workloads](/docs/e
 
 Receiving GitHub’s native webhook headers? See [how to handle GitHub webhook redeliveries](/articles/github-webhook-redelivery-idempotency).
 
+On AWS, [SQS vs EventBridge](/articles/sqs-vs-eventbridge) covers what happens to events while a service is down.
+
 For the sending side, see [signed deployment webhooks and retry history](/articles/send-signed-deployment-webhooks-with-retries).
 
 Related: [call an external API from an Edge Function once](/articles/supabase-edge-function-external-api-retries)

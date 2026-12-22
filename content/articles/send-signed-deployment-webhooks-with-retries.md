@@ -50,3 +50,5 @@ Checked against each vendor's public documentation on December 6, 2026:
 Gregale: [Application outbox](/docs/event-driven#application-outbox).
 
 See the [application outbox](/docs/event-driven#application-outbox) for retry behavior and limits.
+
+Building webhooks for your own customers? Compare [Cloud Tasks and Pub/Sub](/articles/cloud-tasks-vs-pubsub-webhooks) for one slow and one failing customer, or see [what QStash charges for retries](/articles/upstash-qstash-pricing).
