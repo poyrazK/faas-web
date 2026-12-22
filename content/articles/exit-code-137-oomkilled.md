@@ -78,6 +78,9 @@ instead. See [out-of-memory alerts](/docs/alerts#out-of-memory-kills) and
 Builds run in their own microVM with 2048 MB. A build that runs out of memory
 fails as a resource failure; see [build memory](/docs/build#memory).
 
+If the kills happen only when someone opens one route, [give that route its own
+app](/articles/move-memory-heavy-route-to-own-app) so it can't stop the others.
+
 Related: [ECONNRESET](/articles/econnreset-socket-hang-up) for what clients
 see when an instance is killed mid-request, and
 [no space left on device](/articles/no-space-left-on-device) for the disk

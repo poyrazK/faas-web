@@ -3173,6 +3173,366 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'test-real-deployed-copy-with-own-database',
+    title: 'Test a real deployed copy with its own database',
+    summary:
+      'One command deploys your app, its services and an empty Postgres, checks the answers and deletes it all. See the times, the CI setup and the limits.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I test my app against a real deployment in CI?',
+        answer:
+          'Deploy a temporary copy, send it requests and delete it. On Gregale, gregale test does this from one YAML file, and gregale test ci init writes a GitHub Actions workflow for it.',
+      },
+      {
+        question: 'Does each test run get its own database?',
+        answer:
+          'Yes, if you set postgres: true. The run gets a new, empty PostgreSQL database, your migration runs against it, and both are deleted afterward. This needs the Hobby plan or above.',
+      },
+      {
+        question: 'How long does a test on a deployed copy take?',
+        answer:
+          'Ours took just under five minutes for two small Node.js apps and a database. About four of those were the build and deployment. The requests themselves took two seconds.',
+      },
+      {
+        question: 'Should these tests replace unit tests?',
+        answer:
+          'No. Use a deployed copy for settings, migrations and services finding each other. Keep rules and rare cases in unit tests, which run in seconds on every push.',
+      },
+    ],
+  },
+  {
+    slug: 'test-app-when-dependency-fails',
+    title: 'See what your app does when a service it calls fails',
+    summary:
+      'Make a dependency return errors or answer slowly on purpose, and check what your customer gets. Our run compares a simple app with a careful one.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I test what happens when an API I depend on is down?',
+        answer:
+          "Run a copy of your app and make the calls to that service fail on purpose. Then check your app's own answer, what it saved, and whether it works again once the service is back.",
+      },
+      {
+        question: 'What should my app return when a dependency fails?',
+        answer:
+          "A 503 with a clear code and a Retry-After header if you can't finish the work. Save nothing half-done. A plain 500 tells the caller nothing about whether to try again.",
+      },
+      {
+        question: 'What timeout should I set on calls to other services?',
+        answer:
+          "Shorter than the time your user will wait, and longer than the service's normal slow answers. One to three seconds suits most calls. The important part is having one at all.",
+      },
+      {
+        question: 'Can I inject faults into production on Gregale?',
+        answer:
+          'Not with gregale test. It adds faults only to the temporary copies it creates, for at most five minutes, and removes them with the copies. It is in beta on every plan.',
+      },
+    ],
+  },
+  {
+    slug: 'load-test-ci-compare-with-baseline',
+    title: 'Load test in CI and compare with a saved baseline',
+    summary:
+      'A fixed limit passed while our endpoint got nine times slower. Comparing with a saved run caught it. One YAML file, local or in GitHub Actions.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I fail a build when an endpoint gets slower?',
+        answer:
+          'Save a load test report from your main branch, run the same test on each change and compare the p95 time. gregale test does this with --baseline and exits with 1 when a step is too slow.',
+      },
+      {
+        question: 'What limit should I use for a performance regression?',
+        answer:
+          'Run the same code several times and set the limit above the spread. In our test 10% was too strict for answers under a millisecond: the same code failed two of three runs. 100% worked.',
+      },
+      {
+        question: 'Do I need an account to run gregale test locally?',
+        answer:
+          'No. The local engine starts your app on your machine or CI runner and sends the traffic there. You need an account only for tests on real deployed copies.',
+      },
+      {
+        question: 'Can a CI load test tell me how many users production can handle?',
+        answer:
+          'No. It runs on one shared machine without your real network, database or scaling. It is good at finding code that became slower. Test capacity on a deployed copy.',
+      },
+    ],
+  },
+  {
+    slug: 'test-app-survives-sleep-and-wake',
+    title: 'Test that your app survives sleep and wake',
+    summary:
+      'An app that wakes from sleep still has old values in memory. Ours gave out the same order number after every wake. How to test for it and fix it.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What can break when an app wakes from a snapshot?',
+        answer:
+          'Database connections that the other side has closed, timers, cached credentials, and any ID or random value made at startup. Code that works after a normal start can fail on the first request after a wake.',
+      },
+      {
+        question: 'How do I test the first request after a wake?',
+        answer:
+          'Put the app to sleep, send one request and check the answer. gregale test does this with --profile restored for a snapshot wake and --profile cold for a fresh start.',
+      },
+      {
+        question: 'Why does my database connection fail after a wake?',
+        answer:
+          "The app remembers a connection that was closed while it slept. Use a connection pool that opens a new one when an old one fails, and add an error handler so a closed connection doesn't stop the process.",
+      },
+      {
+        question: 'Does every wake use a snapshot?',
+        answer:
+          "No. If a snapshot is missing or can't be used, the app starts from the beginning. That is slower but always works, so test both paths.",
+      },
+    ],
+  },
+  {
+    slug: 'postgres-row-history-who-changed-what',
+    title: 'See who changed a Postgres row, when, and undo it',
+    summary:
+      'Record the old value, the new value and the person for each change to a table, then undo one change without a restore. Tested with two users.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How can I see who changed a row in Postgres?',
+        answer:
+          "Postgres doesn't keep this by default. Add a trigger or an extension that records each change in the same transaction. Gregale's Data API adds it with gregale data-api history add.",
+      },
+      {
+        question: 'Can I undo one change without restoring the database?',
+        answer:
+          'Yes, if the old values were recorded. Gregale writes them back and refuses if someone has changed the same column since. A restore is better when you lost a whole table.',
+      },
+      {
+        question: 'Should an audit history store sensitive columns?',
+        answer:
+          'No. Leave out card digits, password hashes and anything you might have to delete on request. On Gregale, --exclude keeps a column out of every entry.',
+      },
+      {
+        question: 'Is row history the same as an audit log?',
+        answer:
+          "Not quite. It shows who changed what, but a database administrator could edit it, and it doesn't record who read a row. Copy it to storage nobody can change if you need proof.",
+      },
+    ],
+  },
+  {
+    slug: 'run-code-when-postgres-row-changes',
+    title: 'Run code when a Postgres row changes, reliably',
+    summary:
+      'Send a signed webhook when one column changes to the value you care about. Ours arrived 0.3 seconds later, and only once. Setup and trade-offs.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I call a webhook when a Postgres row changes?',
+        answer:
+          "Record the change with a trigger in the same transaction, then deliver it from a separate process that retries. Gregale's Data API does both: you name the table, the column and the URL.",
+      },
+      {
+        question: 'Is LISTEN and NOTIFY enough for webhooks?',
+        answer:
+          'Not on its own. A notification is lost if nobody is listening at that moment. It works well for updating an open screen. For work that must happen, store the change first.',
+      },
+      {
+        question: 'Can the same change be delivered twice?',
+        answer:
+          'Yes. Delivery is at least once, so a retry can repeat a message. Store the message ID and skip one you have already handled.',
+      },
+      {
+        question: 'Which plan includes change hooks?',
+        answer:
+          "Hobby, Pro and Scale, as part of the Data API, which is in beta. The webhooks count toward your plan's webhook limit.",
+      },
+    ],
+  },
+  {
+    slug: 'prove-postgres-backup-restores',
+    title: 'Prove that your Postgres backup really restores',
+    summary:
+      'A restore drill makes a copy from a past moment, checks rows in it and deletes it. See our passing run, one that failed, and a CI check.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I test a Postgres backup?',
+        answer:
+          'Restore it to a separate database, run a query that would fail if data were missing, and delete the copy. Do it on a schedule, because a backup that worked in spring can be broken by autumn.',
+      },
+      {
+        question: 'What should a restore test check?',
+        answer:
+          'That a row written just before the restore point is there and one written just after it is not. This proves you got the right moment and not only a database that starts.',
+      },
+      {
+        question: 'How often should I run a restore drill?',
+        answer:
+          'Once a week suits most small teams, and once a day if the data is your business. Also run one after changing the database version, provider or backup settings.',
+      },
+      {
+        question: 'Does a restore drill affect production?',
+        answer:
+          "On Gregale the drill works on a temporary copy, and your database and apps aren't changed. The copy uses one branch slot while it exists and is billed like any branch.",
+      },
+    ],
+  },
+  {
+    slug: 'limit-failed-login-attempts',
+    title: 'Stop password guessing without slowing real users',
+    summary:
+      "Count only failed sign-ins, so correct ones are never limited. One rule, no code in your app, with our test results and what it can't stop.",
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I limit failed login attempts?',
+        answer:
+          'Count 401 answers for each IP address and username, and refuse more after a few. On Gregale, a throttle rule with --throttle-count-status 401 does this before the request reaches your app.',
+      },
+      {
+        question: 'How many failed logins should I allow?',
+        answer:
+          'Five at once and then one every ten seconds is a reasonable start. It gives a person room for typing mistakes and leaves a guessing script about 8,600 tries a day.',
+      },
+      {
+        question: 'Should I limit by IP address or by username?',
+        answer:
+          'By both together, plus a separate limit for each address. Counting by username alone lets anyone lock a person out. Counting by address alone punishes offices that share one.',
+      },
+      {
+        question: 'Does a login rate limit stop stolen passwords?',
+        answer:
+          'No. If the password is right, the sign-in looks normal. Use multi-factor sign-in and check new passwords against lists of leaked ones.',
+      },
+    ],
+  },
+  {
+    slug: 'move-memory-heavy-route-to-own-app',
+    title: 'Move one memory-heavy route to its own app',
+    summary:
+      'One report route can make you pay for a large server all day. Find which route sets the size, move it to its own app and shrink the rest.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I find which route uses the most memory?',
+        answer:
+          'Measure memory for each route over a normal day and look for one that is there when memory jumps but runs rarely. On Gregale, gregale metric resources APP shows this for each route. On other hosts, log the memory before and after each request.',
+      },
+      {
+        question: 'Can I give one route more memory than the others?',
+        answer:
+          'Most hosts set memory for a whole app or service, so the route needs its own. Deploy the same code twice, give one copy more memory, and send the route to it. Gregale can do these steps for you.',
+      },
+      {
+        question: 'Does the address of the route change?',
+        answer:
+          'No. A rule on the original app sends the route to the new app. Visitors and your code keep using the same address.',
+      },
+      {
+        question: 'When is a split a bad idea?',
+        answer:
+          'When the route runs all day, because you then pay for two apps, or when it uses data that other routes keep in memory. If it takes minutes, make it a background job instead.',
+      },
+    ],
+  },
+  {
+    slug: 'cache-api-responses-while-app-sleeps',
+    title: 'Serve cached pages while your app stays asleep',
+    summary:
+      'Visitors got answers for five minutes while the app behind the page slept. The rule, how old an answer can get, and what is never cached.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can a cache answer while my app is scaled to zero?',
+        answer:
+          'Yes, if the cache is outside the app. An edge cache keeps a copy and serves it without starting the app. In our test the app slept for five minutes while requests kept getting answers.',
+      },
+      {
+        question: 'Why does my app keep waking up even with a cache?',
+        answer:
+          'Usually because of background refreshes. When a copy gets old, the cache asks the app for a new one. On Gregale, --cache-refresh-only-when-awake stops those requests from waking it.',
+      },
+      {
+        question: 'How old can a cached answer be?',
+        answer:
+          'Add the two times in the rule. With 30 seconds fresh and 300 seconds stale, up to five and a half minutes. After that the next visitor waits for a new copy.',
+      },
+      {
+        question: 'Is it safe to cache pages for signed-in users?',
+        answer:
+          'No. Gregale sends every request with a cookie or an Authorization header to your app, and never stores answers that set a cookie or are marked private.',
+      },
+    ],
+  },
+  {
+    slug: 'run-container-image-once',
+    title: 'Run a container image once in the cloud',
+    summary:
+      'Like docker run, but in the cloud: one command, the output and the exit code. See first and repeat times, limits and when a job fits better.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can I run a Docker image in the cloud without creating a service?',
+        answer:
+          'Yes. gregale run --image starts it once, prints the output and returns its exit code. Fly.io has fly machine run --rm, and Cloud Run has jobs, which stay until you delete them.',
+      },
+      {
+        question: 'How long does a one-time container run take to start?',
+        answer:
+          'In our test, a small Alpine image took 21 seconds the first time and 3.4 after that. A larger Python image took 80 seconds the first time, most of it pulling and preparing the image.',
+      },
+      {
+        question: 'Can I share a folder from my computer with the container?',
+        answer:
+          'Not with gregale run. Send a file on standard input with -i, or read and write object storage. If you need a shared folder, use docker run on your own machine.',
+      },
+      {
+        question: 'Which Gregale plans include image runs?',
+        answer:
+          "Hobby, Pro and Scale. It is a preview feature, so details can change. Runs use your plan's limits for memory, time and number at once.",
+      },
+    ],
+  },
+  {
+    slug: 'readable-stack-traces-minified-node',
+    title: 'Readable stack traces from a minified Node.js app',
+    summary:
+      'Source maps turn index.js:1:297 back into your file and line, and stop one bug from being filed twice after a build. Tested over three releases.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I get readable stack traces in Node.js?',
+        answer:
+          'Build with source maps and start with node --enable-source-maps. Your logs then show the original files and lines. No other tool is needed for that.',
+      },
+      {
+        question: 'Why did an old error show up as a new issue after a deploy?',
+        answer:
+          'The minifier probably gave the function another short name. The tracker compares names, so it sees a new bug. Source maps, or not minifying server code, prevent this.',
+      },
+      {
+        question: 'Should I minify server-side JavaScript?',
+        answer:
+          'Usually not. Minifying saves download time in a browser, and nobody downloads your server bundle. Leaving it readable makes errors, profiles and debugging easier.',
+      },
+      {
+        question: 'Are my source maps uploaded to Gregale?',
+        answer:
+          'Not with the setup on this page. The reporter reads the maps inside your app and sends only the original file, function and line.',
+      },
+    ],
+  },
+  {
     slug: 'pg-restore-single-table',
     title: 'Restore a single table from a pg_dump backup',
     summary:
@@ -16524,6 +16884,18 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'postgres-table-bloat',
       'postgres-replication-slot-lag',
       'pg-restore-single-table',
+      'test-real-deployed-copy-with-own-database',
+      'test-app-when-dependency-fails',
+      'load-test-ci-compare-with-baseline',
+      'test-app-survives-sleep-and-wake',
+      'postgres-row-history-who-changed-what',
+      'run-code-when-postgres-row-changes',
+      'prove-postgres-backup-restores',
+      'limit-failed-login-attempts',
+      'move-memory-heavy-route-to-own-app',
+      'cache-api-responses-while-app-sleeps',
+      'run-container-image-once',
+      'readable-stack-traces-minified-node',
       'canary-vs-blue-green-vs-rolling-deployment',
       'github-actions-rollback-after-failed-smoke-test',
       'block-breaking-schema-change-before-merge',

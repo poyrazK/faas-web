@@ -60,6 +60,10 @@ If Activity is inaccessible, outside the lookup window, or missing the exact
 event, report the requester as unknown. Proximity in time and the name on a
 Git commit are not substitutes for authenticated request evidence.
 
+The same question comes up for data. To record who changed a database row, and
+undo one change, see [who changed a Postgres
+row](/articles/postgres-row-history-who-changed-what).
+
 ## How other platforms compare
 
 | Platform    | Finding who started a deployment                                                                                                                                                  |

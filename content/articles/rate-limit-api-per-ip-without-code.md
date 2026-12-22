@@ -54,6 +54,10 @@ rule to `enforce`.
 is a sample API with rate-limit, WAF, bot-challenge and cache rules, and trace
 scenarios to test them before you enforce them.
 
+For a sign-in route, count only the failed tries. Then someone guessing
+passwords is stopped after a few, and people who type theirs correctly never
+notice: [limit failed logins](/articles/limit-failed-login-attempts).
+
 ## Limit by something other than IP
 
 | `--throttle-key-by` | One bucket per                                   |

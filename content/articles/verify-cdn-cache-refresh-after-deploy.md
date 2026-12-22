@@ -68,3 +68,5 @@ Checked against each vendor's public documentation on December 6, 2026:
 [CloudFront invalidation](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
 
 For cache eligibility and refresh limits, see [Gregale’s cache documentation](/docs/cache). For tabs still running an old JavaScript build, keep old hashed assets available; a cache refresh on its own cannot fix that problem. [Fix Vite’s “Failed to fetch dynamically imported module” after deploy](/articles/vite-failed-to-fetch-dynamically-imported-module-after-deploy) shows how.
+
+To let cached pages cover an app that sleeps when idle, see [serve cached pages while your app stays asleep](/articles/cache-api-responses-while-app-sleeps).

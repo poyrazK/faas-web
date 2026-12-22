@@ -91,6 +91,10 @@ requests a day, five 512 MB apps use 120.5 GB-RAM-hours, inside the plan.
   awake. [WebSocket vs HTTP latency](/articles/websocket-vs-http-latency)
   covers when a socket is worth that.
 
+The hours are half of the bill. The other half is how much memory you set, and
+one rare route often decides that. [Move it to its own
+app](/articles/move-memory-heavy-route-to-own-app) and the rest can be smaller.
+
 ## On Gregale
 
 On Gregale (we run it), a container deploys from its Dockerfile or image

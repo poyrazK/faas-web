@@ -117,6 +117,10 @@ async function fetchWithRetry(url, init = {}, attempts = 4) {
 }
 ```
 
+You can also cause a 503 on purpose, in a copy of your app, and check that
+nothing is saved by mistake: [see what your app does when another service
+fails](/articles/test-app-when-dependency-fails).
+
 ## How Gregale reports it
 
 Gregale sends its own failures as 503, each with a stable code in the body

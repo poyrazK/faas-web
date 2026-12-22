@@ -155,6 +155,10 @@ which needs app tasks on your plan. See
 [point-in-time restore](/docs/postgres-point-in-time-restore) and the
 walkthrough [undo a bad delete](/articles/undo-bad-delete-postgres-point-in-time-restore).
 
+A dump you have never restored is a guess. [Prove that your backup
+restores](/articles/prove-postgres-backup-restores) shows a check you can run
+every night.
+
 Related: [undo a bad delete with point-in-time restore](/articles/undo-bad-delete-postgres-point-in-time-restore),
 [replication slot lag](/articles/postgres-replication-slot-lag),
 [table bloat](/articles/postgres-table-bloat) and

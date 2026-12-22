@@ -71,6 +71,10 @@ If the process goes past the instance's RAM anyway, it's killed, and
 `gregale debug status APP` lists the out-of-memory kill with the memory peak.
 Raise the RAM with `gregale app update APP --ram MB`.
 
+If only one route needs the extra RAM, such as a report or an export, [move that
+route to its own app](/articles/move-memory-heavy-route-to-own-app) and keep the
+rest small.
+
 Related: [exit code 137 and OOMKilled](/articles/exit-code-137-oomkilled) and
 [ECONNRESET](/articles/econnreset-socket-hang-up) for what clients see when a
 server dies mid-request.

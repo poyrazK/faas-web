@@ -35,3 +35,5 @@ Gregale targets stateless `Linux/amd64` OCI images with ephemeral root filesyste
 See [Container compatibility](/docs/container-compatibility), [Registry credentials](/docs/registry-credentials), [Will it run?](/will-it-run), [Scale to zero without slow cold starts](/articles/scale-to-zero-without-cold-starts), and [A microVM for every app](/articles/microvm-isolation).
 
 For a measured Java 21 example, see [Spring Boot Docker memory on Gregale](/articles/spring-boot-docker-memory).
+
+To try an image without deploying anything, [run it once](/articles/run-container-image-once) and read its output and exit code.

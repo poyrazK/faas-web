@@ -129,6 +129,9 @@ gregale edge rule create --app my-api --kind budget --match-host @app \
   --match-path /report --match-method GET --budget-ms 120000
 ```
 
+If a route got slow after a release, a test can catch the next one: [load test
+in CI against a saved baseline](/articles/load-test-ci-compare-with-baseline).
+
 ### 5. Make retries safe
 
 After a 504 the client doesn't know whether the work happened, and the app
@@ -136,6 +139,11 @@ may finish it after the proxy gave up; Cloud Run, for one, notes that a
 closed connection doesn't stop the container. Clients and users retry, so a
 request that charges, sends or creates something should carry an idempotency
 key, and the app should do the work once per key.
+
+To see what your customers get when a service you call becomes slow, [make it
+slow on purpose in a test copy](/articles/test-app-when-dependency-fails). In
+our test, one version of a shop kept them waiting for 20 seconds, and the other
+answered in 1.2.
 
 ## How Gregale reports timeouts
 

@@ -175,6 +175,10 @@ A Node or Python function declares the same thing as hooks in its handler
 file: `init`, `beforeSnapshot` and `afterRestore` (`before_snapshot` and
 `after_restore` in Python).
 
+To find these values in your own app, [sleep it, wake it and
+compare](/articles/test-app-survives-sleep-and-wake). In our test, an order
+number made at startup came back three times.
+
 ## Local disk is scratch space
 
 The writable layer on each instance is real disk, bounded by your plan's

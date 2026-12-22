@@ -123,6 +123,12 @@ This is a point-in-time check, not a pin: the URL can move after another push. D
 
 If the check is missing, neutral, or failed, read the trusted PR check or comment for the reason. If the URL responds on a different SHA, call it stale and stop; never fall back to the production URL. For private previews, preserve their access gates. For [CI without a stored deployment key](/docs/pr-preview-ci#wait-in-github-actions-without-a-stored-key), GitHub OIDC can obtain a preview-read bearer for status. That bearer is not an application credential.
 
+## Test a copy without opening a PR
+
+A preview lives as long as the pull request. For a test that needs a copy for a
+few minutes, with its own empty database, use a scenario: [test a real deployed
+copy of your app](/articles/test-real-deployed-copy-with-own-database).
+
 ## Safe by default
 
 A preview runs code nobody has reviewed yet, so Gregale keeps it away from

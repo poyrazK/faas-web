@@ -168,6 +168,10 @@ taken after an instance has served a few requests. An `after_restore` hook
 If a node has no usable snapshot, the request can trigger a full cold boot.
 Gregale prepares a fresh snapshot in the background for later requests.
 
+A wake doesn't run your startup code again, so values made there repeat. [Test
+that your app survives sleep and
+wake](/articles/test-app-survives-sleep-and-wake) shows how to find them.
+
 ## How the 100-restore study differs
 
 [Firecracker snapshot restore on SSD](/research/firecracker-snapshot-restore-ssd-2026-09-09)

@@ -190,6 +190,12 @@ commands that make the copy differ.
 - **You are on a free plan.** Neon Free keeps 6 hours of history; Gregale's
   managed PostgreSQL starts at Hobby.
 
+For one wrong change instead of many lost rows, a record of every change is
+quicker than a restore: [see who changed a row and undo
+it](/articles/postgres-row-history-who-changed-what). And to be sure a restore
+will work on the day you need it, [test your backups on a
+schedule](/articles/prove-postgres-backup-restores).
+
 ## Limits
 
 - The restore point must be inside the database's restore range, which
