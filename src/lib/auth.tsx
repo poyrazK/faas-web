@@ -8,7 +8,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { isCancelledError, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  isCancelledError,
+  useQuery,
+  useQueryClient,
+  type Query,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { api, setUnauthorizedHandler, unwrap } from './api/client';
 import { ApiError } from './api/errors';
 import { endServerSessionBestEffort } from './api/logout';
@@ -254,10 +260,21 @@ interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
+/** Everything but the account record itself, which each sign-in replaces. */
+function dropAccountData(queryClient: QueryClient) {
+  const predicate = (query: Query) =>
+    !(query.queryKey.length === 1 && query.queryKey[0] === 'account');
+  queryClient.removeQueries({ type: 'inactive', predicate });
+  // A panel already on screen loses its old data and reads again.
+  void queryClient.resetQueries({ type: 'active', predicate });
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(() => readSession());
   const sessionGeneration = useRef(0);
+  // Whose data the query cache holds; null once their session ends.
+  const cacheOwner = useRef(user?.email.toLowerCase() ?? null);
   const [apiReachable, setReachable] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [sessionError, setSessionError] = useState<unknown>(null);
@@ -286,8 +303,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (next: User | null) => {
       writeSession(next);
       setUser(next);
-      if (next) setSessionExpired(false);
+      if (next) {
+        setSessionExpired(false);
+        // Most query keys do not name the account, and signing in does not reload
+        // the page: drop what the last person here was shown. Doing it now rather
+        // than at sign-out keeps panels still on screen from refetching signed out.
+        const owner = next.email.toLowerCase();
+        if (cacheOwner.current !== owner) {
+          cacheOwner.current = owner;
+          dropAccountData(queryClient);
+        }
+      }
       if (!next) {
+        cacheOwner.current = null;
         resetIdentity();
         sessionGeneration.current++;
         void queryClient.cancelQueries({ queryKey: ['account'] });
@@ -337,6 +365,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearOrganicVisit();
       }
       sessionGeneration.current++;
+      cacheOwner.current = null;
       resetIdentity();
       writeSession(null);
       setUser(null);
