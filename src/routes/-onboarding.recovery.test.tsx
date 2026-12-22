@@ -17,7 +17,12 @@ import { Route as OnboardingRoute } from './onboarding';
 type NewAppWizardProps = ComponentProps<typeof NewAppWizard>;
 
 const auth = vi.hoisted(() => ({
-  account: { id: 'free-account', email: 'test@example.com', plan: 'free', email_verified: false },
+  account: {
+    id: 'free-account',
+    email: 'test@example.com',
+    plan: 'free',
+    email_verified: false,
+  } as { id: string; email: string; plan: string; email_verified: boolean } | null,
   user: { email: 'test@example.com' },
 }));
 vi.mock('@/lib/auth', () => ({
@@ -138,4 +143,21 @@ it('measures a starter from picked to failed and live', async () => {
     ['deployment_live', details, attempt],
     ['path_selected', details, { owner, app: 'sample', deployment: undefined }],
   ]);
+});
+
+it('waits for the account before reporting a restored deployment', async () => {
+  const account = auth.account;
+  auth.account = null;
+  try {
+    await openOnboarding();
+    await screen.findByRole('button', { name: 'Skip for now' });
+    const deployment = { id: 'd1', app_id: 'app-1', status: 'failed' } as Parameters<
+      NonNullable<NewAppWizardProps['onDeploymentLive']>
+    >[0];
+    wizard.props?.onDeploymentLive?.(deployment);
+    wizard.props?.onDeploymentFailed?.('build_failed', deployment);
+    expect(events.onboardingEvent).not.toHaveBeenCalled();
+  } finally {
+    auth.account = account;
+  }
 });

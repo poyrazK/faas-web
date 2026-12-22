@@ -1230,6 +1230,37 @@ describe('NewAppWizard Git submission', () => {
     expect(onDeploymentRequested).toHaveBeenCalledTimes(1);
   });
 
+  it('does not call an unknown outcome a failure', async () => {
+    mocks.deployFromRef.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const onDeploymentRequested = vi.fn();
+    const onDeploymentFailed = vi.fn();
+    await submitGitApp(undefined, { onDeploymentRequested, onDeploymentFailed });
+
+    expect(await screen.findByText(/The outcome is unknown/)).toBeInTheDocument();
+    expect(onDeploymentRequested).toHaveBeenCalledTimes(1);
+    expect(onDeploymentFailed).not.toHaveBeenCalled();
+  });
+
+  it('reports a fix sent from the recovery screen, and its refusal', async () => {
+    mocks.deployFromRef
+      .mockRejectedValueOnce(
+        new ApiError({ status: 422, code: 'source_invalid', title: 'Source unavailable' })
+      )
+      .mockRejectedValueOnce(
+        new ApiError({ status: 403, code: 'quota_exceeded', title: 'Over quota' })
+      );
+    const onDeploymentRequested = vi.fn();
+    const onDeploymentFailed = vi.fn();
+    await submitGitApp(undefined, { onDeploymentRequested, onDeploymentFailed });
+    await userEvent.click(await screen.findByRole('button', { name: 'Deploy a fix' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Deploy fixed ref' }));
+
+    await waitFor(() =>
+      expect(onDeploymentFailed.mock.calls).toEqual([['source_invalid'], ['quota_exceeded']])
+    );
+    expect(onDeploymentRequested).toHaveBeenCalledTimes(2);
+  });
+
   it('reports the API code when the app itself cannot be created', async () => {
     mocks.addWorkflow.mockRejectedValueOnce(
       new ApiError({ status: 403, code: 'email_verification_required', title: 'Verify email' })
@@ -1329,9 +1360,12 @@ describe('NewAppWizard one-click starter', () => {
     description: 'Python function runtime',
     deploy: { type: 'function' as const, runtime: 'python312', handler: 'handler.handler' },
   };
-  function Journey({ template }: { template: string }) {
+  function Journey({
+    template,
+    ...props
+  }: { template: string } & Partial<ComponentProps<typeof NewAppWizard>>) {
     const [search, setSearch] = useState<NewAppSearch>({ source: 'template', template });
-    return <NewAppWizard search={search} onSearchChange={setSearch} />;
+    return <NewAppWizard {...props} search={search} onSearchChange={setSearch} />;
   }
 
   it('offers a starter from onboarding when one deploys on create', async () => {
@@ -1438,7 +1472,8 @@ describe('NewAppWizard one-click starter', () => {
   it('keeps the CLI step for a starter that needs setup', async () => {
     mocks.templates = [{ name: 'ai-chat', category: 'ai', description: 'streaming chat' }];
     const user = userEvent.setup();
-    render(<Journey template="ai-chat" />);
+    const onDeploymentRequested = vi.fn();
+    render(<Journey template="ai-chat" onDeploymentRequested={onDeploymentRequested} />);
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(screen.queryByText('Your starter')).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Review' }));
@@ -1446,6 +1481,7 @@ describe('NewAppWizard one-click starter', () => {
     await user.click(screen.getByRole('button', { name: 'Create app' }));
     await waitFor(() => expect(mocks.addWorkflow).toHaveBeenCalledTimes(1));
     expect(mocks.deployStarter).not.toHaveBeenCalled();
+    expect(onDeploymentRequested).not.toHaveBeenCalled();
   });
 });
 

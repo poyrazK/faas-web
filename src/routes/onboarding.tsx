@@ -128,16 +128,20 @@ function OnboardingPage() {
               void navigate({ search: next, ...options });
             }}
             onDeploymentRequested={() => onboardingEvent('deployment_requested', { source, plan })}
-            onDeploymentFailed={(code, deployment) =>
+            onDeploymentFailed={(code, deployment) => {
+              // A restored build can settle before the account loads. Its effect runs
+              // again once it has, with the key that stops a duplicate.
+              if (deployment && !accountId) return;
               onboardingEvent(
                 'deployment_failed',
                 { source, plan, code },
                 deployment && once(deployment.app_id, deployment.id)
-              )
-            }
+              );
+            }}
             onDeploymentAccepted={finishDeployment}
             onDeploymentLive={(deployment) => {
-              if (account?.id) organicLive(account.id, deployment.status);
+              if (!accountId) return;
+              organicLive(accountId, deployment.status);
               onboardingEvent(
                 'deployment_live',
                 { source, plan },

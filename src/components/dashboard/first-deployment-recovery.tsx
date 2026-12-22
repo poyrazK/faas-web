@@ -16,6 +16,8 @@ export function FirstDeploymentRecovery({
   onChange,
   onLive,
   onTerminal,
+  onRequested,
+  onRejected,
   accountId,
   submitting = false,
   submissionError,
@@ -25,6 +27,9 @@ export function FirstDeploymentRecovery({
   accountId?: string;
   onLive?: (deployment: import('@/lib/api/queries').Deployment) => void;
   onTerminal?: (deployment: import('@/lib/api/queries').Deployment) => void;
+  /** Another attempt was sent, or the API refused it. An unknown outcome is neither. */
+  onRequested?: () => void;
+  onRejected?: (code: string) => void;
   submitting?: boolean;
   submissionError?: string | null;
 }) {
@@ -127,7 +132,11 @@ export function FirstDeploymentRecovery({
           deployment={attempt.data}
           disabled={sourceBusy}
           onBusyChange={setRetryBusy}
-          onRetryStateChange={(phase) => onChange({ ...recovery, phase })}
+          onRetryStateChange={(phase, code) => {
+            if (phase === 'submitting') onRequested?.();
+            if (phase === 'rejected') onRejected?.(code ?? 'unknown');
+            onChange({ ...recovery, phase });
+          }}
           retryLabel="Retry original deployment"
           onRetried={(next) => {
             if (!resourceId(next.id) || next.app_id !== app.data.id) {
@@ -182,6 +191,8 @@ export function FirstDeploymentRecovery({
           appId={app.data.id}
           allowed={Boolean(canRecover && !retryBusy)}
           onBusyChange={setSourceBusy}
+          onRequested={onRequested}
+          onRejected={onRejected}
           onChange={(next) => {
             if (next.deployment && next.deployment !== recovery.deployment) {
               setEditing(false);

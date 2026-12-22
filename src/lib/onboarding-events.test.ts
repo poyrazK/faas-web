@@ -2,16 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
   product: vi.fn(),
+  active: true,
   flags: { onboardingV2: true },
 }));
 vi.mock('@vercel/analytics', () => ({ track: mocks.track }));
-vi.mock('./telemetry', () => ({ track: mocks.product }));
+vi.mock('./telemetry', () => ({
+  track: mocks.product,
+  telemetryActive: () => mocks.active,
+}));
 vi.mock('./feature-flags', () => ({ featureFlags: mocks.flags }));
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   localStorage.clear();
   sessionStorage.clear();
+  mocks.active = true;
   mocks.flags.onboardingV2 = true;
   vi.stubEnv('PROD', true);
 });
@@ -55,6 +60,19 @@ it('leaves nothing behind once the tab is closed', async () => {
   onboardingEvent('start', {}, { owner: { account: 'actor', workspace: null } });
   expect(localStorage).toHaveLength(0);
 });
+it('stores nothing for a visitor who opted out', async () => {
+  mocks.active = false;
+  const { onboardingEvent, firstDeployLive } = await import('./onboarding-events');
+  onboardingEvent('start', {}, { owner: { account: 'actor', workspace: null } });
+  const now = new Date().toISOString();
+  firstDeployLive(
+    { id: 'actor', created_at: now },
+    [{ id: 'app-1' }],
+    [{ app_id: 'app-1', status: 'live', created_at: now }]
+  );
+  expect(sessionStorage).toHaveLength(0);
+  expect(localStorage).toHaveLength(0);
+});
 it('says why a deployment failed, to product analytics only', async () => {
   const { onboardingEvent } = await import('./onboarding-events');
   onboardingEvent('deployment_failed', { source: 'git', code: 'source_invalid' });
@@ -70,7 +88,7 @@ it('says why a deployment failed, to product analytics only', async () => {
 describe('firstDeployLive', () => {
   const account = { id: 'a1', plan: 'free', created_at: new Date().toISOString() };
   const app = { id: 'app-1' };
-  const live = { app_id: 'app-1', status: 'live' as const };
+  const live = { app_id: 'app-1', status: 'live' as const, created_at: account.created_at };
 
   it('reports a new account once, however it deployed', async () => {
     const { firstDeployLive } = await import('./onboarding-events');
@@ -79,6 +97,15 @@ describe('firstDeployLive', () => {
     firstDeployLive(account, [app], [live]);
     firstDeployLive(account, [app], [live]);
     expect(mocks.product).toHaveBeenCalledExactlyOnceWith('first_deploy_live', { plan: 'free' });
+  });
+
+  it('does not credit a new account with the last person’s cached app', async () => {
+    const { firstDeployLive } = await import('./onboarding-events');
+    const before = new Date(Date.parse(account.created_at) - 60_000).toISOString();
+    firstDeployLive(account, [app], [{ ...live, created_at: before }]);
+    expect(mocks.product).not.toHaveBeenCalled();
+    firstDeployLive(account, [app], [live]);
+    expect(mocks.product).toHaveBeenCalledOnce();
   });
 
   it('ignores older accounts, unknown ages and preview apps', async () => {

@@ -108,6 +108,11 @@ is queued, stored or loaded.
 | `onboarding_*`                         | both onboarding pages, whatever `onboardingV2` says                          | `source`, `plan`; `code` on `deployment_failed`                                           |
 | `first_deploy_live`                    | a new account (under 30 days) has a live app, by any route including the CLI | `plan`                                                                                    |
 
+Onboarding outcomes and `first_deploy_live` can repeat in a new tab, because the
+"already sent" marker lives in the tab only. Count unique people, not events, and
+read `first_deploy_live` as when the console first saw the app. A deployment whose
+outcome is unknown (network drop, 5xx) sends no `deployment_failed`.
+
 Plus PostHog's own `$pageview`, `$pageleave` (scroll depth), `$autocapture`,
 `$rageclick`, `$dead_click`.
 

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { useToast } from '@/components/ui/toast';
 import { deploymentRecovery } from '@/lib/deployment-recovery';
+import { errorCode } from '@/lib/telemetry';
 import { ApiError, errorMessage } from '@/lib/api/errors';
 import { useApps, useCancelDeployment, useRetryDeployment } from '@/lib/api/queries';
 import type { components } from '@/lib/api/schema';
@@ -21,7 +22,8 @@ export function DeploymentLifecycle({
   deployment: components['schemas']['DeploymentResponse'];
   onRetried?: (deployment: components['schemas']['DeploymentResponse']) => void;
   retryLabel?: string;
-  onRetryStateChange?: (phase: 'submitting' | 'rejected' | 'unknown') => void;
+  /** `code` says why a retry was rejected. */
+  onRetryStateChange?: (phase: 'submitting' | 'rejected' | 'unknown', code?: string) => void;
   onBusyChange?: (busy: boolean) => void;
   disabled?: boolean;
 }) {
@@ -50,7 +52,8 @@ function RecoveryActions({
   deployment: components['schemas']['DeploymentResponse'];
   onRetried?: (deployment: components['schemas']['DeploymentResponse']) => void;
   retryLabel?: string;
-  onRetryStateChange?: (phase: 'submitting' | 'rejected' | 'unknown') => void;
+  /** `code` says why a retry was rejected. */
+  onRetryStateChange?: (phase: 'submitting' | 'rejected' | 'unknown', code?: string) => void;
   onBusyChange?: (busy: boolean) => void;
   disabled?: boolean;
 }) {
@@ -165,7 +168,7 @@ function RecoveryActions({
         onRetryStateChange?.('unknown');
         message += ' The outcome is unknown. Check deployment history before retrying again.';
       } else if (action === 'retry') {
-        onRetryStateChange?.('rejected');
+        onRetryStateChange?.('rejected', errorCode(error));
       }
       setFailure(message);
       toast({ kind: 'error', title: `Could not ${action}`, description: message });

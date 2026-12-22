@@ -139,9 +139,10 @@ interface NewAppWizardProps {
   onDraftChange?: (draft: OnboardingDraft) => void;
   onProgress?: (draft: OnboardingDraft) => void;
   onDeploymentLive?: (deployment: Deployment) => void;
-  /** Deploy was pressed and the form was valid; fires before the app exists. */
+  /** A deployment is being sent: the first one, before its app exists, or a retry. */
   onDeploymentRequested?: () => void;
-  /** The create, the submission or the build failed. `deployment` is set for a build. */
+  /** The API refused the app or source, or the build failed (`deployment` is set). An
+   * unknown outcome is not reported: the build may be running. */
   onDeploymentFailed?: (code: string, deployment?: Deployment) => void;
   /** Called after the first source-ref deployment has been accepted. */
   onDeploymentAccepted?: () => void;
@@ -161,6 +162,8 @@ export function NewAppWizard(props: NewAppWizardProps) {
         recovery={props.onSearchChange ? (props.search?.recovery ?? restored) : restored}
         onLive={props.onDeploymentLive}
         onTerminal={(deployment) => reportFailedBuild(deployment, props.onDeploymentFailed)}
+        onRequested={props.onDeploymentRequested}
+        onRejected={props.onDeploymentFailed}
         onChange={(recovery) => {
           setRestored(recovery);
           props.onSearchChange?.({ ...props.search, recovery }, { replace: true });
@@ -724,7 +727,8 @@ function CreateAppWizard({
     }
     if (quickstart) creationLock.current = true;
     if (quickstart) onProgress?.(onboardingDraft('creating'));
-    onDeploymentRequested?.();
+    // Other templates only create the app; the CLI deploys it.
+    if (source === 'git' || source === 'function' || starterDeploy) onDeploymentRequested?.();
     setDeploying(true);
     setSubmittedSearch(search);
     setSubmissionError(null);
@@ -826,16 +830,15 @@ function CreateAppWizard({
             )
           );
         setSubmissionError(errorMessage(deploymentResult.reason));
-        onDeploymentFailed?.(errorCode(deploymentResult.reason));
         const err: unknown = deploymentResult.reason;
+        const unknownOutcome =
+          sourceRequested.current && (!(err instanceof ApiError) || err.status >= 500);
+        if (!unknownOutcome) onDeploymentFailed?.(errorCode(err));
         // Recovery retries a Git ref; a handler written here is still on the page.
         if (source === 'git')
           saveRecovery({
             ...pointer,
-            phase:
-              sourceRequested.current && (!(err instanceof ApiError) || err.status >= 500)
-                ? 'unknown'
-                : 'rejected',
+            phase: unknownOutcome ? 'unknown' : 'rejected',
           });
         toast({
           kind: 'error',
@@ -852,7 +855,7 @@ function CreateAppWizard({
     } catch (err) {
       createController.current = null;
       if (!mounted.current) return;
-      onDeploymentFailed?.(errorCode(err));
+      if (err instanceof ApiError && err.status < 500) onDeploymentFailed?.(errorCode(err));
       if (quickstart && (!(err instanceof ApiError) || err.status >= 500)) {
         onProgress?.(onboardingDraft('unknown'));
         return;
@@ -879,6 +882,8 @@ function CreateAppWizard({
           recovery={recovery}
           onLive={onDeploymentLive}
           onTerminal={(deployment) => reportFailedBuild(deployment, onDeploymentFailed)}
+          onRequested={onDeploymentRequested}
+          onRejected={onDeploymentFailed}
           submitting={recovery.phase === 'submitting'}
           submissionError={submissionError}
           onChange={(next) => {
