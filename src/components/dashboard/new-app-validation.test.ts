@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { appNameError, appNameFromRepo } from './new-app-validation';
+import { describe, expect, it } from 'vitest';
+import { appNameError, appNameFromRepo, suffixedAppName } from './new-app-validation';
 
 it.each(['api', 'api-gateway', 'a'.repeat(40)])('accepts %s', (name) => {
   expect(appNameError(name)).toBeUndefined();
@@ -32,4 +32,13 @@ it.each([
 ])('derives an app name from %s', (repo, name) => {
   expect(appNameFromRepo(repo)).toBe(name);
   if (name) expect(appNameError(name)).toBeUndefined();
+});
+
+describe('suffixedAppName', () => {
+  it.each(['hello-go', 'a'.repeat(40), `${'b'.repeat(33)}-long`])('keeps %s valid', (name) => {
+    const suffixed = suffixedAppName(name);
+    expect(suffixed).toMatch(/-[a-z2-7]{5}$/);
+    expect(suffixed).not.toContain('--');
+    expect(appNameError(suffixed)).toBeUndefined();
+  });
 });

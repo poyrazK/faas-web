@@ -15,7 +15,12 @@ import { parseDeployRepo } from '@/lib/deploy-link';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { FieldError, Select, fieldErrorProps, useFormValidation } from '@/components/ui/field';
-import { appNameError, appNameFromRepo } from './new-app-validation';
+import {
+  appNameError,
+  appNameFromRepo,
+  isAppNameTaken,
+  suffixedAppName,
+} from './new-app-validation';
 import { SCAN_SOURCE_LABEL, scanUnavailableReason } from './scan-source';
 import { useToast } from '@/components/ui/toast';
 import { DeploymentProgress } from '@/components/dashboard/deployment-progress';
@@ -310,6 +315,10 @@ function CreateAppWizard({
   // their own; their typing (even clearing the field) always wins.
   const repoName = source === 'git' ? appNameFromRepo(repo) : '';
   const name = nameDraft ?? (repoName || initialName);
+  const nameChosen = nameDraft !== null && nameDraft !== suggestedName;
+  // The name whose create got no clear answer: that app may exist, so a later
+  // "taken" for it may be this customer's own app, not a reason to make another.
+  const unconfirmedName = useRef<string | null>(null);
   const bindRepo = useBindRepoFor();
   const deployFromRef = useDeployFromRefFor();
   const deployFunctionSource = useDeployFunctionSourceFor();
@@ -423,7 +432,12 @@ function CreateAppWizard({
     app?: string,
     deployment?: string
   ): OnboardingDraft {
-    const common = { phase, name, ...(app ? { app } : {}), ...(deployment ? { deployment } : {}) };
+    const common = {
+      phase,
+      name: app ?? name,
+      ...(app ? { app } : {}),
+      ...(deployment ? { deployment } : {}),
+    };
     return source === 'git'
       ? { ...common, kind: 'git', repo: repo.trim(), ref: normalizedRef }
       : { ...common, kind: 'sample', starter: sampleVersion() };
@@ -751,18 +765,29 @@ function CreateAppWizard({
       }
       // App creation is the durable first step. The UI only advances to build
       // status after the API returns the actual deployment id.
-      const created = await addWorkflow({
-        name,
-        memoryMb: selectedMemoryMb,
-        ...(appType === 'function' ? { type: 'function', runtime } : { type: 'app' }),
-        visibility,
-        org: workspace.org,
-        ...(project ? { projectId: project.id } : {}),
+      const create = (appName: string) =>
+        addWorkflow({
+          name: appName,
+          memoryMb: selectedMemoryMb,
+          ...(appType === 'function' ? { type: 'function', runtime } : { type: 'app' }),
+          visibility,
+          org: workspace.org,
+          ...(project ? { projectId: project.id } : {}),
+        });
+      // A starter or repository name nobody typed is often another account's
+      // already; take a free one instead of failing on a name we picked.
+      let renamed = false;
+      const created = await create(name).catch((err: unknown) => {
+        if (nameChosen || unconfirmedName.current === name || !isAppNameTaken(err)) throw err;
+        if (!mounted.current) throw err;
+        renamed = true;
+        return create(suffixedAppName(name));
       });
       if (quickstart && !mounted.current) return;
       if (quickstart && appNameError(created.id))
         throw new Error('The API did not identify the created app. Check your app inventory.');
       if (quickstart) onProgress?.(onboardingDraft('submitting', created.id));
+      if (renamed) setName(created.id);
       setCreatedId(created.id);
       setCreatedUrl(visibility === 'internal' ? null : created.url);
       onAppCreated?.();
@@ -813,9 +838,10 @@ function CreateAppWizard({
         onDeploymentAccepted?.();
         toast({
           kind: 'success',
-          title: 'Build accepted',
-          description:
-            source === 'function'
+          title: renamed ? `Build accepted as ${created.id}` : 'Build accepted',
+          description: renamed
+            ? `The name ${name} was already taken, so your app is ${created.id}.`
+            : source === 'function'
               ? `${fnStarter.filename} is queued for build.`
               : starterDeploy && catalogTemplate
                 ? `The ${catalogTemplate.name} starter is queued for build.`
@@ -854,12 +880,15 @@ function CreateAppWizard({
         toast({
           kind: 'success',
           title: 'App ready',
-          description: `${name} is ready. Deploy it with gregale deploy when you are.`,
+          description: renamed
+            ? `The name ${name} was already taken, so your app is ${created.id}. Deploy it with gregale deploy when you are.`
+            : `${name} is ready. Deploy it with gregale deploy when you are.`,
         });
       }
     } catch (err) {
       createController.current = null;
       if (!mounted.current) return;
+      if (!(err instanceof ApiError) || err.status >= 500) unconfirmedName.current = name;
       if (err instanceof ApiError && err.status < 500) onDeploymentFailed?.(errorCode(err));
       if (quickstart && (!(err instanceof ApiError) || err.status >= 500)) {
         onProgress?.(onboardingDraft('unknown'));
@@ -874,7 +903,9 @@ function CreateAppWizard({
       toast({
         kind: 'error',
         title: 'Could not create the app',
-        description: workspaceCreateError(err, workspace),
+        description: isAppNameTaken(err)
+          ? `The app name ${name} is already taken. Names are shared by everyone on Gregale, so go back and choose another, like ${suffixedAppName(name)}.`
+          : workspaceCreateError(err, workspace),
         code: errorCode(err),
       });
     }
