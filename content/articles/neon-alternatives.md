@@ -86,3 +86,6 @@ Other providers, checked December 9, 2026:
 [Supabase branching](https://supabase.com/docs/guides/deployment/branching),
 [Prisma Postgres pricing](https://www.prisma.io/pricing),
 [PlanetScale pricing](https://planetscale.com/pricing).
+
+Related: [Supabase vs Neon for pull request previews](/articles/supabase-vs-neon-pull-request-previews) and
+[Supabase alternatives by service](/articles/supabase-alternatives).

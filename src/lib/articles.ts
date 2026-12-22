@@ -4371,6 +4371,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'supabase-vs-neon-pull-request-previews',
+    title: 'Supabase vs Neon for a preview on every pull request',
+    summary:
+      'What a pull request gets on each: seed data, test accounts, login addresses and cleanup, with ten previews a month priced at $41.13 and $24.79.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Does a Supabase preview branch include production data?',
+        answer:
+          'Not by default. It runs your migrations and then seed.sql. The dashboard has an option to include data, but the default keeps customer rows out of previews.',
+      },
+      {
+        question: 'Does a Neon branch copy user accounts?',
+        answer:
+          "Yes. Neon Auth stores users in the database, so a branch has the parent's users, organizations and settings. Sessions don't carry over, so testers sign in again on the branch's own Auth URL.",
+      },
+      {
+        question: 'Which costs less for pull request previews, Supabase or Neon?',
+        answer:
+          'It depends on idle time. Supabase bills a Micro branch $0.01344 for every hour it exists. Neon bills compute only while a branch is awake, so ten previews used 10 hours each cost $2.65 instead of $16.13.',
+      },
+      {
+        question: 'Are preview branches deleted automatically?',
+        answer:
+          'Supabase deletes a preview branch when its pull request is merged or closed. On Neon, set an expiration of up to 30 days or delete the branch in CI, because there is no default expiration.',
+      },
+    ],
+  },
+  {
+    slug: 'convex-vs-supabase-last-booking-slot',
+    title: 'Convex vs Supabase when two customers book the last slot',
+    summary:
+      'A booking race run 200 times on Postgres, how Convex avoids it, what happens after a reconnect, and the monthly cost of 10 to 1,000 live rooms.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I prevent double booking in Supabase?',
+        answer:
+          'Add a unique constraint on the slot, or an exclusion constraint for overlapping times. In our 200 races, checking first and inserting after double-booked every slot, and either constraint allowed none.',
+      },
+      {
+        question: 'Does Convex prevent double booking?',
+        answer:
+          'Yes, when one mutation reads the slot and writes the booking. Convex detects that the data changed and reruns the losing mutation, which then sees the slot as taken.',
+      },
+      {
+        question: 'Do Supabase Realtime clients receive events they missed?',
+        answer:
+          "Row changes sent while a client was offline aren't stored, so fetch the current rows after a reconnect and then resume. Broadcast messages can be stored and replayed for up to 72 hours on private channels.",
+      },
+      {
+        question: 'How are live updates billed on Convex and Supabase?',
+        answer:
+          'Convex counts each subscription update as a function call, $2.20 per million on Starter after the first million. Supabase counts one message per listening client, $2.50 per million after 5 million on Pro.',
+      },
+    ],
+  },
+  {
+    slug: 'supabase-vs-aws-small-saas',
+    title: 'Supabase vs AWS for a small SaaS team',
+    summary:
+      'A 20,000-user app priced on RDS, Cognito, S3 and Lambda against Supabase Pro, with engineering hours for teams of two and eight as inputs you can change.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Does Supabase cost less than AWS?',
+        answer:
+          'For our 20,000-user app the service fees were close: $131.50 a month on Supabase with point-in-time recovery, and $121.61 to $216.61 on AWS. Engineering time made AWS more expensive for a team without existing setup.',
+      },
+      {
+        question: 'Which AWS services replace Supabase?',
+        answer:
+          'RDS for PostgreSQL, Cognito for login, S3 and CloudFront for files, and API Gateway with Lambda for the API. Live updates need another service, such as AppSync or API Gateway WebSockets.',
+      },
+      {
+        question: 'When is AWS the better choice?',
+        answer:
+          'When the team already runs AWS, when you need a standby database with automatic failover, or when customers require private networking.',
+      },
+      {
+        question: 'What is the largest AWS cost in this comparison?',
+        answer:
+          'Login. Cognito Essentials costs $0.015 for each monthly user after the first 10,000, which is $150 a month for 20,000 users. The Lite tier is $55.',
+      },
+    ],
+  },
+  {
+    slug: 'supabase-edge-functions-limits-when-to-use-worker',
+    title: 'Supabase Edge Functions limits: what to move to a worker',
+    summary:
+      'CPU, memory and timeout limits, with measured CSV exports from 50,000 to 1 million rows, three questions for choosing what to move, and what a worker costs.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the timeout for Supabase Edge Functions?',
+        answer:
+          'A worker can run for 150 seconds on Free and 400 seconds on paid plans. If no response has been sent within 150 seconds, the caller gets a 504 on every plan.',
+      },
+      {
+        question: 'What is the CPU limit for Supabase Edge Functions?',
+        answer:
+          "2 seconds of CPU time per worker, on all plans. Time spent waiting for a database or an API doesn't count toward it.",
+      },
+      {
+        question: 'What does error 546 mean in Supabase?',
+        answer:
+          'The function used too much CPU or memory and was stopped, reported as WORKER_RESOURCE_LIMIT. Reduce the work per request or move it to a worker.',
+      },
+      {
+        question: 'Do background tasks avoid the Edge Function limits?',
+        answer:
+          'No. EdgeRuntime.waitUntil lets you answer the caller early, but the task runs in the same worker with the same CPU, memory and clock limits.',
+      },
+    ],
+  },
+  {
+    slug: 'supabase-auth-pricing-sso',
+    title: 'Supabase Auth pricing when customers ask for SSO',
+    summary:
+      '5,000 users cost $25 a month with no SSO and $99.25 when all of them use it. How SSO users are counted, against Cognito and Clerk, and when Team matters.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How much does Supabase SSO cost?',
+        answer:
+          'On Pro, 50 monthly SSO users are included and each one after that is $0.015. For 2,000 SSO users that adds $29.25 to the $25 plan.',
+      },
+      {
+        question: 'Is Google login counted as SSO in Supabase?',
+        answer:
+          'No. SSO users are people who sign in through a SAML 2.0 identity provider. Google and GitHub sign-ins count as ordinary monthly active users, with 100,000 included on Pro.',
+      },
+      {
+        question: 'Do I need the Supabase Team plan to offer SSO to customers?',
+        answer:
+          "No. SAML for your app's users works on Pro. Team, from $599 a month, adds SSO for your own staff in the Supabase dashboard, SOC 2 reports and longer backups and logs.",
+      },
+      {
+        question: 'What counts as a monthly active user in Supabase?',
+        answer:
+          "A person who signs in or refreshes a session during the billing cycle, counted once. Users who exist in the table but don't return aren't counted.",
+      },
+    ],
+  },
+  {
+    slug: 'self-hosted-supabase-vs-cloud',
+    title: 'Self-hosted Supabase vs Cloud: a year of running it',
+    summary:
+      'Who does updates, backups and recovery in each case, a year of server costs and hours, and the features that exist only on the hosted platform.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Does self-hosting Supabase save money?',
+        answer:
+          'Not for a small project. A 4 GB server with daily backups was $374.40 a year in our example, against $360 for Supabase Pro on Small compute. A larger setup saved $751 a year before about 50 hours of work.',
+      },
+      {
+        question: 'What server does self-hosted Supabase need?',
+        answer:
+          'At least 4 GB of memory, 2 CPU cores and 40 GB of SSD. Supabase recommends 8 GB, 4 cores and 80 GB or more.',
+      },
+      {
+        question: 'What is missing in self-hosted Supabase?',
+        answer:
+          'Branching, managed backups and point-in-time recovery, advanced metrics, analytics and vector buckets, ETL and the management API. Studio also handles a single project.',
+      },
+      {
+        question: 'Who supports self-hosted Supabase?',
+        answer:
+          "The community. You're responsible for the server, security, updates, backups, monitoring and recovery.",
+      },
+    ],
+  },
+  {
+    slug: 'supabase-vs-postgres',
+    title: 'Supabase vs Postgres: when you need more than a database',
+    summary:
+      'One private notes feature built twice, with 23 lines of server code or 4 row-level security policies, the same access tests, and what each service replaces.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Is Supabase just Postgres?',
+        answer:
+          'Each project is a full Postgres database, with a generated API, login, file storage, live updates and functions around it. You can use only the database with a normal connection string.',
+      },
+      {
+        question: 'When is plain Postgres enough?',
+        answer:
+          "When you already have a backend. Django, Rails, Laravel or Express apps have their own queries, login and permissions, so Supabase's services would repeat them.",
+      },
+      {
+        question: 'What happens if a Supabase table has no row-level security?',
+        answer:
+          'Any role with a grant on the table can read and write all of its rows through the Data API. Enable row-level security and set grants on every exposed table.',
+      },
+      {
+        question: 'Can I leave Supabase and keep my Postgres data?',
+        answer:
+          'Yes, pg_dump exports it to any Postgres. Policies that call auth.uid(), stored file links and user accounts need separate work.',
+      },
+    ],
+  },
+  {
+    slug: 'supabase-storage-s3-compatible-client-test',
+    title: 'Is Supabase Storage S3 compatible? An SDK test',
+    summary:
+      "The requests the AWS SDK for JavaScript really sends, checked against Supabase's list: which uploads work, which options fail, and a signed-link checksum trap.",
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can I use the AWS SDK with Supabase Storage?',
+        answer:
+          "Yes. Set the project's S3 endpoint, turn on path-style addressing and use S3 access keys from the dashboard. Uploads, multipart uploads, signed URLs and batch deletes are supported.",
+      },
+      {
+        question: 'Which S3 features does Supabase Storage not support?',
+        answer:
+          'ACLs, object tags, storage classes, Object Lock, KMS and customer-provided encryption keys, and bucket CORS rules set through S3.',
+      },
+      {
+        question: 'Do Supabase S3 access keys respect row-level security?',
+        answer:
+          'No. They have full access to all buckets, so keep them on a server. For per-user access, sign requests with a session token, which applies your policies.',
+      },
+      {
+        question: 'Why does a signed upload link fail with a checksum error?',
+        answer:
+          'Recent AWS SDKs sign the CRC32 of an empty body into the link by default. Set requestChecksumCalculation to WHEN_REQUIRED before creating the link.',
+      },
+    ],
+  },
+  {
+    slug: 'clerk-vs-supabase-auth-organizations',
+    title: 'Clerk vs Supabase Auth for company accounts',
+    summary:
+      "One person in two companies, an invitation opened twice and a removed member, tested on Postgres policies and compared with Clerk's organizations and price.",
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Does Supabase Auth have organizations?',
+        answer:
+          'Not as a built-in feature. You create tables for companies, members and invitations, and use row-level security policies to separate them.',
+      },
+      {
+        question: 'How fast does a removed member lose access?',
+        answer:
+          "With Clerk, within about a minute, because its session token lasts 60 seconds. With Supabase, at once if policies check the membership table, or up to the token's lifetime if they trust the token.",
+      },
+      {
+        question: 'How much does Clerk cost for B2B apps?',
+        answer:
+          'Pro is $25 a month, with 100 monthly retained companies of up to 20 members. The $100 add-on removes the member limit, and each company after 100 costs $1 a month.',
+      },
+      {
+        question: 'Can I use Clerk with a Supabase database?',
+        answer:
+          "Yes. Supabase accepts Clerk as a third-party auth provider, and row-level security policies read the claims in Clerk's token.",
+      },
+    ],
+  },
+  {
+    slug: 'supabase-auth-nextjs-previews-separate-backend',
+    title: 'Supabase Auth with Next.js previews and a separate API',
+    summary:
+      'Redirect wildcards, per-hostname cookies and token checks tested across production, a pull request preview and its replacement, with backend code.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Why does Supabase login on a preview redirect to production?',
+        answer:
+          "The preview's address isn't in the redirect list, so Supabase falls back to the Site URL. Add a wildcard such as https://*-your-team.vercel.app/** to the list.",
+      },
+      {
+        question: 'Why am I signed out on every new Vercel deployment?',
+        answer:
+          'The session cookie belongs to one hostname, and each deployment gets a new one. Test on the branch URL, which stays the same for the pull request.',
+      },
+      {
+        question: 'How should a separate backend verify Supabase tokens?',
+        answer:
+          "Fetch the project's public keys from /auth/v1/.well-known/jwks.json and verify signature, issuer and audience. Use the project that belongs to that environment.",
+      },
+      {
+        question: 'Does signing out of Supabase end other sessions?',
+        answer:
+          "In the JavaScript client, yes. signOut() uses the global scope by default. Pass scope: 'local' to end only the current session.",
+      },
+    ],
+  },
+  {
+    slug: 'supabase-edge-function-external-api-retries',
+    title: 'Call an external API from a Supabase Edge Function once',
+    summary:
+      'A slow email API made three retries send three emails. One idempotency key and a stored job made it one. Test results, a Resend example and an outbox table.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I call an external API from a Supabase Edge Function?',
+        answer:
+          "Use fetch with a timeout, keep the API key in function secrets, and send an idempotency key built from your event, such as order-paid/1042, so that a retry isn't a second action.",
+      },
+      {
+        question: 'Why did my Edge Function send the same email twice?',
+        answer:
+          'Usually a timeout. The provider accepted the first request but the answer arrived too late, and the retry was treated as a new request because it had no key or a new one.',
+      },
+      {
+        question: 'How long does a Resend idempotency key last?',
+        answer:
+          '24 hours. After that, the same key sends a new email, so stop retrying earlier and check the stored email ID before replaying an old job.',
+      },
+      {
+        question: 'Do I need a queue if I use idempotency keys?',
+        answer:
+          'You need stored work of some kind. A key makes retries safe, but if the function stops before retrying, only a table or queue remembers that the call is due.',
+      },
+    ],
+  },
+  {
+    slug: 'supabase-alternatives',
+    title: 'Supabase alternatives: replace one service or all of it',
+    summary:
+      'What moving Auth, Storage, Realtime and the database each involves, four stacks priced for 10,000 users, and how to keep the database and change one part.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the best alternative to Supabase?',
+        answer:
+          'It depends on the part you use. Appwrite is the closest hosted bundle, Neon keeps Postgres, and Firebase is strongest for offline mobile apps. If one service is the problem, replace only that one.',
+      },
+      {
+        question: 'Can I keep passwords when I leave Supabase Auth?',
+        answer:
+          'Yes. Password hashes are in your own database as bcrypt, and Clerk, Better Auth and Appwrite accept them. Active sessions end, so everyone signs in once more.',
+      },
+      {
+        question: 'Is there an open source alternative to Supabase?',
+        answer:
+          'Supabase itself is open source and can be self-hosted. Appwrite, Nhost and PocketBase are others, though PocketBase advises against production-critical use before version 1.0.',
+      },
+      {
+        question: 'Do separate services cost less than Supabase?',
+        answer:
+          'Rarely at startup size. For 10,000 users our separate stack was $82.29 a month with a realtime service and $33.29 without one, against $25 for Supabase Pro.',
+      },
+    ],
+  },
+  {
+    slug: 'supabase-vs-firebase-offline-mobile',
+    title: 'Supabase vs Firebase for an app that must work offline',
+    summary:
+      'Two offline edits replayed in both orders, what each client stores without a network, and monthly cost: $2.71 on Firestore, $74 with Supabase and PowerSync.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Does Supabase work offline?',
+        answer:
+          'Not by itself. In our test the client returned a network error and sent nothing after the connection came back. Teams add a sync layer such as PowerSync, which keeps a SQLite copy and an upload queue.',
+      },
+      {
+        question: 'Is Firebase offline by default?',
+        answer:
+          'Cloud Firestore is on Android and Apple devices. On the web you have to enable the persistent cache.',
+      },
+      {
+        question: 'How does Firestore handle conflicting offline edits?',
+        answer:
+          'The last write to arrive wins. update() changes only the named fields, so edits to different fields both survive, while set() without merge replaces the whole document.',
+      },
+      {
+        question: 'What does PowerSync cost with Supabase?',
+        answer:
+          'PowerSync Pro starts at $49 a month with 30 GB synced and 1,000 devices connected at once, on top of Supabase Pro at $25.',
+      },
+    ],
+  },
+  {
+    slug: 'appwrite-vs-supabase-pricing',
+    title: 'Appwrite vs Supabase pricing from 1,000 to 50,000 users',
+    summary:
+      'The same users, storage, rows and downloads priced on both Pro plans. Where cache rate and rows read change the winner, and whether passwords can move.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Does Appwrite cost less than Supabase?',
+        answer:
+          'Both Pro plans start at $25. In our model Appwrite was lower at 10,000 users, $27.58 against $31.00, and higher at 50,000 users if Supabase served most downloads from cache, $120.58 against $93.19.',
+      },
+      {
+        question: 'How does Appwrite count database reads?',
+        answer:
+          'Per row returned, not per request. A list of 50 rows is 50 reads. Pro includes 1.75 million reads a month, then $0.060 per 100,000.',
+      },
+      {
+        question: 'How many users are included?',
+        answer:
+          'Supabase Pro includes 100,000 monthly active users and Appwrite Pro includes 200,000. Extra users cost $0.00325 each on Supabase and $3 per 1,000 on Appwrite.',
+      },
+      {
+        question: 'Can users keep their passwords when moving between them?',
+        answer:
+          'Yes in both directions, because both let you export password hashes and import existing ones. People who use Google or GitHub sign in again.',
+      },
+    ],
+  },
+  {
+    slug: 'railway-vs-supabase',
+    title: 'Railway vs Supabase for an API, database and logins',
+    summary:
+      'Railway runs your server, Supabase provides login and files. Four setups priced from $7.75 to $30 a month, what you still build, and when to use both.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can Supabase replace Railway?',
+        answer:
+          'Only if your server code fits in Edge Functions, which are limited to 2 seconds of CPU and 256 MB of memory. A long-running API or worker needs a host such as Railway.',
+      },
+      {
+        question: 'Does Railway include user authentication?',
+        answer:
+          'No. You add a library that stores users in your Postgres, or a login service. Supabase includes login for 100,000 monthly users on Pro.',
+      },
+      {
+        question: 'Can I use Railway and Supabase together?',
+        answer:
+          "Yes. Use Supabase for data and login, and run the API on Railway. The API verifies Supabase's tokens and connects through the pooled connection string. Our example cost about $30 a month.",
+      },
+      {
+        question: 'Is Railway Postgres managed?',
+        answer:
+          'Railway maintains a single node. Backups are something you turn on, and automatic failover requires converting the service to a high-availability cluster.',
+      },
+    ],
+  },
+  {
+    slug: 'supabase-realtime-pricing-chat-room',
+    title: 'Supabase Realtime pricing for a growing chat room',
+    summary:
+      'The same 1.44 million chat messages cost $42.50, $112.50 or $382.50 a month in rooms of 5, 25 and 100. The formula, presence costs and four ways to cut it.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How does Supabase count Realtime messages?',
+        answer:
+          'A broadcast counts once when sent and once for each other subscriber that receives it. In a room of 25 people, one chat message is billed as 25.',
+      },
+      {
+        question: 'How much does Supabase Realtime cost?',
+        answer:
+          "Pro includes 5 million messages and 500 peak connections. After that it's $2.50 per million messages and $10 per 1,000 peak connections, both in whole packages.",
+      },
+      {
+        question: 'Does presence cost extra in Supabase?',
+        answer:
+          'Presence events count as Realtime messages. Each change goes to everyone in the channel, so frequent updates such as typing indicators can cost more than the chat.',
+      },
+      {
+        question: 'How do I lower my Supabase Realtime bill?',
+        answer:
+          'Subscribe only to the open room, batch messages in busy rooms, disconnect hidden tabs and send from servers with the Broadcast REST API instead of subscribing.',
+      },
+    ],
+  },
+  {
     slug: 'lambda-provisioned-concurrency-cost',
     title: 'When is Lambda provisioned concurrency worth paying for?',
     summary:
@@ -14998,6 +15478,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'laravel-cloud-vs-aws-pricing',
       'coolify-vs-easypanel',
       'typescript-hosting-beyond-cloud-functions',
+      'supabase-vs-neon-pull-request-previews',
+      'convex-vs-supabase-last-booking-slot',
+      'supabase-vs-aws-small-saas',
+      'supabase-edge-functions-limits-when-to-use-worker',
+      'supabase-auth-pricing-sso',
+      'self-hosted-supabase-vs-cloud',
+      'supabase-vs-postgres',
+      'supabase-storage-s3-compatible-client-test',
+      'clerk-vs-supabase-auth-organizations',
+      'supabase-auth-nextjs-previews-separate-backend',
+      'supabase-edge-function-external-api-retries',
+      'supabase-alternatives',
+      'supabase-vs-firebase-offline-mobile',
+      'appwrite-vs-supabase-pricing',
+      'railway-vs-supabase',
+      'supabase-realtime-pricing-chat-room',
       'lambda-provisioned-concurrency-cost',
       'aws-app-runner-pricing-quiet-hours',
       'nextjs-background-jobs-long-running',

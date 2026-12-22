@@ -31,3 +31,5 @@ See [Managed realtime docs](/docs/realtime) and [WebSocket & SSE offload compare
 ## Sources
 
 Checked December 9, 2026: [Pusher Channels pricing](https://pusher.com/channels/pricing), [Ably pricing](https://ably.com/pricing), [Cloudflare Durable Objects WebSockets](https://developers.cloudflare.com/durable-objects/best-practices/websockets/), [Fastly Fanout](https://www.fastly.com/products/real-time), [Soketi](https://docs.soketi.app/), [Centrifugo](https://centrifugal.dev/), and [Gregale Managed realtime](/docs/realtime).
+
+Related: [Supabase Realtime pricing as a chat room grows](/articles/supabase-realtime-pricing-chat-room).
