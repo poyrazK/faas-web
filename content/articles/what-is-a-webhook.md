@@ -130,6 +130,12 @@ request as it arrives, with its headers and body. You can switch its response
 to an error to watch the sender retry, and copy a request as a curl command to
 replay it against your local server.
 
+## Send a webhook when your data changes
+
+If the event is a change in your own Postgres table, the database can start it.
+Then a change made by a script or by hand sends the webhook too: [run code when a
+Postgres row changes](/articles/run-code-when-postgres-row-changes).
+
 ## Receive webhooks on Gregale
 
 An endpoint has to answer within the sender's timeout, even when your app has

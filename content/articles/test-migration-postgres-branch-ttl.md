@@ -107,6 +107,10 @@ the job dies halfway, the TTL still cleans up. To give each reviewed pull
 request its own app as well as its own branch, see
 [test each pull request against its own PostgreSQL branch](/docs/postgres-branch-per-pr).
 
+To run the whole app against a fresh database, not only the migration, see [test
+a real deployed copy with its own
+database](/articles/test-real-deployed-copy-with-own-database).
+
 ## How other platforms handle it
 
 | Platform        | Copy of production data                                                                                | Cleanup                                                                                               |

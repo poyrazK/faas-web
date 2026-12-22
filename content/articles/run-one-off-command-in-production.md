@@ -61,6 +61,9 @@ We ran commands against a Node.js test app on Gregale on 2026-11-28:
   one stopped by `--timeout-seconds 5` reported `timed_out` and exited with
   `124` after 6 s.
 
+If the command lives in a public image and not in your app, you don't need an
+app at all: [run a container image once](/articles/run-container-image-once).
+
 ## How other platforms compare
 
 | Platform    | Running a one-off command in production                                                                           |

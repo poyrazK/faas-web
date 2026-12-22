@@ -99,3 +99,5 @@ Related: [functions on Gregale](/docs/functions),
 Sources: AWS Lambda quotas, runtimes and memory documentation; Node.js and
 TypeScript documentation; esbuild and sharp installation documentation,
 checked 21 December 2026; the build and run test described above.
+
+When the compiled code crashes, the log names a line in the bundle. See [readable stack traces for bundled Node.js code](/articles/readable-stack-traces-minified-node).

@@ -52,3 +52,5 @@ Purge commands write to a replayable ledger rather than fire-and-forget pub/sub,
 See [Cache responses](/docs/cache), [Edge rules](/docs/edge-rules), [How scaling to zero works](/docs/scale-to-zero), and [Gregale pricing](/pricing) for the full command reference and header rules.
 
 To check that the edge actually serves the new version, follow the [version-checked cache refresh guide](/articles/verify-cdn-cache-refresh-after-deploy).
+
+In a production test, visitors got answers for five minutes while the app stayed asleep: [serve cached pages without waking your app](/articles/cache-api-responses-while-app-sleeps).

@@ -92,5 +92,7 @@ On AWS, [SQS vs EventBridge](/articles/sqs-vs-eventbridge) covers what happens t
 
 For the sending side, see [signed deployment webhooks and retry history](/articles/send-signed-deployment-webhooks-with-retries).
 
+To send a webhook when one of your own rows changes, see [run code when a Postgres row changes](/articles/run-code-when-postgres-row-changes).
+
 Related: [call an external API from an Edge Function once](/articles/supabase-edge-function-external-api-retries)
 and [Supabase Edge Functions limits](/articles/supabase-edge-functions-limits-when-to-use-worker).

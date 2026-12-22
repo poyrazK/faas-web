@@ -59,6 +59,10 @@ and OpenSSL. Export a test workspace key as `GREGALE_TOKEN`, extract the ZIP
 and run `bash run-demo.sh`. It creates one disposable public test app, uses
 synthetic data only, and verifies app removal on exit.
 
+A time limit protects visitors from a slow route. To notice that a route is
+getting slower before the limit is reached, [compare each release with a saved
+load test](/articles/load-test-ci-compare-with-baseline).
+
 ## How other platforms compare
 
 | Platform            | Setting a request time limit for one route                                                                                                                                                                             |
