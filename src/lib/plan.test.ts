@@ -4,6 +4,7 @@ import {
   appQuotaRemaining,
   isPaidPlan,
   memoryAllowed,
+  planDefaultMemoryMb,
   residentInstancesAllowed,
   type PlanSnapshot,
 } from './plan';
@@ -11,10 +12,19 @@ import {
 const free: PlanSnapshot = {
   plan: 'free',
   app_count: 1,
-  limits: { ram_mb: 128, deployed_apps: 1 },
+  limits: { ram_mb: 256, deployed_apps: 1 },
 };
 
 describe('plan capabilities', () => {
+  it('starts a new app at the plan default the API applies', () => {
+    expect(planDefaultMemoryMb(256)).toBe(256); // Free
+    expect(planDefaultMemoryMb(512)).toBe(512); // Hobby
+    expect(planDefaultMemoryMb(1024)).toBe(512); // Pro, capped
+    expect(planDefaultMemoryMb(2048)).toBe(512); // Scale, capped
+    expect(planDefaultMemoryMb(undefined)).toBe(128); // limits not loaded yet
+    expect(planDefaultMemoryMb(0)).toBe(128);
+  });
+
   it('recognises only non-free plans as paid', () => {
     expect(isPaidPlan('free')).toBe(false);
     expect(isPaidPlan('hobby')).toBe(true);

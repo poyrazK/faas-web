@@ -214,7 +214,7 @@ describe('New App source flow', () => {
     expect(mocks.create).toHaveBeenCalledWith({
       name: 'empty-demo',
       runtime: 'node22',
-      memoryMb: 128,
+      memoryMb: 512,
       type: 'function',
       visibility: 'public',
       org: null,
