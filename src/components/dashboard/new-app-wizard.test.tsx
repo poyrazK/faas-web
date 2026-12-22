@@ -1468,6 +1468,76 @@ describe('NewAppWizard one-click starter', () => {
     });
   });
 
+  const taken = () =>
+    new ApiError({
+      status: 409,
+      code: 'validation_failed',
+      title: 'Slug taken',
+      detail: 'app slug "function-python" is already in use',
+    });
+  async function deployStarter(
+    user: ReturnType<typeof userEvent.setup>,
+    props: Partial<ComponentProps<typeof NewAppWizard>> = {},
+    typedName?: string
+  ) {
+    mocks.templates = [pythonFunction];
+    mocks.deployStarter.mockResolvedValue({ id: 'dep-1', status: 'pending' });
+    render(<Journey template="function-python" {...props} />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    if (typedName) await nameApp(user, typedName);
+    await user.click(screen.getByRole('button', { name: 'Review' }));
+    await user.click(await screen.findByRole('button', { name: 'Deploy function' }));
+  }
+
+  it('takes a free name when another account holds the starter’s name', async () => {
+    mocks.addWorkflow
+      .mockRejectedValueOnce(taken())
+      .mockImplementationOnce(async ({ name }: { name: string }) => ({ id: name, url: null }));
+    const onDeploymentFailed = vi.fn();
+    await deployStarter(userEvent.setup(), { onDeploymentFailed });
+
+    await waitFor(() => expect(mocks.deployStarter).toHaveBeenCalledTimes(1));
+    const slug = mocks.addWorkflow.mock.calls[1][0].name as string;
+    expect(slug).toMatch(/^function-python-[a-z2-7]{5}$/);
+    expect(mocks.deployStarter).toHaveBeenCalledWith(expect.objectContaining({ slug }));
+    expect(onDeploymentFailed).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        kind: 'success',
+        description: `The name function-python was already taken, so your app is ${slug}.`,
+      })
+    );
+  });
+
+  it('asks for another name when the customer typed the taken one', async () => {
+    mocks.addWorkflow.mockRejectedValueOnce(taken());
+    await deployStarter(userEvent.setup(), {}, 'my-shop');
+
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'error',
+          description: expect.stringContaining('The app name my-shop is already taken.'),
+        })
+      )
+    );
+    expect(mocks.addWorkflow).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not create a second app when the first create may have succeeded', async () => {
+    mocks.addWorkflow
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockRejectedValueOnce(taken());
+    const user = userEvent.setup();
+    await deployStarter(user);
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(1));
+    await user.click(await screen.findByRole('button', { name: 'Deploy function' }));
+
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(2));
+    expect(mocks.addWorkflow).toHaveBeenCalledTimes(2);
+    expect(mocks.deployStarter).not.toHaveBeenCalled();
+  });
+
   it('keeps the CLI step for a function runtime the console does not know', async () => {
     mocks.templates = [
       {
