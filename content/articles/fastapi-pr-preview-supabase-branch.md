@@ -75,3 +75,6 @@ Checked against each vendor's public documentation on December 7, 2026:
 [Heroku review apps](https://devcenter.heroku.com/articles/github-integration-review-apps).
 
 For sign-in and row-level data access in a regular backend, see [FastAPI with Supabase Auth and Postgres](/articles/host-python-fastapi-with-supabase).
+
+Related: [Supabase Auth with Next.js previews and a separate API](/articles/supabase-auth-nextjs-previews-separate-backend)
+and [Clerk vs Supabase Auth for company accounts](/articles/clerk-vs-supabase-auth-organizations).

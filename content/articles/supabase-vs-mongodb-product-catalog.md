@@ -113,6 +113,8 @@ database with 1 GiB of storage, enough for a catalog like ours.
 Related: [MongoDB to Postgres: JSONB or tables](/articles/mongodb-to-postgres-jsonb-or-tables),
 [PlanetScale vs Supabase for schema changes](/articles/planetscale-vs-supabase-schema-changes) and
 [moving an internal tool from Airtable to Supabase](/articles/airtable-to-supabase-internal-tool).
+Choosing a backend: [Supabase vs Firebase offline](/articles/supabase-vs-firebase-offline-mobile) and
+[Convex vs Supabase](/articles/convex-vs-supabase-last-booking-slot).
 
 Sources: measurements with PostgreSQL 17.12 on one machine, 20 December
 2026; the MongoDB and Supabase documentation linked above.
