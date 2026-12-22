@@ -339,7 +339,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'canary-deploys',
         doc: 'rollouts',
         answer: 'every production release is a canary',
-        modified: '2026-12-12',
+        modified: '2026-12-22',
       },
       { slug: 'microvm-isolation', doc: 'security', answer: 'in its own Firecracker microVM' },
       {
@@ -1412,11 +1412,11 @@ describeBuilt('prerendered pages', () => {
         doc: 'code-workflows',
         modified: '2026-12-01',
       },
-      { slug: 'zero-restart-secret-rotation', doc: 'secrets', modified: '2026-12-06' },
+      { slug: 'zero-restart-secret-rotation', doc: 'secrets', modified: '2026-12-22' },
       {
         slug: 'private-microservice-networking-no-vpc',
         doc: 'internal-services',
-        modified: '2026-12-01',
+        modified: '2026-12-22',
       },
       { slug: 'sidecar-companions-without-kubernetes', doc: 'companions' },
       {
@@ -1454,7 +1454,7 @@ describeBuilt('prerendered pages', () => {
       },
       { slug: 'deploy-freezes-release-approvals-schedules', doc: 'release-controls' },
       { slug: 'edge-rules-rate-limiting-trace-testing', doc: 'edge-rules' },
-      { slug: 'scale-to-zero-cron-jobs-event-triggers', doc: 'crons' },
+      { slug: 'scale-to-zero-cron-jobs-event-triggers', doc: 'crons', modified: '2026-12-22' },
       { slug: 'private-object-storage-without-s3-iam', doc: 'object-storage' },
       {
         slug: 'ssrf-protection-egress-denylist-paas',
@@ -1476,7 +1476,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'run-code-on-file-upload-bucket-trigger',
         doc: 'object-storage',
-        modified: '2026-11-27',
+        modified: '2026-12-22',
       },
       {
         slug: 'chained-cold-starts-wake-services-together',
@@ -1519,7 +1519,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'deploy-docker-compose-app-to-production',
         doc: 'container-compatibility',
-        modified: '2026-12-06',
+        modified: '2026-12-22',
       },
       {
         slug: 'show-waking-up-page-during-cold-start',

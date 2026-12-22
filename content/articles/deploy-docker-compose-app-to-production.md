@@ -126,6 +126,25 @@ A variable that points at the `postgres` service, such as
 database for you. Services call each other by name, so
 `API_URL: http://api:8000` keeps working.
 
+## Verified on Gregale, December 22, 2026
+
+We deployed a two-service project in production: a public web service and an
+internal one it calls by name.
+
+- **The plan came first.** `gregale deploy --diff` listed both services, said
+  that only one would be public, and showed that `http://b15back:8080` would
+  become an internal address. It created nothing.
+- **The first deploy.** The public service was online after 1 minute 38
+  seconds. The internal one took much longer that day because of a delay on
+  our side, and the command stopped waiting for it after 20 minutes. We
+  deployed that service again with `--only`, and it was online after 4 minutes
+  42 seconds. The web service kept serving throughout.
+- **Calls by name.** The web service reached the internal one in 19 to 27 ms
+  once both were running.
+- **Access.** New services ask for an API key until you make them public:
+  `gregale app update web --no-require-authn`, or
+  `x-gregale-access: public` in the Compose file.
+
 ## How other platforms compare
 
 | Platform    | Deploying an existing `docker-compose.yml`                                                                                                          |

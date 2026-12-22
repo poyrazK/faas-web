@@ -1,50 +1,150 @@
-**Let your services talk to each other privately without setting up a VPC or Kubernetes.** Connect backend microservices by name, with auto-injected service URLs, caller allowlists, method and path scopes, and default-deny PR preview isolation, and no subnet or NAT gateway to configure. On Gregale, apps in the same account reach each other directly over [a private service network](/solutions/multi-service-networking), enforced at the proxy before unpermitted callers can even wake a target microVM.
+**Two services can call each other privately without a VPC, a service mesh or
+Kubernetes, if the platform gives each one an internal name and checks who is
+calling.** On Gregale (we run it) you list the services in a Compose file.
+Only the one that publishes a port gets a public address. The others answer at
+`http://<name>.internal:10081`, sleep when nobody calls them, and wake for the
+next call. Pull-request previews can't reach your production services unless you
+allow it.
 
-## Why internal service networking is usually too complex or too open
+| Question                             | With a VPC you run                        | On Gregale                              |
+| ------------------------------------ | ----------------------------------------- | --------------------------------------- |
+| How does one service find another?   | Private DNS, or an internal load balancer | A name in the project                   |
+| Who may call it?                     | Security groups, plus tokens or mTLS      | A list of callers, checked on each call |
+| Can it be reached from the internet? | Depends on subnets and routes             | Only if it publishes a port             |
+| What does an idle service cost?      | The server and the load balancer          | Nothing for running time                |
 
-On AWS or GCP, private service-to-service communication means provisioning VPC subnets, security groups, internal load balancers, and private DNS zones—plus custom IAM/mTLS checks if you want caller-level authorization. Conversely, many simple PaaS platforms either expose every internal service over the public internet or drop apps onto a flat internal network where any service or preview branch can call production billing endpoints.
-
-## Zero-config discovery paired with least-privilege caller scopes
-
-Declare service dependencies with `depends_on` in Compose (`compose.yaml` or `docker-compose.yml`) or the `project:` block in `gregale.yaml` (and on `POST /v1/apps` for standalone apps):
+## Set it up
 
 ```yaml
+# compose.yaml
 x-gregale-service-policy: project
 
 services:
-  public-api:
-    build: ./public-api
+  api:
+    build: ./api
+    ports: ['8080:8080']
     depends_on: [billing]
+    environment:
+      BILLING_URL: http://billing:8080
+  billing:
+    build: ./billing
+    x-gregale-allow-callers: [api]
+```
+
+```sh
+gregale deploy --diff    # shows the plan and changes nothing
+gregale deploy
+```
+
+The address in `BILLING_URL` still works on your laptop with
+`docker compose up`. When you deploy, Gregale replaces it with the internal
+one. In our test the plan said so:
+
+```text
+Public on the internet:
+  - b15front             https://b15front.gregale.app (needs an API key)
+Warnings:
+  - b15front: BACK_URL calls b15back; imported with b15back.svc.gregale:10081
+    as its address
+```
+
+## Decide who may call what
+
+Start with the three settings that prevent most accidents:
+
+- **`x-gregale-service-policy: project`** is the default for new projects.
+  Services in the project may call each other, and calls from your other
+  projects get a `403`.
+- **`x-gregale-allow-callers`** narrows that to named services. An empty list
+  refuses every internal call.
+- **`x-gregale-allow-call-scopes`** narrows it to methods and paths, so the
+  web app can `GET /v1/invoices` but can't call `/v1/refunds`.
+
+A call that isn't allowed is refused before the target wakes. A mistake in one
+service can't keep another one awake and running up time.
+
+Your service still has to check the user. The platform tells you _which
+service_ called, not whether this customer may see that invoice.
+
+## Plan for the first call after a quiet period
+
+If both services are asleep, a visitor waits for the first to wake and then
+for the second. Gregale starts the second one while the first is still waking.
+That is on by default inside a project. We measured the difference in
+production on December 17, 2026, three times each way:
+
+| Time for                    | Wake-ahead on  | Wake-ahead off |
+| --------------------------- | -------------- | -------------- |
+| The internal call           | 31 to 61 ms    | 227 to 405 ms  |
+| The visitor's whole request | 0.70 to 0.76 s | 0.89 to 1.10 s |
+
+Give each call a time limit as well, so a slow service can't hold up the one
+that called it:
+
+```yaml
+services:
+  api:
     x-gregale-service-reliability:
       billing:
         timeout_ms: 1500
         max_attempts: 2
-        min_remaining_ms: 200
         retry_budget_percent: 10
-  billing:
-    build: ./billing
-    x-gregale-allow-callers: [public-api]
-    x-gregale-allow-call-scopes:
-      public-api:
-        methods: [GET, POST]
-        path_prefixes: [/v1/invoices, /v1/checkout]
 ```
 
-Gregale validates the dependency graph before deploy and wires everything automatically:
+Retry only calls that are safe to repeat. Charging a card is not one of them,
+unless you send an idempotency key.
 
-- **Auto-injected endpoints:** `public-api` receives `GREGALE_SERVICE_BILLING_URL` on port `10081` (`http://billing.svc.gregale:10081`), and bound services also resolve at `http://billing.internal:10081`.
-- **Project and declared policies:** New project workloads default to `x-gregale-service-policy: project`, blocking accidental cross-project calls with `403`; `declared` restricts callers strictly to names listed in `depends_on`.
-- **Target allowlists and path prefixes:** `x-gregale-allow-callers` (up to `100` slugs; `[]` denies all internal calls) and `x-gregale-allow-call-scopes` restrict callers by normalized HTTP method and slash-delimited path prefix (`/v1/invoices` allows `/v1/invoices/42`, not `/v1/invoices-archive`). Violations fail closed at the gateway **before looking up or waking the target VM**.
-- **Built-in deadlines and transport retries:** `x-gregale-service-reliability` enforces end-to-end call budgets covering wake time, routing, and safe transport retries.
+## Keep previews away from production
 
-## Private HTTPS and PR preview isolation
+A pull-request preview runs code that nobody has reviewed. It gets its own
+copies of the project's services and can't call the production ones: the call
+returns `403 preview_production_dependency_denied`. If a service really is
+safe to share, such as a read-only catalog, you can allow that one.
 
-- **Opt-in private HTTPS:** Setting `x-gregale-service-transport: https` injects `https://<service>.internal` as the primary `_URL`, blocks plain HTTP downgrades at the proxy, and wires `GREGALE_SERVICE_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, and `SSL_CERT_FILE` cleanly in `/tmp` without mutating OS images (rolling out per account).
-- **Default-deny PR preview isolation:** Every project defaults to `preview_service_policy: deny`, rejecting calls from PR previews to production services with `403 preview_production_dependency_denied` before waking production. Even when explicitly opted in via `allow_marked`, production targets can independently refuse previews (`x-gregale-preview-calls: deny`) or inspect platform-owned `X-Faas-Caller-Env: preview` and `X-Faas-Caller-Preview-Of` headers.
-- **Signed caller assertions (Preview):** Where enabled, internal hops carry a 30-second `X-Faas-Caller-Assertion` EdDSA JWT binding `sub` (caller ID) and `aud` (target ID) so a downstream service cannot replay an assertion against another service.
+## What we tested
 
-## When a full VPC or service mesh fits better
+On December 22, 2026 we deployed two Node.js 24 services from a Compose file
+like the one above.
 
-If your services must peer directly into an existing AWS VPC/RDS PrivateLink network without crossing the public internet, span multiple cloud regions with custom L3/L4 routing rules, or peer workloads across separate organizations, a traditional cloud VPC or Kubernetes service mesh fits better.
+- The first internal call after a deploy took 441 ms and the next three 19 to
+  27 ms, measured in the calling service.
+- The internal service's public address answered `404`. It had never been
+  given one.
+- While the internal service had no release online yet, the caller got a clear
+  `503` within 27 to 118 ms and didn't hang.
 
-See [Internal services](/docs/internal-services), [Service bindings](/docs/service-bindings), [Multi-service apps](/docs/multi-service), [Preview environments](/docs/preview-environments), and [Networking](/docs/networking).
+We didn't test refused callers or previews in this run.
+
+## When you do want a VPC
+
+- **Your services must reach a private database at AWS or Google.** Private
+  peering needs a network on both sides.
+- **You need several regions with your own routing rules.**
+- **An auditor asks for network diagrams and flow logs.** A VPC gives you
+  both.
+- **You already run Kubernetes.** Its network policies and a mesh such as
+  Istio cover the same ground, and moving adds work.
+
+Other hosts have private networks between services too, including Render,
+Railway and Fly.io. When you compare, ask who may call a service by default,
+whether previews are kept apart, and whether an idle internal service still
+costs money.
+
+## Check it before launch
+
+1. Open the internal service's public address. You should get a 404.
+2. Call it from a service that isn't on the list and expect a `403`.
+3. Leave both alone for an hour, then time the first request.
+
+## Sources
+
+Gregale facts come from the runs above, [Internal
+services](/docs/internal-services),
+[Service wake-ahead](/docs/service-wake-ahead) and
+[Preview environments](/docs/preview-environments). Checked December 22, 2026.
+
+## Related
+
+- [Deploy a Docker Compose app to production](/articles/deploy-docker-compose-app-to-production)
+- [Preview environments for every pull request](/articles/preview-environments)
+- [Services that talk to each other, on Gregale](/solutions/multi-service-networking)

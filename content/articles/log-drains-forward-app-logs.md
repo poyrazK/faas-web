@@ -112,6 +112,10 @@ Checked on each host's own pages on December 8, 2026:
   app.** Render's log stream has a workspace default; on Gregale each app
   gets its own drain, within the per-account limit.
 
+If you forward logs mainly to hear about errors, you may not need to: failed
+requests are already grouped into issues. See [error tracking without an
+SDK](/articles/error-tracking-without-sdk-grouped-issues).
+
 ## Limits
 
 | Plan  | Drains per app | Drains per account | Log output per instance per UTC hour |

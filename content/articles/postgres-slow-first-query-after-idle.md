@@ -100,6 +100,10 @@ A database that never sleeps has no slow first query, and bills every hour.
 See [managed Postgres pricing compared](/articles/managed-postgres-pricing-compared)
 for what each costs.
 
+For creating a database from a deploy, restoring it to an earlier second and
+the costs, see [managed Postgres that sleeps when
+idle](/articles/managed-postgres-scale-to-zero-point-in-time-restore).
+
 ## Limits
 
 | Plan  | Databases | Compute a month |

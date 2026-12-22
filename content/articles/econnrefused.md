@@ -39,6 +39,9 @@ ss -ltnp | grep 5432    # on the service's host: is anything listening?
 > one starts waking, Gregale starts the services it usually calls, so the
 > waits overlap. See [waking chained services together](/articles/chained-cold-starts-wake-services-together).
 
+The names, the URLs and who may call whom are in [private networking without a
+VPC](/articles/private-microservice-networking-no-vpc).
+
 ### 2. localhost inside a container
 
 Inside a container, `localhost` is the container itself, not your machine and

@@ -57,7 +57,8 @@ configuration.
 > each other by name through URLs Gregale injects: each `depends_on` entry gets
 > a `GREGALE_SERVICE_<NAME>_URL` variable, and every service answers at
 > `http://<name>.svc.gregale:10081`. See
-> [private service networking](/solutions/multi-service-networking).
+> [private networking without a VPC](/articles/private-microservice-networking-no-vpc)
+> for the setup and measured call times.
 
 ### 5. DNS inside a container or behind a VPN
 

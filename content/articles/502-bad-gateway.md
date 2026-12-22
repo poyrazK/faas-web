@@ -42,6 +42,10 @@ closes with no response. Look for out-of-memory kills, an uncaught exception
 that crashes the process, or a worker killed by its own timeout. They tend to
 come in bursts, on the same heavy endpoints.
 
+> **On Gregale:** on paid plans, a 502 your app returns opens its own issue, separate from
+> your 500s, because the cause is usually a service it calls. See
+> [error tracking without an SDK](/articles/error-tracking-without-sdk-grouped-issues).
+
 ### 3. Keep-alive connections closed under the proxy
 
 This is the most common cause of **intermittent** 502s. The proxy keeps

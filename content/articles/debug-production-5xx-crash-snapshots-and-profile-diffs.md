@@ -1,53 +1,149 @@
-**Capture live memory snapshots automatically on your app's first production `5xx`—fork that crashed state into an isolated sandbox to inspect it—and diff CPU or heap flamegraphs across deployments.** On Gregale, crash snapshots (`Pro` and `Scale`) preserve crashed microVM memory for offline investigation without touching live traffic, while continuous profile diffs (`Hobby`, `Pro`, and `Scale`) rank CPU and heap growth across releases and canary stages. All capabilities described here are currently in **preview**.
+**To find why requests fail in production, work in this order: see which route
+and release fail, save the evidence before you change anything, fix it or go
+back, then prove that the errors stopped.** Gregale (we run it) has a command
+for each step, and none of them needs an agent in your app. In our test it
+grouped the failures into one issue and returned traffic to the previous
+release 78 seconds after the first error. When logs aren't enough, you can keep
+the memory of the failing instance and open it in a separate copy.
 
-## Why logs alone miss production 5xx regressions
+| Step                   | Command                                   | Status                |
+| ---------------------- | ----------------------------------------- | --------------------- |
+| What is failing?       | `gregale debug issue list --app shop`     | Hobby and above       |
+| Save the evidence      | `gregale debug start --app shop`          | Available             |
+| Go back                | Automatic, or `gregale rollback shop`     | All plans             |
+| Did it work?           | `gregale debug verify --incident-dir DIR` | Available             |
+| Look inside the memory | Crash snapshots                           | Pro, Scale; preview   |
+| Which code got slower? | `gregale debug capture diff`              | Hobby and up; preview |
 
-When a production backend hits a deadlock, subtle heap leak, or edge-case `500` after a rollout, logs rarely show the in-memory state, goroutines/coroutines, or heap objects present at failure time—and attaching a live debugger to a serving container risks taking down real users or losing state when the container restarts.
+## 1. Find the route and the release
 
-Traditional PaaS providers force a manual workflow: add extra logging, redeploy, try to reproduce the bug in staging, or wire external APM agents and continuous profilers separately.
+```sh
+gregale debug issue list --app shop
+gregale debug issue get ISSUE_ID --app shop
+```
 
-## Automatic 5xx crash snapshots and isolated forks
+The issue lists the failing routes, how often each failed, and every release it
+happened in. Two answers come from that alone:
 
-Enable automatic `5xx` memory capture on an app (`PUT /v1/apps/{slug}/crash-snapshots/settings`) or trigger a manual capture of the newest running instance at any time (`POST /v1/apps/{slug}/crash-snapshots`):
+- **Only the newest release has it.** Go back first and debug afterward.
+- **Several releases have it.** Going back won't help. Look at what changed
+  around the app: a database, an API key, a service it calls.
 
-- **Low-overhead automatic capture:** When enabled, the first `5xx` answered by an app instance captures that instance's memory snapshot. Gregale limits captures to **at most one in flight** and **none within `10` minutes of the last**, protecting serving instances from snapshot storms.
-- **Open a crash snapshot as a production fork:** Call `POST /v1/apps/{slug}/crash-snapshots/{id}/fork` (requires `deploy:write` and `secrets:read`; returns `409 crash_capture_not_ready` until the capture is ready and unexpired).
-- **Safe offline inspection:** Gregale boots an isolated microVM restored directly from the captured crash memory (not the deployment's latest image) and returns a one-time `access_token` so engineers inspect the exact crashed state without affecting production traffic.
+## 2. Save the evidence before you touch anything
 
-## Differential CPU, heap, and lock profiling
+```sh
+gregale debug start --app shop
+```
 
-Compare any two captured profiles of the same app with `gregale debug capture diff` or `GET /v1/apps/{slug}/profiles/captures/{id}/diff?base=<uuid>&kind=heap`:
+This writes a folder with the failing route, the releases that served it, a
+real failed request when one was kept, and the error counts so far. Those
+counts are what you compare with later. If you restart or redeploy first,
+they're harder to get back.
 
-- **Five capture kinds:** `cpu`, `heap`, `stacks`, `block`, or `mutex`. Omitting `kind` selects a type present in both captures, preferring `heap`.
-- **Growth-first call paths:** Gregale merges baseline and candidate captures and sorts every call path and function by largest growth first. Values are never rescaled silently—if captures differ in duration or deployment, the API returns an explicit warning alongside the diff.
+## 3. Go back, or let the platform do it
 
-## Automatic post-deploy and canary CPU checks
+`gregale rollback shop` returns to the previous release without a rebuild.
+Often you don't have to. For 30 minutes after a release takes all traffic,
+Gregale compares it with the one before and goes back by itself if errors
+clearly rise. This is the record from our test:
 
-Configure automatic differential profiling after rollouts (`PUT /v1/apps/{slug}/profiles/deployment-policy`):
+```text
+after the rollout completed: 5xx regression (candidate 19.0%, stable 0.0%;
+12/63 vs 0/92 requests); rolled back automatically
+```
 
-- **Equal-window baseline vs candidate comparison:** Compares an equal baseline window ending before candidate creation against a matching post-rollout + warm-up window on the new candidate, retrying up to `5` times if profiling samples arrive late.
-- **Canary stage assessments & saved investigations:** Inspect per-stage canary CPU evidence (`GET /v1/apps/{slug}/profiles/canary-checks/{deployment}`), read `30`-day deployment check receipts (`GET /v1/apps/{slug}/profiles/deployment-checks`), and save up to `50` comparison investigations without blocking rollout activation (checks are advisory).
+## 4. Prove that the errors stopped
 
-## Plans and maturity disclosure
+"It looks fine now" often means nobody has called the broken route yet. Ask
+for a verdict from real traffic:
 
-| Capability                | Maturity | Included plans        | Key guardrails                                             |
-| ------------------------- | -------- | --------------------- | ---------------------------------------------------------- |
-| Automatic `5xx` snapshots | Preview  | **Pro, Scale**        | 1 capture in flight, max 1 every 10 minutes per app        |
-| Crash snapshot forks      | Preview  | **Pro, Scale**        | Isolated microVM fork with one-time `access_token`         |
-| Profile capture diffs     | Preview  | **Hobby, Pro, Scale** | `cpu`, `heap`, `stacks`, `block`, `mutex`; 30-day receipts |
+```sh
+gregale debug verify --incident-dir DIR --wait 10m
+```
 
-## How other platforms compare
+| Verdict       | Meaning                                                        | Exit code |
+| ------------- | -------------------------------------------------------------- | --------: |
+| Recovered     | At least 50 requests since the change, under 5% of them failed |         0 |
+| Still failing | At least five more 5xx on that route                           |         1 |
+| Inconclusive  | Too little traffic, or the change isn't complete               |         2 |
 
-| Capability                           | Gregale                                                         | Render / Railway / Fly.io                           | Grafana Pyroscope / Datadog Continuous Profiler      |
-| ------------------------------------ | --------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------- |
-| Automatic `5xx` memory snapshot fork | Built-in (`crash-snapshots` + isolated fork, Pro/Scale preview) | Not built in (metrics, logs, or container SSH only) | Captures profiles, not forkable VM memory snapshots  |
-| Differential CPU & heap flamegraphs  | Built-in (`debug capture diff` + post-deploy/canary CPU checks) | Not built in                                        | Built-in continuous flamegraph & release comparisons |
-| Infra setup required                 | Zero-agent platform capture & API                               | Must self-host or wire external profiler agents     | Deploy collector/SDK sidecar & manage external SaaS  |
+The exit code lets a script or a CI job wait for the answer. Treat
+"inconclusive" as "not yet": send the route some traffic and run it again with
+`--resume-latest`.
 
-Sources, checked 2026-11-27:
-[Grafana Pyroscope Documentation](https://grafana.com/docs/pyroscope/latest/),
-[Datadog Continuous Profiler](https://docs.datadoghq.com/tracing/profiler/).
+This is the end of the report from our test, about six minutes after the fixed
+release took over:
 
-## Pricing and docs
+```text
+recovered
+  Before   241/241 5xx (100.00%), sampled 2026-12-22T14:27:00Z
+  Latest   0/197 5xx (0.00%), sampled 2026-12-22T14:35:00Z
+  Window   2026-12-22T14:30:00Z to 2026-12-22T14:35:00Z (5 minutes)
+```
 
-Profile captures unlock on **Hobby**, while automatic `5xx` crash snapshots and crash-snapshot forks unlock on **Pro** and **Scale**. See [Gregale pricing](/pricing), [Tracing & observability](/docs/tracing), [Troubleshooting](/docs/troubleshooting), [Apps & diagnostics API](/docs/api/apps), and [Zero-code OpenTelemetry & SQL N+1 regression detection](/articles/zero-code-otel-sql-regression-tracing).
+It takes that long because the check waits for a full five minutes of traffic
+on the new release. The exit code was 0.
+
+## When logs can't explain it
+
+Some failures leave nothing useful in the logs: a deadlock, a cache that grew
+too large, an object in a state you thought was impossible.
+
+**Crash snapshots** (preview, Pro and Scale) keep the memory of an instance
+when it returns its first 5xx. You turn them on for an app. Gregale takes at
+most one at a time and none within `10` minutes of the last, so an error storm
+doesn't slow the app down. If you open one before it's finished, you get
+`409 crash_capture_not_ready`; try again shortly.
+
+You can then open the snapshot as a separate copy of the app, with its own
+one-time access token. It starts from the captured memory, so you look at the
+process as it was when it failed, and visitors don't notice. The copy has your
+app's secrets, so treat access to it like access to production.
+
+**Profile comparison** (preview, Hobby and above) answers a different question:
+which function uses more CPU or memory than it did in the last release?
+
+```sh
+gregale debug capture diff shop CAPTURE_ID --base EARLIER_CAPTURE_ID --type heap
+```
+
+It compares two captures of `cpu`, `heap`, `stacks`, `block`, or `mutex`, and
+puts the largest growth first. If the two weren't taken for the same length of
+time, it says so.
+
+## What we tested, and what we didn't
+
+On December 22, 2026 we deployed a Node.js 24 app to production with a
+`/checkout` route that threw an error. We checked the issue, the automatic
+rollback and the verdict. We released with `--rollout immediate`, which gives a
+bad version all traffic at once; by default it would have started at 1%. We
+didn't test crash snapshots or profile comparison in this run.
+
+## How it compares
+
+| Tool                        | Good at                                         | You add                       |
+| --------------------------- | ----------------------------------------------- | ----------------------------- |
+| Gregale                     | Failures tied to a release; memory of a failure | Nothing for 5xx issues        |
+| Sentry                      | Stack traces, browser and mobile errors, replay | An SDK                        |
+| Datadog Continuous Profiler | Always-on profiles across a large fleet         | A tracing library and agent   |
+| Grafana Pyroscope           | Open-source profiles you can host yourself      | An agent or SDK, and a server |
+
+**Use a dedicated tool** when you need errors from browsers and phones, months
+of history, or one view of services on several hosts. They work with apps on
+Gregale too.
+
+## Sources
+
+Gregale facts come from the run above and the guides on
+[capturing an incident](/docs/debug-capture),
+[verifying a fix](/docs/debug-verify) and [Issues](/docs/issues). Others,
+checked December 22, 2026:
+[Sentry](https://sentry.io/pricing/),
+[Grafana Pyroscope](https://grafana.com/docs/pyroscope/latest/),
+[Datadog Continuous Profiler](https://docs.datadoghq.com/profiler/).
+
+## Related
+
+- [Error tracking without an SDK](/articles/error-tracking-without-sdk-grouped-issues)
+- [Canary deploys that roll back a bad release](/articles/canary-deploys)
+- [Trace requests and SQL without code changes](/articles/zero-code-otel-sql-regression-tracing)
