@@ -286,6 +286,7 @@ describe('New App source flow', () => {
         kind: 'error',
         title: 'Could not create the app',
         description: expect.stringMatching(/^Your role in Acme Corp cannot create apps/),
+        code: 'org_role_forbidden',
       })
     );
   });
