@@ -361,3 +361,7 @@ Checked on December 1, 2026:
 [Deploy a Laravel app on Gregale](/docs/deploy-laravel).
 
 Pricing a managed option first? [Laravel Cloud or AWS for one Laravel app](/articles/laravel-cloud-vs-aws-pricing) prices both at low and steady load.
+
+Thinking about a bigger server? [Laravel Octane vs
+PHP-FPM](/articles/laravel-octane-vs-php-fpm) shows how much CPU Octane saves at
+your traffic.

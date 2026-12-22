@@ -155,3 +155,6 @@ Checked against each vendor's public documentation on December 6, 2026:
 [Fly.io release command](https://fly.io/docs/reference/configuration/),
 [Prisma on Vercel](https://www.prisma.io/docs/orm/prisma-client/deployment/serverless/deploy-to-vercel).
 Gregale: [Release commands](/docs/releases).
+
+If the migration works and the app still can't find Prisma's client, see [NestJS and
+Prisma in Docker](/articles/nestjs-prisma-docker-production).

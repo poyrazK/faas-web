@@ -107,7 +107,7 @@ and resume. A call to a parked service wakes it. See
 [networking](/docs/networking) and [calls between Compose
 services](/docs/compose-service-calls).
 
-Related: [where to host a gRPC API](/articles/where-to-host-grpc-api), [gRPC status codes and HTTP mapping](/articles/grpc-status-codes-http-mapping), [private microservice networking without a VPC](/articles/private-microservice-networking-no-vpc), [chained cold starts](/articles/chained-cold-starts-wake-services-together) and [GraphQL rate limiting by query cost](/articles/graphql-rate-limiting-query-cost).
+Related: [where to host a gRPC API](/articles/where-to-host-grpc-api), [why one gRPC replica gets all the traffic](/articles/grpc-load-balancing), [gRPC status codes and HTTP mapping](/articles/grpc-status-codes-http-mapping), [private microservice networking without a VPC](/articles/private-microservice-networking-no-vpc), [chained cold starts](/articles/chained-cold-starts-wake-services-together) and [GraphQL rate limiting by query cost](/articles/graphql-rate-limiting-query-cost).
 
 Sources: the gRPC docs and grpc-js README linked above, checked 20
 December 2026. Results reproduced locally with `@grpc/grpc-js` 1.14.7,

@@ -5871,6 +5871,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'solid-queue-vs-sidekiq',
+    title: 'Solid Queue vs Sidekiq for a Rails app on Postgres',
+    summary:
+      '5,000 jobs through both, then a killed worker: Sidekiq was twice as fast and lost five running jobs, while Solid Queue kept a record of each.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Is Solid Queue faster than Sidekiq?',
+        answer:
+          'No. In our test with five threads each, Sidekiq finished 5,000 short jobs in 12 seconds and Solid Queue in 29. For a few thousand jobs an hour, both are fast enough.',
+      },
+      {
+        question: 'Does Sidekiq lose jobs when it crashes?',
+        answer:
+          'The free version can lose the jobs that were running at that moment. Sidekiq Pro keeps them in Redis with super_fetch. A normal restart is different: Sidekiq puts unfinished jobs back.',
+      },
+      {
+        question: 'Does Solid Queue retry failed jobs?',
+        answer:
+          'Not by itself. Add retry_on to the job class. Sidekiq retries 25 times over about 20 days without any setup.',
+      },
+      {
+        question: 'Does Solid Queue need Redis?',
+        answer:
+          'No. It stores jobs in your SQL database, which can be the one your app uses or a separate one. Rails recommends a separate one.',
+      },
+    ],
+  },
+  {
+    slug: 'laravel-octane-vs-php-fpm',
+    title: 'Laravel Octane vs PHP-FPM: is a bigger server worth it?',
+    summary:
+      'Octane halved CPU time per request in our Laravel test. See what that saves at your traffic, and the shared-state bug to check for first.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Is Laravel Octane faster than PHP-FPM?',
+        answer:
+          'Yes, for short requests. In our test a route with one Postgres query used 2.5 ms of CPU with Octane and 5.3 ms with PHP-FPM. A page that waits on slow queries gains little.',
+      },
+      {
+        question: 'Does Laravel Octane use more memory?',
+        answer:
+          'With four workers each, both used about 200 MB in our test. Octane workers keep growing if your code stores data in static variables, so watch one worker over a few thousand requests.',
+      },
+      {
+        question: 'What can break when I move to Octane?',
+        answer:
+          "Anything that expects a fresh start for each request: static properties, singletons that hold a user, and lists that only grow. One visitor can then see another visitor's data.",
+      },
+      {
+        question: 'Is FrankenPHP faster than PHP-FPM without Octane?',
+        answer:
+          'Not in our test. Without worker mode it used about the same CPU per request. It does save you a separate web server in the container.',
+      },
+    ],
+  },
+  {
+    slug: 'symfony-docker-production',
+    title: 'Symfony in Docker for production: warm cache, read-only app',
+    summary:
+      'A Dockerfile for Symfony 8 with the cache built in, and the read-only setup where pages work but cached values are silently never saved.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Should I warm the Symfony cache in the Docker build?',
+        answer:
+          'Yes. In our test the first request took 0.11 seconds with a warmed cache and 0.64 without. In a read-only container without a warmed cache, the app returns a 500.',
+      },
+      {
+        question: 'Can Symfony run with a read-only file system?',
+        answer:
+          'Yes, if the cache is built into the image. Give it one writable folder through APP_SHARE_DIR, set while you build, or move cache.app to Redis.',
+      },
+      {
+        question: 'Why does my Symfony cache never keep values in production?',
+        answer:
+          "The app probably can't write to its cache folder. Symfony then calculates the value each time and shows no error to the visitor. Check permissions, or use Redis.",
+      },
+      {
+        question: 'Where should Symfony logs go in a container?',
+        answer:
+          "To stderr, which is what Symfony's default production setup does. A log file inside the container is lost when the container is replaced.",
+      },
+    ],
+  },
+  {
+    slug: 'spring-boot-vs-quarkus',
+    title: 'Spring Boot vs Quarkus: start time and memory compared',
+    summary:
+      "The same API on both: 2.8 against 1.4 seconds to start and 224 against 160 MB. See how far Java's AOT cache closes the gap without a rewrite.",
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Is Quarkus faster than Spring Boot?',
+        answer:
+          'It starts faster: 1.4 seconds against 2.8 in our test. Once running they were close, with medians of 2.0 and 2.6 ms for a database read at 50 requests a second.',
+      },
+      {
+        question: 'Does Quarkus use less memory than Spring Boot?',
+        answer:
+          'Yes. In our test Quarkus used 160 MB after start and Spring Boot 224 MB, both on the JVM. As a native program, Quarkus used 36 MB.',
+      },
+      {
+        question: 'How can I make Spring Boot start faster?',
+        answer:
+          "Use Java's AOT cache. It cut the start from 2.8 to 1.3 seconds in our test without code changes. Create the cache with the same Java version and jar that you deploy.",
+      },
+      {
+        question: 'Should I move from Spring Boot to Quarkus?',
+        answer:
+          'Rarely for start time alone. It makes sense for many small services with a fixed memory budget, or when you want a native program. Try the AOT cache first.',
+      },
+    ],
+  },
+  {
+    slug: 'quarkus-dockerfile-jvm-vs-native',
+    title: 'Quarkus Dockerfile: JVM or native image for a small API?',
+    summary:
+      'Both Quarkus Dockerfiles, with start time, memory, image size and the 2.8 GiB a native build needed in our test, so you can choose before CI does.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How much memory does a Quarkus native build need?',
+        answer:
+          "Ours peaked at 2.83 GiB for an API with two routes and took 3 minutes 38 seconds to compile. Larger apps need more, so check your build machine's limit.",
+      },
+      {
+        question: 'Can I build a Quarkus native image on a Mac?',
+        answer:
+          "Yes, but build it inside a Linux container with -Dquarkus.native.container-build=true. Without that flag you get a Mac program that won't run in the image.",
+      },
+      {
+        question: 'Which base image should I use for Quarkus?',
+        answer:
+          'The generated files use ubi10/openjdk-25-runtime for the JVM and ubi10-quarkus-micro-image for native. They are 133 MB and 9 MB compressed.',
+      },
+      {
+        question: 'Is a Quarkus native image always better?',
+        answer:
+          'No. It starts faster and uses less memory, but it builds slowly, and some Java libraries need extra settings. For an API that is always running, the JVM image is simpler.',
+      },
+    ],
+  },
+  {
+    slug: 'hono-vs-flask',
+    title: 'Hono vs Flask for a small JSON API: memory and speed',
+    summary:
+      'The same two routes and Postgres query on Hono and Flask: 2,588 against 968 requests a second, similar idle memory, and when neither matters.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Is Hono faster than Flask?',
+        answer:
+          'Yes, in our test: 2,588 requests a second against 968, with the same Postgres query. At 50 requests a second the medians were 1.6 and 2.3 ms, which nobody notices.',
+      },
+      {
+        question: 'Does Hono use less memory than Flask?',
+        answer:
+          'A little. Idle, Hono on Node used 54 MB and Flask with one gunicorn worker 64 MB. A second gunicorn worker brought Flask to 124 MB.',
+      },
+      {
+        question: 'Can Flask run in 256 MB?',
+        answer:
+          'Yes. Two gunicorn workers used 124 MB in our test. Large packages such as pandas change that, so measure your real app under load.',
+      },
+      {
+        question: 'Should I rewrite a Flask API in Hono?',
+        answer:
+          'Not to save a few milliseconds. Fix slow queries and set enough gunicorn threads first. Hono makes sense if your team already writes TypeScript.',
+      },
+    ],
+  },
+  {
+    slug: 'nestjs-prisma-docker-production',
+    title: 'NestJS and Prisma in Docker: ship the generated client',
+    summary:
+      'Why a NestJS image fails on start after a good build and migration, the Prisma generator setting that fixes it, and a flag that cut 371 MB to 97.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Why is the Prisma client missing in my Docker image?',
+        answer:
+          "The older generator writes it to node_modules/.prisma. A fresh production install in the last stage doesn't have that folder. Generate into your source folder, or copy the folder over.",
+      },
+      {
+        question: 'When should I run prisma generate in Docker?',
+        answer:
+          "In the build stage, after npm ci and before the TypeScript build. Without it, the build stops with error TS2307 because the client's files don't exist.",
+      },
+      {
+        question: 'How do I make a NestJS and Prisma image smaller?',
+        answer:
+          'Install with --omit=dev and --omit=optional. In our test that took production packages from 371 MB to 97. Check first that no other package needs its optional parts.',
+      },
+      {
+        question: 'Should the container run prisma migrate deploy when it starts?',
+        answer:
+          'No. Several containers would run it at once. Run it once per release, from the build stage or CI, before the new version gets traffic.',
+      },
+    ],
+  },
+  {
+    slug: 'kamal-rails-deploy',
+    title: 'Kamal for Rails: deploy, roll back and what you still run',
+    summary:
+      'A checked Kamal 2 configuration for Rails, Sidekiq and Redis, how a rollback works, and the monthly server work that stays with your team.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What does Kamal do for a Rails app?',
+        answer:
+          'It builds your Docker image, pushes it to a registry, starts it on your servers over SSH, and moves traffic once the new version answers its health check.',
+      },
+      {
+        question: 'How do I roll back with Kamal?',
+        answer:
+          'Run kamal app containers -q to see the versions still on the server, then kamal rollback with that Git commit. It brings back the code, not the database.',
+      },
+      {
+        question: 'Can Kamal run Sidekiq?',
+        answer:
+          'Yes. Add a second role with its own command, such as bundle exec sidekiq. It uses the same image and can run on the same server or another one.',
+      },
+      {
+        question: 'Does Kamal back up my database?',
+        answer:
+          'No. It can start a database as an accessory, but backups, upgrades and restore tests are your job. A managed database takes most of that away.',
+      },
+    ],
+  },
+  {
+    slug: 'python-docker-multi-stage-build',
+    title: 'Docker multi-stage build for Python with native libraries',
+    summary:
+      'Check whether you need a second stage at all, then keep 227 MB of compiler packages out of a Python image without breaking psycopg on import.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Do I need a multi-stage build for Python?',
+        answer:
+          'Only if a package has to compile. If every package has a ready-built wheel, one stage on python:3.14-slim is enough, and a second would save almost nothing.',
+      },
+      {
+        question: 'Why does my Python app fail with a missing libpq.so.5?',
+        answer:
+          "The compiled package is there, but the system library isn't. Install libpq5 in the last stage, or use psycopg[binary], which brings its own copy.",
+      },
+      {
+        question: 'Is Alpine better for Python images?',
+        answer:
+          'It is a smaller download, 18 MB against 44 for slim. But it needs musl wheels. Packages without them compile from source, which is slower and needs a compiler.',
+      },
+      {
+        question: 'Can I copy a Python virtual environment between stages?',
+        answer:
+          'Yes, if both stages use the same base image and the same path. It holds full paths and files for one Python version, so it breaks when either changes.',
+      },
+    ],
+  },
+  {
+    slug: 'docker-volume-backup-restore',
+    title: 'Docker volume backup and restore: test it on a fresh host',
+    summary:
+      'Three live copies of a Postgres volume all started, and all three had wrong totals. How to copy a volume safely, restore it, and prove that it works.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can I back up a Docker volume while the container is running?',
+        answer:
+          'Not if it holds a database. In our test all three live copies of a Postgres volume started normally and had wrong data. Stop the container first, or use pg_dump.',
+      },
+      {
+        question: 'How do I back up a Docker volume?',
+        answer:
+          'Stop the containers that use it. Then run a small container that mounts the volume read-only and writes a tar file to a folder on the host. Start the containers again.',
+      },
+      {
+        question: "Why won't Postgres start from a restored volume?",
+        answer:
+          'Usually because of permissions, owner or version. The data folder needs mode 0700 or 0750, the right user ID, and the same major version of Postgres.',
+      },
+      {
+        question: 'Is pg_dump better than copying the volume?',
+        answer:
+          'For most backups, yes. It works while the database runs and restores into newer versions and other processors. A stopped copy is handy for moving a whole server.',
+      },
+    ],
+  },
+  {
+    slug: 'cloud-run-max-request-size',
+    title: 'Cloud Run max request size: the 32 MiB upload limit',
+    summary:
+      'What refuses a large upload to Cloud Run, why a 24 MiB file can already fail, and when to use a signed URL or HTTP/2 instead.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the maximum request size on Cloud Run?',
+        answer:
+          "32 MiB for HTTP/1 requests. With HTTP/2 all the way to your container, Cloud Run sets no limit. Replies that aren't streamed are also limited to 32 MiB.",
+      },
+      {
+        question: 'How do I upload files larger than 32 MB to Cloud Run?',
+        answer:
+          'Send them to Cloud Storage instead. Your service returns a signed URL, the browser uploads to it, and your service then checks the stored file.',
+      },
+      {
+        question: 'Why does a 25 MB file fail on Cloud Run?',
+        answer:
+          'It is probably sent as base64 inside JSON, which adds a third. A file of 24 MiB is then already over the 32 MiB limit. Send the raw file.',
+      },
+      {
+        question: 'Can I raise the Cloud Run request size limit?',
+        answer:
+          'Google lists no higher value for HTTP/1. You can turn on HTTP/2 end to end, but then your container must speak h2c, or every request fails.',
+      },
+    ],
+  },
+  {
+    slug: 'argo-cd-vs-flux',
+    title: 'Argo CD vs Flux: promoting one image to production',
+    summary:
+      'Promotion is one changed digest in both. What differs is rollback, manual changes, deletion and who can press sync. With settings for the first day.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the main difference between Argo CD and Flux?',
+        answer:
+          'Argo CD comes with a web interface and its own roles for each app. Flux works through Git and Kubernetes objects, and corrects manual changes at each interval by default.',
+      },
+      {
+        question: 'Can I roll back in Argo CD with auto-sync on?',
+        answer:
+          'Not with its rollback command: the docs say automated sync must be off. Revert the commit in Git instead, which works in Argo CD and Flux.',
+      },
+      {
+        question: 'How often do Argo CD and Flux check Git?',
+        answer:
+          'Argo CD checks about every three minutes by default. In Flux you set the interval for each object. Both can react at once if you add a Git webhook.',
+      },
+      {
+        question: 'Do I need GitOps for one app?',
+        answer:
+          'Usually not. With one app on one cluster, a CI job that applies your files is simpler. GitOps pays off with several apps, teams or clusters.',
+      },
+    ],
+  },
+  {
+    slug: 'grpc-load-balancing',
+    title: 'gRPC load balancing: why one replica gets all the traffic',
+    summary:
+      'One client sent all 627 calls to one of three replicas in our test. Compare three fixes: a gRPC-aware proxy, round_robin and a connection age limit.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Why does gRPC traffic go to only one pod?',
+        answer:
+          'A gRPC client keeps one HTTP/2 connection open and sends all calls over it. A Kubernetes Service chooses a pod for each connection, so every call lands on the same one.',
+      },
+      {
+        question: 'Does nginx load balance gRPC?',
+        answer:
+          "Yes, for each call, if you use grpc_pass with an upstream. In our test it shared 604 calls as 202, 201 and 201. As a plain TCP proxy it doesn't.",
+      },
+      {
+        question: 'How do I turn on round_robin in gRPC?',
+        answer:
+          "Set it in the client's service config and use a name that returns every replica's address, such as a headless Service in Kubernetes.",
+      },
+      {
+        question: 'Does setting a maximum connection age fix gRPC balancing?',
+        answer:
+          'Only partly. It makes clients connect again, so new replicas get traffic. With few clients, one replica still does all the work at any moment.',
+      },
+    ],
+  },
+  {
+    slug: 'opentelemetry-sampling-strategy',
+    title: 'OpenTelemetry sampling that keeps rare errors',
+    summary:
+      'Random 5% sampling kept 4 of 24 errors in our test, tail sampling all 24, for about the same number of traces. The Collector setup and its limits.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the difference between head and tail sampling?',
+        answer:
+          'Head sampling decides at the start of a request, before anyone knows if it fails. Tail sampling waits until the trace is complete, so it can keep all errors and slow requests.',
+      },
+      {
+        question: 'How much memory does tail sampling need?',
+        answer:
+          'In our test 29 MB more than head sampling, at 800 short traces a second with a 10-second wait. It grows with traffic, trace size and the length of the wait.',
+      },
+      {
+        question: 'Can I run tail sampling on several Collectors?',
+        answer:
+          'Yes, but all spans of a trace must reach the same one. Put a first layer in front that uses the load-balancing exporter with the trace ID as its key.',
+      },
+      {
+        question: 'What sampling rate should I use?',
+        answer:
+          'Under about 50 traces a second, keep everything. Above that, keep all errors, everything slow and about 5% of the rest, then adjust it to your bill.',
+      },
+    ],
+  },
+  {
+    slug: 'opentelemetry-vs-datadog',
+    title: 'OpenTelemetry vs Datadog: what you can switch later',
+    summary:
+      'One Flask app, two vendors, no code change: what OpenTelemetry lets you keep when you leave Datadog, what you rebuild, and a priced example.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Is OpenTelemetry a replacement for Datadog?',
+        answer:
+          'No. OpenTelemetry collects and sends data. Datadog stores it, shows it and alerts on it. You can use OpenTelemetry in your code and Datadog as the place it goes.',
+      },
+      {
+        question: 'Can I send OpenTelemetry data to Datadog?',
+        answer:
+          "Yes, through the Datadog Agent, an OpenTelemetry Collector or straight to Datadog's OTLP address. Datadog recommends an Agent or Collector for production.",
+      },
+      {
+        question: 'What do I lose if I use OpenTelemetry with Datadog?',
+        answer:
+          "According to Datadog, features such as the Continuous Profiler, Live Debugger and App and API Protection need Datadog's own library or its version of the OpenTelemetry one.",
+      },
+      {
+        question: 'How hard is it to leave Datadog?',
+        answer:
+          'With OpenTelemetry in your code, sending the data elsewhere is a settings change. Dashboards, alerts and on-call rules must be built again, and that is most of the work.',
+      },
+    ],
+  },
+  {
+    slug: 'k6-vs-locust',
+    title: 'k6 vs Locust: which load test catches a 3-second stall?',
+    summary:
+      'We froze a server for three seconds. With 10 looping users, k6 and Locust both passed it. The settings that make each of them fail the build.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Is k6 better than Locust?',
+        answer:
+          'For HTTP APIs in CI, usually: it can send at a fixed rate and has pass or fail rules built in. Locust is better when the test needs Python code or an unusual protocol.',
+      },
+      {
+        question: 'Why did my load test miss a slow server?',
+        answer:
+          'Probably because its users wait for each answer. When the server freezes, they stop sending, so only a few slow requests are counted. Use a fixed arrival rate or many more users.',
+      },
+      {
+        question: 'How do I make Locust fail a CI build on slow responses?',
+        answer:
+          'Add a listener for the quitting event and set environment.process_exit_code to 1 if the 95th percentile is too high. By default Locust fails only on failed requests.',
+      },
+      {
+        question: 'What are dropped iterations in k6?',
+        answer:
+          "Requests k6 should have started but couldn't, because all its users were busy. Set a threshold on dropped_iterations, or a frozen server looks better than it is.",
+      },
+    ],
+  },
+  {
     slug: 'nextjs-background-jobs-long-running',
     title: 'Move long-running jobs out of a Next.js request handler',
     summary:
@@ -15978,6 +16458,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'aws-app-runner-pricing-quiet-hours',
       'nextjs-background-jobs-long-running',
       'nightly-batch-cloud-run-jobs-railway-render',
+      'solid-queue-vs-sidekiq',
+      'laravel-octane-vs-php-fpm',
+      'symfony-docker-production',
+      'spring-boot-vs-quarkus',
+      'quarkus-dockerfile-jvm-vs-native',
+      'hono-vs-flask',
+      'nestjs-prisma-docker-production',
+      'kamal-rails-deploy',
+      'python-docker-multi-stage-build',
+      'docker-volume-backup-restore',
+      'cloud-run-max-request-size',
+      'argo-cd-vs-flux',
+      'grpc-load-balancing',
+      'opentelemetry-sampling-strategy',
+      'opentelemetry-vs-datadog',
+      'k6-vs-locust',
       'sqs-fifo-vs-standard',
       'sqs-vs-eventbridge',
       'rabbitmq-vs-kafka-vs-redis-streams',

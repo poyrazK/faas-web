@@ -97,6 +97,8 @@ which cold boot in about 1.1 seconds.
 - **The app runs scheduled jobs.** `@Scheduled` methods only run while the
   app runs, so a host that sleeps stops them. Keep an instance running, or
   move the schedule to the platform’s cron.
+- **Memory is the limit, and the app is small.** See [Spring Boot vs
+  Quarkus](/articles/spring-boot-vs-quarkus) for the same API measured on both.
 
 ## Where Gregale fits
 

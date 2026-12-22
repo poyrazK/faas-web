@@ -141,3 +141,7 @@ Checked against each vendor's own pages on December 6, 2026:
 Coming from Docker Swarm rather than Coolify? [Docker Swarm alternatives without Kubernetes](/articles/docker-swarm-alternatives-without-kubernetes) starts with an inventory of the stack file.
 
 Deciding between self-hosted panels? [Coolify or Easypanel](/articles/coolify-vs-easypanel) compares licenses, backups and updates.
+
+Before you move a server, [back up its Docker volumes and test the
+restore](/articles/docker-volume-backup-restore). For Rails apps, [Kamal](/articles/kamal-rails-deploy)
+deploys to your own server without a panel.

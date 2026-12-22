@@ -88,3 +88,6 @@ If your intended uploads exceed the request limits of your full path, use
 rather than trying to make an application endpoint accept an arbitrarily
 large body. Keep content and authorization checks in the app or upload flow;
 a size limit doesn't validate a file.
+
+On Google Cloud, [Cloud Run's own limit is 32 MiB a
+request](/articles/cloud-run-max-request-size).

@@ -93,6 +93,7 @@ Hobby is $10 a month for 5 apps and a managed Postgres database.
 
 Related: [Postgres LISTEN/NOTIFY as a job queue](/articles/postgres-listen-notify-queue),
 [Railway vs Heroku for workers and scheduled jobs](/articles/railway-vs-heroku-workers-scheduled-jobs),
+[Solid Queue vs Sidekiq for Rails](/articles/solid-queue-vs-sidekiq),
 [when n8n needs separate workers](/articles/n8n-queue-mode-when-to-switch) and
 [Docker container hosting cost by duty cycle](/articles/docker-container-hosting-cost-duty-cycle).
 

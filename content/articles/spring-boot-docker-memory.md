@@ -122,3 +122,6 @@ more threads or larger payloads may need more headroom.
 References: [Spring Boot Actuator](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html),
 [Java 21 JVM options](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)
 and [Gregale container compatibility](/docs/container-compatibility).
+
+On Quarkus instead? [JVM or native image](/articles/quarkus-dockerfile-jvm-vs-native)
+compares both Dockerfiles by memory, start time and build cost.

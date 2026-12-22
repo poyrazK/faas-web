@@ -138,6 +138,7 @@ noeviction` so queued jobs aren't evicted when the cache fills.
 Related: [hosting a Laravel app with a queue worker](/articles/host-laravel-app-queue-worker-database),
 [API idempotency keys](/articles/api-idempotency-key),
 [Symfony Messenger failed messages](/articles/symfony-messenger-retry-failed-messages)
+[Laravel Octane vs PHP-FPM](/articles/laravel-octane-vs-php-fpm)
 and [retrying a failed workflow step](/articles/retry-failed-workflow-step).
 
 Sources: Laravel's [Horizon docs](https://laravel.com/docs/13.x/horizon)

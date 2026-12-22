@@ -98,7 +98,8 @@ where instances run. Production releases roll out as a canary with
 automatic rollback. It runs in one region with no persistent volumes, so a
 database you need to run yourself in a StatefulSet doesn't move to it.
 
-Related: [backend without DevOps](/articles/backend-without-devops),
+Related: [Argo CD vs Flux](/articles/argo-cd-vs-flux),
+[backend without DevOps](/articles/backend-without-devops),
 [DigitalOcean App Platform or DOKS](/articles/digitalocean-app-platform-vs-kubernetes) and
 [Docker Compose or Kubernetes on one host](/articles/docker-compose-vs-kubernetes-single-host).
 

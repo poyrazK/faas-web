@@ -118,7 +118,7 @@ holds the connections and `--max-connections` caps them per endpoint, so
 the test measures your publish path and the realtime service rather than
 your app's memory.
 
-Related: [WebSockets and SSE with scale to zero](/articles/websockets-sse-scale-to-zero), [the Socket.IO Redis adapter on multiple nodes](/articles/socket-io-redis-adapter-multiple-nodes), [why a WebSocket connection fails](/articles/websocket-connection-failed), [WebSocket platforms compared](/articles/websockets-scale-to-zero-platforms-compared) and [WebSocket vs SSE vs polling for chat](/articles/websocket-vs-sse-vs-polling-chat).
+Related: [k6 vs Locust for HTTP load tests](/articles/k6-vs-locust), [WebSockets and SSE with scale to zero](/articles/websockets-sse-scale-to-zero), [the Socket.IO Redis adapter on multiple nodes](/articles/socket-io-redis-adapter-multiple-nodes), [why a WebSocket connection fails](/articles/websocket-connection-failed), [WebSocket platforms compared](/articles/websockets-scale-to-zero-platforms-compared) and [WebSocket vs SSE vs polling for chat](/articles/websocket-vs-sse-vs-polling-chat).
 
 Sources: the k6, Artillery and Gatling docs linked above, checked 20
 December 2026. Results reproduced locally with k6 v1.5.0, Node 26.5 and

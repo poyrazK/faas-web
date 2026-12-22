@@ -124,4 +124,6 @@ Checked on November 25, 2026:
 - [Scale to zero without slow cold starts](/articles/scale-to-zero-without-cold-starts): the three idle states on Gregale and the published restore benchmark
 - [Stop cold starts from stacking up across services](/articles/chained-cold-starts-wake-services-together)
 - [How much does it cost to host an MCP server?](/articles/mcp-server-hosting-cost): measured first calls for an MCP server
+- [Spring Boot vs Quarkus](/articles/spring-boot-vs-quarkus): start time and memory of the same API
+- [Hono vs Flask](/articles/hono-vs-flask): memory, first query and throughput of the same API
 - Reference: [How scaling to zero works](/docs/scale-to-zero)

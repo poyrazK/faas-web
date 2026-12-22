@@ -149,3 +149,6 @@ We did not run a 60-minute Cloud Run request for this page. Gregale’s limits
 are from its plans page and plan limits table on the same date.
 
 Timeouts often start as queueing: [Cloud Run's concurrency setting under load](/articles/cloud-run-concurrency-setting) measures how the cap moves latency.
+
+Large uploads hit another limit first: [Cloud Run's 32 MiB request
+size](/articles/cloud-run-max-request-size).

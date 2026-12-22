@@ -75,6 +75,10 @@ The script runs `npm prune --omit=dev` only when there is no `.git`
 directory, so a local build keeps your tools. Our API's app layer was 92 MB
 after the prune; Gregale's limits are 256 MB on Free and 512 MB on Hobby.
 
+Using Prisma and a Dockerfile? [Ship the generated
+client](/articles/nestjs-prisma-docker-production) in the image, or the app fails on
+start.
+
 ## PostgreSQL through a pooler
 
 A serverless app opens connections in bursts, so managed Postgres usually
