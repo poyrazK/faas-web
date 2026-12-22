@@ -30,6 +30,12 @@ last-resort handler turns it into a 500. In production, Express, Django,
 Flask and Rails all hide the stack trace from the client and log it instead,
 which is why the browser shows only "Internal Server Error".
 
+> **On Gregale:** on Hobby and higher plans, each 5xx your app returns is
+> grouped with others like it into one issue, with the release that caused it
+> and no SDK to install. In a production test on 22 December 2026, an issue we had closed reopened 13
+> seconds after the same bug shipped again. See
+> [error tracking without an SDK](/articles/error-tracking-without-sdk-grouped-issues).
+
 ### 2. Missing or wrong configuration
 
 An environment variable that exists on your machine but not in production, a
@@ -76,6 +82,10 @@ server's error log.
 4. **Reproduce it** with the same input, locally or against a staging copy,
    with debug output turned on. Never turn debug pages on in production: they
    show stack traces and settings to anyone.
+
+For the same steps on one real request, with its ID, logs and a check that the
+fix worked, see [find why a request failed in
+production](/articles/debug-production-5xx-crash-snapshots-and-profile-diffs).
 
 ## Don't send 500 for the client's mistakes
 

@@ -117,6 +117,10 @@ transformations or broadcast channels, and you keep a separate login
 provider. It fits when you want your own backend code and database in one
 place, on Pro at $30 a month. If you use most of Supabase, staying is simpler.
 
+We ran `supabase-js` against it in production and tried to read and forge
+another user's rows: [the setup and the
+results](/articles/postgres-rest-api-row-level-security).
+
 Related: [Neon alternatives](/articles/neon-alternatives),
 [when a team needs Supabase beyond Postgres](/articles/supabase-vs-postgres) and
 [Pusher and Ably alternatives](/articles/pusher-ably-alternatives-websockets-scale-to-zero).

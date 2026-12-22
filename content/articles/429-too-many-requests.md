@@ -62,6 +62,15 @@ help; send fewer requests.
 - **Spread scheduled jobs.** Cron jobs that all start at `0 * * * *` hit
   shared APIs at the same moment; offset them by a few minutes.
 
+If the 429 comes from OpenAI, Anthropic or another model provider, one busy
+user may be using up everyone's limit. Give each user a daily allowance before
+the call leaves your side.
+
+> **On Gregale:** the AI gateway (beta, paid plans) refuses a user's call once
+> their daily tokens are used, before the provider sees it. In our test, 20
+> calls sent at once stopped exactly at the limit. See
+> [token limits for each user](/articles/ai-gateway-token-caps-per-user).
+
 ## Sending 429 from your own API
 
 Send 429, not 503, when a client goes past its limit: 429 tells the client

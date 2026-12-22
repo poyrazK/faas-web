@@ -77,6 +77,10 @@ both services actually sleep. A persistent connection can change the bill.
   Hobby's 25 CU-hours keep a database awake about 100 hours a month at its
   smallest size.
 
+For how Gregale's database behaves in practice, including the first query after
+it sleeps, see [our production
+test](/articles/managed-postgres-scale-to-zero-point-in-time-restore).
+
 If you already have app hosting, price the database alone. If you are
 moving both, compare the combined monthly minimum and check how much of
 the compute allowance you can use before hitting a limit.

@@ -77,8 +77,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'How to run a Python script on a schedule without a server',
   '/articles/run-script-on-schedule-cron-hosting-compared':
     'Cron job hosting in 2026: GitHub Actions vs Workers vs Vercel & more',
-  '/articles/scale-to-zero-cron-jobs-event-triggers':
-    'Scale-to-zero cron jobs, delayed tasks and event queues',
   '/articles/scale-to-zero-pricing-compared':
     'Scale-to-zero pricing in 2026: Fly.io vs Cloud Run vs Railway & more',
   '/articles/show-waking-up-page-during-cold-start':

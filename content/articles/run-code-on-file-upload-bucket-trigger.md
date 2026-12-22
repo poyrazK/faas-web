@@ -107,6 +107,28 @@ gregale bucket notifications set my-api BUCKET_ID notifications.json
 Rules also cover deletes, copies, multipart completions and lifecycle
 expirations. See [Events and notifications](/docs/object-storage#events-and-notifications).
 
+## Verified on Gregale, December 22, 2026
+
+A small Node.js 24 app owned a bucket with the trigger above: prefix
+`incoming/`, suffix `.png`. We uploaded four 20 KB files with
+`gregale bucket upload` and read what the app had received.
+
+| Upload              | App before | From stored file to running handler |
+| ------------------- | ---------- | ----------------------------------: |
+| `incoming/cat1.png` | Idle 8 min |                        1.55 seconds |
+| `incoming/cat2.png` | Just used  |                        0.48 seconds |
+| `incoming/cat3.png` | Just used  |                        0.38 seconds |
+| `other/skip.png`    | Just used  |            Not called: wrong prefix |
+
+- One deploy created the bucket, the rule and the app. There was nothing to
+  set up in a console.
+- Keys arrived URL-encoded, as `incoming%2Fcat1.png`, so decode them before
+  you fetch the file.
+- Each call had its own `x-gregale-event-id`, starting with `write:`.
+
+We sent one file at a time and didn't test failures or large files in this
+run.
+
 ## How other platforms compare
 
 | Platform             | Run code when a file is uploaded                                                                                                     |

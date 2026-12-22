@@ -124,6 +124,9 @@ gateway covers production deployments of apps hosted on Gregale. If your app
 runs elsewhere, or you need hourly budgets, choose one of the others. The
 [customer spend guide](/docs/ai-gateway-customer-spend) has the details.
 
+For limits on your own users, and what happened when 20 calls arrived at once,
+see [token limits for each user](/articles/ai-gateway-token-caps-per-user).
+
 Related: [AI gateway vs MCP gateway](/articles/ai-gateway-vs-mcp-gateway),
 [sharing OpenAI rate limits between
 customers](/articles/openai-api-rate-limits-multi-tenant-fairness) and [hard

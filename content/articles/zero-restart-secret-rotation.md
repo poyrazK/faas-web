@@ -1,12 +1,24 @@
-**Rotate your database password and other secrets on Gregale without taking your app down, without stale memory snapshots surviving, and without blindly dropping live connections.** Every secret update immediately invalidates existing memory snapshots so restored microVMs never serve revoked credentials, `--restart` runs a draining rolling replacement, and opted-in containers can hot-reload secrets in-process with verifiable application acknowledgements and durable revocation records.
+**To change a secret without downtime, start new instances with the new value,
+move traffic to them, and only then stop the old ones.** On Gregale (we run it)
+that is `gregale env rotate … --restart`. In our production test 90 of 90
+requests succeeded while a key changed, and the new value was in use 2.5
+seconds after the command. Sleeping apps are covered too: a changed secret
+makes the saved copy of the app's memory invalid, so it can't wake up with the
+old key. Gregale also refuses a deploy that has a live key in its files.
 
-## Why secret rotation breaks on traditional PaaS platforms
+## Why changing a secret goes wrong
 
-On many PaaS providers, rotating a database password or third-party token forces a cold restart of running containers—or worse, snapshot-based scale-to-zero platforms risk waking paused containers with yesterday's environment values. Security teams also lack proof after an incident: deleting an env var in a dashboard does not verify whether every running process actually stopped using the old key.
+A running process read its environment when it started. Changing the value in a
+dashboard does nothing for that process until it restarts. Three things can go
+wrong from there:
 
-## Safe defaults: snapshot invalidation and draining restarts
+- **All instances restart at once,** and visitors get errors for a few seconds.
+- **One instance keeps the old key.** It works until you revoke the key, and
+  then a part of your requests fails.
+- **A sleeping app wakes from a saved copy of its memory,** with the old key
+  still in it.
 
-By default on Gregale, secrets are write-only to the API, sealed at rest, and delivered into the guest only at wake:
+## Change it with a rolling restart
 
 ```bash
 gregale env set --app my-api STRIPE_SECRET_KEY="$STRIPE_SECRET_KEY"
@@ -15,11 +27,17 @@ gregale env list --app my-api
 gregale env unset --app my-api STRIPE_SECRET_KEY
 ```
 
-Three platform guarantees prevent stale secrets even without application code changes:
+`--restart` starts new instances with the new value, sends traffic to them,
+lets the old ones finish their requests and then stops them. Nobody can read a
+secret back: Gregale stores it encrypted and hands it to the app when it
+wakes.
 
-- **Automatic snapshot invalidation:** Whenever a secret changes, existing memory snapshots are invalidated immediately. The next cold wake boots fresh with the updated environment before capturing a new snapshot, and `--restart` prevents live processes carrying the old environment from ever being snapshotted.
-- **Draining rolling replacement (`--restart`):** Gregale cold-boots replacement instances with the new values, routes traffic to them, waits for gateway convergence and in-flight requests to drain, and then tears down the old instances.
-- **Version-fenced delivery states:** `gregale env list` tracks each key as `pending`, `delivered`, or `failed` tied to exact wake and instance IDs, so racing observations from an older wake can never mark a newer version delivered.
+- **Sleeping apps.** Changing a secret makes the saved memory invalid. The next
+  request starts the app fresh, with the new value.
+- **Proof.** `gregale env list` shows each key as `pending`, `delivered` or
+  `failed`, so you can see when no instance is waiting for the new value.
+- **Order.** Keep the old key valid at the provider until the list says
+  `delivered`. Then revoke it.
 
 For multi-service apps, project environment secrets (`gregale environment secrets set shop production`) share credentials across every service in the environment (up to `Free 8`, `Hobby 25`, `Pro 50`, `Scale 100` per environment) without repeating per-app edits.
 
@@ -45,7 +63,7 @@ gregale env rotate --app my-api DATABASE_URL="$NEW_DATABASE_URL" --wait-for-ack
 gregale env unset --app my-api COMPROMISED_KEY --wait-for-ack --timeout 2m
 ```
 
-- `secrets rotate --wait-for-ack` polls the complete roster of authorized active runtimes until every reload-enabled target acknowledges the current revision, failing fast with a non-zero exit if any target lacks reload support or reports failure.
+- `gregale env rotate --wait-for-ack` polls the complete roster of authorized active runtimes until every reload-enabled target acknowledges the current revision, failing fast with a non-zero exit if any target lacks reload support or reports failure.
 - `gregale env unset --wait-for-ack --timeout 2m` records a durable, value-free revocation record (queryable at `GET /v1/apps/{slug}/secret-revocations/{id}`) containing the exact target roster, status codes, and timestamps—and exits non-zero if any runtime times out or cannot live-reload.
 
 ## Managed Postgres: the old login stays valid until the refresh completes
@@ -63,6 +81,56 @@ gregale postgres bindings rotate BINDING_ID --wait
 - To switch pools inside a running process, start from the `rest-api-postgres` or `rest-api-postgres-python` starter (`gregale init --template rest-api-postgres`). Both ship a `SecretReloadCoordinator` and set the SIGHUP reload label: on a new secret revision it builds a fresh pool, validates it with a real connection, publishes it, retires older pools once their last lease is released, and acknowledges the revision only after every consumer succeeds. New acquisitions fail closed during the switch; queries that already hold a connection finish.
 
 See [Managed PostgreSQL](/docs/postgres) for the binding commands.
+
+## Keep secrets out of the code you deploy
+
+A rotated key doesn't help if the new one is in the repository too. Gregale
+looks for credentials twice (in beta, on every plan, with nothing to set up):
+
+1. **When you upload.** Source that contains something shaped like a live key
+   is refused before the build.
+2. **When the image is built.** The files in the image are scanned for live
+   Stripe keys, GitHub tokens, AWS access keys, OpenAI, Anthropic and Google
+   API keys, and private keys. A match fails the deploy.
+
+We tried it on December 22, 2026 with an invented key in Stripe's live format,
+written into `config.js`. The deploy stopped after three seconds:
+
+```text
+Secret-shaped values found in uploaded source
+  config.js:1 [stripe_live] sk_liv…D1AF
+  hint: The server rejected this submission; nothing was deployed.
+```
+
+The message shows the file, the line and a shortened value, never the whole
+key. If the key was real, removing it from the code isn't enough. Anyone with
+the repository's history still has it, so create a new one at the provider and
+revoke the old one.
+
+`gregale deployment DEPLOYMENT_ID --show-secret-scan` lists what the image scan
+found. The scan knows common formats. It won't notice a database password in
+plain words, so keep reviewing changes that touch configuration.
+
+## Verified on Gregale, December 22, 2026
+
+We rotated a value in a running app while sending it a request about once a
+second:
+
+```sh
+printf 'PARTNER_KEY=%s\n' "$NEW_KEY" |
+  gregale env rotate --app my-api --from-stdin --restart
+```
+
+| Check                                            | Result                        |
+| ------------------------------------------------ | ----------------------------- |
+| First answer from an instance with the new value | 2.5 seconds after the command |
+| Restart finished                                 | 4 seconds                     |
+| Failed requests                                  | 0 of 90                       |
+
+If the new value turns out to be wrong,
+`gregale env rotate --undo PARTNER_KEY --app my-api --restart` puts the last one
+back. After a leak, do the opposite and destroy the old values with
+`gregale env version purge PARTNER_KEY --app my-api`.
 
 ## How other platforms compare
 

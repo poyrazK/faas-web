@@ -110,6 +110,10 @@ row-level security with `403 rls_required`, which removes the failure in our
 test. Supabase remains the more complete choice: image transformations,
 broadcast channels and a mature dashboard have no equivalent there today.
 
+[A REST API on Postgres with row-level
+security](/articles/postgres-rest-api-row-level-security) shows the setup and
+what happened when one user tried to write another user's row.
+
 Related: [Supabase alternatives by service](/articles/supabase-alternatives),
 [managed Postgres pricing compared](/articles/managed-postgres-pricing-compared) and
 [hosting FastAPI with Supabase](/articles/host-python-fastapi-with-supabase).

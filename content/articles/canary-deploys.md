@@ -52,6 +52,31 @@ out-of-memory and restart counts for both versions). `gregale release summary`
 shows it, the API returns it on the deployment, and the `rollout.completed` and
 `rollout.aborted` webhooks carry it.
 
+## Two bad releases, measured in production
+
+We broke an app on purpose twice, once with the default rollout and once
+without a canary:
+
+| Test                                     | How bad was it?                             | What Gregale did                                                     |
+| ---------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------- |
+| December 17, 2026, default rollout       | Most requests to the new version failed     | Stopped the rollout about 35 seconds after the new version went live |
+| December 22, 2026, `--rollout immediate` | One route failed, about one request in five | Rolled back 78 seconds after the first failed request                |
+
+The second record reads:
+
+```text
+after the rollout completed: 5xx regression (candidate 19.0%, stable 0.0%;
+12/63 vs 0/92 requests); rolled back automatically
+```
+
+That app's health check passed the whole time, because only `/checkout` was
+broken. A platform that looks at the health check alone would have kept the
+release. The failure also [reopened the issue](/articles/error-tracking-without-sdk-grouped-issues)
+we had closed for the same bug, 13 seconds after the traffic started.
+
+Both apps were small and both failures were obvious. An error on one request in
+a thousand, or a wrong total with a `200`, needs your own checks as well.
+
 ## Commands
 
 ```bash
@@ -108,9 +133,10 @@ when a deployment also changes a database or a service binding.
 - **Manual rollback in seconds.** `gregale rollback` reuses the previous
   build instead of rebuilding, waits until it actually serves again, and
   reports how long it took. Every rollback, automatic or manual, has a receipt.
-- **Rollbacks that include the database.** On paid plans,
-  `--restore-databases` can [roll back code and managed Postgres together](/features/database-rollbacks)
-  to the moment before the release's migrations ran.
+- **A copy of the database from before the release.** Rolling back code
+  doesn't undo a migration. On paid plans you can [restore managed Postgres to
+  a second before it ran](/articles/managed-postgres-scale-to-zero-point-in-time-restore),
+  as a new database next to the live one.
 - **Sticky users.** Send a `Gregale-Version-Key` header to keep one user on
   one version at a fixed split. [Try the cohort drill](#keep-users-on-the-same-version-during-a-canary-deploy).
 - **Dark deploys.** `--no-traffic` stages a new version beside the live one

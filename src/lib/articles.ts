@@ -9878,7 +9878,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Every production release on Gregale goes to 1% of traffic first, moves up in stages on clean evidence, and rolls back on its own on 5xx errors, crash loops or a latency regression.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-12',
+    updatedOn: '2026-12-22',
     faq: [
       {
         question:
@@ -9904,7 +9904,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What about database migrations?',
         answer:
-          'Rolling back code does not undo a migration. Rolling back to the release that was serving when the migration ran needs nothing extra. A rollback that would put older code on a newer schema is refused unless you acknowledge it, and automatic rollbacks never cross a migration: they keep the current release serving and tell you. On paid plans, `gregale rollback --restore-databases` also restores the managed Postgres database to the moment before the migration, as a new database, and moves the app to it.',
+          'Rolling back code does not undo a migration. Rolling back to the release that was serving when the migration ran needs nothing extra. A rollback that would put older code on a newer schema is refused unless you acknowledge it, and automatic rollbacks never cross a migration: they keep the current release serving and tell you. On paid plans you can restore managed Postgres to a second before the migration, as a new database next to the live one.',
       },
       {
         question: 'Does it work with GitHub pushes and Terraform?',
@@ -12688,9 +12688,9 @@ export const ARTICLES: readonly Article[] = [
     slug: SECRET_ROTATION_SLUG,
     title: 'Rotate your database password and secrets without restarting your app',
     summary:
-      'Every secret mutation on Gregale invalidates memory snapshots so restored VMs never serve stale keys, `--restart` performs a draining rolling replacement, and images with `com.gregale.secret-reload-signal` hot-reload in-process with verifiable acknowledgements.',
+      'New instances start with the new value before the old ones stop. In our test 0 of 90 requests failed. Includes database logins and leaked-key checks.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-22',
     faq: [
       {
         question: 'How do I rotate my database password without restarting or taking down my app?',
@@ -12724,9 +12724,9 @@ export const ARTICLES: readonly Article[] = [
     slug: INTERNAL_SERVICES_SLUG,
     title: 'Let your services talk to each other privately without a VPC or Kubernetes',
     summary:
-      'Apps in the same account reach one another privately by name (`GREGALE_SERVICE_*_URL` and `.internal`) with zero VPC setup, while target caller allowlists, path scopes, deadlines and default-deny PR preview rules run at the proxy before waking targets.',
+      'Give each service a private name, decide who may call it, and let it sleep when nobody does. The setup, measured call times, and when you still need a VPC.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-22',
     faq: [
       {
         question:
@@ -13094,11 +13094,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: CRONS_EVENTS_SLUG,
-    title: 'Scale-to-zero cron jobs, delayed tasks and event queues without an always-on server',
+    title: 'Cron jobs and delayed tasks without an always-on server',
     summary:
-      'Run DST-safe HTTP crons (Hobby 5, Pro 20, Scale 100 per app), 365-day delayed tasks and CloudEvents app inboxes with zero idle compute and at least 30 days of dead-letter queue retention on every plan.',
+      'Schedule a route in the app you already have, run a task once at a later time, and pass events between apps. A scheduled run took 50 ms in our test.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-22',
     faq: [
       {
         question: 'How does Gregale bill scheduled cron jobs on a scale-to-zero app?',
@@ -13929,12 +13929,17 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: CRASH_SNAPSHOTS_SLUG,
-    title: 'Capture production 5xx crash snapshots and diff CPU or heap profiles',
+    title: 'Find why a request failed in production, and prove the fix',
     summary:
-      'Capture microVM memory automatically on a production 5xx, fork it offline to debug safely, and diff CPU or heap flamegraphs across deploys.',
+      'Find the route and release behind a production 5xx, save the evidence, fix it or roll back, then check on real traffic that the errors stopped.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-22',
     faq: [
+      {
+        question: 'How do I prove that a production fix worked?',
+        answer:
+          'Compare the same route on real traffic before and after the change. `gregale debug verify` answers “recovered” only after at least 50 requests with under 5% failures, and “inconclusive” when there was too little traffic to tell.',
+      },
       {
         question: 'Will automatic 5xx crash snapshots overload a failing instance?',
         answer:
@@ -13988,12 +13993,132 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'postgres-rest-api-row-level-security',
+    title: 'A REST API on Postgres with row-level security, no backend',
+    summary:
+      'Turn Postgres tables into an API that supabase-js can call. In our test, visitors saw products, users saw only their orders, and a forged row was refused.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can I get a REST API from Postgres without writing a backend?',
+        answer:
+          "Yes. Tools such as PostgREST, Supabase and Gregale's Data API turn each table into an endpoint. Row-level security in the database then decides which rows each caller can read or change.",
+      },
+      {
+        question: 'Is it safe to let the browser query Postgres through an API?',
+        answer:
+          "It is if every table has row-level security and you test it as a second user. The key in the browser only names the API. Gregale's Data API refuses to serve a table without row-level security.",
+      },
+      {
+        question: 'Can I use supabase-js without Supabase?',
+        answer:
+          "Yes, with an API that speaks the same protocol. We ran supabase-js 2.121.0 against Gregale's Data API by changing the URL and key and passing our own identity provider's token.",
+      },
+      {
+        question: "Which plan includes Gregale's Data API?",
+        answer:
+          'Hobby, Pro and Scale. It is in beta. Hobby costs $10 a month and includes one database, so an API and its database fit on it.',
+      },
+    ],
+  },
+  {
+    slug: 'managed-postgres-scale-to-zero-point-in-time-restore',
+    title: 'Managed Postgres that sleeps when idle, with restores',
+    summary:
+      'One deploy created the database, ran the migration and went live in three minutes. See the wake time, restore time, limits and when to pick another host.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How long does a sleeping Postgres database take to answer?',
+        answer:
+          'In our test on December 22, 2026, the first connection and query took 1.19 seconds, against 0.15 while the database was awake. You can start the database together with the app to overlap the two waits.',
+      },
+      {
+        question: 'How far back can I restore a Gregale database?',
+        answer:
+          'To any second of the last seven days, on Hobby, Pro and Scale. The restore makes a new copy and leaves the original alone. Ours was ready in 18 seconds with a small table.',
+      },
+      {
+        question: 'Is Gregale Postgres highly available?',
+        answer:
+          'No. A database runs in one zone, and there is no standby in another. If you need to survive a zone failure, choose a host that offers a standby, such as Fly.io or Heroku Premium.',
+      },
+      {
+        question: 'Can I connect with a normal Postgres client?',
+        answer:
+          'Yes. The app gets a standard connection string in DATABASE_URL, and any Postgres driver or ORM works. Versions 15 to 18 are available.',
+      },
+    ],
+  },
+  {
+    slug: 'ai-gateway-token-caps-per-user',
+    title: 'Limit AI tokens for each user before the call is sent',
+    summary:
+      'Give every user a daily token limit without changing your OpenAI code. In our test, 20 calls at once stopped exactly at the limit. Setup and trade-offs.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I limit OpenAI usage for each user of my app?',
+        answer:
+          'Send a user ID with each call through a gateway that keeps a daily count for that ID and refuses calls over the limit. On Gregale you set it with gregale ai policy and --user-daily-tokens.',
+      },
+      {
+        question: 'Can many calls at once go over an AI budget?',
+        answer:
+          "Yes, if the gateway only adds up finished calls. One that reserves the largest possible cost first can't be passed that way. In our test, 20 calls at once stopped at exactly 1,000 tokens.",
+      },
+      {
+        question: 'Do I need to change my OpenAI code to use a gateway?',
+        answer:
+          'Not for a limit on the whole app. The SDK reads OPENAI_BASE_URL and calls the gateway. For a limit on each user, add one header with an opaque user ID.',
+      },
+      {
+        question: 'Does Gregale charge for AI tokens?',
+        answer:
+          'No. You use your own provider key and pay the provider. The AI gateway is in beta and included in Hobby, Pro and Scale.',
+      },
+    ],
+  },
+  {
+    slug: 'error-tracking-without-sdk-grouped-issues',
+    title: 'Error tracking without an SDK: issues from your host',
+    summary:
+      'Every 5xx your app returns becomes a grouped issue tied to a release. In our test a fixed bug came back and the closed issue reopened in 13 seconds.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can I track errors without installing an SDK?',
+        answer:
+          'Yes, for server errors. A host that sees every response can group the 5xx ones by route and release. You need an SDK or a few lines of code for stack traces, and for errors in the browser.',
+      },
+      {
+        question: 'What is a regression in error tracking?',
+        answer:
+          'A failure that comes back after you marked it as fixed. If you name the release with the fix, the issue reopens only when that release or a later one fails, not when an old one is still finishing.',
+      },
+      {
+        question: 'Does Gregale Issues replace Sentry?',
+        answer:
+          "For server errors on a Gregale app, it can. It doesn't see browser or mobile errors and has no session replay. You can also run the Sentry SDK in your app and use both.",
+      },
+      {
+        question: 'Which Gregale plans include Issues?',
+        answer:
+          "Hobby, Pro and Scale, with no charge per event. Events are kept for 7, 30 and 90 days. The Free plan doesn't include it.",
+      },
+    ],
+  },
+  {
     slug: UPLOAD_TRIGGER_SLUG,
     title: 'Run code when a file is uploaded, without Lambda',
     summary:
       'Add triggers to a bucket in gregale.yaml and every upload calls your app with an S3-style event. No Lambda, queue or IAM policy; the app sleeps between uploads.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-22',
     faq: [
       {
         question: 'What does my app receive when a file is uploaded?',
@@ -15122,7 +15247,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Deploy a docker-compose.yml to production as it is, with database migrations that run before the app starts. Compared with Railway, Fly.io and Render.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-22',
     faq: [
       {
         question: 'Can I deploy a docker-compose.yml to production as it is?',
@@ -15837,7 +15962,7 @@ const ATOMIC_RELEASES_LINK = `[Stop microservice version drift with atomic proje
 const BINDING_VERIFICATION_LINK = `[Pre-traffic service binding verification for Postgres, S3 and queues](/articles/${BINDING_VERIFICATION_SLUG}) explains candidate-pinned connectivity canaries, transaction-locked promotions and durable CI runs.`;
 const RELEASE_CONTROLS_LINK = `[Stop Friday-night outages with deploy freezes, approvals and scheduled rollouts](/articles/${RELEASE_CONTROLS_SLUG}) explains MFA human approvals, recurring/post-rollback freezes and scheduled deployments.`;
 const EDGE_RULES_TRACE_LINK = `[Programmable edge rules and replayable trace testing without Nginx or Cloudflare](/articles/${EDGE_RULES_TRACE_SLUG}) explains gateway rate limits, schema validation, log mode and JSON trace scenarios.`;
-const CRONS_EVENTS_LINK = `[Scale-to-zero cron jobs, delayed tasks and event queues without an always-on server](/articles/${CRONS_EVENTS_SLUG}) explains DST-safe crons, 365-day delayed tasks, app inboxes and dead-letter recovery.`;
+const CRONS_EVENTS_LINK = `[Cron jobs and delayed tasks without an always-on server](/articles/${CRONS_EVENTS_SLUG}) shows schedules, one-off tasks up to 365 days out, events between apps and failed-run recovery, with measured start times.`;
 const OBJECT_STORAGE_LINK = `[Private app object storage and direct browser uploads without S3 IAM boilerplate](/articles/${OBJECT_STORAGE_SLUG}) explains one-command S3 buckets, zero-wake upload routes and plan pricing.`;
 const EGRESS_DENYLIST_LINK = `[Default SSRF protection with platform egress denylists across every plan](/articles/${EGRESS_DENYLIST_SLUG}) explains blocked RFC1918/metadata/NAT64 ranges, closed ports and registry SSRF guards.`;
 const STORED_WORKFLOW_RECOVERY_LINK = `[Diagnose and recover failed stored workflows and missed schedules safely](/articles/${STORED_WORKFLOW_RECOVERY_SLUG}) explains recovery diagnostics, generation-fenced resumes, schedule catch-up and batch jobs.`;
@@ -15880,7 +16005,7 @@ const DEPLOY_DIFF_LINK = `[Preview deploy diffs, SBOM changes and environment dr
 const ACCESS_CONTROL_LINK = `[Password-protect an app or limit it to your IPs, without code](/articles/${ACCESS_CONTROL_SLUG}) compares built-in basic auth and IP allowlists across platforms.`;
 const UPLOAD_TRIGGER_LINK = `[Run code when a file is uploaded, without Lambda](/articles/${UPLOAD_TRIGGER_SLUG}) shows a bucket trigger, its event body and retries, and how other platforms compare.`;
 const WAKE_AHEAD_LINK = `[Stop cold starts from stacking up across services](/articles/${WAKE_AHEAD_SLUG}) explains service wake-ahead, what it learns and what it costs.`;
-const CRASH_SNAPSHOTS_LINK = `[Capture production 5xx crash snapshots and diff CPU or heap profiles](/articles/${CRASH_SNAPSHOTS_SLUG}) explains auto 5xx memory captures, isolated crash forks and differential flamegraphs.`;
+const CRASH_SNAPSHOTS_LINK = `[Find why a request failed in production, and prove the fix](/articles/${CRASH_SNAPSHOTS_SLUG}) goes from the failing route to saved evidence, a rollback or fix, and a check on real traffic. It also covers crash snapshots and profile comparison.`;
 const NOT_SCALING_LINK = `[Why isn't my app scaling to zero?](/articles/${NOT_SCALING_SLUG}) maps each reason the debugger reports to its fix, with what kept a test app running.`;
 const DOMAIN_PENDING_LINK = `[Custom domain stuck on pending DNS or SSL](/articles/${DOMAIN_PENDING_SLUG}) maps each domain doctor check to the record to fix and compares other platforms.`;
 const SAAS_DOMAINS_LINK = `[Custom domains for SaaS customers](/articles/${SAAS_DOMAINS_SLUG}) gives each customer a wildcard subdomain or their own domain on one app, with per-hostname HTTPS and no per-domain fee.`;
@@ -16445,6 +16570,10 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'supabase-auth-pricing-sso',
       'self-hosted-supabase-vs-cloud',
       'supabase-vs-postgres',
+      'postgres-rest-api-row-level-security',
+      'managed-postgres-scale-to-zero-point-in-time-restore',
+      'ai-gateway-token-caps-per-user',
+      'error-tracking-without-sdk-grouped-issues',
       'supabase-storage-s3-compatible-client-test',
       'clerk-vs-supabase-auth-organizations',
       'supabase-auth-nextjs-previews-separate-backend',

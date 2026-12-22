@@ -121,6 +121,11 @@ goes through a transaction-mode pooler, where a plain `SET` doesn't carry
 between transactions; set the user with `set_config(..., true)` inside each
 transaction, as above.
 
+If you want the browser to keep reading the database directly, as with
+Firestore, a [REST API on Postgres with row-level
+security](/articles/postgres-rest-api-row-level-security) does that without a
+backend. It's in beta.
+
 Related: [Postgres replica lag and read-after-write](/articles/postgres-replica-lag-read-after-write),
 [MongoDB to Postgres: JSONB or tables](/articles/mongodb-to-postgres-jsonb-or-tables) and
 [host Python FastAPI with Supabase](/articles/host-python-fastapi-with-supabase).

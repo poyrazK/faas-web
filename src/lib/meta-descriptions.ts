@@ -123,8 +123,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Catch breaking API changes before they deploy: Gregale diffs your OpenAPI spec, blocks promotion on a break and probes routes on the new version first.',
   '/articles/pre-traffic-service-binding-verification':
     'Check internal services, managed Postgres, object storage and queue consumers from the exact candidate release before it takes traffic, with gated promotion.',
-  '/articles/private-microservice-networking-no-vpc':
-    'Let your services talk privately with no VPC or Kubernetes: Gregale apps call each other by name, and caller allowlists decide who may call what.',
   '/articles/private-object-storage-without-s3-iam':
     'Create private S3-compatible buckets on Gregale with one command, sealed credentials in env vars, $0.03/GiB-month overage and direct uploads.',
   '/articles/promote-staging-to-production-without-rebuilding':
@@ -139,8 +137,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Render vs Railway vs Fly.io for a production API: price, regions, managed Postgres and releases, where each fits, and where Gregale fits as a fourth option.',
   '/articles/replit-alternatives':
     'Replit alternatives for production: Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean compared for Git-owned AI-built backends with spend caps.',
-  '/articles/scale-to-zero-cron-jobs-event-triggers':
-    'Run DST-safe HTTP crons, delayed tasks up to 365 days and CloudEvents inboxes with zero idle compute and 30+ days of dead-letter retention on Gregale.',
   '/articles/sidecar-companions-without-kubernetes':
     'Run OpenTelemetry, Sentry or Datadog sidecars, or your own pinned images, next to your app on Gregale, declared in gregale.yaml with no Kubernetes.',
   '/articles/sqlite-data-lost-after-redeploy':
@@ -167,8 +163,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Local files, /tmp, in-memory sessions, timers and startup connections don’t survive a park. Gregale refuses stateful images and flags writes that will be lost.',
   '/articles/zero-code-otel-sql-regression-tracing':
     'Find which deploy made your database queries slower: one line in gregale.yaml traces SQL for Node and Python and flags deploy-to-deploy regressions.',
-  '/articles/zero-restart-secret-rotation':
-    'Rotate your database password without downtime: Gregale keeps the old login valid until every instance switches, and apps can reload secrets in-process.',
   '/articles/zero-secret-outbound-api-relay':
     'Keep API keys out of your app: Gregale’s outbound relay adds sealed credentials outside the microVM, with path allowlists, circuit breakers and budgets.',
 };

@@ -136,6 +136,9 @@ doesn't queue customers in turn, so you still need code like the above, in one
 always-on instance or with shared state. Daily caps stop a customer from using
 up the month; they don't make a busy minute fair.
 
+The setup is in [token limits for each
+user](/articles/ai-gateway-token-caps-per-user).
+
 Related: [gateways with a spend limit per
 customer](/articles/vercel-ai-gateway-alternatives-customer-spend-limits),
 [rate limits for expensive MCP
