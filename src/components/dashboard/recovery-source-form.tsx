@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { useDeployFromRefFor } from '@/lib/api/queries';
 import { ApiError, errorMessage } from '@/lib/api/errors';
 import { resourceId } from '@/lib/resource-id';
+import { errorCode } from '@/lib/telemetry';
 import { isValidGitRef, isValidGitHubRepo, type DeploymentRecoveryContext } from './new-app-source';
 
 /** This is a new source build in an existing app, never an immutable retry. */
@@ -15,12 +16,16 @@ export function RecoverySourceForm({
   allowed,
   onChange,
   onBusyChange,
+  onRequested,
+  onRejected,
 }: {
   recovery: DeploymentRecoveryContext;
   appId: string;
   allowed: boolean;
   onChange: (next: DeploymentRecoveryContext) => void;
   onBusyChange: (busy: boolean) => void;
+  onRequested?: () => void;
+  onRejected?: (code: string) => void;
 }) {
   const [repo, setRepo] = useState(recovery.repo);
   const [ref, setRef] = useState(/^[a-f0-9]{40}$/i.test(recovery.ref) ? '' : recovery.ref);
@@ -70,6 +75,7 @@ export function RecoverySourceForm({
       // Source-ref uses the account installation; do not change auto-deploy binding.
       onChange({ ...recovery, phase: 'submitting' });
       requested = true;
+      onRequested?.();
       const next = await deploy.mutateAsync({
         slug: recovery.app,
         repo: selected.repo,
@@ -86,6 +92,7 @@ export function RecoverySourceForm({
       if (!mounted.current) return;
       const unknown = requested && (!(err instanceof ApiError) || err.status >= 500);
       setError(errorMessage(err));
+      if (requested && !unknown) onRejected?.(errorCode(err));
       onChange({ ...recovery, phase: unknown ? 'unknown' : 'rejected' });
     } finally {
       lock.current = false;

@@ -45,9 +45,11 @@ export interface EventProps {
   onboarding_path_selected: { source?: string; plan?: string };
   onboarding_deployment_requested: { source?: string; plan?: string };
   onboarding_deployment_live: { source?: string; plan?: string };
-  onboarding_deployment_failed: { source?: string; plan?: string };
+  onboarding_deployment_failed: { source?: string; plan?: string; code?: string };
   onboarding_endpoint_opened: { source?: string; plan?: string };
   onboarding_setup_dismissed: { source?: string; plan?: string };
+  /** A new account has a live app, by any route including the CLI. */
+  first_deploy_live: { plan?: string };
 }
 export type EventName = keyof EventProps;
 
@@ -91,7 +93,7 @@ export function privacySignal(): boolean {
 }
 
 /** Flag on and the visitor has not opted out: otherwise nothing is kept or sent. */
-function active(): boolean {
+export function telemetryActive(): boolean {
   return featureFlags.productAnalytics && !privacySignal();
 }
 
@@ -153,13 +155,13 @@ function send(item: Pending) {
 }
 
 export function track<K extends EventName>(name: K, props: EventProps[K]): void {
-  if (!active()) return;
+  if (!telemetryActive()) return;
   send({ kind: 'capture', name, props: { ...props }, at: Date.now() });
 }
 
 /** Ties this browser's events to an account. Only the opaque account id. */
 export function identify(accountId: string, props: { plan?: string } = {}): void {
-  if (!active() || !accountId) return;
+  if (!telemetryActive() || !accountId) return;
   identified = true;
   send({ kind: 'identify', accountId, props: props.plan ? { plan: props.plan } : {} });
 }
@@ -170,7 +172,7 @@ export function identify(accountId: string, props: { plan?: string } = {}): void
  * id, so a refused sign-in does not cut their visit in two.
  */
 export function resetIdentity(): void {
-  if (!active() || !identified) return;
+  if (!telemetryActive() || !identified) return;
   identified = false;
   send({ kind: 'reset' });
 }
@@ -202,7 +204,7 @@ function setReplay(on: boolean) {
  * ever in a snapshot.
  */
 export function noteLeaving(toPath: string, toSearch = ''): void {
-  if (!active()) return;
+  if (!telemetryActive()) return;
   if (!replayAllowed(toPath, toSearch)) setReplay(false);
 }
 
@@ -212,7 +214,7 @@ export function noteLeaving(toPath: string, toSearch = ''): void {
  * the pricing page" from "opened a link from outside".
  */
 export function notePath(path: string, search = ''): void {
-  if (!active()) return;
+  if (!telemetryActive()) return;
   setReplay(replayAllowed(path, search));
   if (path === currentPath) return;
   previousPath = currentPath;
@@ -232,7 +234,7 @@ export function notePath(path: string, search = ''): void {
  * off it is not in the build at all.
  */
 export function installTelemetry(key: string | undefined): void {
-  if (!active() || !key) return;
+  if (!telemetryActive() || !key) return;
   const start = () => {
     void import('./telemetry-posthog')
       .then((m) => m.startPostHog(key))
@@ -262,7 +264,7 @@ const OAUTH_KEY = 'gregale.telemetry.oauth';
  * until the handoff reports how it ended.
  */
 export function rememberOAuth(mode: AuthMode, method: AuthMethod): void {
-  if (!active()) return;
+  if (!telemetryActive()) return;
   try {
     window.sessionStorage.setItem(OAUTH_KEY, `${mode}:${method}`);
   } catch {
@@ -271,7 +273,7 @@ export function rememberOAuth(mode: AuthMode, method: AuthMethod): void {
 }
 
 export function consumeOAuth(): { mode: AuthMode; method: AuthMethod } | null {
-  if (!active()) return null;
+  if (!telemetryActive()) return null;
   try {
     const raw = window.sessionStorage.getItem(OAUTH_KEY);
     window.sessionStorage.removeItem(OAUTH_KEY);

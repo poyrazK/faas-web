@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { organicLive } from '@/lib/organic-analytics';
+import { onboardingEvent } from '@/lib/onboarding-events';
 import { hasOnboardingRecovery } from '@/lib/onboarding-draft';
 import { OnboardingResume } from '@/components/onboarding/onboarding-resume';
 import { featureFlags } from '@/lib/feature-flags';
@@ -64,11 +66,22 @@ function OnboardingPage() {
     user?.email?.toLowerCase() === account.email?.toLowerCase() &&
     !Object.values(search).some(Boolean);
 
+  const accountId = account?.id;
+  const plan = account?.plan;
+  const source = search.source === 'template' ? 'sample' : 'git';
+  const once = (app?: string, deployment?: string) =>
+    accountId ? { owner: { account: accountId, workspace: null }, app, deployment } : undefined;
+  useEffect(() => {
+    if (accountId)
+      onboardingEvent('start', { plan }, { owner: { account: accountId, workspace: null } });
+  }, [accountId, plan]);
+
   const finishDeployment = () => {
     markOnboarded();
   };
 
   const skip = () => {
+    onboardingEvent('setup_dismissed', { source, plan });
     markOnboarded();
     sweepNavigate('/dashboard');
   };
@@ -108,10 +121,32 @@ function OnboardingPage() {
             // from the Git source when the catalog has starters that deploy
             // on create.
             search={{ ...search, source: search.source === 'template' ? 'template' : 'git' }}
-            onSearchChange={(next, options) => void navigate({ search: next, ...options })}
+            onSearchChange={(next, options) => {
+              // Git is preselected, so a source counts as picked once its setup is done.
+              if (next.step === 'configure' && !options?.replace)
+                onboardingEvent('path_selected', { source, plan }, once(source));
+              void navigate({ search: next, ...options });
+            }}
+            onDeploymentRequested={() => onboardingEvent('deployment_requested', { source, plan })}
+            onDeploymentFailed={(code, deployment) => {
+              // A restored build can settle before the account loads. Its effect runs
+              // again once it has, with the key that stops a duplicate.
+              if (deployment && !accountId) return;
+              onboardingEvent(
+                'deployment_failed',
+                { source, plan, code },
+                deployment && once(deployment.app_id, deployment.id)
+              );
+            }}
             onDeploymentAccepted={finishDeployment}
             onDeploymentLive={(deployment) => {
-              if (account?.id) organicLive(account.id, deployment.status);
+              if (!accountId) return;
+              organicLive(accountId, deployment.status);
+              onboardingEvent(
+                'deployment_live',
+                { source, plan },
+                once(deployment.app_id, deployment.id)
+              );
             }}
             onAppCreated={markOnboarded}
             onConnectGitHub={beginOnboardingGitHubConnect}
