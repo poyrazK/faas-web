@@ -3413,6 +3413,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'host-client-backends-for-agency',
+    title: 'Host small backends for many agency clients',
+    summary:
+      'One code base, one sleeping copy for each client. We ran seven, updated five with one script in under five minutes, and did the math for twenty.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the simplest way to host backends for many clients?',
+        answer:
+          'Write the code once and deploy one copy for each client with a different setting. A broken update then hits one client, and copies that sleep when idle cost nothing while nobody uses them.',
+      },
+      {
+        question: 'Should agency clients share one database?',
+        answer:
+          "One database with a client column is the least work. Set the client in the app's settings and never read it from the request. Use separate databases when a contract asks for it.",
+      },
+      {
+        question: 'How do I update all client apps at once?',
+        answer:
+          'Loop over a file with all app names and stop at the first failure. Put your own demo on the first line, so a broken version stops there. Ours took 280 seconds for five clients.',
+      },
+      {
+        question: 'How much does it cost to host 20 small client backends?',
+        answer:
+          "On Gregale's Pro plan, $30 a month covers 25 apps and 1,000 GB-hours. With 256 MB each, that is about 194 hours of use per client a month, or six hours a day.",
+      },
+    ],
+  },
+  {
+    slug: 'build-paid-saas-backend-stripe-postgres',
+    title: 'Build a paid SaaS backend with Stripe and Postgres',
+    summary:
+      'Accounts, API keys, a limit for each plan and a payment handler that changes the plan once. Full code, tested in production with repeated events.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I connect a Stripe payment to a customer in my database?',
+        answer:
+          "Set client_reference_id to your customer's ID when you create the Checkout Session. Stripe sends it back in the checkout.session.completed event, and you change the plan of that customer.",
+      },
+      {
+        question: 'How do I handle the same Stripe webhook twice?',
+        answer:
+          'Save the event ID in a table with a unique key, in the same transaction as the plan change. If the ID is already there, change nothing and answer 200.',
+      },
+      {
+        question: 'Should I upgrade the plan on the success page?',
+        answer:
+          "No. The customer can close the browser before it opens, and anyone can type the address. Change the plan only when Stripe's signed event arrives.",
+      },
+      {
+        question: 'Can a small SaaS backend scale to zero?',
+        answer:
+          "Yes. The API, the payment handler and the database can all sleep when nobody uses them. Stripe's events must be stored somewhere that is awake, which Gregale does for you.",
+      },
+    ],
+  },
+  {
+    slug: 'build-live-support-chat-scale-to-zero',
+    title: 'Build a live support chat that sleeps when it is quiet',
+    summary:
+      'Visitors stay connected while your app sleeps. A message after seven quiet minutes was saved in half a second. Node.js, Postgres and no chat library.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can an app with WebSockets scale to zero?',
+        answer:
+          "Yes, if something else holds the connections. On Gregale, managed realtime (beta) keeps the visitor's WebSocket open and calls your app only when a message arrives.",
+      },
+      {
+        question: 'What happens to a chat message when the visitor has left?',
+        answer:
+          'Save the answer in the database before you send it. When the visitor comes back, load the saved messages after the connection opens.',
+      },
+      {
+        question: 'How many visitors can be connected at once?',
+        answer:
+          'On Gregale it is 200 on Hobby, 1,000 on Pro and 5,000 on Scale for the whole account. Connect only when someone opens the chat window, because each open tab counts.',
+      },
+      {
+        question: 'Should I build a support chat or buy one?',
+        answer:
+          "Buy one if chat isn't special for your business. You get an inbox, a phone app and saved answers at once. Build it when the chat must know your own data, such as the open order.",
+      },
+    ],
+  },
+  {
+    slug: 'build-pdf-intake-extract-data-llm',
+    title: 'Turn uploaded PDF invoices into database rows with an LLM',
+    summary:
+      'The upload starts the work, a model reads the fields, and your code checks the total before it is saved. With the ordering mistake we made first.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I extract data from a PDF invoice with an LLM?',
+        answer:
+          'Take the text out of the PDF first, for example with unpdf, and ask the model for a few named fields as JSON. Then check the answer against the text before you save it.',
+      },
+      {
+        question: 'How do I stop an LLM from inventing an invoice total?',
+        answer:
+          "Look for the total in the file's text. If the number isn't printed there, send the invoice to a person. Also tell the model to answer null for anything it can't find.",
+      },
+      {
+        question: 'How do I process a file right after upload?',
+        answer:
+          'Let the bucket call your app for each new file. On Gregale you add a trigger to the bucket in gregale.yaml, and a failed event is sent again.',
+      },
+      {
+        question: 'Does this work for scanned PDFs?',
+        answer:
+          'No. A scan has no text, so the app sends it to a person. For many scans, use a service that reads pictures, such as Google Document AI or Amazon Textract.',
+      },
+    ],
+  },
+  {
+    slug: 'build-ai-assistant-with-history-and-limits',
+    title: 'Build an AI assistant with memory and a limit per user',
+    summary:
+      'Save the chat in Postgres, stream the answer, and give each user a daily limit. Includes why our first limit refused every single question.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I give an AI assistant memory for each user?',
+        answer:
+          "Save each question and answer in a table with the user's ID. Send the last ten or twenty messages with each new question, because the model itself remembers nothing.",
+      },
+      {
+        question: 'How do I limit AI usage for each user?',
+        answer:
+          "Count tokens for each user and day, and refuse when the limit is reached. Gregale's AI gateway does it with --user-daily-tokens and a header that names the user.",
+      },
+      {
+        question: 'Why does my token limit refuse the first request?',
+        answer:
+          'Many gateways count the question plus max_tokens before they send anything. If max_tokens is larger than the limit, no request can pass. Set the limit well above one full answer.',
+      },
+      {
+        question: 'How much chat history should I send to the model?',
+        answer:
+          'As little as the answer needs. Each old message costs input tokens again with every question. We send the last twelve messages.',
+      },
+    ],
+  },
+  {
+    slug: 'build-nightly-report-email-postgres',
+    title: 'Send a daily sales report by email, exactly once',
+    summary:
+      'One query, one email API and a table with one row per day. The email service was down in our test, and the report still arrived once.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I send a daily email report from Postgres?',
+        answer:
+          'Run a scheduled job each morning that sums up yesterday, sends the email and then writes a row for that day. If the row exists, the job stops.',
+      },
+      {
+        question: 'How do I make sure a scheduled email is sent only once?',
+        answer:
+          'Write a row for the day after sending, and check it first. Also send an idempotency key such as sales-2026-12-21, so the email service ignores a second try.',
+      },
+      {
+        question: 'Why is my daily report missing late sales?',
+        answer:
+          'The query probably uses UTC days. A sale at 23:30 in New York is already the next day in UTC. Use at time zone with the zone of your business.',
+      },
+      {
+        question: 'What happens if the report job fails?',
+        answer:
+          'Schedule it two or three times each morning. When the first run fails, the next one sends the report, and the others do nothing. Add an alert for failed runs.',
+      },
+    ],
+  },
+  {
+    slug: 'build-refund-approval-that-waits-days',
+    title: 'Build a refund approval that can wait for days',
+    summary:
+      'Ask a manager, wait up to a week while the app sleeps, then pay once. In our tests the payment call came twice, and a key saved us.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I pause code for days until someone approves?',
+        answer:
+          'Use a workflow engine that saves each step. The code waits for an event, the app goes to sleep, and the run continues when the answer arrives. On Gregale this is waitForEvent.',
+      },
+      {
+        question: 'How do I avoid refunding a customer twice?',
+        answer:
+          'Send an idempotency key with the payment call, the same on every try. Stripe then returns the first result again and makes no second refund.',
+      },
+      {
+        question: 'What happens to waiting approvals when I deploy a new version?',
+        answer:
+          'In our test on Gregale, runs that were waiting finished on the version on which they had started. Test this on your own system before you change the steps.',
+      },
+      {
+        question: 'What if nobody answers the approval request?',
+        answer:
+          'Give the wait a limit, such as seven days. When it is over, tell someone and end the run without paying. Never treat silence as a yes.',
+      },
+    ],
+  },
+  {
+    slug: 'build-internal-admin-tool-postgres-api',
+    title: 'Build an internal admin tool with rules in Postgres',
+    summary:
+      'Support can write notes, only a manager can give credit, and every change has a name. Two tables, a few commands and no server code.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I build an internal admin tool without a backend?',
+        answer:
+          "Put an API in front of Postgres that checks each person's login, and write the rules in the database. The tool can then be a plain web page that calls the API.",
+      },
+      {
+        question: 'How do I let only managers change a value in Postgres?',
+        answer:
+          "Use a row rule that checks the role in the person's token. On Gregale, data-api policy add with --write-roles manager writes that rule as a SQL file.",
+      },
+      {
+        question: 'Why does my update return 200 but change nothing?',
+        answer:
+          'A row rule stopped it. Postgres reports zero changed rows, not an error. Ask for the changed rows in the answer and treat an empty list as not allowed.',
+      },
+      {
+        question: 'Should I use Retool or build my own admin tool?',
+        answer:
+          'Retool is quicker for many tables and forms. Build your own when you want one small page and rules that also hold for scripts and other tools.',
+      },
+    ],
+  },
+  {
+    slug: 'build-price-tracker-cron-postgres',
+    title: 'Build a price tracker with a schedule and Postgres',
+    summary:
+      'Read the price from a product page every hour, save it when it changes, and get one message when it is low enough. About 65 lines of Node.js.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I track the price of a product automatically?',
+        answer:
+          'Run a job every hour that reads the product page, takes the price from its JSON-LD block, and saves it when it has changed. Send a message when it falls below your limit.',
+      },
+      {
+        question: "Where is the price in a product page's HTML?",
+        answer:
+          'Many shops put it in a script block of type application/ld+json for search engines. It changes less often than the design of the page.',
+      },
+      {
+        question: 'How do I avoid getting the same price alert again and again?',
+        answer:
+          'Send the message only when the price has just fallen, not each time it is low. Compare it with the last saved price, and save the new one after the message is sent.',
+      },
+      {
+        question: "Is it allowed to read prices from a shop's website?",
+        answer:
+          'It depends on the shop. Read its terms and its robots.txt, ask rarely, and use its API if there is one. Stop if you are blocked.',
+      },
+    ],
+  },
+  {
+    slug: 'build-launch-day-waitlist',
+    title: 'Build a waitlist page that survives launch day',
+    summary:
+      'Serve the page from a cache and protect only the form. 998 of 1,000 page views never reached our app. With the setup that broke our cache first.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How do I keep my waitlist page online during a traffic spike?',
+        answer:
+          'Serve the page from a cache and keep the form on a second page. In our test, 998 of 1,000 views came from the cache, and the app did almost nothing.',
+      },
+      {
+        question: 'How do I stop bots from filling my waitlist?',
+        answer:
+          'Limit sign-ups for each address and check that the visitor is a real browser. Later, send an email with a link and count only the people who confirm.',
+      },
+      {
+        question: 'Why does my page skip the cache for some visitors?',
+        answer:
+          "They probably have a cookie. Many caches don't store or serve pages for requests with cookies. A bot check on the whole site gives everyone a cookie, so put it only on the form.",
+      },
+      {
+        question: 'What should a waitlist say when the email is already on it?',
+        answer:
+          'The same as for a new address. A different answer lets anyone check whether a certain person has signed up.',
+      },
+    ],
+  },
+  {
+    slug: 'coding-agent-builds-and-ships-feature',
+    title: 'A coding agent ships a feature, and we undo it',
+    summary:
+      'Claude Code wrote a change, tested the exact new version in production without visitors, and switched. Then we took it back in a second.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can a coding agent deploy to production safely?',
+        answer:
+          'Yes, if the new version first gets no visitors, the agent tests that exact version, and switching is a separate step. You also need a quick way back.',
+      },
+      {
+        question: 'How do I let Claude Code deploy my app?',
+        answer:
+          'Connect it with gregale mcp connect and choose in the browser which apps it may touch. It gets its own identity, so you never share a password or an API key.',
+      },
+      {
+        question: 'How do I undo what an agent deployed?',
+        answer:
+          'Run gregale mcp connection undo with --plan to see the changes, and then undo one or all of them. In our test the old version was back in about one second.',
+      },
+      {
+        question: 'Does undoing a deploy remove new data?',
+        answer:
+          'No. Bookings made with the new version stayed in the database. Make a backup or a database branch first if a feature changes existing data.',
+      },
+    ],
+  },
+  {
+    slug: 'why-every-vm-has-the-same-ip',
+    title: 'Why every one of our VMs has the same IP address',
+    summary:
+      'Each app on Gregale believes it is 10.0.0.2. It looks like a mistake, but it is what lets one saved copy of an app start many times.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Can two virtual machines have the same IP address?',
+        answer:
+          'Yes, if each one lives in its own separate network. On Linux that is a network namespace. The host translates the addresses on the way out, so the machines never meet.',
+      },
+      {
+        question: 'Why does a VM snapshot make IP addresses difficult?',
+        answer:
+          'The address is part of the saved memory. If you start ten copies from one snapshot, all ten have the same address. Changing it after the start takes time and breaks open connections.',
+      },
+      {
+        question: 'How do Firecracker platforms give each VM a network?',
+        answer:
+          'Usually with a TAP device and address translation on the host. Gregale also puts each machine in its own network namespace, so all of them can use one inner address.',
+      },
+      {
+        question: 'Can my app see its public address from inside?',
+        answer:
+          'Not on its network interface. It sees 10.0.0.2. Use a setting or the Host header of a request if the app needs its public name.',
+      },
+    ],
+  },
+  {
+    slug: 'restore-one-snapshot-many-times-random-numbers',
+    title: 'One snapshot, many copies: what about random numbers?',
+    summary:
+      "We woke the same saved app five times. One Go function gave the same number five times. What repeats, what doesn't, and how to repair it.",
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Do VM snapshots break random numbers?',
+        answer:
+          "They can. A generator that keeps its state in the program's memory continues from the same point in every copy. Generators that ask the system each time get new numbers.",
+      },
+      {
+        question: 'Is crypto/rand safe after a snapshot restore?',
+        answer:
+          'In our test it gave a new number after each of five wakes, while math/rand repeated its number. Use crypto/rand for keys, tokens and passwords in any case.',
+      },
+      {
+        question: 'Does Math.random repeat after a snapshot restore?',
+        answer:
+          "It didn't in our Node.js test on Gregale, and neither did randomUUID. An ID that the app had made at startup was the same in all five copies.",
+      },
+      {
+        question: 'How do I reseed my app after it wakes?',
+        answer:
+          'Run code after each restore that makes a new seed. For Go apps on Gregale, reseed.OnRestore in the SDK calls your function with 32 fresh random bytes.',
+      },
+    ],
+  },
+  {
+    slug: 'why-every-build-gets-its-own-vm',
+    title: 'Why every build gets its own virtual machine',
+    summary:
+      'A build runs code from strangers. We give each one a new machine and delete it after. 17 of our own builds show what that costs in seconds.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Why is it risky to build apps in shared containers?',
+        answer:
+          "A build runs install scripts from many packages. Containers on one server share its kernel, so one bad script and one kernel bug can reach other customers' builds.",
+      },
+      {
+        question: 'How long does it take to start a new VM for each build?',
+        answer:
+          'In 17 of our builds, the machine was ready after 0.2 to 3.8 seconds. The build itself took between 5 and 17 seconds.',
+      },
+      {
+        question: 'How can I check whether my build server is shared?',
+        answer:
+          'Print the boot ID and the uptime in a build step, and run it twice. A new machine has a different ID each time and has been awake for only a few seconds.',
+      },
+      {
+        question: 'Can a build use as much memory as it wants?',
+        answer:
+          'No. The size of the virtual machine is the limit. A build that needs more fails alone, and no other build or app on the server becomes slower.',
+      },
+    ],
+  },
+  {
+    slug: 'why-we-bill-plan-memory-not-measured-memory',
+    title: 'Why we bill the memory you set, not what you use',
+    summary:
+      'Billing by real use sounds fairer. We measured six apps, looked at how others charge, and still chose the size you set. Here is why.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the difference between billing by set memory and used memory?',
+        answer:
+          'Set memory is the size you choose, times the seconds the app runs. Used memory is measured while it runs, so a leak or a large cache makes the bill grow.',
+      },
+      {
+        question: 'How does Gregale charge for memory?',
+        answer:
+          "It takes the size you set plus 8 MB, for each second the app is awake. Sleeping apps cost nothing. What the app really uses doesn't change the bill.",
+      },
+      {
+        question: 'How do I choose the right memory size for my app?',
+        answer:
+          'Look at the highest use over a normal week and add some room. Small Node.js apps in our test used 67 to 122 MB, so 128 or 256 MB was enough.',
+      },
+      {
+        question: 'When is billing by used memory better?',
+        answer:
+          'When a small app must run all day and its use is low and steady. Then you pay for little. For apps that sleep most of the day, the hours matter more.',
+      },
+    ],
+  },
+  {
+    slug: 'bugs-we-found-writing-our-own-guides',
+    title: 'Six bugs we found by following our own guides',
+    summary:
+      'We run every command in our guides in production. That found six platform bugs our tests had missed, and four in our own examples.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Why should you test your own documentation?',
+        answer:
+          'A guide starts from zero, uses features together and shows the error messages. That finds bugs that tests miss. Ours found six platform bugs in one week.',
+      },
+      {
+        question: 'How do I test the examples in my docs?',
+        answer:
+          'Follow the page in a new account and copy each command. Then break one thing on purpose, such as a wrong key, and read the error as a new customer.',
+      },
+      {
+        question: 'Should a company write about its own bugs?',
+        answer:
+          'We think so, when it says what happened, what is fixed and what is still open. Customers will meet the bugs anyway, and a clear page saves them time.',
+      },
+      {
+        question: 'Do guides replace automated tests?',
+        answer:
+          'No. They find the first case, and a test keeps it from coming back. For each merged fix on our page there is a new test.',
+      },
+    ],
+  },
+  {
     slug: 'move-memory-heavy-route-to-own-app',
     title: 'Move one memory-heavy route to its own app',
     summary:
@@ -16893,6 +17373,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'prove-postgres-backup-restores',
       'limit-failed-login-attempts',
       'move-memory-heavy-route-to-own-app',
+      'host-client-backends-for-agency',
+      'build-paid-saas-backend-stripe-postgres',
+      'build-live-support-chat-scale-to-zero',
+      'build-pdf-intake-extract-data-llm',
+      'build-ai-assistant-with-history-and-limits',
+      'build-nightly-report-email-postgres',
+      'build-refund-approval-that-waits-days',
+      'build-internal-admin-tool-postgres-api',
+      'build-price-tracker-cron-postgres',
+      'build-launch-day-waitlist',
+      'coding-agent-builds-and-ships-feature',
+      'why-every-vm-has-the-same-ip',
+      'restore-one-snapshot-many-times-random-numbers',
+      'why-every-build-gets-its-own-vm',
+      'why-we-bill-plan-memory-not-measured-memory',
+      'bugs-we-found-writing-our-own-guides',
       'cache-api-responses-while-app-sleeps',
       'run-container-image-once',
       'readable-stack-traces-minified-node',

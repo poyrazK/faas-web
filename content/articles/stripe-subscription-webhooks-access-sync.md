@@ -138,3 +138,5 @@ and [retrying failed cron jobs](/articles/retry-failed-cron-jobs).
 Sources: Stripe's [subscription webhooks docs](https://docs.stripe.com/billing/subscriptions/webhooks)
 and [webhooks docs](https://docs.stripe.com/webhooks), checked 20 December 2026. Results from a local replay of synthetic events; the upsert was run
 against PostgreSQL 16.15.
+
+For the parts around it, such as sign-up, API keys and plan limits, see [how to build a paid SaaS backend](/articles/build-paid-saas-backend-stripe-postgres).

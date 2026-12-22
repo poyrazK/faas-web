@@ -121,3 +121,5 @@ Sources: PostgreSQL's [row security policies](https://www.postgresql.org/docs/cu
 docs, checked 20 December 2026. Timings, sizes and the pooler leak
 reproduced locally with PostgreSQL 16.15, PgBouncer 1.26.1 and
 node-postgres 8.23.1.
+
+Another way to keep clients apart is [one small app for each client](/articles/host-client-backends-for-agency), with a shared database or their own.

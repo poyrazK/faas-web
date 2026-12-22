@@ -245,3 +245,5 @@ Stateless contract checks are generally available on every plan, Free
 included, and paused seconds are not billed on any plan. See
 [Gregale pricing](/pricing), [Storage](/docs/storage) and
 [How scaling to zero works](/docs/scale-to-zero).
+
+We tested what repeats after a wake in Go and Node.js: [one snapshot, many copies](/articles/restore-one-snapshot-many-times-random-numbers).

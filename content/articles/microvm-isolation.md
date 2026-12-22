@@ -82,3 +82,5 @@ Checked against each vendor's public documentation on November 24, 2026:
 
 MicroVM isolation is how every Gregale app runs, on every plan, including
 Free; there is no isolation add-on. See [Gregale pricing](/pricing).
+
+Two stories from building our own platform: [why every VM has the same IP address](/articles/why-every-vm-has-the-same-ip) and [why every build gets its own VM](/articles/why-every-build-gets-its-own-vm).

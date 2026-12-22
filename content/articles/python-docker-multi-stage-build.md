@@ -156,3 +156,5 @@ builds](https://docs.docker.com/build/building/multi-stage/); [psycopg
 installation](https://www.psycopg.org/psycopg3/docs/basic/install.html); sizes from
 [Docker Hub](https://hub.docker.com/_/python) and [Debian
 packages](https://packages.debian.org/trixie/). Checked 22 December 2026.
+
+What happens to your Dockerfile on our side: [why every build gets its own virtual machine](/articles/why-every-build-gets-its-own-vm).
