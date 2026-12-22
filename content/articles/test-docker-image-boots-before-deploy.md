@@ -190,3 +190,8 @@ Gregale: [Container compatibility](/docs/container-compatibility).
 For code rollback, see [how to verify the exact container image before rollback](/articles/verify-container-image-before-rollback), including a file checksum and a check of the stable URL.
 
 For a complete port and readiness example, see [deploy an ASP.NET Core .NET 10 API with Docker](/articles/deploy-aspnet-core-docker).
+
+Making the image smaller first? See [Python images with native
+libraries](/articles/python-docker-multi-stage-build), [Symfony in
+Docker](/articles/symfony-docker-production) and [Quarkus as a JVM or native
+image](/articles/quarkus-dockerfile-jvm-vs-native).

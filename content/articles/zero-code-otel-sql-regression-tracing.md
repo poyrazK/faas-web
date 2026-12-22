@@ -60,3 +60,5 @@ tracing:
 - **Coverage boundaries:** Tracing requires a plan with the production debugger (the public `/v1/otel/v1/traces` endpoint returns `404` when disabled for an account); plain `console.log` and `winston` logs are not auto-linked, filesystem/DNS calls are not traced, and pre-fork servers like `gunicorn` still need standard post-fork worker initialization.
 
 See [Trace requests](/docs/tracing), [Read logs](/docs/logs), [Tune scaling](/docs/scaling-policy), [Application companions](/docs/companions), and [Gregale pricing](/pricing).
+
+Choosing a setup of your own? See [OpenTelemetry vs Datadog](/articles/opentelemetry-vs-datadog) and [sampling that keeps rare errors](/articles/opentelemetry-sampling-strategy).

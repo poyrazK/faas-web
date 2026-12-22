@@ -85,3 +85,5 @@ Sources, checked 2026-11-27:
 ## Pricing and docs
 
 Pre-deploy diff (`deploy-diff`, in beta), release diffs, and environment diffs are available on all plans including Free. See [Gregale pricing](/pricing), [Deployments & releases](/docs/releases), [See what a release changes](/docs/releases-diff), [Environment variables & config guard](/docs/env), [Deploy diff API](/docs/api/deploydiff), and [Block breaking OpenAPI changes on deploy](/articles/openapi-breaking-change-deploy-gate).
+
+On Kubernetes, [Argo CD and Flux](/articles/argo-cd-vs-flux) find and correct drift from Git.

@@ -132,6 +132,9 @@ Other services in the same account call it at
 - **Your clients are browsers.** gRPC-Web or Connect needs a translating
   proxy on any of these platforms; a JSON API may be simpler.
 
+More than one replica? A gRPC client keeps one connection open, so read [why one
+replica gets all the traffic](/articles/grpc-load-balancing) before you scale out.
+
 ## Sources
 
 Gregale facts come from the production run above, the

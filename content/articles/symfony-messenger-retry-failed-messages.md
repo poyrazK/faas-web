@@ -149,7 +149,8 @@ which doesn't work through the pooled `read_write` connection. Set
 table instead (every second by default), or bind a
 [`session` credential](/docs/postgres-connection-pooling) for the worker.
 
-Related: [hosting a Laravel app with a queue worker](/articles/host-laravel-app-queue-worker-database),
+Related: [a production Dockerfile for Symfony](/articles/symfony-docker-production),
+[hosting a Laravel app with a queue worker](/articles/host-laravel-app-queue-worker-database),
 [restarting Laravel Horizon without losing jobs](/articles/laravel-horizon-restart-without-losing-jobs),
 [retrying a failed workflow step](/articles/retry-failed-workflow-step)
 and [the transactional outbox in Postgres](/articles/transactional-outbox-postgres).

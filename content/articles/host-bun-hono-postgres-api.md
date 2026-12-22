@@ -79,3 +79,6 @@ caps, and automatic 5xx canary rollbacks. See
 [starter templates](/templates).
 
 [Migrate a stateless Val Town HTTP endpoint with Bun and Hono](/articles/migrate-val-town-http-to-gregale).
+
+Choosing between TypeScript and Python? [Hono vs Flask](/articles/hono-vs-flask) runs
+the same API on both.

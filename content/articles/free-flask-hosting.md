@@ -57,6 +57,9 @@ cheapest dyno, Eco, costs $5 a month and sleeps after 30 minutes.
   job while the app is asleep. Railway Free runs a worker as long as it keeps
   sending traffic, and Fly.io and Oracle run one all the time.
 
+Packaging the app as a container? [Multi-stage builds for
+Python](/articles/python-docker-multi-stage-build) shows when one stage is enough.
+
 ## Where Gregale fits
 
 The Free plan gives you 1 app with 256 MB and 20 GB-RAM-hours a month, and

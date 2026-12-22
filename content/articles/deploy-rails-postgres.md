@@ -209,6 +209,10 @@ Checked on 2026-12-06:
 [Railway: deploy a Rails app](https://railway.com/guides/rails),
 [Heroku: getting started with Rails 8](https://devcenter.heroku.com/articles/getting-started-with-rails8).
 
+Rather run your own server? [Kamal for Rails](/articles/kamal-rails-deploy) lists
+what it does for you and what stays your job. For background jobs, compare [Solid
+Queue and Sidekiq](/articles/solid-queue-vs-sidekiq).
+
 ## Pricing
 
 Hobby costs $10 a month and includes one managed PostgreSQL database, 512 MB

@@ -95,6 +95,8 @@ is at its limit wait at the gateway, up to `--max-queue-depth` and
 `--max-queue-wait`, rather than inside your connection pool.
 
 Related: [Cloud Run timeout limits](/articles/cloud-run-timeout-limit),
+[Cloud Run's maximum request size](/articles/cloud-run-max-request-size),
+[k6 vs Locust](/articles/k6-vs-locust) for load tests,
 [App Engine or Cloud Run for a Python app](/articles/app-engine-vs-cloud-run-python) and
 [API gateway or load balancer under a slow dependency](/articles/api-gateway-vs-load-balancer).
 
