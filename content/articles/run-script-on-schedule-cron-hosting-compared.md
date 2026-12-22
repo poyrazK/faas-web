@@ -276,6 +276,9 @@ draw on the same included hours.
   started on time and billed for a few seconds per run:** Gregale Hobby, with
   `pause: between_requests`.
 
+If the script has several steps and missed days must be rerun, read [cron vs
+Airflow](/articles/cron-vs-airflow) before you add a scheduler.
+
 ## Sources
 
 Checked on November 30, 2026:

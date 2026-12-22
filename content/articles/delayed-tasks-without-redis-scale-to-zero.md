@@ -65,6 +65,9 @@ Accepted delayed tasks are grandfathered if your plan later changes.
 | Fly.io + BullMQ / cron            | Unlimited                 | **Yes** (Redis volume + process)    | Via Redis job ID                         | Worker kept active   |
 | Upstash QStash                    | Plan-dependent HTTP delay | External service + signature verify | Yes (`DELETE /v2/messages/{id}`)         | Any HTTP endpoint    |
 
+QStash counts every delivery attempt as a message. [QStash pricing for 100,000
+events](/articles/upstash-qstash-pricing) shows what retries add.
+
 Sources, checked 2026-11-27:
 [AWS SQS Delay Queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-delay-queues.html),
 [Amazon EventBridge Scheduler](https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html),

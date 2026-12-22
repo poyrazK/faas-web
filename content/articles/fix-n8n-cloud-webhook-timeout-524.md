@@ -68,6 +68,8 @@ customer data out of execution logs.
 
 For a short, synchronous task that only needs a Python package,
 see [Use Python libraries in n8n Cloud](/articles/n8n-cloud-python-libraries-fastapi).
+If executions wait in line on your own n8n, see [when to switch to queue
+mode](/articles/n8n-queue-mode-when-to-switch).
 
 ## What we verified
 

@@ -129,7 +129,8 @@ you already have an always-on server, either framework works there without any
 of this.
 
 Related: [an agent workflow that waits for
-approval](/articles/ai-agent-workflow-human-approval), [LangGraph's Postgres
+approval](/articles/ai-agent-workflow-human-approval), [n8n vs LangGraph for
+approvals](/articles/n8n-vs-langgraph-human-approval), [LangGraph's Postgres
 checkpointer](/articles/langgraph-postgres-checkpointer-resume) and [LangSmith
 vs Langfuse](/articles/langsmith-vs-langfuse).
 

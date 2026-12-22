@@ -118,6 +118,8 @@ or writes.
 - **The code should run inside your existing app:** Inngest, DBOS or Gregale.
 - **Already on AWS or Cloudflare:** Lambda durable functions or Cloudflare
   Workflows.
+- **People who don't write code must change the flow:** n8n. See [Trigger.dev
+  vs n8n](/articles/trigger-dev-vs-n8n).
 
 ## Sources
 

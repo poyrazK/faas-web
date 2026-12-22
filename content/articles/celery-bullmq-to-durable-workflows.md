@@ -212,6 +212,9 @@ least once". Keep passing idempotency keys after the move.
 
 Workflows are on Hobby ($10 a month) and above.
 
+Not sure you need a workflow engine? [BullMQ vs
+Temporal](/articles/bullmq-vs-temporal) shows what a two-day wait asks of each.
+
 ## Sources
 
 Celery docs (stable): [canvas](https://docs.celeryq.dev/en/stable/userguide/canvas.html),

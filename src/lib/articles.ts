@@ -5391,6 +5391,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'sqs-fifo-vs-standard',
+    title: 'SQS FIFO vs standard: one busy customer, 5,000 events',
+    summary:
+      "When per-customer order is worth a FIFO queue, how long a busy customer's events take in each type, and why fair queues may be what you need.",
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the difference between SQS FIFO and standard queues?',
+        answer:
+          "A FIFO queue keeps events in order inside a message group and removes sends repeated within five minutes. A standard queue doesn't promise order and may deliver an event twice, but has almost no throughput limit.",
+      },
+      {
+        question: 'Does SQS FIFO guarantee exactly-once processing?',
+        answer:
+          'Only for sending. If your worker finishes the work and crashes before it deletes the message, the message comes back. Save the event ID with the work, so a repeat does nothing.',
+      },
+      {
+        question: 'What are SQS fair queues?',
+        answer:
+          "A standard queue where you set a message group ID for each customer. When one customer has a large backlog, SQS hands out the other customers' messages first. It doesn't keep messages in order.",
+      },
+      {
+        question: 'Can I change a standard queue to FIFO?',
+        answer:
+          'No. You create a new queue whose name ends in .fifo, send new messages to it, and let your workers empty the old queue first.',
+      },
+    ],
+  },
+  {
+    slug: 'sqs-vs-eventbridge',
+    title: 'SQS vs EventBridge: what happens when a service is down',
+    summary:
+      'One order event, two services and a two-hour outage: what SQS, the new EventBridge custom bus and the classic bus each do, with prices for a million events.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Should I use SQS or EventBridge?',
+        answer:
+          'Use SQS when one service must handle each message. Use EventBridge when several services need the same event. For important events use both: the bus sends each event to one SQS queue per service.',
+      },
+      {
+        question: 'Does EventBridge lose events when a target is down?',
+        answer:
+          'It can. The classic bus retries for 24 hours. The new custom bus stops after 5 attempts or 300 seconds by default. Set a queue for failed deliveries, or let the bus deliver to SQS.',
+      },
+      {
+        question: 'Can SQS replay old messages?',
+        answer:
+          'No. A message is gone once a consumer deletes it. EventBridge can send old events again: the new bus from its own history, the classic bus from an archive you set up before.',
+      },
+      {
+        question: 'Is EventBridge more expensive than SQS?',
+        answer:
+          'It depends on size. In us-east-1 the classic bus costs $1 per million events and SQS $0.40 per million requests. The new bus charges by data, $0.18 per GB in and $0.05 per GB out.',
+      },
+    ],
+  },
+  {
+    slug: 'rabbitmq-vs-kafka-vs-redis-streams',
+    title: 'RabbitMQ vs Kafka vs Redis Streams for customer event feeds',
+    summary:
+      'We let a subscriber fall behind, added a new one and replayed from the start. One setup lost 14,700 unread events without an error. Here is how to choose.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'When should I use RabbitMQ instead of Kafka?',
+        answer:
+          'Use RabbitMQ to give jobs to workers, where each message is handled once and then deleted. Use Kafka when several subscribers read the same events, or when a new one must start from old events.',
+      },
+      {
+        question: 'Can Redis Streams replace Kafka?',
+        answer:
+          "For a short history that fits in memory, yes. Each group keeps its position, and new groups can read from the start. Trim by age and not by length, or a slow subscriber can lose events it hasn't read.",
+      },
+      {
+        question: 'Does RabbitMQ support replay?',
+        answer:
+          "Its queues don't, but its streams do. A RabbitMQ stream is a log that keeps events, and consumers can start from a point in time.",
+      },
+      {
+        question: 'How much storage do 7 million events need?',
+        answer:
+          'At about 250 bytes each, Kafka used 263 bytes on disk per event in our test, so about 1.8 GB for one copy. Redis used 310 bytes of memory per event, about 2.2 GB.',
+      },
+    ],
+  },
+  {
+    slug: 'cloud-tasks-vs-pubsub-webhooks',
+    title: 'Cloud Tasks vs Pub/Sub for sending webhooks to customers',
+    summary:
+      "One customer is slow and one is down. A model of queues per customer against one shared stream, with attempts, waiting time and Google's current limits.",
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the difference between Cloud Tasks and Pub/Sub?',
+        answer:
+          "With Cloud Tasks, the sender picks the address, the time and the queue's rate for each task. With Pub/Sub, the sender publishes an event and every subscription gets a copy.",
+      },
+      {
+        question: 'Can Cloud Tasks limit the rate for each customer?',
+        answer:
+          'Yes, if each customer has a queue. The limits are set on the queue, and the default quota is 1,000 queues per region in a project.',
+      },
+      {
+        question: 'Does Pub/Sub push have a rate limit per subscriber?',
+        answer:
+          "You can't set one. Pub/Sub sends faster while your endpoint succeeds and slower when it fails, and that backoff applies to all messages in the subscription.",
+      },
+      {
+        question: 'Does Cloud Tasks deliver a task only once?',
+        answer:
+          "Usually, but Google doesn't promise it. Send an event ID with each webhook so that the receiver can ignore a repeat.",
+      },
+    ],
+  },
+  {
+    slug: 'upstash-qstash-pricing',
+    title: 'Upstash QStash pricing: what 100,000 events really cost',
+    summary:
+      'QStash counts every delivery attempt to every receiver. See the bill for 1, 3 and 5 receivers with retries, and when the $180 plan starts to pay off.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How much does QStash cost?',
+        answer:
+          '$1 per 100,000 messages on pay as you go, checked on 22 December 2026. Fixed plans start at $180 a month, which pays off above 18 million messages a month.',
+      },
+      {
+        question: 'Do QStash retries count as messages?',
+        answer:
+          'Yes. Every delivery attempt counts. An endpoint that never answers uses four messages for each event with the default of three retries.',
+      },
+      {
+        question: 'Does a QStash URL group count as one message?',
+        answer:
+          'No. It counts one message for each address in the group. 100,000 events sent to three addresses are 300,000 messages, or $3.',
+      },
+      {
+        question: 'How long does QStash keep retrying?',
+        answer:
+          'The default is three retries: after about 12 seconds, 2.5 minutes and 30 minutes. You can raise the number, and later waits grow to a day at most.',
+      },
+    ],
+  },
+  {
+    slug: 'temporal-self-hosted-cost',
+    title: 'What self-hosting Temporal costs: servers, upgrades, restores',
+    summary:
+      'AWS list prices for one server and for two zones, the hours to add, the break-even with Temporal Cloud, and what a restore from backup did to open orders.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'How much does it cost to self-host Temporal?',
+        answer:
+          'About $107 a month on AWS for one server with a small Postgres, or $452 for two zones, at list prices on 22 December 2026. Eight hours of work at $90 add $720.',
+      },
+      {
+        question: 'When is self-hosted Temporal less expensive than Temporal Cloud?',
+        answer:
+          'At $50 per million actions plus 10% support, the two-zone servers alone match the cloud bill at about 8 million actions a month. With eight hours of work it is about 21 million.',
+      },
+      {
+        question: 'Does self-hosted Temporal need Cassandra or Elasticsearch?',
+        answer:
+          "No. Postgres can hold both the workflows and the search data. Temporal's guide for small deployments uses one server process and Postgres.",
+      },
+      {
+        question: 'What happens to workflows when I restore a Temporal backup?',
+        answer:
+          'They go back to the time of the backup. In our test an order that had finished came back as running, and a newer order was gone. Use point-in-time recovery and idempotency keys.',
+      },
+    ],
+  },
+  {
+    slug: 'prefect-vs-temporal-worker-crash',
+    title: 'Prefect vs Temporal: which one survives a worker crash?',
+    summary:
+      'We killed the worker in the middle of an order. Temporal went on after 11 seconds. Prefect waited for us, then skipped the finished step. When each fits.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the difference between Prefect and Temporal?',
+        answer:
+          "Prefect schedules and watches Python data flows that run in your process. Temporal keeps each workflow's state on its server and gives the steps to workers, so a workflow continues when a worker dies.",
+      },
+      {
+        question: 'Does Prefect restart a flow after a crash?',
+        answer:
+          'Not by itself in our test: the run stayed in the running state. With heartbeats and an automation, Prefect can mark a silent run as crashed and start it again.',
+      },
+      {
+        question: 'Does Prefect run finished tasks again?',
+        answer:
+          'Yes, unless you save their results. Set persist_result and a cache policy on the task, and keep the results where the next worker can read them.',
+      },
+      {
+        question: 'Can Prefect wait for human approval?',
+        answer:
+          'Yes. A flow can pause for input, or suspend so that its process stops. For thousands of processes that each wait for days, Temporal fits better.',
+      },
+    ],
+  },
+  {
+    slug: 'bullmq-vs-temporal',
+    title: 'BullMQ vs Temporal for an order that waits two days',
+    summary:
+      "Both survived a worker crash in our test. A Redis crash lost BullMQ's two-day job with default settings. See what state you must store yourself with each.",
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'When should I move from BullMQ to Temporal?',
+        answer:
+          'When one process has several steps, waits for days, can be canceled, and support asks where it is stuck. For jobs with one step, such as emails or thumbnails, keep BullMQ.',
+      },
+      {
+        question: 'Are BullMQ delayed jobs safe if Redis restarts?',
+        answer:
+          'Only if Redis saves them. In our test a two-day job was lost after Redis was killed with its default settings, and kept with the append-only file turned on.',
+      },
+      {
+        question: 'What happens to a BullMQ job when the worker crashes?',
+        answer:
+          'Another worker picks it up after its lock runs out. That took about 73 seconds with default settings, and the job ran again from its start.',
+      },
+      {
+        question: 'Does BullMQ work without Redis?',
+        answer:
+          'It now has an optional Postgres backend. BullMQ still uses Redis by default and calls it the better tested choice.',
+      },
+    ],
+  },
+  {
+    slug: 'restate-vs-temporal-order-workflow',
+    title: 'Restate vs Temporal: an order that fails after payment',
+    summary:
+      'We killed the same order after authorization in both. Compare duplicate calls, recovery, what must keep running, and how a new version affects open orders.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the difference between Restate and Temporal?',
+        answer:
+          'Restate is one server program that calls your services over HTTP. Temporal has a server with a database, and your workers ask it for work. Both save each finished step.',
+      },
+      {
+        question: 'Can Restate or Temporal charge a customer twice?',
+        answer:
+          "A finished step isn't run again. A step that was interrupted is, in both. Send the payment provider the same idempotency key on each try.",
+      },
+      {
+        question: 'How do I change a workflow while orders are open?',
+        answer:
+          'In Restate, register the new version at a new address and keep the old one running until its orders finish. In Temporal, patch the workflow or use worker versions.',
+      },
+      {
+        question: 'Is Restate good for workflows that run for months?',
+        answer:
+          "Restate's docs advise against handlers that run for days or months, because old deployments must stay up. Split them with delayed calls, or use Temporal.",
+      },
+    ],
+  },
+  {
+    slug: 'temporal-vs-airflow-backfills',
+    title: 'Temporal vs Airflow: backfilling a week with one bad day',
+    summary:
+      "Seven missed days, one that fails. Airflow ran all seven. Temporal's default schedule setting ran one. Compare reruns, limits, crashes and hosting costs.",
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Should I use Temporal or Airflow?',
+        answer:
+          'Use Airflow for dated data loads with backfills and people who watch them. Use Temporal for processes that react to events, wait for people and must continue after a crash.',
+      },
+      {
+        question: 'Can Temporal do backfills?',
+        answer:
+          'Yes, a schedule can be backfilled for a time range. Set the overlap policy to BufferAll. With the default, Skip, days that are due while another one runs are skipped.',
+      },
+      {
+        question: 'How do I rerun only the failed task in Airflow?',
+        answer:
+          'Use airflow tasks clear with --only-failed and --downstream for that date. In our test it reran the load and the report, and not the extract.',
+      },
+      {
+        question: 'Can Airflow run two backfills at the same time?',
+        answer:
+          'Not for the same DAG. In Airflow 3.4.1, the second one was refused until the first had finished.',
+      },
+    ],
+  },
+  {
+    slug: 'dagster-vs-airflow-backfill',
+    title: 'Dagster vs Airflow: one corrected day in a month of data',
+    summary:
+      "We corrected one old day. Dagster found the affected partition and fixed it in 3 steps instead of 61, but didn't flag the month report. Airflow needs the date.",
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the main difference between Dagster and Airflow?',
+        answer:
+          "Dagster tracks tables and which data they were built from. Airflow tracks task runs for each date. That's why Dagster can point to tables that are out of date.",
+      },
+      {
+        question: 'Does Dagster rebuild tables when old data changes?',
+        answer:
+          'It marks them as unsynced. To rebuild automatically you add an automation rule, and the ready-made eager rule looks only at the latest partition unless you change it.',
+      },
+      {
+        question: 'How do I rerun one day in Airflow?',
+        answer:
+          'Create a backfill for that date with --reprocess-behavior completed. Then rerun the pipelines that use its result, such as a monthly report.',
+      },
+      {
+        question: 'How much does hosted Dagster cost?',
+        answer:
+          '$10 a month plus $0.04 per credit for one person, or $100 plus $0.035 for a small team, checked on 22 December 2026. One table built is one credit.',
+      },
+    ],
+  },
+  {
+    slug: 'cron-vs-airflow',
+    title: 'Cron vs Airflow: when a nightly pipeline should move',
+    summary:
+      'A 10-line change lets cron skip finished steps and find missed days. See the script, what Airflow adds, what it costs to keep on, and five signs to move.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Is Airflow better than cron?',
+        answer:
+          'For one or two jobs, no. Airflow adds dependencies, backfills, retries for each step and a dashboard. It also needs a scheduler, an API server and a database that run all the time.',
+      },
+      {
+        question: 'How do I rerun a missed cron job?',
+        answer:
+          'Give the script the day as an argument, and let the nightly job check the last seven days for a missing marker. Then it repairs missed days by itself.',
+      },
+      {
+        question: 'How much memory does Airflow need?',
+        answer:
+          'The Airflow docs recommend at least 4 GB. In our small test on a laptop, its 14 processes used about 337 MB with no real work.',
+      },
+      {
+        question: 'Can Airflow use SQLite?',
+        answer:
+          'Only for development. The docs say not to use it in production, and our first backfill on SQLite stopped with a locked database.',
+      },
+    ],
+  },
+  {
+    slug: 'trigger-dev-vs-n8n',
+    title: 'Trigger.dev vs n8n for customer-facing automations',
+    summary:
+      'A webhook, a slow API and a retry in code or in a visual flow: versions, rollbacks, crashes, licensing and the price of 2,500, 10,000 and 100,000 runs.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the difference between Trigger.dev and n8n?',
+        answer:
+          'Trigger.dev runs TypeScript tasks from your repository. n8n runs flows that people build in a visual editor, with ready-made connections to hundreds of apps.',
+      },
+      {
+        question: 'Can I use n8n inside my own product?',
+        answer:
+          'The free license covers your own internal business use. If your customers use n8n through your product, you need an agreement with n8n.',
+      },
+      {
+        question: 'What happens to running tasks when I deploy with Trigger.dev?',
+        answer:
+          'They keep the version they started with. New runs use the new version, and you can promote an earlier one to go back.',
+      },
+      {
+        question: 'Does n8n retry a failed step?',
+        answer:
+          "Yes, with Retry On Fail on the node. In our test on 2.50.18, a run whose worker was killed was marked crashed and wasn't started again.",
+      },
+    ],
+  },
+  {
+    slug: 'n8n-hosting-managed-vs-self-hosted',
+    title: 'n8n hosting: n8n Cloud, a managed host or your own server',
+    summary:
+      'What 10,000 executions a month cost in money and hours on each option, who owns upgrades, backups and the encryption key, and what the free license allows.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is the best n8n hosting?',
+        answer:
+          'Up to about 10,000 executions a month, n8n Cloud, since it includes upgrades. For more executions choose a managed host, and for private data your own server with Docker.',
+      },
+      {
+        question: 'Is self-hosted n8n free?',
+        answer:
+          'The Community Edition is free for your own internal business use. You pay for the server and your time. Single sign-on, environments and Git need the Business plan.',
+      },
+      {
+        question: 'Can I run n8n without Docker?',
+        answer:
+          'Only version 2. Since version 3.0, self-hosted n8n needs Docker, and the npm package gets only security fixes for version 2.',
+      },
+      {
+        question: 'What do I need to back up in n8n?',
+        answer:
+          "The database, the encryption key and any files stored on disk. Without the same key, the saved logins in a restored database can't be read.",
+      },
+    ],
+  },
+  {
+    slug: 'n8n-queue-mode-when-to-switch',
+    title: 'n8n queue mode with Docker Compose: when to switch',
+    summary:
+      'Queue waits with one and three workers, a Compose file, and the settings that keep a Redis crash from losing runs. Plus what to try before queue mode.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'What is n8n queue mode?',
+        answer:
+          'The main n8n process receives webhooks and shows the editor, and separate workers run the flows. Redis holds the queue and Postgres holds the data.',
+      },
+      {
+        question: 'How many n8n workers do I need?',
+        answer:
+          'Start with one and raise its concurrency if your flows wait for APIs. Add workers for flows that use a lot of CPU. In our test three workers cut the median wait from 15 to 7 seconds.',
+      },
+      {
+        question: 'Is queue mode free in self-hosted n8n?',
+        answer:
+          "Yes, it's part of the Community Edition. Running more than one main process and storing files in S3 need a paid license.",
+      },
+      {
+        question: 'Does n8n lose executions when Redis restarts?',
+        answer:
+          'It can. With default Redis settings, all 20 waiting runs were gone after a crash in our test. Turn on the append-only file.',
+      },
+    ],
+  },
+  {
+    slug: 'n8n-vs-langgraph-human-approval',
+    title: 'n8n vs LangGraph for an agent that needs human approval',
+    summary:
+      'The same draft, approval and publish flow in both, with a restart during the wait and a crash after the approval. What continued, what ran twice, what it costs.',
+    publishedOn: '2026-12-22',
+    updatedOn: '2026-12-22',
+    faq: [
+      {
+        question: 'Is n8n or LangGraph better for AI agents?',
+        answer:
+          "n8n is better when the agent connects business apps and people want to see the flow. LangGraph is better when the agent's logic is code with tests and must continue after a crash.",
+      },
+      {
+        question: 'Can n8n wait for human approval?',
+        answer:
+          'Yes. A Wait node pauses the run until someone opens its link, and the run survives a restart. n8n also has an approval step for tools that an agent wants to use.',
+      },
+      {
+        question: 'Why does LangGraph send my notification twice?',
+        answer:
+          'On resume, the node that paused runs again from its first line. Move the notification to its own node before the one that calls interrupt().',
+      },
+      {
+        question: 'Can I use n8n and LangGraph together?',
+        answer:
+          "Yes. Let n8n receive the event and ask the person, and call your LangGraph service over HTTP for the agent's work.",
+      },
+    ],
+  },
+  {
     slug: 'nextjs-background-jobs-long-running',
     title: 'Move long-running jobs out of a Next.js request handler',
     summary:
@@ -15498,6 +15978,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'aws-app-runner-pricing-quiet-hours',
       'nextjs-background-jobs-long-running',
       'nightly-batch-cloud-run-jobs-railway-render',
+      'sqs-fifo-vs-standard',
+      'sqs-vs-eventbridge',
+      'rabbitmq-vs-kafka-vs-redis-streams',
+      'cloud-tasks-vs-pubsub-webhooks',
+      'upstash-qstash-pricing',
+      'temporal-self-hosted-cost',
+      'prefect-vs-temporal-worker-crash',
+      'bullmq-vs-temporal',
+      'restate-vs-temporal-order-workflow',
+      'temporal-vs-airflow-backfills',
+      'dagster-vs-airflow-backfill',
+      'cron-vs-airflow',
+      'trigger-dev-vs-n8n',
+      'n8n-hosting-managed-vs-self-hosted',
+      'n8n-queue-mode-when-to-switch',
+      'n8n-vs-langgraph-human-approval',
       'vercel-ai-gateway-alternatives-customer-spend-limits',
       'litellm-proxy-docker-persistent-budgets',
       'ai-gateway-vs-mcp-gateway',

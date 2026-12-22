@@ -191,7 +191,8 @@ month) and above. For approval steps outside agents, see
 [Add a human approval step to a workflow](/articles/workflow-human-approval-step).
 If you build with an agent framework, see how [LangGraph and
 CrewAI](/articles/langgraph-vs-crewai-approval) recover when a process stops
-during approval.
+during approval. For a visual flow, compare [n8n and
+LangGraph](/articles/n8n-vs-langgraph-human-approval).
 
 ## Sources
 
