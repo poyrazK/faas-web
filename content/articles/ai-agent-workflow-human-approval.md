@@ -189,6 +189,9 @@ On Gregale the workflow and its tools run in your own app, and the app is
 billed only for the seconds it is awake. Workflows are on Hobby ($10 a
 month) and above. For approval steps outside agents, see
 [Add a human approval step to a workflow](/articles/workflow-human-approval-step).
+If you build with an agent framework, see how [LangGraph and
+CrewAI](/articles/langgraph-vs-crewai-approval) recover when a process stops
+during approval.
 
 ## Sources
 

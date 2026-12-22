@@ -104,7 +104,8 @@ inputs](/articles/batch-jobs-fan-out-retry-failed-inputs).
 
 Related: [run a script on a schedule: cron hosting
 compared](/articles/run-script-on-schedule-cron-hosting-compared),
-[alert when a cron job stops running](/articles/alert-when-cron-job-stops-running)
+[alert when a cron job stops running](/articles/alert-when-cron-job-stops-running),
+[OpenAI's Batch API for nightly work](/articles/openai-batch-api-pricing-vs-live-queue)
 and [AWS App Runner pricing with quiet hours](/articles/aws-app-runner-pricing-quiet-hours).
 
 Sources: the pricing and documentation pages linked above, checked 20

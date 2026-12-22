@@ -111,7 +111,9 @@ default; see the [plans table](/docs/postgres#plans). Gregale doesn't
 publish RAM per compute class, so test your index build on the class you
 plan to use.
 
-Related: [pgvector IVFFlat vs HNSW](/articles/pgvector-ivfflat-vs-hnsw),
+Related: [pgvector vs Pinecone](/articles/pgvector-vs-pinecone),
+[pgvector IVFFlat vs HNSW](/articles/pgvector-ivfflat-vs-hnsw),
+[changing the embedding model](/articles/embedding-models-for-rag-switch),
 [GIN jsonb_path_ops vs jsonb_ops](/articles/postgres-gin-jsonb-path-ops),
 [scale-to-zero pricing compared](/articles/scale-to-zero-pricing-compared)
 and [restoring a single table with pg_restore](/articles/pg-restore-single-table).

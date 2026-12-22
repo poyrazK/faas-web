@@ -87,5 +87,6 @@ Vendor behavior checked against their documentation on December 1, 2026:
 - [Roll back code and the database together](/articles/rollback-code-and-database)
 - [Require approval before an AI coding agent changes production](/articles/ai-agent-production-approval)
 - [Canary deploys that roll back a bad release automatically](/articles/canary-deploys)
+- [Roll back an agent's code, prompt and model together](/articles/roll-back-ai-agent-code-prompt-model)
 - [Hosting platforms with an MCP server that deploys, reads logs and rolls back](/articles/hosting-mcp-server-deploy-logs-rollback)
 - Reference: [Undo what an agent changed](/docs/agents#undo-what-an-agent-changed)

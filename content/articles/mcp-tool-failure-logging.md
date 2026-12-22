@@ -120,7 +120,7 @@ Treat that as a second line of defence: structured fields are not stored,
 so the JSON line above arrives as text, and the redaction can't know which
 free-text fields are private.
 
-Related: [log drains](/articles/log-drains-forward-app-logs), [monitoring MCP server readiness and tool drift](/articles/monitor-mcp-server-readiness-tool-drift), [alerting on application error logs](/articles/alert-on-application-error-logs), [hosting an MCP server with deploy logs and rollback](/articles/hosting-mcp-server-deploy-logs-rollback), [FastMCP vs FastAPI](/articles/fastmcp-vs-fastapi) and [SLIs and SLOs for low-traffic APIs](/articles/sli-slo-sla-intermittent-traffic).
+Related: [LangSmith vs Langfuse](/articles/langsmith-vs-langfuse), [log drains](/articles/log-drains-forward-app-logs), [monitoring MCP server readiness and tool drift](/articles/monitor-mcp-server-readiness-tool-drift), [alerting on application error logs](/articles/alert-on-application-error-logs), [hosting an MCP server with deploy logs and rollback](/articles/hosting-mcp-server-deploy-logs-rollback), [FastMCP vs FastAPI](/articles/fastmcp-vs-fastapi) and [SLIs and SLOs for low-traffic APIs](/articles/sli-slo-sla-intermittent-traffic).
 
 Sources: the FastMCP docs and W3C recommendation linked above, checked 20
 December 2026. Results reproduced locally with FastMCP 4.2.10, uvicorn
