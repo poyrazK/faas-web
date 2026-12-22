@@ -218,3 +218,5 @@ gregale app my-api --min 0   # back to scale-to-zero (default)
 
 See [How scaling to zero works](/docs/scale-to-zero) for
 every setting, and [Gregale pricing](/pricing) for what running time costs.
+
+How the saved copies can start many times: [why every one of our VMs has the same IP address](/articles/why-every-vm-has-the-same-ip).

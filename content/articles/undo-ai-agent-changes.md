@@ -90,3 +90,4 @@ Vendor behavior checked against their documentation on December 1, 2026:
 - [Roll back an agent's code, prompt and model together](/articles/roll-back-ai-agent-code-prompt-model)
 - [Hosting platforms with an MCP server that deploys, reads logs and rolls back](/articles/hosting-mcp-server-deploy-logs-rollback)
 - Reference: [Undo what an agent changed](/docs/agents#undo-what-an-agent-changed)
+- [A coding agent ships a feature, and we undo it](/articles/coding-agent-builds-and-ships-feature)

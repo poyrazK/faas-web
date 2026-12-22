@@ -180,3 +180,4 @@ Gregale facts come from the runs above and the
 - [What breaks when an app scales to zero](/articles/what-breaks-when-app-scales-to-zero)
 - [Scale to zero without cold starts](/articles/scale-to-zero-without-cold-starts)
 - [See what your app does when another service fails](/articles/test-app-when-dependency-fails)
+- [What happens to random numbers after a wake](/articles/restore-one-snapshot-many-times-random-numbers)

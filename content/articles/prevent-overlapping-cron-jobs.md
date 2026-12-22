@@ -94,3 +94,5 @@ This was a test of one command cron's `skip` policy. We did not test `allow`, `r
 ## What this does not guarantee
 
 A retry, manual trigger or second scheduler can still reach your app. Make writes idempotent using the identity of the work, such as the import window or source record ID. Overlap, missed runs and start deadlines are separate choices in the [scheduling policy](/docs/crons#advanced-scheduling). Use [cron run diagnostics](/articles/why-cron-job-did-not-run) when you need to tell a skip from a delivery failure.
+
+A small job that uses this setting: [a price tracker](/articles/build-price-tracker-cron-postgres).

@@ -150,3 +150,4 @@ Gregale facts come from the run above and the
 - [Rate-limit an API per IP without code](/articles/rate-limit-api-per-ip-without-code)
 - [Test edge rules before you turn them on](/articles/edge-rules-rate-limiting-trace-testing)
 - [What a 429 answer means](/articles/429-too-many-requests)
+- [Build a waitlist page that survives launch day](/articles/build-launch-day-waitlist)

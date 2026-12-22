@@ -158,3 +158,4 @@ Gregale facts come from the run above and the
 - [Undo a bad DELETE with a point-in-time restore](/articles/undo-bad-delete-postgres-point-in-time-restore)
 - [Firestore rules to Postgres row-level security](/articles/firestore-rules-to-postgres-row-level-security)
 - [See who started a deployment](/articles/who-triggered-my-deployment)
+- [Build an internal admin tool with rules in Postgres](/articles/build-internal-admin-tool-postgres-api)

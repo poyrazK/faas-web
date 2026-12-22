@@ -148,3 +148,5 @@ inputs in batch jobs](/articles/batch-jobs-fan-out-retry-failed-inputs).
 Sources: our simulation; OpenAI [rate
 limits](https://developers.openai.com/api/docs/guides/rate-limits) and [spend
 limits](https://developers.openai.com/api/docs/guides/spend-limits).
+
+For one app with a daily limit for each person, see [how to build an AI assistant with memory and limits](/articles/build-ai-assistant-with-history-and-limits).

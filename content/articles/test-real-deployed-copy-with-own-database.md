@@ -166,3 +166,4 @@ Gregale facts come from the run above and the
 - [A preview for each pull request](/articles/preview-environments)
 - [Promote to production without rebuilding](/articles/promote-staging-to-production-without-rebuilding)
 - [Check that an image starts before you deploy it](/articles/test-docker-image-boots-before-deploy)
+- [Six bugs we found by following our own guides](/articles/bugs-we-found-writing-our-own-guides)

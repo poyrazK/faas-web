@@ -81,3 +81,4 @@ Vendor behavior checked against their documentation on December 1, 2026:
 - [Cap what each customer spends on AI calls](/articles/vercel-ai-gateway-alternatives-customer-spend-limits)
 - [When Anthropic prompt caching pays off](/articles/anthropic-prompt-caching-pricing-break-even)
 - Reference: [Limit what an agent adds to your bill](/docs/agents#limit-what-an-agent-adds-to-your-bill)
+- [Build an AI assistant with memory and a limit per user](/articles/build-ai-assistant-with-history-and-limits)

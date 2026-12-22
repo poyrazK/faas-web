@@ -299,3 +299,5 @@ Checked on November 30, 2026:
 [Gregale crons](/docs/crons),
 [Gregale plans](/docs/plans) and
 [Gregale pricing](/pricing).
+
+Two complete examples: [a daily sales report by email](/articles/build-nightly-report-email-postgres) and [a price tracker](/articles/build-price-tracker-cron-postgres).

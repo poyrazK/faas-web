@@ -160,3 +160,4 @@ commits to illustrate the review process.
 - [Hosting platforms with an MCP server that deploys, reads logs and rolls back](/articles/hosting-mcp-server-deploy-logs-rollback)
 - Reference: [Approve an agent's risky requests](/docs/agents#approve-an-agents-risky-requests)
 - [Immutable PaaS audit logs: tracking human, API key and AI coding-agent actions](/articles/immutable-paas-audit-log-ai-coding-agents)
+- [A coding agent ships a feature, and we undo it](/articles/coding-agent-builds-and-ships-feature)

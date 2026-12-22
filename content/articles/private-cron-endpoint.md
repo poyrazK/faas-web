@@ -82,3 +82,5 @@ Checked against each vendor's public documentation on December 6, 2026:
 
 See [scheduled HTTP crons](/docs/crons) for schedules and timezones, or
 [Jobs](/docs/jobs) if your task is a batch process rather than an HTTP handler.
+
+Two jobs that check their caller this way: [a price tracker](/articles/build-price-tracker-cron-postgres) and [a daily report](/articles/build-nightly-report-email-postgres).

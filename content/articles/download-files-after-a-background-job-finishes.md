@@ -40,3 +40,5 @@ The bucket stays private, and collection requires read access. Compare each file
 Using Gregale CLI `v0.1.18-rc.394`, one Job run reached `succeeded` before any file was retrieved. Separate bucket downloads returned 25-byte JSON, 25-byte CSV, and an 8,192-byte SQLite database. All three hashes matched the task manifest. The SQLite file passed a read-only integrity check and contained the two expected rows. The Job still showed exactly one run after collection.
 
 The native `gregale job artifact download` command returned `object_storage_unsupported` on the test account. The verified path above uses the private bucket download command instead and checks the task manifest locally. See [Job results and artifacts](/docs/cli-job-results) for the native command where supported.
+
+For the other direction, where an upload starts the work, see [how to turn PDF invoices into database rows](/articles/build-pdf-intake-extract-data-llm).

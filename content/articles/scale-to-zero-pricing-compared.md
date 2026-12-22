@@ -210,3 +210,5 @@ Checked against each vendor's own pages on November 28, 2026:
 [Gregale plans](/docs/plans),
 [Gregale billing](/docs/billing) and
 [paused between requests](/docs/scale-to-zero#paused-between-requests).
+
+Why Gregale charges for the size you set: [the story behind our billing](/articles/why-we-bill-plan-memory-not-measured-memory).

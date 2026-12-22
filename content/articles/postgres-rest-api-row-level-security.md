@@ -175,3 +175,4 @@ Gregale facts come from the run above and the
 - [Managed Postgres that sleeps when idle and restores to any second](/articles/managed-postgres-scale-to-zero-point-in-time-restore)
 - [Turn Firestore rules into Postgres row-level security](/articles/firestore-rules-to-postgres-row-level-security)
 - [Supabase alternatives](/articles/supabase-alternatives)
+- [Build an internal admin tool with rules in Postgres](/articles/build-internal-admin-tool-postgres-api)

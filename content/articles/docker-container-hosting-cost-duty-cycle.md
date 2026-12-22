@@ -111,3 +111,5 @@ Sources: Fly.io's autostop and pricing documentation; Railway's Serverless
 and pricing documentation; Cloudflare's Containers pricing and
 architecture documentation; Render's pricing page, checked 20 December
 2026; the simulation described above.
+
+On set memory against used memory, see [why we bill the memory you set](/articles/why-we-bill-plan-memory-not-measured-memory).

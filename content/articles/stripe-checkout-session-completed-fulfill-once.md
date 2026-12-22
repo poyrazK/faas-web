@@ -150,3 +150,5 @@ and [the transactional outbox in Postgres](/articles/transactional-outbox-postgr
 Sources: Stripe's [Checkout fulfillment guide](https://docs.stripe.com/checkout/fulfillment)
 and [webhooks docs](https://docs.stripe.com/webhooks), checked 20 December 2026. Results reproduced locally with stripe-python 17.2.0 and PostgreSQL
 16.15, using locally signed test events.
+
+To see this handler inside a whole product, with accounts, API keys and plan limits, read [how to build a paid SaaS backend](/articles/build-paid-saas-backend-stripe-postgres).

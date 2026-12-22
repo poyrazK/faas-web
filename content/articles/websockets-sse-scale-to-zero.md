@@ -73,3 +73,5 @@ See [Managed realtime](/docs/realtime), [How scaling to zero works](/docs/scale-
 For how Cloudflare Durable Objects, Amazon API Gateway, Cloud Run, Fly.io, Vercel and Railway handle open connections, see [Where to host a WebSocket server in 2026](/articles/websockets-scale-to-zero-platforms-compared).
 
 If you serve WebSockets directly from FastAPI, [test reconnect and missed-event replay after a redeploy](/articles/fastapi-websocket-reconnect-after-redeploy). For a deeper comparison of edge socket offload on Durable Objects, Fastly Fanout, Pushpin GRIP, AWS API Gateway, and Gregale Managed Realtime, see [WebSocket & SSE offload compared](/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives).
+
+For a full example with a database and staff replies, see [how to build a live support chat](/articles/build-live-support-chat-scale-to-zero).

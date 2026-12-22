@@ -121,3 +121,5 @@ Sources: the WHATWG spec and RFC linked above, and the [MDN EventSource
 reference](https://developer.mozilla.org/en-US/docs/Web/API/EventSource),
 checked 20 December 2026. Results reproduced locally with Node 26.5 and
 `ws` 8.23.4.
+
+We built one with WebSockets and measured it: [a live support chat that sleeps when it is quiet](/articles/build-live-support-chat-scale-to-zero).
