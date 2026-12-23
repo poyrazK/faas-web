@@ -137,6 +137,6 @@ Gregale facts come from the run above and the
 
 ## Related
 
-- [Run a Docker container that sleeps when idle](/articles/deploy-docker-container-scale-to-zero-no-rewrite)
+- [Docker hosting compared by price and storage](/articles/deploy-docker-container-scale-to-zero-no-rewrite)
 - [Check that an image starts before you deploy it](/articles/test-docker-image-boots-before-deploy)
 - [Deploy a private image from GHCR, ECR or Docker Hub](/articles/deploy-private-docker-image-ghcr-ecr-docker-hub)

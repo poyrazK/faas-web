@@ -135,7 +135,8 @@ a file sync, not a volume copy.
 Related: [move Docker volume uploads to
 S3](/docs/migrate-docker-volume-uploads-to-s3), [Docker Compose or Kubernetes on
 one server](/articles/docker-compose-vs-kubernetes-single-host) and [Coolify
-alternatives](/articles/coolify-alternatives).
+alternatives](/articles/coolify-alternatives), and [which Docker hosts have
+volumes](/articles/deploy-docker-container-scale-to-zero-no-rewrite).
 
 Sources: our test; [Docker volumes](https://docs.docker.com/engine/storage/volumes/);
 Postgres on [file system

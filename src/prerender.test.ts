@@ -1470,7 +1470,11 @@ describeBuilt('prerendered pages', () => {
         doc: 'stored-workflows-recovery',
         modified: '2026-12-06',
       },
-      { slug: 'deploy-docker-container-scale-to-zero-no-rewrite', doc: 'container-compatibility' },
+      {
+        slug: 'deploy-docker-container-scale-to-zero-no-rewrite',
+        doc: 'container-compatibility',
+        modified: '2026-12-23',
+      },
       { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity', modified: '2026-12-14' },
       { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security' },
       { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents' },
@@ -1523,7 +1527,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'deploy-docker-compose-app-to-production',
         doc: 'container-compatibility',
-        modified: '2026-12-22',
+        modified: '2026-12-23',
       },
       {
         slug: 'show-waking-up-page-during-cold-start',

@@ -11306,7 +11306,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Compare free Docker hosting by RAM, image limits and sleep rules. See what 100 hours of compute costs on Cloud Run and Gregale, plus Railway’s paid minimum.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-13',
+    updatedOn: '2026-12-23',
     faq: [
       {
         question: 'Where can I host a Docker container for free?',
@@ -15044,28 +15044,41 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: CONTAINER_COMPAT_SLUG,
-    title: 'Deploy any Docker container at scale-to-zero without rewriting for serverless',
+    title: 'Docker hosting compared: price, storage and idle time on 9 hosts',
     summary:
-      'Any stateless Linux/amd64 OCI image listening on `0.0.0.0:$PORT` runs inside a Gregale microVM with automatic kernel/Node/Python/Java snapshot reseeding, ECR/Artifact Registry/ACR pulls, Compose support and `HEALTHCHECK` conversion.',
+      'What one small Docker container costs on 9 hosts, from $3.69 a month, which ones keep your files, which stop billing while idle, and a tested deploy.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-23',
     faq: [
       {
-        question:
-          'Do I have to rewrite my Express, Go, Spring or Rust HTTP server as a handler function?',
+        question: 'How much does Docker hosting cost?',
         answer:
-          'No. Any stateless `Linux/amd64` OCI image listening on `0.0.0.0:$PORT` (default 8080) deploys directly with `gregale deploy --image`, preserving ENTRYPOINT, CMD, USER and WORKDIR.',
+          'For a 512 MB container that runs all month, checked on December 23, 2026: $3.69 on Fly.io, $4 for a small DigitalOcean server, $5 on DigitalOcean App Platform, $5 plus CPU on Railway and $7 on Render. Gregale Hobby is $10 a month for up to five apps, and more if an app is busy all month.',
       },
       {
-        question:
-          'Why does random number generation sometimes break on snapshot-restored VMs, and how does Gregale fix it?',
+        question: 'Which Docker hosts have persistent storage?',
         answer:
-          'Restoring a memory snapshot without reseeding makes two woken VMs repeat identical PRNG sequences. Gregale automatically reseeds the kernel plus Node, Python and Java 16+ randomness and prevents Gunicorn clock-jump worker restarts on wake.',
+          'Fly.io, Railway, Render and Northflank attach a volume or disk to a container, for $0.12 to $0.25 per GB a month. A server of your own has its own disk. DigitalOcean App Platform and Gregale have no volumes: use a managed database or object storage there.',
       },
       {
-        question: 'Can Gregale persist files written to a Docker VOLUME inside a microVM?',
+        question: 'Can I host Label Studio or doccano on an app platform?',
         answer:
-          'No. Container filesystems and `/tmp` are ephemeral across scale-to-zero cold fallbacks and deploys; store durable state in managed PostgreSQL or object storage.',
+          'You can, but a server with a disk is simpler. Label Studio asks for at least 8 GB of memory and suggests 50 GB of disk. We ran doccano on Gregale with managed Postgres instead of its volume: the site and its data worked, and its background worker did not.',
+      },
+      {
+        question: 'Do I have to change my image to deploy it on Gregale?',
+        answer:
+          'No. A Linux/amd64 image that listens on 0.0.0.0 and the port in $PORT deploys with gregale deploy --image and its digest. The start command, user and working directory stay as they are. You do not write a handler function.',
+      },
+      {
+        question: 'Are files written inside a container saved?',
+        answer:
+          'Not unless a volume is attached. In our test on Gregale, 3 notes in a local file were still there after 20 idle seconds and gone after the app was parked and opened again. A new version also started without them.',
+      },
+      {
+        question: 'What should a company check before choosing a Docker host?',
+        answer:
+          'Ask about SAML sign-in, SOC 2 reports, a contractual SLA, isolation between customers, member roles and an audit log. Railway lists SOC 2 and HIPAA on Enterprise, and Render has SAML sign-in from its Scale plan. Gregale has roles, an audit log and a microVM per app, but no SOC 2 report or SAML sign-in.',
       },
     ],
   },
@@ -17101,7 +17114,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Deploy a docker-compose.yml to production as it is, with database migrations that run before the app starts. Compared with Railway, Fly.io and Render.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-22',
+    updatedOn: '2026-12-23',
     faq: [
       {
         question: 'Can I deploy a docker-compose.yml to production as it is?',
@@ -17117,6 +17130,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Do Compose volumes work on Gregale?',
         answer:
           'No. volumes and tmpfs get a warning: there are no persistent volumes or bind mounts, and each start gets a fresh filesystem. Keep data in the managed database or in object storage.',
+      },
+      {
+        question: 'Which hosts can run a docker-compose.yml online?',
+        answer:
+          'A server with Docker runs any Compose file as it is, with volumes, and Coolify or Dokploy can manage it there. Among managed hosts, Gregale, Fly.io, Google Cloud Run and Azure Container Apps read a Compose file and support part of it. On Railway and Render you create each service yourself.',
       },
       {
         question: 'How do I run database migrations with Docker Compose in production?',
@@ -17820,7 +17838,7 @@ const CRONS_EVENTS_LINK = `[Cron jobs and delayed tasks without an always-on ser
 const OBJECT_STORAGE_LINK = `[Private app object storage and direct browser uploads without S3 IAM boilerplate](/articles/${OBJECT_STORAGE_SLUG}) explains one-command S3 buckets, zero-wake upload routes and plan pricing.`;
 const EGRESS_DENYLIST_LINK = `[Default SSRF protection with platform egress denylists across every plan](/articles/${EGRESS_DENYLIST_SLUG}) explains blocked RFC1918/metadata/NAT64 ranges, closed ports and registry SSRF guards.`;
 const STORED_WORKFLOW_RECOVERY_LINK = `[Diagnose and recover failed stored workflows and missed schedules safely](/articles/${STORED_WORKFLOW_RECOVERY_SLUG}) explains recovery diagnostics, generation-fenced resumes, schedule catch-up and batch jobs.`;
-const CONTAINER_COMPAT_LINK = `[Deploy any Docker container at scale-to-zero without rewriting for serverless](/articles/${CONTAINER_COMPAT_SLUG}) explains the Linux/amd64 OCI contract, snapshot PRNG reseeding and private registry pulls.`;
+const CONTAINER_COMPAT_LINK = `[Docker hosting compared by price, storage and idle time](/articles/${CONTAINER_COMPAT_SLUG}) covers nine hosts, what happens to files inside a container, and a tested deploy.`;
 const PRIVATE_REGISTRY_LINK = `[Deploy a private Docker image from GHCR, ECR or Docker Hub](/articles/${PRIVATE_REGISTRY_SLUG}) stores one read-only credential per app, reuses docker login, and exchanges ECR access keys at pull time.`;
 const ANTIGRAVITY_LINK =
   '[Connect Antigravity IDE to an MCP server and deploy backends safely](/articles/antigravity-ide-mcp-server-deploy) covers browser OAuth MCP setup, `AGENTS.md`, scoped CI keys and hosting custom Streamable HTTP MCP servers.';

@@ -97,6 +97,7 @@ image. The limits are the PaaS ones above: one region (Beauharnois,
 Canada), no persistent volumes and no connection into your VPC.
 
 Related: [what is a PaaS](/articles/what-is-paas),
+[what one container costs on 9 Docker hosts](/articles/deploy-docker-container-scale-to-zero-no-rewrite),
 [managed or self-managed Kubernetes](/articles/managed-kubernetes-vs-self-managed-cluster) and
 [Container Apps or App Service for one container](/articles/azure-container-apps-vs-app-service).
 

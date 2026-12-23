@@ -37,6 +37,12 @@ $5 a month and includes $5 of usage. If your resources cost $8, the total
 is $8. For a comparison based on request frequency, see
 [three monthly bills for the same API](/articles/scale-to-zero-pricing-compared#three-monthly-bills-worked-out).
 
+If your container runs all month instead, the lowest paid prices we found on
+December 23, 2026 for 512 MB were $3.69 on Fly.io, $4 for a small DigitalOcean
+server and $5 on Railway or DigitalOcean App Platform. [Docker hosting
+compared](/articles/deploy-docker-container-scale-to-zero-no-rewrite) has nine
+hosts, with what each one does with your files.
+
 ## Free Docker hosts compared
 
 | Free plan                | How a container gets there                                | What you get                                                                                     | While the container is idle                                                            | The catch                                                                                                   |
@@ -107,7 +113,7 @@ requests:
 
 Our [container compatibility](/docs/container-compatibility) docs cover
 private registries, local images and checking an image boots before you
-deploy it, and our [Docker container guide](/articles/deploy-docker-container-scale-to-zero-no-rewrite)
+deploy it, and our [Docker hosting guide](/articles/deploy-docker-container-scale-to-zero-no-rewrite)
 walks through a deploy.
 
 Hobby, at $10 a month, adds 5 apps with 512 MB each and images up to
