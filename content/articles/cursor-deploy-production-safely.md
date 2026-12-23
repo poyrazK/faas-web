@@ -1,79 +1,132 @@
-**Let Cursor open a pull request, then review the preview before approving
-the production job.** For direct CLI access, give Cursor a dedicated agent
-key in `GREGALE_TOKEN`. You can also connect Cursor to Gregale's hosted MCP server.
+**To let Cursor deploy safely, don't rely on its rules files. Give it its own
+key on your host, and make that key ask a person before a production change or
+a delete.** Cursor's run modes decide which commands start without asking. They
+can't protect production once a command has started.
 
-[Automatic previews with human production approval](/articles/ai-agent-production-approval)
-work without giving the agent production credentials. For direct Gregale
-deploys, the example below sets `--approvals all`. Agent keys inherit the
-account policy, initially billing only, unless you select categories.
-Hosted MCP has a separate [deploy access grant](/docs/agent-approval-settings#agents-connected-with-deploy-access).
+**Cursor is now called Grok Build.** Its download page says so, and its
+documentation moved to `docs.grok.com`. The classic Cursor app is still there to
+download, and the settings still live in `.cursor` folders, so this guide keeps
+the old name.
 
-## Set it up
+If Cursor only needs to write code, let it open a pull request, test the
+preview, and [approve the production job yourself](/articles/ai-agent-production-approval).
+Then it needs no deploy key.
+
+## What each run mode lets through
+
+| Run mode           | What starts without asking                                                       | Good for deploys?                     |
+| ------------------ | -------------------------------------------------------------------------------- | ------------------------------------- |
+| **Auto-review**    | Allowed calls, commands that fit the sandbox, and what a classifier lets through | With a key that asks on the host      |
+| **Allowlist**      | Only what you listed                                                             | Yes, if deploy commands aren't listed |
+| **Run Everything** | Every tool call, with no sandbox and no classifier                               | Only with a key that asks on the host |
+
+The documentation itself says Auto-review is not a security boundary, because
+the classifier can make mistakes. `.cursorrules` and `AGENTS.md` are
+instructions. A model usually follows them, but nothing makes it.
+
+So the last check belongs on the server, where the agent can't switch it off.
+
+## Set up a key that asks
+
+We make Gregale, so this part shows our CLI. Run it once, yourself:
 
 ```sh
 curl -fsSL https://get.gregale.dev | sh
 gregale login                              # you sign in once in your browser
 gregale key create cursor-agent --agent --approvals all
-gregale init --agents --name my-api        # deploy, check and rollback steps in AGENTS.md
+gregale init --agents --name my-api        # deploy steps in AGENTS.md
 ```
 
-Set `GREGALE_TOKEN` in Cursor's terminal or MCP environment (do not commit the
-token into Git or paste it into rules files). `GREGALE_TOKEN` overrides any
-saved human login so Gregale applies agent limits automatically. Cursor reads
-`AGENTS.md` in the repository root, and you can also register Gregale's hosted
-MCP server (in preview) cleanly with one command:
+Set the key as `GREGALE_TOKEN` in the terminal or MCP environment Cursor uses.
+Don't put it in a rules file or in Git. It overrides your own login. Without
+it, Cursor works as you, and nothing asks.
+
+`--approvals all` covers production changes, deletes, credentials, billing and
+undo. For fewer questions use `--approvals delete,production`. A key without
+this setting follows your account, which starts with billing only.
+
+### Or connect over MCP
 
 ```sh
 gregale mcp connect --client cursor
 ```
 
-The [Gregale plugin for Cursor](https://github.com/gregale-dev/gregale-cursor-plugin) bundles the same
-MCP server with a deploy skill and a diagnose skill.
+This connects Cursor to Gregale's hosted MCP server (in preview) with a browser
+sign-in. **Read the access screen.** If you choose "Deploy and manage apps", that
+choice is your approval, and its deploys won't ask again. An organization can
+still require it. [How that grant works](/docs/agent-approval-settings#agents-connected-with-deploy-access).
 
-## Guardrails enforced in Gregale's API
+The [Gregale plugin for Cursor](https://github.com/gregale-dev/gregale-cursor-plugin)
+has the same MCP server plus a deploy skill and a diagnose skill.
 
-| Risk                                   | What Gregale enforces                                                                                                                      |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cursor deletes or modifies production  | This key requires human approval of the exact request for covered changes ([how](/articles/ai-agent-production-approval))                  |
-| A broken release takes production down | Every deploy climbs 1% → 10% → 50% → 100% and rolls back automatically on 5xx spikes (beta)                                                |
-| Cursor alters env vars, crons or scale | `gregale mcp connection undo` reverses non-code settings, and `activity` audits writes for 7 days ([how](/articles/undo-ai-agent-changes)) |
-| A retry loop inflates hosting costs    | Per-agent budget + `gregale scale --plan` cost preview check spend before changes apply ([how](/articles/ai-agent-hosting-budget))         |
-
-Because every rule runs server-side in Gregale's API rather than relying on a
-`.cursorrules` prompt, the guardrails hold even if Cursor invokes shell commands
-autonomously.
-
-## What Cursor runs in day-to-day deploys
+## What a blocked deploy looks like
 
 ```sh
-gregale deploy --dry-run
-gregale --non-interactive --json deploy --path . --worktree --name my-api
-gregale --non-interactive --json app health my-api --errors
+gregale --non-interactive --json deploy --name my-api
 ```
 
-`--non-interactive --json` never opens a browser or blocks on interactive
-prompts, and emits structured JSON error codes on stderr so Cursor can diagnose
-failures without scraping HTML.
+With a key that asks, the command ends with `approval_required` and a link.
+Nothing is deployed. You open the link, see the exact request and the agent's
+reason, and approve or deny it. Then Cursor runs the same command again.
 
-## How other platforms compare
+A request lives for 30 minutes and works once. An API key can't approve, so
+Cursor can't say yes to itself.
 
-| Layer                | What stops a risky production change                                                                                                                                                                                    |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Cursor Run Modes** | Auto-review runs allowlisted calls, sandboxes shell commands when it can and sends other shell, MCP and Fetch calls to a classifier. Allowlist runs only listed actions without asking; Run Everything asks for nothing |
-| **Vercel MCP**       | A remote server at `mcp.vercel.com` with OAuth; Cursor is a supported client. It manages projects and deployments, and what it can do follows the OAuth grant and your team permissions                                 |
-| **Netlify**          | A remote MCP server at `mcp.netlify.com/mcp`. The CLI's `netlify deploy` creates a draft deploy by default and needs `--prod` to publish to the live site                                                               |
-| **Gregale**          | The API enforces the configured approval categories, checks agent budgets and can roll back unhealthy canary releases                                                                                                   |
+Add this to `AGENTS.md`, which Cursor reads from the root of the repository:
 
-Cursor's documentation says Auto-review is not a security boundary: the classifier can make mistakes. Keep a check on the server side for anything that touches production.
+```md
+- If a gregale command says `approval_required`, show me the link and stop.
+- If it says `approval_denied`, read the reason and don't try another way.
+- Never use my personal login. Use GREGALE_TOKEN.
+```
 
-Checked against each vendor's public documentation on December 7, 2026:
-[Cursor Run Modes](https://cursor.com/docs/agent/security/run-modes),
-[Vercel MCP](https://vercel.com/docs/agent-resources/vercel-mcp),
-[Netlify MCP server](https://docs.netlify.com/build/build-with-ai/netlify-mcp-server/),
-[Netlify CLI deploy](https://cli.netlify.com/commands/deploy/).
+## Four things that go wrong, and what helps
+
+| Problem                                   | What helps on Gregale                                                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cursor deletes or changes production      | The key asks a person first ([which actions ask](/articles/ai-agent-production-approval#how-do-you-stop-people-clicking-through-every-approval)) |
+| A bad version goes live                   | 1% → 10% → 50% → 100% of traffic, and back when errors rise (beta)                                                                               |
+| A variable, cron or scale setting changed | `gregale mcp connection undo` puts it back ([how](/articles/undo-ai-agent-changes))                                                              |
+| A retry loop raises the bill              | A budget for the agent, and `gregale scale --plan` to see the price first ([how](/articles/ai-agent-hosting-budget))                             |
+
+## What we tested
+
+On December 23, 2026 we ran the CLI with a test agent key that had approvals for
+deletes and production. A deploy, a new variable, more memory and deleting an app
+each stopped with a review link, and the live app didn't change. The key could
+read logs, plan a deploy and create a cron job without asking.
+
+We ran the commands ourselves with the agent's key. We didn't test the run modes
+inside Cursor; that table follows its documentation.
+
+## How other hosts compare
+
+| Host           | What stops a risky change                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Vercel MCP** | It can deploy to production when the grant and your team role allow it. Its docs tell you to turn on confirmation in the client |
+| **Netlify**    | `netlify deploy` makes a draft and needs `--prod` to go live. You can also lock the live deploy                                 |
+| **Gregale**    | The API checks the approval categories on the key, from the CLI, MCP or a script                                                |
+
+## Check it yourself
+
+1. Create a test key with `--approvals delete,production` and set it in Cursor's terminal.
+2. Ask Cursor to change a variable on a test app, in Run Everything mode.
+3. You should get a link, and the app should keep its old value.
+4. Delete the key: `gregale key delete KEY_ID`.
 
 ## Sources
 
-[Deploy with Cursor](/docs/cursor),
-[Use Gregale from coding agents](/docs/agents),
-[Best cloud platform for AI coding agents in 2026](/articles/best-cloud-for-ai-coding-agents).
+Checked on December 23, 2026:
+[Run modes](https://docs.grok.com/build/agents-window/agent/security/run-modes),
+[Cursor is now Grok Build](https://cursor.com/download),
+[Vercel MCP](https://vercel.com/docs/mcp/vercel-mcp),
+[Netlify CLI deploy](https://cli.netlify.com/commands/deploy/),
+[Netlify deploys](https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/).
+
+## Related
+
+- [Deploy with Cursor](/docs/cursor)
+- The same guide for [Claude Code](/articles/claude-code-deploy-production-safely), [Codex](/articles/codex-deploy-production-safely) and [Gemini CLI](/articles/gemini-cli-deploy-production-safely)
+- [Write deploy rules in AGENTS.md](/articles/write-deploy-rules-in-agents-md)
+- [See who changed production: a person, a key or an agent](/articles/immutable-paas-audit-log-ai-coding-agents)
+- [Best cloud platform for AI coding agents](/articles/best-cloud-for-ai-coding-agents)

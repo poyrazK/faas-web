@@ -201,3 +201,5 @@ LangGraph](/articles/n8n-vs-langgraph-human-approval).
 [Inngest waitForEvent](https://www.inngest.com/docs/reference/functions/step-wait-for-event),
 read on December 6, 2026. Gregale: [code-first workflows](/docs/code-workflows),
 [plans](/docs/plans).
+
+This guide is about an agent inside your product. For a coding agent that deploys your code, see [human approval before an AI agent changes production](/articles/ai-agent-production-approval).

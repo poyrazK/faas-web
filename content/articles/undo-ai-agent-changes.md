@@ -50,11 +50,16 @@ app's first deploy, an individual canary step, and a deleted bucket. If a
 person changed a resource after the agent did, undo leaves it alone unless
 you pass `--force`, so it never overwrites someone's later fix.
 
-Undo doesn't reverse a schema migration. For that, roll back the release
-together with its managed PostgreSQL database:
-`gregale rollback my-api --to v41 --restore-databases` restores the database,
-as a new database, to the moment before the release's migration ran
-([how it works](/docs/releases#rollbacks-that-restore-the-database)).
+Undo doesn't touch the rows in your database, and it doesn't reverse a schema
+migration. For that, make a copy of the database as it was one minute before
+the change, look at it, and copy back what is missing:
+
+```sh
+gregale postgres branch orders orders-before --from 2026-12-23T15:09:27Z --ttl 2h
+```
+
+The live database keeps running while you check.
+[The full steps, with the script we tested](/articles/undo-bad-delete-postgres-point-in-time-restore).
 
 ### See what an agent did first
 
@@ -68,12 +73,12 @@ went through and the reason the agent gave. Request bodies are never kept.
 
 ## How the options compare
 
-| Option                            | Code                              | Variables and config                                          | Database                                                                                    | Other resources                                      |
-| --------------------------------- | --------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| **Heroku rollback**               | The old slug or image             | Config vars roll back                                         | State in add-ons is not rolled back                                                         | Add-on provisioning stays as it is                   |
-| **Vercel Instant Rollback**       | A previous build                  | Environment variable edits made since aren't applied          | Not touched                                                                                 | The target deployment's cron definitions come back   |
-| **Prisma down migration**         | Not touched                       | Not touched                                                   | Schema reverted; data changes stay                                                          | Not touched                                          |
-| **Gregale `mcp connection undo`** | The deployment that served before | App and environment variables, settings, scaling; not secrets | Databases the agent created or deleted (7 days); schema with `rollback --restore-databases` | Apps, crons and domains the agent created or deleted |
+| Option                            | Code                              | Variables and config                                          | Database                                                            | Other resources                                      |
+| --------------------------------- | --------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------- |
+| **Heroku rollback**               | The old slug or image             | Config vars roll back                                         | State in add-ons is not rolled back                                 | Add-on provisioning stays as it is                   |
+| **Vercel Instant Rollback**       | A previous build                  | Environment variable edits made since aren't applied          | Not touched                                                         | The target deployment's cron definitions come back   |
+| **Prisma down migration**         | Not touched                       | Not touched                                                   | Schema reverted; data changes stay                                  | Not touched                                          |
+| **Gregale `mcp connection undo`** | The deployment that served before | App and environment variables, settings, scaling; not secrets | Databases the agent created or deleted (7 days); not rows or schema | Apps, crons and domains the agent created or deleted |
 
 ## Sources
 
@@ -84,7 +89,9 @@ Vendor behavior checked against their documentation on December 1, 2026:
 
 ## Related
 
-- [Roll back code and the database together](/articles/rollback-code-and-database)
+- [Get back rows after a bad delete, without a full restore](/articles/undo-bad-delete-postgres-point-in-time-restore)
+- [Find out who changed production: a person, a key or an agent](/articles/immutable-paas-audit-log-ai-coding-agents)
+- [Freeze deploys after a rollback](/articles/deploy-freezes-release-approvals-schedules)
 - [Require approval before an AI coding agent changes production](/articles/ai-agent-production-approval)
 - [Canary deploys that roll back a bad release automatically](/articles/canary-deploys)
 - [Roll back an agent's code, prompt and model together](/articles/roll-back-ai-agent-code-prompt-model)

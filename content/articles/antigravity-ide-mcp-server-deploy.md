@@ -81,3 +81,4 @@ Checked against each vendor's public documentation on December 7, 2026:
 - [Deploy with Antigravity](/docs/antigravity)
 - [Host an MCP server](/docs/mcp-hosting)
 - [Use Gregale from coding agents](/docs/agents)
+- [Require human approval before an agent deploys](/articles/ai-agent-production-approval)

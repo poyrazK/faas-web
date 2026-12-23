@@ -12177,9 +12177,9 @@ export const ARTICLES: readonly Article[] = [
     slug: CLAUDE_CODE_SLUG,
     title: 'Let Claude Code deploy to production safely, with automatic rollback',
     summary:
-      'Let Claude Code open a PR, test a preview and require a person to approve the production job. For direct deploys, configure approval categories on a separate Gregale agent key.',
+      'Let Claude Code open a PR, test a preview and require a person to approve the production job. For direct deploys, use permission rules and an agent key that asks, and see what it could do in our test.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-15',
+    updatedOn: '2026-12-23',
     faq: [
       {
         question:
@@ -12188,24 +12188,29 @@ export const ARTICLES: readonly Article[] = [
           'Use Claude Code’s `ask` and `deny` rules, require a human reviewer on the production job and roll out gradually. For direct API calls, give Claude Code a dedicated Gregale agent key with production approvals enabled.',
       },
       {
+        question: 'Do Claude Code’s permission rules protect production?',
+        answer:
+          'Only on your machine, and only for commands that match. They miss a deploy inside a script, `sh -c` or `npx`, and they don’t cover CI. Claude Code’s documentation says they are not a security boundary. Add a check on the host.',
+      },
+      {
         question: 'Does Claude Code need my cloud credentials?',
         answer:
-          "No. It gets its own Gregale agent key, or connects to Gregale's hosted MCP server (in preview) with OAuth. You never paste your own login or a cloud provider's keys into the session.",
+          'No. It gets its own Gregale agent key, or connects to Gregale’s hosted MCP server (in preview) with OAuth. You never paste your own login or a cloud provider’s keys into the session.',
       },
       {
         question: 'What can Claude Code do without asking?',
         answer:
-          'It can inspect apps, read logs and request previews within its permissions. Gregale’s initial agent approval policy covers billing only. Enable approval for production changes and deletions explicitly. Check the access grant separately if you connect over MCP.',
+          'With an agent key that asks for deletes and production, it can read health and logs, plan a deploy and create a cron job. A deploy, a new variable, a restart or a delete stops with a review link. Without that setting, an agent key asks about billing only.',
       },
       {
         question: 'What if a deploy breaks production?',
         answer:
-          'A production release gets 1% of traffic first, then 10%, 50% and 100%, and Gregale stops it when its 5xx rate, latency, crashes or memory get worse (progressive rollouts are in beta). `gregale mcp connection undo` reverses everything else the agent changed.',
+          'A production release gets 1% of traffic first, then 10%, 50% and 100%, and Gregale stops it when its 5xx rate, latency, crashes or memory get worse (progressive rollouts are in beta). `gregale mcp connection undo` puts back other things the agent changed.',
       },
       {
         question: 'Does this work with Codex, Cursor or Gemini CLI?',
         answer:
-          'Yes. They use the same CLI and agent key, and any MCP client can connect to the hosted MCP server. Gregale has a setup guide for each.',
+          'Yes. They use the same CLI and agent key, and any MCP client can connect to the hosted MCP server. There is a guide for each.',
       },
     ],
   },
@@ -12213,9 +12218,9 @@ export const ARTICLES: readonly Article[] = [
     slug: APPROVAL_SLUG,
     title: 'AI agent previews with human approval for production',
     summary:
-      'Let a coding agent open a PR, check the Gregale preview against the latest commit and require a human reviewer before GitHub Actions deploys to production.',
+      'Which AI development platforms ask a person before deploying, how to add an approval step to your own setup, on AWS too, and what one agent key could and could not do in our test.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-23',
     faq: [
       {
         question:
@@ -12224,19 +12229,34 @@ export const ARTICLES: readonly Article[] = [
           'Let the agent open a pull request. Gregale’s GitHub App builds eligible previews. Hand production to GitHub Actions, require a reviewer on the production environment and keep production credentials out of the agent’s reach. Check for other deploy paths, including automatic pushes, tags and manual jobs.',
       },
       {
+        question: 'How do I add an approval step before AI-generated code is deployed?',
+        answer:
+          'Let the agent open a pull request, deploy from CI, and add a required reviewer to the production environment. Keep the production key out of the agent’s reach. If the agent calls your host directly, use a key that asks a person there too.',
+      },
+      {
+        question: 'Which AI development platforms require approval before deploying?',
+        answer:
+          'Few do by default. Lovable’s agent asks before it publishes. Replit has a setting an admin turns on. GitHub, GitLab and AWS CodePipeline have an approval step you add. On Gregale you set it on the agent’s key. Vercel, Netlify, Render and Railway let you stop automatic publishing, but a token that can deploy may still skip that.',
+      },
+      {
+        question: 'How do I require approval before a coding agent deploys to AWS?',
+        answer:
+          'Give the agent no role that can deploy. Add a manual approval action in CodePipeline, or a GitHub environment with required reviewers and an AWS role that trusts only that environment. Don’t give the agent `codepipeline:PutApprovalResult`.',
+      },
+      {
+        question: 'Can an agent work normally, with approval only for database resets?',
+        answer:
+          'Yes. Keep database access off the agent’s key, so a reset is refused. Keep the connection string out of its shell, and ask a person before it runs commands in the app or deploys, because a script or a migration can also reset data.',
+      },
+      {
+        question: 'How do I stop people from clicking through approvals?',
+        answer:
+          'Ask only for actions that are hard to undo: production deploys, live settings, deletes and new credentials. Let reads, tests, previews and dry runs through. Remove access to the worst actions instead of asking about them.',
+      },
+      {
         question: 'Does a Gregale agent key require approval for production by default?',
         answer:
           'The initial account policy covers billing only. Choose `production` for production changes and `delete` for deletions, or set `--approvals all` when creating the key. Organization requirements also apply.',
-      },
-      {
-        question: 'Why did Gregale skip my coding agent’s preview?',
-        answer:
-          'Gregale checks the PR author. Bot-authored PRs are disabled by default with `preview_bot_prs` set to `false`. Check the eligibility message on the pull request. Forks are skipped independently.',
-      },
-      {
-        question: 'How can I tell whether the preview runs the latest code?',
-        answer:
-          'Compare the running preview’s commit with the full PR head SHA. The URL can stay the same between pushes. Use `gregale preview wait` with `--commit` and check that all selected workloads are ready.',
       },
       {
         question: 'Can the agent approve its own request?',
@@ -12248,11 +12268,6 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'No. Choosing Deploy and manage apps on the Connect screen authorizes covered deploys, promotions and checked rollbacks. The organization can still require approval for these operations.',
       },
-      {
-        question: 'Does a release approval prevent all production traffic before review?',
-        answer:
-          'A Gregale release approval usually pauses a rollout after its first canary stage, when some users may already see the change. Require a reviewer before the production deploy job starts if no traffic should move before review.',
-      },
     ],
   },
   {
@@ -12261,13 +12276,13 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale keeps a 7-day log of every change an AI agent makes and can reverse them with one command: deploys and rollbacks, traffic splits, settings, scaling, variables, and the apps, crons, domains and databases it created or deleted.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-23',
     faq: [
       {
         question:
           'An AI agent messed up my production deploy. How do I undo everything it changed?',
         answer:
-          'Roll back the deploy, then reverse the rest from the agent’s activity: variables, scaling, crons, domains, and any migration, with a down migration or a database restore. Most platform rollbacks restore only code and part of the configuration. On Gregale, `gregale mcp connection undo` lists what an agent changed (writes are kept for 7 days) and reverses it after you confirm, and `gregale rollback --restore-databases` also rolls back the managed PostgreSQL database.',
+          'Roll back the deploy, then reverse the rest from the agent’s activity: variables, scaling, crons, domains, and any migration, with a down migration or a database restore. Most platform rollbacks restore only code and part of the configuration. On Gregale, `gregale mcp connection undo` lists what an agent changed (writes are kept for 7 days) and reverses it after you confirm. For lost rows, open a copy of the database from before the change and copy them back.',
       },
       {
         question: 'Is undo the same as rolling back a deploy?',
@@ -13458,7 +13473,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'What makes a cloud safe for Claude Code, Codex, Cursor and Gemini CLI: non-interactive JSON output, scoped agent keys, human approval on production mutations, cost previews, undo and automatic 5xx rollbacks, compared across Gregale, Vercel, Railway, Render, Fly.io and Cloud Run.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-23',
     faq: [
       {
         question: 'What is the best cloud platform for AI coding agents?',
@@ -13812,24 +13827,34 @@ export const ARTICLES: readonly Article[] = [
     slug: CURSOR_SLUG,
     title: 'Let Cursor deploy to production safely',
     summary:
-      'Give Cursor a scoped Gregale `--agent` token via `GREGALE_TOKEN` and project rules in `AGENTS.md`, or connect it via `gregale mcp connect --client cursor`, with configurable approvals, budgets, undo and canary rollbacks.',
+      'Cursor (now Grok Build) can run deploy commands without asking, depending on its run mode. Give it its own key that asks a person before production changes, and see what that key could do in our test.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-23',
     faq: [
       {
-        question: 'How do I let Cursor deploy to Gregale without risking production?',
+        question: 'How do I let Cursor deploy without risking production?',
         answer:
-          'Run `gregale key create cursor-agent --agent --approvals all`, set it as `GREGALE_TOKEN` in Cursor instead of relying on your personal `gregale login`, add `AGENTS.md` via `gregale init --agents`, and let Gregale enforce approval links, per-agent spend caps and 1% canary rollbacks in the API.',
-      },
-      {
-        question: 'Does Cursor support Gregale’s MCP server?',
-        answer:
-          'Yes. Run `gregale mcp connect --client cursor` to connect Cursor to `https://api.gregale.dev/mcp` over OAuth.',
+          'Give Cursor its own key instead of your login: `gregale key create cursor-agent --agent --approvals all`, set as `GREGALE_TOKEN`. A production deploy or a delete then stops with a review link until a person approves it.',
       },
       {
         question: 'Are `.cursorrules` enough to stop unsafe production commands?',
         answer:
-          'No. Give Cursor a dedicated agent key and explicitly require production approval. The Gregale API checks the configured categories and any additional organization requirements.',
+          'No. Rules files are instructions that a model usually follows, but nothing makes it. Put the check on the server, with a key that asks a person.',
+      },
+      {
+        question: 'Is Cursor the same as Grok Build?',
+        answer:
+          'Yes. Cursor’s download page says that Cursor is now Grok Build, and its documentation moved to docs.grok.com. The settings still live in `.cursor` folders.',
+      },
+      {
+        question: 'Which run mode never asks?',
+        answer:
+          'Run Everything. Every tool call starts without a question, a sandbox or a classifier. Auto-review asks less often, and its documentation says it is not a security boundary.',
+      },
+      {
+        question: 'Does Cursor support Gregale’s MCP server?',
+        answer:
+          'Yes. Run `gregale mcp connect --client cursor` to connect it over OAuth. If you choose “Deploy and manage apps” when connecting, its deploys won’t ask again.',
       },
     ],
   },
@@ -13837,24 +13862,29 @@ export const ARTICLES: readonly Article[] = [
     slug: CODEX_SLUG,
     title: 'Let OpenAI Codex deploy to production safely',
     summary:
-      'Configure Codex with a dedicated `gregale key create codex-agent --agent --approvals all` token in `GREGALE_TOKEN`, sandbox network access in `~/.codex/config.toml`, and `AGENTS.md` deploy rules enforced by Gregale API guardrails.',
+      'Use two locks: a Codex rule that asks before the deploy command, and a key on your host that asks before the change itself. With config you can copy and what the key could do in our test.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-23',
     faq: [
+      {
+        question: 'How do I make Codex ask before it deploys?',
+        answer:
+          'Add a `prefix_rule` with `decision = "prompt"` for your deploy command in `~/.codex/rules/default.rules`. It doesn’t work when `approval_policy` is `never`, so also give Codex a key on your host that asks a person.',
+      },
       {
         question: 'How do I connect OpenAI Codex to Gregale safely?',
         answer:
-          'Create a scoped `--agent` key with `gregale key create codex-agent --agent --approvals all`, pass it in `GREGALE_TOKEN`, run `gregale init --agents`, and allow outbound CLI access in `~/.codex/config.toml` under `[sandbox_workspace_write]` (`network_access = true`).',
+          'Create a key with `gregale key create codex-agent --agent --approvals all`, pass it in `GREGALE_TOKEN`, run `gregale init --agents`, and allow network access in `~/.codex/config.toml` under `[sandbox_workspace_write]`.',
       },
       {
-        question: 'Why use `--non-interactive --json` with Codex?',
+        question: 'What does Codex get when a person must approve?',
         answer:
-          'In `--non-interactive --json` mode, `gregale` never pauses for prompts or opens a browser login flow and emits structured JSON error codes on stderr so Codex can inspect errors cleanly.',
+          'The command ends with `approval_required` and a review link, and nothing is deployed. After you approve in the dashboard, Codex runs the same command again. The request lives for 30 minutes.',
       },
       {
         question: 'Can I undo scaling or env changes Codex made?',
         answer:
-          'Yes. `gregale mcp connection undo` reverts non-code mutations such as scaling limits, environment variables, crons and domains logged over the last 7 days.',
+          'Yes. `gregale mcp connection undo` puts back scaling, environment variables, crons and domains from the last 7 days. Use `--plan` first to see what would change.',
       },
     ],
   },
@@ -13862,24 +13892,29 @@ export const ARTICLES: readonly Article[] = [
     slug: GEMINI_CLI_SLUG,
     title: 'Let Gemini CLI deploy to production safely',
     summary:
-      'Authenticate Gemini CLI with a scoped Gregale `--agent` key, load `AGENTS.md` via `.gemini/settings.json`, and configure Gregale’s human approvals, budget previews, undo and 5xx canary rollbacks in production.',
+      'Add a policy rule that asks before the deploy command, and a key on your host that asks before the change itself. Includes a rule file to copy, CI use, and who can still use Gemini CLI.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-23',
     faq: [
+      {
+        question: 'How do I make Gemini CLI ask before a deploy?',
+        answer:
+          'Add a rule with `commandPrefix` and `decision = "ask_user"` to a file in `~/.gemini/policies/`. A policy file inside the project doesn’t work today. Without a person at the keyboard, `ask_user` counts as a no.',
+      },
+      {
+        question: 'Can I still use Gemini CLI?',
+        answer:
+          'Yes, with a paid API key or a Gemini Code Assist Standard or Enterprise license. For free, Google AI Pro and Ultra users it stopped on June 18, 2026, and Google points them to Antigravity CLI.',
+      },
       {
         question: 'How does Gemini CLI load Gregale deployment instructions?',
         answer:
           'Running `gregale init --agents` updates `AGENTS.md` and configures `.gemini/settings.json` when a `.gemini/` directory exists so Gemini CLI reads `AGENTS.md` automatically.',
       },
       {
-        question: 'What if I use a personal Google AI account instead of Enterprise Gemini CLI?',
+        question: 'What happens in CI when a person must approve?',
         answer:
-          'Free and Google AI Pro/Ultra accounts use Antigravity rather than standalone Gemini CLI; see the Antigravity guide at `/docs/antigravity`. Both share the same `--agent` key and API guardrails.',
-      },
-      {
-        question: 'Can Gemini CLI roll back both code and Postgres after a failed migration?',
-        answer:
-          'Yes, on paid plans: `gregale rollback --restore-databases` restores managed PostgreSQL to the release point in time and switches the app with earlier code.',
+          'The command ends with `approval_required` and a link, and nothing is deployed. The request lives for 30 minutes. For a job that must wait longer, use a reviewed production job in GitHub Actions.',
       },
     ],
   },
@@ -14848,26 +14883,36 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: RELEASE_CONTROLS_SLUG,
-    title: 'Stop Friday-night outages with deploy freezes, approvals and scheduled rollouts',
+    title: 'Deploy freezes, release approvals and scheduled releases',
     summary:
-      'Require signed-in human MFA approvals (`--approvals 2`), enforce recurring weekend or post-rollback deploy freezes (`--after-rollback 1h`), and build releases early to roll out automatically during quiet windows.',
+      'Freeze deploys for a weekend, a sale or an hour after a rollback, hold a release until a person approves, or build now and release at a quiet hour. With commands and what happened in our test.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-23',
     faq: [
       {
-        question: 'Can a CI key or AI agent approve its own production release on Gregale?',
+        question: 'How do I freeze production deploys for a weekend?',
         answer:
-          'No. Release approvals require a signed-in human session (and MFA when enabled) on the dashboard approval page; CLI tokens, API keys and CI jobs receive `403 release_approval_session_required`.',
+          'On Gregale, run `gregale release freeze create --all-apps --weekly fri --at 16:00 --for 64h --tz Europe/Istanbul --reason "no weekend releases"`. A deploy in that time is refused with your reason, from the CLI, the API and GitHub.',
       },
       {
         question: 'Do deploy freezes block emergency rollbacks?',
         answer:
-          'Never. Freezes block new production deploys, GitHub pushes and promotions (`release_frozen`), while rollbacks, in-progress rollouts, previews and secret rotations always remain open.',
+          'No. A freeze stops new production releases. Rollbacks, rollouts that already started, previews and changes to variables and secrets still work.',
+      },
+      {
+        question: 'How do I ship a hotfix during a freeze?',
+        answer:
+          'Run `gregale deploy --override-freeze "reason"`. The override is written to the audit log. A key that can only deploy can’t use it.',
+      },
+      {
+        question: 'Can a CI key or AI agent approve its own production release on Gregale?',
+        answer:
+          'No. Release approvals require a signed-in person on the dashboard approval page; CLI tokens, API keys and CI jobs receive `403 release_approval_session_required`.',
       },
       {
         question: 'When does a database migration run under release approvals?',
         answer:
-          'Releases with a release command wait after building and before executing the migration, so rejecting or timing out the approval leaves production data untouched.',
+          'Releases with a release command wait after building and before the migration runs, so a rejected or expired approval leaves production data untouched.',
       },
     ],
   },
@@ -15126,7 +15171,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What protects production if an agent pushes a bad migration or bug?',
         answer:
-          'Production releases roll out 1% → 10% → 50% → 100% with automatic 5xx rollback (beta), and `gregale rollback --restore-databases` reverts code and managed PostgreSQL together.',
+          'Production releases roll out 1% → 10% → 50% → 100% with automatic 5xx rollback (beta), and `gregale mcp connection undo` puts back settings, variables, crons and domains an agent changed.',
       },
       {
         question:
@@ -16532,31 +16577,36 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: AUDIT_LOGS_SLUG,
-    title: 'Immutable PaaS audit logs for humans and AI agents',
+    title: 'Who changed production? Audit logs for people and AI agents',
     summary:
-      'Review live auth events, MFA-gated ISO 27001 post-deletion audit logs, deployment/secret trails, and opt-in gateway request audits on Gregale.',
+      'Give each AI agent its own key, then read two logs: what the agent did and why, and what happened in the account. With commands, a real entry from our test, and how other platforms compare.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-23',
     faq: [
       {
-        question: 'What is the difference between /v1/audit-events and /v1/audit-log on Gregale?',
+        question: 'How do I see what an AI agent changed in production?',
         answer:
-          '/v1/audit-events (gregale audit) reads the append-only live security events table (bounded list up to 100 rows; full pull via /v1/account/export), whereas MFA-gated /v1/audit-log reads the FK-free audit_log table designed to remain replayable after account or resource deletion.',
+          'Give it its own key, then read that key’s activity. On Gregale, `gregale mcp connection activity CONNECTION_ID` lists each write from the last 7 days with the time, the result, the approval and the reason the agent gave.',
       },
       {
-        question: 'Can another customer enumerate my audit event IDs?',
+        question: 'Can I tell an agent’s changes apart from mine?',
         answer:
-          'No. GET /v1/audit-events/{id} isolates by caller account and returns indistinguishable 404 responses for cross-account IDs, while /v1/audit-log pins account_id and hides anonymous null-account rows.',
+          'Only if it has its own key. If the agent uses your login or a shared token, every log shows the same name.',
       },
       {
-        question: 'How does Gregale audit AI coding-agent mutations?',
+        question: 'How long does Gregale keep the audit log?',
         answer:
-          'Scoped --agent keys record --agent-reason context in approval flows (428 approval_required), leave reversible 7-day non-code changes under gregale mcp connection undo, and trace deploy histories via /v1/deployments/{id}/audit.',
+          'The account audit log is kept for 90 days on every plan. An agent’s activity log is kept for 7 days. A separate log, `GET /v1/audit-log`, stays after an app or key is deleted.',
       },
       {
-        question: 'How does gateway request audit differ from telemetry?',
+        question: 'Does the audit log show requests that were blocked?',
         answer:
-          'GET /v1/apps/{slug}/audit/requests is opt-in, stores exact per-request gateway records (with verified consumer/tenant IDs) for 30 days (max 31-day query), and requires reviewing undeclared path-segment privacy before enabling.',
+          'Not in the agent’s activity log. Requests that wait for approval are listed with `gregale mcp connection status`, with their review links.',
+      },
+      {
+        question: 'Can I log every request to my app?',
+        answer:
+          'Yes, with `GET /v1/apps/{slug}/audit/requests`. It is off until you turn it on and keeps 30 days. Paths can contain personal data, so check that first.',
       },
     ],
   },

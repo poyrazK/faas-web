@@ -1364,7 +1364,7 @@ describeBuilt('prerendered pages', () => {
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
     const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
     const graph = JSON.parse(json!)['@graph'];
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-14' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-23' });
     expect(readFileSync('dist/docs/agents/index.html', 'utf8')).toContain(`href="${route}"`);
     expect(readFileSync('dist/docs/agents.md', 'utf8')).toContain(`https://gregale.dev${route}`);
     expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
@@ -1380,7 +1380,7 @@ describeBuilt('prerendered pages', () => {
         agentHtml
       )?.[1];
       const agentGraph = JSON.parse(agentJson!)['@graph'];
-      expect(agentGraph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-14' });
+      expect(agentGraph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-23' });
       expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${agentRoute}"`);
       expect(readFileSync('dist/articles.md', 'utf8')).toContain(
         `https://gregale.dev${agentRoute}.md`
@@ -1452,7 +1452,11 @@ describeBuilt('prerendered pages', () => {
         doc: 'service-bindings',
         modified: '2026-12-13',
       },
-      { slug: 'deploy-freezes-release-approvals-schedules', doc: 'release-controls' },
+      {
+        slug: 'deploy-freezes-release-approvals-schedules',
+        doc: 'release-controls',
+        modified: '2026-12-23',
+      },
       { slug: 'edge-rules-rate-limiting-trace-testing', doc: 'edge-rules' },
       { slug: 'scale-to-zero-cron-jobs-event-triggers', doc: 'crons', modified: '2026-12-22' },
       { slug: 'private-object-storage-without-s3-iam', doc: 'object-storage' },

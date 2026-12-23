@@ -163,3 +163,5 @@ Gregale: [code-first workflows](/docs/code-workflows) and
 [event-driven workflows](/docs/event-driven).
 
 For the whole build, with a payment call that arrived twice in our test, see [a refund approval that can wait for days](/articles/build-refund-approval-that-waits-days).
+
+If the approval is about a deploy and not about work inside your app, see [human approval before an AI agent changes production](/articles/ai-agent-production-approval).
