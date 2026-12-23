@@ -797,6 +797,21 @@ export const DOC_SECTIONS: DocSection[] = [
         summary:
           'Fail CI when campaign coverage or recovery gets worse, and chart both across versions offline.',
       },
+      {
+        slug: 'flags',
+        source: 'docs/flags.md',
+        title: 'Feature flags and experiments',
+        summary:
+          'Turn a feature on for some customers without a deploy, roll it out in stages, stop it at once, and measure it.',
+      },
+      {
+        slug: 'flags-reference',
+        guideOf: 'flags',
+        source: 'docs/flags-reference.md',
+        title: 'Flags reference',
+        summary:
+          'Every command, configuration field, API route, error code and limit of flags, experiments and product analytics.',
+      },
     ],
   },
   {
