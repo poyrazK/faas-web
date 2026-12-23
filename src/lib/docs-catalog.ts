@@ -1,5 +1,6 @@
 import catalog from '../../content/customer-pages.json';
-import { DOC_ENTRIES, findDoc } from './docs-manifest.ts';
+import held from '../../content/held-docs.json';
+import { docAliases, resolveIn, type CatalogRoute } from './docs-routes.ts';
 
 /**
  * The upstream contract for documentation URLs.
@@ -17,50 +18,33 @@ import { DOC_ENTRIES, findDoc } from './docs-manifest.ts';
  *   redirects them, and `vercel.json` / `_redirects` do the same at the edge
  *   so the link never reaches the SPA as a soft 404.
  * - `UNPUBLISHED_DOCS` — catalog paths with no page yet, each with the reason:
- *   upstream's `unpublished` mark, plus any `LOCAL_HOLDS`. The test fails when
- *   upstream adds a path that is in neither, which is the moment someone has
- *   to decide whether it ships.
+ *   upstream's `unpublished` mark, any `LOCAL_HOLDS`, and the pages the Docs
+ *   sync held back because `docs-manifest.ts` does not list them. The test
+ *   fails on a path that is in none of them, such as a page dropped from the
+ *   manifest.
  */
-
-interface CatalogRoute {
-  path: string;
-  source?: string;
-  external?: boolean;
-  /** Why upstream does not publish this page (a preview or internal capability). */
-  unpublished?: string;
-}
 
 export const CATALOG_ROUTES: CatalogRoute[] = (catalog as { routes: CatalogRoute[] }).routes;
 
-/**
- * Aliases the catalog cannot express by source: `sidecars.md` is a one-line
- * stub upstream that says the feature is now called companions.
- */
-const MANUAL_ALIASES: Record<string, string> = { sidecars: 'companions' };
-
 /** Alias path → published slug. */
-export const DOC_ALIASES: Record<string, string> = {
-  ...Object.fromEntries(
-    CATALOG_ROUTES.filter((route) => !route.external && route.path && !findDoc(route.path))
-      .map((route) => [
-        route.path,
-        DOC_ENTRIES.find((entry) => entry.source === route.source)?.slug,
-      ])
-      .filter((pair): pair is [string, string] => typeof pair[1] === 'string')
-  ),
-  ...MANUAL_ALIASES,
-};
+export const DOC_ALIASES: Record<string, string> = docAliases(CATALOG_ROUTES);
 
-/**
- * Catalog paths that resolve to no page, and why. Each reason is a decision
- * someone made, not an oversight; the test keeps the list honest in both
- * directions (a path that is now published must leave it).
- */
 /**
  * Pages faas-web holds back although upstream would publish them, each with
  * the reason. Upstream's own reasons come from the catalog below.
  */
 const LOCAL_HOLDS: Record<string, string> = {};
+
+/**
+ * Pages upstream added that `docs-manifest.ts` does not list yet, recorded by
+ * `npm run docs:pull` so one new page cannot stop the others from syncing.
+ * Listing a page releases it at once, before the next pull rewrites the file.
+ */
+const UNLISTED_HOLDS: Record<string, string> = Object.fromEntries(
+  Object.entries(held as Record<string, string>)
+    .filter(([path]) => !resolveDocPath(path))
+    .map(([path, source]) => [path, `${source} is not listed in docs-manifest.ts yet`])
+);
 
 /**
  * Catalog paths that resolve to no page, and why. Upstream marks a page
@@ -76,20 +60,11 @@ export const UNPUBLISHED_DOCS: Record<string, string> = {
       route.unpublished as string,
     ])
   ),
+  ...UNLISTED_HOLDS,
   ...LOCAL_HOLDS,
 };
 
-/**
- * Where a docs path leads. The catalog's child paths (`domains/verify`,
- * `auth/reset`) mean "the parent guide", so an unknown path collapses to its
- * first segment before giving up.
- */
+/** Where a docs path leads: a page, a redirect to one, or nowhere. */
 export function resolveDocPath(path: string): { slug: string } | { alias: string } | undefined {
-  const clean = path.replace(/^\/+|\/+$/g, '');
-  if (!clean) return undefined;
-  if (findDoc(clean)) return { slug: clean };
-  if (DOC_ALIASES[clean]) return { alias: DOC_ALIASES[clean] };
-  const [head] = clean.split('/');
-  if (head !== clean) return resolveDocPath(head);
-  return undefined;
+  return resolveIn(DOC_ALIASES, path);
 }

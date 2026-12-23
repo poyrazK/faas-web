@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { DOC_ENTRIES, DOC_SECTIONS, docNeighbours, findDoc } from './docs-manifest';
 import { CATALOG_ROUTES, DOC_ALIASES, UNPUBLISHED_DOCS, resolveDocPath } from './docs-catalog';
+import { unlistedDocs } from './docs-routes';
 import { docSource } from './docs-content';
 import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
 import { extractHeadings, readingMinutes, slugifyHeading, stripTitle } from './doc-markdown';
@@ -255,6 +256,24 @@ describe('upstream customer-pages catalog', () => {
   it('resolves every catalogued path or names why not', () => {
     const unresolved = paths.filter((p) => !resolveDocPath(p) && !(p in UNPUBLISHED_DOCS));
     expect(unresolved).toEqual([]);
+  });
+
+  it('holds back only the pages the manifest does not list', () => {
+    const held = unlistedDocs([
+      { path: '' },
+      { path: 'brand-new', source: 'docs/brand-new.md' },
+      { path: 'brand-new/setup', source: 'docs/brand-new.md' },
+      { path: 'postgres', source: 'docs/postgres.md' },
+      { path: 'orgs', source: 'docs/account.md' },
+      { path: 'build/limits', source: 'docs/anything.md' },
+      { path: 'sidecars', source: 'docs/sidecars.md' },
+      { path: 'preview', source: 'docs/preview.md', unpublished: 'preview capability' },
+      { path: 'elsewhere', external: true },
+    ]);
+    expect(held).toEqual({
+      'brand-new': 'docs/brand-new.md',
+      'brand-new/setup': 'docs/brand-new.md',
+    });
   });
 
   it('drops a path from the unpublished list once it is published', () => {

@@ -529,6 +529,10 @@ enforces it — a `docs/runbooks/…` or `docs/adr/…` source fails the suite.
 Adding a page means adding it to the manifest and running `docs:pull`. The
 tests will tell you if the two have drifted.
 
+A page that upstream adds and the manifest doesn't list is held back: the pull
+records it in `content/held-docs.json` and warns, the sync pull request names
+it, and every other page still syncs. List it in the manifest to publish it.
+
 ### Theming
 
 There is one brand rendered in two polarities, both defined in `src/index.css`:
