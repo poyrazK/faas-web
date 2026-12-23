@@ -291,11 +291,22 @@ A deploy from a folder is approved without its files on the review page: you
 approve one deploy of that app, not a list of changed lines. Review the pull
 request or the preview first.
 
+### What happens after you approve?
+
+The agent sends the same request again, and it goes through once. In our test we
+approved parking an app. The agent's next try worked, and the one after that
+asked again.
+
+**A deploy from a folder doesn't work this way yet.** On December 23, 2026 we
+approved a `gregale deploy`, the agent ran it again, and Gregale asked for a
+second approval. The app kept running the old version. Until we fix that, use the
+key as a stop sign for deploys: the agent shows you the link, and you run the
+deploy yourself or approve [the CI job](#how-to-add-an-approval-step-before-ai-generated-code-is-deployed).
+
 **Tell the agent to stop and show you the link.** The CLI has a
-`--wait-for-approval` option that should wait and then repeat the request. In our
-test on December 23, 2026 it didn't wait with a key limited to a project, or for
-a `gregale deploy` from a folder: it printed the link and ended. So
-approve first, then let the agent run the command again.
+`--wait-for-approval` option that should wait for your answer, but with a key
+limited to a project it ended at once. So approve first, then let the agent run
+the command again.
 
 To alert a reviewer when the agent is unattended, subscribe an account
 webhook to `agent.approval.requested`, `agent.approval.approved` and
@@ -319,14 +330,20 @@ ran the commands with that key from a terminal.
 
 - **Nothing changed before an answer.** After all 16 attempts, the app still
   served version 1 with its old settings, and the second app was still there.
+- **One approval, one change.** We then approved two requests. Parking the second
+  app worked once. The deploy [asked again](#what-happens-after-you-approve) and
+  never went out.
+- **Undo.** `gregale mcp connection undo` removed the cron job the agent had
+  created. It can't undo parking an app yet, and the plan said so.
 - **The log.** `gregale mcp connection activity` listed the writes that went
-  through, with the reason the agent gave. The refused and waiting ones weren't
-  in it; `gregale mcp connection status` listed the waiting ones with their links.
+  through, with the reason the agent gave and the approval it used. The refused
+  and waiting ones weren't in it; `gregale mcp connection status` listed the
+  waiting ones with their links.
 - **A freeze on top.** During a [deploy freeze](/articles/deploy-freezes-release-approvals-schedules)
   the agent couldn't lift the freeze or override it without a person either.
 
-We didn't run a coding agent in this test, only its key. We didn't test an
-organization policy, a hosted MCP connection or the other platforms in the
+We didn't run a coding agent in this test, only its key. We didn't deny a
+request, and we didn't test an organization policy, a hosted MCP connection or the other platforms in the
 table; those come from documentation.
 
 ## Check it yourself

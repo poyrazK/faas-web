@@ -46,7 +46,7 @@ is validated the same way.
 
 The plan says so, and why, before anything changes: a secret the agent set or
 removed (Gregale keeps no copy of a replaced secret, so set it again), an
-app's first deploy, an individual canary step, and a deleted bucket. If a
+app's first deploy, an individual canary step, a parked app, and a deleted bucket. If a
 person changed a resource after the agent did, undo leaves it alone unless
 you pass `--force`, so it never overwrites someone's later fix.
 
@@ -70,6 +70,22 @@ gregale mcp connection activity <id>       # each write: when, method, path, sta
 
 The activity log keeps each write request for 7 days with the approval it
 went through and the reason the agent gave. Request bodies are never kept.
+
+### What we tested
+
+On December 23, 2026 an agent with its own key created a cron job on a small test
+app. The plan listed it as `will undo`. It listed a parked app and two source
+uploads as `cannot undo`. Then we undid the one entry:
+
+```text
+  undone          2026-12-23T17:29:30Z  Created cron 3dd51bef-…
+Undid 1 change(s); 0 failed.
+```
+
+The cron job was gone, and a second plan said `already undone`. When the agent
+tried the same command, it was refused, because its key was limited to one
+project. In [another test](/articles/coding-agent-builds-and-ships-feature) we
+undid an agent's deploy in about a second.
 
 ## How the options compare
 

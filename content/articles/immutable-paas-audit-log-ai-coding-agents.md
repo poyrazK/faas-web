@@ -37,7 +37,7 @@ TIME                  METHOD  STATUS  APPROVAL  PATH
 ```
 
 Each entry has the time, the request, the result, the approval it went through
-and the agent's reason. The reason is the agent's own words, so read it as a
+and the agent's reason. A dash means the change didn't need one. The reason is the agent's own words, so read it as a
 hint and not as proof. Request bodies are never kept.
 
 Reads aren't listed, and neither are requests that were refused or still wait
@@ -50,6 +50,7 @@ gregale audit list --since 24h
 gregale audit list --app my-api
 gregale audit list --kind-prefix release.     # freezes, schedules, overrides
 gregale audit list --kind-prefix key.         # keys created and revoked
+gregale audit list --kind-prefix agent.approval.   # what a person approved for an agent
 gregale audit get EVENT_ID                    # everything stored for one event
 ```
 
@@ -115,6 +116,9 @@ small app. Then we compared the logs:
 - The agent's log had its writes, each with the reason it gave.
 - The requests that waited for approval weren't in it. They were listed under
   `status`, with their review links.
+- When we approved one, the account's audit log got an `agent.approval.approved`
+  event with the request, the agent's key and the approval id. The agent's log
+  then showed the same id next to the change.
 - The account's audit log had the cron, the freeze we created and lifted, the
   scheduled release and the two apps we deleted. The deletions named the key.
 

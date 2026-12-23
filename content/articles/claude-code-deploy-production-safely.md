@@ -80,7 +80,7 @@ gregale --non-interactive --json deploy --name my-api
 gregale --non-interactive --json app health my-api --errors
 ```
 
-The second command stops with a link the first time:
+The second command stops with a link:
 
 ```text
 Approval required
@@ -88,9 +88,14 @@ Approval required
   https://gregale.dev/cli-auth?agent_approval=…, then repeat the same request
 ```
 
-Nothing is deployed yet. You open the link, check the request and the reason
-Claude Code gave, and approve or deny. Then it runs the same command again. The
-link works for 30 minutes and for one request, and no API key can approve it.
+Nothing is deployed. You open the link, check the request and the reason
+Claude Code gave, and approve or deny. The link works for 30 minutes and for one
+request, and no API key can approve it.
+
+After a yes, Claude Code runs the command again. That worked when we approved
+parking an app. **A deploy from a folder still asks a second time**, so run that
+one yourself for now, or let a reviewed CI job do it.
+[What happens after you approve](/articles/ai-agent-production-approval#what-happens-after-you-approve).
 
 Two lines in `AGENTS.md` keep it from looking for another way:
 
@@ -118,6 +123,7 @@ deletes and production, limited to one project. Of 16 things we tried, five
 worked without a question (such as reading logs and a dry run), seven stopped
 with a review link (such as a deploy, a new variable and deleting an app), and
 four were refused, such as deleting the database. The live app didn't change.
+Later we approved two of the seven: parking an app worked, and the deploy asked again.
 [The full table](/articles/ai-agent-production-approval#how-do-you-stop-people-clicking-through-every-approval).
 
 We ran the commands ourselves with the agent's key. The rules for

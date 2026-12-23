@@ -67,7 +67,12 @@ gregale --non-interactive --json deploy --name my-api
 
 With a key that asks, the command ends with `approval_required` and a link.
 Nothing is deployed. You open the link, see the exact request and the agent's
-reason, and approve or deny it. Then Cursor runs the same command again.
+reason, and approve or deny it.
+
+After a yes, Cursor runs the command again. That worked when we approved parking
+an app. **A deploy from a folder still asks a second time**, so run that one
+yourself for now, or let a reviewed CI job do it.
+[What happens after you approve](/articles/ai-agent-production-approval#what-happens-after-you-approve).
 
 A request lives for 30 minutes and works once. An API key can't approve, so
 Cursor can't say yes to itself.

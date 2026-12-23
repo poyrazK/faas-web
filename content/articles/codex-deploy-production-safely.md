@@ -81,9 +81,14 @@ Approval required
   https://gregale.dev/cli-auth?agent_approval=…, then repeat the same request
 ```
 
-You open the link, read the request, and approve or deny it with a reason. Codex
-then runs the command again. Write that in `AGENTS.md`, because an agent that
-doesn't know the rule may try another way:
+You open the link, read the request, and approve or deny it with a reason. After
+a yes, Codex runs the command again. That worked when we approved parking an app.
+**A deploy from a folder still asks a second time**, so run that one yourself for
+now, or let a reviewed CI job do it.
+[What happens after you approve](/articles/ai-agent-production-approval#what-happens-after-you-approve).
+
+Write the rule in `AGENTS.md`, because an agent that doesn't know it may try
+another way:
 
 ```md
 ## Deploying

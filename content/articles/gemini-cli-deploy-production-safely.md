@@ -73,10 +73,13 @@ gregale --non-interactive --json app health my-api --errors
 ```
 
 `--non-interactive` never opens a browser. When a person must approve, the
-command ends with `approval_required` and a link, and nothing is deployed. Send
-the link to your team, and run the job again after someone approves. A request
-lives for 30 minutes, so an approval in a night job will usually expire. For
-those, use a [reviewed job in GitHub Actions](/articles/ai-agent-production-approval),
+command ends with `approval_required` and a link, and nothing is deployed.
+
+Use that as a stop sign, not as the way to release from CI. A request lives for
+30 minutes, so nobody sees one from a night job in time. And in our test a deploy
+from a folder [asked a second time](/articles/ai-agent-production-approval#what-happens-after-you-approve)
+after we approved it. For a deploy that waits for a person, use a
+[reviewed job in GitHub Actions](/articles/ai-agent-production-approval#how-to-add-an-approval-step-before-ai-generated-code-is-deployed),
 which can wait longer.
 
 To hear about a request at once, add an account webhook for

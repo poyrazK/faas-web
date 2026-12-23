@@ -12292,7 +12292,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: "What can't undo reverse?",
         answer:
-          "A secret the agent set or removed (Gregale keeps no copy of a replaced secret), an app's first deploy, an individual canary step and a deleted bucket. The plan lists anything it cannot reverse and why before you confirm.",
+          "A secret the agent set or removed (Gregale keeps no copy of a replaced secret), an app's first deploy, an individual canary step, parking an app and a deleted bucket. The plan lists anything it cannot reverse and why before you confirm.",
       },
       {
         question: 'What if someone changed the same thing after the agent did?',
@@ -13834,7 +13834,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I let Cursor deploy without risking production?',
         answer:
-          'Give Cursor its own key instead of your login: `gregale key create cursor-agent --agent --approvals all`, set as `GREGALE_TOKEN`. A production deploy or a delete then stops with a review link until a person approves it.',
+          'Give Cursor its own key instead of your login: `gregale key create cursor-agent --agent --approvals all`, set as `GREGALE_TOKEN`. A production deploy or a delete then stops with a review link, and nothing changes.',
       },
       {
         question: 'Are `.cursorrules` enough to stop unsafe production commands?',
@@ -13879,7 +13879,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What does Codex get when a person must approve?',
         answer:
-          'The command ends with `approval_required` and a review link, and nothing is deployed. After you approve in the dashboard, Codex runs the same command again. The request lives for 30 minutes.',
+          'The command ends with `approval_required` and a review link, and nothing is deployed. After you approve in the dashboard, Codex runs the command again. For now a deploy from a folder then asks a second time, so run that one yourself or in a reviewed CI job. A request lives for 30 minutes.',
       },
       {
         question: 'Can I undo scaling or env changes Codex made?',
