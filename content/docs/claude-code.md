@@ -38,7 +38,7 @@ Starting with a local project? Try a review without uploading anything.
 
 When you want to deploy, choose **Deploy and manage apps** and review the
 target and files before approving an upload. The first deployment can
-serve immediately. The [FastAPI walkthrough](/integrations/claude-code)
+serve immediately. The [FastAPI walkthrough](https://gregale.dev/integrations/claude-code)
 shows how to verify a staged update before moving traffic.
 
 The remaining steps use the CLI. See [Use Gregale from coding agents](agents.md)
@@ -57,8 +57,7 @@ container or CI, put a scoped key in Claude Code's environment as
 `GREGALE_TOKEN` instead; see
 [Give the agent its own key](agents.md#give-the-agent-its-own-key).
 
-
-Moving a static frontend first? [Try a Cloudflare Workers site on a Gregale URL](migrate-cloudflare-workers-static-site.md) before changing DNS.
+Moving a static frontend first? [Try a Cloudflare Workers site on a Gregale URL](https://gregale.dev/docs/migrate-cloudflare-workers-static-site) before changing DNS.
 
 ## Tell Claude Code how the project deploys
 

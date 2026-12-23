@@ -92,21 +92,43 @@ See [Alerts](alerts.md).
 
 HTTP 503 Service Unavailable · Analytics archive unavailable
 
+See [Flags reference](flags-reference.md).
+
+### `analytics_cohort_changed`
+
+HTTP 409 Conflict · Saved cohort membership changed; Cohort membership changed
+
 ### `analytics_cohort_limit`
 
-HTTP 409 Conflict · Cohort limit reached
+HTTP 409 Conflict · Saved cohort limit reached; Cohort limit reached
+
+See [Flags reference](flags-reference.md).
+
+### `analytics_dashboard_changed`
+
+HTTP 409 Conflict · Dashboard changed
+
+### `analytics_dashboard_limit`
+
+HTTP 409 Conflict · Dashboard limit reached
 
 ### `analytics_export_destination_limit`
 
 HTTP 409 Conflict · Export destination limit reached
 
+See [Flags reference](flags-reference.md).
+
 ### `analytics_ingest_key_limit`
 
 HTTP 409 Conflict · Ingest key limit reached
 
+See [Flags reference](flags-reference.md).
+
 ### `analytics_range_archived`
 
 HTTP 422 Unprocessable Entity · Analytics range archived
+
+See [Flags reference](flags-reference.md), [Gregale Flags](flags.md).
 
 ### `another_canary_active`
 
@@ -132,7 +154,7 @@ See [Authentication](auth.md#expiry-and-rotation).
 
 ### `api_rate_limited`
 
-HTTP 429 Too Many Requests · API rate limit reached; Too many event batches
+HTTP 429 Too Many Requests · API rate limit reached; Too many event batches; Too many requests
 
 See [Errors](errors.md), [Troubleshooting](troubleshooting.md).
 
@@ -275,6 +297,14 @@ HTTP 422 Unprocessable Entity or 503 Service Unavailable · Container out of mem
 Your app used more than its RAM limit and was killed
 
 See [Size an app: RAM, CPU and instances](app-sizing.md), [Check an app and explain a rollback](debug-status.md), [Errors](errors.md), [Troubleshooting](troubleshooting.md).
+
+### `app_scope_in_project`
+
+HTTP 409 Conflict · App is in a project
+
+### `app_scope_production`
+
+HTTP 422 Unprocessable Entity · Production cannot be stopped
 
 ### `app_startup_crash`
 
@@ -521,6 +551,8 @@ See [Builds and framework detection](build.md).
 ### `build_timeout`
 
 HTTP 503 Service Unavailable
+
+The build did not finish within its time limit and was stopped
 
 See [Troubleshooting](troubleshooting.md).
 
@@ -772,6 +804,8 @@ See [Errors](errors.md), [Troubleshooting](troubleshooting.md).
 
 HTTP 422 Unprocessable Entity or 503 Service Unavailable · Deploy failed; Deployment artifact unavailable
 
+Gregale could not finish preparing this deployment
+
 See [Deploys](deploys.md).
 
 ### `deploy_rate_limited`
@@ -782,7 +816,7 @@ See [Deploys](deploys.md#limits).
 
 ### `deploy_settings_conflict`
 
-HTTP 409 Conflict · Deploy settings changed
+HTTP 409 Conflict · Deploy settings changed; Review the active release
 
 ### `deploy_signature_invalid`
 
@@ -1188,11 +1222,13 @@ HTTP 409 Conflict · Environment branch lifetime exceeded
 
 Reset the branch (`gregale environment branch <project> <branch> --reset`) to start a new lifetime.
 
-See [Environment branches](environment-branches.md#status-extend-and-reset).
+See [Environment branches](environment-branches.md#plans-and-limits).
 
 ### `environment_branch_managed_data_unsupported`
 
 HTTP 409 Conflict · Environment branch cannot copy the parent's managed data
+
+See [Environment branches](environment-branches.md#plans-and-limits).
 
 ### `environment_branch_not_simulated`
 
@@ -1324,6 +1360,16 @@ HTTP 409 Conflict · Workload is in both --only and --exclude
 
 HTTP 400 Bad Request · Exclude slug is not a workload in this commit
 
+### `execution_limit_exceeded`
+
+HTTP 403 Forbidden · Execution limit exceeds plan
+
+See [Disposable isolated runs](executions.md#limits).
+
+### `execution_limit_invalid`
+
+HTTP 422 Unprocessable Entity · Invalid execution request
+
 ### `execution_mode_conflict`
 
 HTTP 422 Unprocessable Entity · Execution mode conflicts with the app's behavior
@@ -1331,6 +1377,38 @@ HTTP 422 Unprocessable Entity · Execution mode conflicts with the app's behavio
 Your app did not behave like its execution mode
 
 See [Errors](errors.md).
+
+### `execution_network_invalid`
+
+HTTP 422 Unprocessable Entity · Invalid execution request
+
+### `execution_payload_invalid`
+
+HTTP 422 Unprocessable Entity · Many operations send this code; the response's `title` and `detail` name the failure.
+
+### `execution_payload_too_large`
+
+HTTP 413 Request Entity Too Large · Execution payload too large
+
+See [Disposable isolated runs](executions.md#limits).
+
+### `execution_runtime_invalid`
+
+HTTP 422 Unprocessable Entity · Invalid execution request
+
+### `execution_source_invalid`
+
+HTTP 422 Unprocessable Entity · Invalid execution request
+
+### `execution_workflow_step_exists`
+
+HTTP 409 Conflict · Workflow step already submitted
+
+### `executions_not_allowed`
+
+HTTP 403 Forbidden · Executions are not available
+
+See [Plans and pricing](plans.md).
 
 ### `export_rate_limited`
 
@@ -1389,6 +1467,60 @@ HTTP 409 Conflict · Verified private preview required
 ### `first_run_webhook_unavailable`
 
 HTTP 409 Conflict · First-run webhook unavailable
+
+### `flag_experiment_conflict`
+
+HTTP 409 Conflict · Experiment conflict
+
+See [Flags reference](flags-reference.md).
+
+### `flag_experiment_layer_full`
+
+HTTP 409 Conflict · Layer full
+
+See [Flags reference](flags-reference.md).
+
+### `flag_experiment_layer_limit`
+
+HTTP 409 Conflict · Layer limit reached
+
+See [Flags reference](flags-reference.md).
+
+### `flag_experiment_limit`
+
+HTTP 409 Conflict · Experiment limit reached
+
+See [Flags reference](flags-reference.md).
+
+### `flag_experiment_not_found`
+
+HTTP 404 Not Found · Experiment not found
+
+See [Flags reference](flags-reference.md).
+
+### `flag_experiment_rule_changed`
+
+HTTP 409 Conflict · Rule changed
+
+See [Flags reference](flags-reference.md).
+
+### `flag_experiment_running`
+
+HTTP 409 Conflict · Experiment is running
+
+See [Flags reference](flags-reference.md).
+
+### `flags_sdk_capability_required`
+
+HTTP 426 Upgrade Required · Runtime SDK update required
+
+See [Flags reference](flags-reference.md).
+
+### `flags_version_conflict`
+
+HTTP 409 Conflict · Configuration changed
+
+See [Flags reference](flags-reference.md).
 
 ### `forged`
 
@@ -1687,6 +1819,8 @@ The response's `title` and `detail` describe the failure.
 ### `insights_query_timeout`
 
 HTTP 503 Service Unavailable · Analytics query timed out
+
+See [Flags reference](flags-reference.md).
 
 ### `instance_busy`
 
@@ -2488,6 +2622,10 @@ HTTP 410 Gone · Invitation invalid
 
 See [Account and organization management](account.md#invitations).
 
+### `org_key_person_required`
+
+HTTP 403 Forbidden · Organization keys cannot do this
+
 ### `org_last_owner`
 
 HTTP 409 Conflict · Cannot remove the last owner
@@ -2520,7 +2658,7 @@ See [Account and organization management](account.md#members-roles-and-invitatio
 
 ### `org_role_forbidden`
 
-HTTP 403 Forbidden · Application standards mutation forbidden; Approver not allowed; Insufficient role for this action
+HTTP 403 Forbidden · API key cannot act on this organization; Application standards mutation forbidden; Approver not allowed
 
 Ask a teammate the policy lets approve to approve this promotion, then promote with their approval.
 
@@ -2615,6 +2753,18 @@ The customer's AI calls in flight hold the rest of its daily limit on this integ
 ### `outbound_ai_customer_limits_full`
 
 HTTP 409 Conflict · Too many customer limits
+
+### `outbound_ai_development_budget`
+
+Development allowance exhausted
+
+### `outbound_ai_development_scope`
+
+Development access is unavailable; Development credential is no longer active; This token requires an allowed text model and explicit output limit
+
+### `outbound_ai_development_unavailable`
+
+Development ledger unavailable
 
 ### `outbound_ai_endpoint_unmetered`
 
@@ -2738,6 +2888,10 @@ The response's `title` and `detail` describe the failure.
 
 The gateway could not check the AI response against the content policy
 
+### `outbound_ai_rollout_unavailable`
+
+Task, pinned revision or outcome unavailable
+
 ### `outbound_ai_route_limit`
 
 The response's `title` and `detail` describe the failure.
@@ -2852,6 +3006,10 @@ Outbound integration is unavailable
 
 The gateway's own call cannot use this outbound integration
 
+### `outbound_mcp_session`
+
+MCP connections require a stateless server
+
 ### `outbound_method_not_allowed`
 
 AI prompts take POST requests; CONNECT is not supported; Feedback takes POST
@@ -2898,7 +3056,7 @@ The replay cannot use this outbound integration
 
 ### `outbound_request_invalid`
 
-Outbound request could not be constructed
+Outbound request could not be constructed; Run request body could not be read
 
 ### `outbound_request_too_large`
 
@@ -2914,11 +3072,11 @@ Outbound provider response headers exceed the gateway limit
 
 ### `outbound_response_sensitive`
 
-Workflow outbound response contains sensitive authorization data
+Outbound response contains sensitive authorization data
 
 ### `outbound_response_too_large`
 
-Outbound provider response exceeds the gateway limit; Workflow outbound response is incomplete or exceeds the limit
+Outbound response is incomplete or exceeds the limit; Outbound provider response exceeds the gateway limit
 
 ### `outbound_retry_budget_exhausted`
 
@@ -2956,6 +3114,10 @@ Outbound integrations serve production deployments; a stage calls the provider w
 
 Outbound integration target is invalid
 
+### `outbound_trial_unavailable`
+
+Model trial unavailable
+
 ### `outbound_unauthorized`
 
 Outbound identity is ambiguous; Outbound token is invalid; Outbound workload identity is invalid
@@ -2989,6 +3151,10 @@ HTTP 422 Unprocessable Entity · Spend cap required
 See [Billing](billing.md#spend-cap).
 
 ## P
+
+### `page_load_failed`
+
+The response's `title` and `detail` describe the failure.
 
 ### `password_too_weak`
 
@@ -3078,7 +3244,7 @@ See [Plans and pricing](plans.md).
 
 ### `plan_cron_quota`
 
-HTTP 403 Forbidden · Cron limit reached; Cron over plan limit
+HTTP 403 Forbidden · Cron limit reached; Cron over plan limit; Environment branch exceeds the cron limit
 
 See [Crons](crons.md).
 
@@ -3864,6 +4030,36 @@ HTTP 409 Conflict · Replay repair unavailable
 
 HTTP 409 Conflict · Production replay unavailable
 
+### `project_app_adoption_required`
+
+HTTP 409 Conflict · Service names are held by standalone apps
+
+See [How Gregale turns a repository into services](compose-services.md).
+
+### `project_app_adoption_unsupported`
+
+HTTP 409 Conflict · Apps cannot be adopted in this deploy
+
+### `project_app_already_in_project`
+
+HTTP 409 Conflict · App is already in a project
+
+### `project_app_has_scoped_deployments`
+
+HTTP 409 Conflict · App has deployments outside production
+
+### `project_app_managed`
+
+HTTP 409 Conflict · Project manages its apps
+
+### `project_app_not_movable`
+
+HTTP 422 Unprocessable Entity · App cannot join a project
+
+### `project_app_owner_mismatch`
+
+HTTP 409 Conflict · App and project have different owners
+
 ### `project_apply_stale`
 
 HTTP 409 Conflict · Project changed during apply
@@ -4029,6 +4225,10 @@ HTTP 409 Conflict · Project submission already registered
 ### `project_submission_mismatch`
 
 HTTP 409 Conflict · Project submission intent changed
+
+### `project_workload_name_taken`
+
+HTTP 409 Conflict · Workload name taken
 
 ### `promotion_backup_evidence_unavailable`
 
@@ -4250,9 +4450,9 @@ See [Redis-compatible caches (Valkey)](redis.md).
 
 ### `registry_credential_not_found`
 
-HTTP 400 Bad Request · Registry credential not set
+HTTP 400 Bad Request · Registry credential not found; Registry credential not set
 
-See [Registry credentials](registry-credentials.md).
+See [Registry credentials](registry-credentials.md), [Run Docker in a sandbox](sandbox-docker.md).
 
 ### `registry_image_unavailable`
 
@@ -4446,6 +4646,38 @@ HTTP 422 Unprocessable Entity · Release commands unavailable
 
 See [Application scenario tests](scenario-tests.md).
 
+### `release_recovery_fix_changed`
+
+HTTP 409 Conflict · Recovery fix changed
+
+### `release_recovery_membership_changed`
+
+HTTP 409 Conflict · Drop-off path changed
+
+### `release_recovery_retention_changed`
+
+HTTP 409 Conflict · Retention comparison changed
+
+### `release_recovery_retention_snapshot_not_found`
+
+HTTP 404 Not Found · Saved comparison unavailable
+
+### `release_recovery_target_locked`
+
+HTTP 409 Conflict · Success target locked
+
+### `release_recovery_validation_accounts_changed`
+
+HTTP 409 Conflict · Account list unavailable
+
+### `release_recovery_validation_segment_not_found`
+
+HTTP 404 Not Found · Saved segment unavailable
+
+### `release_recovery_window_locked`
+
+HTTP 409 Conflict · Validation window locked
+
 ### `release_scheduled`
 
 HTTP 409 Conflict · Release is scheduled
@@ -4458,7 +4690,7 @@ HTTP 409 Conflict · Release staging changed
 
 ### `request_body_read_failed`
 
-HTTP 400 Bad Request · Request body could not be read
+HTTP 400 Bad Request or 411 Length Required · Length required; Request body could not be read
 
 See [Functions and runtimes](functions.md).
 
@@ -4664,6 +4896,10 @@ HTTP 409 Conflict · Handler retry unavailable
 
 HTTP 409 Conflict · Retry batch key already used
 
+### `review_changed`
+
+HTTP 409 Conflict · Review required; Plan changed
+
 ### `reviewed_environment_changed`
 
 HTTP 409 Conflict · Reviewed environment changed
@@ -4858,9 +5094,15 @@ HTTP 503 Service Unavailable · Sandbox previews are off
 
 See [Run Docker in a sandbox](sandbox-docker.md).
 
+### `saved_insight_changed`
+
+HTTP 409 Conflict · Saved report changed
+
 ### `saved_insight_limit`
 
 HTTP 409 Conflict · Saved insight limit reached
+
+See [Flags reference](flags-reference.md).
 
 ### `scaling_request_conflict`
 
@@ -4932,7 +5174,7 @@ HTTP 409 Conflict · Secret group is linked
 
 ### `secret_group_ownership_required`
 
-HTTP 409 Conflict · Organization billing adoption required
+The response's `title` and `detail` describe the failure.
 
 ### `secret_group_value_not_found`
 
@@ -4943,6 +5185,12 @@ HTTP 404 Not Found · Secret group value not found
 HTTP 400 Bad Request · Invalid secret key
 
 See [Secrets](secrets.md), [Add, change and remove secrets for an app](secrets-set.md).
+
+### `secret_key_synced`
+
+HTTP 409 Conflict · Key is synced from a provider
+
+See [Secrets](secrets.md#sync-from-a-provider).
 
 ### `secret_not_found`
 
