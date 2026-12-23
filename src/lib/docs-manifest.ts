@@ -1752,11 +1752,9 @@ export const DOC_SECTIONS: DocSection[] = [
         summary:
           'SignatureDoesNotMatch, SlowDown, NotImplemented, CORS, 409 and 402 errors, and their fixes.',
       },
-      // `docs/executions.md` (slug `executions`) was published here until
-      // 2026-10-20. Upstream marks it an internal capability, so it stays in
-      // `UNPUBLISHED_DOCS` with that reason. `object-storage` came back once
-      // upstream cut its operator half and shipped it to every customer
-      // (poyrazK/faas#7815, general availability 2026-11-22).
+      // `object-storage` came back once upstream cut its operator half and
+      // shipped it to every customer (poyrazK/faas#7815, general availability
+      // 2026-11-22).
     ],
   },
   {
@@ -1776,6 +1774,14 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Image runs',
         summary:
           'Run an OCI image once in a fresh microVM, interactively or to completion (preview).',
+      },
+      {
+        slug: 'executions',
+        guideOf: 'jobs',
+        source: 'docs/executions.md',
+        title: 'Disposable isolated runs',
+        summary:
+          'Run Node.js or Python source once in a fresh microVM with no network and fixed limits (beta).',
       },
       {
         slug: 'crons',
@@ -3182,6 +3188,13 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/sandbox-docker.md',
         title: 'Run Docker in a sandbox',
         summary: 'docker build, run and compose inside a sandbox session or job.',
+      },
+      {
+        slug: 'desktop-runs',
+        source: 'docs/desktop-runs.md',
+        title: 'Give a desktop a goal',
+        summary:
+          'Hand a sandbox desktop a goal in words and let a computer-use model work it to an answer (beta).',
       },
     ],
   },

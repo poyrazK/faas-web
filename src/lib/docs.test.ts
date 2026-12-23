@@ -39,7 +39,7 @@ describe('docs manifest', () => {
     // Preview and internal capabilities; the capability registry still sends
     // `docs_url` for them, and the dashboard drops the link
     // (`safeCapabilityDocs`) rather than 404 on it.
-    for (const slug of ['executions']) {
+    for (const slug of ['run-extensions']) {
       expect(findDoc(slug), slug).toBeUndefined();
       expect(UNPUBLISHED_DOCS[slug], slug).toMatch(/(preview|internal) capability/);
     }
