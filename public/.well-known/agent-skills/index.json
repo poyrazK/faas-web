@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "gregale-deploy",
+      "type": "skill-md",
+      "description": "Deploy the current project to Gregale and check that it serves. Use when the user asks to deploy, ship, release or publish this project on Gregale, or to roll back a Gregale release.",
+      "url": "https://gregale.dev/.well-known/agent-skills/gregale-deploy/SKILL.md",
+      "digest": "sha256:86dcee4c3df924eb66c9a7f1d40194e9cfe60fb124408f037ca59411d6ca4e94"
+    },
+    {
+      "name": "gregale-diagnose",
+      "type": "skill-md",
+      "description": "Diagnose a failed Gregale PR preview or a broken, slow, or erroring app. Use for failed preview links, deployment failures, and runtime errors.",
+      "url": "https://gregale.dev/.well-known/agent-skills/gregale-diagnose/SKILL.md",
+      "digest": "sha256:80a1389f9383af258c49968009b706431a2985004c54011012e4c5a5facbee97"
+    }
+  ]
+}

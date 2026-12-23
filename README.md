@@ -735,6 +735,12 @@ describes either its hard cap or its metered rate and spend-cap policy. Docs
 content is also available as Markdown, with `/llms.txt` providing an index
 for agents.
 
+`public/agents.md` and `public/auth.md` tell a coding agent how to set up
+Gregale and sign in. The skills under `public/.well-known/agent-skills/` are
+adapted from `packaging/claude-plugin/skills` in poyrazK/faas, so carry changes
+over by hand. `index.json` holds each skill's SHA-256, and
+`src/agent-setup-files.test.ts` fails when one is out of date.
+
 ### Research publications
 
 `/research` lists the reports registered in `src/lib/research.ts`. Add the

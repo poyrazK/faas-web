@@ -285,7 +285,7 @@
       "continue": true
     },
     {
-      "src": "^/(llms\\.txt|llms-full\\.txt|llms-small\\.txt|llms-benchmarks\\.txt|pricing\\.json|feed\\.xml|sitemap\\.xml|robots\\.txt|openapi\\.yaml|openapi\\.json|\\.well-known/mcp/server-card\\.json|(?:index|pricing|docs|solutions|articles|research|features|integrations|templates|about|tools)\\.md|(?:docs|solutions|articles|research|features|integrations|vs)/[a-z0-9_-]+\\.md)$",
+      "src": "^/(llms\\.txt|llms-full\\.txt|llms-small\\.txt|llms-benchmarks\\.txt|pricing\\.json|feed\\.xml|sitemap\\.xml|robots\\.txt|openapi\\.yaml|openapi\\.json|\\.well-known/mcp/server-card\\.json|\\.well-known/agent-skills/(?:index\\.json|[a-z0-9-]+/SKILL\\.md)|(?:agents|auth|index|pricing|docs|solutions|articles|research|features|integrations|templates|about|tools)\\.md|(?:docs|solutions|articles|research|features|integrations|vs)/[a-z0-9_-]+\\.md)$",
       "headers": {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS"
