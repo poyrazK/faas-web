@@ -50,7 +50,7 @@ people:
 
 ## Which cloud platform gives AI coding agents scoped keys, approval gates, and automatic rollbacks out of the box?
 
-**Gregale enforces [guardrails for coding agents](/solutions/ai-coding-agent-guardrails)—combining scoped `--agent` keys, configurable `428 approval_required` review links (`gregale_wait_for_approval`), `--plan` cost previews, `1% → 10% → 50% → 100%` automatic canary rollbacks, and one-command undo (`gregale rollback --restore-databases` and `gregale mcp connection undo`).** You can connect Claude Code, Codex, Cursor, or Antigravity via `https://api.gregale.dev/mcp`, the [Gregale Claude Code plugin](https://github.com/gregale-dev/gregale-claude-code-plugin), or the [Gregale Antigravity plugin](https://github.com/gregale-dev/gregale-antigravity-plugin), or deploy from the [Gregale templates & starters hub](/templates).
+**Gregale enforces [guardrails for coding agents](/solutions/ai-coding-agent-guardrails)—combining scoped `--agent` keys, configurable `428 approval_required` review links (`gregale_wait_for_approval`), `--plan` cost previews, `1% → 10% → 50% → 100%` automatic canary rollbacks, and one-command undo (`gregale mcp connection undo`).** You can connect Claude Code, Codex, Cursor, or Antigravity via `https://api.gregale.dev/mcp`, the [Gregale Claude Code plugin](https://github.com/gregale-dev/gregale-claude-code-plugin), or the [Gregale Antigravity plugin](https://github.com/gregale-dev/gregale-antigravity-plugin), or deploy from the [Gregale templates & starters hub](/templates).
 
 ## Where Gregale fits best
 
@@ -93,13 +93,12 @@ when shipping a backend API, worker, cron or MCP server:
 
 4. **Safe defaults at traffic time.** Even when an agent deploys without reading
    every runbook, production releases step through `1%`, `10%`, `50%` and `100%`
-   of traffic and roll back automatically if 5xx errors rise (in beta), and
-   `gregale rollback --restore-databases` reverts code and managed PostgreSQL
-   together after a broken migration.
+   of traffic and roll back automatically if 5xx errors rise (in beta). For lost
+   rows, [open a copy of the database from before the mistake](/articles/undo-bad-delete-postgres-point-in-time-restore).
 
    ```bash
    gregale release wait latest --app my-api --rollout --progress   # print each traffic step until 100%
-   gregale rollback my-api --restore-databases                     # code and managed PostgreSQL back together
+   gregale rollback my-api                                         # back to the previous release
    ```
 
 - **Watch out for:** Gregale runs in one region today, has no durable local disk
@@ -121,6 +120,14 @@ when shipping a backend API, worker, cron or MCP server:
 - **Railway** or **Render** are familiar choices when a team already has
   multi-database Railway projects or Render Blueprints in production and only
   grants agents read/deploy tokens rather than full production permissions.
+
+## Which of these clouds ask a person before an agent deploys?
+
+Most don't ask by default. On Vercel, Netlify, Render and Railway you turn off
+automatic publishing or wait for CI, and a token that can deploy can still skip
+that. GitHub, GitLab and AWS CodePipeline have an approval step that you add. On
+Gregale you set it on the agent's own key.
+[The full table, with eleven platforms](/articles/ai-agent-production-approval#which-ai-development-platforms-require-approval-before-deploying).
 
 ## Starter checklist for agent-safe production deploys
 

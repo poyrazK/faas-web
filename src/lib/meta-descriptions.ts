@@ -53,6 +53,8 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Gregale vs Replit: moving production APIs and AI-built backends from browser workspaces to Git-based Firecracker microVMs with rollbacks and spend caps.',
   '/articles/ai-agent-hosting-budget':
     'Stop an AI agent running up your cloud bill: narrow credentials, AWS and Google Cloud budgets that act, and a per-agent budget that prices changes first.',
+  '/articles/ai-agent-production-approval':
+    'Which AI platforms ask a person before deploying, how to add an approval step, on AWS too, and what one agent key could and could not do in our test.',
   '/articles/antigravity-ide-mcp-server-deploy':
     'Connect Google Antigravity IDE to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own MCP server at $0 idle.',
   '/articles/atomic-multi-service-releases':
@@ -68,19 +70,19 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/canary-deploys':
     'Bad deploy throwing errors? Gregale rolls it back by itself: every release starts at 1% of traffic and moves up only while it stays as healthy as the last one.',
   '/articles/claude-code-deploy-production-safely':
-    'Let Claude Code deploy without breaking things: ask and deny permission rules, a reviewed deploy path, canary rollback, and its own narrow credentials.',
+    'Permission rules for Claude Code, a reviewed production job and a key that asks a person before a deploy or delete. With config and what we tested.',
   '/articles/cloudflare-workers-alternatives':
     'Cloudflare Workers alternatives for full CPython and Docker: Gregale, Cloud Run, Fly.io, Vercel, AWS Lambda, Railway and Render on Postgres and rollbacks.',
   '/articles/codex-deploy-production-safely':
-    'Set up OpenAI Codex to deploy to Gregale with a scoped agent token, sandbox network access and AGENTS.md rules that Gregale’s API enforces.',
+    'A Codex rule that asks before the deploy command, and a key on your host that asks before the change. Config to copy, limits and what we tested.',
   '/articles/cursor-deploy-production-safely':
-    'Give Cursor a scoped Gregale agent token and AGENTS.md rules, or connect it over MCP, with server-side approvals, budgets, undo and canary rollbacks.',
+    'Cursor, now Grok Build, can run deploys without asking. How to give it a key that asks a person first, which run modes to use and what we tested.',
   '/articles/declarative-edge-response-cache':
     'Cache API responses at the edge without running Cloudflare or Varnish: Gregale’s gateway serves fresh hits without waking your app and purges by tag.',
   '/articles/deploy-docker-container-scale-to-zero-no-rewrite':
     'Run any stateless Linux/amd64 container image that listens on $PORT in a Gregale microVM that scales to zero, with Compose and private registry pulls.',
   '/articles/deploy-freezes-release-approvals-schedules':
-    'Require MFA-signed human approvals for releases, freeze deploys on weekends or after a rollback, and schedule releases to roll out in quiet windows.',
+    'Freeze deploys for a weekend or after a rollback, require a person’s approval, or schedule a release for a quiet hour. Commands and test results.',
   '/articles/deploy-vibe-coded-app-to-production':
     'Take an AI-built backend from localhost to production with default spend caps, scoped agent tokens, secret and CVE scans, and 1% canary rollbacks.',
   '/articles/digitalocean-app-platform-alternatives':
@@ -96,7 +98,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/flyio-alternatives':
     'Fly.io alternatives: Render, Railway, Heroku, Northflank, Cloud Run, DigitalOcean, Gregale and Coolify compared on free plans, prices and idle billing.',
   '/articles/gemini-cli-deploy-production-safely':
-    'Connect Gemini CLI to Gregale with a scoped agent key and AGENTS.md, while Gregale enforces approvals, budget previews, undo and canary rollbacks.',
+    'A policy rule that makes Gemini CLI ask before a deploy, and a key on your host that asks before the change. Works in CI too. With config to copy.',
   '/articles/hard-cloud-spend-caps':
     'AWS Budgets and Vercel alert unless you set up a stop; Fly.io and Render document no spend cap. Gregale stops compute at a hard overage cap with HTTP 402.',
   '/articles/heroku-alternatives':
@@ -109,6 +111,8 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Run a Python MCP server over Streamable HTTP in a full CPython Firecracker microVM, paying $0 while idle, with per-tool allowlists.',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Gregale, Vercel and Dokploy ship MCP servers that can deploy, read logs and roll back; Render, Railway, Fly.io and 4 more each lack one of those tools.',
+  '/articles/immutable-paas-audit-log-ai-coding-agents':
+    'See what an AI agent changed in production and why, tell its changes from yours, and compare audit logs on GitHub, Railway, Render and Vercel.',
   '/articles/koyeb-alternatives':
     'New Koyeb users now start on Pro at $29 a month. 9 alternatives compared: Gregale, Fly.io, Render, Railway, Northflank, Cloud Run, DigitalOcean and more.',
   '/articles/mcp-server-hosting-cost':

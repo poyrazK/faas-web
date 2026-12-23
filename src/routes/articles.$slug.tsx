@@ -58,9 +58,11 @@ function ArticlePage() {
   const { article, body, Estimate, PreviewReview, Latency, MigrationCheck } = Route.useLoaderData();
   const split = MigrationCheck
     ? body.indexOf('\n## Config files compared')
-    : Estimate || PreviewReview || Latency
-      ? body.indexOf('\n## ')
-      : -1;
+    : PreviewReview
+      ? body.indexOf('\n## How do I know the preview matches')
+      : Estimate || Latency
+        ? body.indexOf('\n## ')
+        : -1;
   return (
     <article className="max-w-3xl">
       <header className="border-b border-border pb-8">

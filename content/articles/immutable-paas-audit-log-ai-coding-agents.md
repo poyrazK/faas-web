@@ -1,40 +1,169 @@
-**When AI coding agents or automation keys interact with production alongside human engineers, debugging an incident or passing a compliance check requires separating _live security events_, _post-deletion evidence_, _deployment mutations_, and _opt-in gateway request logs_. Gregale splits those into four append-only or bounded audit surfaces across its CLI and API.**
+**To find out who changed production, a person or an AI agent, give the agent
+its own key and read two logs: the agent's activity log and the account's
+audit log.** If the agent uses your login, every change looks like yours, and
+no log can separate you later.
 
-## Overview of Gregale's 4 audit surfaces
+| Question                                 | Where to look on Gregale (we make it)                           | Kept for                      |
+| ---------------------------------------- | --------------------------------------------------------------- | ----------------------------- |
+| What did this agent change, and why?     | `gregale mcp connection activity CONNECTION_ID`                 | 7 days                        |
+| What is it waiting for now?              | `gregale mcp connection status CONNECTION_ID`                   | Requests expire in 30 minutes |
+| What happened in the account?            | `gregale audit list`                                            | 90 days                       |
+| What happened to one app or one release? | `gregale audit list --app my-api`                               | 90 days                       |
+| Is there proof after an app is deleted?  | `GET /v1/audit-log`                                             | Stays after deletion          |
+| Which requests reached the app?          | `GET /v1/apps/{slug}/audit/requests` (off until you turn it on) | 30 days                       |
 
-| Surface                                | Endpoint / CLI                                                                       | What it records                                                                                 | Retention & privacy posture                                                                                                                                               |
-| -------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Auth & account security events**     | `GET /v1/audit-events`, `GET /v1/audit-events/{id}`, `gregale audit`                 | Logins, logouts, key mints/deletes, secret sets/deletes, plan changes, account deletion/restore | Append-only live `events` table; bounded (`limit <= 100`), full export via `GET /v1/account/export`; cross-account ID lookups return indistinguishable `404`              |
-| **Post-deletion compliance audit log** | `GET /v1/audit-log` (MFA-gated)                                                      | Foreign-key-free `audit_log` rows replayable after apps, keys, or accounts are deleted          | Append-only (spec targets ISO 27001 SoA A.5.33 retention); requires MFA session or `{admin, apps:read}` key; `account_id` pinned per caller (`account_id IS NULL` hidden) |
-| **Deployment & env / agent mutations** | `GET /v1/deployments/{id}/audit`, `gregale env audit`, `gregale mcp connection undo` | Per-deployment audit timeline, secret/env audits, and reversible 7-day non-code agent mutations | Scoped per account/resource (IDOR check runs before returning rows)                                                                                                       |
-| **Gateway request audit (opt-in)**     | `GET /v1/apps/{slug}/audit/requests`                                                 | Exact per-request gateway records (verified consumer & tenant IDs, trusted gateway source IP)   | **Opt-in only**, `30`-day retention, default `24h` / max `31`-day query window; MFA or authorized API key                                                                 |
+## How do I see what an AI agent did?
 
-## Inspecting security & secret events
-
-Pull recent account security events or secret audit entries from the terminal:
+Give the agent a key of its own, and ask it to say why:
 
 ```sh
-gregale audit
-gregale env audit
+gregale key create shop-agent --agent --projects shop --approvals delete,production
+gregale --agent-reason "raise memory, the import runs out of it" app update my-api --ram 512
 ```
 
-For post-deletion audit verification (`GET /v1/audit-log`), every caller must pass MFA verification and carries `account_id` isolation inside the SQL predicate—meaning a customer key can never enumerate cross-account row IDs (`GET /v1/audit-events/{id}` returns an indistinguishable `404`) or read anonymous background rows (`account_id IS NULL`).
+Then read what it did:
 
-## Combining audit logs with AI coding-agent guardrails
+```sh
+gregale mcp connection list
+gregale mcp connection activity CONNECTION_ID
+```
 
-If you issue scoped `--agent` API keys (`gregale key create coding-agent --agent`), auditability pairs directly with three active enforcement controls:
+This is a real entry from our test. Only the ids are shortened:
 
-1. **Pre-mutation approval reasons:** `--agent-reason` (`Gregale-Agent-Reason`) is recorded in the review page, approval email, and agent activity log before production deploys, deletes, credential rotations, or billing mutations run (`428 approval_required`).
-2. **7-day non-code undo:** Environment variable, scaling, and domain mutations made by agents stay in a 7-day reversible audit log (`gregale mcp connection undo <id> --plan`).
-3. **Gateway request attribution (`opt-in`):** Enabling `/v1/apps/{slug}/audit/requests` records exact completed requests rather than sampled debugger buckets, tagging verified API consumer and platform-tenant IDs (without inferring internal app user IDs).
+```text
+TIME                  METHOD  STATUS  APPROVAL  PATH
+2026-12-23T17:29:30Z  POST    201     -         /v1/crons
+                      reason: "test run for the approval guide"
+```
 
-## Limits
+Each entry has the time, the request, the result, the approval it went through
+and the agent's reason. A dash means the change didn't need one. The reason is the agent's own words, so read it as a
+hint and not as proof. Request bodies are never kept.
 
-- **Request audit privacy tradeoff & 30-day window:** Exact gateway request audit records (`GET /v1/apps/{slug}/audit/requests`) are **opt-in**, purged after `30` days, lack cursor export today (bounded list, not a WORM compliance archive), and may capture literal URL path segments on undeclared route candidates—review privacy requirements before enabling.
-- **Live event list pagination vs full pull:** `GET /v1/audit-events` returns up to `100` rows per query; pull complete historical exports (combined with GDPR-action rows) via `GET /v1/account/export`.
+Reads aren't listed, and neither are requests that were refused or still wait
+for a person. Look at `status` for the waiting ones.
 
-See [CLI command tree](/docs/cli-command-tree), [Approve an AI agent's risky requests](/articles/ai-agent-production-approval), and [Undo what an AI agent changed](/articles/undo-ai-agent-changes).
+## How do I search the account's audit log?
+
+```sh
+gregale audit list --since 24h
+gregale audit list --app my-api
+gregale audit list --kind-prefix release.     # freezes, schedules, overrides
+gregale audit list --kind-prefix key.         # keys created and revoked
+gregale audit list --kind-prefix agent.approval.   # what a person approved for an agent
+gregale audit get EVENT_ID                    # everything stored for one event
+```
+
+It lists sign-ins, keys created and revoked, apps created and deleted,
+databases, crons, freezes and more. The log is read-only, kept for 90 days and
+part of every plan. One call returns up to 100 events with no next page, so
+narrow the filters to reach older ones. `gregale audit get` only looks through
+your 200 newest events.
+
+**The two logs answer different questions.** In our test, the audit log named
+the exact key that deleted an app and the key that created a freeze. For the
+cron job the agent created, it recorded the cron but not the key. The agent's
+activity log had that part. So for "which agent did this", start with the
+activity log.
+
+## What stays after something is deleted?
+
+`GET /v1/audit-log` reads a separate log that doesn't depend on the app or key
+still being there. Use it when you must show what happened to something that is
+gone. It needs a signed-in session with two-factor authentication or a key
+with `apps:read`, and it only returns your own account's rows. An id from
+another account gets the same `404` as an id that never existed.
+
+The `/v1/audit-events` endpoint is the live list that `gregale audit list`
+reads.
+
+## Can I log every request to my app?
+
+Yes, if you turn it on. `GET /v1/apps/{slug}/audit/requests` returns one record
+for each finished request, with the verified API consumer and the source
+address. It keeps 30 days, and one query covers up to 31 days.
+
+Think about privacy first. A path such as `/users/ada@example.com` can hold
+personal data, and it would be stored. It is a bounded list, not an archive for
+a regulator.
+
+## How do I find secrets that nobody has changed?
+
+That is a different command with a similar name. `gregale env audit` doesn't
+list events. It shows how old your secret values are, without printing them:
+
+```sh
+gregale env audit --older-than 90d --fail-on-stale
+```
+
+Run it in CI to get a failing job when a secret is older than your limit.
+
+## From "who did it" to "put it back"
+
+1. **Find it.** `gregale mcp connection activity CONNECTION_ID`.
+2. **Undo it.** `gregale mcp connection undo CONNECTION_ID --plan` shows what
+   can go back, and changes nothing. [What undo covers](/articles/undo-ai-agent-changes).
+3. **Ask next time.** Add `--approvals delete,production` to the agent's key, so
+   a person sees the change first. [How approvals work](/articles/ai-agent-production-approval).
+4. **Stop it for now.** Revoke the key, or
+   [freeze releases](/articles/deploy-freezes-release-approvals-schedules).
+
+## What we tested
+
+On December 23, 2026 we gave a test agent its own key and let it work on a
+small app. Then we compared the logs:
+
+- The agent's log had its writes, each with the reason it gave.
+- The requests that waited for approval weren't in it. They were listed under
+  `status`, with their review links.
+- When we approved one, the account's audit log got an `agent.approval.approved`
+  event with the request, the agent's key and the approval id. The agent's log
+  then showed the same id next to the change.
+- The account's audit log had the cron, the freeze we created and lifted, the
+  scheduled release and the two apps we deleted. The deletions named the key.
+
+We didn't test `/v1/audit-log` or the per-request log in this run. Those parts
+come from our
+[API description](https://gregale.dev/openapi.yaml).
+
+## How the options compare
+
+| Platform    | Log of changes                                                               | Plan and how long                                                |
+| ----------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **GitHub**  | Organization audit log, for owners                                           | Last 180 days                                                    |
+| **Heroku**  | `heroku releases` shows who made each release                                | Not a full log of settings and access                            |
+| **Railway** | Audit logs for workspace admins                                              | 48 hours on Free and Hobby, 30 days on Pro, 18 months Enterprise |
+| **Render**  | Workspace audit logs                                                         | Pro and higher, at least 90 days                                 |
+| **Vercel**  | Activity log on all plans; audit log for owners                              | Audit log on Enterprise; export covers 90 days                   |
+| **Gregale** | Agent activity log, account audit log and a log that outlives deleted things | All plans. Agent activity 7 days, account audit log 90 days      |
+
+Checked on December 23, 2026 in each vendor's documentation. On every platform
+the log can only name what signed in. A shared token makes all of them less
+useful.
+
+## Check it yourself
+
+1. Create a test key with `--agent`, and use it to add a cron job with
+   `--agent-reason "audit test"`.
+2. Run `gregale mcp connection activity CONNECTION_ID`. The reason should be
+   there.
+3. Run `gregale audit list --since 10m` and compare.
+4. Revoke the key. Then look for `key.revoked`.
 
 ## Sources
 
-Audit endpoints, retention scopes, MFA gates, and IDOR isolation come from Gregale's OpenAPI specification (`/v1/audit-events`, `/v1/audit-events/{id}`, `/v1/audit-log`, `/v1/deployments/{id}/audit`, `/v1/apps/{slug}/audit/requests`) and [CLI command tree](/docs/cli-command-tree).
+[Read your account's audit log](/docs/audit-log),
+[See what your coding agents did](/docs/agent-activity),
+[CLI command tree](/docs/cli-command-tree),
+[GitHub audit log](https://docs.github.com/en/organizations/keeping-your-organization-secure/managing-security-settings-for-your-organization/reviewing-the-audit-log-for-your-organization),
+[Heroku releases](https://devcenter.heroku.com/articles/releases),
+[Railway audit logs](https://docs.railway.com/enterprise/audit-logs),
+[Render audit logs](https://render.com/docs/audit-logs),
+[Vercel audit log](https://vercel.com/docs/audit-log) and [activity log](https://vercel.com/docs/activity-log).
+
+## Related
+
+- [Require human approval before an AI agent changes production](/articles/ai-agent-production-approval)
+- [Undo what an AI agent changed](/articles/undo-ai-agent-changes)
+- [Deploy freezes, release approvals and schedules](/articles/deploy-freezes-release-approvals-schedules)
+- [Give a coding agent its own API key](/docs/agent-api-key)

@@ -154,3 +154,4 @@ checked December 23, 2026: [agents.md](https://agents.md/),
 - [Set up an app without showing the agent its secrets](/articles/let-coding-agent-set-up-app-without-seeing-secrets)
 - [A coding agent builds and ships a feature](/articles/coding-agent-builds-and-ships-feature)
 - [Approve what an agent does in production](/articles/ai-agent-production-approval)
+- [Let Claude Code deploy safely](/articles/claude-code-deploy-production-safely), also for [Codex](/articles/codex-deploy-production-safely), [Cursor](/articles/cursor-deploy-production-safely) and [Gemini CLI](/articles/gemini-cli-deploy-production-safely)
