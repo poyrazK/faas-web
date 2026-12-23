@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DOC_ENTRIES } from '../src/lib/docs-manifest.ts';
+import { unlistedDocs } from '../src/lib/docs-routes.ts';
 
 /**
  * Vendors the customer-facing docs out of `poyrazK/faas`.
@@ -68,8 +69,19 @@ mkdirSync(OUT_DIR, { recursive: true });
     console.error(`docs/customer-pages.json → HTTP ${response.status}`);
     process.exit(1);
   }
-  writeFileSync(join('content', 'customer-pages.json'), await response.text());
+  const catalog = await response.text();
+  writeFileSync(join('content', 'customer-pages.json'), catalog);
   console.log('  customer-pages.json      docs/customer-pages.json');
+
+  // A page upstream added that the manifest does not list is recorded and held
+  // back, so it cannot stop the listed pages from syncing. The warning stays
+  // until someone lists the page.
+  const held = unlistedDocs(JSON.parse(catalog).routes);
+  writeFileSync(join('content', 'held-docs.json'), `${JSON.stringify(held, null, 2)}\n`);
+  for (const [path, source] of Object.entries(held)) {
+    const message = `/docs/${path} (${source}) is held back: add it to src/lib/docs-manifest.ts`;
+    console.warn(process.env.GITHUB_ACTIONS ? `::warning::${message}` : `  held: ${message}`);
+  }
 }
 
 let written = 0;

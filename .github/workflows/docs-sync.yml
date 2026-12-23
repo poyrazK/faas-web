@@ -8,7 +8,9 @@ name: Docs sync
 #
 # A pull request opened with the workflow token starts no other workflow, so
 # CI's build and check run here, on the synced tree, and the pull request body
-# reports them. The branch is rebuilt from `main` on every run: a fix (usually
+# reports them. A page upstream added that the manifest does not list is held
+# back and named in the pull request and a warning; every other page still
+# syncs. The branch is rebuilt from `main` on every run: a fix (usually
 # a new or moved page in `src/lib/docs-manifest.ts`) belongs on `main`, and the
 # next run picks it up.
 #
@@ -78,10 +80,10 @@ jobs:
       - name: Compare with main
         id: diff
         run: |
-          git add -A content/docs content/customer-pages.json
+          git add -A content/docs content/customer-pages.json content/held-docs.json
           if git status --porcelain --untracked-files=all | grep -qv '^[AMDR] '; then
             git status --porcelain --untracked-files=all
-            echo "::error::docs:pull wrote outside content/docs and content/customer-pages.json"
+            echo "::error::docs:pull wrote outside content/docs, content/customer-pages.json and content/held-docs.json"
             exit 1
           fi
           if git diff --cached --quiet; then
@@ -169,6 +171,12 @@ jobs:
             echo "| \`npm run build\` | ${BUILD} |"
             echo "| \`npm run check\` | ${CHECK} |"
             echo
+            if [ "$(jq length content/held-docs.json)" -gt 0 ]; then
+              echo "**Held back:** these pages are new upstream and are not on the site until \`src/lib/docs-manifest.ts\` lists them."
+              echo
+              jq -r 'to_entries[] | "- `/docs/\(.key)` (`\(.value)`)"' content/held-docs.json
+              echo
+            fi
             echo "A pull request opened by a workflow starts no CI of its own; the results above come from the sync run."
             echo
             echo "The branch is rebuilt from \`main\` on every run, so don't push fixes to it. A failing check usually means \`src/lib/docs-manifest.ts\` needs a page added or a source path moved: fix that on \`main\`, then run **Docs sync** again (Actions → Docs sync → Run workflow)."
