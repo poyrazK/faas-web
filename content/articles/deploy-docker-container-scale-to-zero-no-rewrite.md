@@ -124,11 +124,13 @@ end up in that folder, so read the image's own notes first. We tried it with
 doccano, a tool for labeling text:
 
 1. We deployed the public image. The check had warned us that its `/data`
-   volume would not be saved.
+   volume would not be saved. doccano also needs an admin name, email and
+   password, and a `SECRET_KEY` of your own, because the image ships with a
+   placeholder. We set them as [secrets](/docs/secrets).
 2. We attached a [managed Postgres database](/docs/postgres) as
-   `DATABASE_URL`. The app then failed with `permission denied for schema
-public`. On Gregale the running app may read and write rows, but it may not
-   create tables.
+   `DATABASE_URL`, and the app stopped starting. Its log said
+   `permission denied for schema public`. On Gregale the running app may read
+   and write rows, but it may not create tables.
 3. We put the image in a one-line Dockerfile, and ran its migrations before the
    release, with the login that may create tables:
 
