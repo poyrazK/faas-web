@@ -40,6 +40,9 @@ export interface EventProps {
   password_reset_opened: Record<string, never>;
   password_reset_requested: Record<string, never>;
   oauth_handoff_failed: { reason: 'expired' | 'unverified' };
+  email_verification_resent: Record<string, never>;
+  /** The verify notice was on screen and the address became verified. */
+  email_verified: Record<string, never>;
   ui_error_shown: { surface: 'toast' | 'route' | 'panel'; code: string };
   onboarding_start: { plan?: string };
   onboarding_path_selected: { source?: string; plan?: string };
