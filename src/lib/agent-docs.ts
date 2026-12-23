@@ -117,7 +117,7 @@ export const AGENT_CORE_SLUGS = [
 export const LLMS_SMALL_MAX_BYTES = 140_000;
 
 /** Curated index target so agents can scan `/llms.txt` in a single fetch. */
-export const LLMS_INDEX_MAX_BYTES = 55_000;
+export const LLMS_INDEX_MAX_BYTES = 60_000;
 
 /**
  * Core wedge and high-intent engineering guides highlighted directly in
