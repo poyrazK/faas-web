@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -65,7 +65,10 @@ it('shows why a link could not be sent and allows a retry', async () => {
 it('checks the account when the person comes back, and confirms the verification', () => {
   const view = render(notice());
   act(() => void fireEvent.focus(window));
-  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['account'], exact: true });
+  expect(invalidate).toHaveBeenCalledWith(
+    { queryKey: ['account'], exact: true },
+    { cancelRefetch: false }
+  );
 
   mocks.account = { ...mocks.account!, email_verified: true };
   view.rerender(notice());
@@ -128,4 +131,20 @@ it('waits out the link that sign-up just sent, and counts it', async () => {
     await act(() => vi.advanceTimersByTimeAsync(61_000));
   }
   expect(screen.getByRole('button', { name: 'Try again later' })).toBeDisabled();
+});
+
+it('lets a slow account read finish instead of restarting it on every check', async () => {
+  vi.useFakeTimers();
+  const read = vi.fn(() => new Promise((resolve) => setTimeout(() => resolve('done'), 40_000)));
+  const stop = new QueryObserver(client, { queryKey: ['account'], queryFn: read }).subscribe(
+    () => {}
+  );
+  render(notice());
+  await act(() => vi.advanceTimersByTimeAsync(39_000));
+  act(() => void fireEvent.focus(window));
+  await act(() => vi.advanceTimersByTimeAsync(1_500));
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(client.getQueryData(['account'])).toBe('done');
+  stop();
+  client.clear();
 });

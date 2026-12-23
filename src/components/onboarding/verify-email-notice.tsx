@@ -64,7 +64,12 @@ function Unverified({ email }: { email: string }) {
   useEffect(() => {
     const check = () => {
       if (document.visibilityState === 'visible')
-        void queryClient.invalidateQueries({ queryKey: ['account'], exact: true });
+        // Join a read already under way: restarting it on every tick would
+        // never finish on a connection slower than the tick.
+        void queryClient.invalidateQueries(
+          { queryKey: ['account'], exact: true },
+          { cancelRefetch: false }
+        );
     };
     const timer = setInterval(check, CHECK_EVERY_MS);
     window.addEventListener('focus', check);

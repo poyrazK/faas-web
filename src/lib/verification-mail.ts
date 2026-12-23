@@ -23,9 +23,13 @@ export function verificationMails(email: string): number[] {
   }
 }
 
+/** Records a send, unless the API's limits held it back: those use nothing up. */
 export function noteVerificationMail(email: string) {
+  const sent = verificationMails(email);
+  const now = Date.now();
+  if (sent.length >= MAILS_PER_WINDOW || now - (sent.at(-1) ?? -Infinity) < MAIL_GAP_MS) return;
   try {
-    sessionStorage.setItem(key(email), JSON.stringify([...verificationMails(email), Date.now()]));
+    sessionStorage.setItem(key(email), JSON.stringify([...sent, now]));
   } catch {
     /* Without storage the notice still counts its own sends while it is open. */
   }
