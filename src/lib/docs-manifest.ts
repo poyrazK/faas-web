@@ -3220,6 +3220,13 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'docker build, run and compose inside a sandbox session or job.',
       },
       {
+        slug: 'sandbox-checkpoints-volumes',
+        source: 'docs/sandbox-checkpoints-volumes.md',
+        title: 'Reuse a prepared sandbox and share data between sessions',
+        summary:
+          'Start sessions from a saved checkpoint, and share a named volume between them. Off until switched on for your account.',
+      },
+      {
         slug: 'desktop-runs',
         source: 'docs/desktop-runs.md',
         title: 'Give a desktop a goal',
