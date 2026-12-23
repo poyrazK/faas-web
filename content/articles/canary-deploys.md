@@ -182,3 +182,7 @@ including Free. Gregale's plans are Free, Hobby, Pro and Scale; see
 [Gregale pricing](/pricing). The quiet-app probes are ordinary requests and
 count as running time: about 0.09 GB-RAM-hours for a quiet rollout of a
 256 MB app.
+
+To try a version yourself while it has no traffic at all, see [how to test a new version in production before users get it](/articles/test-new-version-in-production-before-users).
+
+If people see both versions in turn, read [how to keep each user on one version during a canary](/articles/keep-user-on-one-version-during-canary).

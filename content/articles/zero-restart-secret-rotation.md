@@ -156,3 +156,5 @@ Checked against each vendor's public documentation on December 6, 2026:
 - **No handler? Use `--restart`:** Images without `com.gregale.secret-reload-signal` cannot live-reload and fail `--wait-for-ack` intentionally rather than silently succeeding; use `--restart` for apps that read `process.env` only once at boot.
 
 See [Manage secrets](/docs/secrets), [Set environment variables](/docs/env), [How scaling to zero works](/docs/scale-to-zero), and [Security](/docs/security).
+
+If several apps use the same key, [share one secret and change it once](/articles/share-one-secret-across-apps).

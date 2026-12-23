@@ -148,3 +148,4 @@ services](/docs/internal-services),
 - [Deploy a Docker Compose app to production](/articles/deploy-docker-compose-app-to-production)
 - [Preview environments for every pull request](/articles/preview-environments)
 - [Services that talk to each other, on Gregale](/solutions/multi-service-networking)
+- [Let only one service call your internal API](/articles/let-only-one-service-call-internal-api)

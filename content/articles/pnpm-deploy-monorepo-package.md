@@ -124,3 +124,5 @@ Related: [deploying only the changed monorepo services](/articles/deploy-only-ch
 and [hosting a Bun and Hono API with Postgres](/articles/host-bun-hono-postgres-api).
 
 Sources: the pnpm and Turborepo docs linked above, checked 20 December 2026. Results reproduced locally with pnpm 12.30.1 and Node 26.5.
+
+For private packages, see [how to keep an npm token out of your Docker image](/articles/keep-npm-token-out-of-docker-image).

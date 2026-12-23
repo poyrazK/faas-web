@@ -163,3 +163,5 @@ checklist](https://docs.litellm.ai/docs/proxy/prod), [customer
 management](https://docs.litellm.ai/docs/proxy/customers) and
 [Enterprise](https://docs.litellm.ai/docs/enterprise); [Railway
 pricing](https://railway.com/pricing).
+
+A gateway is also a good place to [keep personal data out of prompts](/articles/remove-personal-data-from-prompts-before-model).

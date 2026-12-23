@@ -160,3 +160,4 @@ Gregale facts come from the run above and the
 - [Load test WebSockets with k6](/articles/websocket-load-test-k6)
 - [Compare CPU profiles from two releases](/articles/debug-production-5xx-crash-snapshots-and-profile-diffs)
 - [Send a release to 5% of users first](/articles/canary-deploys)
+- [See which routes got slower after a release](/articles/which-routes-got-slower-after-deploy)

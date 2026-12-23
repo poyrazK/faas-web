@@ -92,3 +92,5 @@ Checked against each vendor's public documentation on December 6, 2026:
 - **Authorization-header providers:** The relay injects an `Authorization` header over HTTPS. Third-party SDKs that require non-standard request signing headers, client mTLS certificates, or hardcoded hosts that disallow base URL overrides still need secrets injected via [Manage secrets](/docs/secrets).
 
 See [Outbound integrations](/docs/outbound-integrations), [Manage secrets](/docs/secrets), [Blocked outbound destinations](/docs/egress-denylist), [Security](/docs/security), and [Best cloud platform for AI coding agents](/articles/best-cloud-for-ai-coding-agents).
+
+If a coding agent sets up your app, see [how it can do that without seeing the secrets](/articles/let-coding-agent-set-up-app-without-seeing-secrets).

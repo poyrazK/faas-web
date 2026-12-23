@@ -127,3 +127,5 @@ and [rolling back code and database together](/articles/rollback-code-and-databa
 
 Sources: the GitHub, Kubernetes, Vercel and Render docs linked above, and
 [Gregale's rollback docs](/docs/rollback-to-revision), checked 20 December 2026. Smoke test results reproduced locally with curl 8.7.1 and Node 26.5.
+
+After a fix, compare the same route before and after: [how to know that your fix worked in production](/articles/know-that-your-fix-worked-in-production).

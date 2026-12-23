@@ -89,3 +89,5 @@ Sources: AWS Lambda pricing, quotas and SQS documentation; Amazon SQS
 pricing; Google Cloud Run and Cloud Tasks pricing; Cloudflare Workers
 pricing; Vercel pricing, checked 20 December 2026; the simulation
 described above.
+
+To give several functions one address, see [how to put several functions behind one URL](/articles/several-functions-behind-one-url).

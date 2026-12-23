@@ -152,3 +152,5 @@ client](https://github.com/openai/openai-node); [LiteLLM
 routing](https://docs.litellm.ai/docs/routing); [OpenRouter
 pricing](https://openrouter.ai/pricing); [Cloudflare AI Gateway
 pricing](https://developers.cloudflare.com/ai-gateway/reference/pricing/).
+
+We tested the limits for one app: [how to stop it from calling an expensive model](/articles/limit-which-ai-models-an-app-can-call).

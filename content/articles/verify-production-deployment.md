@@ -103,3 +103,5 @@ Gregale: [Rollouts](/docs/rollouts).
 If the CI connection dropped after an accepted deploy, [resume the same deployment by ID](/articles/resume-deployment-after-cli-timeout) instead of rebuilding it.
 
 If the commit you need was never built, [deploy that specific Git commit by SHA](/articles/deploy-specific-git-commit) before verifying its new deployment ID.
+
+You can also check the new version before it gets any traffic: [test a new version in production before users get it](/articles/test-new-version-in-production-before-users).

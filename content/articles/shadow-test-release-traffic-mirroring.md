@@ -129,3 +129,5 @@ candidate's running time while it answers copies is billed like any
 instance. See [Gregale pricing](/pricing), [Progressive rollouts](/docs/rollouts)
 and [Canary deploys with automatic rollback](/articles/canary-deploys) for
 how a release reaches real traffic in stages.
+
+For a quick check by hand, [open the new version on its own URL](/articles/test-new-version-in-production-before-users) while users still get the old one.
