@@ -98,3 +98,5 @@ Moving upload code: [is Supabase Storage S3 compatible](/articles/supabase-stora
 
 Sources: Supabase's storage size and image transformation usage pages,
 checked 20 December 2026; the model described above.
+
+On your own app, you can also [serve images without running the app](/articles/serve-images-without-running-your-app).

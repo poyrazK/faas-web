@@ -101,3 +101,5 @@ Checked against each vendor's public documentation on December 6, 2026:
 [Fly.io rollback guide](https://fly.io/docs/blueprints/rollback-guide/),
 [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback).
 Gregale: [Releases and rollback](/docs/releases).
+
+Before you decide, look at [what changed between the two releases](/articles/see-what-changed-between-two-releases).

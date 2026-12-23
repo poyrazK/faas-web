@@ -118,3 +118,5 @@ Choosing a backend: [Supabase vs Firebase offline](/articles/supabase-vs-firebas
 
 Sources: measurements with PostgreSQL 17.12 on one machine, 20 December
 2026; the MongoDB and Supabase documentation linked above.
+
+For the search box of a catalog, see [how to add search with Postgres](/articles/add-search-to-postgres-without-elasticsearch).

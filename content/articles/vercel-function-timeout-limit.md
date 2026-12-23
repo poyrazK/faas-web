@@ -179,3 +179,5 @@ The Vercel limits, settings and error causes are from Vercel’s docs as of
 December 2, 2026. We did not run a hosted Vercel timeout test for this page.
 The Gregale limits are from Gregale’s plans page and its plan limits table on
 the same date.
+
+If the user does not need the result right away, [answer first and finish the work in the background](/articles/return-response-and-finish-work-in-background).

@@ -144,3 +144,4 @@ Gregale facts come from the run above and
 - [Know that your fix worked in production](/articles/know-that-your-fix-worked-in-production)
 - [Compare a load test with your last good run](/articles/load-test-ci-compare-with-baseline)
 - [Canary deployments with automatic rollback](/articles/canary-deploys)
+- [See what changed between two releases](/articles/see-what-changed-between-two-releases)

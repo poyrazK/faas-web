@@ -138,3 +138,5 @@ For every status code and when to send it, see the
 Sources: [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#name-500-internal-server-error),
 [Gregale's rollout documentation](/docs/rollouts) and
 [log documentation](/docs/cli-logs), checked on 8 December 2026.
+
+If a user reports a 500, a request ID helps you [find the logs for that one request](/articles/find-logs-for-one-failed-request).

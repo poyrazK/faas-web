@@ -224,3 +224,5 @@ hosts, checked December 5, 2026:
 [DigitalOcean restore from backups](https://docs.digitalocean.com/products/databases/postgresql/how-to/restore-from-backups/),
 [DigitalOcean managed database pricing](https://www.digitalocean.com/pricing/managed-databases),
 [Railway point-in-time recovery](https://docs.railway.com/volumes/point-in-time-recovery).
+
+If the whole database is gone and not only some rows, see [how to recover a deleted Postgres database](/articles/recover-deleted-postgres-database).

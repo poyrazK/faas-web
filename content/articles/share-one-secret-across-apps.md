@@ -162,3 +162,5 @@ Gregale facts come from the run above and
 - [Fail CI when a production secret is missing](/articles/fail-ci-when-production-secret-is-missing)
 - [Rotate a secret without a restart](/articles/zero-restart-secret-rotation)
 - [Undo a bad environment variable change](/articles/undo-bad-environment-variable-change)
+- [Give a reporting tool read-only access](/articles/give-reporting-tool-read-only-access-postgres)
+- [Rotate a Postgres password without downtime](/articles/rotate-postgres-password-without-downtime)

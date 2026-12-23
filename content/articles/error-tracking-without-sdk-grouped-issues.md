@@ -174,3 +174,4 @@ Others, checked December 22, 2026:
 - [Find why a request failed in production](/articles/debug-production-5xx-crash-snapshots-and-profile-diffs)
 - [500 Internal Server Error: find the cause](/articles/500-internal-server-error)
 - [Canary deploys that roll back a bad release](/articles/canary-deploys)
+- [Send production errors to the right team](/articles/send-production-errors-to-right-team)

@@ -90,3 +90,5 @@ Sources: the [signal manual page](https://man7.org/linux/man-pages/man7/signal.7
 Kubernetes' [memory resources task](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/)
 and Docker's [resource constraints](https://docs.docker.com/engine/containers/resource_constraints/),
 checked on 8 December 2026.
+
+To choose the right size, see [how much memory your app needs](/articles/how-much-memory-does-my-app-need).

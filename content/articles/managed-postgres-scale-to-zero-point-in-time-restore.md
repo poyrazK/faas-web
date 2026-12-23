@@ -167,3 +167,4 @@ Gregale facts come from the run above, the
 - [A REST API on Postgres with row-level security](/articles/postgres-rest-api-row-level-security)
 - [Why the first Postgres query after a quiet period is slow](/articles/postgres-slow-first-query-after-idle)
 - [Managed Postgres pricing compared](/articles/managed-postgres-pricing-compared)
+- [Why a Postgres never scales to zero](/articles/why-postgres-never-scales-to-zero)

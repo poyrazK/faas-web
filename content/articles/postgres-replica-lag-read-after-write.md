@@ -117,3 +117,5 @@ Related: [Postgres replication slot lag](/articles/postgres-replication-slot-lag
 
 Sources: measurements with PostgreSQL 17.12 and psycopg 3.3 on one machine,
 20 December 2026; the provider documentation linked above.
+
+If the replica is there for reports, also [give the reporting tool a login that can only read](/articles/give-reporting-tool-read-only-access-postgres).

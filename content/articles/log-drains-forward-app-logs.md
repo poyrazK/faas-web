@@ -141,3 +141,5 @@ checked December 8, 2026:
 [Heroku log drains](https://devcenter.heroku.com/articles/log-drains),
 [Fly.io export logs](https://fly.io/docs/monitoring/exporting-logs/),
 [Railway logs](https://docs.railway.com/guides/logs).
+
+To make the lines useful, [write a request ID into each one](/articles/find-logs-for-one-failed-request).
