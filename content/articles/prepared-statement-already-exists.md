@@ -14,7 +14,10 @@ The fix depends on your PgBouncer version:
   prepared statements and re-prepares them on whichever server connection a
   client gets.
 - **Older PgBouncer, or a pooler you don't control:** turn off named
-  prepared statements in the driver, using the setting in the table below.
+  prepared statements in the driver, using the setting in the
+  [tables below](#driver-settings-when-the-pooler-cant-track-statements).
+
+Whichever you choose, run [PgBouncer 1.26.2 or later](#update-pgbouncer-to-1262-first).
 
 ## What we saw
 
@@ -63,30 +66,77 @@ connection, in an LRU cache. Set it above the number of distinct queries
 your app prepares often; each cached statement uses memory on the
 PostgreSQL server and in PgBouncer.
 
-Check your version first. PgBouncer 1.26.2 fixed CVE-2026-145681, in which
-an out-of-memory error while handling a prepared statement could, in
-1.21.0 through 1.26.1 with this setting on, free prepared statement data
-twice and return a server connection to the pool with the wrong statement
-state. Run 1.26.2 or later if you turn it on.
+## Update PgBouncer to 1.26.2 first
+
+PgBouncer 1.26.2, released 15 December 2026, fixed ten security bugs. Two
+matter here:
+
+- **CVE-2026-145683** affects every earlier version in transaction or
+  statement pooling mode, whatever `max_prepared_statements` is. PgBouncer
+  could release a server connection while a client was still sending it a
+  large packet, and the rest of the packet went to another server
+  connection. A client with one valid login could use this to run SQL as
+  another user, in another database.
+- **CVE-2026-145681** affects 1.21.0 through 1.26.1 with
+  `max_prepared_statements` on. An out-of-memory error while handling a
+  prepared statement could free its data twice and return a server
+  connection to the pool with the wrong statement state.
+
+Run `SHOW VERSION;` in the PgBouncer admin console to see what you have.
 
 ## Driver settings when the pooler can't track statements
 
-Statement names come from each driver's source. Checked 19 December 2026:
+Every fix below, except pgx's `simple_protocol`, is tested against a real
+PgBouncer in
+[gregale-dev/pgbouncer-prepared-statements](https://github.com/gregale-dev/pgbouncer-prepared-statements),
+an open source test suite that also reproduces each error. It runs every
+week, so a driver release that changes its behavior shows up there.
 
-| Driver or ORM | Error you see                                            | Setting that avoids named statements                                                                                                          |
-| ------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prisma        | `prepared statement "s0" already exists`                 | `?pgbouncer=true` in the URL, only for PgBouncer below 1.21; Prisma recommends leaving it off on 1.21+ with `max_prepared_statements` above 0 |
-| psycopg 3     | `prepared statement "_pg3_0" already exists`             | `prepare_threshold=None` on the connection                                                                                                    |
-| asyncpg       | `prepared statement "__asyncpg_stmt_1__" already exists` | `statement_cache_size=0`                                                                                                                      |
-| pgJDBC        | `prepared statement "S_1" already exists`                | `prepareThreshold=0`                                                                                                                          |
-| pgx (Go)      | `prepared statement "stmtcache_…" already exists`        | `default_query_exec_mode=simple_protocol` or `exec` in the connection string                                                                  |
-| postgres.js   | A name it generated                                      | `prepare: false`                                                                                                                              |
-| node-postgres | Only when you pass `name:` in a query config             | Don't name queries                                                                                                                            |
+| Driver        | Error you see                                                                             | Setting that avoids named statements                                         |
+| ------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| psycopg 3     | `prepared statement "_pg3_0" already exists`, after 5 runs of a query                     | `prepare_threshold=None` on the connection                                   |
+| asyncpg       | `prepared statement "__asyncpg_stmt_1__" already exists`                                  | `statement_cache_size=0`                                                     |
+| pgJDBC        | `prepared statement "S_1" already exists`, after 5 runs of a query                        | `prepareThreshold=0` in the JDBC URL                                         |
+| pgx (Go)      | `prepared statement "stmtcache_…" does not exist`                                         | `default_query_exec_mode=exec` or `simple_protocol` in the connection string |
+| postgres.js   | A name it generated, only inside `sql.begin()`                                            | `prepare: false`                                                             |
+| node-postgres | Only when you pass `name:` in a query config                                              | Don't name queries                                                           |
+| Npgsql (.NET) | `prepared statement "_auto0" already exists`, only with `Max Auto Prepare` or `Prepare()` | Leave `Max Auto Prepare` at 0, its default                                   |
+
+An ORM fails the way the driver under it does, but the setting goes
+somewhere else:
+
+| ORM                                | Fails by default?                             | Setting that avoids named statements                                                                                                          |
+| ---------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prisma 7 with `@prisma/adapter-pg` | No                                            | None needed                                                                                                                                   |
+| Prisma 6                           | Yes, `prepared statement "s0" already exists` | `?pgbouncer=true` in the URL, only for PgBouncer below 1.21; Prisma recommends leaving it off on 1.21+ with `max_prepared_statements` above 0 |
+| Drizzle                            | Only with `.prepare("name")`                  | Leave that call out, or `prepare: false` on the postgres.js client                                                                            |
+| SQLAlchemy with asyncpg            | Yes                                           | `connect_args={"statement_cache_size": 0}`                                                                                                    |
+| SQLAlchemy with psycopg 3          | Yes, after 5 runs of a query                  | `connect_args={"prepare_threshold": None}`                                                                                                    |
+| Rails (Active Record)              | Yes, `prepared statement "a1" does not exist` | `prepared_statements: false` in `database.yml`                                                                                                |
+| Django                             | Only `.iterator()`                            | `DISABLE_SERVER_SIDE_CURSORS`, [explained below](#django-iterator-fails-even-with-the-setting-on)                                             |
 
 Turning off prepared statements costs a parse and plan per query, which
 matters for very hot queries and rarely otherwise. node-postgres's own
 documentation calls named statements a power-user feature that most queries
 don't benefit from.
+
+## Django: `.iterator()` fails even with the setting on
+
+Django turns psycopg's prepared statements off, so ordinary queries work
+behind PgBouncer. `QuerySet.iterator()` doesn't. It opens a server-side
+cursor, which also belongs to one server connection:
+
+```text
+cursor "_django_curs_6187233280_sync_1" does not exist
+```
+
+`max_prepared_statements` doesn't track cursors, so in our tests this failed
+at `0` and at `200`. Turn server-side cursors off behind any
+transaction-mode pooler:
+
+```python
+DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+```
 
 ## Other poolers and platforms
 
@@ -101,20 +151,15 @@ for its pooler, its version and whether prepared statement support is on.
 
 Apps get [managed PostgreSQL](/docs/postgres) as `DATABASE_URL`, through a
 [connection pooler in transaction mode](/docs/postgres-connection-pooling).
-Gregale's pooling guide says your driver's prepared statements work through
-it, and the framework guides confirm it for
-[sqlx](/docs/deploy-rust) and the [PostgreSQL JDBC driver](/docs/deploy-spring-boot).
-node-postgres sends unnamed statements, which work as they are. For
-postgres.js, the [Nuxt guide](/docs/deploy-nuxt) sets `prepare: false`, and
-for any other client that names its statements, the
-[NestJS guide](/docs/deploy-nestjs) says to turn named prepared statements
-off. If you see `already exists` on Gregale, use the driver setting from the
-table above.
+The pooler prepares your driver's statements on whichever server connection
+runs them, so keep your driver's defaults. The settings in the tables above
+also work, and you don't have to remove them when you move an app here.
 
 What never works through the pooler is the session state listed earlier:
 SQL-level `PREPARE` and `EXECUTE`, `SET` outside a transaction,
-`LISTEN`/`NOTIFY`, session advisory locks and temporary tables kept across
-transactions. Use `SET LOCAL` and transaction-level advisory locks instead.
+`LISTEN`/`NOTIFY`, session advisory locks, and cursors and temporary tables
+kept across transactions. Use `SET LOCAL` and transaction-level advisory
+locks instead, and set `DISABLE_SERVER_SIDE_CURSORS` in Django.
 
 When serving code really needs session state, bind a `session` credential
 where `gregale postgres capabilities` lists it:
@@ -142,5 +187,8 @@ asyncpg's [FAQ](https://magicstack.github.io/asyncpg/current/faq.html),
 pgJDBC's [connection parameters](https://jdbc.postgresql.org/documentation/use/),
 pgx's [package docs](https://pkg.go.dev/github.com/jackc/pgx/v5) and
 node-postgres's [queries](https://node-postgres.com/features/queries) page,
-checked 19 December 2026. Errors reproduced locally with PgBouncer 1.26.1,
-pgbench and PostgreSQL 16.15.
+checked 19 December 2026, and the PgBouncer changelog again on
+22 December 2026. The pgbench errors were reproduced locally with PgBouncer
+1.26.1 and PostgreSQL 16.15. The driver and ORM results come from the
+[test suite](https://github.com/gregale-dev/pgbouncer-prepared-statements#results),
+run with PostgreSQL 17.

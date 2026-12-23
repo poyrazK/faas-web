@@ -414,6 +414,13 @@ export const DOC_SECTIONS: DocSection[] = [
           'FrankenPHP from a Dockerfile on $PORT, APP_KEY, PostgreSQL, migrations, queues and scheduled tasks.',
       },
       {
+        slug: 'deploy-phoenix',
+        source: 'docs/deploy-phoenix.md',
+        title: 'Deploy a Phoenix app',
+        summary:
+          'The Dockerfile from mix phx.gen.release, PHX_HOST and SECRET_KEY_BASE, Ecto migrations, LiveView and PostgreSQL.',
+      },
+      {
         slug: 'deploy-spring-boot',
         source: 'docs/deploy-spring-boot.md',
         title: 'Deploy a Spring Boot app',
@@ -789,6 +796,21 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Gate CI on campaign coverage and recovery',
         summary:
           'Fail CI when campaign coverage or recovery gets worse, and chart both across versions offline.',
+      },
+      {
+        slug: 'flags',
+        source: 'docs/flags.md',
+        title: 'Feature flags and experiments',
+        summary:
+          'Turn a feature on for some customers without a deploy, roll it out in stages, stop it at once, and measure it.',
+      },
+      {
+        slug: 'flags-reference',
+        guideOf: 'flags',
+        source: 'docs/flags-reference.md',
+        title: 'Flags reference',
+        summary:
+          'Every command, configuration field, API route, error code and limit of flags, experiments and product analytics.',
       },
     ],
   },
@@ -1342,6 +1364,14 @@ export const DOC_SECTIONS: DocSection[] = [
           'What breaks through the transaction pooler (SET, LISTEN, advisory locks, PREPARE, temp tables) and what to use instead.',
       },
       {
+        slug: 'pgbouncer-prepared-statements',
+        guideOf: 'postgres',
+        source: 'docs/pgbouncer-prepared-statements.md',
+        title: 'Fix "prepared statement does not exist" behind PgBouncer',
+        summary:
+          'The PgBouncer setting and the one-line driver or ORM setting that stop prepared statement errors in transaction mode.',
+      },
+      {
         slug: 'postgres-migrations',
         guideOf: 'postgres',
         source: 'docs/postgres-migrations.md',
@@ -1752,11 +1782,9 @@ export const DOC_SECTIONS: DocSection[] = [
         summary:
           'SignatureDoesNotMatch, SlowDown, NotImplemented, CORS, 409 and 402 errors, and their fixes.',
       },
-      // `docs/executions.md` (slug `executions`) was published here until
-      // 2026-10-20. Upstream marks it an internal capability, so it stays in
-      // `UNPUBLISHED_DOCS` with that reason. `object-storage` came back once
-      // upstream cut its operator half and shipped it to every customer
-      // (poyrazK/faas#7815, general availability 2026-11-22).
+      // `object-storage` came back once upstream cut its operator half and
+      // shipped it to every customer (poyrazK/faas#7815, general availability
+      // 2026-11-22).
     ],
   },
   {
@@ -1776,6 +1804,14 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Image runs',
         summary:
           'Run an OCI image once in a fresh microVM, interactively or to completion (preview).',
+      },
+      {
+        slug: 'executions',
+        guideOf: 'jobs',
+        source: 'docs/executions.md',
+        title: 'Disposable isolated runs',
+        summary:
+          'Run Node.js or Python source once in a fresh microVM with no network and fixed limits (beta).',
       },
       {
         slug: 'crons',
@@ -3182,6 +3218,13 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/sandbox-docker.md',
         title: 'Run Docker in a sandbox',
         summary: 'docker build, run and compose inside a sandbox session or job.',
+      },
+      {
+        slug: 'desktop-runs',
+        source: 'docs/desktop-runs.md',
+        title: 'Give a desktop a goal',
+        summary:
+          'Hand a sandbox desktop a goal in words and let a computer-use model work it to an answer (beta).',
       },
     ],
   },

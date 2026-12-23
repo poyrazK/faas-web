@@ -10795,7 +10795,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       "Transaction pooling moved a named prepared statement onto another client's connection. Enable PgBouncer prepared statement support or turn them off.",
     publishedOn: '2026-12-19',
-    updatedOn: '2026-12-19',
+    updatedOn: '2026-12-22',
     faq: [
       {
         question: 'Why do I get prepared statement s0 already exists?',
@@ -10805,17 +10805,22 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I fix it with PgBouncer?',
         answer:
-          'On PgBouncer 1.21 or later, set max_prepared_statements above zero; 1.24 and later default to 200. Use 1.26.2 or later for the CVE-2026-145681 fix.',
+          'On PgBouncer 1.21 or later, set max_prepared_statements above zero; 1.24 and later default to 200. Run 1.26.2 or later, which fixes CVE-2026-145683 and CVE-2026-145681.',
       },
       {
         question: 'Do I still need pgbouncer=true in Prisma?',
         answer:
-          'Only for PgBouncer below 1.21. Prisma recommends leaving it off on 1.21 and later with max_prepared_statements above zero.',
+          'Only with Prisma 6 on PgBouncer below 1.21. Prisma recommends leaving it off on 1.21 and later with max_prepared_statements above zero.',
       },
       {
         question: 'Does max_prepared_statements fix SQL PREPARE and EXECUTE?',
         answer:
           'No. PgBouncer only tracks protocol-level prepared statements from drivers. SQL-level PREPARE, EXECUTE and DEALLOCATE go straight to PostgreSQL.',
+      },
+      {
+        question: 'Why does Django .iterator() fail behind PgBouncer?',
+        answer:
+          'It opens a server-side cursor, which belongs to one server connection. max_prepared_statements does not track cursors, so set DISABLE_SERVER_SIDE_CURSORS to True.',
       },
     ],
   },
