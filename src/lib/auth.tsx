@@ -1,3 +1,4 @@
+import { noteVerificationMail } from './verification-mail';
 import {
   createContext,
   useCallback,
@@ -409,6 +410,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string) => {
       await unwrap(api.POST('/login', { body: { email: email.trim(), password } }));
+      // An unverified account is mailed a link here too.
+      noteVerificationMail(email);
       const next = userFor(email);
       setSession(next);
       // Fire and forget: the plan and quota banner can arrive a beat later
@@ -427,6 +430,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           body: { email: email.trim(), password },
         })
       );
+      noteVerificationMail(email);
       const next = userFor(email);
       setSession(next);
       void refreshAccount().catch(() => {});

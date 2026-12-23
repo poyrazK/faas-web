@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
+import { noteVerificationMail } from '@/lib/verification-mail';
 import { VerifyEmailNotice } from './verify-email-notice';
 
 const mocks = vi.hoisted(() => ({
@@ -98,11 +99,11 @@ it('takes the confirmation down after a few seconds', () => {
 it('stops offering links the hourly limit would hold back, across a reload', async () => {
   vi.useFakeTimers();
   const first = render(notice());
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     fireEvent.click(screen.getByRole('button', { name: 'Send a new link' }));
     await act(() => vi.advanceTimersByTimeAsync(61_000));
   }
-  expect(mocks.post).toHaveBeenCalledTimes(4);
+  expect(mocks.post).toHaveBeenCalledTimes(5);
   expect(screen.getByRole('button', { name: 'Try again later' })).toBeDisabled();
   expect(screen.getByText(/as many links as we can send for now/)).toBeVisible();
 
@@ -111,4 +112,20 @@ it('stops offering links the hourly limit would hold back, across a reload', asy
   expect(screen.getByRole('button', { name: 'Try again later' })).toBeDisabled();
   await act(() => vi.advanceTimersByTimeAsync(60 * 60_000));
   expect(screen.getByRole('button', { name: 'Send a new link' })).toBeEnabled();
+});
+
+it('waits out the link that sign-up just sent, and counts it', async () => {
+  vi.useFakeTimers();
+  noteVerificationMail(' Ada@Example.com ');
+  await vi.advanceTimersByTimeAsync(5_000);
+  render(notice());
+  expect(screen.getByRole('button', { name: 'Send again in 55s' })).toBeDisabled();
+  expect(screen.queryByText(/New link requested/)).not.toBeInTheDocument();
+
+  await act(() => vi.advanceTimersByTimeAsync(56_000));
+  for (let i = 0; i < 4; i++) {
+    fireEvent.click(screen.getByRole('button', { name: 'Send a new link' }));
+    await act(() => vi.advanceTimersByTimeAsync(61_000));
+  }
+  expect(screen.getByRole('button', { name: 'Try again later' })).toBeDisabled();
 });

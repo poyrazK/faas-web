@@ -6,36 +6,16 @@ import { api, unwrap } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/errors';
 import { useAuth } from '@/lib/auth';
 import { track } from '@/lib/telemetry';
+import {
+  MAIL_GAP_MS,
+  MAIL_WINDOW_MS,
+  MAILS_PER_WINDOW,
+  noteVerificationMail,
+  verificationMails,
+} from '@/lib/verification-mail';
 
-/**
- * The API mails at most one link a minute and five an hour, and answers "sent"
- * either way. Sign-up may have used one of the five, so this offers four.
- */
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const RESENDS_AN_HOUR = 4;
 const VERIFIED_SHOWN_MS = 10_000;
 const CHECK_EVERY_MS = 15_000;
-
-/** When this tab asked for links in the last hour, so a reload keeps count. */
-function readSends(accountId: string): number[] {
-  try {
-    const saved: unknown = JSON.parse(sessionStorage.getItem(sendsKey(accountId)) ?? '[]');
-    if (!Array.isArray(saved)) return [];
-    const now = Date.now();
-    return saved.filter((at): at is number => typeof at === 'number' && now - at < HOUR_MS);
-  } catch {
-    return [];
-  }
-}
-function writeSends(accountId: string, sends: number[]) {
-  try {
-    sessionStorage.setItem(sendsKey(accountId), JSON.stringify(sends));
-  } catch {
-    /* The count still holds while the notice is on screen. */
-  }
-}
-const sendsKey = (accountId: string) => `gregale.verify-email.sends.${accountId}`;
 
 /**
  * The API refuses every deploy from an account with an unverified address.
@@ -58,8 +38,7 @@ export function VerifyEmailNotice() {
     return () => clearTimeout(timer);
   }, [justVerified]);
 
-  if (account && unverified)
-    return <Unverified key={account.id} accountId={account.id} email={account.email} />;
+  if (account && unverified) return <Unverified key={account.id} email={account.email ?? ''} />;
   if (!justVerified) return null;
   return (
     <p
@@ -71,15 +50,15 @@ export function VerifyEmailNotice() {
   );
 }
 
-function Unverified({ accountId, email }: { accountId: string; email?: string }) {
+function Unverified({ email }: { email: string }) {
   const queryClient = useQueryClient();
-  const [sends, setSends] = useState(() => readSends(accountId));
+  const [sends, setSends] = useState(() => verificationMails(email));
   const [now, setNow] = useState(() => Date.now());
-  const recent = sends.filter((at) => now - at < HOUR_MS);
+  const recent = sends.filter((at) => now - at < MAIL_WINDOW_MS);
   const wait = recent.length
-    ? Math.max(0, Math.ceil((recent[recent.length - 1] + MINUTE_MS - now) / 1000))
+    ? Math.max(0, Math.ceil((recent[recent.length - 1] + MAIL_GAP_MS - now) / 1000))
     : 0;
-  const capped = recent.length >= RESENDS_AN_HOUR;
+  const capped = recent.length >= MAILS_PER_WINDOW;
   const waiting = wait > 0 || capped;
 
   useEffect(() => {
@@ -112,9 +91,8 @@ function Unverified({ accountId, email }: { accountId: string; email?: string })
       }
       track('email_verification_resent', {});
       const at = Date.now();
-      const next = [...readSends(accountId), at];
-      writeSends(accountId, next);
-      setSends((held) => (next.length > held.length ? next : [...held, at]));
+      noteVerificationMail(email);
+      setSends((held) => [...held, at]);
       setNow(at);
     },
   });
@@ -133,7 +111,7 @@ function Unverified({ accountId, email }: { accountId: string; email?: string })
         <p className="font-medium text-foreground">Verify your email to deploy</p>
         <p className="mt-0.5 leading-relaxed text-muted-foreground">
           Open the link we sent to{' '}
-          <span className="break-all text-foreground">{email ?? 'your address'}</span> in this
+          <span className="break-all text-foreground">{email || 'your address'}</span> in this
           browser and click <strong>Verify email</strong>. This page updates by itself.
         </p>
         <p role="status" className="leading-relaxed text-muted-foreground">
