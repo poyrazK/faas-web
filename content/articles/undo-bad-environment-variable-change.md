@@ -96,3 +96,5 @@ cost nothing extra on every plan: Free, Hobby ($10 a month), Pro ($30) and
 Scale ($99). The newest 100 revisions per scope are kept. See
 [Environment variables](/docs/env#config-guard) and
 [Gregale pricing](/pricing).
+
+A name that was never set is a different problem. See [how to fail CI when production is missing a secret](/articles/fail-ci-when-production-secret-is-missing).

@@ -199,3 +199,5 @@ the target already has its own binding, Gregale uses that one instead.
 This describes what happens when you open the PR. After retargeting a PR or
 merging a lower PR in a stack, check the preview's reported commit before
 reusing its URL. See [how Gregale picks the preview's parent app](/docs/preview-environments).
+
+To click through each preview automatically, see [how to run Playwright on every pull request](/articles/run-playwright-on-every-pull-request-real-backend).

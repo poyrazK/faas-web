@@ -93,3 +93,7 @@ Next.js's [environment variables](https://nextjs.org/docs/app/guides/environment
 guide, Render's [environment variables](https://render.com/docs/configure-environment-variables),
 Railway's [variables](https://docs.railway.com/guides/variables) and
 [The Twelve-Factor App](https://12factor.net/config), checked on 9 December 2026.
+
+To find a missing name before your users do, see [how to fail CI when production is missing a secret](/articles/fail-ci-when-production-secret-is-missing).
+
+If the same value is in several files, [share one secret across your apps](/articles/share-one-secret-across-apps).

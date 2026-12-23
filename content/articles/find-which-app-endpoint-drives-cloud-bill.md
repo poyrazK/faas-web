@@ -106,3 +106,5 @@ Pro ($30) and Scale ($99). Compute is billed per second for an app's
 memory while it runs; paused, frozen and parked time isn't billed. See
 [Cost controls](/docs/cost-controls#see-where-the-money-goes) and
 [Gregale pricing](/pricing).
+
+One level higher, see [which team or project is driving the bill](/articles/which-team-or-project-drives-hosting-bill).

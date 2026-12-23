@@ -138,3 +138,4 @@ Everything here comes from the run above, [agents](/docs/agents) and
 - [Undo what an AI agent changed](/articles/undo-ai-agent-changes)
 - [Approve what agents do in production](/articles/ai-agent-production-approval)
 - [Host backends for many clients](/articles/host-client-backends-for-agency)
+- [Write deploy rules in AGENTS.md](/articles/write-deploy-rules-in-agents-md)

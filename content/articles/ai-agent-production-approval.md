@@ -161,3 +161,5 @@ commits to illustrate the review process.
 - Reference: [Approve an agent's risky requests](/docs/agents#approve-an-agents-risky-requests)
 - [Immutable PaaS audit logs: tracking human, API key and AI coding-agent actions](/articles/immutable-paas-audit-log-ai-coding-agents)
 - [A coding agent ships a feature, and we undo it](/articles/coding-agent-builds-and-ships-feature)
+- [Write deploy rules in AGENTS.md](/articles/write-deploy-rules-in-agents-md)
+- [Let an agent set up an app without its secrets](/articles/let-coding-agent-set-up-app-without-seeing-secrets)

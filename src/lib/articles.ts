@@ -3173,6 +3173,486 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'test-new-version-in-production-before-users',
+    title: 'How do I test a new version in production before users get it?',
+    summary:
+      'Deploy the new version with 0% of the traffic, try it on its own URL, then switch. Includes the commands, a small release script and our timings.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'What is a dark deployment?',
+        answer:
+          'A new version that runs in production with the real settings but gets none of the public traffic. Only people who know its own URL can reach it.',
+      },
+      {
+        question: 'Is it safe to test on the production database?',
+        answer:
+          "Reading is fine. Don't place real orders or run scripts that change many rows. Both versions share one database, so a migration must also work for the old version.",
+      },
+      {
+        question: 'How long does it take to go back to the old version?',
+        answer:
+          'In our run on Gregale the old version answered again 4.9 seconds after the rollback command. Nothing is rebuilt, because the old version is still there.',
+      },
+      {
+        question: 'What if a teammate releases while I am testing?',
+        answer:
+          'Promote with --if-serving and the version you expect to replace. If another version is live by then, the command stops and changes nothing.',
+      },
+    ],
+  },
+  {
+    slug: 'keep-user-on-one-version-during-canary',
+    title: 'How do I keep each user on one version during a canary?',
+    summary:
+      'Send a stable user ID with each request, or let the platform set a cookie. In our 80/20 test, users who saw both versions went from 12 of 20 to none.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Why do users see two versions during a canary?',
+        answer:
+          'A canary splits requests, not users. If 20% of requests go to the new version and a page makes ten requests, most visitors get a mix of both.',
+      },
+      {
+        question: 'Which ID should I use to keep a user on one version?',
+        answer:
+          "Use a customer ID if a whole team should see the same version, or a user ID if people can differ. Any stable text up to 256 bytes works. Don't use an email address.",
+      },
+      {
+        question: 'Do users move back when the canary grows?',
+        answer:
+          'No. We checked 200 IDs while the share went from 20% to 50%. All 35 that had the new version kept it, and others joined them.',
+      },
+      {
+        question: 'Is this the same as sticky sessions?',
+        answer:
+          'No. It keeps a user on one version, not on one running instance. Keep sessions in a database or a signed cookie.',
+      },
+    ],
+  },
+  {
+    slug: 'run-playwright-on-every-pull-request-real-backend',
+    title: 'How do I run Playwright on every PR against a real backend?',
+    summary:
+      'Give each pull request its own address and point Playwright at it. The workflow, a bug that only the browser test found, and private previews.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'How does Playwright get the address of the preview?',
+        answer:
+          "From GitHub's deployment_status event. Run the workflow on that event and pass github.event.deployment_status.environment_url to Playwright as the base URL.",
+      },
+      {
+        question: "Why isn't an API test enough?",
+        answer:
+          'The page and the API can each be fine alone and not fit together. In our test the API renamed a field and still answered 200, but the page showed no total.',
+      },
+      {
+        question: 'How do I test a preview that needs a login?',
+        answer:
+          'Keep it closed and give the test its own way in. Gregale gives the job a short browser session for one deployment. Vercel uses a secret in a header.',
+      },
+      {
+        question: 'Why is my browser check green without running?',
+        answer:
+          'The job may have been skipped or have ended early. Open the log of the first green run and look for the name of your test. Ours was green five times without a browser.',
+      },
+    ],
+  },
+  {
+    slug: 'know-that-your-fix-worked-in-production',
+    title: 'How do I know my fix worked in production?',
+    summary:
+      'Save the failure before the fix, then compare the same route after it. Includes how many good requests you need, and a real run with 456 requests.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'How many successful requests prove that a bug is fixed?',
+        answer:
+          'It depends on how often it failed. After a failure rate of one in four, 11 good requests in a row are enough. After one in twenty you need 59.',
+      },
+      {
+        question: 'What should I save before I deploy a fix?',
+        answer:
+          'The route, the number of requests and errors, the version that was live, and one failed request. After the deployment this is hard to get back.',
+      },
+      {
+        question: 'Can I check a fix in a script?',
+        answer:
+          "Yes. gregale debug verify exits with 0 when the route recovered, 1 when it still fails and 2 when there isn't enough traffic to tell.",
+      },
+      {
+        question: 'Does a green result mean the bug is gone?',
+        answer:
+          'It means the outage is over. Gregale says recovered when under 5% of at least 50 requests fail, so a rare bug can still be there. Read the counts.',
+      },
+    ],
+  },
+  {
+    slug: 'which-routes-got-slower-after-deploy',
+    title: 'Which routes got slower after my last deploy?',
+    summary:
+      'Compare each route with itself on the previous version. One command lists the slower and failing routes. See a real run, the limits and the way back.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'How do I find which endpoint got slower after a release?',
+        answer:
+          'Compare the p95 time of each route on the new version with the same route on the previous version. An average for the whole app hides a single slow route.',
+      },
+      {
+        question: 'How much traffic do I need to detect a slower route?',
+        answer:
+          'Gregale reports a route when its p95 is at least 1.2 times the old one over at least 100 slower requests. Test quiet routes yourself before the release.',
+      },
+      {
+        question: 'Should I compare with yesterday or with the last version?',
+        answer:
+          'With the last version. Monday differs from Sunday, and a campaign changes everything. The previous version on the same route is the fair comparison.',
+      },
+      {
+        question: 'Will a bad release roll back by itself?',
+        answer:
+          'On Gregale a new version starts with 1% of the traffic and is watched for 30 minutes after it reaches 100%. In our run, rising server errors brought the old version back within seconds.',
+      },
+    ],
+  },
+  {
+    slug: 'let-only-one-service-call-internal-api',
+    title: 'How do I let only one service call my internal API?',
+    summary:
+      'List the allowed callers on the service itself, with methods and paths. Six real requests show what gets through and what is refused with a 403.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Is an internal address enough to protect a service?',
+        answer:
+          "No. Every other service in the same network can usually still call it. Add a list of allowed callers, so one hacked service can't reach all the others.",
+      },
+      {
+        question: 'Do I need a token between my own services?',
+        answer:
+          'For most internal calls on Gregale, no. The platform knows which app a call comes from. You still have to check which customer the request is for.',
+      },
+      {
+        question: 'Can I limit a caller to certain methods and paths?',
+        answer:
+          'Yes. In the Compose file you list methods and path prefixes for each caller. A rule for /charge covers /charge/42 but not /charges.',
+      },
+      {
+        question: 'How do I add a caller list without breaking anything?',
+        answer:
+          'Start with every caller you find in the logs, release it, and watch for 403 answers for a week. Then remove the methods and paths that nobody uses.',
+      },
+    ],
+  },
+  {
+    slug: 'several-functions-behind-one-url',
+    title: 'How do I put several functions behind one URL?',
+    summary:
+      'Make one function the entry and give the others their paths. One YAML file, seven real requests, and when a single function is the better choice.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Which function answers when two routes match?',
+        answer:
+          'On Gregale the longer path wins. With /users/* and /users/admin/*, a request for /users/admin/keys goes to the admin function.',
+      },
+      {
+        question: 'Do I need CORS between the functions?',
+        answer:
+          'No, if the browser calls all of them through one address. Every path then has the same origin.',
+      },
+      {
+        question: 'Can the functions use different languages?',
+        answer:
+          'Yes. A Python function can sit next to Node.js and Go functions in the same project. Each one is built and scaled on its own.',
+      },
+      {
+        question: 'Should I split one function into several?',
+        answer:
+          'Only with a reason, such as one route that needs far more memory, another language or a second team. Each extra function has its own first start after a quiet time.',
+      },
+    ],
+  },
+  {
+    slug: 'fail-ci-when-production-secret-is-missing',
+    title: 'How do I fail CI when production is missing a secret?',
+    summary:
+      'Keep a list of secret names in the repository and compare it with production in CI. Includes the job, the exit codes and three surprises.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: "Why doesn't CI notice a missing secret by itself?",
+        answer:
+          "In GitHub Actions a secret that isn't set is an empty string, and the job carries on. You need a step that compares the names with what production has.",
+      },
+      {
+        question: 'Is it safe to keep the list of secret names in Git?',
+        answer:
+          "Yes, if it holds only names. Never put values in it. The check reads names and status, and doesn't show a value either.",
+      },
+      {
+        question: 'Should the check run before or after the deployment?',
+        answer:
+          'After it. On Gregale a secret that was set while the app was asleep stays pending until the app starts, and the check reports that as a failure too.',
+      },
+      {
+        question: 'Does the check find a wrong value?',
+        answer:
+          'No. A test key in production has the right name. Send one real request after each release to catch that.',
+      },
+    ],
+  },
+  {
+    slug: 'share-one-secret-across-apps',
+    title: 'How do I share one secret across several apps?',
+    summary:
+      'Store the value once and link each app to it. Rotate it everywhere with one command and undo it with another. Tested with two apps in production.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'How do I rotate a key that several apps use?',
+        answer:
+          'Create the new key at the provider, change the shared value, restart the apps, and send one real request through each. Turn the old key off last.',
+      },
+      {
+        question: 'What happens if one app needs a different value?',
+        answer:
+          "On Gregale the app's own secret wins over the shared one. That app doesn't change when you rotate the group, and the group's page says so.",
+      },
+      {
+        question: 'Can I undo a wrong secret change?',
+        answer:
+          'Yes. Earlier values are kept, encrypted, for 30 days, at most ten for each key. After a leak, delete the earlier values too.',
+      },
+      {
+        question: 'Should every app use the same API key?',
+        answer:
+          "Not if the provider can create several. Give each app its own key with only the permissions it needs, so a leak in one app doesn't open the others.",
+      },
+    ],
+  },
+  {
+    slug: 'keep-npm-token-out-of-docker-image',
+    title: 'How do I keep an npm token out of my Docker image?',
+    summary:
+      'Mount the token for one build step, so it never lands in the image. The Dockerfile, a way to check it, and what to do if a token has already leaked.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Is it safe to pass an npm token as a build argument?',
+        answer:
+          'No. Build arguments stay in the image history, and anyone who can pull the image can read them. Use a secret mount.',
+      },
+      {
+        question: 'Can I delete the .npmrc file in a later Dockerfile step?',
+        answer:
+          'That only hides it. The earlier layer still holds the file and is part of the image. Mount the token so it is never written to a layer.',
+      },
+      {
+        question: 'Can a package steal my npm token during the install?',
+        answer:
+          'Yes, if it runs an install script while the token is mounted. Use a read-only token, and skip scripts with npm ci --ignore-scripts if your packages allow it.',
+      },
+      {
+        question: 'What do I do if a token was in an image?',
+        answer:
+          "Create a new token and turn the old one off at npm. A new image doesn't help by itself, because the old one still exists.",
+      },
+    ],
+  },
+  {
+    slug: 'timeouts-retries-between-services-without-charging-twice',
+    title: 'How do I retry calls between services without charging twice?',
+    summary:
+      'Set a deadline, retry only what is safe, and send one idempotency key per order. Our slow payment service charged twice without the key.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Can a payment call fail and still charge the customer?',
+        answer:
+          "Yes. In our test the caller gave up after two seconds, but the charge was saved a second later. The caller can't tell a lost answer from a lost request.",
+      },
+      {
+        question: 'What should I use as an idempotency key?',
+        answer:
+          "Something that belongs to the order, such as order-123. Don't make a new key for each try, because then every retry looks like a new payment.",
+      },
+      {
+        question: 'How long should a timeout between services be?',
+        answer:
+          'A little longer than a slow but healthy answer. If 99 of 100 answers arrive within 800 ms, two seconds is a good start. The outer deadline must be longer than the inner ones.',
+      },
+      {
+        question: 'Is a POST request retried automatically?',
+        answer:
+          'On Gregale, not unless you allow it. Istio retries twice by default, so check that setting before you put a payment behind it.',
+      },
+    ],
+  },
+  {
+    slug: 'let-coding-agent-set-up-app-without-seeing-secrets',
+    title: 'How can a coding agent set up an app without seeing secrets?',
+    summary:
+      "The agent asks for a secret by name and you type the value on a one-time page. What that protects, what it doesn't, and how to do it by hand.",
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Is it safe to paste an API key into a coding agent?',
+        answer:
+          'No. The key ends up in the conversation history, often on a server, and stays valid. If you did it, make a new key at the provider.',
+      },
+      {
+        question: 'Can the agent still get the key from my code?',
+        answer:
+          "Yes, if it adds code that prints the key and then reads the logs. Use a key with few permissions, and review changes that touch the secret's name.",
+      },
+      {
+        question: 'How long does the one-time link work?',
+        answer:
+          "15 minutes on Gregale, and only while you are signed in. Somebody else who finds the link can't use it.",
+      },
+      {
+        question: 'How do I do this without a special tool?',
+        answer:
+          "Ask the agent for the exact command and run it yourself in a terminal it doesn't read. Then tell it that the secret is set.",
+      },
+    ],
+  },
+  {
+    slug: 'write-deploy-rules-in-agents-md',
+    title: 'How do I write deploy rules in AGENTS.md for every agent?',
+    summary:
+      'Write exact commands, exit codes and what needs your OK. In our small test, agents without the commands planned a wrong deployment four times of four.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'What should AGENTS.md say about deployments?',
+        answer:
+          'A command that changes nothing, the deploy command with the app name, a way to check the result, what to do after a failure, and what to ask a person first.',
+      },
+      {
+        question: 'Does Claude Code read AGENTS.md?',
+        answer:
+          'By default only when there is no CLAUDE.md in the folder or above it. If you have one, add the line @AGENTS.md to it.',
+      },
+      {
+        question: 'Can AGENTS.md stop an agent from doing something dangerous?',
+        answer:
+          "No. An agent usually follows it, but it isn't a lock. Give the agent a key that can't delete, and let risky actions wait for a person.",
+      },
+      {
+        question: 'How long should the deployment section be?',
+        answer:
+          'Less than a page. The agent reads it at the start of every task. If a deployment has more than three steps, put them in a script and name the script.',
+      },
+    ],
+  },
+  {
+    slug: 'limit-which-ai-models-an-app-can-call',
+    title: 'How do I stop one app from calling an expensive AI model?',
+    summary:
+      "Give each app a list of allowed models, a top answer size and calls per minute. See what the app gets when it breaks a rule, and what this can't stop.",
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'How do I limit which OpenAI models an app can use?',
+        answer:
+          "Put a gateway between the app and the provider and give each app a list of allowed models. A provider key alone can't tell your apps apart.",
+      },
+      {
+        question: "What does the app get when a model isn't allowed?",
+        answer:
+          'On Gregale a 403 with the code outbound_ai_model_not_allowed. In our test it came after 12 ms, and the model provider never saw the call.',
+      },
+      {
+        question: 'Does a rate limit also limit the cost?',
+        answer:
+          "It slows spending down but doesn't stop it at an amount. Set a daily and a monthly cost limit as well.",
+      },
+      {
+        question: 'Should users be able to choose the model?',
+        answer:
+          'Let them choose a word such as fast or careful, and pick the model on the server. A model name that comes from the browser can be changed by anyone.',
+      },
+    ],
+  },
+  {
+    slug: 'remove-personal-data-from-prompts-before-model',
+    title: 'How do I keep personal data out of prompts to an AI model?',
+    summary:
+      'Replace emails, card numbers and IBANs before the model sees them, and refuse prompts with API keys. With a real test of what still gets through.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Which personal data can a pattern filter find?',
+        answer:
+          'Things with a fixed shape: email addresses, card numbers, IBANs and API keys. It misses names, phone numbers, street addresses and dates of birth.',
+      },
+      {
+        question: 'Should I replace the data or block the prompt?',
+        answer:
+          "Replace it when the model doesn't need the value. Block the prompt when the value should never have been there, such as an API key.",
+      },
+      {
+        question: "Can personal data come back in the model's answer?",
+        answer:
+          'Yes, if the model can read your customer data. Check answers too, and make sure the model can only read what this user may see.',
+      },
+      {
+        question: 'Does redacting prompts make me GDPR compliant?',
+        answer:
+          'No tool does. Sending less data helps, but you still need an agreement with the provider, a legal reason to use the data and a way to delete it.',
+      },
+    ],
+  },
+  {
+    slug: 'which-team-or-project-drives-hosting-bill',
+    title: 'Which team or project is driving my hosting bill?',
+    summary:
+      'Group the bill by project and owner, not by type of service. The commands, how to read GB-hours, and four steps to find the reason.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'How do I split a hosting bill by team?',
+        answer:
+          "Put each team's apps into a project of their own and group the costs by project. On Gregale that is gregale billing costs --by project, without tags.",
+      },
+      {
+        question: 'Why does the cost report show zero?',
+        answer:
+          'Every plan includes some usage, and costs start after it. Look at the GB-hours. The app with the most will be the first to cost you money.',
+      },
+      {
+        question: 'What is a GB-hour?',
+        answer:
+          'Memory multiplied by running time. An app with 1 GB that runs for ten hours uses ten GB-hours, and so does one with 256 MB that runs for forty.',
+      },
+      {
+        question: 'How do I split the cost of a shared service?',
+        answer:
+          "Give it a project of its own and don't divide it by guesswork. Otherwise people argue about the split and not about the service.",
+      },
+    ],
+  },
+  {
     slug: 'test-real-deployed-copy-with-own-database',
     title: 'Test a real deployed copy with its own database',
     summary:
@@ -17364,6 +17844,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'postgres-table-bloat',
       'postgres-replication-slot-lag',
       'pg-restore-single-table',
+      'test-new-version-in-production-before-users',
+      'keep-user-on-one-version-during-canary',
+      'run-playwright-on-every-pull-request-real-backend',
+      'know-that-your-fix-worked-in-production',
+      'which-routes-got-slower-after-deploy',
+      'let-only-one-service-call-internal-api',
+      'several-functions-behind-one-url',
+      'fail-ci-when-production-secret-is-missing',
+      'share-one-secret-across-apps',
+      'keep-npm-token-out-of-docker-image',
+      'timeouts-retries-between-services-without-charging-twice',
+      'let-coding-agent-set-up-app-without-seeing-secrets',
+      'write-deploy-rules-in-agents-md',
+      'limit-which-ai-models-an-app-can-call',
+      'remove-personal-data-from-prompts-before-model',
+      'which-team-or-project-drives-hosting-bill',
       'test-real-deployed-copy-with-own-database',
       'test-app-when-dependency-fails',
       'load-test-ci-compare-with-baseline',

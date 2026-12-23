@@ -158,3 +158,5 @@ installation](https://www.psycopg.org/psycopg3/docs/basic/install.html); sizes f
 packages](https://packages.debian.org/trixie/). Checked 22 December 2026.
 
 What happens to your Dockerfile on our side: [why every build gets its own virtual machine](/articles/why-every-build-gets-its-own-vm).
+
+A token for a private registry needs its own care, in Python too: [how to keep a build token out of the image](/articles/keep-npm-token-out-of-docker-image).

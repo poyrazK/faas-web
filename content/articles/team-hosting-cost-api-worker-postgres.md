@@ -90,3 +90,5 @@ Related: [hosting per-seat pricing compared](/articles/hosting-per-seat-pricing-
 Sources: Railway, Render and Vercel pricing pages and documentation, and
 Gregale's plans, checked 20 December 2026; the measurements and model
 described above.
+
+To split the bill between teams, see [which team or project is driving it](/articles/which-team-or-project-drives-hosting-bill).

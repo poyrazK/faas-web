@@ -150,3 +150,4 @@ Gregale facts come from the run above and the
 - [AI gateways with a spending limit per customer](/articles/vercel-ai-gateway-alternatives-customer-spend-limits)
 - [Build or buy an LLM router](/articles/build-vs-buy-llm-router)
 - [A hard monthly limit on your hosting bill](/articles/hard-cloud-spend-caps)
+- [Limit which AI models an app can call](/articles/limit-which-ai-models-an-app-can-call)

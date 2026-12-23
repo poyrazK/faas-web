@@ -147,3 +147,5 @@ checked December 22, 2026:
 - [Error tracking without an SDK](/articles/error-tracking-without-sdk-grouped-issues)
 - [Canary deploys that roll back a bad release](/articles/canary-deploys)
 - [Trace requests and SQL without code changes](/articles/zero-code-otel-sql-regression-tracing)
+- [Know that your fix worked in production](/articles/know-that-your-fix-worked-in-production)
+- [See which routes got slower after a release](/articles/which-routes-got-slower-after-deploy)
