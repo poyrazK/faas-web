@@ -113,3 +113,5 @@ and Prisma inside a connection budget](/articles/nextjs-prisma-postgres-connecti
 and [polling an API until a job is done](/articles/poll-api-until-job-done-workflow).
 
 Sources: the Next.js `after()` reference linked above, checked 20 December 2026. Results reproduced locally with Node 26 and `node:sqlite`.
+
+For any framework, see [how to answer at once and finish the work in the background](/articles/return-response-and-finish-work-in-background).

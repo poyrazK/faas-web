@@ -145,3 +145,4 @@ Gregale facts come from the run above and
 - [Remove personal data from prompts](/articles/remove-personal-data-from-prompts-before-model)
 - [Token limits for each user](/articles/ai-gateway-token-caps-per-user)
 - [Build or buy an LLM router](/articles/build-vs-buy-llm-router)
+- [Change an AI prompt without redeploying](/articles/change-ai-prompt-without-redeploying)

@@ -168,3 +168,5 @@ Alembic's [autocommit_block](https://alembic.sqlalchemy.org/en/latest/api/runtim
 and SQLAlchemy's [PostgreSQL dialect](https://docs.sqlalchemy.org/en/20/dialects/postgresql.html),
 checked 19 December 2026. Timings and errors reproduced locally with
 PostgreSQL 16.15.
+
+A search index is a common reason to do this. See [how to add search with Postgres](/articles/add-search-to-postgres-without-elasticsearch).

@@ -154,3 +154,5 @@ pricing](https://openrouter.ai/pricing); [Cloudflare AI Gateway
 pricing](https://developers.cloudflare.com/ai-gateway/reference/pricing/).
 
 We tested the limits for one app: [how to stop it from calling an expensive model](/articles/limit-which-ai-models-an-app-can-call).
+
+To compare a new model on real calls, see [how to try it on 10% of traffic](/articles/try-new-ai-model-on-10-percent-of-traffic).

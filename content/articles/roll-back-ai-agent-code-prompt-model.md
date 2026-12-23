@@ -125,3 +125,5 @@ release gate](/articles/rag-evaluation-metrics-release-gate).
 Sources: our rehearsal; Gregale docs on [managed
 prompts](/docs/ai-gateway-managed-prompts) and
 [rollback](/docs/rollback-to-revision).
+
+If only the wording changes, you can [change the prompt without a release](/articles/change-ai-prompt-without-redeploying).

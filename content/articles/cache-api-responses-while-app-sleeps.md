@@ -144,3 +144,4 @@ Others, checked December 22, 2026:
 - [Check that a cache was cleared after a deploy](/articles/verify-cdn-cache-refresh-after-deploy)
 - [Scale to zero without slow first requests](/articles/scale-to-zero-without-cold-starts)
 - [Build a waitlist page that survives launch day](/articles/build-launch-day-waitlist)
+- [Serve images without running your app](/articles/serve-images-without-running-your-app)

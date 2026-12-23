@@ -97,3 +97,5 @@ Railway's [variables](https://docs.railway.com/guides/variables) and
 To find a missing name before your users do, see [how to fail CI when production is missing a secret](/articles/fail-ci-when-production-secret-is-missing).
 
 If the same value is in several files, [share one secret across your apps](/articles/share-one-secret-across-apps).
+
+After a change, a running app keeps the old values. See [why an app still sees the old environment variable](/articles/app-still-sees-old-environment-variable).

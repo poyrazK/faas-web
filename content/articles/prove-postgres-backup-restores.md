@@ -149,3 +149,4 @@ Gregale facts come from the run above and the
 - [Undo a bad DELETE with a point-in-time restore](/articles/undo-bad-delete-postgres-point-in-time-restore)
 - [Restore one table with pg_restore](/articles/pg-restore-single-table)
 - [Test a migration on a copy of your data](/articles/test-migration-postgres-branch-ttl)
+- [Recover a deleted Postgres database](/articles/recover-deleted-postgres-database)

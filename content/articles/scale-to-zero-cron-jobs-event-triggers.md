@@ -152,3 +152,4 @@ December 22, 2026.
 - [FastAPI background jobs with Postgres](/articles/fastapi-background-jobs-postgres)
 - [Scale to zero on Kafka lag](/articles/autoscale-from-zero-kafka-lag-custom-metrics)
 - [Turn uploaded PDF invoices into database rows](/articles/build-pdf-intake-extract-data-llm)
+- [Why a Postgres never scales to zero](/articles/why-postgres-never-scales-to-zero)

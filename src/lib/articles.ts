@@ -3173,6 +3173,485 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'change-ai-prompt-without-redeploying',
+    title: 'How do I change an AI prompt without redeploying?',
+    summary:
+      'Keep the prompt outside the code, give each change a version, and promote it with one command. Tested: push, go live and roll back in five seconds.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Can I change an AI prompt without a new release?',
+        answer:
+          'Yes. Store the prompt under a name with versions, and let the app ask for it by name. The next call after you promote a version uses the new text.',
+      },
+      {
+        question: 'Should prompts be in Git?',
+        answer:
+          'Keep the prompt file in Git, so that people can review it. What you avoid is a build and a release of the app for each change of a sentence.',
+      },
+      {
+        question: 'How do I test a new prompt on real users?',
+        answer:
+          "Give the new version a share of the calls, such as 10%, and compare errors, speed and cost. Read some answers yourself, because numbers don't show a wrong answer.",
+      },
+      {
+        question: 'What happens if a prompt needs a new variable?',
+        answer:
+          'Release the app that sends the variable first, then promote the prompt. On Gregale a call with a missing variable gets a 400 error before the model is called.',
+      },
+    ],
+  },
+  {
+    slug: 'try-new-ai-model-on-10-percent-of-traffic',
+    title: 'How do I try a new AI model on 10% of traffic?',
+    summary:
+      'Put both models behind one address, send one call in ten to the new one, and compare errors, speed and cost. Includes a trial that stopped itself.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'How do I A/B test two LLMs in production?',
+        answer:
+          'Put both behind one route and give the new model a small share of the calls. Compare errors, time to the first byte and cost per call, and read answers from both.',
+      },
+      {
+        question: 'How many calls do I need to compare two models?',
+        answer:
+          'For errors and speed, start with at least 50 calls on the new model. For the quality of answers, read about twenty from each on the same day.',
+      },
+      {
+        question: 'What happens to users if the new model fails?',
+        answer:
+          'On a Gregale route the call goes to the first model instead. In our test all 25 trial calls failed, and the app still got an answer to all 200 requests.',
+      },
+      {
+        question: 'Can one conversation get answers from both models?',
+        answer:
+          'Yes, because the share is per call. For a chat product, choose the model once per conversation in your code.',
+      },
+    ],
+  },
+  {
+    slug: 'give-reporting-tool-read-only-access-postgres',
+    title: 'How do I give a reporting tool read-only access to Postgres?',
+    summary:
+      'Create a login that can only read, hide private columns behind a view, and set a time limit. With SQL for any Postgres and what we could still see.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'How do I create a read-only user in Postgres?',
+        answer:
+          "Create a role with LOGIN and grant it pg_read_all_data, which comes with Postgres 14 and later. It can read all tables, including new ones, and can't write.",
+      },
+      {
+        question: 'Can a read-only user see private columns?',
+        answer:
+          'Yes, all of them. Grant access to a view with only the needed columns, or copy the report into its own database if the data must stay hidden.',
+      },
+      {
+        question: 'Can a read-only query slow down my database?',
+        answer:
+          'Yes. A large report can run for a long time. Set statement_timeout for the tool, limit it to a few connections, and refresh dashboards less often.',
+      },
+      {
+        question: 'Why did my dashboard break after a migration?',
+        answer:
+          'GRANT SELECT ON ALL TABLES covers only the tables that exist at that moment. Use pg_read_all_data or set default privileges, so new tables are included.',
+      },
+    ],
+  },
+  {
+    slug: 'why-postgres-never-scales-to-zero',
+    title: 'Why does my Postgres never scale to zero?',
+    summary:
+      'Something connects more often than the idle time: a cron job, a pool, a health check or an open tool. How to find out which one, and what to change.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'What keeps a serverless Postgres awake?',
+        answer:
+          'Usually a cron job, a connection pool that never closes, a health check that runs a query, a dashboard that refreshes, or a database tool on a laptop.',
+      },
+      {
+        question: 'Does an open connection stop a database from pausing?',
+        answer:
+          "On some hosts, yes. AWS says that an Aurora instance with an open user connection doesn't pause, even if the connection runs no query.",
+      },
+      {
+        question: 'How much does a cron job every five minutes cost?',
+        answer:
+          'With an idle time of two minutes, the database is awake about 40% of the time, or 290 hours a month. Every 15 minutes it is about 13%.',
+      },
+      {
+        question: 'Should I make the idle time shorter?',
+        answer:
+          "Only with rare traffic. It doesn't help against a query every minute, and the first query after each sleep has to wait for the start.",
+      },
+    ],
+  },
+  {
+    slug: 'rotate-postgres-password-without-downtime',
+    title: 'How do I rotate a Postgres password without downtime?',
+    summary:
+      'Let the old and the new login work together, move every app, then switch the old one off. The SQL for any Postgres, and a run with no failed request.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Does changing a Postgres password close open connections?',
+        answer:
+          'No. They stay open, and new connections with the old password fail. That is why problems start some minutes after the change.',
+      },
+      {
+        question: 'Can a Postgres role have two passwords?',
+        answer:
+          'No, Postgres stores one for each role. For a change without downtime, create a second login with the same rights and move the apps to it.',
+      },
+      {
+        question: 'What do I do if a database password has leaked?',
+        answer:
+          "Change it at once, end the open connections of that login with pg_terminate_backend, and look for logins and queries that you don't know.",
+      },
+      {
+        question: 'How often should I rotate database passwords?',
+        answer:
+          'At least when someone with access leaves or a password may have leaked. A fixed date helps you to practice, so that it works on the day you need it.',
+      },
+    ],
+  },
+  {
+    slug: 'recover-deleted-postgres-database',
+    title: 'How do I recover a deleted Postgres database?',
+    summary:
+      'What five hosts keep after a delete, what to do in the first ten minutes, and a tested recovery with every row counted before and after.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Can I restore a Postgres database after I deleted it?',
+        answer:
+          'It depends on the host. Gregale keeps it for seven days and RDS keeps a final snapshot if you chose one. Render and Supabase keep nothing.',
+      },
+      {
+        question: 'Do daily backups survive when I delete the database?',
+        answer:
+          "On several hosts they don't, because the backups belong to the database. Keep one copy with another provider.",
+      },
+      {
+        question: 'What should I do first after deleting the wrong database?',
+        answer:
+          "Stop, don't create a new one with the same name, look for backups and snapshots, and write to support at once. Then collect other copies.",
+      },
+      {
+        question: 'How do I get back a deleted table instead of a database?',
+        answer:
+          'Use point-in-time restore. Make a copy from a moment before the mistake and take the missing rows from it.',
+      },
+    ],
+  },
+  {
+    slug: 'serve-images-without-running-your-app',
+    title: 'How do I serve images without running my app?',
+    summary:
+      "Serve them from a storage bucket on your app's own address. In our test the app slept through 20 picture requests. Caching, uploads and limits.",
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Can images load while my app is asleep?',
+        answer:
+          'Yes, if they come from object storage and not from the app. In our test 20 picture requests were answered, and the app stayed asleep.',
+      },
+      {
+        question: 'Why do my uploaded files disappear after a deploy?',
+        answer:
+          "They were written to the app's own disk, and a new release starts from a fresh image. Store uploads in object storage.",
+      },
+      {
+        question: 'How do I update a cached image?',
+        answer:
+          "Give it a new name, such as logo.4f2a.png, and change the page. Build tools like Vite do this for you. A query such as ?v=2 doesn't work everywhere.",
+      },
+      {
+        question: 'Is it safe to put user uploads in a public bucket?',
+        answer:
+          'Not for private files, and not for SVG or HTML, which can hold a script. Use a private bucket and give out links that end after some minutes.',
+      },
+    ],
+  },
+  {
+    slug: 'how-much-memory-does-my-app-need',
+    title: 'How much memory does my app need?',
+    summary:
+      'Measure rss under load, take the highest value and add a third. Our shop app had 512 MB and used 106. What to measure, and what running out looks like.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'How much RAM does a Node.js API need?',
+        answer:
+          'A small one usually needs 100 to 200 MB. Our test shop with a Postgres driver used 105 MB at rest and 106 MB under load.',
+      },
+      {
+        question: 'Should I look at rss or heapUsed?',
+        answer:
+          'At rss for the size, because the limit counts all memory. Use heapUsed to find a leak in your own JavaScript objects.',
+      },
+      {
+        question: 'What happens when an app runs out of memory?',
+        answer:
+          'The system ends the process, often without a line in the log, and running requests get a 502. In a container the exit code is 137.',
+      },
+      {
+        question: 'Does more memory fix a memory leak?',
+        answer:
+          'No, it only delays the crash. If rss goes up in every round of a load test and never comes down, look for a cache or list without a limit.',
+      },
+    ],
+  },
+  {
+    slug: 'app-still-sees-old-environment-variable',
+    title: 'Why does my app still see the old environment variable?',
+    summary:
+      'A process reads its variables once, at the start. Five possible reasons, how to tell them apart, and what each platform does after a change.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Do I have to restart my app after changing an environment variable?',
+        answer:
+          'Yes. A running process keeps the values from its start. Some platforms, such as Heroku, restart the app for you.',
+      },
+      {
+        question: 'Why does NEXT_PUBLIC_ or VITE_ still show the old value?',
+        answer:
+          "These values are written into the JavaScript files during the build. A restart doesn't change them. Build and release again.",
+      },
+      {
+        question: 'Why does docker compose restart not pick up my change?',
+        answer:
+          'It starts the same container again with the old values. Run docker compose up -d, which creates a new container.',
+      },
+      {
+        question: 'How do I check a secret without printing it?',
+        answer:
+          'Print only its last two characters, or its length. Compare that with the value you expect, and remove the line afterwards.',
+      },
+    ],
+  },
+  {
+    slug: 'add-deploy-button-to-github-readme',
+    title: 'How do I add a deploy button to my GitHub README?',
+    summary:
+      'One line of Markdown, and a repository that starts anywhere. The links for four platforms, a weekly check, and what to fix before you add the button.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'How does a deploy button work?',
+        answer:
+          "It is an image with a link. The link holds the address of your repository, and the platform builds a copy of the app in the visitor's account.",
+      },
+      {
+        question: 'What does my repository need for a deploy button?',
+        answer:
+          'It must read the port from PORT, start without your own settings, and have a lockfile. Render also needs a render.yaml and Heroku an app.json.',
+      },
+      {
+        question: 'Can the button point to a fixed version?',
+        answer:
+          "Yes. On Gregale add &ref=v1.0.0 with a branch, a tag or a commit. Then a broken main branch doesn't break the button.",
+      },
+      {
+        question: 'Does a deploy button work with a private repository?',
+        answer:
+          "Not on Gregale. Its button works for public repositories on GitHub. A visitor couldn't read a private one anyway.",
+      },
+    ],
+  },
+  {
+    slug: 'call-one-serverless-function-from-another',
+    title: 'How do I call one serverless function from another?',
+    summary:
+      "Use the platform's own client and decide between wait and send. Includes a project with three functions, input checks and measured times.",
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Is it bad to call a Lambda function from another one?',
+        answer:
+          'AWS advises against long chains that wait, because you pay for every waiting function. One short call for something you need now is fine.',
+      },
+      {
+        question: 'Should I use the public URL to call my own function?',
+        answer:
+          "Better not. It is slower, and anyone can call the address. Use the platform's internal call and keep the second function private.",
+      },
+      {
+        question: 'What is the difference between call and send?',
+        answer:
+          'A call waits for the answer. A send puts the work in line, returns at once and tries again after an error. Use send for emails, exports and images.',
+      },
+      {
+        question: 'How fast is a call between two functions?',
+        answer:
+          'On Gregale we measured 6 to 19 ms when both were awake, and 283 ms when the second one had to wake first.',
+      },
+    ],
+  },
+  {
+    slug: 'return-response-and-finish-work-in-background',
+    title: 'How do I return a response and finish work in the background?',
+    summary:
+      'Hand the work to something that outlives the request and tries again. Three ways from simple to safe, with a tested example that failed twice first.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Can I just not await a promise and return the response?',
+        answer:
+          'On many platforms the process is stopped after the answer, and the work stops with it. Use waitUntil for small things and a background request for the rest.',
+      },
+      {
+        question: 'What happens if background work fails?',
+        answer:
+          'With waitUntil it is lost. A queue or an async request tries again. In our test a task that failed twice was done on the third try, after five seconds.',
+      },
+      {
+        question: 'How do I stop background work from running twice?',
+        answer:
+          'Give each task an ID, save it when the work is done, and look it up first. Send the same idempotency key if the caller tries again.',
+      },
+      {
+        question: 'How does the user know that the work is finished?',
+        answer:
+          'Save the state in your database and let the page ask for it, or send an email with a link. An email is best for work of more than a minute.',
+      },
+    ],
+  },
+  {
+    slug: 'find-logs-for-one-failed-request',
+    title: 'How do I find the logs for one failed request?',
+    summary:
+      'Give each request an ID, write it into every log line and show it on the error page. Then one search finds the route, the release and the reason.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'What is a request ID?',
+        answer:
+          'A unique text for one request. Your host or proxy often creates it and sends it in a header, such as x-request-id. It lets you find all log lines of that request.',
+      },
+      {
+        question: 'Is it safe to show a request ID to users?',
+        answer:
+          "Yes. It says nothing about the user or your system. Don't show the error message or the stack trace, which can.",
+      },
+      {
+        question: 'How do I add the request ID to every log line in Node.js?',
+        answer:
+          "Keep it in an AsyncLocalStorage for the time of the request, and let your logger read it. You don't have to pass it to each function.",
+      },
+      {
+        question: 'How do I follow a request through several services?',
+        answer:
+          'Send the ID along in a header. The W3C standard for it is traceparent, and OpenTelemetry sets it for you.',
+      },
+    ],
+  },
+  {
+    slug: 'see-what-changed-between-two-releases',
+    title: 'How do I see what changed between two releases?',
+    summary:
+      'The Git diff shows only the code. Compare packages, settings and the database too. A real comparison, and what to do without a platform for it.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: "Why did my app break when the code didn't change?",
+        answer:
+          'Often a package inside a package, the base image, a setting or the database changed. Compare all of them, not only the Git diff.',
+      },
+      {
+        question: 'Can two builds of the same commit be different?',
+        answer:
+          'Yes. A tag such as node:24 can point to another version some days later, and packages without a lockfile can move.',
+      },
+      {
+        question: 'How do I compare settings without showing secrets?',
+        answer:
+          'Compare the names and a hash of each value. Gregale lists settings that were added, removed or changed by name and never shows a value.',
+      },
+      {
+        question: 'Should I look for the reason or go back first?',
+        answer: 'If users are affected, go back first. The comparison is still there in an hour.',
+      },
+    ],
+  },
+  {
+    slug: 'send-production-errors-to-right-team',
+    title: 'How do I send production errors to the right team?',
+    summary:
+      'Use the CODEOWNERS file that you already have. How to import it, why the stack trace matters, and which errors stay without an owner.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Can I use CODEOWNERS for error tracking?',
+        answer:
+          'Yes. Gregale Issues imports it with a command, and Sentry supports it on its Business and Enterprise plans. The file in the stack trace decides the owner.',
+      },
+      {
+        question: 'Why do some errors have no owner?',
+        answer:
+          'They arrive without a stack trace, for example as a plain HTTP 500. Report the exception itself, or make a rule for the address.',
+      },
+      {
+        question: 'Should errors go to a person or to a team?',
+        answer:
+          'To a team. People go on holiday and change jobs. Within the team, one person looks at new issues each day.',
+      },
+      {
+        question: 'What do I do if my code is bundled?',
+        answer:
+          'Upload source maps with each release. Otherwise every error seems to come from the same file, such as dist/server.js.',
+      },
+    ],
+  },
+  {
+    slug: 'add-search-to-postgres-without-elasticsearch',
+    title: 'How do I add search to my app without Elasticsearch?',
+    summary:
+      'One column and one index give Postgres a real search. The SQL, a test with 20,002 products, a way to handle typos, and when to use a search engine.',
+    publishedOn: '2026-12-23',
+    updatedOn: '2026-12-23',
+    faq: [
+      {
+        question: 'Is Postgres full-text search good enough?',
+        answer:
+          'For a shop, a help center or a customer list, usually yes. It finds word forms and ranks results. Move on if search is the main part of your product.',
+      },
+      {
+        question: 'Does Postgres search handle typos?',
+        answer:
+          'Not by itself. The pg_trgm extension does. In our test the typo bckpack found backpacks in 9.8 ms.',
+      },
+      {
+        question: 'How fast is Postgres full-text search?',
+        answer:
+          'In our test with 20,002 products a search took 0.68 ms in the database with an index. The same search with LIKE took 8.05 ms.',
+      },
+      {
+        question: 'How do I search while the user is typing?',
+        answer:
+          "Add :* to the last word to find beginnings, as in to_tsquery('english', 'backp:*'). Clean the input first, because to_tsquery fails on text it can't read.",
+      },
+    ],
+  },
+  {
     slug: 'test-new-version-in-production-before-users',
     title: 'How do I test a new version in production before users get it?',
     summary:
@@ -17844,6 +18323,22 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
       'postgres-table-bloat',
       'postgres-replication-slot-lag',
       'pg-restore-single-table',
+      'change-ai-prompt-without-redeploying',
+      'try-new-ai-model-on-10-percent-of-traffic',
+      'give-reporting-tool-read-only-access-postgres',
+      'why-postgres-never-scales-to-zero',
+      'rotate-postgres-password-without-downtime',
+      'recover-deleted-postgres-database',
+      'serve-images-without-running-your-app',
+      'how-much-memory-does-my-app-need',
+      'app-still-sees-old-environment-variable',
+      'add-deploy-button-to-github-readme',
+      'call-one-serverless-function-from-another',
+      'return-response-and-finish-work-in-background',
+      'find-logs-for-one-failed-request',
+      'see-what-changed-between-two-releases',
+      'send-production-errors-to-right-team',
+      'add-search-to-postgres-without-elasticsearch',
       'test-new-version-in-production-before-users',
       'keep-user-on-one-version-during-canary',
       'run-playwright-on-every-pull-request-real-backend',

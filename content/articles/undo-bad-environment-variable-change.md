@@ -98,3 +98,5 @@ Scale ($99). The newest 100 revisions per scope are kept. See
 [Gregale pricing](/pricing).
 
 A name that was never set is a different problem. See [how to fail CI when production is missing a secret](/articles/fail-ci-when-production-secret-is-missing).
+
+If you changed a value and nothing happened, see [why the app still sees the old one](/articles/app-still-sees-old-environment-variable).

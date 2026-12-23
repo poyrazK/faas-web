@@ -176,3 +176,4 @@ Others, checked December 23, 2026:
 - [How to build an idempotency key](/articles/api-idempotency-key)
 - [Let only one service call your internal API](/articles/let-only-one-service-call-internal-api)
 - [Test your app when a dependency fails](/articles/test-app-when-dependency-fails)
+- [Call one serverless function from another](/articles/call-one-serverless-function-from-another)

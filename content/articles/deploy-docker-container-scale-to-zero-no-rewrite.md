@@ -37,3 +37,5 @@ See [Container compatibility](/docs/container-compatibility), [Registry credenti
 For a measured Java 21 example, see [Spring Boot Docker memory on Gregale](/articles/spring-boot-docker-memory).
 
 To try an image without deploying anything, [run it once](/articles/run-container-image-once) and read its output and exit code.
+
+To let other people run a copy of your project, [add a deploy button to the README](/articles/add-deploy-button-to-github-readme).

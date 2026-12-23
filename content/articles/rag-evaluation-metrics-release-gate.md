@@ -138,3 +138,5 @@ and [LangSmith vs Langfuse](/articles/langsmith-vs-langfuse).
 Sources: our simulation; Ragas [list of
 metrics](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/);
 Gregale docs on [model canaries](/docs/ai-gateway-model-canaries).
+
+After the evaluation, [try the new model on 10% of traffic](/articles/try-new-ai-model-on-10-percent-of-traffic) before you switch.

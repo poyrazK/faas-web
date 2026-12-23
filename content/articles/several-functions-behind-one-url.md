@@ -164,3 +164,4 @@ Others, checked December 23, 2026:
 - [Move a memory-heavy route to its own app](/articles/move-memory-heavy-route-to-own-app)
 - [Serve React and FastAPI from one domain](/articles/deploy-react-fastapi-same-domain)
 - [AWS Lambda alternatives for event-driven work](/articles/aws-lambda-alternatives-event-driven)
+- [Call one serverless function from another](/articles/call-one-serverless-function-from-another)

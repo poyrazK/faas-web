@@ -47,3 +47,5 @@ Cleanup checks the exact app identity before deleting anything. If a rule deleti
 An error-log rule is not a report delivery guarantee. If the job never starts or emits a failure only as info, there may be no error-level line. For schedules that go silent, [alert on missed cron runs](/articles/alert-when-cron-job-stops-running). This rule counts app-wide runtime lines, not unique requests or distinct errors. Filtering on specific messages or routes is a different [log-search alert](/docs/alerts#log-search-alerts), where that preview is enabled. To keep every log line in your own tool, [forward app logs with a log drain](/articles/log-drains-forward-app-logs).
 
 If the errors in your Node.js logs point to a bundled file, [get readable stack traces](/articles/readable-stack-traces-minified-node) first. Then an alert names the line you wrote.
+
+When several teams share an app, [send each error to the team that owns the file](/articles/send-production-errors-to-right-team).
