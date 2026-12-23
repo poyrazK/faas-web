@@ -113,8 +113,8 @@ export const AGENT_CORE_SLUGS = [
   'plans',
 ] as const;
 
-/** About 34k tokens at four bytes a token. */
-export const LLMS_SMALL_MAX_BYTES = 136_000;
+/** About 35k tokens at four bytes a token. */
+export const LLMS_SMALL_MAX_BYTES = 140_000;
 
 /** Curated index target so agents can scan `/llms.txt` in a single fetch. */
 export const LLMS_INDEX_MAX_BYTES = 55_000;

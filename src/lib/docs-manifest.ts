@@ -414,6 +414,13 @@ export const DOC_SECTIONS: DocSection[] = [
           'FrankenPHP from a Dockerfile on $PORT, APP_KEY, PostgreSQL, migrations, queues and scheduled tasks.',
       },
       {
+        slug: 'deploy-phoenix',
+        source: 'docs/deploy-phoenix.md',
+        title: 'Deploy a Phoenix app',
+        summary:
+          'The Dockerfile from mix phx.gen.release, PHX_HOST and SECRET_KEY_BASE, Ecto migrations, LiveView and PostgreSQL.',
+      },
+      {
         slug: 'deploy-spring-boot',
         source: 'docs/deploy-spring-boot.md',
         title: 'Deploy a Spring Boot app',
@@ -1340,6 +1347,14 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Connection pooling with managed PostgreSQL',
         summary:
           'What breaks through the transaction pooler (SET, LISTEN, advisory locks, PREPARE, temp tables) and what to use instead.',
+      },
+      {
+        slug: 'pgbouncer-prepared-statements',
+        guideOf: 'postgres',
+        source: 'docs/pgbouncer-prepared-statements.md',
+        title: 'Fix "prepared statement does not exist" behind PgBouncer',
+        summary:
+          'The PgBouncer setting and the one-line driver or ORM setting that stop prepared statement errors in transaction mode.',
       },
       {
         slug: 'postgres-migrations',
