@@ -28,6 +28,9 @@ Machine-readable entry points:
   ([MCP server card](https://gregale.dev/.well-known/mcp/server-card.json)).
   `gregale mcp connect` adds it to Claude Code, Codex, Cursor, VS Code and
   other MCP clients.
+- Agent setup: [agents.md](https://gregale.dev/agents.md), sign-in:
+  [auth.md](https://gregale.dev/auth.md), skills:
+  [index.json](https://gregale.dev/.well-known/agent-skills/index.json).
 - Plans and prices as JSON: [pricing.json](https://gregale.dev/pricing.json).
 - HTTP API reference: [API reference](https://gregale.dev/docs/api)
   ([openapi.yaml](https://gregale.dev/openapi.yaml),

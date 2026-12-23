@@ -67,6 +67,9 @@ const discoveryPaths = [
   '/llms-small.txt',
   '/pricing.json',
   '/.well-known/mcp/server-card.json',
+  '/.well-known/agent-skills/index.json',
+  '/agents.md',
+  '/auth.md',
   '/openapi.yaml',
   '/openapi.json',
 ];

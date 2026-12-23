@@ -202,6 +202,10 @@ describe('public hosting contract', () => {
       '/llms-benchmarks.txt',
       '/pricing.json',
       '/.well-known/mcp/server-card.json',
+      '/.well-known/agent-skills/index.json',
+      '/.well-known/agent-skills/gregale-deploy/SKILL.md',
+      '/agents.md',
+      '/auth.md',
       '/openapi.yaml',
       '/openapi.json',
       '/docs/quickstart.md',
@@ -217,6 +221,18 @@ describe('public hosting contract', () => {
     ]) {
       expect(new RegExp(corsRule!.src!).test(path), path).toBe(true);
     }
+
+    // The sign-in proxy owns /auth and /auth/*, not the agents' sign-in page.
+    const proxied = (path: string) =>
+      config.routes.some(
+        (route) =>
+          route.src &&
+          !route.continue &&
+          route.dest?.startsWith('https://api.gregale.dev') &&
+          new RegExp(route.src).test(path)
+      );
+    expect(proxied('/auth/login')).toBe(true);
+    expect(proxied('/auth.md')).toBe(false);
 
     const mdRewrite = (path: string) =>
       preFs.find(
