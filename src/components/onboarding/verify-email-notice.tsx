@@ -7,9 +7,35 @@ import { errorMessage } from '@/lib/api/errors';
 import { useAuth } from '@/lib/auth';
 import { track } from '@/lib/telemetry';
 
-/** The API mails at most one link a minute, and answers "sent" either way. */
-const RESEND_WAIT_S = 60;
+/**
+ * The API mails at most one link a minute and five an hour, and answers "sent"
+ * either way. Sign-up may have used one of the five, so this offers four.
+ */
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const RESENDS_AN_HOUR = 4;
+const VERIFIED_SHOWN_MS = 10_000;
 const CHECK_EVERY_MS = 15_000;
+
+/** When this tab asked for links in the last hour, so a reload keeps count. */
+function readSends(accountId: string): number[] {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(sendsKey(accountId)) ?? '[]');
+    if (!Array.isArray(saved)) return [];
+    const now = Date.now();
+    return saved.filter((at): at is number => typeof at === 'number' && now - at < HOUR_MS);
+  } catch {
+    return [];
+  }
+}
+function writeSends(accountId: string, sends: number[]) {
+  try {
+    sessionStorage.setItem(sendsKey(accountId), JSON.stringify(sends));
+  } catch {
+    /* The count still holds while the notice is on screen. */
+  }
+}
+const sendsKey = (accountId: string) => `gregale.verify-email.sends.${accountId}`;
 
 /**
  * The API refuses every deploy from an account with an unverified address.
@@ -25,10 +51,15 @@ export function VerifyEmailNotice() {
   const justVerified = Boolean(account) && !unverified && askedFor === account?.id;
 
   useEffect(() => {
-    if (justVerified) track('email_verified', {});
+    if (!justVerified) return;
+    track('email_verified', {});
+    // The console keeps this mounted across pages: say it once, then leave.
+    const timer = setTimeout(() => setAskedFor(null), VERIFIED_SHOWN_MS);
+    return () => clearTimeout(timer);
   }, [justVerified]);
 
-  if (account && unverified) return <Unverified email={account.email} />;
+  if (account && unverified)
+    return <Unverified key={account.id} accountId={account.id} email={account.email} />;
   if (!justVerified) return null;
   return (
     <p
@@ -40,9 +71,16 @@ export function VerifyEmailNotice() {
   );
 }
 
-function Unverified({ email }: { email?: string }) {
+function Unverified({ accountId, email }: { accountId: string; email?: string }) {
   const queryClient = useQueryClient();
-  const [wait, setWait] = useState(0);
+  const [sends, setSends] = useState(() => readSends(accountId));
+  const [now, setNow] = useState(() => Date.now());
+  const recent = sends.filter((at) => now - at < HOUR_MS);
+  const wait = recent.length
+    ? Math.max(0, Math.ceil((recent[recent.length - 1] + MINUTE_MS - now) / 1000))
+    : 0;
+  const capped = recent.length >= RESENDS_AN_HOUR;
+  const waiting = wait > 0 || capped;
 
   useEffect(() => {
     const check = () => {
@@ -60,10 +98,10 @@ function Unverified({ email }: { email?: string }) {
   }, [queryClient]);
 
   useEffect(() => {
-    if (!wait) return;
-    const timer = setTimeout(() => setWait(wait - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
+    if (!waiting) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [waiting]);
 
   const resend = useMutation({
     mutationFn: () => unwrap(api.POST('/v1/auth/verify-email/resend')),
@@ -73,7 +111,11 @@ function Unverified({ email }: { email?: string }) {
         return;
       }
       track('email_verification_resent', {});
-      setWait(RESEND_WAIT_S);
+      const at = Date.now();
+      const next = [...readSends(accountId), at];
+      writeSends(accountId, next);
+      setSends((held) => (next.length > held.length ? next : [...held, at]));
+      setNow(at);
     },
   });
 
@@ -95,7 +137,10 @@ function Unverified({ email }: { email?: string }) {
           browser and click <strong>Verify email</strong>. This page updates by itself.
         </p>
         <p role="status" className="leading-relaxed text-muted-foreground">
-          {resend.isSuccess && 'New link requested. If it does not arrive in a minute, check spam.'}
+          {capped
+            ? 'That is as many links as we can send for now. Use the latest one and check spam, or try again in an hour.'
+            : resend.data?.status === 'sent' &&
+              'New link requested. If it does not arrive in a minute, check spam.'}
         </p>
         {resend.isError && (
           <p role="alert" className="leading-relaxed text-destructive">
@@ -107,10 +152,10 @@ function Unverified({ email }: { email?: string }) {
         size="sm"
         variant="outline"
         busy={resend.isPending}
-        disabled={wait > 0}
+        disabled={waiting}
         onClick={() => resend.mutate()}
       >
-        {wait > 0 ? `Send again in ${wait}s` : 'Send a new link'}
+        {capped ? 'Try again later' : wait > 0 ? `Send again in ${wait}s` : 'Send a new link'}
       </Button>
     </section>
   );

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
 import { VerifyEmailNotice } from './verify-email-notice';
 
@@ -27,9 +27,12 @@ const notice = () => (
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   mocks.account = { id: 'a1', email: 'ada@example.com', email_verified: false };
   mocks.post.mockResolvedValue({ status: 'sent' });
 });
+
+afterEach(() => vi.useRealTimers());
 
 it.each([true, undefined])('stays out of the way when email_verified is %s', (email_verified) => {
   mocks.account = { id: 'a1', email: 'ada@example.com', email_verified };
@@ -67,4 +70,45 @@ it('checks the account when the person comes back, and confirms the verification
   view.rerender(notice());
   expect(screen.getByRole('status')).toHaveTextContent('Email verified. You can deploy now.');
   expect(mocks.track).toHaveBeenCalledExactlyOnceWith('email_verified', {});
+});
+
+it('does not claim a link was sent when the address is already verified', async () => {
+  mocks.post.mockResolvedValue({ status: 'already_verified' });
+  render(notice());
+  await userEvent.click(screen.getByRole('button', { name: 'Send a new link' }));
+  await waitFor(() =>
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['account'], exact: true })
+  );
+  expect(screen.queryByText(/New link requested/)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Send a new link' })).toBeEnabled();
+  expect(mocks.track).not.toHaveBeenCalled();
+});
+
+it('takes the confirmation down after a few seconds', () => {
+  vi.useFakeTimers();
+  const view = render(notice());
+  mocks.account = { ...mocks.account!, email_verified: true };
+  view.rerender(notice());
+  expect(screen.getByText('Email verified. You can deploy now.')).toBeVisible();
+  act(() => void vi.advanceTimersByTime(10_000));
+  expect(view.container).toBeEmptyDOMElement();
+  expect(mocks.track).toHaveBeenCalledTimes(1);
+});
+
+it('stops offering links the hourly limit would hold back, across a reload', async () => {
+  vi.useFakeTimers();
+  const first = render(notice());
+  for (let i = 0; i < 4; i++) {
+    fireEvent.click(screen.getByRole('button', { name: 'Send a new link' }));
+    await act(() => vi.advanceTimersByTimeAsync(61_000));
+  }
+  expect(mocks.post).toHaveBeenCalledTimes(4);
+  expect(screen.getByRole('button', { name: 'Try again later' })).toBeDisabled();
+  expect(screen.getByText(/as many links as we can send for now/)).toBeVisible();
+
+  first.unmount();
+  render(notice());
+  expect(screen.getByRole('button', { name: 'Try again later' })).toBeDisabled();
+  await act(() => vi.advanceTimersByTimeAsync(60 * 60_000));
+  expect(screen.getByRole('button', { name: 'Send a new link' })).toBeEnabled();
 });
