@@ -1,63 +1,134 @@
-**A 502 Bad Gateway means a server in front of your app, such as a proxy, a
-load balancer or a CDN, tried to get a response from your app and got a
-broken one or none at all.** The app refused the connection, closed it
-mid-request, crashed, or sent something the proxy couldn't read. Unlike a
-504, the proxy usually didn't wait long: something failed outright. To fix
-it, find which hop returned the 502, read that hop's error log, and fix the
-connection between it and your app.
+**502 Bad Gateway means that a server in front of a website asked the site's own app for the
+page and got a broken answer, or none.** If you are a visitor, it is not your fault and you
+are not blocked: wait a minute and reload. If you run the site, the app is usually down, on
+another port, or closing connections too early. The error log of the server in front, often
+nginx, names the reason in one line.
 
-The HTTP standard, RFC 9110, defines 502 as a gateway or proxy that
-"received an invalid response from an inbound server".
+| Your situation                                 | Go to                                                                   |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| You are visiting a site                        | [What a visitor can do](#if-you-are-visiting-the-site)                  |
+| Your site gives 502 on every request           | [The app isn't reachable](#1-nothing-answers-where-the-proxy-connects)  |
+| 502 comes and goes, often only on form posts   | [Keep-alive timeouts](#3-the-app-closes-idle-connections-first)         |
+| 502 on one page, or after sign-in              | [The response headers are too big](#4-the-response-headers-are-too-big) |
+| 502 on heavy pages, in bursts                  | [The app dies during the request](#2-the-app-dies-during-the-request)   |
+| 502 for a short time after each deploy         | [Requests cut off by a deploy](#6-a-deploy-cuts-off-requests)           |
+| You have a log line and want to know the cause | [nginx log lines](#what-each-nginx-log-line-means)                      |
 
-## 502 vs 503 vs 504
+## If you are visiting the site
 
-| Status                                                           | What happened                               | Typical cause                                                                         |
-| ---------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **502 Bad Gateway**                                              | The proxy got no valid response             | The app isn't listening, crashed, closed the connection, or sent a malformed response |
-| **[503 Service Unavailable](/articles/503-service-unavailable)** | The server can't take the request right now | Overload, maintenance, no healthy backend, or a rate limit                            |
-| **[504 Gateway Timeout](/articles/504-gateway-timeout)**         | The proxy waited and gave up                | The app took longer than the proxy's time limit                                       |
+The problem is between the site's own servers. A 502 doesn't mean that you are blocked: a
+block is normally a 403 or a 429 page.
 
-## Common causes
+1. **Wait a minute, then reload.** Many 502s last only while the site restarts.
+2. **Don't send a payment or a form again** until you have checked for a confirmation email
+   or an order. The first one may have gone through.
+3. **Try mobile data, or turn off your VPN.** If the page opens there, a proxy on your own
+   network causes it. This is rare.
+4. **Try another page of the site.** If only one page fails, tell the owner which one.
+5. **If it lasts for hours, only the owner can fix it.** On a phone it is the same: clearing
+   the cache or installing the browser again doesn't help.
 
-### 1. Nothing is listening where the proxy connects
+## Find the cause on your own site
 
-The app crashed, hasn't started yet, or listens on a different port or
-address than the proxy expects. A classic one in containers: the app binds to
-`127.0.0.1`, which only accepts connections from inside its own container,
-so the proxy outside can't reach it. Listen on `0.0.0.0` and on the port the
-platform gives you, usually in the `PORT` environment variable.
+**1. See how fast it fails.**
 
-These 502s are instant, and they happen on every request until the app is
-back.
+```sh
+curl -s -o /dev/null -w '%{http_code} in %{time_total}s\n' https://example.com/
+```
 
-> **On Gregale:** an app that has scaled to zero doesn't answer 502 while it
-> starts. A request that arrives while the app is parked waits for the wake and
-> gets the app's own response, and a browser opening a page sees a short waking
-> page if the wake takes more than 1.5 seconds. See [what browsers see while an app wakes](/docs/scale-to-zero-wake-page).
+In our nginx test, an app that refused or dropped the connection gave a 502 in under 10
+milliseconds. An app that never answered gave a
+[504 Gateway Timeout](/articles/504-gateway-timeout), after the full time limit. So a fast
+502 means a broken connection, not a slow app.
 
-### 2. The app dies in the middle of a request
+**2. Find who sent it.** The page often says so: nginx prints its name, and Cloudflare shows
+a Ray ID. Read the error log of that server, not of the app.
 
-The process is killed while handling a request, so the proxy's connection
-closes with no response. Look for out-of-memory kills, an uncaught exception
-that crashes the process, or a worker killed by its own timeout. They tend to
-come in bursts, on the same heavy endpoints.
+**3. Call the app directly** from the same machine, without the server in front:
 
-> **On Gregale:** on paid plans, a 502 your app returns opens its own issue, separate from
-> your 500s, because the cause is usually a service it calls. See
-> [error tracking without an SDK](/articles/error-tracking-without-sdk-grouped-issues).
+```sh
+curl -v http://127.0.0.1:3000/
+```
 
-### 3. Keep-alive connections closed under the proxy
+If this fails too, fix the app. If it works, fix the proxy settings.
 
-This is the most common cause of **intermittent** 502s. The proxy keeps
-connections to your app open and reuses them. If your app server closes an
-idle connection at the moment the proxy sends a new request on it, the
-request fails with a 502. AWS lists exactly this for its Application Load
-Balancer: the target's "keep-alive duration … is shorter than the idle
-timeout value".
+### What each nginx log line means
 
-The fix is to make the app keep idle connections open **longer** than the
-proxy does. The ALB's idle timeout defaults to 60 seconds, so set your app's
-keep-alive above that:
+These are the lines from our own test on nginx 1.31.11. All of them were 502s for the visitor.
+
+- **`connect() failed (111: Connection refused)`**: nothing listens on that address and port.
+  [Cause 1](#1-nothing-answers-where-the-proxy-connects).
+- **`connect() to unix:/run/app.sock failed (2: No such file or directory)`**: the app didn't
+  create its socket, or nginx looks in another place. With `(13: Permission denied)`, nginx
+  isn't allowed to open it.
+- **`upstream prematurely closed connection while reading response header`**: the app closed
+  the connection before it answered. [Cause 2](#2-the-app-dies-during-the-request) if the
+  app crashed, [cause 3](#3-the-app-closes-idle-connections-first) if it didn't.
+- **`upstream sent too big header`**: [cause 4](#4-the-response-headers-are-too-big).
+- **`SSL_do_handshake() failed (… wrong version number)`**: nginx speaks HTTPS and the app
+  speaks HTTP. [Cause 5](#5-one-side-speaks-https-and-the-other-http).
+- **`no live upstreams`**: every server in the group failed a moment ago, so nginx doesn't
+  try any of them for 10 seconds by default. Look for the first error above it.
+- **`could not be resolved`**: the name in `proxy_pass` has no address.
+- **`upstream sent invalid header`**, or **`"Content-Length" and "Transfer-Encoding" headers
+at the same time`**: the app sends broken HTTP. Look at code that writes headers by hand.
+
+If there is a 502 in `access.log` and nothing in `error.log`, the app itself answered 502.
+nginx only passed it on. Read the app's log.
+
+## Causes and fixes
+
+### 1. Nothing answers where the proxy connects
+
+The app crashed, is still starting, or listens somewhere else. Check on the server:
+
+```sh
+ss -ltnp                 # what listens, and on which address
+systemctl status my-app  # or: docker ps -a
+```
+
+- **Wrong port.** Hosts often pass the port in the `PORT` variable. Use it.
+- **Only local, inside a container.** An app on `127.0.0.1` in a container can't be reached
+  from outside it. Listen on `0.0.0.0`.
+- **`localhost` is not always `127.0.0.1`.** We started a Node.js 26 server with
+  `server.listen(3000, 'localhost')`. It listened only on the IPv6 address `::1`, so nginx
+  with `proxy_pass http://127.0.0.1:3000` got "connection refused". Use the same number on
+  both sides.
+
+> **On Gregale** (we make it): an app that has scaled to zero doesn't answer 502 while it
+> starts. The request waits for the app, and a browser sees a short waking page if that
+> takes more than 1.5 seconds. See
+> [what browsers see while an app wakes](/docs/scale-to-zero-wake-page).
+
+### 2. The app dies during the request
+
+The process stops while it works on a request, so the connection closes without an answer.
+Look in the app's log at the same second for:
+
+- **Out of memory.** The system kills the process, often with
+  [exit code 137](/articles/exit-code-137-oomkilled).
+- **An error that nobody caught** and that ends the whole process.
+- **A worker time limit.** Gunicorn stops a worker that takes longer than 30 seconds by
+  default. PHP-FPM has `request_terminate_timeout`.
+
+### 3. The app closes idle connections first
+
+This is the usual cause of 502s that come and go. The proxy keeps connections to the app
+open and uses them again. If the app closes an idle one at the moment the proxy sends a
+request on it, that request fails.
+
+The app must keep idle connections **longer** than the proxy does. The defaults are often the
+wrong way round:
+
+| In front (keeps for)                                  | Your app (keeps for) |
+| ----------------------------------------------------- | -------------------- |
+| AWS Application Load Balancer: 60 seconds             | Node.js: 5 seconds   |
+| nginx: 60 seconds, on by default since version 1.29.7 | Uvicorn: 5 seconds   |
+| Caddy: 2 minutes                                      | Gunicorn: 2 seconds  |
+
+**Only form posts fail? This is a strong sign.** We made an app that closes each connection
+on its second request. nginx repeated a `GET` on a new connection by itself, and the visitor
+saw a 200. A `POST` got a 502, because nginx doesn't repeat a request that could run twice.
 
 ```js
 // Node.js
@@ -65,83 +136,100 @@ server.keepAliveTimeout = 65_000;
 ```
 
 ```sh
-# Gunicorn
-gunicorn app:app --keep-alive 65
+gunicorn app:app --worker-class gthread --keep-alive 65
+uvicorn app:app --timeout-keep-alive 65
 ```
 
-### 4. A response the proxy can't read
+Gunicorn's default `sync` worker ignores `--keep-alive`, so choose another worker class.
+Behind Caddy, use more than 120 seconds, or lower Caddy's `keepalive`.
 
-Headers that are too large, invalid header values, or a body that doesn't
-match its `Content-Length`. The AWS ALB rejects response headers over 32 KB.
-nginx logs "upstream sent too big header" when a response's headers don't
-fit `proxy_buffer_size`, which is common with large cookies or long
-redirect URLs.
+**If you just upgraded nginx,** check this first. Older versions opened a new connection for
+each request unless you changed it. Since 1.29.7, nginx keeps up to 32 per worker open.
 
-### 5. TLS between the proxy and the app
+### 4. The response headers are too big
 
-When the proxy connects to your app over HTTPS, an expired or self-signed
-certificate or a failed handshake ends in a 502. Cloudflare reports these as
-525 and 526 instead.
+nginx reads the headers into one buffer of 4 or 8 KB. Large cookies, long redirect addresses
+and big sign-in tokens don't fit, so the 502 shows up after sign-in. In our test a
+40 KB cookie gave a 502, and these lines fixed it:
 
-### 6. Requests cut off by a deploy
+```nginx
+proxy_buffer_size 64k;
+proxy_buffers 8 64k;
+proxy_busy_buffers_size 64k;
+```
 
-During a deploy, an old instance stops while it still has requests in flight.
-The ALB lists this as the deregistration delay expiring with a request still
-open. Handle `SIGTERM` by refusing new connections and finishing the requests
-you already have, and give the platform's drain period enough time.
+Making the cookie smaller is better. An AWS Application Load Balancer refuses more than 32 KB
+of response headers, and you can't raise that.
 
-## Find the cause
+### 5. One side speaks HTTPS and the other HTTP
 
-1. **Find the hop.** The error page usually says who sent it: Cloudflare's
-   shows a Ray ID, and nginx's default page says nginx.
-2. **Read that hop's error log.** The proxy knows why it gave up. On nginx,
-   the reason is in `error.log`:
+`proxy_pass https://…` to a plain HTTP port gives a 502, and so does `http://` to an HTTPS
+port. Between two processes on one machine, plain HTTP is enough. If you need HTTPS to the
+app, check that its certificate is still valid.
 
-   | nginx error log says                                                                 | What it means                                                                   |
-   | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-   | `connect() failed (111: Connection refused) while connecting to upstream`            | Nothing listens on that address and port                                        |
-   | `upstream prematurely closed connection while reading response header from upstream` | The app closed the connection before answering: crash, kill, or keep-alive race |
-   | `upstream sent too big header while reading response header from upstream`           | Response headers bigger than `proxy_buffer_size`                                |
-   | `no live upstreams while connecting to upstream`                                     | Every server in the upstream group is marked down                               |
+### 6. A deploy cuts off requests
 
-3. **Check the app's logs at the same moment** for crashes,
-   [out-of-memory kills](/articles/exit-code-137-oomkilled) and restarts.
-4. **Call the app directly**, skipping the proxy, from the proxy's host or
-   network: `curl -v http://10.0.0.5:8080/health`. If that fails too, the
-   problem is the app; if it works, look at the proxy's configuration.
+The old version stops while it still has requests open. Start the new version first, and move
+traffic when it answers its health check. On `SIGTERM`, the old one should refuse new
+connections, finish the open requests and then exit. Give it enough time: on an AWS load
+balancer that is the deregistration delay.
 
-## 502s on common platforms
+> **On Gregale:** a new version gets traffic only after it answers its health check.
+> See [deployment health checks](/articles/deployment-health-checks).
 
-| Where                             | What a 502 means there                                                                                                                                                                                                                                                                                                                                                                            |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **nginx**                         | The reason is in `error.log`; see the table above                                                                                                                                                                                                                                                                                                                                                 |
-| **Cloudflare**                    | Cloudflare couldn't reach your server, or your server itself returned 502. More specific failures get their own codes: [520](/articles/cloudflare-error-520) empty or unexpected response, [521](/articles/cloudflare-error-521) connection refused, [522](/articles/cloudflare-error-522) connection timed out, 523 origin unreachable, 525 TLS handshake failed, 526 invalid origin certificate |
-| **AWS Application Load Balancer** | Connection reset or refused by the target, target closed it with a request outstanding, malformed response, headers over 32 KB, deregistration delay expired, Lambda target errors, or a TLS handshake failure                                                                                                                                                                                    |
-| **Vercel**                        | `NO_RESPONSE_FROM_FUNCTION`: the function finished without returning a response                                                                                                                                                                                                                                                                                                                   |
-| **Heroku**                        | Its router uses 503 instead: H10 when the app crashed, H13 when the connection closed without a response                                                                                                                                                                                                                                                                                          |
-| **Gregale**                       | Gregale uses 503 instead, with the code `bad_gateway` or `app_unavailable`; see below                                                                                                                                                                                                                                                                                                             |
+## 502, 503, 504 or a Cloudflare code?
 
-Cloudflare also replaces the body of any 502 or 504 your own app returns with
-its own error page, so a JSON error from your API reaches clients as an HTML
-page. If clients need your error body, return 503 for temporary failures:
-Cloudflare passes 500 and 503 bodies through.
+| Status                                                               | What happened                                                        |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **[500 Internal Server Error](/articles/500-internal-server-error)** | The app answered, and it had an error                                |
+| **502 Bad Gateway**                                                  | The app's answer was broken, or the connection failed                |
+| **[503 Service Unavailable](/articles/503-service-unavailable)**     | The server can't take requests now: overload, maintenance or a limit |
+| **[504 Gateway Timeout](/articles/504-gateway-timeout)**             | The app took longer than the proxy waits                             |
+| **[520](/articles/cloudflare-error-520)**                            | Cloudflare got an empty or strange answer from your server           |
+| **[521](/articles/cloudflare-error-521)**                            | Your server refused Cloudflare's connection                          |
+| **[522](/articles/cloudflare-error-522)**                            | Cloudflare couldn't connect to your server in time                   |
 
-## How Gregale reports it
+## 502 on common platforms
 
-When Gregale can't complete a connection to your app, it answers 503 with the
-code `bad_gateway`, or `app_unavailable` when it can't reach the selected
-instance, in the body and in the `X-Faas-Error-Code` header. Using 503 keeps
-the body and request ID intact through Cloudflare. Automation should key on
-the code, not on the status: see [Gregale's error reference](/docs/errors).
+- **Cloudflare:** your server sent the 502, or Cloudflare couldn't reach it. Cloudflare also
+  replaces the body of a 502 or 504 from your app with its own page, so API clients get HTML
+  and not your JSON. Return 503 for a temporary failure if clients need your error body.
+- **AWS Application Load Balancer:** the app refused or reset the connection, closed it too
+  early, or sent bad headers. For a Lambda target it can be an error, a timeout or a response
+  over 1 MB.
+- **Vercel:** `NO_RESPONSE_FROM_FUNCTION` means that the function ended without a response.
+- **Heroku:** its router sends 503 instead, with H10 for a crashed app and H13 for a closed
+  connection.
+- **WordPress and PHP:** the process that runs PHP, usually PHP-FPM, is stopped or busy.
+  Restart it, then turn off the plugin you changed last.
+- **Gregale:** it sends 503 instead, with the code `bad_gateway` or `app_unavailable` in the
+  body and in the `X-Faas-Error-Code` header. That way the body and request ID also get
+  through Cloudflare. See [Gregale's error reference](/docs/errors).
 
-For every status code and when to send it, see the
-[HTTP status codes reference](/articles/http-status-codes).
+On Gregale's paid plans, a 502 that your app returns opens its own issue, apart from your
+500s, because the cause is often a service that the app calls. See
+[error tracking without an SDK](/articles/error-tracking-without-sdk-grouped-issues).
 
-Sources: [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#name-502-bad-gateway),
+If one slow service behind your API takes the rest down with it, see
+[API gateway or load balancer under a slow dependency](/articles/api-gateway-vs-load-balancer).
+Every other code is in the [HTTP status codes reference](/articles/http-status-codes).
+
+## What we tested
+
+On December 24, 2026 we ran nginx 1.31.11 on a Mac in front of small test servers that failed
+in 18 different ways: refused, closed, reset, too big, invalid, wrong protocol, no name and
+others. On Linux the refused error has number 111, on macOS 61. We did not test AWS, Caddy,
+Apache or PHP-FPM. What we say about them is from their documentation.
+
+Sources, checked on December 24, 2026:
+[RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#name-502-bad-gateway),
+nginx's [proxy](https://nginx.org/en/docs/http/ngx_http_proxy_module.html) and
+[upstream](https://nginx.org/en/docs/http/ngx_http_upstream_module.html#keepalive) modules,
 the [AWS Application Load Balancer troubleshooting guide](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html),
+[Caddy's reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy),
+[Node.js `keepAliveTimeout`](https://nodejs.org/docs/latest-v24.x/api/http.html#serverkeepalivetimeout),
+[Gunicorn settings](https://gunicorn.org/reference/settings/),
+[Uvicorn settings](https://uvicorn.dev/settings/),
 [Cloudflare's 5xx error pages](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/),
 [Vercel's error reference](https://vercel.com/docs/errors/NO_RESPONSE_FROM_FUNCTION)
-and [Heroku's error codes](https://devcenter.heroku.com/articles/error-codes),
-checked on 8 December 2026.
-
-If a slow route is behind the 502s, [API gateway or load balancer under a slow dependency](/articles/api-gateway-vs-load-balancer) tests where to put a per-route limit.
+and [Heroku's error codes](https://devcenter.heroku.com/articles/error-codes).

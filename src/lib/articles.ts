@@ -1024,39 +1024,44 @@ export const ARTICLES: readonly Article[] = [
     slug: '502-bad-gateway',
     title: '502 Bad Gateway: what it means and how to fix it',
     summary:
-      'A 502 Bad Gateway means a proxy got no valid response from your app: it refused, crashed or closed the connection. How to find the cause and fix it.',
+      '502 Bad Gateway: a server in front of the site got a broken answer from the app. What visitors can do, what each nginx log line means, and how to fix it.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-24',
     faq: [
+      {
+        question: 'How do I fix a 502 Bad Gateway error?',
+        answer:
+          'As a visitor, wait a minute and reload. On your own site, read the error log of the server in front: it says whether the app refused the connection, closed it early or sent headers that are too big. Then fix that one thing.',
+      },
       {
         question: 'What does 502 Bad Gateway mean?',
         answer:
-          'A server in front of the app, such as a proxy, load balancer or CDN, tried to get a response from the app and got a broken one or none at all: the connection was refused or closed, the app crashed, or the response was malformed.',
+          'A server in front of the app, such as nginx, a load balancer or Cloudflare, asked the app for a page and got a broken answer or none.',
       },
       {
-        question: 'How do I fix a 502 Bad Gateway?',
+        question: 'Is a 502 error my fault?',
         answer:
-          'Find which hop returned it and read that hop’s error log. Then fix the cause: start the app or correct its port and address, stop it crashing, keep idle connections open longer than the proxy does, or shrink oversized headers.',
+          'No. The problem is between the site’s own servers. In rare cases a VPN or a company proxy causes it, so try mobile data if only you see it.',
       },
       {
-        question: 'Why do I get intermittent 502 errors?',
+        question: 'Does 502 Bad Gateway mean I’m blocked?',
         answer:
-          'Most often the app server closes idle keep-alive connections before the proxy does, so a reused connection fails. Set the app’s keep-alive timeout longer than the proxy’s idle timeout, which is 60 seconds by default on an AWS load balancer.',
+          'No. A block is normally a 403 or a 429. A 502 means that the site’s app did not answer correctly.',
+      },
+      {
+        question: 'Why do I get 502 errors only sometimes?',
+        answer:
+          'Usually the app closes idle connections before the proxy does. If only form posts fail, that is a strong sign, because nginx repeats a GET by itself but not a POST. Make the app’s keep-alive time longer than the proxy’s.',
       },
       {
         question: 'What is the difference between 502 and 504?',
         answer:
-          'A 502 means the proxy got a broken response or none, usually quickly. A 504 means the proxy waited for the app and gave up when its time limit ran out.',
+          'A 502 is a broken answer or connection and usually comes fast. A 504 means that the proxy waited for its full time limit and got nothing.',
       },
       {
         question: 'What is the difference between Cloudflare 502 and 521?',
         answer:
-          'A 521 means your server refused Cloudflare’s connection. A Cloudflare 502 means Cloudflare couldn’t reach your server, or your server returned 502 itself.',
-      },
-      {
-        question: 'Is a 502 error my fault as a visitor?',
-        answer:
-          'No. A 502 is a problem between the site’s own servers, not your browser or connection. Reloading later may work; if it keeps happening, the site’s owner has to fix it.',
+          'A 521 means that your server refused Cloudflare’s connection. A 502 means that your server sent a 502 itself, or that Cloudflare couldn’t reach it.',
       },
     ],
   },
@@ -1264,39 +1269,44 @@ export const ARTICLES: readonly Article[] = [
     slug: '429-too-many-requests',
     title: '429 Too Many Requests: what it means and how to fix it',
     summary:
-      'A 429 means you hit a rate limit. How to read Retry-After and rate-limit headers, retry with backoff, send fewer requests, and send 429 from your own API.',
+      '429 Too Many Requests: the server got too many requests from you or your IP address. How long it lasts, how to fix it as a visitor, in code and on your site.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'What does 429 Too Many Requests mean?',
+        question: 'How do I fix 429 Too Many Requests?',
         answer:
-          'You sent more requests than the server allows in a period of time: you hit a rate limit. The same request will work later.',
+          'Stop reloading, wait a few minutes and try once. If it stays, turn off your VPN or change the network, because the limit often counts per IP address. In code, wait as long as the Retry-After header says and send fewer requests at once.',
       },
       {
-        question: 'How do I fix a 429 error?',
+        question: 'Does error 429 go away?',
         answer:
-          'Wait as long as the Retry-After header says, then send requests more slowly: back off exponentially with jitter, cap concurrency, cache responses and batch requests.',
+          'Yes, when it is a rate limit: it ends by itself after seconds, minutes or hours. A used-up quota or spend limit stays until it resets or until you raise it.',
       },
       {
-        question: 'How long should I wait after a 429?',
+        question: 'How long does 429 Too Many Requests last?',
         answer:
-          'As long as the Retry-After header says, in seconds or until the date it gives. Without it, back off exponentially, for example 0.5, 1, 2 and 4 seconds, with random jitter.',
+          'The site decides. If the response has a Retry-After header, it gives the time. Limits per second or minute end in moments, sign-in limits often last 15 minutes or more, and daily quotas last until they reset.',
       },
       {
-        question: 'What does "exceeded retry limit, last status: 429" mean?',
+        question: 'Why do I get a 429 when I did nothing?',
         answer:
-          'The client already retried the rate-limited request several times and gave up. Retrying more won’t help: send fewer requests or wait for the limit to reset.',
+          'Other people may share your IP address, for example on a VPN, in an office or on a mobile network. A browser extension or another tab can also send requests in the background.',
+      },
+      {
+        question: 'What does “exceeded retry limit, last status: 429” mean?',
+        answer:
+          'Your client already tried again several times and gave up. More retries won’t help. Send fewer requests, or wait until the limit resets.',
+      },
+      {
+        question: 'Why does nginx return 503 and not 429 for a rate limit?',
+        answer:
+          '503 is the default of its limit_req module. Add limit_req_status 429; to the same block. nginx does not add a Retry-After header by itself.',
       },
       {
         question: 'What is the difference between 429 and 503?',
         answer:
-          '429 means this client is sending too much and should slow down. 503 means the server can’t take requests right now, whoever sends them.',
-      },
-      {
-        question: 'Should my API return 429 or 503 for rate limiting?',
-        answer:
-          '429, with a Retry-After header. nginx’s limit_req answers 503 by default; set limit_req_status 429.',
+          '429 means that you send too much. 503 means that the server can’t take requests now, whoever sends them.',
       },
     ],
   },
@@ -2515,34 +2525,44 @@ export const ARTICLES: readonly Article[] = [
     slug: 'modulenotfounderror-no-module-named',
     title: 'ModuleNotFoundError: No module named: how to fix it in Python',
     summary:
-      "ModuleNotFoundError means Python can't find a module: installed for another Python, a different pip name, missing from requirements.txt, or a bad start path.",
+      'ModuleNotFoundError: No module named means your Python can’t find the package. Fix it when pip says it is installed, for local files, Docker, tkinter and cv2.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ModuleNotFoundError: No module named mean?',
         answer:
-          'Python searched every directory on its import path and did not find the module, usually because the package is not installed for the interpreter that runs.',
+          'The Python that runs your code searched every folder on its list and did not find the module. Most often the package is not installed for that Python.',
       },
       {
-        question: 'Why do I get ModuleNotFoundError after pip install?',
+        question: 'Why do I get No module named when the package is installed?',
         answer:
-          'pip installed the package for a different Python or virtual environment. Install with python -m pip using the interpreter that runs the code.',
+          'pip installed it for another Python or another virtual environment. Install it with python -m pip install, using the same python command that runs the code.',
       },
       {
-        question: 'Why does it work locally but fail after deploying?',
+        question: 'How do I fix No module named cv2?',
         answer:
-          'The package is installed on your machine but missing from requirements.txt or pyproject.toml, so the server’s fresh install does not include it.',
+          'Run python -m pip install opencv-python. The import name and the pip name are different. The same is true for yaml (PyYAML), PIL (Pillow) and sklearn (scikit-learn).',
       },
       {
-        question: 'Why does pip install cv2 or yaml fail?',
+        question: 'How do I fix No module named tkinter?',
         answer:
-          'Some import names differ from package names: cv2 is opencv-python, yaml is PyYAML, PIL is Pillow and sklearn is scikit-learn.',
+          'tkinter comes with Python, so pip can’t install it. On Debian or Ubuntu run sudo apt install python3-tk. With Homebrew install python-tk for your Python version.',
       },
       {
-        question: 'What does "is not a package" mean in the error?',
+        question: 'Why can’t Python find my own file or folder?',
         answer:
-          'A file in your project has the same name as the library, so Python imported it instead. Rename the file and delete its __pycache__ directory.',
+          'Python searches the folder of the script you start, not the folder you are in. Start the program from the project’s main folder with python -m app.main in place of python app/main.py.',
+      },
+      {
+        question: 'Why does it work locally but fail in Docker or after a deploy?',
+        answer:
+          'The package is on your machine but not in requirements.txt or pyproject.toml. Install the file into an empty virtual environment to see the same error before you deploy.',
+      },
+      {
+        question: 'What does “is not a package” mean?',
+        answer:
+          'A file in your project has the same name as the library, so Python loaded your file. Rename it.',
       },
     ],
   },
@@ -13078,36 +13098,46 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
-    title: 'How to fix Vite’s “Failed to fetch dynamically imported module” after a deploy',
+    title: 'Failed to fetch dynamically imported module: how to fix it in Vite',
     summary:
-      'Fix “Failed to fetch dynamically imported module” after a Vite deploy: find the missing chunk, keep old hashed assets, and handle vite:preloadError once.',
+      'Failed to fetch dynamically imported module: an open tab asks for a file the new deploy deleted. Fixes for Vite, React, Vue and nginx, tested in two browsers.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'Why does Vite fail to fetch a dynamically imported module after a deploy?',
+        question: 'What does “Failed to fetch dynamically imported module” mean?',
         answer:
-          'One common cause is that a previously opened tab imports a hashed chunk from the old build after that file has been removed. Check the failed network request before ruling out wrong paths, MIME, CSP or a network problem.',
+          'The browser asked for a JavaScript file through import() and did not get a usable one. After a deploy, the usual reason is a tab that was open before it and asks for a file that no longer exists.',
       },
       {
-        question: 'Does Cache-Control: no-cache on index.html fix old tabs?',
+        question: 'How do I fix “Failed to fetch dynamically imported module”?',
         answer:
-          'It makes new navigations revalidate HTML. It does not replace HTML and JavaScript in a tab that is already open. Retain the old hashed assets or provide a bounded recovery flow.',
+          'Keep the files of the previous build on the server, send Cache-Control: no-cache with the HTML, and reload the page once when vite:preloadError fires. If new tabs fail too, check the base path and that missing files return a 404.',
+      },
+      {
+        question: 'What can I do if I see this error on a website?',
+        answer:
+          'Save what you typed and reload the page. That loads the current version. If it still fails, turn off your ad blocker for that site.',
       },
       {
         question: 'What is vite:preloadError?',
         answer:
-          'An event Vite dispatches on window when a dynamic import fails. event.payload holds the original error, and calling event.preventDefault() stops Vite from throwing it. A handler can reload the page once so the tab picks up the new build, but keep the old hashed assets too, because a reload can lose unsaved work.',
+          'An event that Vite sends on window when a lazy import or its CSS fails to load. event.payload holds the original error. Call event.preventDefault() only if you reload the page, because the import then returns undefined.',
+      },
+      {
+        question: 'Does Cache-Control: no-cache on index.html fix old tabs?',
+        answer:
+          'No. It helps the next page load. A tab that is already open still asks for the old files, so keep them or reload the page.',
       },
       {
         question: 'What does the error say in Safari and Firefox?',
         answer:
-          'Chrome and Edge say “Failed to fetch dynamically imported module”, Firefox says “error loading dynamically imported module”, and Safari says “Importing a module script failed”. All three are a TypeError from the same failed import, so check the failed request in the Network panel the same way.',
+          'Firefox says “error loading dynamically imported module” and Safari says “Importing a module script failed”. Firefox is the most useful one, because it names the file that is really missing.',
       },
       {
-        question: 'Does session affinity keep old Vite assets after the rollout?',
+        question: 'Can I retry the import without a reload?',
         answer:
-          'No. Affinity can keep related requests in a rollout cohort, but it does not guarantee the previous release still serves assets after the new version takes all traffic.',
+          'Only for a network problem. Chrome 159 and Firefox 155 ask the server again on the second import() of the same address. After a deploy the old file is gone, so a retry fails too. React.lazy never retries by itself.',
       },
     ],
   },
@@ -13801,29 +13831,44 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'cloudflare-workers',
     title: 'Cloudflare Workers alternatives in 2026',
     summary:
-      'Gregale, Google Cloud Run, Fly.io, Vercel, AWS Lambda, Railway and Render compared against Cloudflare Workers when you need full CPython/Docker, bundled Postgres and automatic canary rollbacks.',
+      'Cloudflare Workers alternatives by the limit you hit: memory, CPU, Python, Docker or Postgres. Prices, limits and what one API costs on eight platforms.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'Is Deno Deploy still a Cloudflare Workers alternative?',
+        question: 'What is the best alternative to Cloudflare Workers?',
         answer:
-          'Not for a new app. The Deno team announced on October 9, 2026 that it is joining Cloudflare, and Deno Deploy will be shut down in April 2027. Google Cloud Run, Fly.io, Vercel and AWS Lambda are the other common choices, and Gregale runs full Python, Node and Go apps that pause billing about a second after each request.',
+          'It depends on the limit you hit. For Docker images and native packages, use Google Cloud Run, Fly.io or Gregale. For functions with a frontend, Vercel. For functions on AWS, Lambda. For edge code, Fastly Compute or Bunny.',
       },
       {
-        question: 'What is the best Cloudflare Workers alternative for Python and Docker APIs?',
+        question: 'What are some free alternatives to Cloudflare Workers?',
         answer:
-          'Google Cloud Run, Fly.io and Gregale run full Linux Docker containers without Pyodide or V8 isolate constraints. Gregale adds ~1s idle pause billing, bundled managed PostgreSQL with PITR rollback, and automatic 1%→100% 5xx canary rollbacks.',
+          'Fastly Compute includes 10 million requests a month, AWS Lambda 1 million and Google Cloud Run 2 million. Supabase Edge Functions include 500,000 calls. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month. You can also run workerd on your own server.',
       },
       {
-        question: 'Does Gregale have a free plan without isolate limits?',
+        question: 'Who is Cloudflare’s biggest competitor?',
         answer:
-          'Yes. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month on full Firecracker microVMs, stopping at the allowance rather than billing overage.',
+          'For edge code it is Fastly Compute, and AWS with Lambda and CloudFront. For apps that outgrow Workers, people compare Google Cloud Run, Vercel and Fly.io. No single company replaces all Cloudflare products.',
       },
       {
-        question: 'When is Cloudflare Workers still the better fit?',
+        question: 'Can Cloudflare Workers run Python and Docker?',
         answer:
-          'Stay on Cloudflare Workers when you need sub-10ms edge execution across 300+ global PoPs, zero egress charges, or tight integration with D1, KV, and Durable Objects.',
+          'Python yes, through Pyodide: FastAPI works, but packages with C or Rust code need a WebAssembly build. Docker images don’t run in a Worker. They run in Cloudflare Containers, from $5 a month plus usage.',
+      },
+      {
+        question: 'Is there an open-source Cloudflare Workers alternative?',
+        answer:
+          'Yes. workerd is the Workers runtime itself, under Apache 2.0, and OpenWorkers and Tako run the same kind of code on your own server. You don’t get an edge network with them.',
+      },
+      {
+        question: 'Is Deno Deploy still an alternative?',
+        answer:
+          'Not for a new app. The Deno team is joining Cloudflare, and Deno Deploy shuts down in April 2027.',
+      },
+      {
+        question: 'When should I stay on Cloudflare Workers?',
+        answer:
+          'When your code fits in 128 MB, needs little CPU and serves users in many countries. For a small API that is busy all day it is also one of the lowest prices.',
       },
     ],
   },
