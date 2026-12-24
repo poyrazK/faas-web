@@ -72,7 +72,7 @@ PostgreSQL, for a full month:
 
 Railway bills this app by use: 512 MB of memory is about $5 a month, and CPU,
 the database's memory and its volume come on top. Gregale isn't the low-cost
-choice for this app. A 512 MB service that never pauses costs $18.25 on
+choice for this app. A 512 MB service that never pauses costs $18.54 on
 Gregale Hobby, and the database included in that plan is sized for apps with
 quiet hours. Awake about three hours a day, the service and a 400 MB database
 fit in the $10 plan, with three quarters of its memory allowance left for other
