@@ -1045,7 +1045,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'coolify-alternatives',
         vs: 'coolify',
         doc: 'migrate-from-coolify',
-        date: '2026-12-06',
+        date: '2026-12-24',
       },
       {
         slug: 'cloudflare-workers-alternatives',
