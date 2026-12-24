@@ -11,6 +11,12 @@ runs a short DNS probe to explain why, and NXDOMAIN is the result that means
 can't reach DNS at all you get DNS_PROBE_FINISHED_NO_INTERNET instead, and a
 broken DNS setup on your machine gives DNS_PROBE_FINISHED_BAD_CONFIG.
 
+**Chrome can also show it for a name that does exist.** On December 24, 2026 we
+opened `dnssec-failed.org`, a test domain with broken DNSSEC, in Chrome 159. The
+page said NXDOMAIN, while `dig` said `SERVFAIL`. So before you add a record,
+check the status with `dig`; [the DNS status table](/articles/err-name-not-resolved#if-its-your-domain)
+shows what each one means.
+
 ## If the site isn't yours
 
 Check the address for typos, try another network (mobile data), and turn off a
