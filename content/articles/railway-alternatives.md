@@ -88,12 +88,12 @@ One service with 512 MB of memory that never sleeps, for a full month:
 | **Railway Hobby**             | $5 of memory, plus CPU at $20 per vCPU; the $5 plan includes $5 of it |
 | **Render**                    | $7                                                                    |
 | **Heroku**                    | $7 (Basic dyno)                                                       |
-| **Gregale Hobby**             | $18.25: the $10 plan, plus 165 GB-RAM-hours over its allowance        |
+| **Gregale Hobby**             | $18.54: the $10 plan, plus 171 GB-RAM-hours over its allowance        |
 
 So for one service that is busy around the clock, Gregale isn't the low-cost
 choice. That changes when apps are idle part of the day: the same app awake for
-eight hours a day uses about 122 GB-RAM-hours. It fits in the $10 plan and
-leaves 78 for the plan's other four apps.
+eight hours a day uses about 124 GB-RAM-hours. It fits in the $10 plan and
+leaves 76 for the plan's other four apps.
 
 For a team, seats and staging matter more than the instance. Our model of an
 API, a worker and PostgreSQL in production and staging, for four developers,

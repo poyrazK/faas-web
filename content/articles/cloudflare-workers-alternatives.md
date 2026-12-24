@@ -86,7 +86,7 @@ of CPU and takes 200 ms, because it waits for a database. It has 512 MB of memor
 | **Render**                         | $7                                                   |
 | **Google Cloud Run**               | Up to $10.50 with 1 vCPU, less when requests overlap |
 | **Cloudflare Containers**, `basic` | About $12.70, always awake, with 1 GiB               |
-| **Gregale Hobby**                  | $18.25: the $10 plan and 165 GB-RAM-hours over it    |
+| **Gregale Hobby**                  | $18.54: the $10 plan and 171 GB-RAM-hours over it    |
 
 So for a small, busy API, Workers is already near the bottom, and price is a weak reason to move.
 We are the most expensive one here, because this app never rests. If the same app is awake for
