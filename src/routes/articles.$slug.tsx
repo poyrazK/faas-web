@@ -150,7 +150,7 @@ function ArticlePage() {
         <dl className="mt-6 grid gap-6">
           {article.faq.map((entry) => (
             <div key={entry.question}>
-              <dt className="text-lg font-medium">{entry.question}</dt>
+              <dt className="text-lg font-medium">{breakAfterUnderscores(entry.question)}</dt>
               <dd className="mt-1">
                 <Markdown source={entry.answer} />
               </dd>

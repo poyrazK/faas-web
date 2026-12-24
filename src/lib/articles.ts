@@ -1633,34 +1633,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-connection-refused',
     title: 'ERR_CONNECTION_REFUSED: what it means and how to fix it',
     summary:
-      'Chrome shows ERR_CONNECTION_REFUSED when nothing accepts the connection: a stopped server, one bound to 127.0.0.1, the wrong port, or a rejecting firewall.',
+      'ERR_CONNECTION_REFUSED means the machine answered, but nothing listens on that port. Fix it on localhost, in Docker, on a server or as a visitor.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ERR_CONNECTION_REFUSED mean?',
         answer:
-          'The browser reached the server’s address, but nothing there accepted a connection on that port: no program listening, a server bound to 127.0.0.1 only, or a firewall rejecting the connection.',
+          'Your browser reached a machine and it said no at once, because no program was listening on that address and port or a firewall rejected the connection.',
       },
       {
-        question: 'How do I fix ERR_CONNECTION_REFUSED on localhost?',
+        question: 'How do I fix ERR_CONNECTION_REFUSED?',
         answer:
-          'Check the server is running and listening on the port you open (ss -ltnp shows it). Use http:// for a plain development server, since https:// connects to port 443.',
+          'On your own computer, check that the server runs, that the port is right and that the address starts with http://. For someone else’s site, check the address, turn off the VPN and proxy, and wait: only the owner can fix the rest.',
       },
       {
-        question: 'Why can I connect from the server but not from outside?',
+        question: 'Why am I getting a connection refused error on localhost?',
         answer:
-          'The server listens on 127.0.0.1, which only accepts local connections. Bind it to 0.0.0.0, or check for a firewall rule that rejects outside connections.',
+          'The server stopped, uses another port, or listens on a different address. Run lsof -nP -iTCP:3000 -sTCP:LISTEN with your own port to see what listens and where.',
       },
       {
-        question: 'What is the difference between connection refused and timed out?',
+        question: 'Why does it work on the server but not from outside?',
         answer:
-          'Refused means the address answered and turned the connection down. Timed out means nothing answered at all, usually a firewall dropping packets or a wrong IP address.',
+          'The app listens on 127.0.0.1, which only accepts local connections. Make it listen on 0.0.0.0, or put a reverse proxy in front of it.',
       },
       {
-        question: 'Can a visitor fix ERR_CONNECTION_REFUSED?',
+        question: 'What is the difference between refused and timed out?',
         answer:
-          'Only by checking the URL and turning off a VPN or proxy. If the server isn’t listening, only its owner can fix it.',
+          'A refusal is a fast answer: a machine said no. A timeout means nothing answered, usually because a firewall drops the packets or the address is wrong.',
+      },
+      {
+        question: 'Does clearing the cache fix ERR_CONNECTION_REFUSED?',
+        answer:
+          'Rarely. The browser never got a page to store. Clearing the DNS cache helps only if the site moved to a new address a short time ago.',
       },
     ],
   },
@@ -1743,34 +1748,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-cert-common-name-invalid',
     title: 'NET::ERR_CERT_COMMON_NAME_INVALID: causes and how to fix it',
     summary:
-      'Chrome shows NET::ERR_CERT_COMMON_NAME_INVALID when the certificate doesn’t list the name you visited: www vs apex, or DNS still pointing at another server.',
+      'NET::ERR_CERT_COMMON_NAME_INVALID means the certificate is for another name. See whose certificate you got, then fix www, a wildcard, DNS or the server.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does NET::ERR_CERT_COMMON_NAME_INVALID mean?',
         answer:
-          'The server sent a valid certificate, but not for the name in the address bar: the name isn’t in the certificate’s Subject Alternative Name list.',
+          'The site sent a certificate that doesn’t list the name in the address bar. It was made for another name, or another server answered.',
       },
       {
-        question: 'Why does my site work without www but not with www?',
+        question: 'How do I fix ERR_CERT_COMMON_NAME_INVALID?',
         answer:
-          'The certificate covers one name and not the other. Add both names to the certificate, and redirect one to the other from a server that holds a certificate for both.',
+          'Click Advanced to see whose certificate it is. If it is your site under another name, add the missing name to the certificate. If it is a stranger’s, fix the DNS record. As a visitor, try with or without www.',
+      },
+      {
+        question: 'Does a wrong clock or a self-signed certificate cause it?',
+        answer:
+          'No. A wrong clock gives ERR_CERT_DATE_INVALID, and a self-signed certificate gives ERR_CERT_AUTHORITY_INVALID, even when its name is wrong too.',
       },
       {
         question: 'Does a wildcard certificate cover the bare domain?',
         answer:
-          'No. *.example.com covers api.example.com, but not example.com itself and not names two levels down such as v2.api.example.com.',
+          'No. *.example.com covers app.example.com, but not example.com and not api.app.example.com. Add those names to the certificate.',
+      },
+      {
+        question: 'Why does Chrome refuse my localhost certificate?',
+        answer:
+          'Chrome ignores the Common Name and reads only the Subject Alternative Name list. Create the certificate with DNS:localhost and IP:127.0.0.1 in that list, for example with mkcert.',
       },
       {
         question: 'How do I see which names a certificate covers?',
         answer:
-          'Pipe openssl s_client -connect host:443 -servername host into openssl x509 -noout -subject -ext subjectAltName, and compare the list with the name you visited.',
-      },
-      {
-        question: 'Can DNS cause NET::ERR_CERT_COMMON_NAME_INVALID?',
-        answer:
-          'Yes. A record still pointing at an old host or at a platform without your domain reaches a server that answers with its own certificate.',
+          'Pipe openssl s_client -connect host:443 -servername host into openssl x509 -noout -text and read the Subject Alternative Name lines.',
       },
     ],
   },
@@ -1778,34 +1788,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'econnrefused',
     title: 'ECONNREFUSED: connection refused, and how to fix it',
     summary:
-      'ECONNREFUSED means nothing listens at that address and port: the service is down or still starting, on another host, or localhost means the container itself.',
+      'ECONNREFUSED means nothing listens at that address and port. Read the address in the message to find the cause: a stopped service, Docker, IPv6 or a proxy.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ECONNREFUSED mean?',
         answer:
-          'Your program tried to open a connection and the other side refused it at once: nothing was listening at that address and port, or a firewall rejected it.',
+          'Your program reached a machine and it refused the connection at once, because nothing was listening at that address and port.',
+      },
+      {
+        question: 'How do I fix the ECONNREFUSED error?',
+        answer:
+          'Check what listens on the port with sudo lsof -nP -iTCP:5432 -sTCP:LISTEN, using your own port. If nothing does, start the service. If something does, compare its address with the one in the error.',
       },
       {
         question: 'Why do I get ECONNREFUSED 127.0.0.1 in Docker?',
         answer:
-          'Inside a container, localhost is the container itself. Use the Compose service name, such as db:5432, or host.docker.internal for a service on the host.',
+          'Inside a container, localhost is the container itself. Use the Compose service name and the port inside the container, such as db:5432, or host.docker.internal for a service on your computer.',
       },
       {
-        question: 'What does ECONNREFUSED ::1 mean?',
+        question: 'Why is the message of my AggregateError ECONNREFUSED empty?',
         answer:
-          'Node resolved localhost to the IPv6 address while the service listens on IPv4 only. Connect to 127.0.0.1, or make the service listen on both.',
+          'Node.js tried both addresses of localhost, ::1 and 127.0.0.1, and both were refused. The two messages are in err.errors, or in err.cause.errors with fetch.',
       },
       {
-        question: 'What is the difference between ECONNREFUSED and ETIMEDOUT?',
+        question: 'What does “Unable to connect. Is the computer able to access the url?” mean?',
         answer:
-          'ECONNREFUSED is an immediate refusal from a machine that answered. ETIMEDOUT means no answer at all, usually a firewall dropping packets or a wrong address.',
+          'It is Bun’s message. In our test Bun 1.3 printed it both for a refused connection and for a hostname that doesn’t exist, so check the name first with curl -v.',
       },
       {
-        question: 'How do I stop ECONNREFUSED when the database starts slowly?',
+        question: 'What is the difference between ECONNREFUSED and ECONNRESET?',
         answer:
-          'Wait for the database’s health check before starting the app (depends_on with condition: service_healthy in Compose), and retry the first connection with a short backoff.',
+          'ECONNREFUSED means the connection never opened. ECONNRESET means it opened and the other side cut it later.',
       },
     ],
   },
@@ -2028,34 +2043,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-connection-timed-out',
     title: 'ERR_CONNECTION_TIMED_OUT: what it means and how to fix it',
     summary:
-      "ERR_CONNECTION_TIMED_OUT means nothing answered: a firewall dropping packets, DNS pointing at the wrong IP, a server that's down, or a blocked port.",
+      'ERR_CONNECTION_TIMED_OUT means nothing answered your browser. Find out if it’s your network, a firewall or DNS, and fix it as a visitor or a site owner.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ERR_CONNECTION_TIMED_OUT mean?',
         answer:
-          'The browser asked to connect and got no answer at all before it gave up: no acceptance and no refusal.',
+          'Your browser tried to connect to the site and got no answer at all before it gave up. The server is down, a firewall drops the traffic, or the address is wrong.',
+      },
+      {
+        question: 'How do I fix ERR_CONNECTION_TIMED_OUT?',
+        answer:
+          'Open the site on your phone with Wi-Fi off. If it loads there, restart the router, turn off the VPN and clear the DNS cache. If it fails there too, only the site’s owner can fix it.',
+      },
+      {
+        question: 'What does “took too long to respond” mean in Chrome?',
+        answer:
+          'It is Chrome’s wording for the same error. The server never answered the connection request, so waiting longer or clearing cookies rarely helps.',
+      },
+      {
+        question: 'How long does Chrome wait before it times out?',
+        answer:
+          'The operating system decides. In our test on December 24, 2026, Chrome 159 on a Mac waited 75 seconds, not the 30 seconds many guides state.',
       },
       {
         question: 'What is the difference between timed out and refused?',
         answer:
-          'A refusal means a machine answered and turned the connection down. A timeout means nothing answered, usually because a firewall dropped the packets or the address is wrong.',
+          'A refusal is an answer: a machine said no at once. A timeout means nothing answered, usually because a firewall drops the packets or the address is wrong.',
       },
       {
-        question: 'Why does my new server time out?',
+        question: 'Does a slow website cause ERR_CONNECTION_TIMED_OUT?',
         answer:
-          'Usually port 80 or 443 is missing from the cloud provider’s security group or the server’s firewall, which drop traffic silently.',
-      },
-      {
-        question: 'Why does a site time out on one network only?',
-        answer:
-          'That network blocks the port or address, as work, school and public Wi-Fi networks sometimes do.',
-      },
-      {
-        question: 'Does a slow app cause ERR_CONNECTION_TIMED_OUT?',
-        answer:
-          'Not usually. The connection is accepted first; a slow app makes the page load slowly or ends in a gateway timeout from a proxy instead.',
+          'No. Once the server accepts the connection, Chrome keeps waiting. A slow app usually ends in a 504 from a proxy or a Cloudflare 522 instead.',
       },
     ],
   },
@@ -2063,34 +2083,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-connection-reset',
     title: 'ERR_CONNECTION_RESET: causes and how to fix it',
     summary:
-      'ERR_CONNECTION_RESET means the connection was cut off with a TCP reset: a crashed server process, a firewall, antivirus or VPN, or a proxy timing out.',
+      'ERR_CONNECTION_RESET means the connection opened and was then cut. Find out who cut it: your VPN, antivirus or network, or the site’s app, proxy or firewall.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ERR_CONNECTION_RESET mean?',
         answer:
-          'The connection was opened, then the server or a device in between ended it abruptly with a TCP reset.',
+          'Your browser reached the server and the connection opened. Then the server, or something between you and it, cut the connection with a TCP reset.',
       },
       {
-        question: 'Why do I get ERR_CONNECTION_RESET on one network only?',
+        question: 'How do I fix the ERR_CONNECTION_RESET error?',
         answer:
-          'A firewall or filter on that network resets connections it blocks. Try another network or turn off the VPN, proxy or antivirus web scanning.',
+          'Open the site on your phone with Wi-Fi off. If it loads there, turn off the VPN, the proxy and the antivirus web scanning one at a time, then restart the router. If it fails there too, the site’s owner has to fix it.',
+      },
+      {
+        question: 'How do I fix ERR_CONNECTION_RESET in Chrome on Android?',
+        answer:
+          'Switch between Wi-Fi and mobile data. If only one fails, the problem is that network. Then turn off the VPN and Private DNS, and restart the phone.',
+      },
+      {
+        question: 'What does Firefox show for a connection reset?',
+        answer:
+          'It says “The connection was reset”. Firefox 155 shows the same page when a server closes the connection without an answer, which Chrome calls ERR_EMPTY_RESPONSE.',
       },
       {
         question: 'Can a crashed server cause ERR_CONNECTION_RESET?',
         answer:
-          'Yes. When the process handling the connection dies or closes it with unread data waiting, the operating system sends a reset.',
-      },
-      {
-        question: 'How do I find who sends the reset?',
-        answer:
-          'Reproduce with curl -v to see when it happens, then capture packets with tcpdump filtered on the RST flag to see which address sends it.',
+          'Sometimes. Linux sends a reset if the program closes while the visitor’s data is still unread. After a plain crash, Chrome often tries again and shows ERR_CONNECTION_REFUSED. Behind nginx or a load balancer, visitors see a 502.',
       },
       {
         question: 'Is ERR_CONNECTION_RESET the same as ECONNRESET?',
         answer:
-          'It’s the same TCP event seen by a browser. ECONNRESET is how Node.js and other runtimes report it to server code.',
+          'It is the same TCP event. The browser calls it ERR_CONNECTION_RESET, and Node.js and other server code call it ECONNRESET.',
       },
     ],
   },
@@ -2207,33 +2232,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-ssl-version-or-cipher-mismatch',
     title: 'ERR_SSL_VERSION_OR_CIPHER_MISMATCH: causes and fixes',
     summary:
-      'ERR_SSL_VERSION_OR_CIPHER_MISMATCH means no shared TLS version or cipher: a server stuck on TLS 1.0 or 1.1, or a CDN with no certificate for the name.',
+      'ERR_SSL_VERSION_OR_CIPHER_MISMATCH means the site and Chrome share no TLS setting. Often the server has no certificate for the name. Test it and fix it.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ERR_SSL_VERSION_OR_CIPHER_MISMATCH mean?',
         answer:
-          'The browser and server had no TLS version and cipher suite in common, or the server had no certificate it could use for the name.',
+          'The browser and the server could not agree on a TLS version and cipher, or the server had no certificate it could use for the name.',
+      },
+      {
+        question: 'How do I fix ERR_SSL_VERSION_OR_CIPHER_MISMATCH?',
+        answer:
+          'If you own the site, check that a certificate for this exact name is active, then turn on TLS 1.2 and 1.3. As a visitor, try the address with or without www and update an old browser. Only the owner can fix the rest.',
+      },
+      {
+        question: 'How can I ignore ERR_SSL_VERSION_OR_CIPHER_MISMATCH?',
+        answer:
+          'You can’t. Chrome has no “Proceed” link for this error, because no encrypted connection exists that it could continue with.',
+      },
+      {
+        question: 'How do I fix the “unsupported protocol” error in Chrome?',
+        answer:
+          'It is the same error. Chrome prints “The client and server don’t support a common SSL protocol version or cipher suite” under it. Check the certificate first, then the TLS versions.',
       },
       {
         question: 'Why does Cloudflare show ERR_SSL_VERSION_OR_CIPHER_MISMATCH?',
         answer:
-          'Cloudflare lists a certificate that isn’t active yet, an unproxied record, an expired custom certificate, and multi-level subdomains its default certificate doesn’t cover.',
-      },
-      {
-        question: 'Does TLS 1.0 or 1.1 cause this error?',
-        answer:
-          'Yes. TLS 1.0 and 1.1 are deprecated and current browsers no longer offer them, so a server that only supports them fails with this error.',
-      },
-      {
-        question: 'How do I test which TLS versions a server supports?',
-        answer:
-          'Run openssl s_client with -tls1_2 and with -tls1_3 against the host and see which connects.',
+          'Cloudflare has no active certificate for the name yet. The usual reasons are a new domain whose certificate is pending, or a name two levels deep, such as api.staging.example.com, which the free certificate doesn’t cover.',
       },
       {
         question: 'What does Firefox show instead?',
-        answer: 'SSL_ERROR_NO_CYPHER_OVERLAP.',
+        answer:
+          'SSL_ERROR_NO_CYPHER_OVERLAP when no cipher or certificate fits, and SSL_ERROR_PROTOCOL_VERSION_ALERT when the server is limited to TLS 1.0 or 1.1.',
       },
     ],
   },
@@ -2454,29 +2485,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'getaddrinfo-enotfound',
     title: 'getaddrinfo ENOTFOUND: what it means and how to fix it',
     summary:
-      'getaddrinfo ENOTFOUND means Node.js could not resolve a hostname: a typo, a URL where a host belongs, an unset variable or a name that only resolves elsewhere.',
+      'getaddrinfo ENOTFOUND means Node.js found no address for a hostname. The name in the message shows why: undefined, a URL, a Docker name or a bad password.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does getaddrinfo ENOTFOUND mean?',
         answer:
-          'Node.js asked the operating system for the address of the hostname in the message and got none, so it could not connect.',
+          'Node.js asked the operating system for the IP address of the hostname in the message and got none, so it never reached the server.',
+      },
+      {
+        question: 'How do I fix getaddrinfo ENOTFOUND?',
+        answer:
+          'Read the name at the end of the message. If it is undefined, set the variable. If it contains https:// or a port, remove them. If it looks right, test it with nslookup on the same machine.',
       },
       {
         question: 'Why does the error say getaddrinfo ENOTFOUND undefined?',
         answer:
-          'The hostname came from an environment variable that is not set where the code runs, and JavaScript turned undefined into a string.',
+          'The hostname came from an environment variable that is not set where the code runs, and JavaScript turned undefined into text.',
       },
       {
-        question: 'Why do I get ENOTFOUND with a Docker Compose service name?',
+        question: 'Why do I get getaddrinfo ENOTFOUND {{baseUrl}} in Postman?',
         answer:
-          'Compose service names such as db or postgres resolve only between containers on the Compose network, not from your host or another platform.',
+          'The variable wasn’t filled in. Select the environment that defines it, check its spelling and save its value.',
+      },
+      {
+        question: 'What is getaddrinfo?',
+        answer:
+          'It is the operating system function that turns a hostname into IP addresses. Node.js calls it through dns.lookup() for http, fetch and most database drivers.',
       },
       {
         question: 'What is the difference between ENOTFOUND and EAI_AGAIN?',
         answer:
-          'ENOTFOUND means the name has no address. EAI_AGAIN means the lookup failed temporarily because the DNS server did not answer.',
+          'ENOTFOUND means the name has no address, so a retry won’t help. EAI_AGAIN means the DNS server didn’t give an answer in time, so a retry may work.',
       },
     ],
   },
@@ -2903,34 +2944,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'websocket-connection-failed',
     title: 'WebSocket connection failed: find the cause and fix it',
     summary:
-      'Browsers hide why a WebSocket failed. Check the upgrade response: a dropped Upgrade header, ws:// on HTTPS, an idle timeout, a deploy or no sticky sessions.',
+      'WebSocket connection failed? Chrome’s console gives the reason: a proxy without upgrade headers, a wrong path, ws:// on HTTPS, a refused origin or a timeout.',
     publishedOn: '2026-12-18',
-    updatedOn: '2026-12-18',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does WebSocket connection failed mean?',
         answer:
-          'The upgrade request did not get 101 Switching Protocols, or the connection broke before it opened. Browsers leave the error empty and report close code 1006.',
+          'The browser asked to open a WebSocket and the server did not answer with 101 Switching Protocols. JavaScript only sees close code 1006, but Chrome’s console shows the reason.',
       },
       {
-        question: 'How do I find out why a WebSocket failed?',
+        question: 'How do I fix a WebSocket error?',
         answer:
-          'Open the browser’s network panel, filter by WS, and read the status of the upgrade request, then check the server or proxy log for the same request.',
-      },
-      {
-        question: 'Why does my WebSocket disconnect after about a minute?',
-        answer:
-          'A proxy or load balancer closed it for being idle, for example nginx’s 60-second proxy_read_timeout or Heroku’s 55-second window. Send a heartbeat and reconnect on close.',
+          'Read the text after “failed” in Chrome’s console. Unexpected response code: 200 means a proxy dropped the upgrade headers, 404 a wrong path, 403 a refused origin and 502 an app that isn’t running.',
       },
       {
         question: 'Why does nginx break WebSockets?',
         answer:
-          'Upgrade and Connection are hop-by-hop headers. Without proxy_http_version 1.1 and both headers set, nginx forwards a normal request and the app never upgrades.',
+          'nginx removes the Upgrade and Connection headers unless you set them with proxy_set_header. Without them the app sees a normal request and answers 200 or 404.',
       },
       {
-        question: 'Do CORS headers affect WebSockets?',
+        question: 'What does WebSocket close code 1006 mean?',
         answer:
-          'No. Browsers send an Origin header with the upgrade, and the server’s own origin check decides whether to accept it.',
+          'The connection ended without a goodbye: it never opened, or an idle timeout, a crash or the network cut it. Browsers report it; a server can’t send it.',
+      },
+      {
+        question: 'Why does my WebSocket disconnect after 60 seconds?',
+        answer:
+          'A proxy closed it because it was quiet. nginx does that after 60 seconds by default. Send a small message every 30 seconds and reconnect when it closes.',
+      },
+      {
+        question: 'Why would my network block WebSockets?',
+        answer:
+          'Some company and school filters, VPNs and antivirus programs break the upgrade request. Try your phone’s hotspot: if it works there, ask the network’s administrator to allow it.',
       },
     ],
   },
@@ -13702,24 +13748,39 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'northflank',
     title: 'Northflank alternatives in 2026: 9 platforms compared',
     summary:
-      'Gregale, Railway, Render, Fly.io, Koyeb, Google Cloud Run, DigitalOcean App Platform, Porter and Qovery compared on idle billing, Kubernetes complexity, BYOC, Postgres and automatic rollbacks.',
+      'Porter, Qovery, Render, Railway, Fly.io, Cloud Run, Koyeb, DigitalOcean and Gregale compared: own-cloud fees, the same app’s cost, releases and regions.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What is the best Northflank alternative?',
         answer:
-          'Railway and Render fit teams wanting simpler Git-to-URL PaaS workflows without cluster pipelines, Fly.io and Koyeb fit multi-region Firecracker workloads, and Gregale fits teams wanting ~1s idle pause billing, automatic 1%→100% 5xx canary rollbacks and coding-agent safety guardrails.',
+          'It depends on your cloud account. If apps must run in it, compare Porter and Qovery. If not, Render has a fixed price, Fly.io has many regions, and Gregale rolls bad releases back by itself and stops billing idle apps.',
       },
       {
-        question: 'Which Northflank alternative stops billing when paid apps are idle?',
+        question: 'Is Northflank legit?',
         answer:
-          'Gregale pauses each app ~1s after its last request and stops billing immediately on every plan (Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month). Google Cloud Run and Koyeb also scale paid containers to zero.',
+          'Yes. It is an established platform with public prices and documentation. It had a security incident on October 30, 2026, in which 1.8% of stored secret values were copied, and it published a detailed report. If you used it then, replace your keys at each provider.',
       },
       {
-        question: 'Do these alternatives support Bring-Your-Own-Cloud (BYOC)?',
+        question: 'Is Northflank free?',
         answer:
-          'Most managed PaaS options run on their own cloud rather than inside your AWS or GCP account. Porter and Qovery both deploy into your own cloud account: Porter charges $13 per vCPU and $6 per GB of RAM a month for the resources you request, and Qovery is free on a Kubernetes cluster you already run. Stay on Northflank if you want BYOC and a managed cloud in one tool.',
+          'It has a free Sandbox with 2 services, 2 jobs and 1 database that stay on, up to $20 of resources a month, and it asks for a payment method. After that, 0.5 vCPU with 1 GB costs $12 a month.',
+      },
+      {
+        question: 'Which Northflank alternatives run in my own cloud account?',
+        answer:
+          'Porter runs in AWS, Google Cloud and Azure for $13 per vCPU and $6 per GB of memory a month. Qovery runs in AWS, Google Cloud, Azure and Scaleway, from $299 a month, or free on one cluster that you run. Gregale, Render, Railway and Fly.io don’t.',
+      },
+      {
+        question: 'What can replace Kubernetes for a small team?',
+        answer:
+          'A host that runs containers for you, such as Google Cloud Run, Render, Fly.io or Gregale. You give it an image or a repository, and it handles servers, certificates and restarts. Docker Compose on one server also works for small apps.',
+      },
+      {
+        question: 'Which Northflank alternative stops billing when an app is idle?',
+        answer:
+          'Gregale pauses an app about a second after its last request and stops billing. Google Cloud Run and Koyeb can scale to zero, and Fly.io Machines can stop when idle.',
       },
     ],
   },
@@ -14260,24 +14321,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'trigger-dev-alternatives',
     title: 'Trigger.dev alternatives in 2026 for Python, Go and in-app workflows',
     summary:
-      'Trigger.dev runs TypeScript tasks on its machines. For Python, Go or code in your own app: Inngest, Hatchet, Temporal, DBOS, Cloudflare, AWS Lambda, Gregale.',
+      'Hatchet, Inngest, DBOS, BullMQ, Temporal, n8n and Gregale compared with Trigger.dev: languages, who runs the code, the cost of the same job, self-hosting.',
     publishedOn: '2026-12-06',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'Does Trigger.dev bill for waits?',
+        question: 'What is the best alternative to Trigger.dev?',
         answer:
-          'No. Trigger.dev says a wait longer than 5 seconds does not count towards compute usage at all, and runs have no maximum duration.',
+          'For Python or Go tasks, Hatchet or Inngest. For no new service, DBOS on your Postgres. For flows without code, n8n. For an API and its workflows in one app that sleeps between steps, Gregale.',
+      },
+      {
+        question: 'How much does Trigger.dev cost?',
+        answer:
+          'Free includes $5 of usage a month, Hobby is $10 and Pro is $50, each with the same amount of usage included. A 10-second job on the default machine costs about $0.00036, so 10,000 of them cost $3.63.',
+      },
+      {
+        question: 'Is Trigger.dev better than n8n?',
+        answer:
+          'For developers, usually yes: the flow is TypeScript in your repository, with reviews and versions. n8n is better when people who don’t write code must change the flow, or when the work is mostly connecting other apps.',
       },
       {
         question: 'Can Trigger.dev run Python?',
         answer:
-          'Tasks are TypeScript; Trigger.dev supports running Python scripts from inside a TypeScript task. For workflows written in Python, look at Inngest, DBOS, Temporal or Gregale.',
+          'Only as a script that a TypeScript task starts. If you want to write the workflow itself in Python, look at Hatchet, Inngest, DBOS, Temporal or Gregale.',
       },
       {
-        question: 'What is a Trigger.dev alternative that runs inside my own app?',
+        question: 'Can I self-host Trigger.dev?',
         answer:
-          'Inngest calls functions in your app over HTTP, DBOS is a library on your Postgres, and on Gregale the workflow is a handler in your own Node, Python or Go app that scales to zero between calls.',
+          'Yes, with Docker Compose or Kubernetes, under Apache 2.0. Checkpoints, warm starts and auto-scaling exist only on their cloud, so a task that waits on your own server keeps its machine.',
+      },
+      {
+        question: 'Was Trigger.dev hacked?',
+        answer:
+          'On November 1, 2026 an attacker got API keys of some customer environments and read their environment variables. Trigger.dev says 0.66% of customers were affected and told by email. Self-hosted installations were not affected.',
       },
     ],
   },

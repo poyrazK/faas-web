@@ -113,8 +113,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Gregale runs every app instance in its own Firecracker microVM with its own kernel, network namespace and memory limit. Your Dockerfile works unchanged.',
   '/articles/nodejs-api-and-worker':
     'How to run a Node.js API and worker on one version with Compose on Gregale, and what two small always-on processes cost on six platforms.',
-  '/articles/northflank-alternatives':
-    'Northflank alternatives: Gregale, Railway, Render, Fly.io, Koyeb, Cloud Run, DigitalOcean, Porter and Qovery compared on idle billing, BYOC and rollbacks.',
   '/articles/openapi-breaking-change-deploy-gate':
     'Catch breaking API changes before they deploy: Gregale diffs your OpenAPI spec, blocks promotion on a break and probes routes on the new version first.',
   '/articles/pre-traffic-service-binding-verification':
