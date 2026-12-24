@@ -10,17 +10,8 @@ and tested the same workflow locally with `node --test`.
 
 ## Install the SDK
 
-The Node SDK isn't on npm yet. Build it once from GitHub and commit the
-tarball, so every deploy installs the same SDK:
-
 ```bash
-git clone --depth 1 https://github.com/gregale-dev/gregale-js
-cd gregale-js/packages/sdk-node
-npm ci --ignore-scripts && npm run build && npm pack --ignore-scripts
-# in your app:
-mkdir -p packages
-cp /path/to/gregale-js/packages/sdk-node/gregale-sdk-node-*.tgz packages/gregale-sdk.tgz
-npm install ./packages/gregale-sdk.tgz hono @hono/node-server
+npm install @gregale/sdk-node hono @hono/node-server
 ```
 
 The SDK needs Node 22.10 or newer. See [Install the SDKs](/docs/sdks).

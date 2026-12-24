@@ -13649,11 +13649,11 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'coolify-alternatives',
     alternativesTo: 'coolify',
-    title: 'Coolify alternatives and pricing in 2026: self-hosted and managed',
+    title: 'Coolify alternatives in 2026: pricing, licenses and hardening',
     summary:
-      'Self-hosted Dokploy, Dokku, CapRover and Kamal, and managed Gregale, Railway, Render, Fly.io and Northflank, compared with Coolify on cost and server upkeep.',
+      'Dokploy, Komodo, Dokku, CapRover, Kamal, Forge and managed platforms next to Coolify: license, price per server, who hardens the VPS, and AI agent deploys.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'How much does Coolify cost?',
@@ -13661,24 +13661,30 @@ export const ARTICLES: readonly Article[] = [
           'Self-hosted Coolify is free, with every feature included. Coolify Cloud costs $5 a month for up to 2 connected servers plus $3 a month for each additional server, or 20% less billed yearly. Either way, you also pay for the servers your apps run on.',
       },
       {
-        question: 'What is the best self-hosted alternative to Coolify?',
+        question:
+          'Which free, self-hosted alternative to Coolify is open source down to the server agent?',
         answer:
-          'Dokploy is the closest match: an open-source dashboard for Docker and Compose apps on your own servers, with a managed Dokploy Cloud from $19.99 a month, server included. Dokku suits git push deploys on one server from the command line, CapRover adds Docker Swarm clustering with a small footprint, and Kamal deploys containers over SSH from a config file with no control plane.',
+          'Komodo. Its central server and its Periphery agent are both GPL 3.0, it builds from Git repositories, and it has no paid edition or server limit. Coolify and its Sentinel agent are both Apache 2.0 too. Kamal and Dokku are MIT and need no separate agent.',
       },
       {
-        question: 'What is the best managed alternative to Coolify?',
+        question: 'Is there a Coolify alternative with a flat price per app on my own VPS?',
         answer:
-          'Railway and Render offer easy Git-push PaaS workflows, Fly.io fits multi-region Firecracker containers, and Gregale adds ~1s idle pause billing, default hard spend caps, pre-wake OWASP WAF, and automatic 1%→100% 5xx canary rollbacks.',
+          'We found none that charges per app. Panels charge per server: Coolify Cloud $5 a month for two, Dokploy Connect from $4.50 each, Hatchbox $15 each with unlimited apps. The price stays the same when traffic goes up, but the server does not grow. For a fixed price per app without a server, Render starts at $7 a month per web service.',
       },
       {
-        question: 'Can Gregale match Coolify VPS pricing for low-traffic apps?',
+        question: 'Which Coolify alternative hardens an Ubuntu VPS automatically?',
         answer:
-          'For intermittent or low-traffic APIs, Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month at $0, and paid apps pause billing ~1 second after requests complete instead of running 24/7 on a paid VPS.',
+          'Laravel Forge blocks every port except 22, 80 and 443 with UFW and applies security updates every week on the servers it sets up. Coolify can turn on automatic security updates, but the firewall and SSH settings are up to you. Ports published by Docker go around UFW, so use the firewall of your server provider.',
       },
       {
-        question: 'When should I stay on Coolify instead of moving to a managed PaaS?',
+        question: 'Can an AI coding agent deploy to my VPS with Coolify?',
         answer:
-          'Stay on Coolify + Hetzner or DigitalOcean when you run steady heavy 24/7 services and want maximum raw RAM/CPU per dollar, durable host volumes, and full Linux root ownership.',
+          'Yes. Coolify has a built-in MCP server, and the agent can do only what its API token allows. Give it read and deploy permissions but not write. Dokploy has an official MCP server too. Neither charges for traffic, but your server provider may above its allowance.',
+      },
+      {
+        question: 'When should I stay on Coolify instead of moving to a managed platform?',
+        answer:
+          'Stay when your apps are busy all day, fit on one or two servers, need files on local disk, or when you want full control of the server. A managed platform makes sense when apps are quiet most of the day or nobody wants to look after a server.',
       },
     ],
   },
@@ -14100,31 +14106,36 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'temporal-alternatives',
-    title: 'Temporal alternatives in 2026: durable workflows without Workers',
+    title: 'Temporal Cloud alternatives in 2026: managed and open source',
     summary:
-      'Temporal, Inngest, Trigger.dev, Hatchet, Restate, DBOS, Cloudflare, AWS and Gregale compared by where your code runs, what they bill and how long a run sleeps.',
+      'Eleven workflow engines compared: who runs your code, what 10,000 and 100,000 orders cost, which licenses are open source, and a crash test in production.',
     publishedOn: '2026-12-06',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
+      {
+        question: 'What is the best alternative to Temporal Cloud?',
+        answer:
+          'It depends on who should run your code. Trigger.dev, Cloudflare Workflows, AWS Lambda durable functions and Gregale run it for you. Inngest and Upstash Workflow call your app over HTTP where it already lives. Hatchet and DBOS are MIT licensed and can run on your own servers. If you use queries, updates or child workflows, staying on Temporal is usually less work.',
+      },
+      {
+        question: 'Which Temporal alternatives are open source?',
+        answer:
+          'Hatchet and DBOS Transact are MIT licensed, and Conductor and Trigger.dev are Apache 2.0. Temporal itself is MIT. Inngest uses the SSPL, which turns into Apache 2.0 after three years, and Restate uses the Business Source License 1.1. Both of those limit some uses.',
+      },
+      {
+        question: 'How much does Temporal Cloud cost compared with alternatives?',
+        answer:
+          'For 100,000 orders a month with three steps and one wait each, Temporal Cloud Developer comes to about $20 after its monthly credits, Inngest Pro is $99, Cloudflare Workflows $5, AWS Lambda durable operations $4 and Upstash Workflow $4. With Temporal, Inngest and Upstash you also pay to host your code. Gregale is $30 or $99, depending on how many orders wait at once.',
+      },
       {
         question: 'Do I have to run my own servers with Temporal Cloud?',
         answer:
-          'Temporal Cloud runs the Temporal Service, but you run the Workers that execute your workflow and activity code. Serverless Workers, which Temporal starts on AWS Lambda or Google Cloud Run when a task queue has work, were in public preview on December 6, 2026.',
+          'Temporal Cloud runs the Temporal Service, but you run the Workers that execute your workflow and activity code. Serverless Workers, which Temporal starts on AWS Lambda or Google Cloud Run when a task queue has work, were in public preview on December 24, 2026.',
       },
       {
-        question: 'What is a Temporal alternative that does not need Workers?',
+        question: 'Can a workflow step run twice after a crash?',
         answer:
-          'Inngest, Hatchet and Upstash Workflow call code you host over HTTP; Trigger.dev runs your TypeScript tasks on its own machines; Cloudflare Workflows and AWS Lambda durable functions run the code on their serverless platforms; DBOS is a library on your Postgres. On Gregale, workflows run inside your Node, Python or Go app, which scales to zero between calls.',
-      },
-      {
-        question: 'How does Temporal Cloud bill a workflow that sleeps?',
-        answer:
-          'It bills Actions, from $50 per million: a workflow start, each activity started or retried, and each timer started. A run with three activities and one sleep is 5 Actions. Storage is billed separately.',
-      },
-      {
-        question: 'Can a Gregale workflow sleep as long as a Temporal workflow?',
-        answer:
-          'A Gregale sleep or wait can last 30 days on Hobby, 90 on Pro and 365 on Scale. Temporal’s pricing pages do not state a maximum.',
+          'Yes, so plan for it on any engine: a step is retried when the engine cannot tell whether it finished. In our test on Gregale, a payment step that crashed three times ran five times in total before its result was saved. Every attempt had the same idempotency key, so a payment provider that supports keys would charge once. Steps that had finished were not run again.',
       },
     ],
   },
@@ -14359,7 +14370,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'A Node.js workflow with steps, parallel calls, a sleep and an event, served from Hono or Express, deployed on Gregale and tested with node --test.',
     publishedOn: '2026-12-06',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'How do I add durable workflows to an Express app?',
@@ -14368,8 +14379,7 @@ export const ARTICLES: readonly Article[] = [
       },
       {
         question: 'How do I install the Gregale Node SDK?',
-        answer:
-          'It is not on npm yet. Clone gregale-dev/gregale-js, build packages/sdk-node, npm pack it, commit the tarball as packages/gregale-sdk.tgz and npm install it. The SDK needs Node 22.10 or newer.',
+        answer: 'Run npm install @gregale/sdk-node. The SDK needs Node 22.10 or newer.',
       },
       {
         question: 'Can I test a Node workflow without deploying it?',

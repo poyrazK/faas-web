@@ -1,147 +1,245 @@
-**The main Coolify alternatives in 2026 split into two groups. If you want to
-keep running your own servers, look at Dokploy, Dokku, CapRover and Kamal. If
-you want to stop running servers, look at Gregale, Railway, Render, Fly.io and
-Northflank.** Coolify is hard to beat on raw compute cost when you bring your
-own $5–$20 Hetzner or DigitalOcean VPS, want 360+ one-click self-hosted
-templates, or prefer owning the underlying Linux host. Teams look for a Coolify
-alternative when they get tired of 3 AM OS security patching, managing their own
-Traefik/backup failure modes, configuring external WAF protection, or paying for
-always-on VPS capacity across bursty apps. Gregale gives you a zero-server
-managed platform with Firecracker microVM isolation, ~1-second idle pause
-billing, default hard spend caps, pre-wake OWASP WAF, and automatic 1%→100%
-canary rollbacks in one CLI.
+**If you want to keep your own servers, the closest Coolify alternatives are
+Dokploy, Komodo, Dokku, CapRover and Kamal. If you want a flat price with less
+server work, look at Laravel Forge, Hatchbox or Easypanel. If you want no server
+at all, look at Gregale (we make it), Railway, Render, Fly.io or Northflank.**
+Coolify itself is free to self-host and is still a good choice when you like
+running a VPS. Before you switch, check whether Coolify already does what you
+are missing: it now has automatic security updates and an MCP server for AI
+agents.
 
-_Gregale publishes this page. Each entry says where that platform is the better choice, and every price names its vendor and comes from that vendor's own pricing page or docs, checked on December 6, 2026._
+_Gregale publishes this page. Every price comes from the vendor's own pages, checked
+on December 24, 2026._
 
 ## How much Coolify costs
 
 Self-hosted Coolify is free, with every feature included. Coolify Cloud, where
-Coolify runs the dashboard for you, costs $5 a month for up to 2 connected
-servers plus $3 a month for each additional server, or 20% less billed yearly.
+Coolify runs the dashboard for you, costs $5 a month for 2 connected servers
+plus $3 a month for each extra server, or 20% less billed yearly.
 
-Either way, your apps still run on servers you rent and pay for separately.
-Three servers on Coolify Cloud cost $8 a month to Coolify, plus the three server
-bills. Those servers bill all month whether or not your apps get traffic.
+Either way, your apps run on servers you rent and pay for separately. Three
+servers on Coolify Cloud cost $8 a month to Coolify, plus three server bills.
 
-## Why teams look for a Coolify alternative
+## Self-hosted Coolify alternatives compared
 
-- **Server maintenance & backups stay on you.** Self-hosted Coolify (and even Coolify Cloud at $5/month for up to 2 servers) runs your workloads on your own VPS, leaving OS updates, kernel tuning, disk fills, and off-server backup verification as your operational job.
-- **Always-on VPS billing even when traffic is idle.** A fixed VPS keeps billing whether an API serves 10 requests a day or 100,000, whereas idle microVMs can pause seconds after a request finishes.
-- **Built-in edge WAF & coordinated database rollbacks.** Coolify gives you Traefik + Let's Encrypt TLS out of the box, rather than in-path OWASP WAF blocking before wake or atomic code + Postgres PITR rollback (`gregale rollback --restore-databases`).
+Checked on each project's own pages on December 24, 2026. All of them run on
+your own Ubuntu VPS:
 
-## At a glance
+| Tool          | License                                   | What it costs, without the server                          | How it reaches your server                 | Dashboard |
+| ------------- | ----------------------------------------- | ---------------------------------------------------------- | ------------------------------------------ | --------- |
+| Coolify       | Apache 2.0, and its Sentinel agent too    | Free; Cloud $5 a month for 2 servers, then $3 each         | SSH, plus the Sentinel agent               | Yes       |
+| Dokploy       | Apache 2.0, except its proprietary folder | Free; Dokploy Connect from $4.50 a month per server        | SSH                                        | Yes       |
+| Komodo        | GPL 3.0, server and agent                 | Free                                                       | Its Periphery agent on each server         | Yes       |
+| Dokku         | MIT                                       | Free                                                       | Runs on the server itself                  | No        |
+| CapRover      | Apache 2.0                                | Free                                                       | Runs on the server, with Docker Swarm      | Yes       |
+| Kamal         | MIT                                       | Free                                                       | SSH, nothing stays installed but its proxy | No        |
+| Easypanel     | Closed                                    | Free up to 3 projects, then from $131.99 a year per server | Runs on the server itself                  | Yes       |
+| Hatchbox      | Closed                                    | $15 a month per server, unlimited apps                     | From its own hosted service                | Yes       |
+| Laravel Forge | Closed                                    | From $12 a month; Hobby covers 1 server you bring          | From its own hosted service                | Yes       |
 
-| Platform                   | Free option                                                                  | Cheapest paid option                                                                  | How compute is billed                                         | Idle apps                                                            |
-| -------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| **Gregale**                | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                  | Gregale Hobby: $10 a month for 5 apps                                                 | By memory and time, CPU included, only while an instance runs | Pauses about a second after its last request and stops billing       |
-| **Coolify**                | Self-hosted Coolify: free, every feature included (you pay for your servers) | Coolify Cloud: $5 a month for 2 servers, +$3 per extra server, plus your server bills | Fixed monthly bill for each server you rent                   | Always running on your servers                                       |
-| **Dokploy**                | Self-hosted Dokploy: free and open source (you pay for your servers)         | Dokploy Cloud Hobby: $19.99 a month, server included (1 vCPU, 2 GB)                   | Fixed monthly bill for each server                            | Always running on your servers                                       |
-| **Dokku, CapRover, Kamal** | Free and open source (you pay for your servers)                              | No paid hosted plan needed                                                            | Fixed monthly bill for each server you rent                   | Always running on your servers                                       |
-| **Railway**                | Railway Free: $5 of usage a month                                            | Railway Hobby: $5 a month, including $5 of usage                                      | By the second: $10 per GB of memory and $20 per vCPU a month  | Free services sleep; Serverless sleeps when quiet                    |
-| **Render**                 | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle    | Render Starter: $7 a month for 512 MB, 0.5 CPU                                        | Monthly price per instance, prorated by the second            | Free spins down after 15 minutes; paid instances run all the time    |
-| **Fly.io**                 | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card  | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                               | By the second while a Machine runs                            | Machines can stop or suspend when idle and start on the next request |
-| **Northflank**             | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on             | Northflank 0.5 vCPU / 1 GB plan: $12 a month                                          | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour   | Sandbox services are always on                                       |
+## Which free, self-hosted alternative is open source down to the server agent?
 
-## The alternatives
+**Komodo.** It has a central server and a small agent called Periphery that runs
+on each machine. Both are in one GPL 3.0 repository. It builds Docker images
+from a Git repository, and a webhook can start a build or a deploy when you push.
+There is no paid edition and no limit on servers.
+
+Three others also pass this test in a simpler way:
+
+- **Coolify** itself: the app and its server agent, Sentinel, are both Apache
+  2.0. If this was your reason to leave, you may not need to.
+- **Kamal and Dokku:** both are MIT and have no separate agent. Kamal connects
+  over SSH from your laptop or CI. Dokku lives on the server and deploys when
+  you `git push`.
+- **Dokploy** is Apache 2.0 except for one folder with a proprietary license, so
+  it doesn't fully pass.
+
+## Is there a flat price per app on your own VPS?
+
+**We found no panel that charges per app on a server you own. They charge per
+server, and that works out better:** you can put as many apps on it as fit, and
+the panel's price doesn't change when traffic goes up.
+
+| Panel           | One server    | Three servers  |
+| --------------- | ------------- | -------------- |
+| Coolify Cloud   | $5 a month    | $8 a month     |
+| Dokploy Connect | $4.50 a month | $13.50 a month |
+| Hatchbox        | $15 a month   | $45 a month    |
+| Self-hosted     | $0            | $0             |
+
+Add the server. A 4 GB, 2 vCPU DigitalOcean Droplet is $24 a month. So five
+small apps on one Droplet with Coolify Cloud cost $29 a month, or $5.80 per app.
+
+**What happens in a traffic spike:** the bill stays flat, but the server doesn't
+grow. When its CPU or memory is full, every app on it slows down. Watch the
+transfer allowance too: that Droplet includes 4,000 GiB a month, and more is
+billed by the provider, not by the panel.
+
+If you want a fixed price for each app and no server, Render has one: $7 a month
+for its Starter web service. Bandwidth over the plan's allowance is extra.
+
+## Which alternative hardens the VPS for you?
+
+**Laravel Forge says the most about this in its docs.** On servers it sets up,
+the firewall (UFW) blocks every port except 22, 80 and 443, and Ubuntu's
+security updates are applied every week. It is made for PHP and Laravel, and it
+starts at $12 a month.
+
+With the Docker panels, part of the job is yours:
+
+- **Coolify** doesn't install updates by default, but you can turn on automatic
+  security updates for each Ubuntu, Debian or RHEL server. Its docs say it does
+  not replace host hardening: the firewall and SSH settings are up to you.
+- **Dokploy** checks UFW, SSH and Fail2Ban on its security page and shows what to
+  fix.
+- **Docker goes around UFW.** Ports published by a container stay open to the
+  internet even when UFW blocks them. Dokploy's docs call this a critical
+  security issue. Use your provider's firewall (Hetzner and DigitalOcean both
+  have one), because it sits in front of the server.
+
+A short list for a new Ubuntu VPS, whichever panel you pick:
+
+1. In the provider's firewall, allow only 80 and 443 from everywhere, and 22 and
+   the panel's port from your own IP address.
+2. Turn off SSH password login and use keys.
+3. Turn on automatic security updates, and choose a time for restarts.
+4. Copy backups to another provider, and [test one
+   restore](/articles/docker-volume-backup-restore).
+
+## Can an AI coding agent deploy to your VPS without traffic charges?
+
+**Yes, and you can do it with Coolify.** Its built-in MCP server lets an agent
+such as Claude Code look at your apps and deploy them. The agent can do only what
+its API token allows. Give it the read and deploy permissions but not write:
+deleting an app or a database needs write. Dokploy has an official MCP server
+too, with 508 tools.
+
+Neither charges for traffic. Your server provider may, above its allowance.
+
+What a token can't do is ask you first. If you want a person to approve each
+production release, put that step in your Git host, for example a required
+review on the main branch, and let only the main branch deploy.
+
+Gregale also has an MCP server, and a release can [wait for a person's
+approval](/articles/ai-agent-production-approval). But Gregale is not on your
+VPS, and it bills running time, so it is not the answer if a flat bill is your
+rule.
+
+## Managed alternatives: no server at all
+
+| Platform       | Plans                                                                                              | How compute is billed                                    | When nobody uses the app                       |
+| -------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- |
+| **Gregale**    | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month. Gregale Hobby: $10 a month for 5 apps | Memory and time while the app runs, CPU included         | Pauses about a second after the last request   |
+| **Railway**    | $5 a month (Hobby), with $5 of usage                                                               | $10 per GB of memory and $20 per vCPU a month, by second | Sleeps if you turn on Serverless               |
+| **Render**     | $7 a month per web service (Starter)                                                               | A fixed price per service                                | Paid services keep running                     |
+| **Fly.io**     | $2.19 a month for a 256 MB Machine                                                                 | By the second while a Machine runs                       | Machines can stop and start again on a request |
+| **Northflank** | $12 a month for 0.5 vCPU and 1 GB                                                                  | By the second                                            | Keeps running                                  |
 
 ### Gregale
 
-A managed backend cloud for APIs, background jobs, crons, workflows and MCP servers, with managed PostgreSQL and private object storage bundled in one CLI (`gregale deploy`). Each app runs in its own Firecracker microVM. Every production release climbs 1% → 10% → 50% → 100% and rolls back automatically on 5xx spikes (in beta), and `gregale rollback --restore-databases` reverts code and managed PostgreSQL together.
+Gregale runs each app in its own small virtual machine and gives you HTTPS,
+logs, managed Postgres and object storage. You deploy a folder, a Dockerfile or
+a Git repository. There is no server to patch.
 
-- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month, and stops at the allowance rather than billing you. Paid plans are Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB each and 200 GB-RAM-hours. Compute is billed by memory and time, CPU included, only while an instance runs, up to a default hard spend cap.
-- **Better than Coolify when:** you want VPS-like low cost on intermittent backends **without** managing Linux servers, backups, OS patches, or Traefik proxies — plus pre-wake OWASP WAF, default hard spend caps, PR preview environments, and scoped `--agent` guardrails.
-- **Watch out for:** one region today, no GPU instances, and no durable local disk on the VM. Coolify + a raw Hetzner/DigitalOcean VPS wins on raw RAM/CPU per dollar for steady 24/7 heavy loads, durable local volumes, and 360+ self-hosted service templates.
+Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month. Paid plans
+are Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB each
+and 200 GB-RAM-hours.
 
-### Dokploy
+**The bill is not flat, but it has a ceiling.** You pay for the time apps run,
+and by default extra usage stops at one more allowance: $10 on Hobby. On
+December 24 we sent 2,000 requests in one minute to a 256 MB app. All of them
+succeeded, and the app used less than 0.005 GB-hours. A traffic spike that keeps
+two copies running for an hour uses about 0.5 GB-hours, which is 3 cents at the
+extra-usage price.
 
-A lean, Docker- and Compose-centric open-source PaaS you install on your own VPS, popular with teams that want Railpack/buildpack and Compose workflows without heavy dashboard overhead. Self-hosting is free. Dokploy Cloud runs the server for you: the Hobby plan is $19.99 a month with 1 vCPU, 2 GB of RAM and 50 GB of disk included.
+**A VPS is the better price for busy apps.** Five 256 MB apps that run all day
+and night use about 940 GB-RAM-hours a month. On Hobby that would be $10 plus
+$37 of extra usage, so the default limit would stop it first. On Pro ($30) it
+fits in the 1,000 included. The same five apps fit on the $24 Droplet. Gregale
+gets interesting when apps are quiet most of the day, or when you don't want to
+own a server.
 
-- **Better than Coolify when:** you prefer a lighter control plane centered on Docker Compose, or want one monthly price that includes the server.
+Other limits: one region today, no GPUs, and no lasting local disk, so files
+must go to object storage. Gregale is not open source and you can't run it
+yourself.
 
-### Dokku
+### Railway, Render, Fly.io and Northflank
 
-An open-source, Heroku-style PaaS that runs on a single server. You push code with Git, Dokku builds it with Heroku buildpacks, and runs it in isolated containers. You manage it from the command line.
-
-- **Better than Coolify when:** you want `git push` deploys on one server with the smallest moving parts, and are happy working from a terminal.
-
-### CapRover
-
-An open-source dashboard on Docker Swarm with NGINX and Let's Encrypt, plus one-click apps. It starts on one server and lets you join more servers as Swarm workers later. CapRover says it and NGINX use about 130 MB of RAM on an idle 1 GB server.
-
-- **Better than Coolify when:** you want a small footprint on a cheap VPS and a simple path from one server to a Swarm cluster.
-
-### Kamal
-
-An open-source deploy tool from 37signals, the makers of Basecamp and HEY. There is no dashboard or control plane: you list your servers in a config file, and Kamal deploys your Docker containers over SSH with zero-downtime deploys and rolling restarts.
-
-- **Better than Coolify when:** you want deploys defined in a config file in your repo, and no control plane to run.
-
-### Railway
-
-Usage-based managed cloud ($5/month Hobby minimum with $5 included usage; $10/GB RAM and $20/vCPU per month) with a visual multi-service canvas and one-click databases.
-
-- **Better than Coolify when:** you want zero server administration and the fastest dashboard canvas for full-stack prototypes.
-
-### Render
-
-Managed PaaS with fixed per-service pricing ($7/month Starter web service, managed Postgres starting at $6/month) and built-in point-in-time recovery.
-
-- **Better than Coolify when:** you want predictable managed pricing and hands-off infrastructure without operating your own host.
-
-### Fly.io
-
-Global Firecracker microVM hosting across 30+ regions starting at $2.19/month for a 256 MB shared Machine.
-
-- **Better than Coolify when:** you need multi-region edge compute with WireGuard private networking and don't want to patch base Linux hosts yourself.
-
-### Northflank
-
-Managed containers billed by the second, or on fixed plans: 0.5 vCPU and 1 GB is $12 a month. The free Sandbox covers 2 services, 2 jobs and 1 database, always on. Northflank can run on its own cloud or in a cluster in your own cloud account.
-
-- **Better than Coolify when:** you want a managed platform today and the option to move into your own AWS, Google Cloud or Azure account later.
+- **Railway:** a visual project canvas with databases in a few clicks. We
+  compared it with Coolify in [Railway vs Coolify: outgrowing one
+  server](/articles/railway-vs-coolify-outgrowing-one-server).
+- **Render:** the easiest bill to predict of the four, with a fixed price per
+  service.
+- **Fly.io:** Machines in many regions, close to your users.
+- **Northflank:** can run on its own cloud or in your own cloud account, which
+  is the nearest managed option to owning the servers.
 
 ## How to choose
 
-- **Stay on your own servers, with a dashboard:** Coolify, Dokploy or CapRover.
-- **Stay on your own servers, from the command line:** Dokku or Kamal.
-- **Stop running servers, pay only while a request runs:** Gregale.
-- **Stop running servers, with a visual canvas:** Railway.
-- **A fixed monthly price per service:** Render.
-- **Many regions close to users:** Fly.io.
-- **Managed now, your own cloud account later:** Northflank.
+- **You want a dashboard and full control:** stay on Coolify, or try Dokploy.
+- **You want everything open source, with an agent for many servers:** Komodo.
+- **You like the terminal:** Dokku for one server, Kamal for several.
+- **You run Laravel or Rails and want the server set up for you:** Forge for
+  Laravel, Hatchbox for Rails.
+- **Your apps are quiet most of the day and you don't want a server:** Gregale.
+- **You want a fixed price per service:** Render.
+
+## What we checked, and what we didn't
+
+We read each vendor's pricing page, docs and license file on December 24, 2026.
+We didn't install the panels for this page, so we say nothing about how fast or
+stable they are. The Gregale numbers are from our own price list and from a
+small test in production on the same day.
+
+## Check it yourself
+
+1. List your apps with the memory each one uses: `docker stats --no-stream` on
+   the Coolify server shows it.
+2. Count the hours each app is really used in a day.
+3. If the total memory fits on one server and the apps are busy all day, keep
+   the VPS. If most apps are quiet, price them on a platform that bills only
+   running time.
+4. Before you move anything, scan your server from outside:
+   `nmap -Pn YOUR_SERVER_IP`. Only the ports you expect should be open.
 
 ## Moving from Coolify to Gregale
 
-Start with one stateless service. The
-[Coolify-to-Gregale migration guide](/docs/migrate-from-coolify) shows how to
-reuse a Compose service and verify it before moving DNS. It also explains
-what happens to Postgres, named volumes and host mounts, which do not
-travel with your Dockerfile.
+Start with one service that keeps no files. The
+[Coolify migration guide](/docs/migrate-from-coolify) shows how to reuse a
+Compose service and test it before you change DNS. It also explains what to do
+with Postgres and named volumes, because they don't move with your Dockerfile.
 
-## Full side-by-side comparison
+## Related pages
 
 - [Gregale vs Coolify](/vs/coolify)
-- [Dokploy alternatives: managed PaaS vs self-hosted VPS](/articles/dokploy-alternatives)
-- [Container compatibility docs](/docs/container-compatibility)
+- [Coolify or Easypanel](/articles/coolify-vs-easypanel): licenses, backups and
+  updates
+- [Dokploy alternatives](/articles/dokploy-alternatives)
+- [Docker Swarm alternatives without
+  Kubernetes](/articles/docker-swarm-alternatives-without-kubernetes)
+- [Deploying Rails with Kamal](/articles/kamal-rails-deploy)
+- [Set a hard limit on your cloud bill](/articles/hard-cloud-spend-caps)
 
 ## Sources
 
-Checked against each vendor's own pages on December 6, 2026:
+Read on December 24, 2026:
 [Coolify pricing](https://coolify.io/pricing),
+[Coolify server patching](https://coolify.io/docs/knowledge-base/server/patching),
+[Coolify firewall](https://coolify.io/docs/knowledge-base/server/firewall),
+[Coolify API permissions](https://coolify.io/docs/api/permissions),
+[Coolify license](https://github.com/coollabsio/coolify/blob/v4.x/LICENSE),
 [Dokploy pricing](https://dokploy.com/pricing),
+[Dokploy security](https://docs.dokploy.com/docs/core/remote-servers/security),
+[Dokploy license](https://github.com/Dokploy/dokploy/blob/canary/LICENSE.MD),
+[Komodo](https://komo.do/docs/intro),
 [Dokku](https://dokku.com/),
 [CapRover](https://caprover.com/),
 [Kamal](https://kamal-deploy.org/),
+[Easypanel pricing](https://easypanel.io/pricing),
+[Hatchbox](https://hatchbox.io/),
+[Laravel Forge pricing](https://forge.laravel.com/pricing),
+[DigitalOcean Droplet pricing](https://www.digitalocean.com/pricing/droplets),
 [Railway pricing](https://railway.com/pricing),
 [Render pricing](https://render.com/pricing),
 [Fly.io pricing](https://fly.io/docs/about/pricing/),
 [Northflank pricing](https://northflank.com/pricing),
 [Gregale pricing](/pricing).
-
-Coming from Docker Swarm rather than Coolify? [Docker Swarm alternatives without Kubernetes](/articles/docker-swarm-alternatives-without-kubernetes) starts with an inventory of the stack file.
-
-Deciding between self-hosted panels? [Coolify or Easypanel](/articles/coolify-vs-easypanel) compares licenses, backups and updates.
-
-Before you move a server, [back up its Docker volumes and test the
-restore](/articles/docker-volume-backup-restore). For Rails apps, [Kamal](/articles/kamal-rails-deploy)
-deploys to your own server without a panel.
