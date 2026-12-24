@@ -1623,34 +1623,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-connection-refused',
     title: 'ERR_CONNECTION_REFUSED: what it means and how to fix it',
     summary:
-      'Chrome shows ERR_CONNECTION_REFUSED when nothing accepts the connection: a stopped server, one bound to 127.0.0.1, the wrong port, or a rejecting firewall.',
+      'ERR_CONNECTION_REFUSED means the machine answered, but nothing listens on that port. Fix it on localhost, in Docker, on a server or as a visitor.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ERR_CONNECTION_REFUSED mean?',
         answer:
-          'The browser reached the server’s address, but nothing there accepted a connection on that port: no program listening, a server bound to 127.0.0.1 only, or a firewall rejecting the connection.',
+          'Your browser reached a machine and it said no at once, because no program was listening on that address and port or a firewall rejected the connection.',
       },
       {
-        question: 'How do I fix ERR_CONNECTION_REFUSED on localhost?',
+        question: 'How do I fix ERR_CONNECTION_REFUSED?',
         answer:
-          'Check the server is running and listening on the port you open (ss -ltnp shows it). Use http:// for a plain development server, since https:// connects to port 443.',
+          'On your own computer, check that the server runs, that the port is right and that the address starts with http://. For someone else’s site, check the address, turn off the VPN and proxy, and wait: only the owner can fix the rest.',
       },
       {
-        question: 'Why can I connect from the server but not from outside?',
+        question: 'Why am I getting a connection refused error on localhost?',
         answer:
-          'The server listens on 127.0.0.1, which only accepts local connections. Bind it to 0.0.0.0, or check for a firewall rule that rejects outside connections.',
+          'The server stopped, uses another port, or listens on a different address. Run lsof -nP -iTCP:3000 -sTCP:LISTEN with your own port to see what listens and where.',
       },
       {
-        question: 'What is the difference between connection refused and timed out?',
+        question: 'Why does it work on the server but not from outside?',
         answer:
-          'Refused means the address answered and turned the connection down. Timed out means nothing answered at all, usually a firewall dropping packets or a wrong IP address.',
+          'The app listens on 127.0.0.1, which only accepts local connections. Make it listen on 0.0.0.0, or put a reverse proxy in front of it.',
       },
       {
-        question: 'Can a visitor fix ERR_CONNECTION_REFUSED?',
+        question: 'What is the difference between refused and timed out?',
         answer:
-          'Only by checking the URL and turning off a VPN or proxy. If the server isn’t listening, only its owner can fix it.',
+          'A refusal is a fast answer: a machine said no. A timeout means nothing answered, usually because a firewall drops the packets or the address is wrong.',
+      },
+      {
+        question: 'Does clearing the cache fix ERR_CONNECTION_REFUSED?',
+        answer:
+          'Rarely. The browser never got a page to store. Clearing the DNS cache helps only if the site moved to a new address a short time ago.',
       },
     ],
   },
@@ -2042,34 +2047,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-connection-reset',
     title: 'ERR_CONNECTION_RESET: causes and how to fix it',
     summary:
-      'ERR_CONNECTION_RESET means the connection was cut off with a TCP reset: a crashed server process, a firewall, antivirus or VPN, or a proxy timing out.',
+      'ERR_CONNECTION_RESET means the connection opened and was then cut. Find out who cut it: your VPN, antivirus or network, or the site’s app, proxy or firewall.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ERR_CONNECTION_RESET mean?',
         answer:
-          'The connection was opened, then the server or a device in between ended it abruptly with a TCP reset.',
+          'Your browser reached the server and the connection opened. Then the server, or something between you and it, cut the connection with a TCP reset.',
       },
       {
-        question: 'Why do I get ERR_CONNECTION_RESET on one network only?',
+        question: 'How do I fix the ERR_CONNECTION_RESET error?',
         answer:
-          'A firewall or filter on that network resets connections it blocks. Try another network or turn off the VPN, proxy or antivirus web scanning.',
+          'Open the site on your phone with Wi-Fi off. If it loads there, turn off the VPN, the proxy and the antivirus web scanning one at a time, then restart the router. If it fails there too, the site’s owner has to fix it.',
+      },
+      {
+        question: 'How do I fix ERR_CONNECTION_RESET in Chrome on Android?',
+        answer:
+          'Switch between Wi-Fi and mobile data. If only one fails, the problem is that network. Then turn off the VPN and Private DNS, and restart the phone.',
+      },
+      {
+        question: 'What does Firefox show for a connection reset?',
+        answer:
+          'It says “The connection was reset”. Firefox 155 shows the same page when a server closes the connection without an answer, which Chrome calls ERR_EMPTY_RESPONSE.',
       },
       {
         question: 'Can a crashed server cause ERR_CONNECTION_RESET?',
         answer:
-          'Yes. When the process handling the connection dies or closes it with unread data waiting, the operating system sends a reset.',
-      },
-      {
-        question: 'How do I find who sends the reset?',
-        answer:
-          'Reproduce with curl -v to see when it happens, then capture packets with tcpdump filtered on the RST flag to see which address sends it.',
+          'Sometimes. Linux sends a reset if the program closes while the visitor’s data is still unread. After a plain crash, Chrome often tries again and shows ERR_CONNECTION_REFUSED. Behind nginx or a load balancer, visitors see a 502.',
       },
       {
         question: 'Is ERR_CONNECTION_RESET the same as ECONNRESET?',
         answer:
-          'It’s the same TCP event seen by a browser. ECONNRESET is how Node.js and other runtimes report it to server code.',
+          'It is the same TCP event. The browser calls it ERR_CONNECTION_RESET, and Node.js and other server code call it ECONNRESET.',
       },
     ],
   },
@@ -2181,33 +2191,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-ssl-version-or-cipher-mismatch',
     title: 'ERR_SSL_VERSION_OR_CIPHER_MISMATCH: causes and fixes',
     summary:
-      'ERR_SSL_VERSION_OR_CIPHER_MISMATCH means no shared TLS version or cipher: a server stuck on TLS 1.0 or 1.1, or a CDN with no certificate for the name.',
+      'ERR_SSL_VERSION_OR_CIPHER_MISMATCH means the site and Chrome share no TLS setting. Often the server has no certificate for the name. Test it and fix it.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ERR_SSL_VERSION_OR_CIPHER_MISMATCH mean?',
         answer:
-          'The browser and server had no TLS version and cipher suite in common, or the server had no certificate it could use for the name.',
+          'The browser and the server could not agree on a TLS version and cipher, or the server had no certificate it could use for the name.',
+      },
+      {
+        question: 'How do I fix ERR_SSL_VERSION_OR_CIPHER_MISMATCH?',
+        answer:
+          'If you own the site, check that a certificate for this exact name is active, then turn on TLS 1.2 and 1.3. As a visitor, try the address with or without www and update an old browser. Only the owner can fix the rest.',
+      },
+      {
+        question: 'How can I ignore ERR_SSL_VERSION_OR_CIPHER_MISMATCH?',
+        answer:
+          'You can’t. Chrome has no “Proceed” link for this error, because no encrypted connection exists that it could continue with.',
+      },
+      {
+        question: 'How do I fix the “unsupported protocol” error in Chrome?',
+        answer:
+          'It is the same error. Chrome prints “The client and server don’t support a common SSL protocol version or cipher suite” under it. Check the certificate first, then the TLS versions.',
       },
       {
         question: 'Why does Cloudflare show ERR_SSL_VERSION_OR_CIPHER_MISMATCH?',
         answer:
-          'Cloudflare lists a certificate that isn’t active yet, an unproxied record, an expired custom certificate, and multi-level subdomains its default certificate doesn’t cover.',
-      },
-      {
-        question: 'Does TLS 1.0 or 1.1 cause this error?',
-        answer:
-          'Yes. TLS 1.0 and 1.1 are deprecated and current browsers no longer offer them, so a server that only supports them fails with this error.',
-      },
-      {
-        question: 'How do I test which TLS versions a server supports?',
-        answer:
-          'Run openssl s_client with -tls1_2 and with -tls1_3 against the host and see which connects.',
+          'Cloudflare has no active certificate for the name yet. The usual reasons are a new domain whose certificate is pending, or a name two levels deep, such as api.staging.example.com, which the free certificate doesn’t cover.',
       },
       {
         question: 'What does Firefox show instead?',
-        answer: 'SSL_ERROR_NO_CYPHER_OVERLAP.',
+        answer:
+          'SSL_ERROR_NO_CYPHER_OVERLAP when no cipher or certificate fits, and SSL_ERROR_PROTOCOL_VERSION_ALERT when the server is limited to TLS 1.0 or 1.1.',
       },
     ],
   },
@@ -13635,24 +13651,39 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'northflank',
     title: 'Northflank alternatives in 2026: 9 platforms compared',
     summary:
-      'Gregale, Railway, Render, Fly.io, Koyeb, Google Cloud Run, DigitalOcean App Platform, Porter and Qovery compared on idle billing, Kubernetes complexity, BYOC, Postgres and automatic rollbacks.',
+      'Porter, Qovery, Render, Railway, Fly.io, Cloud Run, Koyeb, DigitalOcean and Gregale compared: own-cloud fees, the same app’s cost, releases and regions.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What is the best Northflank alternative?',
         answer:
-          'Railway and Render fit teams wanting simpler Git-to-URL PaaS workflows without cluster pipelines, Fly.io and Koyeb fit multi-region Firecracker workloads, and Gregale fits teams wanting ~1s idle pause billing, automatic 1%→100% 5xx canary rollbacks and coding-agent safety guardrails.',
+          'It depends on your cloud account. If apps must run in it, compare Porter and Qovery. If not, Render has a fixed price, Fly.io has many regions, and Gregale rolls bad releases back by itself and stops billing idle apps.',
       },
       {
-        question: 'Which Northflank alternative stops billing when paid apps are idle?',
+        question: 'Is Northflank legit?',
         answer:
-          'Gregale pauses each app ~1s after its last request and stops billing immediately on every plan (Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month). Google Cloud Run and Koyeb also scale paid containers to zero.',
+          'Yes. It is an established platform with public prices and documentation. It had a security incident on October 30, 2026, in which 1.8% of stored secret values were copied, and it published a detailed report. If you used it then, replace your keys at each provider.',
       },
       {
-        question: 'Do these alternatives support Bring-Your-Own-Cloud (BYOC)?',
+        question: 'Is Northflank free?',
         answer:
-          'Most managed PaaS options run on their own cloud rather than inside your AWS or GCP account. Porter and Qovery both deploy into your own cloud account: Porter charges $13 per vCPU and $6 per GB of RAM a month for the resources you request, and Qovery is free on a Kubernetes cluster you already run. Stay on Northflank if you want BYOC and a managed cloud in one tool.',
+          'It has a free Sandbox with 2 services, 2 jobs and 1 database that stay on, up to $20 of resources a month, and it asks for a payment method. After that, 0.5 vCPU with 1 GB costs $12 a month.',
+      },
+      {
+        question: 'Which Northflank alternatives run in my own cloud account?',
+        answer:
+          'Porter runs in AWS, Google Cloud and Azure for $13 per vCPU and $6 per GB of memory a month. Qovery runs in AWS, Google Cloud, Azure and Scaleway, from $299 a month, or free on one cluster that you run. Gregale, Render, Railway and Fly.io don’t.',
+      },
+      {
+        question: 'What can replace Kubernetes for a small team?',
+        answer:
+          'A host that runs containers for you, such as Google Cloud Run, Render, Fly.io or Gregale. You give it an image or a repository, and it handles servers, certificates and restarts. Docker Compose on one server also works for small apps.',
+      },
+      {
+        question: 'Which Northflank alternative stops billing when an app is idle?',
+        answer:
+          'Gregale pauses an app about a second after its last request and stops billing. Google Cloud Run and Koyeb can scale to zero, and Fly.io Machines can stop when idle.',
       },
     ],
   },
@@ -14178,24 +14209,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'trigger-dev-alternatives',
     title: 'Trigger.dev alternatives in 2026 for Python, Go and in-app workflows',
     summary:
-      'Trigger.dev runs TypeScript tasks on its machines. For Python, Go or code in your own app: Inngest, Hatchet, Temporal, DBOS, Cloudflare, AWS Lambda, Gregale.',
+      'Hatchet, Inngest, DBOS, BullMQ, Temporal, n8n and Gregale compared with Trigger.dev: languages, who runs the code, the cost of the same job, self-hosting.',
     publishedOn: '2026-12-06',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'Does Trigger.dev bill for waits?',
+        question: 'What is the best alternative to Trigger.dev?',
         answer:
-          'No. Trigger.dev says a wait longer than 5 seconds does not count towards compute usage at all, and runs have no maximum duration.',
+          'For Python or Go tasks, Hatchet or Inngest. For no new service, DBOS on your Postgres. For flows without code, n8n. For an API and its workflows in one app that sleeps between steps, Gregale.',
+      },
+      {
+        question: 'How much does Trigger.dev cost?',
+        answer:
+          'Free includes $5 of usage a month, Hobby is $10 and Pro is $50, each with the same amount of usage included. A 10-second job on the default machine costs about $0.00036, so 10,000 of them cost $3.63.',
+      },
+      {
+        question: 'Is Trigger.dev better than n8n?',
+        answer:
+          'For developers, usually yes: the flow is TypeScript in your repository, with reviews and versions. n8n is better when people who don’t write code must change the flow, or when the work is mostly connecting other apps.',
       },
       {
         question: 'Can Trigger.dev run Python?',
         answer:
-          'Tasks are TypeScript; Trigger.dev supports running Python scripts from inside a TypeScript task. For workflows written in Python, look at Inngest, DBOS, Temporal or Gregale.',
+          'Only as a script that a TypeScript task starts. If you want to write the workflow itself in Python, look at Hatchet, Inngest, DBOS, Temporal or Gregale.',
       },
       {
-        question: 'What is a Trigger.dev alternative that runs inside my own app?',
+        question: 'Can I self-host Trigger.dev?',
         answer:
-          'Inngest calls functions in your app over HTTP, DBOS is a library on your Postgres, and on Gregale the workflow is a handler in your own Node, Python or Go app that scales to zero between calls.',
+          'Yes, with Docker Compose or Kubernetes, under Apache 2.0. Checkpoints, warm starts and auto-scaling exist only on their cloud, so a task that waits on your own server keeps its machine.',
+      },
+      {
+        question: 'Was Trigger.dev hacked?',
+        answer:
+          'On November 1, 2026 an attacker got API keys of some customer environments and read their environment variables. Trigger.dev says 0.66% of customers were affected and told by email. Self-hosted installations were not affected.',
       },
     ],
   },

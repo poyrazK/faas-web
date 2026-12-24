@@ -1039,7 +1039,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'northflank-alternatives',
         vs: 'northflank',
         doc: 'migrate-from-northflank',
-        date: '2026-12-06',
+        date: '2026-12-24',
       },
       {
         slug: 'coolify-alternatives',
@@ -1099,6 +1099,16 @@ describeBuilt('prerendered pages', () => {
       );
       expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
     }
+  });
+
+  it('lets long error codes in article questions wrap on a phone', () => {
+    const html = readFileSync(
+      'dist/articles/err-ssl-version-or-cipher-mismatch/index.html',
+      'utf8'
+    );
+    expect(html).toContain(
+      '>What does ERR_<wbr/>SSL_<wbr/>VERSION_<wbr/>OR_<wbr/>CIPHER_<wbr/>MISMATCH mean?</dt>'
+    );
   });
 
   it('states that App Runner is closed to new customers and DigitalOcean Scale to Zero is a preview', () => {
