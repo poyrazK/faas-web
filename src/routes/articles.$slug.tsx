@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
@@ -54,6 +55,22 @@ export const Route = createFileRoute('/articles/$slug')({
   component: ArticlePage,
 });
 
+// Error codes such as ERR_NAME_NOT_RESOLVED are one long word, wider than a
+// phone screen. Let them wrap after an underscore.
+function breakAfterUnderscores(title: string) {
+  const parts = title.split('_');
+  return parts.map((part, i) =>
+    i < parts.length - 1 ? (
+      <Fragment key={i}>
+        {`${part}_`}
+        <wbr />
+      </Fragment>
+    ) : (
+      part
+    )
+  );
+}
+
 function ArticlePage() {
   const { article, body, Estimate, PreviewReview, Latency, MigrationCheck } = Route.useLoaderData();
   const split = MigrationCheck
@@ -74,7 +91,7 @@ function ArticlePage() {
           {ARTICLES_TITLE}
         </Link>
         <h1 className="mt-6 text-balance text-4xl font-medium leading-tight tracking-tight sm:text-5xl">
-          {article.title}
+          {breakAfterUnderscores(article.title)}
         </h1>
         <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
           {article.summary}
