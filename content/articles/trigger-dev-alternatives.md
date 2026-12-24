@@ -165,7 +165,7 @@ to a year and isn't billed for compute while it waits.
 
 - **Better than Trigger.dev when:** your app and data are already there.
 - **Watch out for:** you accept the platform's limits: memory and CPU time on Workers, and
-  15 minutes for each Lambda call.
+  30 minutes for most Lambda calls.
 
 ### n8n and Activepieces
 
