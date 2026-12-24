@@ -785,17 +785,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Move a public Streamable HTTP MCP endpoint off Val Town, compare tool schemas and results with two client versions, then switch callers.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'When does Val Town stop letting me edit redirects?',
+        question: 'When does Val Town shut down?',
         answer:
-          'December 10, 2026. Hosted execution ends January 10, 2027. Verify direct client calls before you turn on a redirect; a redirect immediately stops traffic to the original val.',
+          'Val Town stops running code on January 10, 2027. Redirects were locked on December 10, 2026: one you set before then stays, and you cannot add or change one now. Without a redirect, update the URL in each client.',
       },
       {
         question: 'Will existing MCP clients follow a cross-origin redirect?',
         answer:
-          'Not necessarily. Update the URL in the client configuration when you can. If you need a redirect, test the actual client against a disposable Val Town endpoint first.',
+          'Not necessarily. Some clients refuse to send a request to another origin. Even if you set a redirect in time, update the URL in the client configuration and test a real tool call.',
       },
     ],
   },
@@ -805,7 +805,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Move a stateless HTTP val to Bun and Hono, compare real HTTP responses, and point callers directly at the new URL.',
     publishedOn: '2026-11-30',
-    updatedOn: '2026-11-30',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'Can I migrate Val Town SQLite with this guide?',
@@ -12007,16 +12007,26 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'mcp-server-hosting',
-    title: 'MCP server hosting compared across 8 platforms',
+    title: 'MCP server hosting: 15 providers compared in 2026',
     summary:
-      'Compare eight remote MCP hosts by OAuth, timeouts and cost. See how per-tool access works in a starter, a Worker and a gateway, with a two-user test.',
+      'Where to host a remote MCP server: five MCP-only hosts and ten general platforms, with prices, sign-in, limits, what closed in 2026 and a production test.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-15',
+    updatedOn: '2026-12-24',
     faq: [
+      {
+        question: 'Which providers host MCP servers?',
+        answer:
+          'FastMCP Gateway, Manufact, Alpic, Arcade Deploy and Glama only run MCP servers. Cloudflare Workers, Vercel, Google Cloud Run, AWS Bedrock AgentCore Runtime, Azure Functions, Fly.io, Render, Railway, Modal and Gregale are general platforms that can run one next to the rest of your app.',
+      },
       {
         question: 'Where should I host a remote MCP server?',
         answer:
-          'On a platform that serves Streamable HTTP over HTTPS, lets you require OAuth access tokens, and allows long tool calls. Gregale does all three and checks each new version as an MCP client before it takes traffic. Cloudflare Workers, Vercel, Google Cloud Run, Azure Functions, AWS Bedrock AgentCore Runtime, Fly.io and Render also document hosting remote MCP servers.',
+          'For a FastMCP server in GitHub with sign-in included, start with FastMCP Gateway. For small tools, Cloudflare Workers has the lowest bill. For an ordinary Node, Python or Go server with a database beside it, use a general platform such as Gregale, Render, Railway or Fly.io. Check the longest tool call against the request limit first.',
+      },
+      {
+        question: 'Can I still host an MCP server on Smithery or Val Town?',
+        answer:
+          'No. Smithery shut down its MCP proxy and managed identity on October 31, 2026 and continues as a registry. Val Town stops running code on January 10, 2027. Move the server to another host and give your clients the new URL.',
       },
       {
         question: 'What is MCP server hosting?',
@@ -12060,14 +12070,14 @@ export const ARTICLES: readonly Article[] = [
     title:
       'How much does it cost to host an MCP server? Cloudflare, Vercel, Cloud Run, Fly.io and Render compared',
     summary:
-      'What a remote MCP server costs a month at 100, 1,000 and 10,000 tool calls a day on Cloudflare Workers, Vercel, Cloud Run, Fly.io, Render and Gregale, with measured cold starts.',
+      'What a remote MCP server costs a month at 100, 1,000 and 10,000 tool calls a day on seven general platforms and four MCP-only hosts, with measured cold starts.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'How much does it cost to host an MCP server?',
         answer:
-          'Up to 10,000 tool calls a day, $0 to $10 a month on the common platforms. Cloudflare Workers Free, Vercel Hobby and Render Free fit it in a free tier, the Google Cloud Run free tier covers all but $1.44 of it at most, Fly.io costs $2.19 a month for a 256 MB Machine, Render Starter $7 and Gregale Hobby $10 for up to 5 apps. Long tool calls and open streams change the bill more than the price list does.',
+          'Up to 10,000 tool calls a day, $0 to $10 a month on the common platforms. Cloudflare Workers Free, Vercel Hobby, Railway Free and Render Free fit it in a free tier, Google Cloud Run costs $1.44 at most, Fly.io $2.19 for a 256 MB Machine, Render Starter $7 and Gregale Hobby $10 for up to 5 apps. Hosts that charge per tool call cost more at that volume: about $20 on Manufact and $3,025 on Arcade.',
       },
       {
         question: 'Can I host an MCP server for free?',
@@ -15243,26 +15253,36 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'host-python-fastmcp-server',
-    title: 'Where to host a Python FastMCP remote MCP server with auth and scale-to-zero',
+    title: 'How to host a FastMCP server: deploy it, test it and add sign-in',
     summary:
-      'Run Streamable HTTP Python MCP servers in full CPython 3.13 Firecracker microVMs without 128 MB Pyodide isolate limits, paying $0 while idle and enforcing per-tool allowlists.',
+      'Put a Python FastMCP server online: the settings a hosted server needs, a tested deploy, per-tool scopes, slow tools and which host fits.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'Why run Python MCP servers on Firecracker microVMs instead of edge isolates?',
+        question: 'How do I host a FastMCP server?',
         answer:
-          'Full Linux/amd64 Firecracker microVMs run native CPython 3.13 packages and Dockerfiles cleanly without WebAssembly/Pyodide compatibility workarounds or 128 MB isolate limits.',
+          'Start it with transport="http", listen on 0.0.0.0 and the port your host gives you, and set stateless_http=True. Then deploy it like any Python web service. FastMCP Gateway takes a GitHub repository. On Gregale, run gregale deploy in the folder and open the app to MCP clients with gregale app NAME --no-require-authn.',
       },
       {
-        question: 'Does a hosted Python MCP server cost money while nobody is chatting with it?',
+        question: 'Why does my hosted FastMCP server return 401?',
         answer:
-          'No. Idle instances pause ~1 second after a request completes and park to snapshot at $0 compute cost until the next `/mcp` request arrives.',
+          'On Gregale, a new app is protected by a Gregale API key, so an MCP client gets HTTP 401 until you run gregale app NAME --no-require-authn. If the server uses FastMCP sign-in, the token may be missing, expired or made for another audience.',
       },
       {
-        question: 'How are individual MCP tools secured once hosted remotely?',
+        question: 'Can a FastMCP tool run for several minutes?',
         answer:
-          'List permitted tools in `auth.tool_scopes` inside `gregale-mcp.json`; unlisted tools stay hidden and are rejected with `403 tool_access_denied`.',
+          'Yes, if the host allows it. In our test a 90-second tool finished on Gregale and sent 18 progress messages. Gregale allows 60 seconds on Hobby, 5 minutes on Pro and 15 on Scale. For longer work, return an ID at once and let the client ask for the result later.',
+      },
+      {
+        question: 'How do I limit a FastMCP tool to certain users?',
+        answer:
+          'Give the server a JWTVerifier for your identity provider and put auth=require_scopes("orders:refund") on the tool. In our test, a caller without that scope did not see the tool in the list and was refused when calling it by name.',
+      },
+      {
+        question: 'Does a hosted FastMCP server cost money while nobody uses it?',
+        answer:
+          'It depends on the host. Gregale stops billing compute when the server pauses, about a second after the last request in most cases, and later parks it on disk. An always-on Render or Railway service bills all month.',
       },
     ],
   },

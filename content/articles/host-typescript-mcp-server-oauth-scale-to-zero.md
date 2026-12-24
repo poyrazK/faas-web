@@ -281,4 +281,6 @@ MCP hosting is available on the Hobby, Pro and Scale plans. Hobby costs $10
 a month for 5 apps with 512 MB each and 200 GB-RAM-hours. Between calls the
 server pauses, and paused seconds are not billed. See
 [Gregale pricing](/pricing), [Host an MCP server](/docs/mcp-hosting) and
-[How scaling to zero works](/docs/scale-to-zero).
+[How scaling to zero works](/docs/scale-to-zero). To compare other places to
+run it, see [15 MCP hosting providers](/articles/mcp-server-hosting) and
+[what each costs a month](/articles/mcp-server-hosting-cost).

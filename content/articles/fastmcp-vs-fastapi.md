@@ -107,9 +107,11 @@ that speaks Streamable HTTP at `/mcp`, parks it when nobody calls it, and
 wakes it on the next call. Before a new version takes traffic, `gregale
 mcp server deploy` initializes it, pings it and lists its catalog; with
 `--baseline`, the catalog must match your lock file exactly, which catches
-the schema change in option A before clients see it. A tool must be listed
-in `auth.tool_scopes` in `gregale-mcp.json` or it is hidden. See [hosting
-an MCP server](/docs/mcp-hosting).
+the schema change in option A before clients see it. In Gregale's own
+starters, a tool must be listed in `auth.tool_scopes` in `gregale-mcp.json`
+or it is hidden. A FastMCP server uses FastMCP's own checks instead, and today
+needs a few extra lines for that stricter deploy: see
+[how to host a FastMCP server](/articles/host-python-fastmcp-server).
 
 The separate server and the API can be two apps in one account, and the
 MCP server can call the API by name over the private network; see

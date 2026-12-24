@@ -2,11 +2,11 @@ A public HTTP val can move to a Bun web service on Gregale without changing its 
 
 [Get the runnable example on GitHub](https://github.com/gregale-dev/val-town-hono-migration).
 
-Val Town [makes code and redirect settings read-only on December 10, 2026](https://docs.val.town/migration/redirects) and [ends hosting on January 10, 2027](https://blog.val.town/winding-down). This guide covers **stateless HTTP only**. SQLite, blobs, email handlers, cron, Val Town access control, and platform-specific imports need their own migration. Do not make a formerly private val public to follow this example.
+Val Town [ends hosting on January 10, 2027](https://blog.val.town/winding-down). Code and redirect settings have been [read-only since December 10, 2026](https://docs.val.town/migration/redirects). This guide covers **stateless HTTP only**. SQLite, blobs, email handlers, cron, Val Town access control, and platform-specific imports need their own migration. Do not make a formerly private val public to follow this example.
 
 ## Quick start
 
-1. Save your val and capture a successful request and a missing route from the old URL **before** changing any redirect.
+1. Save your val and capture a successful request and a missing route from the old URL while it still runs.
 2. Run the Bun/Hono example locally, then [deploy it as a separate HTTP app](#3-deploy-to-gregale). The sample needs no database or secrets. We tested it on a Scale account; the exact Dockerfile path has not been verified on a fresh Free account.
 3. [Compare the old and new responses](#4-verify-the-public-application-route-then-switch-callers) and update a test caller to the new URL. Keep private endpoints private.
 
@@ -23,7 +23,7 @@ We also observed both results on the deployed Gregale sample. We did not run the
 
 ## 1. Save the code and capture the current behavior
 
-Export the val before the freeze. If you use Git, [Val Town explains how to store the source on GitHub](https://docs.val.town/migration). Capture one successful request and one miss against your current URL before configuring a redirect:
+Export the val before January 10. If you use Git, [Val Town explains how to store the source on GitHub](https://docs.val.town/migration). Capture one successful request and one miss against your current URL while it still runs:
 
 ```sh
 OLD_URL='https://yourname-api.web.val.run'
@@ -120,7 +120,7 @@ curl -sS -i "$NEW_URL/not-found"
 
 For this example, look for HTTP 200 and the greeting JSON, then HTTP 404 and `404 Not Found`. Compare these with the old endpoint, not just a deployment status or a `/healthz` response. For browser clients, try a request from the real frontend origin against the direct new URL. If it is cross-origin, allow only the intended origins and retest browser preflight where applicable.
 
-Change webhook destinations at the provider and send a synthetic event, since some senders do not follow redirects. Once direct clients work, use Val Town’s redirect feature only if existing links also need it. A redirect immediately stops requests from reaching the old val; it becomes permanent on the December 10 freeze. For an owned domain, follow the new host’s domain verification instructions and test HTTPS before changing live callers.
+Change webhook destinations at the provider and send a synthetic event, since some senders do not follow redirects. A redirect you set before December 10 is permanent now, and you can't add a new one, so update every link and client that still uses the old URL. For an owned domain, follow the new host’s domain verification instructions and test HTTPS before changing live callers.
 
 ## Frequently asked questions
 
