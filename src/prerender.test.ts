@@ -352,7 +352,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'mcp-server-hosting',
         doc: 'mcp-hosting',
         answer: 'To host an MCP server, run it as a web service',
-        modified: '2026-12-15',
+        modified: '2026-12-24',
       },
       {
         slug: 'backend-without-devops',
@@ -392,9 +392,10 @@ describeBuilt('prerendered pages', () => {
   });
 
   it('keeps platform comparisons, evidence links and FAQs available to readers and crawlers', () => {
-    for (const { slug, question, sources } of [
+    for (const { slug, modified, question, sources } of [
       {
         slug: 'rollback-code-and-database',
+        modified: '2026-12-15',
         question: 'Can Heroku, Railway or Render restore Postgres with an app rollback?',
         sources: [
           'https://devcenter.heroku.com/articles/heroku-postgres-rollback',
@@ -406,6 +407,7 @@ describeBuilt('prerendered pages', () => {
       },
       {
         slug: 'mcp-server-hosting',
+        modified: '2026-12-24',
         question: 'Where do I enforce per-tool permissions for a remote MCP server?',
         sources: [
           'https://developers.cloudflare.com/agents/model-context-protocol/protocol/authorization/',
@@ -420,7 +422,7 @@ describeBuilt('prerendered pages', () => {
       const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
       const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
       const graph = JSON.parse(json!)['@graph'];
-      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-15' });
+      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: modified });
       const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
       expect(faq.mainEntity).toContainEqual(expect.objectContaining({ name: question }));
       expect(main).toContain(question);
@@ -1478,7 +1480,7 @@ describeBuilt('prerendered pages', () => {
       { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity', modified: '2026-12-14' },
       { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security' },
       { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents' },
-      { slug: 'host-python-fastmcp-server', doc: 'mcp-hosting' },
+      { slug: 'host-python-fastmcp-server', doc: 'mcp-hosting', modified: '2026-12-24' },
       { slug: 'remote-dev-environment-without-docker-desktop', doc: 'dev' },
       { slug: 'password-protect-app-basic-auth-ip-allowlist', doc: 'auth', modified: '2026-11-27' },
       {
@@ -1864,7 +1866,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-01' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-24' });
     expect(faq.mainEntity.length).toBe(4);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(

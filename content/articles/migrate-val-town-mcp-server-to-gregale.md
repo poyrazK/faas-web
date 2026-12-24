@@ -2,7 +2,7 @@ Move the tools to a new HTTPS endpoint, verify the same tool contract on both su
 
 [Get the runnable compatibility checks on GitHub](https://github.com/gregale-dev/val-town-mcp-migration) · [Download the checks](/examples/val-town-mcp-migration.zip)
 
-Val Town [locks redirect edits on December 10, 2026](https://docs.val.town/migration/redirects) and [ends hosted execution on January 10, 2027](https://blog.val.town/winding-down). Treat those as two separate deadlines. If you want the old `.val.run` address to redirect, test the cutover before December 10. You can also skip redirects and update callers directly.
+Val Town [ends hosted execution on January 10, 2027](https://blog.val.town/winding-down). Its [redirects were locked on December 10, 2026](https://docs.val.town/migration/redirects): one you set before that date stays, and you can't add or change one now. Without a redirect, update your callers directly, as described below.
 
 ## Quick start
 
@@ -64,4 +64,4 @@ Use your original path in `OLD_MCP_URL`, even if it's `/`. For a local rehearsal
 
 Point one existing client directly at the new URL and repeat its actual workflow. If the result matches, update the remaining callers and documentation. If it fails, switch that caller back while the old endpoint is still serving and resolve the difference before touching redirects.
 
-Only consider a [Val Town redirect](https://docs.val.town/migration/redirects) for an old `.val.run` URL that callers can't all update. Turning it on immediately stops the old val from handling requests. Path and query are preserved by default; for example, forwarding an old `/rpc` path does not automatically map it to the new `/mcp`. Rehearse the exact mapping on a disposable val. Check that each client follows the redirect, keeps the POST method and sends the correct MCP headers and body. Some clients reject cross-origin redirects by default; an address-bar check doesn't tell you if tool calls will work. Keep the direct URL as the default, and don't relax authentication or redirect protections for this sample.
+If you set a [Val Town redirect](https://docs.val.town/migration/redirects) before December 10, 2026, it is now permanent, so check that it works. Path and query are preserved by default; for example, forwarding an old `/rpc` path does not automatically map it to the new `/mcp`. Check that each client follows the redirect, keeps the POST method and sends the correct MCP headers and body. Some clients reject cross-origin redirects by default, and opening the address in a browser doesn't tell you if tool calls will work. Keep the direct URL as the default, and don't relax authentication or redirect protections to make a redirect work.

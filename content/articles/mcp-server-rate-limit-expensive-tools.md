@@ -123,9 +123,11 @@ every plan and answer 429 before the request reaches the app, so a flood
 never wakes it: key one on `jwt_subject` or `api_key` for `/mcp` as an
 outer cap, at up to 5, 20, 100 or 500 requests a second on Free, Hobby,
 Pro and Scale. The edge can't see which tool a JSON-RPC body
-calls, so keep the per-tool budget in the server. `auth.tool_scopes` in
-`gregale-mcp.json` can also restrict an expensive tool to callers with a
-scope; others get `403 tool_access_denied`. An in-memory bucket is per
+calls, so keep the per-tool budget in the server. In Gregale's starters,
+`auth.tool_scopes` in `gregale-mcp.json` can also restrict an expensive tool
+to callers with a scope; others get `403 tool_access_denied`. FastMCP and other
+servers can [set permissions per tool](/articles/mcp-server-hosting#per-tool-permissions-for-a-remote-mcp-server)
+in their own code. An in-memory bucket is per
 instance, and each wake restores the memory snapshot taken at deploy,
 which resets it; for a strict budget, keep the counters in PostgreSQL or a
 Redis-compatible cache (in beta).

@@ -1,38 +1,62 @@
 **Hosting a remote MCP server that answers up to 10,000 tool calls a day
-costs between $0 and $10 a month on the common platforms. Cloudflare Workers,
-Vercel Hobby and Render Free fit it in a free tier, each with a catch, and
-Google Cloud Run's free tier covers all but $1.44 of it at most; Fly.io costs
-about $2 a month for a small Machine, Render Starter $7 and Gregale Hobby
-$10.** The price matters less than two other things: what
-the free tier makes you give up, and what the first call after a quiet spell
-waits for. We measured that on Gregale: a call that found the server parked
-as a snapshot got its first answer about 230 ms later than one that found it
-running.
+costs $0 to $10 a month on the common platforms. Cloudflare Workers, Vercel
+Hobby, Railway Free and Render Free fit it in a free tier, each with a catch.
+Google Cloud Run costs $1.44 at most, Fly.io about $2, Render Starter $7 and
+Gregale Hobby $10.** Hosts that only run MCP servers often charge per call: the
+same 10,000 a day costs about $20 a month on Manufact, and thousands on Arcade.
 
-_Gregale publishes this page. Every price and limit names its vendor and comes
-from that vendor's own pricing page or docs, checked between November 28 and
-December 1, 2026. The latency and billing numbers are from our own test of a
-Gregale server on December 1, 2026, described below._
+The price matters less than two other things: what the free tier makes you
+give up, and how long the first call after a quiet spell waits. We measured
+that on Gregale. A call that found the server parked as a snapshot got its
+first answer about 230 ms later than one that found it running.
+
+_Gregale publishes this page. Every price and limit comes from that vendor's
+own pricing page or docs, read again on December 24, 2026. The latency and
+billing numbers are from our own tests on December 1 and December 24, 2026,
+described below._
 
 ## What a month costs
 
-The same small MCP server on each platform. Each tool call is a fresh client
-session: `initialize`, the `initialized` notification and one `tools/call`,
-so three HTTP requests. The tool spends about half a second waiting on another
-API and uses a few milliseconds of CPU per request. Calls are spread evenly
-over a 30-day month: one every 14.4 minutes at 100 a day, every 86 seconds at
-1,000 and every 8.6 seconds at 10,000. Each platform runs its smallest
-instance that fits; egress, databases and build minutes are left out.
+The same small MCP server on each platform. Each tool call comes from a client
+that has just connected, so it takes three HTTP requests. That is what
+FastMCP 4.2's client sent in our test: `server/discover`, `tools/call` and
+`tools/list`. An older client sends `initialize`, `initialized` and the call. A
+client that stays connected sends one request per call, so these are the
+higher numbers.
+
+The tool waits about half a second on another API and uses a few milliseconds
+of CPU per request. Calls are spread evenly over 30 days: one every 14.4
+minutes at 100 a day, every 86 seconds at 1,000 and every 8.6 seconds at
+10,000. Each platform runs its smallest instance that fits. Egress, databases
+and build minutes are left out.
+
+### General platforms
 
 | Platform                    | 100 calls a day | 1,000 calls a day | 10,000 calls a day | The catch                                                                                                     |
 | --------------------------- | --------------: | ----------------: | -----------------: | ------------------------------------------------------------------------------------------------------------- |
 | **Cloudflare Workers** Free |              $0 |                $0 |                 $0 | 10 ms of CPU per request, and the server is written for the Workers runtime                                   |
-| **Vercel** Hobby            |              $0 |                $0 |                 $0 | 1 million invocations a month: 10,000 calls a day uses 900,000; past it the deployment pauses                 |
+| **Vercel** Hobby            |              $0 |                $0 |                 $0 | 1 million invocations a month, and 10,000 calls a day uses 900,000; past it you usually wait 30 days          |
 | **Google Cloud Run**        |              $0 |                $0 |        up to $1.44 | Needs a Google Cloud billing account                                                                          |
 | **Fly.io** (256 MB Machine) |             ~$1 |             $2.19 |              $2.19 | Stops only after several idle minutes, so at 1,000 calls a day it never stops                                 |
+| **Railway** Free            |              $0 |                $0 |                 $0 | $5 of usage a month and at most 0.5 GB of memory; the server sleeps and wakes on a request                    |
+| **Railway** Hobby           |              $5 |                $5 |                 $5 | The $5 includes $5 of usage, which covers a 256 MB server that never stops                                    |
 | **Render** Free             |              $0 |                $0 |                 $0 | 750 instance hours a month cover one always-awake service; after 15 idle minutes, a call waits about a minute |
 | **Render** Starter          |              $7 |                $7 |                 $7 | Always on, never scales to zero                                                                               |
 | **Gregale** Hobby           |             $10 |               $10 |                $10 | MCP hosting needs Hobby or above; the $10 covers 5 apps                                                       |
+
+### Hosts that only run MCP servers
+
+| Host                          | 100 calls a day | 1,000 calls a day | 10,000 calls a day | How it charges                                                                                                             |
+| ----------------------------- | --------------: | ----------------: | -----------------: | -------------------------------------------------------------------------------------------------------------------------- |
+| **FastMCP Gateway**, personal |              $0 |     not published |      not published | Free for one developer; the page names no call limit and no team price                                                     |
+| **Manufact**                  |              $0 |                $0 |                $20 | $0.10 per 1,000 tool calls; Free includes $5 of credits a month, pay-as-you-go includes $10                                |
+| **Alpic**                     |              $0 |               $50 |        $65 to $155 | Free covers 10,000 requests a month, Pro 200,000 for $50, then $150 per million; the range is one or three requests a call |
+| **Arcade Deploy**, Team       |             $55 |              $325 |             $3,025 | $25 a month plus $0.01 per tool call; larger plans have discounts                                                          |
+
+What you get for the higher price is sign-in, tool-call analytics and help with
+the ChatGPT and Claude directories. Glama also hosts servers, but shows its
+prices only after you sign in. [MCP server hosting compared](/articles/mcp-server-hosting)
+covers what each host runs and who it suits.
 
 ## What the first call after a quiet spell waits for
 
@@ -68,11 +92,10 @@ Vercel bills functions by Active CPU, provisioned memory while a request is in
 flight, and invocations. Hobby includes 4 hours of Active CPU, 360 GB-hours of
 memory and 1 million invocations a month, and its functions always get 2 GB.
 At 10,000 calls a day this server uses about 900,000 invocations, 90
-GB-hours and under 2 hours of CPU, so it stays on Hobby. A client that also
-lists tools in every session sends four requests, 1.2 million a month, and a
-Hobby team past its allowance has its deployments paused; it usually has to
-wait 30 days, and it doesn't resume on its own. Pro is $20 a month with $20 of usage credit, which covers this server at
-every volume here. A function may run 300 seconds by default, up to 800 on Pro.
+GB-hours and under 2 hours of CPU, so it stays on Hobby. An older client that
+also lists tools sends four requests, 1.2 million a month, which is too many.
+Past the allowance you usually wait until 30 days have passed. Pro is $20 a
+month with $20 of usage credit, which covers this server at every volume here. A function may run 300 seconds by default, up to 800 on Pro.
 
 ### Google Cloud Run
 
@@ -82,7 +105,8 @@ to 100 ms, plus $0.40 per million requests. The first 180,000 vCPU-seconds,
 360,000 GiB-seconds and 2 million requests each month are free. At 1 vCPU and
 512 MiB, if each of the three requests is rounded up on its own, a session
 bills 0.8 seconds and 10,000 calls a day bill 240,000 vCPU-seconds, of which
-60,000 are paid: $1.44 at most. Cloud Run accepts any container that serves
+60,000 are paid: $1.44 at most. A client that stays connected sends one
+request per call, and then the whole month fits in the free tier. Cloud Run accepts any container that serves
 Streamable HTTP and keeps it private unless you allow unauthenticated calls.
 
 ### Fly.io
@@ -101,6 +125,13 @@ and take about a minute to spin back up. A workspace gets 750 Free instance
 hours a month, enough for one service that never sleeps. At 100 calls a day the
 gaps are 14.4 minutes, so this server never spins down. Render Starter, $7 a
 month for 512 MB, runs all the time.
+
+### Railway
+
+Railway bills memory at about $10 per GB a month, so a 256 MB server that never
+stops uses about $2.50, and the few milliseconds of CPU per call add cents.
+Free and Hobby both include $5 of usage a month. On Free, services sleep and
+wake on a request. Hobby costs at least $5.
 
 ### Gregale
 
@@ -158,23 +189,30 @@ default settings and about 45 with `pause: between_requests`, both inside
 Hobby's 200. Our tool answered at once; a tool that waits half a second on
 another API adds about 11 GB-RAM-hours at that volume.
 
+**A Python server cost about the same.** On December 24 we repeated the billing
+test with a [FastMCP server](/articles/host-python-fastmcp-server) at the same
+size and default settings. Twenty clients connected about ten seconds apart,
+each listed the tools and called one. Gregale counted 60 requests and billed
+2.2 seconds a client. At 10,000 calls a day that is about 48 GB-RAM-hours a
+month.
+
 ## Things that change the bill more than the price list
 
-- **An open stream.** The Streamable HTTP transport lets a client open a `GET`
-  stream for messages from the server, and the server must either serve it or
-  answer `405 Method Not Allowed`. A connected stream is a request in flight,
-  so platforms that bill wall-clock time bill it for as long as the client
-  stays connected, and it keeps Fly.io and Render awake. If your server never
-  sends messages on its own, answer `GET` with 405, as Gregale's Node starter
-  does.
-- **Requests per session.** Clients differ: some list tools on every
-  connection, some keep one session open for hours. Count what your clients
+- **An open stream.** A client can keep one connection open to hear about
+  changes: a `GET` stream in older protocol versions, `subscriptions/listen`
+  since 2026-07-28. An open stream is a request in flight, so platforms that
+  bill by time bill it for as long as the client stays connected, and it keeps
+  Fly.io and Render awake. If your server never sends messages on its own,
+  answer `GET` with 405, as Gregale's Node starter does.
+- **Requests per session.** Clients differ: some list tools every time they
+  connect, some stay connected for hours. Count what your clients
   send before trusting a per-request free tier.
 - **Long tools.** A tool that waits minutes on a model or a search is billed
   for that wait wherever you pay for memory or instance time (Vercel, Cloud
   Run, Fly.io, Gregale), and not on Cloudflare Workers, which bills CPU.
 - **Several servers.** Always-on prices multiply: five servers cost $35 a month
-  on Render Starter and $10.95 on Fly.io. Gregale Hobby's $10 covers five apps,
+  on Render Starter and $10.95 on Fly.io. Manufact's free plan has one project
+  and Alpic's Pro plan has two. Gregale Hobby's $10 covers five apps,
   and Cloudflare, Vercel and Cloud Run bill by use either way.
 
 ## Which one to pick
@@ -185,30 +223,38 @@ another API adds about 11 GB-RAM-hours at that volume.
   keep an eye on Hobby's invocation allowance.
 - **You are on Google Cloud:** Cloud Run, private by default.
 - **A hobby server and a minute's wait is fine:** Render Free.
+- **A FastMCP server for yourself, with sign-in included:** FastMCP Gateway.
+- **A server you want listed for ChatGPT and Claude users:** Manufact, or Alpic
+  if you stay near 200,000 requests a month.
 - **Normal Node.js, Python or Go servers, a check before each release, OAuth
   scopes per tool, and several servers on one plan:** Gregale Hobby.
 
 ## Sources
 
-Checked on December 1, 2026:
+Read on December 24, 2026:
 [Cloudflare Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/),
 [Build a remote MCP server on Cloudflare](https://developers.cloudflare.com/agents/model-context-protocol/guides/remote-mcp-server/),
 [How Workers works](https://developers.cloudflare.com/workers/reference/how-workers-works/),
-[Vercel fluid compute pricing](https://vercel.com/docs/functions/usage-and-pricing),
+[Vercel function pricing](https://vercel.com/docs/functions/usage-and-pricing),
 [Vercel function memory](https://vercel.com/docs/functions/configuring-functions/memory),
 [Vercel Hobby plan](https://vercel.com/docs/plans/hobby),
 [Vercel Pro plan](https://vercel.com/docs/plans/pro-plan),
-[MCP Streamable HTTP transport](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports).
-Checked on November 28, 2026:
 [Cloud Run pricing](https://cloud.google.com/run/pricing),
 [Fly.io pricing](https://fly.io/docs/about/pricing/),
 [Fly.io autostop](https://fly.io/docs/launch/autostop-autostart/),
+[Fly.io suspend and resume](https://fly.io/docs/reference/suspend-resume/),
+[Railway pricing](https://railway.com/pricing),
 [Render free instances](https://render.com/docs/free),
-[Render pricing](https://render.com/pricing).
+[Render pricing](https://render.com/pricing),
+[FastMCP Gateway](https://gofastmcp.com/deployment/prefect-horizon),
+[Manufact pricing](https://manufact.com/pricing),
+[Alpic pricing](https://alpic.ai/pricing),
+[Arcade pricing](https://www.arcade.dev/pricing),
+[MCP 2026-07-28 changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
 
 ## Related
 
-- [Host a remote MCP server](/articles/mcp-server-hosting): Streamable HTTP, OAuth and release checks
+- [MCP server hosting compared](/articles/mcp-server-hosting): 15 providers, per-tool permissions and release checks
 - [Scale-to-zero pricing in 2026](/articles/scale-to-zero-pricing-compared): when Fly.io, Cloud Run, Railway, Koyeb, Render and Gregale stop billing an idle app
 - [Host a Python FastMCP server](/articles/host-python-fastmcp-server)
 - Reference: [Host an MCP server](/docs/mcp-hosting), [Scale to zero](/docs/scale-to-zero), [Plans](/docs/plans)
