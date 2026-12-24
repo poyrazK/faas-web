@@ -1733,34 +1733,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-cert-common-name-invalid',
     title: 'NET::ERR_CERT_COMMON_NAME_INVALID: causes and how to fix it',
     summary:
-      'Chrome shows NET::ERR_CERT_COMMON_NAME_INVALID when the certificate doesn’t list the name you visited: www vs apex, or DNS still pointing at another server.',
+      'NET::ERR_CERT_COMMON_NAME_INVALID means the certificate is for another name. See whose certificate you got, then fix www, a wildcard, DNS or the server.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does NET::ERR_CERT_COMMON_NAME_INVALID mean?',
         answer:
-          'The server sent a valid certificate, but not for the name in the address bar: the name isn’t in the certificate’s Subject Alternative Name list.',
+          'The site sent a certificate that doesn’t list the name in the address bar. It was made for another name, or another server answered.',
       },
       {
-        question: 'Why does my site work without www but not with www?',
+        question: 'How do I fix ERR_CERT_COMMON_NAME_INVALID?',
         answer:
-          'The certificate covers one name and not the other. Add both names to the certificate, and redirect one to the other from a server that holds a certificate for both.',
+          'Click Advanced to see whose certificate it is. If it is your site under another name, add the missing name to the certificate. If it is a stranger’s, fix the DNS record. As a visitor, try with or without www.',
+      },
+      {
+        question: 'Does a wrong clock or a self-signed certificate cause it?',
+        answer:
+          'No. A wrong clock gives ERR_CERT_DATE_INVALID, and a self-signed certificate gives ERR_CERT_AUTHORITY_INVALID, even when its name is wrong too.',
       },
       {
         question: 'Does a wildcard certificate cover the bare domain?',
         answer:
-          'No. *.example.com covers api.example.com, but not example.com itself and not names two levels down such as v2.api.example.com.',
+          'No. *.example.com covers app.example.com, but not example.com and not api.app.example.com. Add those names to the certificate.',
+      },
+      {
+        question: 'Why does Chrome refuse my localhost certificate?',
+        answer:
+          'Chrome ignores the Common Name and reads only the Subject Alternative Name list. Create the certificate with DNS:localhost and IP:127.0.0.1 in that list, for example with mkcert.',
       },
       {
         question: 'How do I see which names a certificate covers?',
         answer:
-          'Pipe openssl s_client -connect host:443 -servername host into openssl x509 -noout -subject -ext subjectAltName, and compare the list with the name you visited.',
-      },
-      {
-        question: 'Can DNS cause NET::ERR_CERT_COMMON_NAME_INVALID?',
-        answer:
-          'Yes. A record still pointing at an old host or at a platform without your domain reaches a server that answers with its own certificate.',
+          'Pipe openssl s_client -connect host:443 -servername host into openssl x509 -noout -text and read the Subject Alternative Name lines.',
       },
     ],
   },
@@ -1768,34 +1773,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'econnrefused',
     title: 'ECONNREFUSED: connection refused, and how to fix it',
     summary:
-      'ECONNREFUSED means nothing listens at that address and port: the service is down or still starting, on another host, or localhost means the container itself.',
+      'ECONNREFUSED means nothing listens at that address and port. Read the address in the message to find the cause: a stopped service, Docker, IPv6 or a proxy.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ECONNREFUSED mean?',
         answer:
-          'Your program tried to open a connection and the other side refused it at once: nothing was listening at that address and port, or a firewall rejected it.',
+          'Your program reached a machine and it refused the connection at once, because nothing was listening at that address and port.',
+      },
+      {
+        question: 'How do I fix the ECONNREFUSED error?',
+        answer:
+          'Check what listens on the port with sudo lsof -nP -iTCP:5432 -sTCP:LISTEN, using your own port. If nothing does, start the service. If something does, compare its address with the one in the error.',
       },
       {
         question: 'Why do I get ECONNREFUSED 127.0.0.1 in Docker?',
         answer:
-          'Inside a container, localhost is the container itself. Use the Compose service name, such as db:5432, or host.docker.internal for a service on the host.',
+          'Inside a container, localhost is the container itself. Use the Compose service name and the port inside the container, such as db:5432, or host.docker.internal for a service on your computer.',
       },
       {
-        question: 'What does ECONNREFUSED ::1 mean?',
+        question: 'Why is the message of my AggregateError ECONNREFUSED empty?',
         answer:
-          'Node resolved localhost to the IPv6 address while the service listens on IPv4 only. Connect to 127.0.0.1, or make the service listen on both.',
+          'Node.js tried both addresses of localhost, ::1 and 127.0.0.1, and both were refused. The two messages are in err.errors, or in err.cause.errors with fetch.',
       },
       {
-        question: 'What is the difference between ECONNREFUSED and ETIMEDOUT?',
+        question: 'What does “Unable to connect. Is the computer able to access the url?” mean?',
         answer:
-          'ECONNREFUSED is an immediate refusal from a machine that answered. ETIMEDOUT means no answer at all, usually a firewall dropping packets or a wrong address.',
+          'It is Bun’s message. In our test Bun 1.3 printed it both for a refused connection and for a hostname that doesn’t exist, so check the name first with curl -v.',
       },
       {
-        question: 'How do I stop ECONNREFUSED when the database starts slowly?',
+        question: 'What is the difference between ECONNREFUSED and ECONNRESET?',
         answer:
-          'Wait for the database’s health check before starting the app (depends_on with condition: service_healthy in Compose), and retry the first connection with a short backoff.',
+          'ECONNREFUSED means the connection never opened. ECONNRESET means it opened and the other side cut it later.',
       },
     ],
   },
@@ -2018,34 +2028,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-connection-timed-out',
     title: 'ERR_CONNECTION_TIMED_OUT: what it means and how to fix it',
     summary:
-      "ERR_CONNECTION_TIMED_OUT means nothing answered: a firewall dropping packets, DNS pointing at the wrong IP, a server that's down, or a blocked port.",
+      'ERR_CONNECTION_TIMED_OUT means nothing answered your browser. Find out if it’s your network, a firewall or DNS, and fix it as a visitor or a site owner.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ERR_CONNECTION_TIMED_OUT mean?',
         answer:
-          'The browser asked to connect and got no answer at all before it gave up: no acceptance and no refusal.',
+          'Your browser tried to connect to the site and got no answer at all before it gave up. The server is down, a firewall drops the traffic, or the address is wrong.',
+      },
+      {
+        question: 'How do I fix ERR_CONNECTION_TIMED_OUT?',
+        answer:
+          'Open the site on your phone with Wi-Fi off. If it loads there, restart the router, turn off the VPN and clear the DNS cache. If it fails there too, only the site’s owner can fix it.',
+      },
+      {
+        question: 'What does “took too long to respond” mean in Chrome?',
+        answer:
+          'It is Chrome’s wording for the same error. The server never answered the connection request, so waiting longer or clearing cookies rarely helps.',
+      },
+      {
+        question: 'How long does Chrome wait before it times out?',
+        answer:
+          'The operating system decides. In our test on December 24, 2026, Chrome 159 on a Mac waited 75 seconds, not the 30 seconds many guides state.',
       },
       {
         question: 'What is the difference between timed out and refused?',
         answer:
-          'A refusal means a machine answered and turned the connection down. A timeout means nothing answered, usually because a firewall dropped the packets or the address is wrong.',
+          'A refusal is an answer: a machine said no at once. A timeout means nothing answered, usually because a firewall drops the packets or the address is wrong.',
       },
       {
-        question: 'Why does my new server time out?',
+        question: 'Does a slow website cause ERR_CONNECTION_TIMED_OUT?',
         answer:
-          'Usually port 80 or 443 is missing from the cloud provider’s security group or the server’s firewall, which drop traffic silently.',
-      },
-      {
-        question: 'Why does a site time out on one network only?',
-        answer:
-          'That network blocks the port or address, as work, school and public Wi-Fi networks sometimes do.',
-      },
-      {
-        question: 'Does a slow app cause ERR_CONNECTION_TIMED_OUT?',
-        answer:
-          'Not usually. The connection is accepted first; a slow app makes the page load slowly or ends in a gateway timeout from a proxy instead.',
+          'No. Once the server accepts the connection, Chrome keeps waiting. A slow app usually ends in a 504 from a proxy or a Cloudflare 522 instead.',
       },
     ],
   },
@@ -2444,29 +2459,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'getaddrinfo-enotfound',
     title: 'getaddrinfo ENOTFOUND: what it means and how to fix it',
     summary:
-      'getaddrinfo ENOTFOUND means Node.js could not resolve a hostname: a typo, a URL where a host belongs, an unset variable or a name that only resolves elsewhere.',
+      'getaddrinfo ENOTFOUND means Node.js found no address for a hostname. The name in the message shows why: undefined, a URL, a Docker name or a bad password.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does getaddrinfo ENOTFOUND mean?',
         answer:
-          'Node.js asked the operating system for the address of the hostname in the message and got none, so it could not connect.',
+          'Node.js asked the operating system for the IP address of the hostname in the message and got none, so it never reached the server.',
+      },
+      {
+        question: 'How do I fix getaddrinfo ENOTFOUND?',
+        answer:
+          'Read the name at the end of the message. If it is undefined, set the variable. If it contains https:// or a port, remove them. If it looks right, test it with nslookup on the same machine.',
       },
       {
         question: 'Why does the error say getaddrinfo ENOTFOUND undefined?',
         answer:
-          'The hostname came from an environment variable that is not set where the code runs, and JavaScript turned undefined into a string.',
+          'The hostname came from an environment variable that is not set where the code runs, and JavaScript turned undefined into text.',
       },
       {
-        question: 'Why do I get ENOTFOUND with a Docker Compose service name?',
+        question: 'Why do I get getaddrinfo ENOTFOUND {{baseUrl}} in Postman?',
         answer:
-          'Compose service names such as db or postgres resolve only between containers on the Compose network, not from your host or another platform.',
+          'The variable wasn’t filled in. Select the environment that defines it, check its spelling and save its value.',
+      },
+      {
+        question: 'What is getaddrinfo?',
+        answer:
+          'It is the operating system function that turns a hostname into IP addresses. Node.js calls it through dns.lookup() for http, fetch and most database drivers.',
       },
       {
         question: 'What is the difference between ENOTFOUND and EAI_AGAIN?',
         answer:
-          'ENOTFOUND means the name has no address. EAI_AGAIN means the lookup failed temporarily because the DNS server did not answer.',
+          'ENOTFOUND means the name has no address, so a retry won’t help. EAI_AGAIN means the DNS server didn’t give an answer in time, so a retry may work.',
       },
     ],
   },
@@ -2883,34 +2908,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'websocket-connection-failed',
     title: 'WebSocket connection failed: find the cause and fix it',
     summary:
-      'Browsers hide why a WebSocket failed. Check the upgrade response: a dropped Upgrade header, ws:// on HTTPS, an idle timeout, a deploy or no sticky sessions.',
+      'WebSocket connection failed? Chrome’s console gives the reason: a proxy without upgrade headers, a wrong path, ws:// on HTTPS, a refused origin or a timeout.',
     publishedOn: '2026-12-18',
-    updatedOn: '2026-12-18',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does WebSocket connection failed mean?',
         answer:
-          'The upgrade request did not get 101 Switching Protocols, or the connection broke before it opened. Browsers leave the error empty and report close code 1006.',
+          'The browser asked to open a WebSocket and the server did not answer with 101 Switching Protocols. JavaScript only sees close code 1006, but Chrome’s console shows the reason.',
       },
       {
-        question: 'How do I find out why a WebSocket failed?',
+        question: 'How do I fix a WebSocket error?',
         answer:
-          'Open the browser’s network panel, filter by WS, and read the status of the upgrade request, then check the server or proxy log for the same request.',
-      },
-      {
-        question: 'Why does my WebSocket disconnect after about a minute?',
-        answer:
-          'A proxy or load balancer closed it for being idle, for example nginx’s 60-second proxy_read_timeout or Heroku’s 55-second window. Send a heartbeat and reconnect on close.',
+          'Read the text after “failed” in Chrome’s console. Unexpected response code: 200 means a proxy dropped the upgrade headers, 404 a wrong path, 403 a refused origin and 502 an app that isn’t running.',
       },
       {
         question: 'Why does nginx break WebSockets?',
         answer:
-          'Upgrade and Connection are hop-by-hop headers. Without proxy_http_version 1.1 and both headers set, nginx forwards a normal request and the app never upgrades.',
+          'nginx removes the Upgrade and Connection headers unless you set them with proxy_set_header. Without them the app sees a normal request and answers 200 or 404.',
       },
       {
-        question: 'Do CORS headers affect WebSockets?',
+        question: 'What does WebSocket close code 1006 mean?',
         answer:
-          'No. Browsers send an Origin header with the upgrade, and the server’s own origin check decides whether to accept it.',
+          'The connection ended without a goodbye: it never opened, or an idle timeout, a crash or the network cut it. Browsers report it; a server can’t send it.',
+      },
+      {
+        question: 'Why does my WebSocket disconnect after 60 seconds?',
+        answer:
+          'A proxy closed it because it was quiet. nginx does that after 60 seconds by default. Send a small message every 30 seconds and reconnect when it closes.',
+      },
+      {
+        question: 'Why would my network block WebSockets?',
+        answer:
+          'Some company and school filters, VPNs and antivirus programs break the upgrade request. Try your phone’s hotspot: if it works there, ask the network’s administrator to allow it.',
       },
     ],
   },

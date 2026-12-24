@@ -1,122 +1,203 @@
-**ECONNREFUSED means your program tried to open a connection and the other
-side refused it: nothing was listening at that address and port.** The
-database, cache or API you're calling isn't running, is on a different host
-or port, or "localhost" doesn't mean what the code assumes, which is the usual
-case inside containers. Find the address in the error, then check that
-something listens there.
-
-It looks like this in different runtimes:
+**ECONNREFUSED means your program reached a machine, and that machine said no:
+nothing was listening at that address and port.** Usually the database or API
+isn't running, it uses a different port, or `localhost` means something else
+where your code runs, such as inside a container. Read the address and port in
+the message, then check what listens there.
 
 ```text
-Error: connect ECONNREFUSED 127.0.0.1:5432                          # Node.js
-ConnectionRefusedError: [Errno 111] Connection refused              # Python
-connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused   # psycopg / libpq
+Error: connect ECONNREFUSED 127.0.0.1:5432
+                            └── address ┘ └ port
 ```
 
-## Refused vs timed out
+| The message shows                                            | Usual cause                                      | Go to                                          |
+| ------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------- |
+| `127.0.0.1` and the port you expect                          | The service isn't running yet                    | [Start it](#1-the-service-isnt-running)        |
+| `127.0.0.1`, and your code runs in Docker                    | `localhost` is the container itself              | [Docker](#2-localhost-inside-a-container)      |
+| `::1`                                                        | `localhost` became an IPv6 address               | [Two addresses](#3-localhost-is-two-addresses) |
+| An empty message, or `AggregateError`                        | Same as above, for both addresses                | [Two addresses](#3-localhost-is-two-addresses) |
+| Port `80` or `443` that you never wrote                      | The URL has no port                              | [Port](#4-port-80-or-443-that-you-never-wrote) |
+| An address you've never seen, such as `:7890`                | A proxy setting                                  | [Proxy](#5-a-proxy-that-isnt-running)          |
+| "Unable to connect. Is the computer able to access the url?" | Bun's wording, for a refusal **or** a wrong name | [Bun](#the-same-error-in-other-languages)      |
 
-| Error            | What happened                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------ |
-| **ECONNREFUSED** | The address answered at once and refused: nothing listening, or a firewall rejecting |
-| ETIMEDOUT        | No answer: a firewall dropping packets, the wrong IP address, a blocked network      |
-| ENOTFOUND        | DNS has no address for the host name                                                 |
+## Find what is listening
 
-## Common causes
+Run this where the service should be:
+
+- **macOS and Linux:** `sudo lsof -nP -iTCP:5432 -sTCP:LISTEN`
+- **Linux, all programs:** `sudo ss -ltnp | grep 5432`
+- **Windows:** `netstat -ano | findstr :5432`
+
+No output means nothing listens: start the service. If there is output, look at
+the address in front of the port. It decides who can connect:
+
+| The server listens on         | You call `127.0.0.1` | You call `::1` | Another machine calls it |
+| ----------------------------- | -------------------- | -------------- | ------------------------ |
+| `127.0.0.1`                   | works                | refused        | refused                  |
+| `::1`                         | refused              | works          | refused                  |
+| `0.0.0.0`, or `*` marked IPv4 | works                | refused        | works                    |
+| `[::]`, or `*` marked IPv6    | works                | works          | works                    |
+
+Then test from the place where your **app** runs: `nc -vz 127.0.0.1 5432`. If
+that works and the app still fails, the app uses another host or port than you
+think.
+
+## Causes and fixes
 
 ### 1. The service isn't running
 
-The database or cache crashed, never started, or is still starting. Check it
-and read its log:
+It crashed, never started, or is still starting.
 
-```sh
-docker compose ps
-ss -ltnp | grep 5432    # on the service's host: is anything listening?
+| Port    | Usually    | Start it (Linux / macOS with Homebrew)                                  |
+| ------- | ---------- | ----------------------------------------------------------------------- |
+| `5432`  | PostgreSQL | `sudo systemctl start postgresql` / `brew services start postgresql@18` |
+| `3306`  | MySQL      | `sudo systemctl start mysql` / `brew services start mysql`              |
+| `6379`  | Redis      | `sudo systemctl start redis-server` / `brew services start redis`       |
+| `27017` | MongoDB    | `sudo systemctl start mongod` / `brew services start mongodb-community` |
+
+If it works on the second try, your app starts faster than the database. In
+Docker Compose, wait for a health check:
+
+```yaml
+services:
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: example
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 2s
+      retries: 15
 ```
 
-> **On Gregale:** a call to a service that has scaled to zero waits while
-> Gregale restores the service, then goes through, so a parked service doesn't
-> cause ECONNREFUSED. Services in a Gregale project also wake together: when
-> one starts waking, Gregale starts the services it usually calls, so the
-> waits overlap. See [waking chained services together](/articles/chained-cold-starts-wake-services-together).
+Outside Compose, retry the first connection. Retry only a refusal, so a wrong
+hostname still fails at once:
 
-The names, the URLs and who may call whom are in [private networking without a
-VPC](/articles/private-microservice-networking-no-vpc).
+```js
+async function waitFor(url, { tries = 8, delay = 250 } = {}) {
+  for (let i = 1; ; i++) {
+    try {
+      return await fetch(url);
+    } catch (err) {
+      if (err.cause?.code !== 'ECONNREFUSED' || i === tries) throw err;
+      await new Promise((r) => setTimeout(r, delay));
+      delay = Math.min(delay * 2, 5_000);
+    }
+  }
+}
+```
+
+A popular answer is to catch the error with `process.on('uncaughtException')`.
+That keeps the process alive, but it still has no database.
 
 ### 2. localhost inside a container
 
-Inside a container, `localhost` is the container itself, not your machine and
-not the other containers. In Docker Compose, use the service name
-(`postgres://db:5432`). To reach a service on the host, use
-`host.docker.internal` on Docker Desktop; on Linux, add
-`--add-host=host.docker.internal:host-gateway` (or `extra_hosts` in Compose).
+Inside a container, `localhost` is that container, not your computer and not
+the other containers.
 
-### 3. Connecting before the service is ready
+- **Another container in the same Compose file:** use its service name and the
+  port **inside** the container. With `ports: ['8001:5432']`, other containers
+  use `db:5432`, and only your own computer uses `localhost:8001`.
+- **A service on your computer:** use `host.docker.internal`. On Linux, add
+  `extra_hosts: ['host.docker.internal:host-gateway']` first.
+- **Your browser or Postman, calling a container:** the container must publish
+  the port, and the app in it must listen on `0.0.0.0`, not `127.0.0.1`.
 
-The app starts faster than the database and its first connection is refused.
-In Compose, wait for a health check with
-`depends_on: { db: { condition: service_healthy } }`, and retry the first
-connection with a short backoff either way.
+### 3. localhost is two addresses
 
-### 4. A missing setting falls back to localhost
+`localhost` can be `127.0.0.1` (IPv4) and `::1` (IPv6). Node.js 20 and later
+tries both, so when both are refused you get an `AggregateError` with an empty
+message. The two real errors are inside:
 
-`DATABASE_URL` or `REDIS_URL` isn't set in this environment, so the client
-library uses its default, usually `localhost` and the standard port. Print the
-host and port the app actually uses (not the password) at startup.
+```js
+fetch('http://localhost:5432').catch((err) => {
+  console.log(err.message); // "fetch failed"
+  console.log(err.cause.code); // "ECONNREFUSED"
+  console.log(err.cause.errors?.map((e) => e.message));
+  // ["connect ECONNREFUSED ::1:5432", "connect ECONNREFUSED 127.0.0.1:5432"]
+});
+```
 
-### 5. localhost resolved to IPv6
+`connect ECONNREFUSED ::1:5432` alone comes from Node.js 17 to 19 or a client
+that tries one address. Write `127.0.0.1` instead of `localhost`.
 
-`connect ECONNREFUSED ::1:5432` means Node resolved `localhost` to the IPv6
-address while the service listens on IPv4 only. Connect to `127.0.0.1`, or
-make the service listen on both. Since Node 20, `net.connect` tries both
-address families by default, which hides this in most cases.
+The reverse happens too. In our test a Node.js server started with
+`listen(port, 'localhost')` accepted only `::1`, so `127.0.0.1` was refused. Dev
+servers that listen on `localhost` by default can do the same. Start them on all
+addresses, for example `vite --host`.
+
+### 4. Port 80 or 443 that you never wrote
+
+`ECONNREFUSED 127.0.0.1:80` means the URL has no port, and `:443` means it's an
+`https://` URL with no port. In Postman or Bruno, change `http://localhost` to
+`http://localhost:3000`, and check that a variable didn't lose its port. If the
+port is 443, your local server probably speaks only `http://`.
+
+### 5. A proxy that isn't running
+
+If the address belongs to nothing in your code, look for a proxy variable:
+
+```sh
+env | grep -i _proxy
+```
+
+A VPN or debugging tool may have set it and then stopped. Remove it with
+`unset HTTP_PROXY HTTPS_PROXY`. Postman and Bruno have their own proxy setting.
 
 ### 6. A firewall that rejects
 
-A rule that rejects the connection gives ECONNREFUSED; one that drops it gives
-ETIMEDOUT.
+A rule that rejects gives ECONNREFUSED. One that drops gives
+[ETIMEDOUT](/articles/etimedout), after a long wait. An instant refusal from a
+cloud database usually means a wrong port, not a firewall.
 
-## Find the cause
+## The same error in other languages
 
-From the same place the app runs (the same container, the same machine):
+We ran the same refused connection on December 24, 2026:
 
-```sh
-nc -vz db 5432       # "succeeded" / "open": reachable; "refused": nothing listening
-getent hosts db      # what the host name resolves to there
-```
+| Client      | What it prints                                                           |
+| ----------- | ------------------------------------------------------------------------ |
+| Node.js 26  | `connect ECONNREFUSED 127.0.0.1:5439`, or `fetch failed` with a cause    |
+| Bun 1.3     | `Unable to connect. Is the computer able to access the url?`             |
+| Python 3    | `ConnectionRefusedError: [Errno 61] Connection refused` (`111` on Linux) |
+| Ruby 4      | `Failed to open TCP connection … (Connection refused - connect(2) …)`    |
+| PHP 8       | `Failed to open stream: Connection refused`                              |
+| `curl`      | `curl: (7) Failed to connect to localhost port 5439`                     |
+| `redis-cli` | `Could not connect to Redis at 127.0.0.1:5439: Connection refused`       |
 
-If it's refused here, fix the service, port or host. If it works here but the
-app still fails, the app is using a different host or port than you think.
+**Bun hides the difference.** It gave the same message and the same code,
+`ConnectionRefused`, for a closed port and for a hostname that doesn't exist. So
+when a tool built with Bun prints it, check the name first with
+`curl -v <the URL>`: exit code 7 is a refusal, 6 is a name that doesn't resolve.
+
+## Similar errors
+
+| Code                                                       | Meaning                                              |
+| ---------------------------------------------------------- | ---------------------------------------------------- |
+| [ETIMEDOUT](/articles/etimedout)                           | No answer at all: dropped packets or a wrong address |
+| [ENOTFOUND](/articles/getaddrinfo-enotfound)               | The hostname has no address                          |
+| [ECONNRESET](/articles/econnreset-socket-hang-up)          | It connected, then the other side cut the connection |
+| [ERR_CONNECTION_REFUSED](/articles/err-connection-refused) | The same refusal in a browser (Chrome error -102)    |
 
 ## Running the app on Gregale
 
-Inside your app's microVM, `127.0.0.1` is your app and its
-[companions](/docs/companions): they share one network, and each process gets
-the companions' loopback addresses in variables such as
-`FAAS_WORKLOAD_DATABASE_PROXY_ADDR=127.0.0.1:5432`. A database on your laptop
-or in another service is not at `localhost`. For
-[managed PostgreSQL](/docs/postgres), attach the database and read
-`DATABASE_URL`, which reaches it through a connection pooler.
+On Gregale (we make it), `127.0.0.1` is your app and its
+[companions](/docs/companions). Reach your other services
+[by name](/articles/private-microservice-networking-no-vpc), and a
+[managed PostgreSQL](/docs/postgres) database through `DATABASE_URL`. A service
+that has scaled to zero doesn't refuse: the call waits while Gregale starts it.
+Destinations that Gregale blocks time out instead of refusing, and
+`gregale app APP_ID network blocked --since 7d` lists them.
 
-Gregale drops outbound connections it doesn't allow: private ranges
-(`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`), link-local
-and metadata addresses, and port 25. So they time out instead of being
-refused. List what your app tried and why each was blocked:
-
-```sh
-gregale app APP_ID network blocked --since 7d
-```
-
-See [networking](/docs/networking#see-what-was-blocked) and the
-[blocked destinations](/docs/egress-denylist).
-
-Related: [ECONNRESET and socket hang up](/articles/econnreset-socket-hang-up)
-for connections that open and then break,
-[connect ETIMEDOUT](/articles/etimedout) for connections nothing answers, and
-[ERR_CONNECTION_REFUSED](/articles/err-connection-refused) for the browser's
-version of this error.
-
-Sources: Node.js [common system errors](https://nodejs.org/api/errors.html)
-and [net documentation](https://nodejs.org/api/net.html), the
-[errno manual page](https://man7.org/linux/man-pages/man3/errno.3.html) and
-Docker's [Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/),
-checked on 8 December 2026.
+Sources, checked on December 24, 2026: Node.js
+[system errors](https://nodejs.org/api/errors.html#common-system-errors) and
+[`autoSelectFamily`](https://nodejs.org/api/net.html#socketconnectoptions-connectlistener),
+Docker's [Compose networking](https://docs.docker.com/compose/how-tos/networking/)
+and [startup order](https://docs.docker.com/compose/how-tos/startup-order/),
+[Vite's `server.host`](https://vite.dev/config/server-options) and the
+[errno manual page](https://man7.org/linux/man-pages/man3/errno.3.html). We ran
+the listening table and the messages on a Mac; the Docker, Windows and Linux
+steps follow the documentation.
