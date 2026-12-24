@@ -51,7 +51,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/host-laravel-app-queue-worker-database':
     'Where to host a Laravel app with a queue worker and database (2026)',
   '/articles/host-streamlit-app-without-sleeping':
-    'Host a Streamlit App Without Sleeping (2026): 5 Hosts Compared',
+    'Streamlit hosting without the sleep: 7 hosts compared (2026)',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Hosting platforms whose MCP server deploys, reads logs and rolls back',
   '/articles/is-heroku-free': 'Is Heroku free in 2026? Cheapest plans and free alternatives',
@@ -83,8 +83,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Default SSRF protection with platform egress denylists',
   '/articles/stored-workflow-recovery-missed-schedules':
     'Recover failed stored workflows and missed schedules safely',
-  '/articles/vercel-function-timeout-limit':
-    'Vercel function timeout: the limit on each plan and longer work',
   '/articles/websockets-scale-to-zero-platforms-compared':
     'Where to host a WebSocket server in 2026, and what idle costs',
   '/articles/websockets-sse-scale-to-zero':

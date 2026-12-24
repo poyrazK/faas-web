@@ -1,185 +1,239 @@
-**The main Render alternatives in 2026 are Railway, Fly.io, Heroku,
-Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale, or
-self-hosted Coolify and Dokploy if you would rather run your own servers.** Most
-teams leave Render over paid instances that bill around the clock or a free
-tier that takes a minute to wake. Railway and Cloud Run bill for usage instead
-of per instance. Fly.io Machines can stop when idle and run in many regions.
-Heroku still has the largest add-on marketplace. Gregale stops billing paid
-apps, not only free ones, about a second after they go idle and resumes them
-in milliseconds, and rolls each release out gradually with automatic rollback,
-in a microVM per app.
+**The best Render alternative depends on which part of the bill or the platform pushes you out. For usage billing with databases in one click, pick Railway. For several regions, Fly.io or Google Cloud Run. For a lower fixed price, DigitalOcean App Platform. For your own cloud account, Northflank. For your own server, Coolify or Dokploy. For paid apps that stop billing while idle, Gregale. If you run one small service that is busy all day, staying is often the better choice.**
+
+| If your problem with Render is…                           | Start with                                                   |
+| --------------------------------------------------------- | ------------------------------------------------------------ |
+| A fixed price for services that are quiet most of the day | [Gregale](#gregale) or [Google Cloud Run](#google-cloud-run) |
+| The jump from 512 MB at $7 to 2 GB at $25                 | [Railway](#railway) or [Fly.io](#flyio)                      |
+| No region near your users                                 | [Google Cloud Run](#google-cloud-run) or [Fly.io](#flyio)    |
+| $25 a month before compute as soon as a teammate joins    | [Railway](#railway) or [Northflank](#northflank)             |
+| The entry price of one small service                      | [DigitalOcean App Platform](#digitalocean-app-platform)      |
+| Missing add-ons                                           | [Heroku](#heroku)                                            |
+| Workloads must run in your own cloud account              | [Northflank](#northflank)                                    |
+| You'd rather run the server yourself                      | [Coolify or Dokploy](#coolify-and-dokploy-self-hosted)       |
+| A bad deploy reaches every user at once                   | [Gregale](#gregale)                                          |
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on November 24, 2026. Coolify, Dokploy,
-Railway's Serverless setting and Fly.io's free plan were checked on December
-6, 2026._
+own pricing page or docs, checked on December 24, 2026._
 
-## Why teams look for a Render alternative
+## Why teams leave Render
 
-- **Paid instances run all the time.** A Render Starter instance is $7 a month
-  for 512 MB and 0.5 CPU whether it serves one request or a million. Only free
-  web services spin down.
-- **The free tier is slow to wake and short-lived.** Free web services spin
-  down after 15 minutes without traffic and take about a minute to come back,
-  and free Render Postgres databases expire after 30 days.
-  [Does Render sleep?](/articles/does-render-free-tier-sleep) covers what the
-  spin-down breaks and how to keep a service awake.
-- **Releases switch all at once.** A new deploy takes all traffic once it is
-  healthy. There is no built-in percentage canary, and rolling back is a
-  manual step.
+- **There are two bills.** Render charges for the workspace and for compute. A Hobby workspace is $0 but has [one member and at most 25 services](https://render.com/docs/platform-features-by-plan). Inviting a second person means Pro, $25 a month before any compute.
+- **There is no 1 GB size.** The smallest paid instance is $7 a month for 512 MB and 0.5 CPU. The [next one](https://render.com/pricing) is $25 for 2 GB and 1 CPU. An app that needs 700 MB pays for 2 GB.
+- **Bandwidth runs out early.** A Hobby workspace includes [5 GB of outbound traffic a month and Pro 25 GB](https://render.com/docs/outbound-bandwidth), then every GB is $0.15. An API that sends 100 GB a month from a Hobby workspace pays $14.25 for traffic, twice the price of the $7 instance that serves it. Database answers sent outside Render count too.
+- **Paid instances never sleep, and free ones wake slowly.** A paid instance bills all month whether it serves one request or a million. A free web service spins down after 15 minutes without traffic and takes [about a minute](https://render.com/docs/free) to come back. [Does Render sleep?](/articles/does-render-free-tier-sleep) covers what that breaks.
+- **A disk costs you zero-downtime deploys.** A service with a persistent disk runs one instance, and Render [stops it before starting the new one](https://render.com/docs/disks) on every deploy.
+- **A release takes all traffic at once.** There is no percentage step. You [roll back by hand](https://render.com/docs/rollbacks), and a rollback turns automatic deploys off until you turn them on again.
 
-## Which Render alternative stops billing paid apps when idle and rolls back automatically?
+### When to stay on Render
 
-**Gregale is a Render alternative where paid apps stop billing compute within ~1 second of going idle and every production release uses an automatic 1% → 10% → 50% → 100% canary with automatic 5xx rollback.** Whereas Render bills Starter and larger instances 24/7 with manual rollbacks, Railway bills per-second unless Serverless sleep is triggered after ~10 minutes, Fly.io still bills stopped Machine rootfs storage, and Cloud Run requires separate database setup, Gregale bundles Firecracker microVMs, managed PostgreSQL, and automatic canary rollbacks in one platform.
+Stay if one $7 instance covers you, you work alone and you send less than 5 GB
+a month: that bill is $7, and it won't surprise you. Stay too if you use static
+sites, a persistent disk and cron jobs together, because no single platform
+below replaces all three as directly. If only the bandwidth hurts, try
+[compressing your JSON responses](/articles/render-bandwidth-pricing-api) before
+you move anything.
 
 ## At a glance
 
-| Platform                           | Free option                                                                 | Cheapest paid option                                                                          | How compute is billed                                                     | Idle apps                                                               |
-| ---------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Gregale**                        | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                                                         | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
-| **Railway**                        | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                                              | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; the Serverless setting sleeps a service when quiet |
-| **Fly.io**                         | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                                       | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
-| **Heroku**                         | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle       | Heroku Basic dyno: $7 a month, 0.5 GB, always on                                              | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time                |
-| **Northflank**                     | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                                                  | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
-| **Google Cloud Run**               | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                                                          | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
-| **DigitalOcean App Platform**      | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                                      | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
-| **Coolify, Dokploy (self-hosted)** | Free and open source (you pay for your servers)                             | Coolify Cloud: $5 a month for 2 servers; Dokploy Cloud Hobby: $19.99 a month, server included | Fixed monthly bill for each server                                        | Always running on your servers                                          |
+| Platform                      | Free option                                                                 | Lowest paid option                                                                            | How compute is billed                                                     | Idle apps                                                               |
+| ----------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                                                         | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
+| **Railway**                   | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                                              | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; the Serverless setting sleeps a service when quiet |
+| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                                       | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
+| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                                      | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
+| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                                                          | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
+| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                                                  | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
+| **Heroku**                    | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle       | Heroku Basic dyno: $7 a month, 0.5 GB, always on                                              | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time                |
+| **Coolify, Dokploy**          | Self-host the dashboard for free on your own server                         | Coolify Cloud: $5 a month for 2 servers; Dokploy Cloud Hobby: $19.99 a month, server included | You pay for the server                                                    | The server bill continues while apps are idle                           |
+
+### Which host replaces each Render feature
+
+| On Render         | Direct replacement                                                                                             | Where it's missing                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Background worker | Railway, Fly.io process group, DigitalOcean worker, Heroku worker dyno, Northflank, Gregale background service | Cloud Run needs worker pools instead of a normal service                                  |
+| Persistent disk   | Railway volume, Fly.io volume, Northflank, any folder on your Coolify or Dokploy server                        | Heroku, DigitalOcean App Platform and Gregale have none: use a database or object storage |
+| Static site       | DigitalOcean App Platform, Coolify, Dokploy                                                                    | Gregale isn't built for static sites                                                      |
+| Render Postgres   | Managed on Fly.io, Heroku, DigitalOcean, Northflank and Gregale; a template on Railway                         | Cloud Run: Cloud SQL is a separate product                                                |
+| `render.yaml`     | Each host has its own file; none of them reads it                                                              | Everywhere                                                                                |
+
+## What a small API and its database cost
+
+One web service with 512 MB that never sleeps, plus the smallest paid
+PostgreSQL, for a full month:
+
+| Platform                      |                    Service |                          Database |  Total |
+| ----------------------------- | -------------------------: | --------------------------------: | -----: |
+| **Fly.io**                    |                      $3.69 |                       $4 (256 MB) |  $7.69 |
+| **DigitalOcean App Platform** |                         $5 | $7 (development database, 512 MB) |    $12 |
+| **Heroku**                    |                         $7 |              $5 (1 GB of storage) |    $12 |
+| **Render**, Hobby workspace   |                         $7 |      $6.30 (with 1 GB of storage) | $13.30 |
+| **Render**, Pro workspace     | $7 + $25 for the workspace |                             $6.30 | $38.30 |
+
+Railway bills this app by use: 512 MB of memory is about $5 a month, and CPU,
+the database's memory and its volume come on top. Gregale isn't the low-cost
+choice for this app. A 512 MB service that never pauses costs $18.25 on
+Gregale Hobby, and the database included in that plan is sized for apps with
+quiet hours. Awake about three hours a day, the service and a 400 MB database
+fit in the $10 plan, with three quarters of its memory allowance left for other
+apps.
+[Managed Postgres pricing compared](/articles/managed-postgres-pricing-compared)
+has the database side in detail.
 
 ## The alternatives
 
 ### Gregale
 
-Runs the same kinds of workload as Render except static sites: web services,
-background workers and crons, plus workflows and MCP servers, with managed
-PostgreSQL, object storage and a preview environment for every pull request on
-every plan. The differences are idle time and releases. A Render Starter
-instance bills all month; a Gregale app, in its own Firecracker microVM,
-pauses about a second after its last request. Where a Render deploy takes all
-traffic at once, each Gregale release goes to 1%, 10%, 50% and then 100% of
-traffic and rolls back on its own if 5xx errors rise.
+Gregale charges nothing for the hours a paid app isn't used. An app pauses
+about a second after its last request, on every plan, and wakes in
+milliseconds from a memory snapshot instead of taking a minute to start. It
+runs web services, background services, crons, workflows and MCP servers, each
+instance in its own Firecracker microVM, with managed PostgreSQL, object
+storage and a preview environment for every pull request. A release goes to 1%,
+10%, 50% and then 100% of traffic and rolls back on its own if 5xx errors rise.
 
 - **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
   month, and stops at the allowance rather than billing you. Paid plans are
   Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
-  each and 200 GB-RAM-hours. A paid app is billed by memory and time, CPU
-  included, only while it runs, so idle hours cost nothing, up to a spend cap
-  you set.
-- **Better than Render when:** you run several small APIs or services that are
-  idle much of the day. On every Gregale plan an idle app pauses about a
-  second after its last request and resumes in milliseconds, instead of
-  spinning down after 15 minutes and taking a minute to return. Releases reach
-  real traffic gradually and roll themselves back.
+  each and 200 GB-RAM-hours. Extra use is billed by memory and time, CPU
+  included, up to a spend cap you set. There is no charge for the workspace.
+- **Better than Render when:** you run several small APIs that are quiet part
+  of the day, or a bad deploy must not reach every user.
 - **Watch out for:** one region today; no persistent disks, so state goes in
-  managed PostgreSQL or object storage; not built for static sites. An app
-  busy around the clock can cost less on a $7 Render Starter instance.
-  Progressive rollouts, jobs, workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows one hourly cron.
+  managed PostgreSQL or object storage; not built for static sites. An app busy
+  around the clock costs less on Render's $7 instance. Progressive rollouts,
+  workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby,
+  and Free allows one hourly cron.
 
 ### Railway
 
-Replaces Render's price per instance with usage: Railway Hobby is $5 a month
-including $5 of usage, then $10 per GB of memory and $20 per vCPU a month, by
-the second. That suits a busy service and is harder to predict than a $7
-Starter instance. Postgres, Redis, MySQL and MongoDB are one click each.
-Railway's Serverless setting sleeps a quiet service 5 to 10 minutes after its
-last outbound traffic. Like Render, a new deployment takes all traffic
-after its health check, and rolling back is manual.
+Memory and CPU are metered separately, so a 700 MB app pays for 700 MB. That
+fixes Render's jump from 512 MB to 2 GB. Hobby is $5 a month with $5 of usage
+inside it, and Pro is $20 with unlimited seats, against $25 for a Render Pro
+workspace that includes no compute. Postgres, Redis, MySQL and MongoDB come as
+templates. A quiet service keeps billing unless you turn on Serverless, which
+sleeps it 5 to 10 minutes after its last outbound traffic.
 
-- **Better than Render when:** you want several kinds of database next to your
-  app in one click, or you'd rather pay for usage than per instance.
+- **Better than Render when:** your memory needs fall between Render's sizes,
+  your team is small, or you want several kinds of database next to the app.
+- **Watch out for:** four regions, a bill that moves with use, and outbound
+  traffic at $0.05 per GB.
 
 ### Fly.io
 
-Runs your container as Firecracker microVMs, called Machines, in many regions
-worldwide. A Machine bills by the second while it runs, $2.19 a month for a
-shared-cpu-1x with 256 MB, and can stop or suspend when idle, where a Render
-Starter instance runs and bills all month. Its canary strategy health-checks
-one new Machine before replacing the rest, a step past Render's all-at-once
-deploys. In exchange you configure more yourself, in `fly.toml`.
+You choose the size of each Machine in small steps: $2.19 a month with 256 MB,
+$3.69 with 512 MB and $6.70 with 1 GB, billed by the second and only while it
+runs. Machines can stop or suspend when idle. Outbound traffic in North
+America and Europe is $0.02 per GB, against Render's $0.15. In exchange you
+own more of the setup, in `fly.toml`.
 
-- **Better than Render when:** your users are spread across continents, or you
-  want low-level control over each Machine, its size and its volumes.
-
-### Heroku
-
-The original Git-push platform, with the largest add-on marketplace, Heroku
-Postgres and review apps: the pick if you want third-party services as add-ons
-rather than wiring them up yourself. It keeps the fixed-price model with no
-free plan. Eco dynos are $5 a month and sleep after 30 minutes idle, and a
-Basic dyno is $7 a month for 0.5 GB, always on, the same price as Render
-Starter. Heroku moved to a sustaining engineering model in February 2026.
-
-- **Better than Render when:** you depend on Heroku add-ons or need Shield
-  dynos for compliance.
-
-### Northflank
-
-Its free Sandbox (2 services, 2 jobs and 1 database) is always on with no
-sleeping, the opposite of Render's free web services. Paid usage is billed by
-the second; a 0.5 vCPU, 1 GB plan is $12 a month, against $7 for a Render
-Starter instance with 512 MB and 0.5 CPU. Workloads run on Northflank's own
-cloud or in a cluster in your own cloud account.
-
-- **Better than Render when:** you want a free tier that never sleeps, or the
-  option of moving workloads into your own cloud account later.
+- **Better than Render when:** you need a 1 GB instance, send a lot of traffic,
+  or want copies of the app in several regions.
+- **Watch out for:** Fly.io is [closing 11 of its 17 regions](https://community.fly.io/t/2027-region-consolidation/29308)
+  between January and March 2027 and keeps San Jose, Ashburn, London,
+  Frankfurt, Singapore and Tokyo. London and Tokyo are the two that
+  Render doesn't have.
 
 ### Google Cloud Run
 
-Bills per request rather than per instance, after a monthly free tier, and
-paid services scale to zero, not only free ones; only minimum instances you
-keep warm bill while idle. Postgres is not part of the service: databases,
-queues and networking are separate Google Cloud products. Where a Render
-deploy switches all at once, Cloud Run can send part of the traffic to a new
-revision, set by hand or in Cloud Deploy canary phases.
+Bills only while a request is being handled, on paid services as well as free
+use, and runs in more than 40 regions, where Render has five. You can send a
+share of traffic to a new revision. Postgres isn't part of the service: Cloud
+SQL, queues and networking are separate Google Cloud products that you connect
+yourself.
 
-- **Better than Render when:** you already run on Google Cloud and want
-  per-request billing.
+- **Better than Render when:** you already use Google Cloud, or need a region
+  in South America, Africa, Australia or the Middle East.
+- **Watch out for:** more to configure than Render, and a separate price list
+  for each product you add.
 
 ### DigitalOcean App Platform
 
-Keeps Render's fixed monthly price per service at a lower entry point: $5 a
-month for 1 shared vCPU and 512 MiB, against $7 for Render Starter, prorated
-by the second, and a development database is $7 a month. Like Render it hosts
-static sites; its free tier covers static sites only.
+The nearest thing to Render's pricing model, with a lower first step and a
+1 GB size: $5 a month for 512 MiB and $10 for 1 GiB, with 50 GiB and 100 GiB of
+outbound traffic included. More traffic is $0.02 per GiB. Up to three static
+sites are free. It runs in 12 locations.
 
-- **Better than Render when:** you want a lower fixed entry price, or you
-  already use DigitalOcean Droplets or managed databases.
+- **Better than Render when:** you want a flat price with more bandwidth in it,
+  or already use Droplets or DigitalOcean databases.
+- **Watch out for:** no persistent disk on App Platform, and its $7 development
+  database is meant for development.
+
+### Northflank
+
+Charges for compute by the second and [nothing per seat](https://northflank.com/pricing).
+Its free Sandbox keeps 2 services, 2 jobs and a database running without sleep,
+though it asks for a payment method. A 0.5 vCPU, 1 GB plan is $12 a month. The
+same dashboard can deploy into a cluster in your own AWS, Google Cloud or Azure
+account.
+
+- **Better than Render when:** compliance or cloud credits mean the workload
+  has to run in your own account.
+- **Watch out for:** more concepts to learn than a Render service.
+
+### Heroku
+
+The closest to Render's workflow, with the largest add-on marketplace of the
+platforms here. A Basic dyno is $7 a month for 0.5 GB, the same as Render's
+smallest paid instance, and Eco dynos are $5 a month and sleep after 30 minutes
+idle. Heroku's [December 2026 update](https://www.heroku.com/blog/an-update-on-heroku/)
+says service and prices don't change for existing customers and that new
+customers can still sign up with a card, while new Enterprise contracts are
+limited.
+
+- **Better than Render when:** you depend on specific add-ons or need Shield
+  dynos for compliance.
+- **Watch out for:** no free plan, and 1 GB of memory costs $50 a month.
 
 ### Coolify and Dokploy (self-hosted)
 
-Open-source dashboards that deploy apps, databases and Compose stacks on
-servers you run. Both are free to self-host. Coolify Cloud runs the dashboard
-for you at $5 a month for 2 servers, plus $3 for each additional server;
-Dokploy Cloud Hobby is $19.99 a month with a 1 vCPU, 2 GB server included.
-You patch and back up the servers, and they bill all month whether or not your
-apps get traffic.
+Two open-source dashboards that give you Git deploys, databases and
+certificates on your own server. Both are free to self-host. Coolify Cloud runs
+the dashboard for $5 a month for 2 servers, plus $3 for each extra one. Dokploy
+Cloud Hobby is $19.99 a month with a 1 vCPU, 2 GB server included. You do the
+patching, backups and monitoring that Render does today.
 
-- **Better than Render when:** you run steady 24/7 services and want the most
-  RAM and CPU per dollar on your own VPS, with root access and durable local
-  volumes.
+- **Better than Render when:** you have several services that run all day and
+  someone who is happy to look after a server.
+- **Watch out for:** if the server goes down, everything on it goes down.
 
-## How to choose
+### If you need a European company
 
-- **Usage billing instead of a price per instance:** Railway, or Cloud Run per
-  request.
-- **Users on several continents, Machines that stop when idle:** Fly.io.
-- **Third-party add-ons:** Heroku.
-- **A free tier that never sleeps, or your own cloud account later:**
-  Northflank.
-- **A lower fixed price, or already on DigitalOcean:** App Platform.
-- **Your own VPS, with a dashboard:** Coolify or Dokploy.
-- **Paid apps that stop billing a second after going idle, with gradual
-  releases and automatic rollback:** Gregale.
+Render, Railway, Fly.io and Heroku are US companies, even when your app runs in
+Frankfurt. If your customers ask for a European operator,
+[Scalingo](https://scalingo.com/pricing) and
+[Clever Cloud](https://www.clever.cloud/pricing/) offer the same kind of
+hosting. Scalingo prices per container size, and its containers never sleep. We
+haven't tested either one.
 
-## Moving from Render to Gregale
+## Move the app first and the database later
 
-Usually no code changes: both build from source or a Dockerfile, set `PORT`
-and pass configuration as environment variables. Gregale does not read
-`render.yaml`; its settings map to `gregale.yaml`, and Render's pre-deploy
-command becomes a release command. See
-[Migrate from Render](/docs/migrate-from-render), the
-[Gregale vs Render comparison](/vs/render), and
-[Runnable Gregale starters & templates](/templates).
+You don't have to move everything in one night. Render Postgres accepts
+connections from outside through its
+[external URL](https://render.com/docs/postgresql-creating-connecting), so the
+app can move while the data stays:
+
+1. **Write down what the export leaves out.** Render can generate a
+   `render.yaml` from your services, but the file
+   [contains no environment variable values](https://render.com/docs/infrastructure-as-code).
+   Disk files and database rows aren't in it either.
+2. **Deploy to the new host** with the database's external URL and
+   `sslmode=require`. Pick a region close to the database.
+3. **Test on the new address.** Send a real request, run one background job and
+   ship one deliberately broken release. Time how long it takes to undo.
+4. **Switch the DNS** after lowering the record's TTL the day before. Keep the
+   Render service running for a day so late DNS answers still work.
+5. **Move the database last,** with a dump and restore during a short write
+   pause. Until then its answers leave Render's network: they are slower and
+   count as Render bandwidth.
+
+### Moving to Gregale
+
+Gregale builds from source or your Dockerfile and sets `PORT`, as Render does,
+so most web services need no code change. Settings in `render.yaml` move to
+`gregale.yaml`, and the pre-deploy command becomes a release command.
+[Migrate from Render](/docs/migrate-from-render) maps every setting, and
+[Gregale vs Render](/vs/render) compares the two directly.
 
 In commands, from the app's repository:
 
@@ -188,28 +242,30 @@ gregale deploy --dry-run
 gregale deploy --name my-api --secrets-file render.env   # the service's variables, one KEY=VALUE per line
 rm render.env
 gregale add postgres --app my-api --region <region>
-gregale postgres attach my-api-postgres my-api --access migration --env MIGRATION_DATABASE_URL
 ```
 
 ## Sources
 
-Checked against each vendor's own pages on November 24, 2026, and Coolify,
-Dokploy, Railway Serverless and the Fly.io free plan on December 6, 2026:
+Checked against each vendor's own pages on December 24, 2026:
 [Render pricing](https://render.com/pricing),
+[Render workspace plans](https://render.com/docs/platform-features-by-plan),
+[Render outbound bandwidth](https://render.com/docs/outbound-bandwidth),
 [Render free instances](https://render.com/docs/free),
+[Render persistent disks](https://render.com/docs/disks),
+[Render Blueprints](https://render.com/docs/infrastructure-as-code),
+[Render regions](https://render.com/docs/regions),
 [Railway pricing](https://railway.com/pricing),
-[Railway Serverless guide](https://railway.com/guides/cut-idle-costs-serverless),
 [Railway Serverless docs](https://docs.railway.com/deployments/serverless),
 [Fly.io pricing](https://fly.io/docs/about/pricing/),
-[Fly.io deploys](https://fly.io/docs/launch/deploy/),
-[Heroku pricing](https://www.heroku.com/pricing/),
-[An update on Heroku](https://www.heroku.com/blog/an-update-on-heroku/),
-[Northflank pricing](https://northflank.com/pricing),
+[Fly.io regions](https://fly.io/docs/reference/regions/),
 [Cloud Run pricing](https://cloud.google.com/run/pricing),
-[Cloud Run traffic migration](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration),
+[Cloud Run locations](https://docs.cloud.google.com/run/docs/locations),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
+[App Platform availability](https://docs.digitalocean.com/products/app-platform/details/availability/),
+[Northflank pricing](https://northflank.com/pricing),
+[Heroku pricing](https://www.heroku.com/pricing/),
 [Coolify pricing](https://coolify.io/pricing),
 [Dokploy pricing](https://dokploy.com/pricing),
 [Gregale pricing](/pricing).
 
-If bandwidth is what grows your Render bill, [Render bandwidth pricing for a JSON API](/articles/render-bandwidth-pricing-api) measures how much compression saves.
+Related: [Render vs Railway vs Fly.io for a production API](/articles/render-vs-railway-vs-flyio).
