@@ -1004,13 +1004,19 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/llms.txt', 'utf8')).toContain('https://gregale.dev/templates.md');
   });
 
+  it('lets long error codes in article titles wrap on a phone', () => {
+    const html = readFileSync('dist/articles/err-name-not-resolved/index.html', 'utf8');
+    expect(html).toContain('>ERR_<wbr/>NAME_<wbr/>NOT_<wbr/>RESOLVED: why');
+    expect(html).toContain('<title>ERR_NAME_NOT_RESOLVED: why');
+  });
+
   it('publishes each alternatives roundup and links it from its comparison page', () => {
     const cases = [
       {
         slug: 'railway-alternatives',
         vs: 'railway',
         doc: 'migrate-from-railway',
-        date: '2026-12-13',
+        date: '2026-12-24',
       },
       {
         slug: 'heroku-alternatives',
@@ -1078,7 +1084,7 @@ describeBuilt('prerendered pages', () => {
       const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
       if (slug === 'railway-alternatives') {
-        expect(html).toContain('8 Railway alternatives for APIs, workers and databases');
+        expect(html).toContain('8 best Railway alternatives for APIs, workers and databases');
         expect(html).toContain(
           'href="/articles/managed-postgres-pricing-compared#what-an-api-and-postgres-cost-together"'
         );
