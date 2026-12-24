@@ -131,12 +131,12 @@ One service with 512 MB of memory that never sleeps, for a full month:
 | **Railway Hobby**             | $5 of memory, plus CPU at $20 per vCPU; the $5 plan includes $5 of it |
 | **Northflank**                | $5.40 (0.2 vCPU and 512 MB)                                           |
 | **Render**                    | $7                                                                    |
-| **Gregale Hobby**             | $18.25: the $10 plan, plus 165 GB-RAM-hours over its allowance        |
+| **Gregale Hobby**             | $18.54: the $10 plan, plus 171 GB-RAM-hours over its allowance        |
 
 Northflank is already a low-cost place for one small service that is busy all day,
 so price alone is a weak reason to move. It changes when you have several apps that
 are quiet for part of the day. Five such apps, each awake for three hours a day, use
-about 228 GB-RAM-hours on Gregale: the $10 plan plus $1.40 over its allowance. On
+about 232 GB-RAM-hours on Gregale: the $10 plan plus $1.58 over its allowance. On
 Northflank the same five cost $27 a month, because they never stop.
 
 ## The alternatives

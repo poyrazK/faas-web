@@ -62,7 +62,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/autoscale-from-zero-kafka-lag-custom-metrics':
     'Scale workers on queue backlog without KEDA: Gregale scales apps up from zero on Kafka, NATS or SQS lag, custom metrics or schedules, with no Kubernetes.',
   '/articles/aws-app-runner-alternatives':
-    'AWS App Runner closed to new customers in April 2026. Compare ECS Express Mode, Gregale, Cloud Run, Render, Railway and Fly.io on idle billing and Postgres.',
+    'AWS App Runner closed to new customers. What to use instead: ECS Express Mode, Cloud Run, Render, Gregale and more, with monthly costs and steps to move.',
   '/articles/backend-without-devops':
     'What an ops person does (builds, releases, backups, TLS, scaling, alerts, cost limits), how Gregale covers it for a small team, and what you still own.',
   '/articles/best-cloud-for-ai-coding-agents':
@@ -82,7 +82,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/deploy-vibe-coded-app-to-production':
     'Take an AI-built backend from localhost to production with default spend caps, scoped agent tokens, secret and CVE scans, and 1% canary rollbacks.',
   '/articles/digitalocean-app-platform-alternatives':
-    'DigitalOcean App Platform alternatives: Gregale, Render, Railway, Fly.io, Heroku, Koyeb, Northflank, Cloud Run and Coolify on free tiers and idle pause.',
+    'Eight DigitalOcean App Platform alternatives compared for what it lacks: disks, scale to zero, larger databases and regions. With prices and a move checklist.',
   '/articles/durable-code-workflows-scale-to-zero':
     'Multi-step workflows with retries, simpler than Temporal: write them as plain async functions in Node, Python or Go that use no running VM while they wait.',
   '/articles/durable-inbound-webhooks-scale-to-zero':

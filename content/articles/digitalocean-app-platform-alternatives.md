@@ -1,165 +1,226 @@
-**The main DigitalOcean App Platform alternatives in 2026 are Gregale, Render,
-Railway, Fly.io, Heroku, Koyeb, Northflank and Google Cloud Run, or self-hosted
-Coolify on a Droplet.** DigitalOcean App Platform
-works well when your Droplets, Spaces buckets or Managed Databases already live
-on DigitalOcean and your services handle steady traffic on flat $5/$12/$25
-monthly tiers. Teams look for an alternative when they want a free backend tier,
-generally available scale-to-zero billing for idle APIs or staging services, cheaper
-bundled PostgreSQL than $15/month single-node clusters, or automated 5xx canary
-rollbacks. Gregale fits teams that want per-second billing stopping ~1 second
-after each request, managed PostgreSQL inside a $10 Hobby plan and automatic
-1%→100% canary rollbacks.
+**Which DigitalOcean App Platform alternative fits depends on what you're
+missing. For a service that needs a disk or more regions, look at Fly.io. For
+the same style of platform with a free web service, Render. For paying by use,
+Railway or Google Cloud Run. For apps that sleep most of the day with a database
+included, Gregale. For several apps on one Droplet you already pay for, Coolify.
+If one small service runs all day and $5 a month is fine, stay: few platforms
+beat that.**
+
+| What App Platform doesn't give you                     | Start with                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------- |
+| A disk that survives a deploy                          | [Fly.io](#flyio), [Railway](#railway) or [Render](#render)    |
+| A backend that costs nothing while nobody uses it      | [Gregale](#gregale) or [Google Cloud Run](#google-cloud-run)  |
+| Autoscaling on CPU below $29 a month per container     | [Google Cloud Run](#google-cloud-run)                         |
+| A bigger or highly available standard PostgreSQL       | [Render](#render) or [Heroku](#heroku)                        |
+| One app in several regions                             | [Fly.io](#flyio)                                              |
+| Cron jobs more often than every 15 minutes             | [Render](#render) or [Gregale](#gregale), from its Hobby plan |
+| Running in your own AWS, Google Cloud or Azure account | [Northflank](#northflank)                                     |
+| One fixed bill for ten small apps                      | [Coolify on a Droplet](#coolify-on-a-droplet)                 |
+| A release that undoes itself when errors rise          | [Gregale](#gregale)                                           |
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on November 26, 2026. DigitalOcean's Scale to
-Zero preview was rechecked on December 3, 2026. Google Cloud Run, Coolify and
-Fly.io's free plan were checked on December 6, 2026._
+own pricing page or docs, checked on December 24, 2026._
 
-## Why teams look for a DigitalOcean App Platform alternative
+## The limits people run into
 
-- **No free tier for dynamic backends.** App Platform's $0 tier covers up to 3
-  static sites only; every backend API or worker starts at $5 a month even for
-  side projects or low-traffic webhooks.
-- **Scale to Zero is only in private preview.** DigitalOcean's Scale to Zero
-  is available on request through Support and covers web services only: a
-  service sleeps after 10 minutes to 24 hours without external traffic and
-  bills at 10% of its price while asleep. DigitalOcean notes the preview may
-  not suit production. Without it, web services and workers bill at their
-  monthly rate around the clock; only scheduled or one-off jobs stop billing
-  when idle.
-- **Managed PostgreSQL starts at $15 a month.** Moving past a development
-  database to a standalone DigitalOcean Managed PostgreSQL cluster starts at
-  $15/mo for 1 GiB single-node (or $30/mo for high availability).
+- **Files disappear.** App Platform has
+  [no persistent disk](https://docs.digitalocean.com/products/app-platform/details/limits/).
+  Whatever the app writes is gone after the next deploy, and a container that
+  fills its 4 GiB is replaced. Uploads have to go to Spaces.
+- **CPU autoscaling needs a dedicated CPU.** Those containers start at $29 a month.
+  Scaling on the number of requests works on shared CPUs too.
+- **Standard PostgreSQL is shrinking.** DigitalOcean is
+  [changing its database plans](https://docs.digitalocean.com/release-notes/upcoming/dbaas-plan-changes/):
+  new standard clusters stop at 4 GiB of memory and can't have standby or
+  read-only nodes. As of December 11 this applied to a small group of accounts, and
+  it will reach all of them. High availability then means the Advanced Edition,
+  from $130 a month. Clusters you already have aren't affected.
+- **Idle services still cost money.** Scale to Zero is only in private preview: you ask
+  Support for it, it covers
+  [web services only](https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/),
+  and a sleeping service bills at 10% of its price.
+- **There's no free backend.** The free tier is for up to three static sites.
+- **Each app lives in one region,** out of 12.
+- **Only AMD64 images run.** An image built on an Apple silicon Mac fails unless you
+  build it with `--platform linux/amd64`.
+- **Cron jobs run every 15 minutes at most.**
+
+### When to stay
+
+Stay if your databases, Spaces buckets and Droplets are already there: the app
+reaches them over a private network, and it's all one bill. Stay for the
+price as well. A $5 service with 50 GiB of traffic included, or $10 with 1 GiB of
+memory, is hard to beat for something that is busy all day. If the disk is your only
+problem, moving the files to Spaces is less work than moving the app.
 
 ## At a glance
 
-| Platform                  | Free option                                                                              | Cheapest paid option                                                | How compute is billed                                                     | Idle apps                                                            |
-| ------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| **Gregale**               | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                              | Gregale Hobby: $10 a month for 5 apps                               | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing       |
-| **Render**                | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle                | Render Starter: $7 a month for 512 MB, 0.5 CPU                      | Monthly price per instance, prorated by the second                        | Free spins down after 15 minutes; paid instances run all the time    |
-| **Railway**               | Railway Free: $5 of usage a month                                                        | Railway Hobby: $5 a month, including $5 of usage                    | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; Serverless sleeps when quiet                    |
-| **Fly.io**                | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card              | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB             | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request |
-| **Heroku**                | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle                    | Heroku Basic dyno: $7 a month, 0.5 GB, always on                    | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time             |
-| **Koyeb**                 | New accounts need Pro; then 1 Free service (512 MB, sleeps after 1h) + 5h Postgres/month | Koyeb Pro: $29 a month, $10 of compute included; Small PG $29.76/mo | By the second while instances run                                         | Scale-to-zero Light Sleep stops billing after inactivity timeouts    |
-| **Northflank**            | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on                         | Northflank 0.5 vCPU / 1 GB plan: ~$12 a month                       | By the second: $0.01667 per vCPU-hr, $0.00833 per GB-hr                   | Sandbox is always on; paid containers bill until scaled to zero      |
-| **Google Cloud Run**      | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month                 | No plan: pay per use                                                | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle              |
-| **Coolify (self-hosted)** | Free and open source (you pay for your servers)                                          | Coolify Cloud: $5 a month for 2 servers, plus your Droplet bills    | Fixed monthly bill for each Droplet                                       | Always running on your Droplet                                       |
+| Platform                      | Free backend                                                | Lowest paid option                    | Disk that survives a deploy | Apps nobody uses                                   |
+| ----------------------------- | ----------------------------------------------------------- | ------------------------------------- | --------------------------- | -------------------------------------------------- |
+| **DigitalOcean App Platform** | No, static sites only                                       | $5 a month for 512 MiB                | No                          | Billed in full; Scale to Zero is by request        |
+| **Fly.io**                    | $5 of use a month once you add a card                       | $2.19 a month for 256 MB              | Yes                         | Can stop, and start on the next request            |
+| **Render**                    | One 512 MB service that sleeps after 15 minutes             | $7 a month for 512 MB                 | Yes, on paid services       | Billed in full on paid services                    |
+| **Railway**                   | $5 of use a month                                           | $5 a month, with $5 of use in it      | Yes                         | Sleep if you turn on Serverless                    |
+| **Google Cloud Run**          | 180,000 vCPU-seconds and 2 million requests a month         | Pay per use                           | No                          | Scale to zero                                      |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month | Gregale Hobby: $10 a month for 5 apps | No                          | Pause after about a second, and stop billing       |
+| **Heroku**                    | No                                                          | $5 a month, sleeps after 30 minutes   | No                          | Billed in full, except Eco dynos that sleep        |
+| **Northflank**                | 2 services, 2 jobs and 1 database                           | $12 a month for 0.5 vCPU and 1 GB     | Yes                         | Billed until you scale them to zero                |
+| **Coolify on a Droplet**      | The software is free, the Droplet isn't                     | The price of the Droplet              | Yes                         | Cost nothing extra on a server you already pay for |
+
+## What you'd pay elsewhere
+
+A common setup: one web service with 1 GiB of memory, one worker with 512 MB, and
+the smallest regular PostgreSQL plan. All of it runs all month.
+
+| Platform                      | Web service              | Worker |    Database |      Total |
+| ----------------------------- | ------------------------ | -----: | ----------: | ---------: |
+| **DigitalOcean App Platform** | $10                      |     $5 | $15 (1 GiB) |    **$30** |
+| **Fly.io**                    | $6.70                    |  $3.69 | $4 (256 MB) | **$14.39** |
+| **Render**                    | $25 (2 GB; no 1 GB size) |     $7 |       $6.30 | **$38.30** |
+| **Heroku**                    | $50                      |     $7 |          $5 |    **$62** |
+
+The databases differ in size, so read the last column as a starting point. On
+Railway, 1.5 GB of memory in use all month is $15, with CPU, the database and its
+volume on top. We left Gregale out on purpose. Hobby stops at 512 MB per
+app, and three things that never sleep are the wrong job for it.
+
+Turn it around, and the order changes. Five APIs with 512 MB, each used about three
+hours a day, cost $25 on App Platform. On Gregale they need about 232
+GB-RAM-hours: $11.58 on the $10 plan, with a database included.
 
 ## The alternatives
 
+### Fly.io
+
+The usual choice when you need what App Platform leaves out: volumes, several
+regions, private networking between small virtual machines. A machine with
+512 MB is $3.69 a month, and it can stop when idle.
+
+- **Better than App Platform when:** the app writes files, or its users are on
+  different continents.
+- **Watch out for:** a config file and a command line instead of a dashboard, and
+  [fewer regions in 2027](https://community.fly.io/t/2027-region-consolidation/29308).
+  A volume belongs to one machine, so copies and backups are your job.
+
+### Render
+
+The most familiar move: services, workers, crons, static sites and PostgreSQL,
+connected to Git. Free web services exist, and sleep after 15 minutes. Cron jobs take
+any cron expression, from $1 a month each. A service can have a disk, which then
+limits it to one copy.
+
+- **Better than App Platform when:** you want a disk or a free test service without
+  learning anything new.
+- **Watch out for:** prices step from $7 for 512 MB to $25 for 2 GB, and a second team
+  member means a $25 workspace.
+
+### Railway
+
+Memory and CPU by the second, so an app that needs 700 MB pays for 700 MB.
+Volumes, Postgres, MySQL, Redis and MongoDB are one click away.
+
+- **Better than App Platform when:** your services are small or uneven, and you'd
+  like the databases beside them.
+- **Watch out for:** you run those databases yourself, from a template. There's no
+  equal of a managed cluster with a support team behind it.
+
+### Google Cloud Run
+
+Bills while a request is handled and scales from zero to hundreds of copies. It
+starts from the same Dockerfile and runs in more than 40 regions. Each month
+180,000 vCPU-seconds and 2 million requests are free.
+
+- **Better than App Platform when:** traffic comes in bursts, or you need fast scaling
+  on ordinary CPUs.
+- **Watch out for:** PostgreSQL is a separate product, Cloud SQL, that runs and bills
+  all the time. Workers need worker pools.
+
 ### Gregale
 
-A backend platform running every app instance in its own Firecracker microVM,
-deployed from one CLI (`gregale deploy`) or a public GitHub URL (`/deploy`).
-Every production release climbs a 1% → 10% → 50% → 100% canary ladder and rolls
-back automatically on 5xx spikes (beta), with optional managed PostgreSQL
-point-in-time recovery to the exact release.
+We make this one. An app pauses about a second after its last request and wakes
+from a memory snapshot, on every plan, so a quiet app uses little of it.
+Managed PostgreSQL is part of the Hobby plan, each pull request gets a preview
+environment, and a release starts at 1% of traffic and goes back on its own when
+5xx errors rise (beta).
 
 - **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
   month, and stops at the allowance rather than billing you. Paid plans are
   Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
   each and 200 GB-RAM-hours. Compute is billed by memory and time, CPU
   included, only while an instance runs, up to a hard spend cap you set.
-- **Better than DigitalOcean App Platform when:** you want a free backend tier,
-  ~1s automatic idle pause billing for intermittent APIs, bundled managed
-  PostgreSQL inside $10 Hobby, and automatic 5xx canary rollbacks.
-- **Watch out for:** one region today; no durable local disk, so state belongs
-  in managed PostgreSQL or object storage. DigitalOcean App Platform is stronger
-  when you need DigitalOcean VPC peering with Droplets or multi-region choices.
-
-### Render
-
-Fixed-price PaaS offering web services, background workers, cron jobs and
-managed PostgreSQL ($6/mo Starter Postgres) with a free web tier that spins down
-after 15 minutes idle.
-
-- **Better than DigitalOcean App Platform when:** you want flat instance pricing
-  paired with cheaper entry managed Postgres ($6/mo vs $15/mo) and a backend
-  free tier.
-
-### Railway
-
-Usage-based cloud with visual service dependencies, PR environments and
-one-click Postgres, Redis, MySQL and MongoDB on a $5 a month Hobby plan.
-
-- **Better than DigitalOcean App Platform when:** you want pay-per-use metering,
-  Serverless idle sleep and fast multi-database prototypes.
-
-### Fly.io
-
-Global Firecracker microVM hosting where Machines start at $2.19 a month (256
-MB shared CPU), auto-stop when idle and attach persistent regional volumes.
-
-- **Better than DigitalOcean App Platform when:** you need low-latency global
-  regions and per-second Firecracker Machines.
+- **Better than App Platform when:** you have several APIs, webhooks or internal tools
+  that are used now and then.
+- **Watch out for:** the same missing disk as App Platform, one region, and no private
+  network to your Droplets. It isn't built for static sites. A service that is busy all
+  day costs $18.54 here and $5 on App Platform.
 
 ### Heroku
 
-Classic Git-push PaaS with buildpacks and an extensive add-on marketplace, with
-Eco dynos at $5 a month and Basic dynos at $7 a month. In February 2026 Heroku
-moved to a sustaining engineering model.
+Every kind of add-on, and the same Git workflow. A Basic dyno is $7 a month for 0.5
+GB. Managed PostgreSQL starts at $5 and grows a long way.
 
-- **Better than DigitalOcean App Platform when:** you rely on legacy Heroku
-  buildpacks or specific add-on integrations.
-
-### Koyeb
-
-MicroVM hosting across US, European and Asian regions with Light Sleep
-scale-to-zero and serverless GPU support. New accounts must subscribe to Pro
-at $29 a month ([what changed](/articles/koyeb-mistral-starter-plan-removed)).
-
-- **Better than DigitalOcean App Platform when:** you need Firecracker microVM
-  isolation across global regions or GPU inference endpoints.
+- **Better than App Platform when:** you depend on an add-on or need larger standard
+  databases.
+- **Watch out for:** 1 GB of memory costs $50 a month, there's no free plan, and
+  Heroku's [December 2026 update](https://www.heroku.com/blog/an-update-on-heroku/)
+  limits new Enterprise contracts.
 
 ### Northflank
 
-Managed Kubernetes container platform supporting hosted cloud and BYOC inside
-your own AWS, GCP or Azure clusters.
+Builds, services, jobs and databases by the second, either in its cloud or on
+Kubernetes in your own cloud account.
 
-- **Better than DigitalOcean App Platform when:** you want Kubernetes-native
-  pipelines, GPU jobs or BYOC portability.
+- **Better than App Platform when:** you like App Platform but need Kubernetes
+  underneath, or your own cloud account.
+- **Watch out for:** more to set up. If you only want Kubernetes, compare
+  [App Platform or DOKS](/articles/digitalocean-app-platform-vs-kubernetes) first.
 
-### Google Cloud Run
+### Coolify on a Droplet
 
-Runs containers and bills only while an instance starts, handles requests or
-shuts down, rounded up to 100 ms, and scales to zero between requests. The
-monthly free tier covers 180,000 vCPU-seconds, 360,000 GiB-seconds and 2
-million requests.
+An open-source dashboard that gives a Droplet Git deploys, certificates and
+databases. You keep DigitalOcean, and pay for one server instead of each service.
+Coolify itself is free to run; its hosted dashboard is $5 a month for 2 servers.
 
-- **Better than DigitalOcean App Platform when:** your traffic comes in bursts
-  and you would rather pay per request than a monthly rate per service.
+- **Better than App Platform when:** you have many small apps and somebody who
+  doesn't mind updates and backups.
+- **Watch out for:** when the Droplet is down, everything on it is. The
+  [Coolify alternatives](/articles/coolify-alternatives) page covers similar tools.
 
-### Coolify on a Droplet (self-hosted)
+Koyeb, a common suggestion in older lists, now asks new accounts for its
+$29 Pro plan; see [what changed](/articles/koyeb-mistral-starter-plan-removed).
 
-Install the open-source Coolify dashboard on a Droplet you already pay for and
-deploy apps and databases there. Self-hosting is free; Coolify Cloud runs the
-dashboard for you at $5 a month for 2 servers, plus $3 for each additional
-server. You patch and back up the Droplet yourself.
+## What to check before you move
 
-- **Better than DigitalOcean App Platform when:** you want several apps on one
-  Droplet for one fixed bill instead of a monthly rate per service.
+Your app spec is the list of what you use. Export it first:
 
-## How to choose
+```sh
+doctl apps list
+doctl apps spec get APP_ID > app.yaml
+```
 
-- **Already on DigitalOcean Droplets and Spaces with steady 24/7 traffic:**
-  stay on DigitalOcean App Platform.
-- **Flat PaaS pricing plus $6/mo entry Postgres:** Render.
-- **Multi-database canvas with Serverless idle sleep:** Railway.
-- **Global Firecracker Machines across regions:** Fly.io or Koyeb.
-- **Pay per request and scale to zero inside Google Cloud:** Google Cloud Run.
-- **Several apps on one Droplet you manage:** Coolify.
-- **Free backend tier, ~1s idle pause billing, bundled Postgres inside $10/mo and automatic canary rollbacks:** Gregale.
+| In your app spec                          | What to look for on the new platform                                              |
+| ----------------------------------------- | --------------------------------------------------------------------------------- |
+| `envs` with `type: SECRET`                | The export has them encrypted. Collect the real values before you delete anything |
+| `${db.DATABASE_URL}` and other references | These only work on App Platform. Replace them with real addresses                 |
+| `jobs` with `PRE_DEPLOY`                  | A release command, or database migrations won't run                               |
+| `jobs` with `SCHEDULED`                   | A cron feature, and its time zone                                                 |
+| `workers`                                 | A service type without HTTP. Some platforms stop anything that gets no requests   |
+| `ingress` rules, such as `/api`           | Path routing across services. Many platforms give each service its own domain     |
+| `static_sites`                            | Leave them where they are; they're free                                           |
+| A `dev` database                          | Copy it with `pg_dump` and `pg_restore`                                           |
 
-## Moving from DigitalOcean App Platform to Gregale
+Then deploy to the new platform, test it on its own address, and move the domain last.
+A managed database can stay on DigitalOcean while the app moves: add the new
+platform's outbound address to its trusted sources, and expect every query to
+take longer.
 
-Standard Node, Bun, Python, Go and Dockerfile repositories running on App
-Platform deploy directly on Gregale using `gregale deploy` or `/deploy?repo=...`,
-keeping environment variables and `DATABASE_URL` intact. See
-[Migrate from DigitalOcean App Platform](/docs/migrate-from-digitalocean),
-[Container compatibility](/docs/container-compatibility),
-[Gregale vs DigitalOcean App Platform](/vs/digitalocean), and
-[starter templates](/templates).
+### Moving to Gregale
+
+Gregale builds the same repository or Dockerfile and sets `PORT`.
+[Migrate from DigitalOcean App Platform](/docs/migrate-from-digitalocean) maps every
+field of the app spec, and [Gregale vs DigitalOcean](/vs/digitalocean) compares the two
+directly.
 
 ```bash
 gregale deploy check
@@ -168,20 +229,20 @@ gregale deploy
 
 ## Sources
 
-Checked against each vendor's own pages on November 26, 2026; DigitalOcean
-Scale to Zero rechecked on December 3, 2026; Google Cloud Run, Coolify and the
-Fly.io free plan checked on December 6, 2026:
-[DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
-[DigitalOcean Scale to Zero](https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/),
-[DigitalOcean Managed PostgreSQL pricing](https://docs.digitalocean.com/products/databases/postgresql/details/pricing/),
+Checked against each vendor's own pages on December 24, 2026:
+[App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
+[App Platform limits](https://docs.digitalocean.com/products/app-platform/details/limits/),
+[App Platform availability](https://docs.digitalocean.com/products/app-platform/details/availability/),
+[Scale to Zero](https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/),
+[App Platform jobs](https://docs.digitalocean.com/products/app-platform/how-to/manage-jobs/),
+[DigitalOcean PostgreSQL pricing](https://docs.digitalocean.com/products/databases/postgresql/details/pricing/)
+and [plan changes](https://docs.digitalocean.com/release-notes/upcoming/dbaas-plan-changes/),
+[Fly.io pricing](https://fly.io/docs/about/pricing/),
 [Render pricing](https://render.com/pricing),
 [Railway pricing](https://railway.com/pricing),
-[Fly.io pricing](https://fly.io/docs/about/pricing/),
-[Heroku pricing](https://www.heroku.com/pricing/),
-[Koyeb pricing](https://www.koyeb.com/pricing),
-[Northflank pricing](https://northflank.com/pricing),
 [Cloud Run pricing](https://cloud.google.com/run/pricing),
+[Heroku pricing](https://www.heroku.com/pricing/),
+[Northflank pricing](https://northflank.com/pricing),
 [Coolify pricing](https://coolify.io/pricing),
+[Koyeb pricing](https://www.koyeb.com/pricing),
 [Gregale pricing](/pricing).
-
-Weighing DigitalOcean's own Kubernetes instead? [App Platform or DOKS for three services](/articles/digitalocean-app-platform-vs-kubernetes) compares cost, rollback and upgrades.

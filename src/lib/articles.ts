@@ -1112,41 +1112,46 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'http-status-codes',
-    title: 'HTTP status codes: list, meanings and common fixes',
+    title: 'HTTP status codes: the full list, with meanings and fixes',
     summary:
-      'Every HTTP status code you meet in web apps and APIs: what 2xx, 3xx, 4xx and 5xx mean, which code to send, which errors to retry, and fix guides.',
+      'All 61 HTTP status codes and what each one means, plus the nginx, Cloudflare and AWS extras, which code to send, which to retry, and fix guides.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What are HTTP status codes?',
         answer:
-          'Three-digit numbers at the start of every HTTP response that say how the request went. 2xx means success, 3xx redirection, 4xx a problem with the request, and 5xx a server failure.',
+          'Three-digit numbers at the start of every HTTP response that say how the request went. 1xx is informational, 2xx means success, 3xx redirection, 4xx a problem with the request, and 5xx a server failure.',
       },
       {
-        question: 'What is the difference between 4xx and 5xx errors?',
+        question: 'What do HTTP 400 and 500 mean?',
         answer:
-          'A 4xx means the request has a problem the client must fix, such as bad input, missing credentials or a rate limit. A 5xx means the server failed to handle a valid request.',
+          '400 Bad Request means the server could not read the request, so the client has to change it. 500 Internal Server Error means the server’s own code failed, so the site’s owner has to fix it.',
       },
       {
-        question: 'Which HTTP errors should a client retry?',
+        question: 'How many HTTP status codes are there?',
         answer:
-          'Retry 408, 429 after its Retry-After, 502, 503 and 504 with exponential backoff, and only for requests that are safe to repeat. Don’t retry 400, 403, 404, 409, 413 or 422 without changing the request.',
+          'The official IANA registry has 61 codes in use as of December 2026, from 100 to 511. It also lists 306 and 418 as unused and 104 as temporary. Products such as nginx, Cloudflare and AWS add their own.',
       },
       {
-        question: 'What status code should an API return for a validation error?',
+        question: 'When should I use 400 and when 422?',
         answer:
-          '400 Bad Request for malformed input such as invalid JSON, and 422 Unprocessable Content, or 400, for well-formed input that fails validation. Put a stable error code in the body.',
+          '400 when the body cannot be parsed, such as broken JSON. 422 when it parses but a value is wrong, such as an end date before the start date. Using 400 for both is fine if you do it everywhere.',
+      },
+      {
+        question: 'What is the difference between 401 and 403?',
+        answer:
+          '401 means the credentials are missing, wrong or expired, so signing in can help. 403 means the server refuses, and signing in again will not change that.',
       },
       {
         question: 'What is the difference between 301 and 308?',
         answer:
-          'Both are permanent redirects. With 301 a browser may change a POST to a GET; with 308 the method and body must stay the same. 302 and 307 are the temporary pair.',
+          'Both are permanent redirects. In our test a POST sent through a 301 arrived as a GET without its body, and through a 308 it arrived unchanged. 302 and 307 are the temporary pair.',
       },
       {
-        question: 'What is a 499 status code?',
+        question: 'Which HTTP errors should a client retry?',
         answer:
-          'nginx logs 499 when the client closed the connection before nginx answered. It is not a standard code and is never sent to the client.',
+          'Retry 408, 429 after its Retry-After, 502, 503 and 504 with growing waits, and only for requests that are safe to repeat. Don’t retry 400, 403, 404, 409, 413 or 422 without changing the request.',
       },
     ],
   },
@@ -1154,24 +1159,34 @@ export const ARTICLES: readonly Article[] = [
     slug: '500-internal-server-error',
     title: '500 Internal Server Error: what it means and how to fix it',
     summary:
-      'A 500 means your app hit an error it didn’t handle, usually an uncaught exception. How to find the failed request in the logs and fix the cause.',
+      'A 500 means the site’s own code or setup failed. What a visitor can do, where the owner finds the real error, and fixes for Node, Python, PHP and WordPress.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does 500 Internal Server Error mean?',
         answer:
-          'The server hit a condition it didn’t handle and couldn’t finish the request. Usually the app threw an exception that nothing caught, so the framework sent a generic 500.',
+          'The website’s own code or setup failed while handling your request. Usually the app threw an error that nothing caught, so the framework sent a generic 500.',
       },
       {
         question: 'How do I fix a 500 Internal Server Error?',
         answer:
-          'Find the failed request in the app’s logs by its request ID and read the error or stack trace logged with it. Then fix the code or configuration it points to, or roll back if a deploy caused it.',
+          'As a visitor, wait a minute and reload. As the owner, find the failed request in the app’s log, read the error or stack trace next to it, and fix the code or setting it names. If a deploy started it, roll back first.',
+      },
+      {
+        question: 'Is a 500 error my fault?',
+        answer:
+          'No. Your request arrived and the server failed to handle it. Reloading later may work, but only the site’s owner can fix the cause.',
+      },
+      {
+        question: 'Does a 500 error mean the site is down?',
+        answer:
+          'Not always. A 500 can affect one page, one user or one feature while the rest works. If every page returns it, the site is effectively down.',
       },
       {
         question: 'What causes a 500 error?',
         answer:
-          'An unhandled exception, missing or wrong configuration such as an environment variable, a failed database or API call, a bad deploy, or on Apache a broken .htaccess file or a PHP fatal error.',
+          'An error the code didn’t expect, a missing or wrong setting, a failed database or API call, a bad deploy, a broken plugin, or on Apache a mistake in the .htaccess file.',
       },
       {
         question: 'What is the difference between 500 and 502?',
@@ -1181,12 +1196,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Should a client retry a 500 error?',
         answer:
-          'Only if the request is safe to repeat, such as a GET or a write with an idempotency key, and with backoff. A write may have partly run before it failed.',
-      },
-      {
-        question: 'Is a 500 error my fault as a visitor?',
-        answer:
-          'No. A 500 is a problem in the site’s own code or configuration. Reloading later may work; if it keeps happening, the site’s owner has to fix it.',
+          'Only if the request is safe to repeat, such as a GET or a write with an idempotency key, and with growing waits. A write may have partly run before it failed.',
       },
     ],
   },
@@ -1603,34 +1613,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'cloudflare-error-522',
     title: 'Cloudflare error 522: connection timed out, how to fix it',
     summary:
-      'Cloudflare shows 522 when the origin doesn’t complete a connection in time: a firewall dropping Cloudflare’s traffic, an overloaded server or a wrong origin IP.',
+      'Error 522 means Cloudflare got no answer from the site’s server. Two commands that find the cause, and fixes for firewalls, load, DNS and Workers.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'What does Cloudflare error 522 mean?',
+        question: 'What does error 522 mean?',
         answer:
-          'Cloudflare couldn’t complete a connection to your origin: no answer to its connection attempt within 19 seconds, or no data within 90 seconds after connecting.',
+          'Cloudflare tried to connect to the website’s server and got no answer in time: nothing within 19 seconds, or a connection that stayed silent for 90 seconds.',
       },
       {
-        question: 'How do I fix Cloudflare error 522?',
+        question: 'How do you fix a 522 error?',
         answer:
-          'Allow all of Cloudflare’s IP ranges at the origin, check that the DNS record points at the server’s current IP, and check the server isn’t overloaded.',
+          'Check that the server is up, that the address in Cloudflare’s DNS is the server’s current one, and that every firewall on the way allows Cloudflare’s IP ranges.',
       },
       {
         question: 'What is the most common cause of a 522?',
         answer:
-          'Cloudflare names a firewall at the origin that blocks or rate-limits Cloudflare’s IP addresses as the most common cause.',
+          'A firewall that blocks or rate-limits Cloudflare’s addresses. All visitors arrive from those few addresses, so security tools take them for an attack.',
       },
       {
-        question: 'What is the difference between 522 and 524?',
+        question: 'Is error 522 permanent?',
         answer:
-          '522 means the connection itself didn’t complete. 524 means it connected but the response didn’t start within Cloudflare’s 125 seconds.',
+          'No. One caused by a busy server goes away when the load drops. One caused by a firewall or a wrong DNS record stays until the site’s owner fixes it.',
       },
       {
         question: 'Can a visitor fix a 522 error?',
         answer:
-          'No. It’s about the connection between Cloudflare and the site’s server, so only the site’s owner or host can fix it.',
+          'No. It is about the connection between Cloudflare and the site’s server. Wait a few minutes, then tell the site’s owner and include the Ray ID from the page.',
+      },
+      {
+        question: 'What is the difference between 521, 522 and 524?',
+        answer:
+          '521 means the server refused the connection at once. 522 means it never answered. 524 means it connected but took more than 125 seconds to send a response.',
       },
     ],
   },
@@ -2166,35 +2181,41 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'err-empty-response',
-    title: 'ERR_EMPTY_RESPONSE: why the server sent nothing, and the fix',
+    title: 'ERR_EMPTY_RESPONSE: what it means and how to fix it',
     summary:
-      'ERR_EMPTY_RESPONSE means the server closed the connection without sending any data: a crash mid-request, HTTP sent to an HTTPS port, or oversized headers.',
+      '“This page isn’t working. It didn’t send any data.” How to tell whether it’s you or the site, and seven server mistakes that cause it, tested with curl.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ERR_EMPTY_RESPONSE mean?',
         answer:
-          'The server accepted the connection, then closed it without sending any data, not even a status line.',
+          'The server accepted the connection, then closed it without sending any data, not even a status code. Chrome shows it as “didn’t send any data”.',
+      },
+      {
+        question: 'How do I fix ERR_EMPTY_RESPONSE?',
+        answer:
+          'As a visitor, reload, try a private window, turn off your VPN and try another network. If only that site fails everywhere, its owner has to fix it. On your own server, look for a crash at that moment.',
       },
       {
         question: 'What causes ERR_EMPTY_RESPONSE most often?',
         answer:
-          'A server process that crashed or was killed while handling the request, often a memory kill on one heavy page.',
+          'A server process that crashed or was killed while handling the request, for example by an uncaught error in Node.js or by running out of memory.',
+      },
+      {
+        question: 'Why do I get ERR_EMPTY_RESPONSE on localhost?',
+        answer:
+          'Usually the app crashed on that request, you used http:// on an HTTPS port, or the app in a Docker container listens on 127.0.0.1 instead of 0.0.0.0.',
       },
       {
         question: 'Can cookies cause ERR_EMPTY_RESPONSE?',
         answer:
-          'Yes. Some servers close the connection when request headers are too large, and oversized cookies are a common cause. Test in a private window.',
-      },
-      {
-        question: 'How do I check whether the request reached my app?',
-        answer:
-          'Look for it in the app’s access log, and check the process manager or orchestrator for a restart at that moment.',
+          'Yes, on some servers. If the page works in a private window, clear that site’s cookies. Many servers answer 400 or 431 instead when cookies are too large.',
       },
       {
         question: 'What does curl show for ERR_EMPTY_RESPONSE?',
-        answer: 'curl reports “Empty reply from server”.',
+        answer:
+          '“Empty reply from server”, with exit code 52. Exit code 56 is a reset connection, and 7 means nothing accepted the connection.',
       },
     ],
   },
@@ -2385,34 +2406,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'cloudflare-error-524',
     title: 'Cloudflare error 524: a timeout occurred, and how to fix it',
     summary:
-      'Cloudflare error 524 means your origin took longer than 125 seconds to answer. Return a 202 and poll, start the response sooner, or find the slow request.',
+      'Error 524 means the server took more than 125 seconds to answer Cloudflare. How to find the slow request, answer with 202 and poll, or stream, with code.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'What does Cloudflare error 524 mean?',
+        question: 'What does error 524 mean?',
         answer:
-          'Cloudflare connected to the origin server, but the origin did not send an HTTP response within the 125-second Proxy Read Timeout.',
+          'Cloudflare reached the website’s server, but the server did not start its answer within 125 seconds. The connection worked; the request was too slow.',
       },
       {
-        question: 'Is the Cloudflare 524 timeout 100 or 125 seconds?',
+        question: 'How do I fix error 524?',
         answer:
-          'Cloudflare’s documentation gives 125 seconds as the default Proxy Read Timeout. Enterprise zones can raise it up to 6,000 seconds.',
+          'On your own site, find the slow request. Then make it faster, answer 202 at once and finish the work in the background, or start sending the response early. A visitor can only wait and try again later.',
       },
       {
-        question: 'How do I fix a 524 for a long-running request?',
+        question: 'Is the Cloudflare 524 timeout 100, 120 or 125 seconds?',
         answer:
-          'Return 202 Accepted with a job ID and let the client poll a status URL, or start the response early and stream progress so the request does not sit silent.',
+          '125 seconds by default, according to Cloudflare’s documentation in December 2026. Enterprise plans can raise it to 6,000 seconds. Many older guides say 100.',
+      },
+      {
+        question: 'Does raising the timeout in nginx fix a 524?',
+        answer:
+          'No. It is Cloudflare that stops waiting, whatever your own server allows. Raising nginx’s timeout only helps if nginx gave up first, which shows as a 504.',
+      },
+      {
+        question: 'What is error code 524 in Roblox?',
+        answer:
+          'Something else with the same number: you are not authorized to join that experience. It has nothing to do with Cloudflare or your connection.',
       },
       {
         question: 'What is the difference between 522 and 524?',
         answer:
-          'A 522 means Cloudflare could not open a connection to the origin. A 524 means the connection opened but the response took too long.',
-      },
-      {
-        question: 'Can a visitor fix a 524 error?',
-        answer:
-          'No. Retrying later can work if the server was only busy, but the fix belongs to the site’s owner or host.',
+          'A 522 means Cloudflare could not open a connection to the server. A 524 means the connection opened but the answer took too long.',
       },
     ],
   },
@@ -2610,34 +2636,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'subprocess-exited-with-error',
     title: 'error: subprocess-exited-with-error: how to fix it in pip',
     summary:
-      'subprocess-exited-with-error means pip tried to build a package from source and the build failed. Find the real error above the box, then fix the build.',
+      'pip tried to build a package from source and failed. How to find the real error, 12 messages with their fixes, and what to install on Linux, Windows and Mac.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does error: subprocess-exited-with-error mean?',
         answer:
-          'pip had to build a package from source because no wheel matched your Python version or platform, and the build failed. The real cause is in the output above the error box.',
+          'pip had to build a package from source because no ready-made wheel fits your Python or system, and the build failed. The real cause is in the output above the error.',
+      },
+      {
+        question: 'How do I fix subprocess-exited-with-error?',
+        answer:
+          'Read the lines between “lines of output” and “end of output”. Then check the package name, try its newest version or an older Python, and install a compiler only if that does not help.',
       },
       {
         question: 'How do I fix pg_config executable not found?',
         answer:
-          'psycopg2 needs PostgreSQL client headers to build. Install psycopg[binary] or psycopg2-binary instead, or install libpq-dev.',
+          'psycopg2 needs PostgreSQL client files to build. Install psycopg[binary] or psycopg2-binary instead, or install libpq-dev.',
+      },
+      {
+        question: 'How do I fix “Microsoft Visual C++ 14.0 or greater is required”?',
+        answer:
+          'Install the Microsoft C++ Build Tools and tick “Desktop development with C++”. Often a newer version of the package or a slightly older Python has a ready-made wheel and needs no compiler.',
+      },
+      {
+        question: 'Does upgrading pip and setuptools fix it?',
+        answer:
+          'Rarely. A very old pip may not recognize newer wheels, but pip builds each package in its own environment, so your setuptools is not the one it uses.',
       },
       {
         question: 'Why does pip install fail on a new Python version?',
         answer:
-          'An old pin, such as an old numpy or pandas, has no wheel for the newer Python and its source no longer builds. Upgrade the pin or use the Python version it supports.',
-      },
-      {
-        question: 'Why does pip build from source on Alpine?',
-        answer:
-          'Alpine uses musl instead of glibc, so many wheels do not apply and pip falls back to building. A slim Debian-based image usually gets wheels.',
-      },
-      {
-        question: 'What happens on Gregale when pip fails during a build?',
-        answer:
-          "The deploy fails with 422 dep_install_failed and the version already serving keeps serving. gregale logs APP --latest-failure shows pip's full output.",
+          'An old pin, such as pandas 1.3.5, has no wheel for the newer Python and its source no longer builds. Raise the pin or use the Python version it supports.',
       },
     ],
   },
@@ -2645,34 +2676,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'externally-managed-environment',
     title: 'error: externally-managed-environment: how to fix pip install',
     summary:
-      'externally-managed-environment means pip refused to install into a Python the OS manages (PEP 668). Use a venv, pipx or apt instead of turning it off.',
+      'pip refuses to install into a Python that your system or Homebrew manages. The fix for projects, tools, Docker and Jupyter: a venv, pipx or uv.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does error: externally-managed-environment mean?',
         answer:
-          'The operating system manages that Python, so pip refuses to install packages into it. Debian 12, Ubuntu 23.04 and later, and Homebrew mark their Python this way under PEP 668.',
+          'Your operating system or Homebrew manages that Python, so pip refuses to install packages into it. Debian 12, Ubuntu 23.04 and later, and Homebrew mark their Python this way under PEP 668.',
       },
       {
         question: 'How do I fix externally-managed-environment?',
         answer:
-          'Create a virtual environment with python3 -m venv .venv, activate it, and install there. Use pipx for command-line tools and apt for packages the distribution ships.',
+          'Create a virtual environment with python3 -m venv .venv, activate it with source .venv/bin/activate, and install there. Use pipx for command-line tools and apt for packages that system scripts need.',
+      },
+      {
+        question: 'How do I activate my venv again?',
+        answer:
+          'Go to the project folder and run source .venv/bin/activate in each new terminal. On Windows it is .venv\\Scripts\\activate. Scripts can skip it and call .venv/bin/python directly.',
       },
       {
         question: 'Is --break-system-packages safe?',
         answer:
-          'Only in a throwaway container where nothing else uses the system Python. On a real machine it can break tools the operating system relies on.',
+          'Only in a throwaway container where nothing else uses that Python. On a real machine it can break tools that your system or Homebrew relies on.',
+      },
+      {
+        question: 'Is pip still used, or is uv better?',
+        answer:
+          'Both. pip comes with Python and works everywhere. uv is faster, creates the environment for you and installs Python versions, but it is a separate tool to install.',
       },
       {
         question: 'How do I fix it in a Dockerfile?',
         answer:
           'Start from an official python:3.x-slim image, whose Python is not marked as managed, or create a venv in the image and put its bin directory first on PATH.',
-      },
-      {
-        question: 'Does Gregale hit this error?',
-        answer:
-          'Not without a Dockerfile: Python projects build from requirements.txt or pyproject.toml. With your own Dockerfile it builds as it does locally, so the same fixes apply.',
       },
     ],
   },
@@ -12768,12 +12804,12 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Which hosts run a WebSocket server, from Render, Railway and Fly.io to Cloud Run, Vercel and Netlify, the free options, and what a quiet connection costs.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'Where can I host a WebSocket server?',
         answer:
-          "Render, Railway, Fly.io, Google Cloud Run, Heroku and Gregale's paid plans run an ordinary WebSocket server, such as ws, Socket.IO or a FastAPI endpoint, inside your container, and Vercel Functions do in a public beta on all plans. Netlify Functions can't hold a WebSocket; Netlify Server can, in Early Access. Cloudflare Durable Objects and Amazon API Gateway WebSocket APIs hold the connection for you and run your code when a message arrives.",
+          "Render, Railway, Fly.io, Google Cloud Run, Heroku and Gregale's paid plans run an ordinary WebSocket server, such as ws, Socket.IO or a FastAPI endpoint, inside your container, and Vercel Functions do on all plans since October 2026. Netlify Functions can't hold a WebSocket; Netlify Server can, in Early Access until January 7, 2027. Cloudflare Durable Objects and Amazon API Gateway WebSocket APIs hold the connection for you and run your code when a message arrives.",
       },
       {
         question: 'Can I host a WebSocket server for free?',
@@ -13924,37 +13960,36 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'aws-app-runner-alternatives',
     alternativesTo: 'aws',
-    title: 'AWS App Runner alternatives and replacements in 2026',
+    title: 'AWS App Runner alternatives in 2026: what to use now',
     summary:
-      'AWS App Runner closed to new customers on April 30, 2026. Amazon ECS Express Mode, Gregale, Google Cloud Run, Render, Railway, Fly.io, DigitalOcean App Platform and Northflank compared on idle billing, bundled Postgres, previews and automatic rollbacks.',
+      'App Runner closed to new customers on April 30, 2026. What to use instead, on AWS and outside it, what each costs for one small service, and how to move without downtime.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'Is AWS App Runner still available?',
         answer:
-          'Only to existing customers. AWS closed App Runner to new customers on April 30, 2026; existing customers can keep using it, including creating new services, but AWS plans no new features and recommends Amazon ECS Express Mode for new users.',
+          'Only to existing customers. AWS closed App Runner to new customers on April 30, 2026. Existing customers can keep using it and create new services, but AWS plans no new features.',
+      },
+      {
+        question: 'Is AWS App Runner shutting down?',
+        answer:
+          'AWS has not announced a shutdown date. It keeps working on security and availability for existing customers, and recommends Amazon ECS Express Mode.',
       },
       {
         question: 'What replaces AWS App Runner?',
         answer:
-          'Inside AWS, Amazon ECS Express Mode: one API call with a container image and two IAM roles sets up an ECS service on Fargate with a load balancer and auto scaling, and you pay for the resources it creates. Outside AWS, Gregale, Google Cloud Run, Render, Railway, Fly.io, DigitalOcean App Platform and Northflank run the same container.',
+          'Inside AWS, Amazon ECS Express Mode: one command with a container image and two IAM roles creates a Fargate service with a load balancer and scaling. Outside AWS, Google Cloud Run is the closest match; Render, Railway, Fly.io, DigitalOcean App Platform, Northflank and Gregale run the same container.',
       },
       {
-        question: 'What is the best AWS App Runner alternative with bundled PostgreSQL?',
+        question: 'Is ECS Express Mode more expensive than App Runner?',
         answer:
-          'Render, Railway and Gregale bundle managed PostgreSQL without requiring separate RDS instances or VPC connectors. Gregale also adds ~1s idle pause billing, PR preview environments, hard monthly spend caps and automatic 1%→100% 5xx canary rollbacks.',
+          'For one small, mostly idle service, yes. With 0.25 vCPU and 0.5 GB, App Runner costs about $3 a month, and Express Mode about $25 because a Fargate task and a load balancer run all the time. Up to 25 Express services can share a load balancer.',
       },
       {
-        question:
-          'Do any AWS App Runner alternatives stop billing without manually pausing services?',
+        question: 'Can ECS Express Mode build from source code?',
         answer:
-          'Yes. Google Cloud Run scales idle revisions to zero when min instances is 0, and Gregale pauses each Firecracker microVM ~1 second after requests stop. On Gregale Free, Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month at $0.',
-      },
-      {
-        question: 'When should I stay on AWS App Runner?',
-        answer:
-          'Existing customers can stay on AWS App Runner if their containers depend directly on AWS IAM roles, PrivateLink, Amazon RDS inside the same VPC, or consolidated AWS enterprise billing. New users who need to stay on AWS should look at Amazon ECS Express Mode, which AWS recommends instead.',
+          'No. It deploys a container image. If App Runner builds from your repository today, you first need a step that builds an image and pushes it to a registry.',
       },
     ],
   },
@@ -13963,25 +13998,34 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'digitalocean',
     title: 'DigitalOcean App Platform alternatives in 2026',
     summary:
-      'Gregale, Render, Railway, Fly.io, Heroku, Koyeb, Northflank, Google Cloud Run and self-hosted Coolify compared against DigitalOcean App Platform on backend free tiers, ~1s idle pause, Postgres pricing and canary rollbacks.',
+      'Fly.io, Render, Railway, Cloud Run, Gregale, Heroku, Northflank and Coolify compared for what App Platform lacks: disks, scale to zero, larger databases, regions. Prices checked December 24, 2026.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question:
-          'What is the best DigitalOcean App Platform alternative for intermittent backends?',
+        question: 'What is the best DigitalOcean App Platform alternative?',
         answer:
-          "Railway Serverless, Fly.io Machines, Koyeb and Gregale stop compute billing when idle rather than charging a flat monthly container rate 24/7. DigitalOcean's own Scale to Zero is in private preview, on request, for web services only. Gregale pauses ~1 second after each request, includes managed PostgreSQL on the $10 Hobby plan and enforces default 5xx canary rollbacks.",
+          'It depends on what is missing. Fly.io for disks and several regions, Render for the most similar platform, Railway or Google Cloud Run for paying by use, Gregale for apps that are quiet most of the day, and Coolify for many small apps on one Droplet.',
       },
       {
-        question: 'Does Gregale offer a free backend tier unlike DigitalOcean App Platform?',
+        question: 'Does DigitalOcean App Platform have persistent storage?',
         answer:
-          'Yes. DigitalOcean App Platform free covers static sites only, whereas Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month on full Firecracker microVMs without overage billing.',
+          'No. Files an app writes are lost at the next deploy, and the local disk is limited to 4 GiB. Use Spaces for files, or a platform with volumes such as Fly.io, Railway or Render.',
       },
       {
-        question: 'When is DigitalOcean App Platform still the better fit?',
+        question: 'Can DigitalOcean App Platform scale to zero?',
         answer:
-          'Stay on DigitalOcean App Platform when your workloads run steady 24/7 traffic alongside existing DigitalOcean Droplets, Spaces buckets or Managed Databases.',
+          'Only in a private preview that you request from Support, for web services. A sleeping service bills at 10% of its price. Google Cloud Run and Gregale stop compute billing when idle without a request.',
+      },
+      {
+        question: 'Is there a free alternative for backends?',
+        answer:
+          'App Platform’s free tier covers static sites only. Render has free web services that sleep after 15 minutes, Cloud Run has a monthly free allowance, and Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month.',
+      },
+      {
+        question: 'When should I stay on DigitalOcean App Platform?',
+        answer:
+          'When a small service is busy all day, because $5 for 512 MiB and $10 for 1 GiB are hard to beat, or when your Droplets, Spaces and databases are already on DigitalOcean.',
       },
     ],
   },
