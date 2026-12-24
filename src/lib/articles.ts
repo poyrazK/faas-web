@@ -1698,34 +1698,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-too-many-redirects',
     title: 'ERR_TOO_MANY_REDIRECTS: how to find and fix a redirect loop',
     summary:
-      'ERR_TOO_MANY_REDIRECTS is a redirect loop: usually force-HTTPS behind a proxy the app doesn’t trust, or Cloudflare’s Flexible SSL. How to find and fix it.',
+      'ERR_TOO_MANY_REDIRECTS is a redirect loop. What visitors can try, and how site owners fix it in Cloudflare, WordPress, nginx, Apache and app frameworks.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'What does ERR_TOO_MANY_REDIRECTS mean?',
+        question: 'How do I fix err_too_many_redirects?',
         answer:
-          'The page redirects in a loop, and the browser stopped following it. Chrome gives up after 20 redirects.',
+          'As a visitor, press Reload, then delete cookies and cached files. As the owner, follow the redirects with curl, find the two rules that disagree, and make the app trust X-Forwarded-Proto if a proxy ends HTTPS.',
       },
       {
-        question: 'Why does forcing HTTPS cause a redirect loop?',
+        question: 'How do I fix the “too many redirects” error in Google Chrome?',
         answer:
-          'Behind a proxy that ends TLS, the app receives plain HTTP. If it doesn’t trust the proxy’s X-Forwarded-Proto header, it redirects every request to HTTPS, forever.',
-      },
-      {
-        question: 'How do I fix ERR_TOO_MANY_REDIRECTS with Cloudflare?',
-        answer:
-          'Set the SSL/TLS mode to Full (strict) with a valid certificate on the server, or remove the server’s own HTTPS redirect. Flexible mode talks to the server over HTTP, which a server redirect sends back to HTTPS.',
-      },
-      {
-        question: 'How do I see the redirect chain?',
-        answer:
-          'Run curl -sIL --max-redirs 10 on the URL and read each Location header. The pattern of the hops points at the rule that loops.',
+          'Press Reload first. Then open the menu, choose Delete browsing data, and select both cookies and cached images and files. If an Incognito window shows the error too, the site itself is broken.',
       },
       {
         question: 'Does clearing cookies fix ERR_TOO_MANY_REDIRECTS?',
         answer:
-          'Only when a cookie causes the loop, such as a session cookie the browser refuses to keep. Otherwise the fix is on the server.',
+          'Only when a cookie causes the loop. Permanent redirects are kept in the browser’s cache, not in cookies, and in our test clearing cookies alone didn’t remove them.',
+      },
+      {
+        question: 'Why do I still see the error after I fixed the redirect?',
+        answer:
+          'Browsers remember 301 and 308 redirects. In our test Chrome showed the same error again without asking the server. Press Reload or clear cached files.',
+      },
+      {
+        question: 'Why does forcing HTTPS cause a redirect loop?',
+        answer:
+          'Behind a proxy that ends HTTPS, the app receives plain HTTP. If it doesn’t trust the proxy’s X-Forwarded-Proto header, it redirects every request to HTTPS, forever.',
+      },
+      {
+        question: 'How do I fix ERR_TOO_MANY_REDIRECTS with Cloudflare?',
+        answer:
+          'Set the SSL/TLS mode to Full (strict) with a valid certificate on the server, or remove the server’s own HTTPS redirect. In Flexible mode Cloudflare asks your server over HTTP, so a redirect to HTTPS never ends.',
       },
     ],
   },
@@ -1733,34 +1738,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-cert-common-name-invalid',
     title: 'NET::ERR_CERT_COMMON_NAME_INVALID: causes and how to fix it',
     summary:
-      'Chrome shows NET::ERR_CERT_COMMON_NAME_INVALID when the certificate doesn’t list the name you visited: www vs apex, or DNS still pointing at another server.',
+      'NET::ERR_CERT_COMMON_NAME_INVALID means the certificate is for another name. See whose certificate you got, then fix www, a wildcard, DNS or the server.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does NET::ERR_CERT_COMMON_NAME_INVALID mean?',
         answer:
-          'The server sent a valid certificate, but not for the name in the address bar: the name isn’t in the certificate’s Subject Alternative Name list.',
+          'The site sent a certificate that doesn’t list the name in the address bar. It was made for another name, or another server answered.',
       },
       {
-        question: 'Why does my site work without www but not with www?',
+        question: 'How do I fix ERR_CERT_COMMON_NAME_INVALID?',
         answer:
-          'The certificate covers one name and not the other. Add both names to the certificate, and redirect one to the other from a server that holds a certificate for both.',
+          'Click Advanced to see whose certificate it is. If it is your site under another name, add the missing name to the certificate. If it is a stranger’s, fix the DNS record. As a visitor, try with or without www.',
+      },
+      {
+        question: 'Does a wrong clock or a self-signed certificate cause it?',
+        answer:
+          'No. A wrong clock gives ERR_CERT_DATE_INVALID, and a self-signed certificate gives ERR_CERT_AUTHORITY_INVALID, even when its name is wrong too.',
       },
       {
         question: 'Does a wildcard certificate cover the bare domain?',
         answer:
-          'No. *.example.com covers api.example.com, but not example.com itself and not names two levels down such as v2.api.example.com.',
+          'No. *.example.com covers app.example.com, but not example.com and not api.app.example.com. Add those names to the certificate.',
+      },
+      {
+        question: 'Why does Chrome refuse my localhost certificate?',
+        answer:
+          'Chrome ignores the Common Name and reads only the Subject Alternative Name list. Create the certificate with DNS:localhost and IP:127.0.0.1 in that list, for example with mkcert.',
       },
       {
         question: 'How do I see which names a certificate covers?',
         answer:
-          'Pipe openssl s_client -connect host:443 -servername host into openssl x509 -noout -subject -ext subjectAltName, and compare the list with the name you visited.',
-      },
-      {
-        question: 'Can DNS cause NET::ERR_CERT_COMMON_NAME_INVALID?',
-        answer:
-          'Yes. A record still pointing at an old host or at a platform without your domain reaches a server that answers with its own certificate.',
+          'Pipe openssl s_client -connect host:443 -servername host into openssl x509 -noout -text and read the Subject Alternative Name lines.',
       },
     ],
   },
@@ -1768,34 +1778,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'econnrefused',
     title: 'ECONNREFUSED: connection refused, and how to fix it',
     summary:
-      'ECONNREFUSED means nothing listens at that address and port: the service is down or still starting, on another host, or localhost means the container itself.',
+      'ECONNREFUSED means nothing listens at that address and port. Read the address in the message to find the cause: a stopped service, Docker, IPv6 or a proxy.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ECONNREFUSED mean?',
         answer:
-          'Your program tried to open a connection and the other side refused it at once: nothing was listening at that address and port, or a firewall rejected it.',
+          'Your program reached a machine and it refused the connection at once, because nothing was listening at that address and port.',
+      },
+      {
+        question: 'How do I fix the ECONNREFUSED error?',
+        answer:
+          'Check what listens on the port with sudo lsof -nP -iTCP:5432 -sTCP:LISTEN, using your own port. If nothing does, start the service. If something does, compare its address with the one in the error.',
       },
       {
         question: 'Why do I get ECONNREFUSED 127.0.0.1 in Docker?',
         answer:
-          'Inside a container, localhost is the container itself. Use the Compose service name, such as db:5432, or host.docker.internal for a service on the host.',
+          'Inside a container, localhost is the container itself. Use the Compose service name and the port inside the container, such as db:5432, or host.docker.internal for a service on your computer.',
       },
       {
-        question: 'What does ECONNREFUSED ::1 mean?',
+        question: 'Why is the message of my AggregateError ECONNREFUSED empty?',
         answer:
-          'Node resolved localhost to the IPv6 address while the service listens on IPv4 only. Connect to 127.0.0.1, or make the service listen on both.',
+          'Node.js tried both addresses of localhost, ::1 and 127.0.0.1, and both were refused. The two messages are in err.errors, or in err.cause.errors with fetch.',
       },
       {
-        question: 'What is the difference between ECONNREFUSED and ETIMEDOUT?',
+        question: 'What does “Unable to connect. Is the computer able to access the url?” mean?',
         answer:
-          'ECONNREFUSED is an immediate refusal from a machine that answered. ETIMEDOUT means no answer at all, usually a firewall dropping packets or a wrong address.',
+          'It is Bun’s message. In our test Bun 1.3 printed it both for a refused connection and for a hostname that doesn’t exist, so check the name first with curl -v.',
       },
       {
-        question: 'How do I stop ECONNREFUSED when the database starts slowly?',
+        question: 'What is the difference between ECONNREFUSED and ECONNRESET?',
         answer:
-          'Wait for the database’s health check before starting the app (depends_on with condition: service_healthy in Compose), and retry the first connection with a short backoff.',
+          'ECONNREFUSED means the connection never opened. ECONNRESET means it opened and the other side cut it later.',
       },
     ],
   },
@@ -1945,7 +1960,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       "DNS_PROBE_FINISHED_NXDOMAIN means DNS says the name doesn't exist: a typo, a missing record, records at the wrong DNS provider, or an expired domain.",
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does DNS_PROBE_FINISHED_NXDOMAIN mean?',
@@ -1976,35 +1991,41 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'err-name-not-resolved',
-    title: "ERR_NAME_NOT_RESOLVED: why the site can't be found, and the fix",
+    title: 'ERR_NAME_NOT_RESOLVED: why the site can’t be found, and the fix',
     summary:
-      "ERR_NAME_NOT_RESOLVED means the name didn't resolve to an IP address: a missing DNS record, or a local cache, VPN or DNS setting blocking the lookup.",
+      'ERR_NAME_NOT_RESOLVED means the browser got no IP address for the site’s name. DNS steps for Windows, Mac and phones, and what each dig result means for owners.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ERR_NAME_NOT_RESOLVED mean?',
         answer:
-          'The browser couldn’t turn the host name into an IP address, so it never tried to connect.',
+          'The browser asked DNS for the site’s IP address and didn’t get one, so it never tried to connect.',
       },
       {
-        question: 'How do I tell a DNS problem from a problem on my computer?',
+        question: 'How do I fix ERR_NAME_NOT_RESOLVED?',
         answer:
-          'Run dig against public resolvers such as 1.1.1.1 and 8.8.8.8. If they answer and your machine doesn’t, the problem is local; if nobody answers, the domain’s DNS is the problem.',
+          'Check the spelling, restart the router, turn off the VPN and ad blocker, clear the DNS caches, then switch to a DNS server such as 1.1.1.1 or 8.8.8.8. If the site fails on every network, only its owner can fix it.',
       },
       {
-        question: 'How do I clear the DNS cache for ERR_NAME_NOT_RESOLVED?',
+        question: 'How do I clear my DNS in Chrome?',
         answer:
-          'Clear Chrome’s cache at chrome://net-internals/#dns, then the system’s: dscacheutil -flushcache on macOS, ipconfig /flushdns on Windows, resolvectl flush-caches on Linux.',
+          'Open chrome://net-internals/#dns and click “Clear host cache”. Then clear the system’s cache: ipconfig /flushdns on Windows, or sudo dscacheutil -flushcache followed by sudo killall -HUP mDNSResponder on macOS.',
+      },
+      {
+        question: 'Why is my DNS name not resolving?',
+        answer:
+          'Run dig on it. NXDOMAIN means the record is missing or the domain isn’t delegated, NOERROR with no answer means the name has no address record, and SERVFAIL points at broken name servers or DNSSEC.',
+      },
+      {
+        question: 'How long until a new DNS record works?',
+        answer:
+          'It can work at once, unless someone looked the name up before you created it. Resolvers then remember that it didn’t exist for the time set in the zone’s SOA record. For unregistered .com names that is 15 minutes.',
       },
       {
         question: 'Can a VPN or ad blocker cause ERR_NAME_NOT_RESOLVED?',
         answer:
-          'Yes. VPNs, filtering DNS services and ad blockers can refuse to resolve names. Turn them off and retry.',
-      },
-      {
-        question: 'What does Node.js show for the same failure?',
-        answer: 'getaddrinfo ENOTFOUND, which means DNS has no address for the host name.',
+          'Yes. VPNs, ad blockers and filtering DNS services can block a site by refusing to give its address. Turn them off and retry.',
       },
     ],
   },
@@ -2012,34 +2033,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-connection-timed-out',
     title: 'ERR_CONNECTION_TIMED_OUT: what it means and how to fix it',
     summary:
-      "ERR_CONNECTION_TIMED_OUT means nothing answered: a firewall dropping packets, DNS pointing at the wrong IP, a server that's down, or a blocked port.",
+      'ERR_CONNECTION_TIMED_OUT means nothing answered your browser. Find out if it’s your network, a firewall or DNS, and fix it as a visitor or a site owner.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does ERR_CONNECTION_TIMED_OUT mean?',
         answer:
-          'The browser asked to connect and got no answer at all before it gave up: no acceptance and no refusal.',
+          'Your browser tried to connect to the site and got no answer at all before it gave up. The server is down, a firewall drops the traffic, or the address is wrong.',
+      },
+      {
+        question: 'How do I fix ERR_CONNECTION_TIMED_OUT?',
+        answer:
+          'Open the site on your phone with Wi-Fi off. If it loads there, restart the router, turn off the VPN and clear the DNS cache. If it fails there too, only the site’s owner can fix it.',
+      },
+      {
+        question: 'What does “took too long to respond” mean in Chrome?',
+        answer:
+          'It is Chrome’s wording for the same error. The server never answered the connection request, so waiting longer or clearing cookies rarely helps.',
+      },
+      {
+        question: 'How long does Chrome wait before it times out?',
+        answer:
+          'The operating system decides. In our test on December 24, 2026, Chrome 159 on a Mac waited 75 seconds, not the 30 seconds many guides state.',
       },
       {
         question: 'What is the difference between timed out and refused?',
         answer:
-          'A refusal means a machine answered and turned the connection down. A timeout means nothing answered, usually because a firewall dropped the packets or the address is wrong.',
+          'A refusal is an answer: a machine said no at once. A timeout means nothing answered, usually because a firewall drops the packets or the address is wrong.',
       },
       {
-        question: 'Why does my new server time out?',
+        question: 'Does a slow website cause ERR_CONNECTION_TIMED_OUT?',
         answer:
-          'Usually port 80 or 443 is missing from the cloud provider’s security group or the server’s firewall, which drop traffic silently.',
-      },
-      {
-        question: 'Why does a site time out on one network only?',
-        answer:
-          'That network blocks the port or address, as work, school and public Wi-Fi networks sometimes do.',
-      },
-      {
-        question: 'Does a slow app cause ERR_CONNECTION_TIMED_OUT?',
-        answer:
-          'Not usually. The connection is accepted first; a slow app makes the page load slowly or ends in a gateway timeout from a proxy instead.',
+          'No. Once the server accepts the connection, Chrome keeps waiting. A slow app usually ends in a 504 from a proxy or a Cloudflare 522 instead.',
       },
     ],
   },
@@ -2087,34 +2113,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-connection-closed',
     title: 'ERR_CONNECTION_CLOSED: what it means and how to fix it',
     summary:
-      "ERR_CONNECTION_CLOSED means the connection was closed before the page arrived, often in the HTTPS handshake by a server, proxy or filter that won't serve it.",
+      'ERR_CONNECTION_CLOSED: something closed the connection before the page arrived. Fixes for visitors on Windows, Mac and phones, and four causes for site owners.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'What does ERR_CONNECTION_CLOSED mean?',
+        question: 'What does the “err_connection_closed” error mean?',
         answer:
-          'The server, or something between you and it, closed the connection normally (a TCP FIN) before the page arrived.',
+          'The browser reached the site’s address, but the server, or something between you and it, closed the connection before any page arrived. It usually happens while HTTPS is being set up.',
       },
       {
-        question: 'Why does ERR_CONNECTION_CLOSED happen during HTTPS?',
+        question: 'How do I fix err_connection_closed?',
         answer:
-          'Some servers and load balancers close the TLS connection when asked for a name they have no site or certificate for. Chrome reports that close as ERR_CONNECTION_CLOSED.',
+          'Reload, then try the site on your phone with Wi-Fi off. If it opens there, turn off your VPN, HTTPS-scanning antivirus and extensions, then restart the router. If it fails there too, only the site’s owner can fix it.',
+      },
+      {
+        question: 'Why does err_connection_closed keep happening?',
+        answer:
+          'On many sites, a VPN, proxy, antivirus or filter on your side is closing connections. On one site only, its server closes them, often because it has no certificate for that name.',
       },
       {
         question: 'How is it different from ERR_CONNECTION_RESET?',
         answer:
-          'A reset is an abrupt TCP RST. ERR_CONNECTION_CLOSED is an orderly close at the wrong moment.',
+          'A reset is an abrupt end to the connection (a TCP RST). ERR_CONNECTION_CLOSED is an orderly close that came too early.',
+      },
+      {
+        question: 'Can a slow server or a proxy timeout cause ERR_CONNECTION_CLOSED?',
+        answer:
+          'Usually not. In our test, a proxy that gave up waiting for the app sent a 504 Gateway Timeout page, which is a different error.',
       },
       {
         question: 'Can antivirus cause ERR_CONNECTION_CLOSED?',
         answer:
-          'Yes. HTTPS-scanning antivirus, corporate proxies and network filters close connections they block. Test with them turned off.',
-      },
-      {
-        question: 'Does a closed keep-alive connection cause this error?',
-        answer:
-          'Rarely. Chrome resends a request once when a reused connection closes before any response arrives.',
+          'Yes. Antivirus that scans HTTPS, work proxies and network filters can close connections they block. Pause them one at a time to test.',
       },
     ],
   },
@@ -2231,33 +2262,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'err-cert-authority-invalid',
     title: 'NET::ERR_CERT_AUTHORITY_INVALID: causes and how to fix it',
     summary:
-      "NET::ERR_CERT_AUTHORITY_INVALID means the browser doesn't trust the certificate's signer: self-signed, a private CA, a staging cert, or a missing intermediate.",
+      'NET::ERR_CERT_AUTHORITY_INVALID means Chrome doesn’t trust the certificate’s signer. How visitors, site owners and localhost users fix it, with test results.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-24',
     faq: [
       {
-        question: 'What does NET::ERR_CERT_AUTHORITY_INVALID mean?',
-        answer: 'The certificate doesn’t lead back to a certificate authority the browser trusts.',
+        question: 'What does ERR_CERT_AUTHORITY_INVALID mean?',
+        answer:
+          'The site’s certificate wasn’t signed by an authority that the browser trusts, so the browser can’t confirm that the site is the real one.',
+      },
+      {
+        question: 'How do I fix ERR_CERT_AUTHORITY_INVALID in Chrome?',
+        answer:
+          'On one site, only its owner can fix the certificate. On many sites, sign in to the Wi-Fi network, pause HTTPS scanning in your antivirus, turn off the VPN and update your system.',
+      },
+      {
+        question: 'Is ERR_CERT_AUTHORITY_INVALID a security risk?',
+        answer:
+          'It can be. It may be a setup mistake, or someone may be intercepting the connection, and Chrome can’t tell which. Don’t type a password or card number on a public site that shows it.',
+      },
+      {
+        question: 'Why does the site work in my browser but fail in curl, Node.js or Python?',
+        answer:
+          'The server probably doesn’t send its intermediate certificate. In our test, Chrome opened such a site while Node.js and Python refused it. Configure the server with the full chain file, often fullchain.pem.',
+      },
+      {
+        question: 'Can a wrong clock cause ERR_CERT_AUTHORITY_INVALID?',
+        answer:
+          'That is not the likely cause. A wrong clock on a site with a good certificate gives NET::ERR_CERT_DATE_INVALID.',
       },
       {
         question: 'Why does a Let’s Encrypt certificate give ERR_CERT_AUTHORITY_INVALID?',
         answer:
-          'Usually it’s a staging certificate, whose issuer name starts with (STAGING) and whose roots browsers don’t trust, or the server isn’t sending the intermediate certificate.',
-      },
-      {
-        question: 'How do I fix a missing intermediate certificate?',
-        answer:
-          'Configure the server with the full chain file, often fullchain.pem, instead of the certificate alone.',
-      },
-      {
-        question: 'Why do I see ERR_CERT_AUTHORITY_INVALID on every site?',
-        answer:
-          'Something on your machine or network re-signs HTTPS traffic, such as antivirus scanning, corporate inspection or a Wi-Fi login page.',
-      },
-      {
-        question: 'Is it safe to click through ERR_CERT_AUTHORITY_INVALID?',
-        answer:
-          'Not on a site that handles logins or payments. The error can mean someone is intercepting the connection.',
+          'Usually it is a staging certificate, whose issuer name contains (STAGING), or the server isn’t sending the intermediate certificate.',
       },
     ],
   },
@@ -2438,29 +2475,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'getaddrinfo-enotfound',
     title: 'getaddrinfo ENOTFOUND: what it means and how to fix it',
     summary:
-      'getaddrinfo ENOTFOUND means Node.js could not resolve a hostname: a typo, a URL where a host belongs, an unset variable or a name that only resolves elsewhere.',
+      'getaddrinfo ENOTFOUND means Node.js found no address for a hostname. The name in the message shows why: undefined, a URL, a Docker name or a bad password.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does getaddrinfo ENOTFOUND mean?',
         answer:
-          'Node.js asked the operating system for the address of the hostname in the message and got none, so it could not connect.',
+          'Node.js asked the operating system for the IP address of the hostname in the message and got none, so it never reached the server.',
+      },
+      {
+        question: 'How do I fix getaddrinfo ENOTFOUND?',
+        answer:
+          'Read the name at the end of the message. If it is undefined, set the variable. If it contains https:// or a port, remove them. If it looks right, test it with nslookup on the same machine.',
       },
       {
         question: 'Why does the error say getaddrinfo ENOTFOUND undefined?',
         answer:
-          'The hostname came from an environment variable that is not set where the code runs, and JavaScript turned undefined into a string.',
+          'The hostname came from an environment variable that is not set where the code runs, and JavaScript turned undefined into text.',
       },
       {
-        question: 'Why do I get ENOTFOUND with a Docker Compose service name?',
+        question: 'Why do I get getaddrinfo ENOTFOUND {{baseUrl}} in Postman?',
         answer:
-          'Compose service names such as db or postgres resolve only between containers on the Compose network, not from your host or another platform.',
+          'The variable wasn’t filled in. Select the environment that defines it, check its spelling and save its value.',
+      },
+      {
+        question: 'What is getaddrinfo?',
+        answer:
+          'It is the operating system function that turns a hostname into IP addresses. Node.js calls it through dns.lookup() for http, fetch and most database drivers.',
       },
       {
         question: 'What is the difference between ENOTFOUND and EAI_AGAIN?',
         answer:
-          'ENOTFOUND means the name has no address. EAI_AGAIN means the lookup failed temporarily because the DNS server did not answer.',
+          'ENOTFOUND means the name has no address, so a retry won’t help. EAI_AGAIN means the DNS server didn’t give an answer in time, so a retry may work.',
       },
     ],
   },
@@ -2877,34 +2924,39 @@ export const ARTICLES: readonly Article[] = [
     slug: 'websocket-connection-failed',
     title: 'WebSocket connection failed: find the cause and fix it',
     summary:
-      'Browsers hide why a WebSocket failed. Check the upgrade response: a dropped Upgrade header, ws:// on HTTPS, an idle timeout, a deploy or no sticky sessions.',
+      'WebSocket connection failed? Chrome’s console gives the reason: a proxy without upgrade headers, a wrong path, ws:// on HTTPS, a refused origin or a timeout.',
     publishedOn: '2026-12-18',
-    updatedOn: '2026-12-18',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What does WebSocket connection failed mean?',
         answer:
-          'The upgrade request did not get 101 Switching Protocols, or the connection broke before it opened. Browsers leave the error empty and report close code 1006.',
+          'The browser asked to open a WebSocket and the server did not answer with 101 Switching Protocols. JavaScript only sees close code 1006, but Chrome’s console shows the reason.',
       },
       {
-        question: 'How do I find out why a WebSocket failed?',
+        question: 'How do I fix a WebSocket error?',
         answer:
-          'Open the browser’s network panel, filter by WS, and read the status of the upgrade request, then check the server or proxy log for the same request.',
-      },
-      {
-        question: 'Why does my WebSocket disconnect after about a minute?',
-        answer:
-          'A proxy or load balancer closed it for being idle, for example nginx’s 60-second proxy_read_timeout or Heroku’s 55-second window. Send a heartbeat and reconnect on close.',
+          'Read the text after “failed” in Chrome’s console. Unexpected response code: 200 means a proxy dropped the upgrade headers, 404 a wrong path, 403 a refused origin and 502 an app that isn’t running.',
       },
       {
         question: 'Why does nginx break WebSockets?',
         answer:
-          'Upgrade and Connection are hop-by-hop headers. Without proxy_http_version 1.1 and both headers set, nginx forwards a normal request and the app never upgrades.',
+          'nginx removes the Upgrade and Connection headers unless you set them with proxy_set_header. Without them the app sees a normal request and answers 200 or 404.',
       },
       {
-        question: 'Do CORS headers affect WebSockets?',
+        question: 'What does WebSocket close code 1006 mean?',
         answer:
-          'No. Browsers send an Origin header with the upgrade, and the server’s own origin check decides whether to accept it.',
+          'The connection ended without a goodbye: it never opened, or an idle timeout, a crash or the network cut it. Browsers report it; a server can’t send it.',
+      },
+      {
+        question: 'Why does my WebSocket disconnect after 60 seconds?',
+        answer:
+          'A proxy closed it because it was quiet. nginx does that after 60 seconds by default. Send a small message every 30 seconds and reconnect when it closes.',
+      },
+      {
+        question: 'Why would my network block WebSockets?',
+        answer:
+          'Some company and school filters, VPNs and antivirus programs break the upgrade request. Try your phone’s hotspot: if it works there, ask the network’s administrator to allow it.',
       },
     ],
   },
@@ -13377,21 +13429,36 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'railway-alternatives',
     alternativesTo: 'railway',
-    title: '8 Railway alternatives for APIs, workers and databases',
+    title: '8 best Railway alternatives for APIs, workers and databases',
     summary:
-      'Compare eight Railway alternatives by price, idle billing and rollbacks. Work out when staying on Railway Hobby costs less than moving.',
+      'Eight Railway alternatives by need: fixed prices, more regions, your own cloud or self-hosting. With worker, database and cost tables, and when to stay.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-13',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What is the best Railway alternative?',
         answer:
-          'It depends on why you are leaving. Render is the closest like-for-like move, Fly.io suits apps that must run in many regions, Google Cloud Run suits teams already on Google Cloud, and Gregale suits small teams that want gradual releases with automatic rollback, apps that stop billing when idle, and a fixed plan with a spend cap.',
+          'It depends on why you are leaving. Render is the closest like-for-like move, Fly.io suits apps that must run in many regions, Northflank can run in your own cloud account, and Gregale suits small teams that want gradual releases with automatic rollback and apps that stop billing when idle.',
+      },
+      {
+        question: 'What is the biggest competitor of Railway?',
+        answer:
+          'Render is the most similar service: both deploy web services, workers and PostgreSQL from a Git repository. The main difference is the bill: Render charges a fixed price per instance, and Railway charges for the memory and CPU you use.',
+      },
+      {
+        question: 'Is there a self-hosted alternative to Railway?',
+        answer:
+          'Yes. Coolify is an open-source dashboard that deploys apps and databases to servers you own. Self-hosting it is free, but you pay for, patch and back up the servers.',
       },
       {
         question: 'Which Railway alternative has a free plan?',
         answer:
           'Gregale, Render, Fly.io, Northflank and Google Cloud Run all have a free option. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month. DigitalOcean App Platform is free for static sites only, and Heroku has no free plan.',
+      },
+      {
+        question: 'Does Railway have a spending limit?',
+        answer:
+          'Yes. You can set a hard limit on usage, and Railway takes all your workloads offline when you reach it. On Gregale, paid plans start with a cap on overage already set.',
       },
       {
         question: 'Is there a Railway alternative with automatic rollback?',
