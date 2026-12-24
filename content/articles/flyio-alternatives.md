@@ -1,168 +1,240 @@
-**The main Fly.io alternatives in 2026 are Render, Railway, Heroku,
-Northflank, Google Cloud Run, DigitalOcean App Platform and Gregale, or
-self-hosted Coolify if you would rather run your own servers.** Most of
-them take Machine management off your hands. Render and Railway deploy from
-Git without infrastructure configuration. Google Cloud Run is the closest
-match if you need many regions and want to pay per request. Northflank can run
-in your own cloud account. Gregale keeps Fly.io's Firecracker isolation, a
-microVM per app, but manages the instances for you, deploys from source,
-shifts traffic gradually with automatic rollback, and stops billing when an
-app is idle.
+**The best Fly.io alternative depends on why you're looking. If your region is closing, compare Google Cloud Run and DigitalOcean App Platform first, because they cover most of the cities Fly.io is leaving. For Git deploys without Machines, pick Render or Railway. For your own cloud account, Northflank. For your own server, Coolify. For Firecracker isolation without running Machines yourself, Gregale. If one of Fly.io's six remaining regions suits you, staying is often less work.**
+
+| If you need…                                                        | Start with                                              |
+| ------------------------------------------------------------------- | ------------------------------------------------------- |
+| A host near São Paulo, Johannesburg, Paris, Stockholm or Dallas     | [Google Cloud Run](#google-cloud-run)                   |
+| A host in Sydney, Toronto or Amsterdam                              | [DigitalOcean App Platform](#digitalocean-app-platform) |
+| A fixed price per service and a dashboard instead of `fly.toml`     | [Render](#render)                                       |
+| Usage billing with less to configure                                | [Railway](#railway)                                     |
+| Volumes, and your own AWS, Google Cloud or Azure account later      | [Northflank](#northflank)                               |
+| A `Procfile` and ready-made add-ons                                 | [Heroku](#heroku)                                       |
+| The most memory for a fixed price, on your own server               | [Coolify](#coolify-self-hosted)                         |
+| microVM isolation, gradual releases and idle apps that stop billing | [Gregale](#gregale)                                     |
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on December 6, 2026._
+own pricing page or docs, checked on December 24, 2026._
 
-## Why teams look for a Fly.io alternative
+## If your Fly.io region is closing
 
-- **You manage the Machines.** Fly.io gives you low-level control over each
-  Machine, its size, its region and its volumes, configured in `fly.toml`.
-  That is powerful, and it is also work a small team has to own.
-- **Releases replace Machines, not traffic shares.** Deploys are rolling by
-  default. The canary strategy health-checks one new Machine and then
-  replaces the rest; there is no step-by-step shift of traffic with automatic
-  rollback on errors.
-- **Everything is usage.** Fly.io bills by the second while a Machine runs,
-  and a stopped Machine still bills its root filesystem at $0.15 per GB a
-  month.
+On December 10, 2026 Fly.io said it will go
+[from 17 regions to 6](https://community.fly.io/t/2027-region-consolidation/29308).
+It keeps San Jose, Ashburn, London, Frankfurt, Singapore and Tokyo. New apps can
+already use [only those six](https://fly.io/docs/reference/regions/). Managed
+Postgres clusters start moving on January 15, 2027 and everything else on
+February 1, and Fly.io expects to finish by the end of March.
+
+If you do nothing, your app moves to the region in the second column:
+
+| Region closing       | Fly.io moves you to | Other hosts in or near that city                        |
+| -------------------- | ------------------- | ------------------------------------------------------- |
+| Amsterdam (`ams`)    | Frankfurt           | DigitalOcean, Railway, Google Cloud Run                 |
+| Chicago (`ord`)      | Ashburn             | Google Cloud Run (Iowa), Render (Ohio)                  |
+| Dallas (`dfw`)       | Ashburn             | Google Cloud Run                                        |
+| Johannesburg (`jnb`) | Frankfurt           | Google Cloud Run                                        |
+| Los Angeles (`lax`)  | San Jose            | Google Cloud Run, Railway (California)                  |
+| Paris (`cdg`)        | Frankfurt           | Google Cloud Run                                        |
+| São Paulo (`gru`)    | San Jose            | Google Cloud Run                                        |
+| Secaucus (`ewr`)     | Ashburn             | DigitalOcean (New York), Render (Ohio, Virginia)        |
+| Stockholm (`arn`)    | Frankfurt           | Google Cloud Run (Stockholm, Finland)                   |
+| Sydney (`syd`)       | Singapore           | DigitalOcean, Google Cloud Run                          |
+| Toronto (`yyz`)      | Ashburn             | DigitalOcean, Google Cloud Run, Gregale (near Montreal) |
+
+Northflank also [lists regions](https://northflank.com/docs/v1/application/run/deploy-to-a-region)
+in Africa, South America, Australia, Canada and the Netherlands.
+
+Check three things before you accept the move or leave:
+
+1. **Which regions you use.** `fly status` lists the region of every Machine,
+   and volumes and databases live in one region each.
+2. **Whether the data may leave the country.** A move from São Paulo to San
+   Jose or from Toronto to Ashburn changes where personal data is stored. Your
+   contracts may not allow that.
+3. **What the extra distance costs.** Measure one page that makes several
+   database calls from a user's location. An app and its database that move
+   together keep fast queries; only the user's side gets slower.
+
+## Other reasons teams leave Fly.io
+
+- **You manage the Machines.** Size, count, region, volumes and restarts are yours to configure in `fly.toml`. That control is the reason many teams choose Fly.io, and it takes time that a two-person team may not have.
+- **A volume lives on one server.** Fly.io [doesn't copy data between volumes](https://fly.io/docs/volumes/overview/). If that server's drive fails, you restore a snapshot or rely on replication you built.
+- **Deploys replace Machines, not shares of traffic.** The default is rolling. The [canary strategy](https://fly.io/docs/launch/deploy/) checks one new Machine and then updates the rest. A release that passes its health check but returns errors still reaches everyone.
+- **The next database size is a big step.** Managed Postgres starts at [$4 a month with 256 MB](https://fly.io/docs/mpg/), and the plan after that is $38.
+- **A stopped Machine still bills its disk image,** at $0.15 per GB a month.
+
+### When to stay on Fly.io
+
+Stay if you run in one of the six remaining regions, start Machines from your
+own code through the Machines API, or serve raw TCP or UDP traffic. Several
+hosts below only take HTTP. Stay too if the bill is the reason you're looking: a
+512 MB Machine that runs all month is $3.69, less than any fixed-price option on
+this page.
 
 ## At a glance
 
-| Platform                      | Free option                                                              | Cheapest paid option                                     | How compute is billed                                                     | Idle apps                                                               |
+| Platform                      | Free option                                                              | Lowest paid option                                       | How compute is billed                                                     | Idle apps                                                               |
 | ----------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month              | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
-| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle          | Render Starter: $7 a month, 512 MB, always on            | Monthly price per instance, plus a workspace plan                         | Only free web services spin down; waking takes about a minute           |
+| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle          | Render: $7 a month, 512 MB, always on                    | Monthly price per instance, plus a workspace plan                         | Only free web services spin down; waking takes about a minute           |
 | **Railway**                   | Railway Free: $5 of usage a month                                        | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; the Serverless setting sleeps a service when quiet |
-| **Heroku**                    | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle    | Heroku Basic dyno: $7 a month, 0.5 GB, always on         | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time                |
-| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on         | Northflank 0.5 vCPU / 1 GB plan: $12 a month             | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
 | **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month | No plan: pay per use                                     | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
 | **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                         | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
+| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on         | Northflank 0.5 vCPU / 1 GB plan: $12 a month             | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
+| **Heroku**                    | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle    | Heroku Basic dyno: $7 a month, 0.5 GB, always on         | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time                |
+| **Coolify**                   | Self-host the dashboard for free on your own server                      | Coolify Cloud: $5 a month for 2 servers                  | You pay for the server                                                    | The server bill continues while apps are idle                           |
+
+## Read your fly.toml before you choose
+
+Your configuration already says which hosts can work. Look for these lines:
+
+| In your app                             | What it means for the move                 | Hosts that fit                                             |
+| --------------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| `[mounts]`                              | Files live on a volume and must be copied  | Render, Railway, Northflank, Coolify                       |
+| `[processes]`                           | You run a worker next to the web process   | All of them; on Cloud Run it needs a worker pool           |
+| `release_command`                       | Migrations run before each release         | Render, Railway, Heroku and Gregale, among others          |
+| `auto_stop_machines`                    | You rely on idle Machines stopping         | Gregale, Google Cloud Run, Railway with Serverless         |
+| `.internal` or `.flycast` names in code | Services find each other by private DNS    | Any host with private networking, after changing the names |
+| `fly-replay` headers or `FLY_REGION`    | The app routes writes to one region itself | None as it is: this code has to be rewritten               |
+| Calls to the Machines API               | Your product starts VMs for its users      | None as it is: stay, or look at sandbox products           |
+| `[[services]]` with `protocol = "udp"`  | Traffic isn't HTTP                         | Coolify, on your own server                                |
+
+If none of these appear in your app, almost every host here will run your
+Dockerfile as it is.
 
 ## The alternatives
 
 ### Gregale
 
-Uses the same isolation as Fly.io, a Firecracker microVM per app instance, but
-you don't size or place Machines: Gregale builds from source or your
-Dockerfile, starts instances when requests arrive and pauses them about a
-second after the last one. Instead of replacing Machines in turn, every
-production release goes to 1%, 10%, 50% and then 100% of traffic and rolls
-back on its own if 5xx errors rise. Managed PostgreSQL, object storage, crons,
-background services and a preview environment for every pull request are built
-in.
+Gregale runs each app instance in its own Firecracker microVM, the same
+technology as a Fly Machine, but there are no Machines for you to size, place
+or restart. You deploy from source or a Dockerfile. An instance starts when a
+request arrives and pauses about a second after the last one. A release moves
+through 1%, 10% and 50% of traffic before it gets all of it, and goes back on
+its own if 5xx errors rise, which a rolling deploy can't do.
 
 - **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
   month, and stops at the allowance rather than billing you. Paid plans are
   Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
-  each and 200 GB-RAM-hours. Instead of per-second Machine billing you get a
-  monthly allowance; compute beyond it is billed by memory and time while an
-  instance runs, up to a spend cap you set.
-- **Better than Fly.io when:** you want to deploy from source without writing
-  infrastructure configuration, with preview environments, crons and
-  background services built in, a monthly allowance with a hard spend cap, and
-  releases that shift traffic gradually and roll themselves back.
-- **Watch out for:** one region today, where Fly.io runs in many; no volumes,
-  so state goes in managed PostgreSQL or object storage. An always-on app
-  costs less on a Fly.io Machine. Progressive rollouts, jobs, workflows and
-  MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows one hourly cron.
-
-### Render
-
-Deploys from Git with settings in a dashboard instead of `fly.toml`, at a
-fixed monthly price per instance: a Render Starter instance is $7 a month for
-512 MB and 0.5 CPU and runs all month. Persistent disks ($0.25 per GB a month)
-take the place of Fly.io volumes, and static sites are free. Free web services
-spin down after 15 minutes and take about a minute to wake. A deploy takes all
-traffic once healthy, with no canary step.
-
-- **Better than Fly.io when:** you want a fixed price per instance and a
-  dashboard-first setup.
-
-### Railway
-
-Also bills by the second, at $10 per GB of memory and $20 per vCPU a month
-beyond a $5 Hobby plan that includes $5 of usage, but you set it up in a
-dashboard rather than a config file and add Postgres, Redis, MySQL or MongoDB
-in one click. Volumes ($0.15 per GB a month) hold files that survive restarts.
-Its Serverless setting sleeps a service after about 10 minutes without
-outbound traffic. A deployment switches over after a health check, and rolling
-back is manual.
-
-- **Better than Fly.io when:** you want several kinds of database next to your
-  app in one click.
-
-### Heroku
-
-The opposite end from Fly.io: no Machines to manage, a `Procfile`, and the
-largest add-on marketplace. Pricing is per dyno per month with no free plan:
-an Eco dyno is $5 a month and sleeps after 30 minutes idle, and a Basic dyno
-is $7 a month for 0.5 GB, always on. Heroku moved to a sustaining engineering
-model in February 2026.
-
-- **Better than Fly.io when:** you depend on Heroku add-ons or need Shield
-  dynos for compliance.
-
-### Northflank
-
-Bills by the second like Fly.io, but you pick services, jobs and databases
-rather than Machines, and its free Sandbox of 2 services, 2 jobs and 1
-database stays on. It runs on Northflank's own cloud or in a cluster in your
-own cloud account.
-
-- **Better than Fly.io when:** you expect to move workloads into your own
-  cloud account later and want one tool for both.
+  each and 200 GB-RAM-hours. Paused instances cost nothing, their disk
+  included, and a spend cap you set stops the bill.
+- **Better than Fly.io when:** you like the isolation but not the operations
+  work, and want pull request previews, crons, managed PostgreSQL and object
+  storage without adding tools.
+- **Watch out for:** one region, near Montreal, so it only replaces Fly.io for
+  users in or near North America or for work where distance doesn't matter. No
+  volumes: state goes in PostgreSQL or object storage. No raw TCP or UDP. A service that
+  never idles costs less on a Fly Machine. Progressive rollouts, workflows and
+  MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows
+  one hourly cron.
 
 ### Google Cloud Run
 
-The closest match for many regions without Machines: Google runs the
-containers, bills per request after a monthly free tier, and scales them to
-zero; a minimum instance kept warm is billed like a Machine left running.
-Rollouts move traffic between revisions, by hand or in Cloud Deploy canary
-phases, instead of replacing instances. Databases, queues and networking are
-separate Google Cloud products that you connect yourself.
+The strongest option if you left because of a region. It runs your container in
+[more than 40 regions](https://docs.cloud.google.com/run/docs/locations),
+including every closing Fly.io location except the Chicago and New York areas,
+where Iowa, Ohio and Virginia are the nearest. Google places and restarts the
+containers, and with request-based billing an idle service costs nothing.
 
-- **Better than Fly.io when:** you want many regions without managing
-  Machines, or you already run on Google Cloud.
+- **Better than Fly.io when:** you need South America, Africa or Australia, or
+  want many regions without counting Machines in each one.
+- **Watch out for:** your database is a separate product, with its own region
+  and price. Global routing needs a load balancer that you set up.
 
 ### DigitalOcean App Platform
 
-A fixed monthly price instead of per-second usage: a service is $5 a month for
-1 shared vCPU and 512 MiB, prorated by the second, and a development database
-is $7 a month. Its free tier covers static sites only.
+Runs in [12 locations](https://docs.digitalocean.com/products/app-platform/details/availability/),
+including New York, Amsterdam, Toronto and Sydney, which Fly.io is closing or
+which sit next to a closing region. A service is $5 a month with 512 MiB and
+50 GiB of outbound traffic, so the bill doesn't move with use.
 
-- **Better than Fly.io when:** you want a simple fixed monthly price, or you
-  already use DigitalOcean Droplets or managed databases.
+- **Better than Fly.io when:** you want one of those cities at a flat price.
+- **Watch out for:** services don't scale to zero, and local files are lost on
+  every deploy, with no volume to attach.
+
+### Render
+
+Git deploys and a dashboard in place of `fly.toml` and `flyctl`. The smallest
+paid instance is $7 a month with 512 MB, and persistent disks at $0.25 per GB a
+month do the job of a volume. The five regions are Oregon, Ohio, Virginia,
+Frankfurt and Singapore. A second team member means a Pro workspace at $25 a
+month.
+
+- **Better than Fly.io when:** you'd rather pay a known price than tune
+  Machines, and one region is enough.
+- **Watch out for:** bandwidth at $0.15 per GB after the first 5 GB on a Hobby
+  workspace, against $0.02 on Fly.io in North America and Europe.
+
+### Railway
+
+Usage billing like Fly.io's, without Machines to count: memory is $10 per GB
+and CPU $20 per vCPU a month, metered by the second. Hobby is $5 a month and
+includes $5 of that. It has volumes at about $0.15 per GB a month and database
+templates. Its regions are California, Virginia, Amsterdam and Singapore, so it
+is one of the few hosts that keeps you in Amsterdam.
+
+- **Better than Fly.io when:** you want a canvas with the app, workers and
+  databases in one place, and don't need fine control.
+- **Watch out for:** an idle service bills until you turn on Serverless, and
+  memory costs more than on a small Fly Machine.
+
+### Northflank
+
+Closest to Fly.io in range: services, jobs, databases with volumes, and a
+choice between Northflank's cloud and a cluster in your own account. Rates are
+by the second, and there is no seat fee. The free Sandbox runs 2 services, 2
+jobs and a database without sleeping, once you add a payment method.
+
+- **Better than Fly.io when:** you need a region Fly.io is closing and volumes
+  too, or plan to run in your own cloud account.
+- **Watch out for:** the smallest 1 GB plan is $12 a month, about twice a 1 GB
+  Fly Machine at $6.70.
+
+### Heroku
+
+Nothing to place and nothing to patch: a `Procfile`, `git push` and add-ons.
+Ordinary apps run in the United States or Europe; other cities need
+[Private Spaces](https://devcenter.heroku.com/articles/regions). A Basic dyno is $7 a month for 0.5 GB.
+Heroku says in a [December 2026 update](https://www.heroku.com/blog/an-update-on-heroku/)
+that it still takes new customers who pay by card and that new Enterprise
+contracts are limited.
+
+- **Better than Fly.io when:** a specific add-on decides it.
+- **Watch out for:** no volumes, and dynos
+  [restart at least once a day](https://devcenter.heroku.com/articles/dyno-restarts).
 
 ### Coolify (self-hosted)
 
-An open-source dashboard for deploying apps and databases on servers you run
-yourself. Self-hosting is free with every feature; Coolify Cloud runs the
-dashboard for you at $5 a month for 2 connected servers, plus $3 for each
-additional server. Either way you bring, pay for and patch the servers, and
-they bill all month whether or not your apps get traffic.
+Rent a server in the city you need and Coolify gives it Git deploys, databases
+and certificates. The software is free. Coolify Cloud hosts the dashboard for
+$5 a month for 2 servers, plus $3 for each extra one. Because the server is
+yours, volumes, TCP and UDP all work.
 
-- **Better than Fly.io when:** you run steady 24/7 workloads and want the
-  most RAM and CPU per dollar on your own VPS, with root access and durable
-  local volumes.
+- **Better than Fly.io when:** the region matters more than the platform, and
+  you're comfortable running Linux.
+- **Watch out for:** failover, patches and backups are your job.
+  [Fly.io or Hetzner for two regions and a standby](/articles/flyio-vs-hetzner-multi-region)
+  shows what that involves.
 
-## How to choose
+## How to move without downtime
 
-- **Git deploys without `fly.toml`:** Render (fixed price) or Railway (usage).
-- **Many regions without managing Machines:** Google Cloud Run.
-- **Heroku add-ons and a `Procfile`:** Heroku.
-- **Per-second billing, with your own cloud account later:** Northflank.
-- **A simple fixed price:** DigitalOcean App Platform.
-- **Your own VPS, with a dashboard:** Coolify.
-- **Firecracker isolation without managing Machines, gradual releases with
-  automatic rollback, and idle apps that cost nothing:** Gregale.
+1. **Copy volumes first.** `fly ssh sftp get` downloads a file from a Machine.
+   For a database file, make a clean copy with the database's own backup
+   command, then download the copy.
+2. **Export the secrets yourself.** `fly secrets list` shows names, not values,
+   so collect the values from where you keep them.
+3. **Deploy next to the old app** and test on the new address with real
+   requests. Remove anything that reads `FLY_REGION`, `FLY_APP_NAME` or
+   `.internal` names.
+4. **Move the database in a write pause,** close to the new app.
+5. **Change the DNS** with a low TTL and keep the Machines running for a day.
 
-## Moving from Fly.io to Gregale
+### Moving to Gregale
 
-If your app builds from a Dockerfile, Gregale can run that image. Apps that
-rely on a Fly.io volume need those files moved to managed PostgreSQL or object
-storage, because Gregale instances have no durable local disk.
-[Migrate from Fly.io](/docs/migrate-from-fly) maps each `fly.toml` setting
-step by step; see also the [Gregale vs Fly.io comparison](/vs/fly).
+If the app builds from a Dockerfile, Gregale runs that image and sets `PORT`.
+`release_command` and health checks have direct equivalents in `gregale.yaml`,
+and idle stopping is the default, so `auto_stop_machines` needs no translation.
+[Migrate from Fly.io](/docs/migrate-from-fly) goes through `fly.toml` line by
+line; [Gregale vs Fly.io](/vs/fly) compares the two.
 
 In commands, from the app's repository:
 
@@ -175,21 +247,25 @@ gregale add postgres --app my-api --region <region>
 
 ## Sources
 
-Checked against each vendor's own pages on December 6, 2026:
+Checked against each vendor's own pages on December 24, 2026:
+[Fly.io region consolidation](https://community.fly.io/t/2027-region-consolidation/29308),
+[Fly.io regions](https://fly.io/docs/reference/regions/),
 [Fly.io pricing](https://fly.io/pricing/),
 [Fly.io resource pricing](https://fly.io/docs/about/pricing/),
+[Fly.io volumes](https://fly.io/docs/volumes/overview/),
+[Fly.io Managed Postgres](https://fly.io/docs/mpg/),
 [Fly.io deploys](https://fly.io/docs/launch/deploy/),
-[Render pricing](https://render.com/pricing),
-[Render free instances](https://render.com/docs/free),
-[Railway pricing](https://railway.com/pricing),
-[Railway Serverless guide](https://railway.com/guides/cut-idle-costs-serverless),
-[Heroku pricing](https://www.heroku.com/pricing/),
-[An update on Heroku](https://www.heroku.com/blog/an-update-on-heroku/),
-[Northflank pricing](https://northflank.com/pricing),
 [Cloud Run pricing](https://cloud.google.com/run/pricing),
-[Cloud Run traffic migration](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration),
+[Cloud Run locations](https://docs.cloud.google.com/run/docs/locations),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
+[App Platform availability](https://docs.digitalocean.com/products/app-platform/details/availability/),
+[Render pricing](https://render.com/pricing),
+[Render regions](https://render.com/docs/regions),
+[Railway pricing](https://railway.com/pricing),
+[Railway regions](https://docs.railway.com/deployments/regions),
+[Northflank pricing](https://northflank.com/pricing),
+[Northflank regions](https://northflank.com/docs/v1/application/run/deploy-to-a-region),
+[Heroku pricing](https://www.heroku.com/pricing/),
+[Heroku regions](https://devcenter.heroku.com/articles/regions),
 [Coolify pricing](https://coolify.io/pricing),
 [Gregale pricing](/pricing).
-
-Need two regions? [Fly.io or Hetzner for two regions and a standby](/articles/flyio-vs-hetzner-multi-region) prices both and walks through failover.

@@ -1402,7 +1402,7 @@ describe('articles', () => {
       .faq.map((f) => f.answer)
       .join(' ');
     // Every vendor claim links its source, under the date it was checked.
-    expect(page).toContain('Sources, checked on December 5, 2026:');
+    expect(page).toContain('Sources, checked on December 24, 2026:');
     for (const url of [
       'https://docs.railway.com/volumes',
       'https://docs.railway.com/volumes/reference',
