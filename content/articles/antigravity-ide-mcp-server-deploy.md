@@ -60,7 +60,7 @@ gregale mcp server init --runtime python --path ./my-mcp
 gregale mcp server init --runtime go --path ./my-mcp
 ```
 
-Every tool must be listed under `auth.tool_scopes` in `gregale-mcp.json` (unlisted tools are hidden and refused with `403 tool_access_denied`), and Gregale parks your MCP server at `$0` idle compute between Antigravity sessions.
+In these starters, every tool must be listed under `auth.tool_scopes` in `gregale-mcp.json` (unlisted tools are hidden and refused with `403 tool_access_denied`), and Gregale parks your MCP server at `$0` idle compute between Antigravity sessions.
 
 ## How other platforms compare
 
@@ -75,6 +75,9 @@ Checked against each vendor's public documentation on December 7, 2026:
 [Cloudflare: remote MCP server](https://developers.cloudflare.com/agents/guides/remote-mcp-server/),
 [Vercel: deploy MCP servers](https://vercel.com/docs/mcp/deploy-mcp-servers-to-vercel),
 [Cloud Run: host MCP servers](https://cloud.google.com/run/docs/host-mcp-servers).
+
+[MCP server hosting compared](/articles/mcp-server-hosting) covers 15 providers,
+including hosts that only run MCP servers.
 
 ## Sources
 

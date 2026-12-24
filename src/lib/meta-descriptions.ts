@@ -105,16 +105,12 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Host a Go API on Gregale: built from go.mod into a small binary, billing paused about a second after idle, with canary rollbacks and bundled Postgres.',
   '/articles/host-nextjs-postgres-outside-vercel':
     'Host Next.js Server Components, Route Handlers and Server Actions outside Vercel, with managed Postgres, PR previews and 5xx canary rollbacks.',
-  '/articles/host-python-fastmcp-server':
-    'Run a Python MCP server over Streamable HTTP in a full CPython Firecracker microVM, paying $0 while idle, with per-tool allowlists.',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Gregale, Vercel and Dokploy ship MCP servers that can deploy, read logs and roll back; Render, Railway, Fly.io and 4 more each lack one of those tools.',
   '/articles/immutable-paas-audit-log-ai-coding-agents':
     'See what an AI agent changed in production and why, tell its changes from yours, and compare audit logs on GitHub, Railway, Render and Vercel.',
   '/articles/koyeb-alternatives':
     'New Koyeb users now start on Pro at $29 a month. 9 alternatives compared: Gregale, Fly.io, Render, Railway, Northflank, Cloud Run, DigitalOcean and more.',
-  '/articles/mcp-server-hosting-cost':
-    'MCP server hosting costs at 100, 1,000 and 10,000 tool calls a day on Cloudflare Workers, Vercel, Cloud Run, Fly.io, Render and Gregale, with cold starts.',
   '/articles/microvm-isolation':
     'Gregale runs every app instance in its own Firecracker microVM with its own kernel, network namespace and memory limit. Your Dockerfile works unchanged.',
   '/articles/nodejs-api-and-worker':

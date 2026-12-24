@@ -50,15 +50,13 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Where to host a Gradio demo in 2026 so it wakes fast',
   '/articles/host-laravel-app-queue-worker-database':
     'Where to host a Laravel app with a queue worker and database (2026)',
-  '/articles/host-python-fastmcp-server':
-    'Host a Python FastMCP remote MCP server with auth and scale to zero',
   '/articles/host-streamlit-app-without-sleeping':
     'Host a Streamlit App Without Sleeping (2026): 5 Hosts Compared',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Hosting platforms whose MCP server deploys, reads logs and rolls back',
   '/articles/is-heroku-free': 'Is Heroku free in 2026? Cheapest plans and free alternatives',
   '/articles/mcp-server-hosting-cost':
-    'How much does it cost to host an MCP server? 5 platforms compared',
+    'How much does it cost to host an MCP server? 11 providers compared',
   '/articles/migrate-val-town-mcp-server-to-gregale':
     'Migrate a Val Town MCP server without breaking existing clients',
   '/articles/private-microservice-networking-no-vpc':

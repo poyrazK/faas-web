@@ -137,7 +137,7 @@ On Gregale, `gregale mcp server init` creates a working server in Node, Go or
 Python, and `gregale mcp server deploy` puts it at
 `https://<name>.gregale.app/mcp`. An idle server is parked and the next call
 wakes it. MCP hosting is in beta. [MCP server hosting compared](/articles/mcp-server-hosting)
-covers what a remote server needs from a host and compares eight platforms,
+covers what a remote server needs from a host and compares 15 providers,
 and [what it costs to host an MCP server](/articles/mcp-server-hosting-cost)
 works out the monthly bill at three levels of use.
 
