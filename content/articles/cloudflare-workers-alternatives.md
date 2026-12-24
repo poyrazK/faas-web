@@ -1,136 +1,260 @@
-**The main Cloudflare Workers alternatives in 2026 are Gregale, Google Cloud Run, Fly.io, Vercel, AWS Lambda, Railway and Render.** Deno Deploy, a common pick on older lists, shuts down in April 2027 now that the Deno team has joined Cloudflare. Cloudflare Workers is unbeatable for ultra-low-latency global edge logic across 300+ PoPs, zero egress charges, and lightweight TypeScript isolates starting at $5/month. Teams look for a Cloudflare Workers alternative when they hit V8 isolate constraints — such as needing full CPython/FastAPI/FastMCP native wheels, unmodified Docker containers, standard TCP Postgres connections without Hyperdrive/external providers, long-running background workflows, or automatic 1%→100% canary rollbacks. Gregale runs standard Linux/amd64 containers and full Node 24, Python 3.13, and Go 1.24 apps inside isolated Firecracker microVMs that pause billing ~1 second after each request.
+**The best Cloudflare Workers alternative depends on the limit you hit. For real Linux
+containers, use Google Cloud Run, Fly.io or Gregale. For functions next to a frontend, use
+Vercel. For functions next to other AWS services, use Lambda. For code that must still run
+at the edge, compare Fastly Compute and Bunny. And check Cloudflare first: Containers and
+Hyperdrive now solve two of the most common reasons to leave.**
 
-Already using a Worker? You can [keep it and proxy one route to FastAPI](/articles/cloudflare-worker-proxy-fastapi) instead of moving the whole app.
+| The limit you hit                            | Without leaving Cloudflare                                 | If you move                                                   |
+| -------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------- |
+| 128 MB of memory                             | Containers, up to 12 GiB                                   | [Cloud Run](#google-cloud-run), [Fly.io](#flyio)              |
+| 10 ms of CPU on the free plan                | Workers Paid, $5 a month: 30 seconds, or 5 minutes at most | [Any container host](#hosts-that-run-containers)              |
+| `sharp`, `ffmpeg` or another native program  | Containers                                                 | [Cloud Run](#google-cloud-run), [Gregale](#gregale)           |
+| A Python package without a WebAssembly build | Containers                                                 | [Gregale](#gregale), [Cloud Run](#google-cloud-run)           |
+| Too many connections to Postgres             | Hyperdrive, included in both plans                         | [Railway](#railway-and-render), [Gregale](#gregale)           |
+| 10 GB in one D1 database                     | Postgres with Hyperdrive                                   | [Railway](#railway-and-render), [Render](#railway-and-render) |
+| You watch each release by hand               | Gradual deployments: you set each percentage               | [Gregale](#gregale)                                           |
+| You want to run it on your own servers       | `workerd`, the open-source Workers runtime                 | [Self-hosting](#open-source-and-self-hosted)                  |
 
-_Gregale publishes this page. Each entry says where that platform is the better choice, and every price names its vendor and comes from that vendor's own pricing page or docs, checked on November 26, 2026. Vercel, AWS Lambda, Deno Deploy and Fly.io's free plan were checked on December 6, 2026._
+_Gregale publishes this page. Each entry says where that platform is the better choice.
+Prices and limits are from each vendor's own pages, checked on December 24, 2026._
 
-## Why teams look for a Cloudflare Workers alternative
+## When to stay on Cloudflare Workers
 
-- **Isolate & Python runtime walls.** Cloudflare Workers execute inside V8 isolates (with Python Workers running via Pyodide/WebAssembly inside 128 MB limits), so apps depending on native C/Rust Python extensions, arbitrary Linux binaries, or legacy frameworks often require rewrites or moving to Cloudflare Containers.
-- **CPU execution caps per invocation.** Workers Free caps active CPU time at 10 ms per invocation, and Workers Paid defaults to 30 seconds (up to 5 minutes max), with extra billing across CPU, memory, and disk when using Cloudflare Containers. [Cloudflare Workers free tier limits](/articles/cloudflare-workers-free-tier-limits) covers the 100,000-requests-a-day cap and what happens past it.
-- **Managed PostgreSQL & canary safety.** Workers pairs best with D1/KV/R2 or external Postgres over Hyperdrive; getting bundled managed PostgreSQL with coordinated code+DB PITR rollback and default 1%→100% 5xx canary rollbacks requires moving off isolates.
+Workers is hard to beat for small, fast code in front of a site: redirects, sign-in checks, A/B
+tests, a JSON API that reads from KV. It runs in more than 300 cities, starts in a few
+milliseconds and has no charge for traffic out. Workers Paid is $5 a month with 10 million
+requests. Stay if your code fits these limits:
 
-## At a glance
+- **128 MB of memory** for each isolate, shared by all requests that it handles.
+- **CPU time, not total time.** Free allows 10 ms a request. Paid allows 30 seconds, and you
+  can raise it to 5 minutes. Time spent waiting for a database doesn't count.
+- **JavaScript, TypeScript, Python or WebAssembly.** `child_process` and `worker_threads` can
+  be imported, but they don't work.
+- **Python through Pyodide.** FastAPI and pure Python packages run. Packages with C or Rust
+  code need a WebAssembly build, and Cloudflare says that some don't have one yet.
 
-| Platform               | Free option                                                                 | Cheapest paid option                                                                       | How compute is billed                                                   | Idle apps                                                      |
-| ---------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Gregale**            | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                                                      | By memory and time, CPU included, only while an instance runs           | Pauses about a second after its last request and stops billing |
-| **Cloudflare Workers** | Workers Free: $0/month, 100k requests/day, 10 ms CPU/invocation             | Workers Paid: $5/month (10M requests + 30M CPU ms); Containers bill CPU/RAM/disk per 10 ms | Active CPU ms + requests (and Container CPU/RAM/disk); zero egress fees | Idle isolates cost nothing; Containers scale to zero           |
-| **Google Cloud Run**   | 180k vCPU-s, 360k GiB-s and 2M requests a month                             | Pay per use                                                                                | While starting, shutting down, or handling a request                    | Scales to zero; minimum instances bill while idle              |
-| **Fly.io**             | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                                    | By the second while a Machine runs                                      | Machines stop/suspend on idle                                  |
-| **Vercel**             | Vercel Hobby (non-commercial)                                               | Vercel Pro: $20/month per seat + metered Fluid Compute & egress                            | Active CPU + provisioned memory + egress                                | Fluid Compute pauses when idle                                 |
-| **Render**             | Render Free: 750 hours, 512 MB; sleeps after 15m                            | Render Starter: $7/month for 512 MB, 0.5 CPU                                               | Fixed monthly per instance                                              | Paid instances run all the time                                |
-| **AWS Lambda**         | 1 million requests and 400,000 GB-seconds a month                           | No plan: pay per use                                                                       | $0.20 per million requests plus $0.0000166667 per GB-second (x86)       | Nothing bills while idle                                       |
+Two older complaints are out of date. You can now set a **spending limit** that stops new
+requests at an amount you choose. And **Containers** run any Linux image next to your Worker,
+from $5 a month plus usage. They are the smallest move if the rest of your app is happy on
+Workers. [Cloudflare Workers vs Containers for native
+packages](/articles/cloudflare-workers-vs-containers-native-dependencies) has the numbers, and
+[the free plan's limits](/articles/cloudflare-workers-free-tier-limits) are in a separate guide.
 
-## The alternatives
+## Compare the alternatives
 
-### Gregale
+### Edge functions, the same kind of tool
 
-A Firecracker microVM backend cloud for full Linux APIs, Docker containers, managed PostgreSQL, background jobs, workflows, and Streamable HTTP MCP servers in one CLI (`gregale deploy`). Unlike edge isolates, your FastAPI, Express, Go, or Docker app runs unmodified with full Linux/amd64 compatibility, pauses billing ~1 second after each request, and rolls out every release through 1% → 10% → 50% → 100% with automatic 5xx rollback.
+| Platform                    | Languages                | CPU for one request        | Memory            | Free amount                                             |
+| --------------------------- | ------------------------ | -------------------------- | ----------------- | ------------------------------------------------------- |
+| **Cloudflare Workers**      | JavaScript, Python, Wasm | 10 ms free, 5 minutes paid | 128 MB            | 100,000 requests a day                                  |
+| **Fastly Compute**          | Rust, JavaScript, Go     | 50 ms                      | 128 MB            | 10 million requests and 100 million CPU ms a month      |
+| **Bunny Edge Scripting**    | JavaScript, TypeScript   | 30 seconds                 | 128 MB            | None. From $0.22 a month for the first million requests |
+| **Netlify Edge Functions**  | JavaScript, TypeScript   | 50 ms                      | 512 MB per deploy | Part of each Netlify plan                               |
+| **Supabase Edge Functions** | TypeScript               | 2 seconds                  | 256 MB            | 500,000 calls a month                                   |
 
-- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month, and stops at the allowance rather than billing you. Paid plans are Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB each and 200 GB-RAM-hours. Compute is billed by memory and time, CPU included, only while an instance runs, up to a default hard spend cap.
-- **Better than Cloudflare Workers when:** you want full CPython/FastAPI/FastMCP (`uvicorn`, native C libraries), unmodified Dockerfiles, bundled managed PostgreSQL with code+DB rollback, durable inbound webhooks, or built-in 1%→100% canary rollbacks without maintaining Cloudflare Workers + Containers + external Postgres glue.
-- **Watch out for:** one region today and metered app egress beyond plan allowances (10 GiB Free, 100 GiB Hobby, 500 GiB Pro, 2,000 GiB Scale). Cloudflare Workers is unmatched when you need 300+ global edge PoPs, sub-10ms JS isolate starts, and zero egress fees.
+All of them have a memory or CPU limit close to the one on Workers. If that limit is your
+reason to leave, another edge platform won't help. Go to the next table.
+
+### Hosts that run containers
+
+| Platform                  | Free option                                                                 | Lowest paid option                                      | Longest request                     | When nobody uses it                                              |
+| ------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------- |
+| **Cloudflare Containers** | None                                                                        | Workers Paid, $5 a month, plus usage                    | No fixed limit                      | Sleeps after a time you set                                      |
+| **Google Cloud Run**      | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                    | 60 minutes                          | Scales to zero                                                   |
+| **Fly.io**                | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB | You set the idle limit              | A Machine can stop or suspend                                    |
+| **Vercel**                | Vercel Hobby, for personal projects only                                    | Vercel Pro: $20 a month                                 | 5 minutes, up to 800 seconds on Pro | No CPU charge while idle                                         |
+| **AWS Lambda**            | 1 million requests and 400,000 GB-seconds a month                           | No plan: pay per use                                    | 30 minutes                          | Costs nothing                                                    |
+| **Railway**               | Railway Free: $5 of usage a month, for small apps                           | Railway Hobby: $5 a month, including $5 of usage        | 15 minutes                          | Keeps running unless you turn on Serverless                      |
+| **Render**                | Free web services that sleep after 15 minutes                               | Render Starter: $7 a month, 512 MB                      | Not listed on its web services page | Paid instances run all the time                                  |
+| **Gregale**               | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                   | 1 minute on Hobby, 15 on Scale      | Pauses about a second after the last request, then costs nothing |
+
+**Deno Deploy is not an option for a new app.** The Deno team announced on October 9, 2026 that
+it is joining Cloudflare, and Deno Deploy closes six months later, in April 2027. See
+[what to do if you use it](/articles/deno-deploy-shutdown-april-2027-alternatives).
+
+## What one API costs on each
+
+Take an API with 3 million requests a month, spread over the whole day. Each request uses 20 ms
+of CPU and takes 200 ms, because it waits for a database. It has 512 MB of memory:
+
+| Platform                           | A month                                              |
+| ---------------------------------- | ---------------------------------------------------- |
+| **AWS Lambda**                     | $0.40, because the rest fits the monthly free amount |
+| **Fly.io**                         | $3.69 for a shared-cpu-1x Machine that is always on  |
+| **Railway Hobby**                  | About $5.50 for memory and CPU                       |
+| **Cloudflare Workers**             | $5.60: the $5 plan and 30 million CPU ms over it     |
+| **Render**                         | $7                                                   |
+| **Google Cloud Run**               | Up to $10.50 with 1 vCPU, less when requests overlap |
+| **Cloudflare Containers**, `basic` | About $12.70, always awake, with 1 GiB               |
+| **Gregale Hobby**                  | $18.25: the $10 plan and 165 GB-RAM-hours over it    |
+
+So for a small, busy API, Workers is already near the bottom, and price is a weak reason to move.
+We are the most expensive one here, because this app never rests. If the same app is awake for
+four hours a day, it fits in the $10 plan together with four others.
+
+## Each alternative in short
 
 ### Google Cloud Run
 
-Fully managed serverless containers supporting arbitrary Linux Dockerfiles up to 60-minute request timeouts inside Google Cloud.
+Any Linux container, up to 32 GiB of memory, in more than 40 regions. You pay while it handles a
+request.
 
-- **Better than Cloudflare Workers when:** you need standard containers scaled to zero inside an existing GCP VPC with BigQuery, Pub/Sub, and IAM.
+- **Better than Workers when:** you need a real container and your data is in Google Cloud.
+- **Watch out for:** the first request after a quiet time waits until your container starts. A
+  database is a separate product, and it runs all the time.
 
 ### Fly.io
 
-Global Firecracker microVM hosting that runs full Docker images close to users across 30+ regions.
+Your Docker image runs in small virtual machines in 17 regions, with local disks and a private
+network between them.
 
-- **Better than Cloudflare Workers when:** you want full Linux containers deployed regionally around the world with persistent NVMe volumes and private WireGuard networking.
-
-### Railway
-
-Usage-based managed cloud ($5/month Hobby minimum with $5 usage) built for fast full-stack deployments and managed databases.
-
-- **Better than Cloudflare Workers when:** you want zero edge-runtime constraints and a visual dashboard for Express/FastAPI + Postgres + Redis.
-
-### Render
-
-Fixed-price PaaS for standard web services, background workers, crons, and managed Postgres starting at $7/month.
-
-- **Better than Cloudflare Workers when:** you want predictable per-instance monthly bills and zero refactoring for Node/Python/Ruby/Go apps.
+- **Better than Workers when:** you want your whole app, not only functions, close to users on
+  several continents.
+- **Watch out for:** you choose regions, sizes and restarts yourself.
 
 ### Vercel
 
-Serverless functions alongside a frontend, with Fluid Compute billing active
-CPU time plus provisioned memory. Hobby is free for personal or non-commercial use. Pro is
-$20 a month with $20 of usage included. A Node.js or Python function can run
-for 300 seconds by default, and up to 800 seconds on Pro.
+Functions in Node.js, Python, Go and others, and now also Docker images, next to your frontend.
+You pay for active CPU and for memory. A function can have up to 4 GB on Pro.
 
-- **Better than Cloudflare Workers when:** your app is a Next.js or other
-  frontend project and you want its functions deployed with it, on the full
-  Node.js or Python runtime.
+- **Better than Workers when:** the app is Next.js or another frontend with a few API routes.
+- **Watch out for:** Hobby doesn't allow commercial use, and Pro is per person.
 
 ### AWS Lambda
 
-Functions that run on AWS and connect to the rest of it: API Gateway, SQS,
-S3 events and DynamoDB. The monthly free tier covers 1 million requests and
-400,000 GB-seconds. After that, Lambda charges $0.20 per million requests and
-$0.0000166667 per GB-second on x86.
+Functions with up to 10 GB of memory. They can start from a queue, a file upload or a database
+change. Since November 2026 one call can take 30 minutes, not 15.
 
-- **Better than Cloudflare Workers when:** your data and other services
-  already live in AWS.
+- **Better than Workers when:** your other services are already on AWS.
+- **Watch out for:** you connect the API, access rules and logs yourself.
+  [Lambda's timeout limits](/articles/aws-lambda-timeout-limit) explains what can cut a call
+  off earlier.
 
-### Deno Deploy (shutting down)
+### Railway and Render
 
-Deno's serverless platform for JavaScript and TypeScript, with a free plan of
-1 million requests a month and Pro at $20 a month. The Deno team announced on
-October 9, 2026 that it is joining Cloudflare, and Deno Deploy will be shut
-down in April 2027, so it is not a place to move a new app.
+Normal servers with a dashboard and a managed Postgres next to them. Railway bills usage by the
+second. Render has a fixed price for each instance.
 
-## How to choose
+- **Better than Workers when:** you have an Express, Django or Rails app and don't want to change
+  it. [Railway vs Cloudflare Workers](/articles/railway-vs-cloudflare-workers-typescript-api)
+  runs one TypeScript API on both.
+- **Watch out for:** a few regions, and an app that bills while nobody uses it.
 
-- **Edge logic in 300+ locations with zero egress fees:** stay on Cloudflare Workers.
-- **Containers that scale to zero inside Google Cloud:** Google Cloud Run.
-- **Full Docker images in many regions:** Fly.io.
-- **A Next.js or other frontend with its functions:** Vercel.
-- **Functions wired into other AWS services:** AWS Lambda.
-- **A dashboard for an app plus Postgres and Redis:** Railway.
-- **A fixed monthly price per instance:** Render.
-- **Full Python, Node or Go apps and Postgres, billed only while they run, with
-  automatic rollback:** Gregale.
+### Fastly Compute and Bunny
 
-## Moving from Cloudflare Workers to Gregale
+The closest to Workers. Fastly compiles your code to WebAssembly. Bunny runs scripts on its CDN.
 
-If your Worker only serves static assets, [move just the static site to a Gregale preview](/docs/migrate-cloudflare-workers-static-site) without changing DNS.
+- **Better than Workers when:** your CDN is already there, or you don't want everything with one
+  company.
+- **Watch out for:** fewer building blocks around them than KV, D1, R2 and Durable Objects.
 
-A Worker's fetch handler becomes an ordinary Node, Python or Go HTTP
-server listening on `PORT`. From that app's directory:
+### Gregale
 
-```bash
-gregale deploy --dry-run
-gregale deploy --name my-api
-gregale add postgres --app my-api --region <region>   # in place of D1 or Hyperdrive
+This is our platform. It runs Node.js, Python and Go from source, or any `linux/amd64` Docker
+image, each app in its own Firecracker microVM. Your FastAPI or Express app runs without changes,
+with native packages.
+
+- **A bad release goes back by itself.** A new version gets 1%, 10%, 50% and then 100% of
+  traffic. If server errors rise, the old version takes over again. This is in beta. On Workers
+  you set each percentage and watch the errors yourself.
+- **Idle apps cost nothing.** An app pauses about a second after its last request.
+- **Postgres in the same place.** One command adds a managed database and its connection string.
+- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month, and it stops
+  at that amount. Paid plans are Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps
+  with 512 MB each and 200 GB-RAM-hours. A spend cap is on from the start.
+- **Better than Workers when:** your code needs real Python, Node.js or a Docker image, and it is
+  quiet for part of the day.
+- **Watch out for:** one region, in Canada. For users far away, an edge platform is faster. App
+  traffic out is included up to 100 GiB a month on Hobby and costs extra above it. A request can
+  take one minute on Hobby, and a Worker has no such limit.
+
+[Gregale vs Cloudflare Workers](/vs/cloudflare-workers) compares the two in detail.
+
+## Open source and self-hosted
+
+- **[workerd](https://github.com/cloudflare/workerd)** is the runtime of Workers itself, with an
+  Apache 2.0 license. It is good for your own code. Cloudflare warns that it "is not a hardened
+  sandbox", so don't run code from strangers in it without a virtual machine around it.
+- **[OpenWorkers](https://github.com/openworkers/openworkers-runner)** (MIT) runs JavaScript
+  workers and their crons on your own servers.
+- **[Tako](https://tako.sh/blog/open-source-cloudflare-workers-alternative/)** runs the same
+  `fetch` handler as a normal process on your own server, so native programs work.
+
+You get no edge network with any of them. You look after the server, updates and TLS.
+
+## How to move a Worker to a normal server
+
+You don't have to move everything. Often one route is the problem. Keep the Worker in front and
+[send only that route to another host](/articles/cloudflare-worker-proxy-fastapi).
+
+To move the whole Worker, put a small server around it. This runs an existing `fetch` handler on
+Node.js with `npm install @hono/node-server`:
+
+```js
+import { serve } from '@hono/node-server';
+import worker from './worker.js';
+
+const ctx = { waitUntil() {}, passThroughOnException() {} };
+
+serve({
+  fetch: (request) => worker.fetch(request, process.env, ctx),
+  port: Number(process.env.PORT ?? 3000),
+});
 ```
 
-## Full side-by-side comparison
+We ran it with Node.js 26: `GET`, a JSON `POST`, headers and variables from `env` worked. Bindings
+such as `env.DB` don't exist there. Replace them one at a time:
 
-- [Gregale vs Cloudflare Workers](/vs/cloudflare-workers)
-- [Deno Deploy sunset (April 2027): Workers vs container PaaS](/articles/deno-deploy-shutdown-april-2027-alternatives)
-- [Container compatibility docs](/docs/container-compatibility)
+| On Workers          | Elsewhere                                                                         |
+| ------------------- | --------------------------------------------------------------------------------- |
+| **Secrets, vars**   | Environment variables                                                             |
+| **R2**              | Keep it. R2 has an S3 API, so any S3 client can read it from outside              |
+| **D1**              | Postgres. D1 is SQLite, so check types and dates                                  |
+| **KV**              | Redis, or a Postgres table with an expiry column                                  |
+| **Cron Triggers**   | The new host's cron, or a scheduled request                                       |
+| **`waitUntil`**     | Finish the work before you answer. Hosts that pause idle apps can stop it halfway |
+| **Durable Objects** | The hardest part. Use database rows with locks, and plan this first               |
+
+Then try it on the new host before you change DNS. On Gregale:
+
+```bash
+gregale deploy --dry-run        # shows what it found and how it will start
+gregale deploy --name my-api
+gregale add postgres --app my-api
+```
+
+If the Worker only serves files, [move the static site](/docs/migrate-cloudflare-workers-static-site).
+[Container compatibility](/docs/container-compatibility) lists what an image needs.
 
 ## Sources
 
-Checked against each vendor's own pages on November 26, 2026, and Vercel, AWS
-Lambda, Deno Deploy and the Fly.io free plan on December 6, 2026:
-[Cloudflare Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/),
-[Cloudflare Containers pricing](https://developers.cloudflare.com/containers/pricing/),
-[Cloud Run pricing](https://cloud.google.com/run/pricing),
+Checked against each vendor's own pages on December 24, 2026:
+Cloudflare's [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/),
+[Workers limits](https://developers.cloudflare.com/workers/platform/limits/),
+[Python packages](https://developers.cloudflare.com/workers/languages/python/packages/),
+[Node.js APIs](https://developers.cloudflare.com/workers/runtime-apis/nodejs/),
+[Containers pricing](https://developers.cloudflare.com/containers/pricing/),
+[Hyperdrive pricing](https://developers.cloudflare.com/hyperdrive/platform/pricing/),
+[D1 limits](https://developers.cloudflare.com/d1/platform/limits/) and
+[gradual deployments](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/gradual-deployments/);
+[Fastly Compute limits](https://docs.fastly.com/products/compute-resource-limits) and
+[pricing](https://www.fastly.com/pricing/),
+[Bunny Edge Scripting limits](https://docs.bunny.net/scripting/limits) and
+[pricing](https://docs.bunny.net/scripting/pricing),
+[Netlify Edge Functions limits](https://docs.netlify.com/build/edge-functions/limits/),
+[Supabase Edge Functions limits](https://supabase.com/docs/guides/functions/limits) and
+[pricing](https://supabase.com/docs/guides/functions/pricing),
+[Cloud Run pricing](https://cloud.google.com/run/pricing) and
+[timeout](https://docs.cloud.google.com/run/docs/configuring/request-timeout),
 [Fly.io pricing](https://fly.io/docs/about/pricing/),
-[Vercel pricing](https://vercel.com/pricing),
-[Vercel function limits](https://vercel.com/docs/functions/limitations),
-[Vercel terms](https://vercel.com/legal/terms),
-[AWS Lambda pricing](https://aws.amazon.com/lambda/pricing/),
-[Railway pricing](https://railway.com/pricing),
+[Vercel pricing](https://vercel.com/pricing) and
+[function limits](https://vercel.com/docs/functions/limitations),
+[AWS Lambda pricing](https://aws.amazon.com/lambda/pricing/) and
+[quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html),
+[Railway pricing](https://railway.com/pricing) and
+[limits](https://docs.railway.com/networking/public-networking/specs-and-limits),
 [Render pricing](https://render.com/pricing),
-[Deno Deploy pricing](https://deno.com/deploy/pricing),
-[Deno is joining Cloudflare](https://deno.com/blog/cloudflare),
+[Deno is joining Cloudflare](https://deno.com/blog/cloudflare) and
 [Gregale pricing](/pricing).
-
-If a native package such as sharp is what pushes you off Workers, see [Cloudflare Workers vs Containers for native dependencies](/articles/cloudflare-workers-vs-containers-native-dependencies); for a TypeScript API with Postgres, [Railway vs Cloudflare Workers](/articles/railway-vs-cloudflare-workers-typescript-api) compares CPU, connection pooling and cost.
+The cost table uses a 720-hour month for Cloudflare Containers, US prices and each vendor's
+monthly free amounts. It leaves out the database, traffic out and an API Gateway for Lambda.

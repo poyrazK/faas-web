@@ -1057,7 +1057,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'cloudflare-workers-alternatives',
         vs: 'cloudflare-workers',
         doc: null,
-        date: '2026-12-06',
+        date: '2026-12-24',
       },
       {
         slug: 'aws-app-runner-alternatives',

@@ -83,8 +83,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Default SSRF protection with platform egress denylists',
   '/articles/stored-workflow-recovery-missed-schedules':
     'Recover failed stored workflows and missed schedules safely',
-  '/articles/vite-failed-to-fetch-dynamically-imported-module-after-deploy':
-    'Fix Vite’s “Failed to fetch dynamically imported module” after deploy',
   '/articles/websockets-scale-to-zero-platforms-compared':
     'Where to host a WebSocket server in 2026, and what idle costs',
   '/articles/websockets-sse-scale-to-zero':
