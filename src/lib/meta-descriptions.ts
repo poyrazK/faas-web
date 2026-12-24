@@ -71,8 +71,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Bad deploy throwing errors? Gregale rolls it back by itself: every release starts at 1% of traffic and moves up only while it stays as healthy as the last one.',
   '/articles/claude-code-deploy-production-safely':
     'Permission rules for Claude Code, a reviewed production job and a key that asks a person before a deploy or delete. With config and what we tested.',
-  '/articles/cloudflare-workers-alternatives':
-    'Cloudflare Workers alternatives for full CPython and Docker: Gregale, Cloud Run, Fly.io, Vercel, AWS Lambda, Railway and Render on Postgres and rollbacks.',
   '/articles/codex-deploy-production-safely':
     'A Codex rule that asks before the deploy command, and a key on your host that asks before the change. Config to copy, limits and what we tested.',
   '/articles/cursor-deploy-production-safely':
