@@ -145,20 +145,52 @@ internal one it calls by name.
   `gregale app update web --no-require-authn`, or
   `x-gregale-access: public` in the Compose file.
 
-## How other platforms compare
+## Which hosts can run a Compose file?
 
-| Platform    | Deploying an existing `docker-compose.yml`                                                                                                          |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale** | `gregale deploy` reads it; each service becomes an app, `postgres` becomes managed PostgreSQL, migration steps become release commands              |
-| **Railway** | Railway does not run `docker-compose.yml` files directly; you create a Railway service for each Compose service, and `depends_on` has no equivalent |
-| **Fly.io**  | `[build.compose]` in `fly.toml` runs every service as a container inside one Machine; exactly one service can be built, and `volumes:` is ignored   |
-| **Render**  | Blueprints use Render's own `render.yaml` format; we found no Compose import in Render's documentation, so you rewrite each service by hand         |
+**A server with Docker runs any Compose file as it is, volumes included. Managed
+hosts read part of the file, or ask you to rebuild it.**
 
-Checked against each vendor's public documentation and staff answers on
-November 27, 2026:
+| Platform                               | Deploying an existing `docker-compose.yml`                                                                                                                                                                                                   |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**                            | `gregale deploy` reads it; each service becomes an app, `postgres` becomes managed PostgreSQL, migration steps become release commands                                                                                                       |
+| **Railway**                            | Railway does not run `docker-compose.yml` files directly; you create a Railway service for each Compose service, and `depends_on` has no equivalent                                                                                          |
+| **Fly.io**                             | `[build.compose]` in `fly.toml` runs every service as a container inside one Machine; exactly one service can be built, and `volumes:` is ignored                                                                                            |
+| **Render**                             | Blueprints use Render's own `render.yaml` format; we found no Compose import in Render's documentation, so you rewrite each service by hand                                                                                                  |
+| **Google Cloud Run**                   | `gcloud run compose up` deploys all containers as one Cloud Run service, with a subset of Cloud Run's features; a service with volumes gets at most one instance by default. Google suggests it for development and Terraform for production |
+| **Azure Container Apps**               | `az containerapp compose create` makes container apps from a Compose file                                                                                                                                                                    |
+| **Coolify or Dokploy, on your server** | Both deploy a Compose file from Git and keep its volumes on the server's disk                                                                                                                                                                |
+
+Railway, Google Cloud Run, Azure, Coolify and Dokploy were checked on December
+23, 2026, and Fly.io and Render on November 27, 2026:
 [Railway Docker Compose guide](https://railway.com/guides/docker-compose),
 [Fly.io multi-container Machines](https://docs.fly.io/machines/guides-examples/multi-container-machines/),
-[Render Blueprint spec](https://render.com/docs/blueprint-spec).
+[Render Blueprint spec](https://render.com/docs/blueprint-spec),
+[Compose on Cloud Run](https://docs.cloud.google.com/run/docs/deploy-run-compose),
+[`az containerapp compose`](https://learn.microsoft.com/en-us/cli/azure/containerapp/compose),
+[Coolify Compose](https://coolify.io/docs/knowledge-base/docker/compose),
+[Dokploy Compose](https://docs.dokploy.com/docs/core/docker-compose).
+
+## What if your Compose file has volumes?
+
+First find out what each volume holds:
+
+- **Postgres data.** Use a managed database. On Gregale the `postgres` service
+  becomes one, so you can drop its volume.
+- **Uploads.** Move them to object storage. See [move uploads from a Docker
+  volume to a bucket](/docs/migrate-docker-volume-uploads-to-s3).
+- **A cache.** Drop the volume. The app fills the cache again.
+- **Data of a tool you didn't write,** such as Label Studio or doccano. If the
+  tool can use PostgreSQL, try that. If it can't, keep it on a server with a
+  disk.
+
+We [ran doccano without its
+volume](/articles/deploy-docker-container-scale-to-zero-no-rewrite#can-you-host-an-image-that-wants-a-volume)
+on Gregale, and say there what worked and what didn't. The lowest price for a
+Compose project with volumes that we found is a small server: a DigitalOcean
+Droplet with 512 MiB of memory and 10 GiB of disk is $4 a month, and most
+projects need more memory than that. [Docker hosting compared by price and
+storage](/articles/deploy-docker-container-scale-to-zero-no-rewrite) has the
+other hosts.
 
 ## Pricing
 

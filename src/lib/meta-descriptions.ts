@@ -79,8 +79,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Cursor, now Grok Build, can run deploys without asking. How to give it a key that asks a person first, which run modes to use and what we tested.',
   '/articles/declarative-edge-response-cache':
     'Cache API responses at the edge without running Cloudflare or Varnish: Gregale’s gateway serves fresh hits without waking your app and purges by tag.',
-  '/articles/deploy-docker-container-scale-to-zero-no-rewrite':
-    'Run any stateless Linux/amd64 container image that listens on $PORT in a Gregale microVM that scales to zero, with Compose and private registry pulls.',
   '/articles/deploy-freezes-release-approvals-schedules':
     'Freeze deploys for a weekend or after a rollback, require a person’s approval, or schedule a release for a quiet hour. Commands and test results.',
   '/articles/deploy-vibe-coded-app-to-production':

@@ -104,7 +104,7 @@ isn't billed. Hobby is $10 a month for 5 apps with 512 MB each and 200
 GB-RAM-hours; extra hours are $0.05 per GB-hour.
 
 Related: [scale-to-zero pricing compared](/articles/scale-to-zero-pricing-compared),
-[deploy a Docker container that scales to zero](/articles/deploy-docker-container-scale-to-zero-no-rewrite) and
+[Docker hosting compared by price and storage](/articles/deploy-docker-container-scale-to-zero-no-rewrite) and
 [what a queue worker costs when no jobs arrive](/articles/queue-worker-cost-when-idle).
 
 Sources: Fly.io's autostop and pricing documentation; Railway's Serverless

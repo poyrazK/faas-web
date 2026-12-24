@@ -26,8 +26,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Custom domain stuck on pending DNS or SSL? Find the missing record',
   '/articles/declarative-edge-response-cache':
     'Cache API responses at the edge without Cloudflare or Varnish',
-  '/articles/deploy-docker-container-scale-to-zero-no-rewrite':
-    'Deploy any Docker container with scale to zero, no serverless rewrite',
   '/articles/deploy-nestjs-postgres':
     'Deploy NestJS 12 with PostgreSQL: ESM, start:prod and migrations',
   '/articles/deploy-vibe-coded-app-to-production':

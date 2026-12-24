@@ -107,7 +107,8 @@ Related: [deploy a Docker Compose app to production](/articles/deploy-docker-com
 [Docker volume backup and restore](/articles/docker-volume-backup-restore),
 [Argo CD vs Flux](/articles/argo-cd-vs-flux),
 [Docker Swarm alternatives without Kubernetes](/articles/docker-swarm-alternatives-without-kubernetes) and
-[Coolify or Easypanel on your own server](/articles/coolify-vs-easypanel).
+[Coolify or Easypanel on your own server](/articles/coolify-vs-easypanel), or
+[Docker hosting compared by price and storage](/articles/deploy-docker-container-scale-to-zero-no-rewrite).
 
 Sources: Docker Compose `up` reference, Compose file reference and Docker
 restart policy documentation; k3s requirements; Kubernetes documentation,
