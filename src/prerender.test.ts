@@ -748,7 +748,7 @@ describeBuilt('prerendered pages', () => {
     expect(graph[0]).toMatchObject({
       '@type': 'Article',
       datePublished: '2026-12-05',
-      dateModified: '2026-12-05',
+      dateModified: '2026-12-24',
     });
     expect(JSON.stringify(faq)).not.toContain('`');
     expect(html).toContain(
@@ -1030,9 +1030,9 @@ describeBuilt('prerendered pages', () => {
         slug: 'render-alternatives',
         vs: 'render',
         doc: 'migrate-from-render',
-        date: '2026-12-06',
+        date: '2026-12-24',
       },
-      { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-12-06' },
+      { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-12-24' },
       {
         slug: 'cloud-run-alternatives',
         vs: 'cloud-run',
@@ -1857,8 +1857,8 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-09' });
-    expect(faq.mainEntity.length).toBe(4);
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-24' });
+    expect(faq.mainEntity.length).toBe(5);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`

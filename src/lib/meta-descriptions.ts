@@ -91,8 +91,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Block scrapers, rate-limit routes, verify JWTs and validate request schemas at Gregale’s gateway without waking idle apps, then test rules with traces.',
   '/articles/fastapi-background-jobs-postgres':
     'Where FastAPI background work belongs (BackgroundTasks, crons, jobs or a worker) and a Compose setup running the API, worker and Postgres on Gregale.',
-  '/articles/flyio-alternatives':
-    'Fly.io alternatives: Render, Railway, Heroku, Northflank, Cloud Run, DigitalOcean, Gregale and Coolify compared on free plans, prices and idle billing.',
   '/articles/gemini-cli-deploy-production-safely':
     'A policy rule that makes Gemini CLI ask before a deploy, and a key on your host that asks before the change. Works in CI too. With config to copy.',
   '/articles/hard-cloud-spend-caps':
@@ -125,16 +123,12 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Run queue workers in production without managing RabbitMQ or SQS: Gregale workers lease and ack messages from a managed queue and autoscale on its depth.',
   '/articles/remote-dev-environment-without-docker-desktop':
     'Run gregale dev for an isolated, auto-expiring cloud dev environment with hot reload, managed Postgres and production routing. No local Docker needed.',
-  '/articles/render-alternatives':
-    'Render alternatives: Railway, Fly.io, Heroku, Northflank, Cloud Run, DigitalOcean, Gregale, Coolify and Dokploy compared on free plans, prices and idle billing.',
   '/articles/render-vs-railway-vs-flyio':
     'Render vs Railway vs Fly.io for a production API: price, regions, managed Postgres and releases, where each fits, and where Gregale fits as a fourth option.',
   '/articles/replit-alternatives':
     'Replit alternatives for production: Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean compared for Git-owned AI-built backends with spend caps.',
   '/articles/sidecar-companions-without-kubernetes':
     'Run OpenTelemetry, Sentry or Datadog sidecars, or your own pinned images, next to your app on Gregale, declared in gregale.yaml with no Kubernetes.',
-  '/articles/sqlite-data-lost-after-redeploy':
-    'SQLite data or uploads lost after a redeploy on Railway, Render or Heroku? Why it happens, what each platform keeps, and how to keep the data next time.',
   '/articles/ssrf-protection-egress-denylist-paas':
     'Every Gregale app blocks cloud metadata endpoints, private networks, NAT64 bypasses, SMTP spam ports, SSH/RDP and mining pools by default.',
   '/articles/static-egress-ip-scale-to-zero':

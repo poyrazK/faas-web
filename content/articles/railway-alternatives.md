@@ -65,17 +65,17 @@ before you leave over the database.
 
 ### Workers, databases and regions
 
-| Platform                      | Always-on worker                           | PostgreSQL                                     | Regions                                         |
-| ----------------------------- | ------------------------------------------ | ---------------------------------------------- | ----------------------------------------------- |
-| **Railway**, for comparison   | Any service with no public address         | Template, with an option for high availability | 4: California, Virginia, Amsterdam, Singapore   |
-| **Gregale**                   | A background service, billed while it runs | Managed, on Hobby and above                    | 1: Beauharnois, Canada                          |
-| **Render**                    | Background worker, from $7 a month         | Managed                                        | 5: Oregon, Ohio, Virginia, Frankfurt, Singapore |
-| **Fly.io**                    | A process group in the same app            | Managed                                        | 17                                              |
-| **Northflank**                | A service without a public port            | Managed add-on, also MySQL, MongoDB and Redis  | Northflank's cloud, or your own account         |
-| **Google Cloud Run**          | Worker pools                               | Cloud SQL, a separate product                  | More than 40                                    |
-| **DigitalOcean App Platform** | Worker component, from $5 a month          | Managed, or a $7 development database          | 10                                              |
-| **Heroku**                    | Worker dyno, from $7 a month always on     | Heroku Postgres                                | United States and Europe                        |
-| **Coolify**                   | Any container                              | One-click, on your server                      | Wherever your server is                         |
+| Platform                      | Always-on worker                           | PostgreSQL                                     | Regions                                                                |
+| ----------------------------- | ------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------- |
+| **Railway**, for comparison   | Any service with no public address         | Template, with an option for high availability | 4: California, Virginia, Amsterdam, Singapore                          |
+| **Gregale**                   | A background service, billed while it runs | Managed, on Hobby and above                    | 1: Beauharnois, Canada                                                 |
+| **Render**                    | Background worker, from $7 a month         | Managed                                        | 5: Oregon, Ohio, Virginia, Frankfurt, Singapore                        |
+| **Fly.io**                    | A process group in the same app            | Managed                                        | 6 for new apps: San Jose, Ashburn, London, Frankfurt, Singapore, Tokyo |
+| **Northflank**                | A service without a public port            | Managed add-on, also MySQL, MongoDB and Redis  | Northflank's cloud, or your own account                                |
+| **Google Cloud Run**          | Worker pools                               | Cloud SQL, a separate product                  | More than 40                                                           |
+| **DigitalOcean App Platform** | Worker component, from $5 a month          | Managed, or a $7 development database          | 10                                                                     |
+| **Heroku**                    | Worker dyno, from $7 a month always on     | Heroku Postgres                                | United States and Europe                                               |
+| **Coolify**                   | Any container                              | One-click, on your server                      | Wherever your server is                                                |
 
 ## What the same app costs
 
@@ -147,7 +147,8 @@ manual.
 Also bills by the second, but for Machines you size and place yourself: a
 shared-cpu-1x Machine is $2.19 a month with 256 MB or $6.70 with 1 GB while it
 runs, and Machines can stop or suspend when idle. Fly.io runs them as
-Firecracker microVMs in 17 regions. Its canary deploy strategy
+Firecracker microVMs. It is [closing 11 of its 17 regions](https://community.fly.io/t/2027-region-consolidation/29308)
+in early 2027 and keeps six, in North America, Europe and Asia. Its canary deploy strategy
 health-checks one new Machine before replacing the rest, where Railway
 switches all at once.
 
@@ -195,8 +196,10 @@ covers static sites only.
 Fixed monthly dynos instead of usage: an Eco dyno is $5 a month and sleeps
 after 30 minutes idle, and a Basic dyno is $7 a month for 0.5 GB, always on.
 There is no free plan. Databases and other services come from the largest
-add-on marketplace rather than one-click templates. Heroku moved to a
-sustaining engineering model in February 2026.
+add-on marketplace rather than one-click templates. Heroku's
+[December 2026 update](https://www.heroku.com/blog/an-update-on-heroku/) says
+new customers can still sign up with a card, while new Enterprise contracts are
+limited.
 
 - **Better than Railway when:** you depend on Heroku add-ons or need Shield
   dynos for compliance.

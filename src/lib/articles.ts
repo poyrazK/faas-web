@@ -846,11 +846,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'vercel-function-timeout-limit',
-    title: 'Vercel function timeout: the limit on each plan, and how to run longer work',
+    title: 'Vercel function timeout: the limit on each plan, and how to fix a 504',
     summary:
-      'Vercel Functions run up to 300 s on Hobby and 800 s on Pro (1,800 s in beta). How to raise maxDuration, and where to run work that needs longer.',
+      'Vercel Functions stop at 300 s on Hobby and 800 s on Pro (1,800 s in beta). Find which timeout you hit, raise maxDuration, or move the work out.',
     publishedOn: '2026-12-02',
-    updatedOn: '2026-12-02',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What is the Vercel function timeout?',
@@ -860,7 +860,12 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I increase the Vercel function timeout?',
         answer:
-          'Export maxDuration from a Next.js App Router route file, set functions.<path>.maxDuration in vercel.json for other runtimes, or change Default Max Duration in the project’s Functions settings. Check the result with vercel inspect <deployment-url> --json.',
+          'Export maxDuration from a Next.js App Router route or page, put it in the exported config object in the Pages Router, set functions.<path>.maxDuration in vercel.json for other runtimes, or change Default Max Duration in the project’s Functions settings. Then redeploy and check the result with vercel inspect <deployment-url> --json.',
+      },
+      {
+        question: 'Why does fetch fail after 300 seconds when maxDuration is 800?',
+        answer:
+          'Because Node’s built-in fetch has its own limit: 300 seconds to receive the response headers, and 300 seconds between parts of the body. The error is “TypeError: fetch failed” with the cause HeadersTimeoutError. Use undici’s fetch with an Agent that has a higher headersTimeout and bodyTimeout, or let the API send data while it works.',
       },
       {
         question: 'Why do some guides say the Vercel timeout is 10 seconds?',
@@ -870,7 +875,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What should I do when a task takes longer than Vercel allows?',
         answer:
-          'Answer the request with 202 and a job ID, and run the work outside the request: in Vercel Workflows, or in a queue worker or job on another platform. Gregale jobs run up to 30 minutes on Pro and 1 hour on Scale.',
+          'Answer the request with 202 and a job ID, and run the work outside the request: in Vercel Workflows if it splits into steps, or in a worker or job on another platform if it is one long run.',
       },
     ],
   },
@@ -13432,27 +13437,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: STREAMLIT_SLUG,
-    title:
-      'Where to host a Streamlit app in 2026 so it does not sleep: Community Cloud vs Hugging Face Spaces vs Render vs Modal',
+    title: 'Streamlit hosting in 2026: 7 hosts compared on sleep, wake-up time and price',
     summary:
-      'Streamlit Community Cloud sleeps an idle app after 12 hours, Hugging Face Spaces after 48, Render Free after 15 minutes. How each host wakes it, and how fast.',
+      'Community Cloud sleeps a Streamlit app after 12 hours. 7 hosts compared on sleep, wake-up time and price, and why a ping doesn’t keep an app awake.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'Why does my Streamlit app keep going to sleep?',
         answer:
-          'Streamlit Community Cloud puts apps to sleep after 12 hours without traffic, and a visitor has to click "Yes, get this app back up!" to restart it. Hugging Face Spaces on free CPU Basic hardware sleep after 48 hours without use, and Render Free web services spin down after 15 minutes without inbound traffic. Each saves resources on idle apps; the difference is how long the next visitor waits.',
+          'Streamlit Community Cloud puts apps to sleep after 12 hours without traffic, and a visitor has to click "Yes, get this app back up!" to restart it. There is no setting or paid plan that turns this off. Hugging Face Spaces on free hardware sleep after 48 hours without use, and Render Free web services after 15 minutes.',
+      },
+      {
+        question: 'Can an uptime monitor keep a Streamlit app awake?',
+        answer:
+          'Do not count on it. A monitor asks for the page and leaves. In our test with Streamlit 1.69.0, plain requests and even a WebSocket without a browser never ran the app’s script; only a real browser tab did. Streamlit’s docs say to visit the app to keep it awake.',
       },
       {
         question: 'Where can I host a Streamlit app so it wakes up quickly?',
         answer:
-          'Use a host that restores an idle app on the first request instead of rebuilding it. On Gregale, our test app was running again 139 ms into the wake, restored from a memory snapshot, and its first page byte left at 232 ms; Render Free takes about one minute to spin up, and Community Cloud waits for a visitor to click the wake button. Gregale needs the Hobby plan ($10 a month) for Streamlit, because its Free plan does not allow WebSockets.',
+          'Use a host that restores an idle app on the first request instead of starting it again. On Gregale, our test app was running again 99 ms into the wake, restored from a memory snapshot, and its first page byte left at 157 ms. Render Free takes about one minute to spin up, and Community Cloud waits for a visitor to click the wake button. Gregale needs the Hobby plan ($10 a month) for Streamlit, because its Free plan does not allow WebSockets.',
       },
       {
         question: 'Does an open browser tab keep a Streamlit app running?',
         answer:
-          'Yes, on every host. Each Streamlit tab holds a WebSocket to the server, and Render, Modal and Gregale all treat that connection as activity. In our test on Gregale, the app kept running three minutes past its 60-second idle timeout while a tab was open, and was frozen, no longer billed, 11 seconds after the tab closed.',
+          'Yes, on hosts that scale to zero. Each Streamlit tab holds a WebSocket to the server, and Render, Google Cloud Run, Modal and Gregale all treat that connection as activity. In our test on Gregale, the app kept running three minutes past its 60-second idle timeout while a tab was open, and was frozen, no longer billed, 11 seconds after the tab closed.',
       },
       {
         question: 'Is Hugging Face Spaces still free for Streamlit apps?',
@@ -13577,16 +13586,16 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'render-alternatives',
     alternativesTo: 'render',
-    title: 'Render alternatives in 2026: 8 options compared on price',
+    title: 'Render alternatives in 2026: 8 hosts compared on price and fit',
     summary:
-      'Railway, Fly.io, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale and self-hosted Coolify and Dokploy compared on free plans, prices, idle billing and releases, with where each one fits better than Render.',
+      '8 Render alternatives compared: what each costs with a database, which Render features it replaces, and how to move the app before the data.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What is the best Render alternative?',
         answer:
-          'It depends on what you need. Railway suits teams that want several databases in one click, Fly.io suits apps that must run in many regions, Google Cloud Run suits teams already on Google Cloud, and Gregale suits small teams that want paid apps to stop billing when idle and releases that roll back on their own.',
+          'It depends on why you are leaving. Railway fits memory needs between Render’s sizes and usage billing, Fly.io and Google Cloud Run fit apps that need other regions, DigitalOcean App Platform has the lowest fixed price, Northflank can run in your own cloud account, and Gregale fits paid apps that are idle part of the day.',
       },
       {
         question: 'Which Render alternative does not charge for idle apps?',
@@ -13598,26 +13607,46 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'Gregale sends every production release to 1%, then 10%, 50% and 100% of traffic and rolls it back on its own if the new version returns more 5xx errors, on every plan (in beta). Render, Railway and Heroku switch all traffic to a healthy new version and leave rollback to you.',
       },
+      {
+        question: 'Does Render still have a free plan?',
+        answer:
+          'Yes. A free web service has 512 MB, spins down after 15 minutes without traffic and takes about a minute to wake. Each workspace gets 750 free instance hours a month, and a free Render Postgres database expires 30 days after you create it.',
+      },
+      {
+        question: 'Can I leave Render and keep Render Postgres for a while?',
+        answer:
+          'Yes. Render Postgres has an external URL that accepts connections from other hosts. Queries then cross the public internet, so they are slower, and the answers count toward Render’s outbound bandwidth. Move the database once the app runs well on the new host.',
+      },
     ],
   },
   {
     slug: 'flyio-alternatives',
     alternativesTo: 'fly',
-    title: 'Fly.io alternatives in 2026: 8 platforms compared on price',
+    title: 'Fly.io alternatives in 2026: 8 hosts by price and region',
     summary:
-      'Render, Railway, Heroku, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale and self-hosted Coolify compared on free plans, prices, idle billing and releases, with where each one fits better than Fly.io.',
+      'Fly.io is closing 11 of its 17 regions in early 2027. Which of 8 hosts cover them, what each costs, and what your fly.toml says about the move.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'What is the best Fly.io alternative?',
         answer:
-          'Render and Railway suit teams that want Git deploys without infrastructure configuration, Google Cloud Run suits apps that need many regions, and Gregale suits small teams that want Firecracker isolation without managing Machines, with gradual releases and automatic rollback.',
+          'If your Fly.io region is closing, Google Cloud Run covers the most of those cities, and DigitalOcean App Platform covers Amsterdam, Toronto, Sydney and New York at a fixed price. Render and Railway fit teams that want Git deploys without managing Machines. Gregale fits small teams that want Firecracker isolation, gradual releases and idle apps that stop billing, in one region.',
+      },
+      {
+        question: 'Which Fly.io regions are closing in 2027?',
+        answer:
+          'Amsterdam, Chicago, Dallas, Johannesburg, Los Angeles, Paris, São Paulo, Secaucus, Stockholm, Sydney and Toronto. Fly.io keeps San Jose, Ashburn, London, Frankfurt, Singapore and Tokyo. Managed Postgres clusters start moving on January 15, 2027 and other workloads on February 1, and Fly.io expects to finish by the end of March.',
+      },
+      {
+        question: 'Does Fly.io still have a free plan?',
+        answer:
+          'Yes, a small one. With a card on file you get $5 of usage a month, up to 3 Machines and one user. Without a card you get a $1 credit, and each Machine stops after 5 minutes. Once a month’s use passes the $5, the organization moves to the pay-as-you-go Developer plan.',
       },
       {
         question: 'Is there a Fly.io alternative that also uses Firecracker microVMs?',
         answer:
-          'Yes. Gregale runs every app instance in its own Firecracker microVM, like Fly.io Machines, but manages the instances for you and pauses idle apps automatically. It runs in one region today, where Fly.io runs in many.',
+          'Yes. Gregale runs every app instance in its own Firecracker microVM, like Fly.io Machines, but manages the instances for you and pauses idle apps automatically. It runs in one region, near Montreal, where Fly.io keeps six.',
       },
       {
         question: 'Can I move a Fly.io app to Gregale?',
@@ -15775,9 +15804,9 @@ export const ARTICLES: readonly Article[] = [
     slug: REDEPLOY_DATA_LOSS_SLUG,
     title: 'SQLite data or uploads lost after a redeploy on Railway, Render or Heroku',
     summary:
-      'A redeploy on Railway, Render or Heroku starts from a fresh filesystem, so a SQLite file or uploads on local disk are gone for good. What each platform keeps, and how to keep the data next time.',
+      'The SQLite file was on the container’s own disk. How to copy it out before the next deploy, what can still be recovered, and how to keep it next time.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-24',
     faq: [
       {
         question: 'Why did my SQLite database reset after a redeploy on Railway?',
@@ -15785,9 +15814,9 @@ export const ARTICLES: readonly Article[] = [
           'The file was on the container’s own filesystem, which Railway treats as ephemeral and wipes on every new deploy. Mount a Railway volume at the path the app writes to, for example /app/data for ./data, or move the records to a managed PostgreSQL database.',
       },
       {
-        question: 'Why does my SQLite database on Heroku reset every day?',
+        question: 'How do I copy a SQLite database out of a running container?',
         answer:
-          'Heroku restarts every dyno at least once a day, and on every deploy, config var change and add-on change, and deletes the dyno’s local file changes when it does. There is no disk to attach, so Heroku’s own advice is Heroku Postgres for records and S3 for files.',
+          'Open a shell in the container and run VACUUM INTO or .backup to make a clean copy, then download that copy with the host’s tool: scp on Railway and Render, heroku ps:copy, fly ssh sftp get, or docker cp. Do not copy only the .db file. In WAL mode the newest rows are in a separate -wal file.',
       },
       {
         question: 'Can I recover files lost in a redeploy?',
@@ -15795,9 +15824,14 @@ export const ARTICLES: readonly Article[] = [
           'Not from the old container. A Railway employee confirmed there is no snapshot or recovery window once a container is removed, and Heroku deletes local changes when a dyno restarts. A Render persistent disk has daily snapshots, but only of files under the disk’s mount path.',
       },
       {
-        question: 'Does a Render persistent disk stop the data loss?',
+        question: 'Why do I still lose data after I added a volume?',
         answer:
-          'For files under its mount path, yes, on a paid service. The service then runs a single instance, loses zero-downtime deploys, and can’t reach the disk from its build command, pre-deploy command or one-off jobs.',
+          'The app probably writes outside the volume’s mount path. In SQLAlchemy, sqlite:///data/app.db is relative to the working directory, and sqlite:////data/app.db is the absolute path /data/app.db. A migration that runs during the build or in a pre-deploy command also writes to a disk that is thrown away.',
+      },
+      {
+        question: 'Why does my SQLite database on Heroku reset every day?',
+        answer:
+          'Heroku restarts every dyno at least once a day, and on every deploy, config var change and add-on change, and deletes the dyno’s local file changes when it does. There is no disk to attach, so Heroku’s own advice is Heroku Postgres for records and S3 for files.',
       },
       {
         question: 'Does Gregale keep local files across a redeploy?',
