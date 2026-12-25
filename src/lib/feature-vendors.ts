@@ -279,7 +279,7 @@ export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
       {
         platform: 'Heroku',
         approach:
-          'Dynos are containers. Eco dynos sleep after 30 minutes; Basic and larger dynos run all the time. Heroku has been in sustaining engineering since February 2026.',
+          'Dynos are containers. Eco dynos sleep after 30 minutes; Basic and larger dynos run all the time.',
       },
       {
         platform: 'Gregale',

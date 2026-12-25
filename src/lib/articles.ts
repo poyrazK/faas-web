@@ -912,26 +912,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'is-heroku-free',
-    title: 'Is Heroku free in 2026? What the cheapest plans cost, and free alternatives',
+    title: 'Is Heroku free in 2026? What each plan costs, and free alternatives',
     summary:
-      'Heroku has had no free plan since November 2022. What Eco, Basic and the smallest Postgres cost, the student credits, and free hosts to use instead.',
+      'Heroku has had no free plan since 2022. What an app costs a month, from $5 Eco to $128 with a worker and a bigger database, and the free hosts to use instead.',
     publishedOn: '2026-12-02',
-    updatedOn: '2026-12-02',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'Is Heroku free?',
         answer:
-          'No. Heroku ended its free dynos and free databases on November 28, 2022. The cheapest plan is Eco: $5 a month for 1,000 dyno hours shared across your apps, which sleep after 30 minutes without traffic.',
+          'No. Heroku ended its free dynos and free databases on November 28, 2022. The lowest price is Eco: $5 a month for 1,000 dyno hours shared across your apps, which sleep after 30 minutes without traffic.',
       },
       {
-        question: 'What is the cheapest way to run an app with a database on Heroku?',
+        question: 'How much does Heroku cost per month?',
         answer:
-          'An Eco dyno ($5) plus Heroku Postgres Essential-0 ($5) is $10 a month, with the app sleeping when idle. A Basic dyno ($7) that stays up plus Essential-0 is $12.',
+          'A small app that stays awake with a database is $12: a Basic dyno at $7 and Postgres Essential-0 at $5. With a worker it is $19. An app that sleeps is $10. Heroku charges by the second, up to the monthly price.',
+      },
+      {
+        question: 'Is there a free alternative to Heroku?',
+        answer:
+          'Render, Railway, Fly.io and Gregale each have a free option, and each has a limit. Render’s free service sleeps after 15 minutes, Railway gives $5 of usage a month, Fly.io gives $5 of usage once you add a card, and Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month.',
       },
       {
         question: 'Can students use Heroku for free?',
         answer:
-          'GitHub Student Developer Pack members aged 18 or older get Heroku credits worth $13 a month for 24 months. A card is required, and usage beyond the credit is charged to it.',
+          'GitHub Student Developer Pack members get Heroku credits worth $13 a month for 24 months. A card is required, unused credit doesn’t roll over, and usage beyond the credit is charged to the card.',
       },
     ],
   },
@@ -5824,7 +5829,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       "Fargate costs about half Lambda per second of CPU work. A dated model of 1,000 PDF jobs from 10 seconds to 20 minutes, with Lambda's timeout retries.",
     publishedOn: '2026-12-21',
-    updatedOn: '2026-12-21',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'Does Lambda or Fargate cost less for CPU-heavy batch jobs?',
@@ -5837,9 +5842,9 @@ export const ARTICLES: readonly Article[] = [
           'For short jobs that would otherwise each start a Fargate task, because Fargate bills at least one minute from the start of the image pull. Lambda also finishes a batch faster by running up to 1,000 jobs at once.',
       },
       {
-        question: 'What happens to a Lambda job that runs longer than 15 minutes?',
+        question: 'What happens to a Lambda job that runs longer than 30 minutes?',
         answer:
-          'It times out at 900 seconds. With asynchronous invocation Lambda retries it twice by default, so a job that always needs longer bills 45 minutes and produces nothing.',
+          'It times out at 1,800 seconds, the maximum since November 19, 2026. With asynchronous invocation Lambda retries it twice by default, so a job that always needs longer bills 90 minutes and produces nothing.',
       },
       {
         question: 'How do I stop Lambda from retrying jobs that will time out again?',
@@ -11298,14 +11303,19 @@ export const ARTICLES: readonly Article[] = [
     slug: 'can-netlify-host-a-backend',
     title: 'Can Netlify host a backend? Node.js yes; Python, PHP and Docker no',
     summary:
-      'Netlify runs TypeScript, JavaScript and Go functions and, in Early Access, a Node.js server. What each allows, and where a Python or PHP backend goes instead.',
+      'Netlify runs JavaScript, TypeScript and Go functions, and Express apps on Netlify Server. The limits, what it costs, and what to do with Python, PHP or Docker.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'Can Netlify host a backend?',
         answer:
-          'Yes for Node.js. Netlify Server, in Early Access, runs a long-lived Express, Fastify, Hono or Koa server with WebSockets, and Netlify Functions run TypeScript, JavaScript or Go endpoints. It doesn’t run Python, PHP or Docker images.',
+          'Yes, in JavaScript, TypeScript or Go. Netlify Functions run API endpoints for up to 60 seconds a request, and Netlify Server runs an Express, Fastify, Hono or Koa app with WebSockets. It doesn’t run Python, PHP or Docker images.',
+      },
+      {
+        question: 'Can I deploy a REST API on Netlify?',
+        answer:
+          'Yes. Put a TypeScript file in netlify/functions, export a handler and set its path, and Netlify deploys it with the site. An existing Express app can run as it is on Netlify Server, which leaves Early Access on January 7, 2027.',
       },
       {
         question: 'Can Netlify run Python?',
@@ -11315,12 +11325,17 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Can Netlify host PHP?',
         answer:
-          'Only during the build. PHP 7.4 to 8.3 is in the build image, but nothing runs PHP when a request comes in, so Laravel or WordPress need another host.',
+          'Only during the build. PHP is in the build image, but nothing runs it when a request comes in, so Laravel or WordPress need another host.',
       },
       {
         question: 'Does Netlify have a database?',
         answer:
-          'Yes. Netlify Database is managed Postgres on the credit-based plans, billed by compute at 10 credits per unit. Storage is free for now.',
+          'Yes. Netlify Database is managed Postgres on the credit-based plans, and its compute uses the same credits as your functions. Storage is free for now.',
+      },
+      {
+        question: 'Is Netlify free for a backend?',
+        answer:
+          'The Free plan has 300 credits a month and no overage. That is 30 GB-hours of functions, or about 100 hours of a small server, before deploys and traffic. When the credits run out, every project pauses until next month.',
       },
     ],
   },
@@ -12654,21 +12669,36 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'render-vs-railway-vs-flyio',
     comparison: ['render', 'railway', 'fly'],
-    title: 'Render vs Railway vs Fly.io for a production API',
+    title: 'Render vs Railway vs Fly.io in 2026: prices and which to pick',
     summary:
-      'Render, Railway and Fly.io compared for a production API on price, regions, managed Postgres and releases, with where each one fits and where Gregale fits as a fourth option.',
+      'Render, Railway and Fly.io side by side: what one API with Postgres and 100 GB of traffic costs on each, regions, free plans, idle apps and rollbacks, with Gregale as a fourth option.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-25',
     faq: [
       {
-        question: 'Should I use Render, Railway or Fly.io for a production API?',
+        question: 'Which is better: Render, Railway or Fly.io?',
         answer:
-          'Render for a fixed price per instance and a mature managed Postgres, Railway for several databases in one project paid by usage, and Fly.io for users on several continents and control over each Machine. None of them rolls a release back on its own when its error rate rises; Gregale sends each production release to 1%, 10%, 50% and 100% of traffic and rolls it back automatically on errors (in beta).',
+          'Render for fixed prices and the least to learn, Railway for several databases next to the app with usage billing, and Fly.io for the lowest price on something always on, or servers on several continents.',
       },
       {
-        question: 'Which is cheapest for a small production API: Render, Railway or Fly.io?',
+        question: 'Which costs the least: Render, Railway or Fly.io?',
         answer:
-          'Fly.io, on raw price: a 512 MB Machine is $3.69 a month and Fly.io Managed Postgres starts at $4 a month in its lowest-priced regions. Render is $13 a month for a Starter instance and the smallest paid Render Postgres. Railway bills by usage against a $5 monthly minimum.',
+          'Fly.io. A 512 MB API that is always on, the smallest Postgres and 100 GB of traffic come to $9.69 a month there, about $12.50 plus CPU on Railway and $27.25 on Render’s Hobby workspace, where traffic is over half of it.',
+      },
+      {
+        question: 'Is Fly.io better than Railway?',
+        answer:
+          'For price, regions and control, yes. For getting started, no: Railway reads your repository and adds a database in one click, while Fly.io expects a fly.toml and choices about Machines and volumes.',
+      },
+      {
+        question: 'Railway or Render for a small team?',
+        answer:
+          'Render if you want to know the bill in advance. Railway if you want to add services and databases quickly and pay for what they use. Render Pro is $25 a month and Railway Pro $20, both with unlimited members.',
+      },
+      {
+        question: 'Do Render, Railway and Fly.io have a free plan?',
+        answer:
+          'Yes, for trying things. Render’s free service sleeps after 15 minutes, and its free Postgres expires after 30 days. Railway gives $5 of usage a month, and so does Fly.io once you add a card.',
       },
       {
         question: 'Do Render, Railway and Fly.io roll back a bad release automatically?',
@@ -13513,7 +13543,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What is the best Railway alternative?',
         answer:
-          'It depends on why you are leaving. Render is the closest like-for-like move, Fly.io suits apps that must run in many regions, Northflank can run in your own cloud account, and Gregale suits small teams that want gradual releases with automatic rollback and apps that stop billing when idle.',
+          'It depends on why you are leaving. Render is the closest like-for-like move, Fly.io suits apps that must run in several regions, Northflank can run in your own cloud account, and Gregale suits small teams that want gradual releases with automatic rollback and apps that stop billing when idle.',
       },
       {
         question: 'What is the biggest competitor of Railway?',
@@ -13545,36 +13575,41 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'heroku-alternatives',
     alternativesTo: 'heroku',
-    title: 'Heroku alternatives in 2026',
+    title: 'Heroku alternatives in 2026: 10 hosts and what they cost',
     summary:
-      'Render, Railway, Fly.io, Northflank, Google Cloud Run, DigitalOcean App Platform, Gregale, AWS Elastic Beanstalk and self-hosted Dokku compared on free plans, prices, idle billing and releases, with where each one fits better than Heroku.',
+      'Render, Railway, Fly.io, DigitalOcean, Northflank, Google Cloud Run, AWS Elastic Beanstalk, Dokku, Coolify and Gregale compared with Heroku: which to pick, what a web process, worker and Postgres cost on each, and how to move without losing data.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-25',
     faq: [
       {
-        question: 'Is there a self-hosted Heroku alternative?',
+        question: 'What is the best alternative to Heroku?',
         answer:
-          'Yes. Dokku is an open-source PaaS that calls itself an alternative to Heroku: you git push to your own server and it builds the app with Heroku buildpacks. Coolify does the same from a web dashboard. Both are free to self-host, but you rent, pay for and patch the server.',
-      },
-      {
-        question: 'What is the best Heroku alternative now that Heroku is in sustaining mode?',
-        answer:
-          'Render is the closest match to the Heroku model. Railway suits teams that want several databases in one click, Fly.io suits apps that must run in many regions, and Gregale suits small teams that want the Heroku workflow (it reads your Procfile) with gradual releases, automatic rollback and apps that stop billing when idle.',
-      },
-      {
-        question: 'Can I move a Heroku app to Gregale without code changes?',
-        answer:
-          'Usually, yes. Gregale reads the same `Procfile`, including its release command, builds Node, Python and Go from source without a Dockerfile, and takes config vars as environment variables and secrets. Heroku Scheduler jobs become crons and worker dynos become background services.',
-      },
-      {
-        question: 'Which Heroku alternative has a free plan?',
-        answer:
-          'Gregale, Render, Railway, Fly.io, Northflank and Google Cloud Run all have a free option. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month. Heroku itself has no free plan: its cheapest option is the $5 Eco plan, which sleeps after 30 minutes idle.',
+          'Render is the closest match: Git deploys, managed Postgres and a fixed price per instance. Railway suits several databases next to the app, Fly.io has the lowest price for processes that run all month, and Gregale suits small teams that want to keep the Procfile and stop paying while apps are idle.',
       },
       {
         question: 'Is Heroku shutting down?',
         answer:
-          'No. On February 6, 2026 Heroku moved to a sustaining engineering model focused on stability, security, reliability and support rather than new features. It has named no end date, card customers kept the same prices and service, and new customers can no longer sign an enterprise contract.',
+          'No. On February 6, 2026 Heroku published a post that many people read as the end. It rewrote the post on December 4, 2026: Heroku isn’t changing for customers who pay by card, new customers can still sign up, and it will keep maintaining and improving the platform. New Enterprise contracts are only available in limited cases.',
+      },
+      {
+        question: 'Which Heroku alternative has a free plan?',
+        answer:
+          'Gregale, Render, Railway, Fly.io, Northflank and Google Cloud Run all have a free option. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month. Heroku itself has no free plan: its lowest price is the $5 Eco plan, which sleeps after 30 minutes idle.',
+      },
+      {
+        question: 'Which Heroku alternative costs the least?',
+        answer:
+          'For a web process, a worker and Postgres that all run all month, Fly.io comes to $11.38, DigitalOcean to $17, Heroku itself to $19 and Render to $20 plus storage. For apps that are idle most of the day, Gregale Hobby covers them for $10.',
+      },
+      {
+        question: 'Can I move a Heroku app without code changes?',
+        answer:
+          'Usually, yes. An app that reads PORT and its config vars runs on any of these hosts. Gregale also reads the same Procfile, including its release command, and builds Node, Python and Go without a Dockerfile. Scheduler jobs and add-ons are the parts to replace.',
+      },
+      {
+        question: 'Is there a self-hosted Heroku alternative?',
+        answer:
+          'Yes. Dokku is an open-source PaaS that calls itself an alternative to Heroku: you git push to your own server and it builds the app with Heroku buildpacks. Coolify does the same from a web dashboard. Both are free to self-host, but you rent, pay for and patch the server.',
       },
       {
         question: 'When does Heroku-22 stop working?',
@@ -13688,26 +13723,36 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'cloud-run-alternatives',
     alternativesTo: 'cloud-run',
-    title: 'Google Cloud Run alternatives in 2026: 7 platforms compared',
+    title: 'Google Cloud Run alternatives in 2026: 8 platforms compared',
     summary:
-      'Cloud Run alternatives: Gregale, Fly.io, Render, Railway, Northflank, DigitalOcean and Heroku compared on free tiers, idle billing, Postgres and releases.',
+      'Cloud Run alternatives by reason: Azure Container Apps and ECS Express Mode, Render, Railway, Fly.io, Northflank, DigitalOcean and Gregale, with real prices.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What is the best Google Cloud Run alternative?',
         answer:
-          'Fly.io fits teams wanting multi-region Firecracker containers, Render and Railway fit classic Git-push PaaS with bundled databases, and Gregale fits small teams that want per-second billing that stops when idle alongside bundled PostgreSQL, PR previews and automatic canary rollbacks without configuring GCP IAM or Cloud Deploy.',
+          'It depends on why you’re leaving. Render, Railway and Gregale put the app and its database in one place. Azure Container Apps is the closest match on another big cloud, Fly.io gives containers a real disk, and Northflank runs in your own cloud account.',
       },
       {
-        question: 'Which Google Cloud Run alternative includes managed Postgres and previews?',
+        question: 'What is the AWS equivalent of Google Cloud Run?',
         answer:
-          'Gregale bundles managed PostgreSQL (`DATABASE_URL`), PR preview environments, crons and workers alongside compute. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month, and Hobby adds managed Postgres for $10 a month.',
+          'Amazon ECS Express Mode is the nearest for new customers: you give it an image and two IAM roles, and it creates a Fargate service with a URL and autoscaling. It keeps at least one task running by default. AWS App Runner stopped taking new customers on April 30, 2026.',
       },
       {
-        question: 'Is there a Cloud Run alternative with automatic canary rollbacks?',
+        question: 'What is the Azure equivalent of Google Cloud Run?',
         answer:
-          'Gregale sends every production release through 1%, 10%, 50% and 100% of traffic and rolls back automatically if the new version returns more 5xx errors (in beta). Cloud Run requires Cloud Deploy for automated phased rollbacks.',
+          'Azure Container Apps. It scales to zero, and its free monthly allowance is the same size: 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests. An HTTP request can last 4 minutes there, against 60 on Cloud Run.',
+      },
+      {
+        question: 'Is Cloud Run expensive?',
+        answer:
+          'Not for a quiet API: the free allowance covers about 50 hours a month of one busy vCPU. The bill grows with minimum instances, instance-based billing and Cloud SQL, which bills around the clock.',
+      },
+      {
+        question: 'Which Cloud Run alternative also scales to zero?',
+        answer:
+          'Azure Container Apps does, Fly.io Machines can stop when idle, and Gregale pauses an app about a second after its last request. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month, and Hobby adds managed Postgres for $10 a month.',
       },
     ],
   },
@@ -13716,29 +13761,34 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'vercel',
     title: 'Vercel alternatives for backends and full-stack apps in 2026',
     summary:
-      'Gregale, Render, Railway, Fly.io, Google Cloud Run, Northflank, DigitalOcean App Platform, Netlify and Cloudflare Workers compared on per-seat pricing, duration limits, bundled Postgres and releases.',
+      'Netlify and Cloudflare Workers for the frontend, Render, Railway, Fly.io, Google Cloud Run, Northflank, DigitalOcean and Gregale for the backend: what each costs a team of five, and how to move only the backend off Vercel.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-25',
     faq: [
       {
-        question: 'Is Netlify a good Vercel alternative?',
+        question: 'What is the best alternative to Vercel?',
         answer:
-          'For frontends, yes: Netlify has the same Git deploys, deploy previews and serverless functions. Its Free plan has a 300-credit monthly limit, after which a project pauses until the next month; Personal is $9 a month and Pro is $20 a month with unlimited team members. For backends with workers, crons and Postgres, look at Gregale, Render or Railway.',
+          'For the frontend, Netlify: the same Git deploys and previews, with no charge per member on Pro. For a backend with Postgres and workers, Render for fixed prices, Railway for usage billing, or Gregale when the backend is idle most of the day.',
       },
       {
-        question: 'What is the best Vercel alternative for backend APIs and workers?',
+        question: 'Is Netlify better than Vercel?',
         answer:
-          'Render and Railway fit full-stack teams wanting traditional services and databases, Fly.io fits multi-region containers and WebSockets, and Gregale fits teams wanting Firecracker microVMs without function execution timeouts, bundled managed PostgreSQL, no per-seat fee and automatic canary rollbacks.',
+          'For a site that isn’t Next.js, or a team where many people deploy, often yes: Netlify Pro is $20 a month with unlimited members. For Next.js, Vercel supports every feature first, while the Next.js docs list Netlify’s integration as not verified yet.',
       },
       {
-        question: 'Which Vercel alternative has a free tier without per-seat fees?',
+        question: 'Can I host the frontend on Vercel and the backend somewhere else?',
         answer:
-          'Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month with no per-seat charge. Render, Railway, Fly.io, Google Cloud Run and Northflank also offer free compute tiers.',
+          'Yes, and it is the usual first step. Run the API, worker and database on another host, then add a rewrite in next.config.js so the browser still calls your own domain. Pick a region near your Vercel functions, which run in Washington, D.C. unless you change it.',
       },
       {
-        question: 'Can I run Next.js and a persistent worker together outside Vercel?',
+        question: 'Can I run Next.js without Vercel?',
         answer:
-          'Yes. Gregale, Render, Railway and Fly.io all run Next.js servers alongside background worker processes and managed databases with no serverless 300s or 800s execution cutoff.',
+          'Yes. The Next.js docs say a Node.js server or a Docker container supports all Next.js features, image optimization included. You bring your own CDN, and with more than one instance you need a shared cache and one encryption key for Server Functions.',
+      },
+      {
+        question: 'Which Vercel alternative has a free plan for a backend?',
+        answer:
+          'Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month. Render, Railway, Fly.io, Google Cloud Run and Northflank also have free options, each with its own limits on sleep, usage or a card on file.',
       },
     ],
   },
@@ -13782,29 +13832,39 @@ export const ARTICLES: readonly Article[] = [
     alternativesTo: 'koyeb',
     title: 'Koyeb alternatives in 2026: 9 options compared on price',
     summary:
-      'Gregale, Fly.io, Render, Railway, Northflank, Google Cloud Run, DigitalOcean App Platform, Cloudflare Containers and self-hosted Coolify compared on scale-to-zero, managed Postgres pricing, volumes and canary rollbacks.',
+      'What to use instead of Koyeb’s $29 Pro plan: Render, Fly.io, Northflank, Google Cloud Run, Railway, DigitalOcean, Cloudflare Containers, Coolify and Gregale, with the cost of one API and Postgres on each.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What is the best Koyeb alternative?',
         answer:
-          'Fly.io fits teams wanting multi-region Firecracker Machines and regional volumes, Render and Railway fit full-stack apps wanting lower paid Postgres entry prices than Koyeb ($29.76/mo Small Postgres), and Gregale fits teams wanting Firecracker microVMs, ~1s idle pause billing, bundled Postgres inside $10/mo Hobby and automatic 1% canary rollbacks.',
+          'Render for an API with Postgres at a fixed price, Fly.io for small virtual machines with disks, Northflank for GPUs or your own cloud account, and Gregale for APIs that sleep most of the day with the database in the same plan.',
       },
       {
-        question: 'Which Koyeb alternative has a free plan with no sleeping Postgres timer?',
+        question: 'Is Koyeb shutting down?',
         answer:
-          'Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month (with Postgres starting at Hobby $10/mo), and Northflank Sandbox offers an always-on free database addon. Koyeb Free Postgres sleeps after 5 minutes idle and caps at 50 compute hours a month.',
+          'No. Koyeb announced in February 2026 that it is joining Mistral AI and says the platform will continue operating, with plans to make it a core component of Mistral Compute. New accounts need a paid plan from $29 a month. Existing organizations keep theirs.',
       },
       {
-        question: 'Do any Koyeb alternatives also use Firecracker microVMs?',
+        question: 'Are there Koyeb alternatives with a lower price?',
         answer:
-          'Yes. Both Fly.io and Gregale isolate each app instance in its own Firecracker microVM. Gregale manages instances automatically and pauses billing ~1s after each request.',
+          'For one 512 MB service and Postgres that run all month, Fly.io comes to $7.69, DigitalOcean to $12, Render to $13 plus storage and Gregale to between $10 and $18.54. A new Koyeb account pays $29 before the database.',
+      },
+      {
+        question: 'Should we standardize on Northflank or Koyeb?',
+        answer:
+          'Northflank if you need several kinds of database, jobs and previews in one place, or a deployment in your own cloud account. Koyeb if your main need is GPUs or services that scale to zero with little setup, and its move into Mistral Compute suits you.',
+      },
+      {
+        question: 'Which Koyeb alternative has a free plan?',
+        answer:
+          'Render, Railway, Fly.io, Northflank, Google Cloud Run and Gregale do. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month. Koyeb’s own free Postgres is limited to 5 hours of compute a month.',
       },
       {
         question: 'We’re replacing Koyeb. What should we consider?',
         answer:
-          'Start with what you rely on. If it is global edge regions, Light Sleep or serverless GPUs, staying on Koyeb may be right. Otherwise: Northflank for an always-on free sandbox or your own cloud account, Render for fixed monthly instance bills, Cloudflare Containers next to Workers, Coolify or Kamal on your own servers, and Gregale for Firecracker microVMs with about 1-second idle billing, bundled Postgres, PR previews and canary rollbacks.',
+          'Five things: whether anything needs a GPU or a volume, how many hours a day each service is idle, how fast it must wake, which regions you really use, and which services call each other on .koyeb.internal addresses.',
       },
     ],
   },
@@ -13820,7 +13880,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What is the best Northflank alternative?',
         answer:
-          'It depends on your cloud account. If apps must run in it, compare Porter and Qovery. If not, Render has a fixed price, Fly.io has many regions, and Gregale rolls bad releases back by itself and stops billing idle apps.',
+          'It depends on your cloud account. If apps must run in it, compare Porter and Qovery. If not, Render has a fixed price, Fly.io has several regions, and Gregale rolls bad releases back by itself and stops billing idle apps.',
       },
       {
         question: 'Is Northflank legit?',
@@ -14367,26 +14427,41 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'inngest-alternatives',
-    title: 'Inngest alternatives in 2026: compared by what each one bills',
+    title: 'Inngest alternatives in 2026: 11 engines and what 100,000 runs cost',
     summary:
-      'Inngest bills executions; Trigger.dev, Hatchet, Upstash, Cloudflare, Vercel, Temporal and Gregale bill seconds, runs, steps, events or Actions, compared.',
+      'Trigger.dev, Temporal, Hatchet, DBOS, Restate, Upstash, Cloudflare, Vercel, Step Functions, Windmill and Gregale compared on billing, waits and self-hosting.',
     publishedOn: '2026-12-06',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-25',
     faq: [
+      {
+        question: 'What is the best alternative to Inngest?',
+        answer:
+          'Trigger.dev for a TypeScript team that wants tasks hosted, Temporal for complex long processes, Hatchet or DBOS to keep everything in Postgres, Upstash or Cloudflare Workflows for a small bill with many steps, and Gregale when the workflow belongs to one app that is often idle.',
+      },
+      {
+        question: 'Is Inngest free?',
+        answer:
+          'Yes, for 50,000 executions a month and 5 steps at a time. Pro is $99 a month for 1 million executions, then $50 per extra million, falling with volume. You can also host the Inngest server yourself.',
+      },
       {
         question: 'What counts as an Inngest execution?',
         answer:
-          'Inngest says an execution is one function run or one step execution, so a run with five steps uses six. The Free plan includes 50,000 a month; Pro is $99 a month for 1 million, then $50 per million.',
+          'Each function run is one, and each step inside it is one more, so a run with five steps uses six. An AI agent with 20 turns, each with a model call and a tool call, uses 41.',
       },
       {
-        question: 'Which Inngest alternative bills least for many-step runs?',
+        question: 'Can I self-host Inngest?',
         answer:
-          'Engines that do not bill per step: Trigger.dev bills compute seconds plus $0.000025 a run, and Gregale bills the seconds the app is awake. Hatchet bills runs, but its pricing page does not say how a multi-step workflow counts.',
+          'Yes, since version 1.0. One command, inngest start, runs the server with SQLite, or with your own Postgres and Redis. Inngest does not guarantee support for self-hosted servers.',
       },
       {
-        question: 'Is there an Inngest alternative for Python and Go apps?',
+        question: 'Is there an Inngest alternative for Python and Go?',
         answer:
-          'Yes. Temporal, DBOS and Gregale support Python and Go; Inngest itself links Python and Go SDKs too. Trigger.dev tasks are TypeScript.',
+          'Temporal, Hatchet, Restate and Gregale support both. DBOS, Upstash Workflow and Cloudflare Workflows support Python. Inngest itself has Python and Go SDKs too.',
+      },
+      {
+        question: 'Inngest or QStash: which do I need?',
+        answer:
+          'QStash if each job is one HTTP call that needs retries or a schedule. Inngest, or Upstash Workflow on top of QStash, if a job has several steps where later ones depend on earlier results.',
       },
     ],
   },
@@ -16926,31 +17001,36 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: PUSHER_ABLY_ALT_SLUG,
-    title: 'Pusher & Ably alternatives: WebSockets at $0 idle compute',
+    title: 'Pusher vs Ably in 2026: pricing, limits and 7 alternatives',
     summary:
-      'Compare Pusher ($49/mo Startup) and Ably ($29/mo Pro) with Durable Objects, Fastly Fanout, Soketi, Centrifugo, and Gregale Managed Realtime.',
+      'Pusher bills connections, from $49 a month. Ably bills monthly users, from $29. Delivery, limits and cost examples, plus seven alternatives such as Centrifugo.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-25',
     faq: [
       {
-        question: 'How do Pusher Channels and Ably price real-time connections?',
+        question: 'Is Ably better than Pusher?',
         answer:
-          'Pusher Channels uses fixed tiers (Free Sandbox with 100 connections and 200,000 messages/day; Startup $49/mo for 500 connections) counting every fan-out delivery, while Ably includes 200 connections and 500 MAUs free before MAU-based Pro plans starting at $29/mo billed annually.',
+          'For reliability, yes: Ably keeps order per publisher and sends missed messages again after a short disconnect, while Pusher’s docs give no guarantee of delivery or order. Pusher is simpler, and costs less when you have many users and few of them online at once.',
       },
       {
-        question: 'How does Gregale Managed Realtime price WebSockets and SSE?',
+        question: 'How much do Pusher and Ably cost?',
         answer:
-          'Gregale Free has no WebSockets. Managed Realtime is in Beta on Hobby ($10/mo, 200 connections), Pro ($30/mo, 1,000), and Scale ($99/mo, 5,000) with no per-connection fee beyond app egress while your backend parks at $0 idle compute.',
+          'Pusher Channels is free up to 100 connections and 200,000 messages a day, then $49 a month for 500 connections and $99 for 2,000. Ably is free up to 500 monthly users, then from $29 a month for 1,000 users billed yearly, or $35 billed monthly.',
       },
       {
-        question: 'When should I stay on Pusher or Ably?',
+        question: 'What happens when I go over the limit?',
         answer:
-          'Keep Pusher or Ably if you need GA global edge POP delivery, mature presence SDKs, or strict multi-region SLAs today; Gregale’s resumable cursors, 24h retained history, and presence are in per-account Preview.',
+          'Pusher refuses new connections or messages until you upgrade. Ably charges $0.05 for each extra monthly user on paid plans and doesn’t cut you off. Free Ably accounts are restricted past 500 users.',
       },
       {
-        question: 'Which open-source Pusher replacement runs on my own server?',
+        question: 'What is the best open-source alternative to Pusher?',
         answer:
-          'Soketi implements a Pusher-compatible protocol and Centrifugo provides standalone pub/sub/presence, though both require keeping a broker container running.',
+          'Laravel Reverb for a Laravel app, because it speaks Pusher’s protocol and is still updated. Centrifugo for any language, with history and recovery, but its own client libraries. Soketi is Pusher-compatible too, though its last release is from March 2024.',
+      },
+      {
+        question: 'Can WebSockets stay open while my backend sleeps?',
+        answer:
+          'Yes, if another service holds them. Pusher, Ably and Cloudflare Durable Objects do that. Gregale managed realtime, in beta on paid plans from $10 a month, does it for apps on Gregale, with 200 connections on Hobby.',
       },
     ],
   },
@@ -17018,29 +17098,34 @@ export const ARTICLES: readonly Article[] = [
     slug: ACA_ALT_SLUG,
     title: 'Azure Container Apps alternatives for scale-to-zero APIs',
     summary:
-      'Compare Azure Container Apps (180k vCPU-s free grant, Dapr, KEDA) with Cloud Run, Fly.io, Railway, Render, and Gregale for scale-to-zero APIs.',
+      'Azure Container Apps alternatives by reason: Cloud Run, App Service, AKS, Render, Railway, Fly.io and Gregale, with prices and fixes for slow cold starts.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-25',
     faq: [
       {
-        question: 'What is included in Azure Container Apps free tier and scale-to-zero?',
+        question: 'What is the best alternative to Azure Container Apps?',
         answer:
-          'Azure Container Apps Consumption includes 180,000 vCPU-seconds, 360,000 GiB-seconds, and 2 million HTTP requests free monthly, billing $0 when minReplicas is set to 0.',
+          'Google Cloud Run is the closest product, with the same free allowance. Render, Railway and Gregale need less setup for an API with Postgres, Fly.io adds real disks, and inside Azure the choices are App Service for one web app and AKS for Kubernetes.',
       },
       {
-        question: 'Which alternatives reduce Azure VNet, ACR, and IAM setup overhead?',
+        question: 'How do I stop cold starts on Azure Container Apps?',
         answer:
-          'Fly.io, Railway, Render, and Gregale deploy directly from source or Dockerfiles without setting up Azure Resource Groups, ACR registries, Entra ID, or separate database firewalls.',
+          'Set minReplicas to 1. With 0.25 vCPU and 0.5 GiB, one idle replica costs about $4 a month after the free allowance. A smaller image and a registry in the same region make the remaining cold starts shorter.',
+      },
+      {
+        question: 'Is Azure Container Apps free?',
+        answer:
+          'The Consumption plan includes 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month for each subscription, and an app at zero replicas costs nothing. The registry, logs and database are billed apart.',
+      },
+      {
+        question: 'What is the difference between Azure Container Apps and App Service?',
+        answer:
+          'Container Apps runs any container, scales to zero and can scale on events. App Service runs web apps on a plan with an hourly price, never scales to zero, and offers slots to swap releases from the Standard tier up.',
       },
       {
         question: 'When should a team stay on Azure Container Apps?',
         answer:
-          'Stay on ACA when you need Azure VNet peering, Entra ID managed identities, KEDA custom event scalers, Dapr sidecars, or multi-region Azure compliance.',
-      },
-      {
-        question: 'How does Gregale handle outbound service bindings compared to Dapr?',
-        answer:
-          'Gregale’s Zero-Secret Outbound Relay checks upstream connectivity before releasing traffic without storing third-party tokens inside container env vars.',
+          'When the app needs an Azure virtual network, managed identities, KEDA rules that scale on a queue, or Dapr. No host outside Azure replaces those without changes to your code.',
       },
     ],
   },
@@ -18234,7 +18319,7 @@ const FEATURE_FLAGS_LINK = `[Built-in feature flags without LaunchDarkly](/artic
 const PLATFORM_TENANTS_LINK = `[Multi-tenant SaaS customer lifecycle](/articles/${PLATFORM_TENANTS_SLUG}) covers atomic onboarding apply, reconciliation previews, and hash-verified single-transaction offboarding.`;
 const AUDIT_LOGS_LINK = `[Immutable PaaS audit logs](/articles/${AUDIT_LOGS_SLUG}) details live security events, MFA-gated post-deletion audit rows, agent undo trails, and opt-in request audits.`;
 const HEROKU_PG15_LINK = `[Heroku Postgres 15 EOL: upgrade or migrate](/articles/${HEROKU_PG15_SLUG}) covers the January 28 forced upgrades and February 28, 2027 deletion dates plus a verified 241 MB (1.1M-row) zero-laptop pg_restore path.`;
-const PUSHER_ABLY_ALT_LINK = `[Pusher & Ably alternatives](/articles/${PUSHER_ABLY_ALT_SLUG}) compares Pusher and Ably tiers against Durable Objects, Fastly Fanout, Soketi, Centrifugo and Gregale Managed Realtime.`;
+const PUSHER_ABLY_ALT_LINK = `[Pusher vs Ably](/articles/${PUSHER_ABLY_ALT_SLUG}) compares Pusher and Ably on price and delivery, and with Reverb, Centrifugo, Supabase, Durable Objects and Gregale Managed Realtime.`;
 const DOKPLOY_ALT_LINK = `[Dokploy alternatives](/articles/${DOKPLOY_ALT_SLUG}) compares self-hosted VPS PaaS control panels against idle-sleeping managed PaaS platforms and Postgres PITR.`;
 const MODAL_ALT_LINK = `[Modal alternatives](/articles/${MODAL_ALT_SLUG}) contrasts serverless GPUs on Modal and RunPod against CPU FastAPI, managed Postgres, and MCP hosting.`;
 const ACA_ALT_LINK = `[Azure Container Apps alternatives](/articles/${ACA_ALT_SLUG}) compares ACA consumption grants and Dapr/VNet setups against Cloud Run, Fly.io, Railway, Render and Gregale.`;

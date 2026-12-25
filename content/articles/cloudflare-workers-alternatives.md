@@ -105,8 +105,10 @@ request.
 
 ### Fly.io
 
-Your Docker image runs in small virtual machines in 17 regions, with local disks and a private
-network between them.
+Your Docker image runs in small virtual machines with local disks and a private network
+between them. Fly.io is [closing 11 of its 17
+regions](/articles/flyio-alternatives#if-your-flyio-region-is-closing) by the end of March
+2027, which leaves six in North America, Europe and Asia.
 
 - **Better than Workers when:** you want your whole app, not only functions, close to users on
   several continents.

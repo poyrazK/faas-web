@@ -54,7 +54,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Streamlit hosting without the sleep: 7 hosts compared (2026)',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Hosting platforms whose MCP server deploys, reads logs and rolls back',
-  '/articles/is-heroku-free': 'Is Heroku free in 2026? Cheapest plans and free alternatives',
   '/articles/mcp-server-hosting-cost':
     'How much does it cost to host an MCP server? 11 providers compared',
   '/articles/migrate-val-town-mcp-server-to-gregale':

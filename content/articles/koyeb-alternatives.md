@@ -1,191 +1,251 @@
-**The main Koyeb alternatives in 2026 are Gregale, Fly.io, Render, Railway,
-Northflank, Google Cloud Run and DigitalOcean App Platform, plus Cloudflare
-Containers and self-hosted Coolify or Kamal.** Koyeb is a strong
-choice when you want global edge regions, Firecracker microVMs, Light Sleep
-scale-to-zero, and GPU instances. Since Koyeb announced in February 2026 that it
-is joining Mistral AI, new users must subscribe to Pro at $29 a month
-([what changed](/articles/koyeb-mistral-starter-plan-removed)). Teams look for a Koyeb alternative when they want bundled always-available
-managed PostgreSQL without sleeping after 5 minutes on the free tier, automatic
-percentage canary rollbacks on 5xx errors, built-in preview environments per pull
-request, or flat monthly team allowances. Gregale fits teams that want
-Firecracker microVMs, ~1-second idle pause billing, bundled PostgreSQL with
-point-in-time recovery, and automatic 1%→100% canary rollbacks in one CLI.
+**The best Koyeb alternative depends on what you run there. For an API with Postgres at
+a lower fixed price, pick Render or DigitalOcean. For the same small virtual machines with
+disks, Fly.io. For GPUs or your own cloud account, Northflank. For containers that scale
+to zero, Google Cloud Run, or Gregale if you want the database in the same plan. If you
+already have a Koyeb organization and it works, nothing forces you to move: Koyeb is
+joining Mistral AI, not closing.**
+
+| What you run on Koyeb                                 | Start with                                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| A small API and Postgres, and $29 a month is too much | [Render](#render), [DigitalOcean App Platform](#digitalocean-app-platform) or [Gregale](#gregale) |
+| An API that sleeps most of the day                    | [Gregale](#gregale) or [Google Cloud Run](#google-cloud-run)                                      |
+| Services with volumes, or in several regions          | [Fly.io](#flyio)                                                                                  |
+| GPU inference                                         | [Northflank](#northflank) or [Google Cloud Run](#google-cloud-run), or stay                       |
+| Several databases next to the app                     | [Railway](#railway)                                                                               |
+| You don't want to depend on another platform's plans  | [Coolify or Kamal](#coolify-and-kamal-self-hosted) on your own server                             |
+| Containers behind Cloudflare Workers                  | [Cloudflare Containers](#cloudflare-containers)                                                   |
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on November 25, 2026. Koyeb's plans and
-Postgres limits were rechecked on December 5, 2026. Cloudflare Containers,
-Coolify, Kamal and Fly.io's free plan were checked on December 6, 2026._
+own pricing page or docs, checked on December 25, 2026._
 
-## Why teams look for a Koyeb alternative
+## Is Koyeb shutting down?
 
-- **No free start for new users.** New organizations need a payment method
-  and a Pro, Scale or Enterprise subscription; Pro is $29 a month with $10 of
-  compute included. Organizations already on Starter keep it.
-- **Serverless Postgres sleep and entry jump.** Koyeb Free Postgres (0.25 vCPU,
-  1 GB) caps usage at 5 compute hours a month and sleeps after 5 minutes
-  of inactivity, while the smallest always-on paid Postgres tier starts at
-  $29.76 a month (~$0.04/hour).
-- **Pro team upgrade for volumes and higher limits.** Features like NVMe
-  persistent volumes, snapshots, and up to 10 workspace seats require Koyeb Pro
-  at $29 a month (including $10 of compute credits).
-- **Manual deployment rollbacks.** Koyeb gives instant manual rollbacks across
-  immutable versions, rather than stepping production releases from 1% to 100%
-  and rolling back automatically if 5xx error rates rise.
+No. On February 17, 2026 Koyeb announced an agreement to join Mistral AI. It says the
+platform will keep operating and is expected to become a core component of Mistral
+Compute. What changed is who can start:
+
+- **New accounts pay from the first day.** They choose Pro at $29 a month with $10 of
+  compute included, Scale at $299, or Enterprise. The Starter plan isn't offered to them.
+- **Existing organizations keep their plan,** Starter included.
+- **The focus is AI work.** Koyeb names inference, sandboxes and MCP servers as the parts it will
+  invest in, and customers on Pro and above as the ones it builds for.
+
+[What changed on Koyeb's plans](/articles/koyeb-mistral-starter-plan-removed) has the
+dates and the exact wording.
+
+### When to stay on Koyeb
+
+Stay if you use its GPUs, which start at $0.50 an hour for an RTX 4000 and stop billing at
+zero. Stay if you need Tokyo, Singapore, Paris, Frankfurt, Washington or San Francisco
+from one account, or if you're on Starter and the free service covers you. Compute itself
+is also priced low: 1 GB of memory with half a CPU is $5.36 a month on an eco instance.
+
+## Why teams leave
+
+- **The $29 floor.** One small service uses less than the $10 of included compute, and the
+  plan still costs $29.
+- **Postgres is a jump.** The free database gets 5 hours of compute a month and sleeps
+  after 5 minutes. The next size is $0.04 an hour, which is $29.76 if it stays awake all
+  month, plus $0.50 per GB.
+- **No spending limit yet.** Koyeb's pricing FAQ says it is working on one.
+- **Rollbacks are a button.** Going back to an earlier version is quick, but a person has
+  to notice the errors first.
+
+## Questions to ask before you replace Koyeb
+
+1. **Does anything need a GPU or a volume?** That narrows the list fast: DigitalOcean App
+   Platform and Gregale have no volumes, and only Northflank and Cloud Run list GPUs here.
+2. **How often is it idle?** With sleep turned on, Koyeb bills nothing for an idle
+   service. A host with fixed prices turns that into a monthly line for each service.
+3. **How fast must it wake?** Koyeb quotes about 200 ms for Light Sleep, in public
+   preview, and 1 to 5 seconds for Deep Sleep. Measure the new host with your own image.
+4. **Where are your users?** Count the regions you really use. Most small apps use one.
+5. **What calls what?** Addresses that end in `.koyeb.internal` stop working, so list them.
+
+## What one API and Postgres cost a new account
+
+One service with 512 MB that runs all month, and the smallest paid Postgres:
+
+| Host                      | How it adds up                                                                     |                       A month |
+| ------------------------- | ---------------------------------------------------------------------------------- | ----------------------------: |
+| Fly.io                    | Machine at $3.69, Managed Postgres Developer at $4                                 |                         $7.69 |
+| DigitalOcean App Platform | Service at $5, development database at $7                                          |                           $12 |
+| Render                    | Service at $7, Postgres at $6                                                      |               $13 and storage |
+| Gregale                   | Hobby at $10 with Postgres included; $18.54 if the app is awake all month          |                 $10 to $18.54 |
+| Railway                   | Hobby at $5 with $5 of usage; 512 MB all month uses that up, then CPU and Postgres |            $5 and the overage |
+| Koyeb                     | Pro at $29, which covers the service; Postgres Small is $29.76 if it never sleeps  | $29 to about $59, and storage |
+
+If you only compare the service, Koyeb is one of the lowest here. The plan and the
+database make the difference.
+
+## Northflank or Koyeb?
+
+These two get compared a lot because both run containers, databases and GPUs. **Pick
+Northflank if** you want jobs, preview environments and databases such as MySQL, MongoDB
+and Redis in one place, or if the workload has to run in your own AWS, Google Cloud or
+Azure account. It has no monthly plan fee and no charge for members. **Pick Koyeb if** you want
+a GPU or a service that goes to zero between requests with almost no setup. Northflank gives
+you more settings and asks for more time; Koyeb asks for $29 and less of it.
+
+If you're choosing a standard for several teams, weigh the roadmaps too. Koyeb's now
+belongs to Mistral Compute.
 
 ## At a glance
 
-| Platform                         | Free option                                                                 | Cheapest paid option                                                            | How compute is billed                                                     | Idle apps                                                               |
-| -------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Gregale**                      | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                                           | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
-| **Fly.io**                       | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                         | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
-| **Render**                       | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle   | Render Starter: $7 a month for 512 MB, 0.5 CPU                                  | Monthly price per instance, prorated by the second                        | Free spins down after 15 minutes; paid instances run all the time       |
-| **Railway**                      | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                                | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; Serverless sleeps when quiet                       |
-| **Northflank**                   | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                                    | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
-| **Google Cloud Run**             | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                                            | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
-| **DigitalOcean App Platform**    | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                        | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
-| **Cloudflare Containers**        | None: needs Workers Paid                                                    | Workers Paid: $5 a month, including 25 GiB-hours of memory and 375 vCPU-minutes | Every 10 ms a container runs: memory and disk as provisioned, CPU as used | Sleeps after a timeout and stops billing                                |
-| **Coolify, Kamal (self-hosted)** | Free and open source (you pay for your servers)                             | Coolify Cloud: $5 a month for 2 servers, plus your server bills                 | Fixed monthly bill for each server you rent                               | Always running on your servers                                          |
+| Platform                      | Free option                                                                 | Lowest paid option                                                              | Scale to zero                              | Disks             | GPUs                    |
+| ----------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------ | ----------------- | ----------------------- |
+| **Koyeb**                     | One 512 MB service per organization; new accounts need a paid plan          | Koyeb Pro: $29 a month with $10 of compute                                      | Yes, Light or Deep Sleep                   | On Pro            | Yes, from $0.50 an hour |
+| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle             | Render: $7 a month, 512 MB, always on                                           | Free services only                         | Yes               | None listed             |
+| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                         | Machines stop or suspend                   | Yes               | None listed             |
+| **Railway**                   | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                                | With the Serverless setting                | Yes               | None listed             |
+| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                                    | Services keep running                      | Yes               | Yes                     |
+| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                                            | Yes                                        | Bucket mounts     | Yes                     |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                                           | Yes, about a second after the last request | No                | None listed             |
+| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                        | No                                         | No                | None listed             |
+| **Cloudflare Containers**     | None: needs Workers Paid                                                    | Workers Paid: $5 a month, including 25 GiB-hours of memory and 375 vCPU-minutes | Yes, after a timeout you set               | No                | None listed             |
+| **Coolify, Kamal**            | Free and open source on your own server                                     | Coolify Cloud: $5 a month for 2 servers                                         | No: the server keeps running               | The server's disk | If the server has one   |
 
 ## The alternatives
 
+### Render
+
+The plain choice for a web service with a database: a fixed price for each, no plan fee on
+a Hobby workspace, and workers and cron jobs as their own service types.
+
+- **Better than Koyeb when:** Postgres is awake all day. Render's smallest is $6 a month,
+  against $29.76.
+- **Watch out for:** paid services never sleep, and traffic past 5 GB a month costs $0.15
+  per GB, where Koyeb asks $0.04.
+
+### Fly.io
+
+Koyeb and Fly.io both start your container as a small virtual machine, so the app itself
+moves well. You get volumes, private networking and direct control over each Machine.
+
+- **Better than Koyeb when:** you want a disk without a $29 plan, or full control of where
+  each copy runs.
+- **Watch out for:** by the end of March 2027 Fly.io has six regions. If you're moving to
+  gain regions, [read which ones close](/articles/flyio-alternatives#if-your-flyio-region-is-closing).
+
+### Northflank
+
+Runs services, jobs, databases and GPUs on its own cloud or in yours. The Sandbox is
+always on and covers up to $20 of resources a month, which is enough to rebuild a small
+Koyeb project and compare.
+
+- **Better than Koyeb when:** you need more kinds of database, or your own account.
+- **Watch out for:** the Sandbox needs a payment method, and running services bill while
+  idle.
+
+### Google Cloud Run
+
+Containers that scale to zero, with a monthly allowance many small APIs never leave, and
+NVIDIA L4 and RTX PRO 6000 GPUs.
+
+- **Better than Koyeb when:** you want 40 or more regions, or you already use Google
+  Cloud.
+- **Watch out for:** there is no database in the box. Cloud SQL is a separate product that
+  bills all month.
+
 ### Gregale
 
-A backend platform for small teams: APIs, background jobs, crons, workflows and
-MCP servers, with managed PostgreSQL and object storage bundled in one CLI
-(`gregale deploy`). Each app instance runs in its own Firecracker microVM. Every
-production release goes to 1% of traffic first, then 10%, 50% and 100%, and
-rolls back on its own if 5xx errors rise (in beta). A preview environment comes
-with every pull request on every plan.
+Also Firecracker microVMs and also scale to zero, but the unit is an app with its
+database, not a service with add-ons. An app pauses about a second after its last request
+and there is no sleep timer to tune. Our tests restored a parked app from its snapshot in
+56 to 83 ms on the server. Each release starts at 1% of traffic, grows to 10%, 50% and
+100%, and goes back by itself if 5xx errors rise (in beta). Every pull request gets its own
+preview environment, on every plan.
 
 - **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
   month, and stops at the allowance rather than billing you. Paid plans are
   Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
-  each and 200 GB-RAM-hours. Compute is billed by memory and time, CPU
-  included, only while an instance runs, up to a spend cap you set.
-- **Better than Koyeb when:** you want managed PostgreSQL included inside a $10
-  monthly plan (`gregale rollback --restore-databases` reverts code and Postgres
-  together), ~1-second idle pausing instead of minute-scale timers, PR preview
-  environments out of the box, or scoped `--agent` guardrails with automatic
-  canary rollbacks.
-- **Watch out for:** one region today, no GPU instances, and no durable local
-  disk. Koyeb is the stronger pick for multi-region edge placement, GPU
-  inference, or NVMe volumes on Pro.
-
-### Fly.io
-
-Runs containers as Firecracker microVMs (Machines) across many global regions,
-starting at $2.19 a month for a 256 MB `shared-cpu-1x` Machine with per-second
-billing and auto-stop/auto-start.
-
-- **Better than Koyeb when:** you want regional persistent volumes and direct
-  control over Machine topology and private WireGuard meshes.
-
-### Render
-
-Fixed-price PaaS for web services, background workers, crons and managed
-Postgres ($7 a month Starter web service, Postgres from $6 a month), with zero
-per-seat workspace requirement on Hobby.
-
-- **Better than Koyeb when:** you prefer fixed per-instance pricing and a
-  traditional managed Postgres service starting at $6 a month rather than
-  $29.76 a month.
+  each and 200 GB-RAM-hours, with one managed Postgres database included. Usage past
+  the allowance stops at a spend cap you set.
+- **Better than Koyeb when:** you run a few small APIs with Postgres and want one bill
+  that has a ceiling.
+- **Watch out for:** one region, near Montreal. No GPUs and no local disk. If you need
+  Tokyo or an H100, this isn't it.
 
 ### Railway
 
-Usage-based cloud ($5/mo Hobby minimum with $5 included usage; $10/GB RAM and
-$20/vCPU per month) with one-click Postgres, Redis, MySQL and MongoDB.
+Postgres, Redis, MySQL and MongoDB start with a click next to your services, and the
+bill follows the memory and CPU they use.
 
-- **Better than Koyeb when:** you want a visual multi-database canvas and
-  cheap starter always-on Postgres billed purely by usage.
-
-### Northflank
-
-Full-stack container PaaS and Bring-Your-Own-Cloud (BYOC) platform running on
-Northflank Cloud or inside your AWS, GCP or Azure account, with a free always-on
-Sandbox (2 services, 2 jobs, 1 database).
-
-- **Better than Koyeb when:** you want an always-on free sandbox database,
-  Kubernetes-native traffic splitting, or BYOC deployment into your own VPC.
-
-### Google Cloud Run
-
-Request-based serverless containers with 180,000 vCPU-seconds, 360,000
-GiB-seconds and 2 million requests a month free in Tier 1 regions.
-
-- **Better than Koyeb when:** your workloads live on Google Cloud alongside
-  Cloud SQL, Pub/Sub, or BigQuery.
+- **Better than Koyeb when:** a project is mostly databases and small services.
+- **Watch out for:** a container that stays up is billed all month: about $10 for each GB
+  of memory.
 
 ### DigitalOcean App Platform
 
-PaaS on DigitalOcean starting at $5 a month for 1 shared vCPU and 512 MiB, with
-managed development Postgres starting at $7 a month.
+A $5 container and a $7 development database, with 50 GiB of traffic included, on the same
+account as DigitalOcean's servers and storage.
 
-- **Better than Koyeb when:** you already run on DigitalOcean and want flat
-  monthly pricing.
+- **Better than Koyeb when:** the app is always on and you want the bill to be the same
+  each month.
+- **Watch out for:** no scale to zero, so ten quiet services are ten times $5.
 
 ### Cloudflare Containers
 
-Containers that start when a request reaches them through a Cloudflare Worker
-and go to sleep after a timeout, so they scale to zero and stop billing.
-Running containers are billed every 10 ms: memory and disk by the instance
-type you pick, CPU by actual use. The $5-a-month Workers Paid plan includes 25
-GiB-hours of memory and 375 vCPU-minutes a month.
+A container that a Cloudflare Worker starts when a request arrives and that sleeps after a
+timeout. Memory and disk bill by the size you pick while it runs, CPU by what it uses.
 
-- **Better than Koyeb when:** you already use Cloudflare and want
-  scale-to-zero containers next to your Workers.
+- **Better than Koyeb when:** your traffic already goes through Workers.
+- **Watch out for:** you write the Worker in front of it, and the database is elsewhere.
 
 ### Coolify and Kamal (self-hosted)
 
-For teams that would rather not depend on another hosted platform. Coolify is
-an open-source dashboard for apps and databases on your own servers: free to
-self-host, or $5 a month on Coolify Cloud for 2 servers plus $3 for each
-additional server. Kamal, from 37signals, deploys Docker containers to your
-servers over SSH from a config file, with zero-downtime deploys. Either way,
-you pay for and patch the servers, and they run all month.
+Coolify is an open-source dashboard for apps and databases on servers you rent. Kamal,
+from 37signals, deploys Docker containers over SSH with no dashboard at all. Coolify Cloud
+runs the dashboard for you at $5 a month for 2 servers.
 
-- **Better than Koyeb when:** you want to own the servers instead of depending
-  on a platform's roadmap.
+- **Better than Koyeb when:** you never want to read another "we're joining" post.
+- **Watch out for:** updates, backups and broken disks are your job.
 
-## How to choose
+## How to move a service off Koyeb
 
-- **Global edge regions, Light Sleep and serverless GPUs:** stay on Koyeb.
-- **Always-on free Sandbox with Postgres or BYOC in your cloud account:** Northflank.
-- **Fixed monthly instance bills + low-entry Postgres:** Render.
-- **Scale-to-zero containers next to Cloudflare Workers:** Cloudflare Containers.
-- **Your own servers, no platform in between:** Coolify or Kamal.
-- **Firecracker microVMs, ~1s pause billing, bundled Postgres, PR previews and auto-rollback canaries:** Gregale.
+1. **Write down the service's settings:** port, health check path, instance size, regions
+   and scaling limits. `koyeb service describe my-service --app my-app -o json` prints
+   them.
+2. **Save the variables.** Secret values don't come back in that output, so collect those
+   from wherever you first got them.
+3. **Deploy the same image or repository** on the new host, on its test address.
+4. **Copy the database** with `pg_dump` into a new one, and count the rows in your biggest
+   tables on both sides. For the final copy, stop writes for those minutes.
+5. **Replace `.koyeb.internal` addresses** with the new host's private names.
+6. **Move DNS,** watch errors for a day, then pause the Koyeb service. Delete it a week
+   later.
 
 ## Moving from Koyeb to Gregale
 
-Koyeb builds from Git or standard Dockerfiles and routes HTTP traffic over
-`PORT`. Those same Dockerfiles and repositories deploy on Gregale with
-`gregale deploy`, with environment variables and `DATABASE_URL` carried over.
-See [Migrate from Koyeb](/docs/migrate-from-koyeb),
-[Container compatibility](/docs/container-compatibility) and
-[Gregale vs Koyeb](/vs/koyeb).
-
-In commands, from the app's repository:
+The same Dockerfile or repository deploys, and the port comes from `PORT` or from
+`hosting.port` in `gregale.yaml`:
 
 ```bash
 gregale deploy --dry-run
-gregale deploy --name my-api --secrets-file koyeb.env   # the service's variables, one KEY=VALUE per line
+gregale deploy --name my-api --secrets-file koyeb.env   # one KEY=VALUE per line
 rm koyeb.env
-gregale add postgres --app my-api --region <region>
+gregale add postgres --app my-api
 ```
+
+[Migrate from Koyeb](/docs/migrate-from-koyeb) has the command that exports your variables
+into `koyeb.env`, [Container compatibility](/docs/container-compatibility) lists what an
+image needs, and [Gregale vs Koyeb](/vs/koyeb) compares the two in detail.
 
 ## Sources
 
-Checked against each vendor's own pages on November 25, 2026, and Cloudflare
-Containers, Coolify, Kamal and the Fly.io free plan on December 6, 2026:
+Checked against each vendor's own pages on December 25, 2026:
 [Koyeb pricing](https://www.koyeb.com/pricing),
-[Koyeb scale-to-zero](https://www.koyeb.com/docs/run-and-scale/scale-to-zero),
-[Koyeb managed Postgres](https://www.koyeb.com/docs/databases),
-[Fly.io pricing](https://fly.io/pricing/),
+[Koyeb is joining Mistral AI](https://www.koyeb.com/blog/koyeb-is-joining-mistral-ai-to-build-the-future-of-ai-infrastructure),
+[Koyeb instances](https://www.koyeb.com/docs/reference/instances),
+[Koyeb regions](https://www.koyeb.com/docs/reference/regions),
+[Koyeb scale to zero](https://www.koyeb.com/docs/run-and-scale/scale-to-zero),
+[Koyeb databases](https://www.koyeb.com/docs/databases),
 [Render pricing](https://render.com/pricing),
-[Railway pricing](https://railway.com/pricing),
+[Fly.io pricing](https://fly.io/docs/about/pricing/),
 [Northflank pricing](https://northflank.com/pricing),
-[Cloud Run pricing](https://cloud.google.com/run/pricing),
+[Google Cloud Run pricing](https://cloud.google.com/run/pricing),
+[Railway pricing](https://railway.com/pricing),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
 [Cloudflare Containers pricing](https://developers.cloudflare.com/containers/pricing/),
 [Coolify pricing](https://coolify.io/pricing),
