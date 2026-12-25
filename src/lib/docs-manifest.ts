@@ -432,35 +432,36 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/migrate-from-heroku.md',
         title: 'Migrate from Heroku',
         summary:
-          'Map dynos, the Procfile, config vars, Postgres, workers and Scheduler to Gregale, step by step.',
+          'Move dynos, config vars, Postgres, workers and Scheduler: rehearse, copy the database, switch DNS, and keep a way back.',
       },
       {
         slug: 'migrate-from-render',
         source: 'docs/migrate-from-render.md',
         title: 'Migrate from Render',
         summary:
-          'Translate render.yaml services, pre-deploy commands, workers, crons and Postgres to Gregale.',
+          'Translate render.yaml, copy environment variables and Render Postgres, then switch DNS with little downtime.',
       },
       {
         slug: 'migrate-from-railway',
         source: 'docs/migrate-from-railway.md',
         title: 'Migrate from Railway',
         summary:
-          'Move a Railway service, usually without code changes: railway.json, variables, crons and Postgres.',
+          'Move a Railway service: railway.json, sealed variables, crons, copying Postgres, and switching DNS with a way back.',
       },
       {
         slug: 'migrate-django-sqlite-to-postgres',
         source: 'content/docs/migrate-django-sqlite-to-postgres.md',
         local: true,
         title: 'Migrate Django from SQLite to PostgreSQL',
-        summary: 'Move Django data with dumpdata and loaddata, keeping foreign keys.',
+        summary:
+          'Move Django data with dumpdata and loaddata, keep IDs and foreign keys, and fix the errors loaddata raises.',
       },
       {
         slug: 'migrate-from-fly',
         source: 'docs/migrate-from-fly.md',
         title: 'Migrate from Fly.io',
         summary:
-          'Translate fly.toml, secrets, process groups, volumes and Managed Postgres to Gregale, step by step.',
+          'Translate fly.toml, copy secrets, volumes and Fly Postgres, then switch traffic and keep a way back.',
       },
       {
         slug: 'migrate-from-vercel',
@@ -468,7 +469,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Vercel',
         summary:
-          'Move Next.js backends, APIs, vercel.env secrets, crons and Postgres out of serverless timeouts.',
+          'Move a Next.js app or API: environment variables, crons, Blob files, copying Postgres, and switching DNS.',
       },
       {
         slug: 'migrate-from-cloud-run',
@@ -476,7 +477,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Google Cloud Run',
         summary:
-          'Move Artifact Registry images or source, env vars, jobs, crons and Cloud SQL off GCP.',
+          'Move a Cloud Run service: the same image, env vars, Secret Manager, jobs, copying Cloud SQL, and switching DNS.',
       },
       {
         slug: 'migrate-cloudflare-workers-static-site',
@@ -490,7 +491,8 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'content/docs/migrate-from-coolify.md',
         local: true,
         title: 'Migrate a Docker Compose app from Coolify to Gregale',
-        summary: 'Move a Compose service, check Postgres and volumes, then change DNS.',
+        summary:
+          'Move a Compose service, import a Coolify PostgreSQL backup, copy volumes, then change DNS.',
       },
       {
         slug: 'migrate-docker-volume-uploads-to-s3',
@@ -505,7 +507,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Koyeb',
         summary:
-          'Move a Koyeb app, usually without code changes: services, sleep, secrets, Postgres and workers.',
+          'Move a Koyeb app: export settings and variables, copy Postgres, pause the old services and switch DNS.',
       },
       {
         slug: 'migrate-from-northflank',
@@ -513,14 +515,15 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Northflank',
         summary:
-          'Move a Northflank service, usually without code changes: images, Secret Groups, addons and jobs.',
+          'Move a Northflank service: images, secret groups, copying a private PostgreSQL addon, jobs and DNS.',
       },
       {
         slug: 'migrate-from-digitalocean',
         source: 'content/docs/migrate-from-digitalocean.md',
         local: true,
         title: 'Migrate from DigitalOcean App Platform',
-        summary: 'Translate .do/app.yaml components, workers, Postgres and Spaces.',
+        summary:
+          'Translate the App Spec, copy variables and Managed PostgreSQL, then switch DNS with maintenance mode.',
       },
       {
         slug: 'migrate-from-replit',
@@ -528,7 +531,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Replit',
         summary:
-          'Move AI-built Repls to Git-owned repositories with Secrets, Postgres, object storage and agent keys.',
+          'Move a Replit app to your own repository: Secrets, the production database, files, sign-in and DNS.',
       },
     ],
   },
@@ -1378,6 +1381,15 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Run database migrations on deploy',
         summary:
           'Run schema migrations as a release task with a migration-only credential, and write migrations that survive a rollback.',
+      },
+      {
+        slug: 'postgres-import',
+        guideOf: 'postgres',
+        source: 'content/docs/postgres-import.md',
+        local: true,
+        title: 'Move an existing PostgreSQL database to Gregale',
+        summary:
+          'Import a pg_dump file or copy straight from the old host, compare row counts, then repeat it for the final switch.',
       },
       {
         slug: 'postgres-rotate-credentials',

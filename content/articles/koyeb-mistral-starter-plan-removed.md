@@ -56,8 +56,9 @@ Koyeb says nothing changes for you, and it hasn't announced an end date. A plan
 that new customers can't buy can still end later, so prepare while there's no
 pressure:
 
-1. **Write down what you run.** `koyeb services list` and `koyeb service describe`
-   show each service's image or repository, instance type, port and variables.
+1. **Write down what you run.** `koyeb service list` names your services, and
+   `koyeb deployment get DEPLOYMENT_ID -o json` prints a deployment's image or
+   repository, instance type, port and variables.
 2. **Keep your own copy of the data.** Dump the database with `pg_dump` on a
    schedule, to storage outside Koyeb.
 3. **Keep a `Dockerfile` or `Procfile` in the repository.** Then any other host can
@@ -137,8 +138,8 @@ inferred start: uvicorn main:app --port ${PORT:-8000} --host 0.0.0.0
 ```
 
 Export the service's variables from Koyeb into `koyeb.env`, one `KEY=VALUE`
-per line, without the `KOYEB_*` variables Koyeb injects (the migration guide
-has a `koyeb service describe` command for it), then deploy:
+per line, without the `KOYEB_*` variables Koyeb injects ([the migration guide has the
+command](/docs/migrate-from-koyeb#copy-the-configuration)), then deploy:
 
 ```bash
 gregale deploy --name koyeb-move-demo --secrets-file koyeb.env
@@ -176,12 +177,14 @@ string under Connection Details. Two ways to handle them:
   gregale postgres attach koyeb-move-demo-postgres koyeb-move-demo --access migration --env MIGRATION_DATABASE_URL
   ```
 
-  Take a dump from your machine with
+  The second command returns before the login is ready, so wait until
+  `gregale postgres bindings list koyeb-move-demo-postgres` shows it as `ready`. Then take a dump from your machine with
   `pg_dump -Fc --no-owner --no-acl -f koyeb.dump "$KOYEB_DATABASE_URL"`, put
   it at an HTTPS URL that expires, and restore it in a release command with
   `pg_restore --no-owner --no-acl -d "$MIGRATION_DATABASE_URL"`. The release
   command runs in your app's image, so that image needs the PostgreSQL client
-  tools. Gregale restored a 241 MB PostgreSQL 15 database into PostgreSQL 18.7
+  tools; a [small import app](/docs/postgres-import) does the same without
+  touching your image. Gregale restored a 241 MB PostgreSQL 15 database into PostgreSQL 18.7
   this way on December 4, 2026: the download took 3 seconds, the restore 8
   seconds, and the row checksums matched. That run used a database from
   another host, not a Koyeb one.

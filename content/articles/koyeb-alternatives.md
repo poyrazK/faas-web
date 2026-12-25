@@ -205,8 +205,9 @@ runs the dashboard for you at $5 a month for 2 servers.
 ## How to move a service off Koyeb
 
 1. **Write down the service's settings:** port, health check path, instance size, regions
-   and scaling limits. `koyeb service describe my-service --app my-app -o json` prints
-   them.
+   and scaling limits. The service's latest deployment holds them all:
+   `koyeb deployment get DEPLOYMENT_ID -o json`
+   ([commands](/docs/migrate-from-koyeb#translate-the-service-settings)).
 2. **Save the variables.** Secret values don't come back in that output, so collect those
    from wherever you first got them.
 3. **Deploy the same image or repository** on the new host, on its test address.

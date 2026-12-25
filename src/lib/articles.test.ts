@@ -673,7 +673,8 @@ describe('articles', () => {
     const text = body('koyeb-mistral-starter-plan-removed').replace(/\s+/g, ' ');
     const koyebDoc = sources['../../content/docs/migrate-from-koyeb.md'].replace(/\s+/g, ' ');
     const networking = sources['../../content/docs/networking.md'].replace(/\s+/g, ' ');
-    expect(koyebDoc).toContain('koyeb service describe');
+    expect(koyebDoc).toContain('jq -r .latest_deployment_id');
+    expect(koyebDoc).not.toContain('.latest_deployment.definition');
     expect(koyebDoc).toContain('--access migration --env MIGRATION_DATABASE_URL');
     expect(networking).toContain(
       'An app can open TCP connections to public hosts on ports 80 and 443. Pro and Scale apps can add'
