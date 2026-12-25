@@ -14,6 +14,13 @@
       "description": "Diagnose a failed Gregale PR preview or a broken, slow, or erroring app. Use for failed preview links, deployment failures, and runtime errors.",
       "url": "https://gregale.dev/.well-known/agent-skills/gregale-diagnose/SKILL.md",
       "digest": "sha256:80a1389f9383af258c49968009b706431a2985004c54011012e4c5a5facbee97"
+    },
+    {
+      "name": "gregale-sandbox",
+      "type": "skill-md",
+      "description": "Run commands, tests or untrusted code in an isolated cloud sandbox (a microVM) on Gregale instead of on the user's machine. Use when the user asks for a sandbox, wants code tried safely, or needs a clean Linux machine.",
+      "url": "https://gregale.dev/.well-known/agent-skills/gregale-sandbox/SKILL.md",
+      "digest": "sha256:c55420eedd6338c7e26e7b271eb524c46428bba9b24f80f9d2866af17056ad82"
     }
   ]
 }

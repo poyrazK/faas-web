@@ -13819,6 +13819,106 @@ export const ARTICLES: readonly Article[] = [
     ],
   },
   {
+    slug: 'best-sandbox-for-ai-agents',
+    title: 'Best sandbox for AI agents in 2026: 7 compared',
+    summary:
+      'E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Sandbox, Fly.io Sprites and Gregale compared on isolation, session length, idle billing and what each does best.',
+    publishedOn: '2026-12-25',
+    updatedOn: '2026-12-25',
+    faq: [
+      {
+        question: 'What is the best sandbox for AI agents?',
+        answer:
+          'It depends on the work. Modal suits GPUs, Daytona suits Windows and macOS, E2B can be hosted on your own servers, and Vercel and Cloudflare suit apps already there. Sprites keeps a disk between uses. Gregale, in open beta, suits an agent that also deploys a backend.',
+      },
+      {
+        question: 'Do AI agents need a sandbox?',
+        answer:
+          'They do when nobody reads the code before it runs, or when strangers can write the prompt. An agent that only calls your own functions, or one you watch on your own computer, may not need one.',
+      },
+      {
+        question: 'Is a container enough to run AI-generated code?',
+        answer:
+          'A plain container shares the host’s kernel, so a kernel bug can let code out. For code from strangers, use a microVM or gVisor, and limit the network and the credentials too.',
+      },
+    ],
+  },
+  {
+    slug: 'ai-agent-sandbox-pricing',
+    title: 'AI agent sandbox pricing: 7 services, same workload',
+    summary:
+      'What E2B, Daytona, Modal, Vercel, Cloudflare, Sprites and Gregale cost for one vCPU and 1 GB: per hour, for 250 hours a month and for 2,000.',
+    publishedOn: '2026-12-25',
+    updatedOn: '2026-12-25',
+    faq: [
+      {
+        question: 'How much does an AI agent sandbox cost?',
+        answer:
+          'About 3 to 17 cents an hour for one vCPU and 1 GB at December 2026 prices. The result depends on whether the service bills the CPU while the agent waits, and on the monthly plan you need.',
+      },
+      {
+        question: 'Which AI agent sandbox is the cheapest?',
+        answer:
+          'For an agent that mostly waits for its model, Fly.io Sprites has the lowest hourly cost of the seven we compared. For about 250 hours a month, Modal’s $30 monthly credit can make it free.',
+      },
+      {
+        question: 'Do I pay for a sandbox while the agent is idle?',
+        answer:
+          'Often yes. Sprites pauses within seconds and Gregale freezes after 30 seconds without a call. Cloudflare waits 10 minutes and Daytona 15 by default, and the others run until a timeout you set.',
+      },
+    ],
+  },
+  {
+    slug: 'e2b-alternatives',
+    title: 'E2B alternatives in 2026: 7 ways to run agent code',
+    summary:
+      'Where to go from E2B and when to stay: Daytona, Modal, Vercel Sandbox, Cloudflare Sandbox, Fly.io Sprites, Gregale and E2B on your own servers.',
+    publishedOn: '2026-12-25',
+    updatedOn: '2026-12-25',
+    faq: [
+      {
+        question: 'What is the best alternative to E2B?',
+        answer:
+          'Fly.io Sprites for a computer that keeps its disk, Daytona for Windows, macOS or GPUs, Modal for Python on GPUs, and Vercel or Cloudflare if your app is there. Gregale has an E2B-compatible client and also hosts your backend.',
+      },
+      {
+        question: 'Can I self-host E2B?',
+        answer:
+          'Yes. E2B publishes its SDKs, runtime and control plane under Apache 2.0, with instructions for a Linux host, Kubernetes, AWS, Google Cloud and Azure. You run the machines and the upgrades.',
+      },
+      {
+        question: 'Why does my E2B sandbox stop after 5 minutes?',
+        answer:
+          'Five minutes is the default timeout, and the sandbox is deleted when it ends. Set a longer timeout, or ask for a pause instead. Hobby allows up to one hour and Pro 24.',
+      },
+    ],
+  },
+  {
+    slug: 'run-claude-code-codex-in-cloud-sandbox',
+    title: 'Run Claude Code or Codex in a cloud sandbox',
+    summary:
+      'Two ways to do it: put the whole agent in a sandbox, or give your local agent a sandbox as a tool over MCP. With commands, limits, cost and how to keep secrets out.',
+    publishedOn: '2026-12-25',
+    updatedOn: '2026-12-25',
+    faq: [
+      {
+        question: 'How do I run Claude Code in a sandbox?',
+        answer:
+          'For fewer prompts on your own computer, type /sandbox in Claude Code. To let it work alone, run all of it in a container or VM. On Gregale, `gregale sandbox session open` starts a cloud sandbox with Claude Code in your terminal.',
+      },
+      {
+        question: 'Is it safe to use --dangerously-skip-permissions?',
+        answer:
+          'Only inside an isolated environment, such as a container, a VM or Anthropic’s sandbox runtime. Its docs say so, because no prompt is left to catch a mistake. Limit the network and keep secrets out as well.',
+      },
+      {
+        question: 'Can Codex use a remote sandbox?',
+        answer:
+          'Yes, through an MCP server that has sandbox tools. Codex stays on your computer and runs commands in the sandbox. It still has its own local shell, so tell it which one to use or turn the local one off.',
+      },
+    ],
+  },
+  {
     slug: BEST_CLOUD_AGENTS_SLUG,
     title: 'Best cloud platform for AI coding agents in 2026',
     summary:
@@ -18300,6 +18400,8 @@ const NODE_WORKER_LINK = `[Running a Node.js API and a worker together](/article
 
 const PREVIEW_REVIEW_LINK = `[Coding agent previews with human approval for production](/articles/${APPROVAL_SLUG})`;
 const AGENT_SAFETY_LINK = `[Best cloud platform for AI coding agents in 2026](/articles/${BEST_CLOUD_AGENTS_SLUG}), [Human approval before an AI agent changes production](/articles/${APPROVAL_SLUG}), [Undo what an AI agent changed in production](/articles/${UNDO_SLUG}), [Cap what an AI agent adds to your hosting bill](/articles/${BUDGET_SLUG}) and [Hosting platforms with an MCP server that deploys, reads logs and rolls back](/articles/${MCP_OPERATIONS_SLUG}) compare platforms and explain the limits Gregale puts on coding agents.`;
+const SANDBOX_LINK =
+  '[Run Claude Code or Codex in a cloud sandbox](/articles/run-claude-code-codex-in-cloud-sandbox), [Best sandbox for AI agents](/articles/best-sandbox-for-ai-agents), [AI agent sandbox pricing](/articles/ai-agent-sandbox-pricing) and [E2B alternatives](/articles/e2b-alternatives) help you choose and set one up.';
 const CLAUDE_CODE_LINK = `[Let Claude Code deploy to production safely](/articles/${CLAUDE_CODE_SLUG}) shows the setup and the guardrails that hold whatever the agent runs.`;
 const CURSOR_LINK = `[Let Cursor deploy to production safely](/articles/${CURSOR_SLUG}) shows the token, MCP and API guardrails for Cursor. ${AGENT_SAFETY_LINK}`;
 const CODEX_LINK = `[Let OpenAI Codex deploy to production safely](/articles/${CODEX_SLUG}) shows the sandbox, token and API guardrails for Codex. ${AGENT_SAFETY_LINK}`;
@@ -18505,6 +18607,9 @@ const PIP_BUILD_LINK = `[subprocess-exited-with-error](/articles/subprocess-exit
 
 const RELATED_ARTICLES: Record<string, string> = {
   plans: `${S2Z_PRICING_LINK} ${FREE_TIERS_LINK}`,
+  'sandbox-beta': SANDBOX_LINK,
+  'sandbox-agent-frameworks': SANDBOX_LINK,
+  'sandbox-dev': SANDBOX_LINK,
   postgres: `${PG_UNDO_DELETE_LINK} ${PG_BRANCH_LINK} ${DATABASE_ROLLBACK_LINK} ${PG_ROLE_SEPARATION_LINK} ${RAILS_LINK} ${PG_PRICING_LINK} ${FASTAPI_POOL_LINK} ${PG_FIRST_QUERY_LINK} ${NEON_ALT_LINK} ${HEROKU_PG15_LINK}`,
   'scale-to-zero': `${NOT_SCALING_LINK} ${COLD_START_LINK} ${COLD_START_TIMES_LINK} ${STATELESS_LINK} ${WAKE_PAGE_LINK} ${S2Z_PRICING_LINK} ${WHICH_SCALE_TO_ZERO_LINK} ${PAUSE_RAM_BILLING_LINK}`,
   'custom-domains': `${SAAS_DOMAINS_LINK} ${PLATFORM_TENANTS_LINK} ${DOMAIN_PENDING_LINK}`,
@@ -18663,6 +18768,10 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     solutionSlug: 'ai-coding-agent-guardrails',
     slugs: [
       BEST_CLOUD_AGENTS_SLUG,
+      'best-sandbox-for-ai-agents',
+      'ai-agent-sandbox-pricing',
+      'e2b-alternatives',
+      'run-claude-code-codex-in-cloud-sandbox',
       CLAUDE_CODE_SLUG,
       CURSOR_SLUG,
       CODEX_SLUG,

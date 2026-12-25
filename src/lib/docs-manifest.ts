@@ -3221,6 +3221,20 @@ export const DOC_SECTIONS: DocSection[] = [
           'Run agent code in a microVM session: how to start, what the open beta includes, and the limits on every plan, Free included.',
       },
       {
+        slug: 'sandbox-agent-frameworks',
+        source: 'docs/sandbox-agent-frameworks.md',
+        title: 'Use a sandbox from your agent framework',
+        summary:
+          'Give an agent built with the Claude Agent SDK, Vercel AI SDK, Pydantic AI, CrewAI or Google ADK a sandbox to run commands in.',
+      },
+      {
+        slug: 'sandbox-dev',
+        source: 'docs/sandbox-dev.md',
+        title: 'Develop in a sandbox',
+        summary:
+          'Run your project in a sandbox while you edit it locally, with both sides kept in sync.',
+      },
+      {
         slug: 'sandbox-docker',
         source: 'docs/sandbox-docker.md',
         title: 'Run Docker in a sandbox',

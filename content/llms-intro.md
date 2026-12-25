@@ -22,6 +22,18 @@ as one JSON object with a stable `code` and exit code. The full contract,
 scoped keys for agents and the Claude Code plugin are in
 [Use Gregale from coding agents](https://gregale.dev/docs/agents.md).
 
+To run code without deploying it, start a sandbox, a Firecracker microVM with root
+and a `/workspace` (open beta on every plan):
+
+```sh
+gregale sandbox session create --kind ephemeral --json
+gregale sandbox session exec SANDBOX_ID -- uname -a
+gregale sandbox session delete SANDBOX_ID
+```
+
+Limits, clients and prices are in the
+[sandbox beta guide](https://gregale.dev/docs/sandbox-beta.md).
+
 Machine-readable entry points:
 
 - Hosted MCP server (in preview): `https://api.gregale.dev/mcp`, with OAuth
@@ -85,6 +97,10 @@ Key facts:
 - Pre-wake edge security & spend caps: OWASP WAF, proof-of-work bot
   challenges (blocking spikes before compute wakes), zero-secret outbound API
   relays, default SSRF egress denylist, and hard monthly spend caps.
+- Agent sandboxes (open beta): isolated microVMs for commands, tests and untrusted
+  code, over the CLI, MCP, HTTP or E2B-compatible clients. 1 session at once on
+  Free and up to 20 on Scale; running memory is $0.05 per GB-hour after the
+  plan's allowance, CPU included, and frozen time is free. No GPU or Windows.
 - Remote MCP server hosting (beta): Streamable HTTP servers on Hobby+, checked
   via `initialize` and `tools/list` before cutover, with `mcp server lock`
   and `watch` drift detection.
