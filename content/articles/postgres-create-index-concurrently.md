@@ -1,16 +1,16 @@
 **`CREATE INDEX CONCURRENTLY` builds a PostgreSQL index without blocking
 writes to the table, while a plain `CREATE INDEX` blocks every `INSERT`,
-`UPDATE` and `DELETE` on that table until the build finishes.** Use it for
-any index on a table that takes writes in production. It comes with three
-rules: it can't run inside a transaction block, it waits for older
-transactions to finish, and if it fails it leaves an `INVALID` index behind
-that you must drop before you try again.
+`UPDATE` and `DELETE` on that table until the build finishes.** Use it for any
+index on a table that takes writes in production. It can't run inside a
+transaction block, it waits for older transactions to finish, and if it fails it
+leaves an `INVALID` index that you must drop before you try again.
 
 ```sql
+SET statement_timeout = 0;
 CREATE INDEX CONCURRENTLY checkout_customer_id_idx ON checkout (customer_id);
 ```
 
-Check that the result is valid:
+Then check that `indisvalid` is `t`:
 
 ```sql
 SELECT indexrelid::regclass, indisvalid, indisready
@@ -18,7 +18,36 @@ FROM pg_index
 WHERE indrelid = 'checkout'::regclass;
 ```
 
-## What we saw
+## Find your problem
+
+| What you see                                               | Go to                                                                          |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `cannot run inside a transaction block`                    | [Turn off the migration tool's transaction](#it-cant-run-in-a-transaction)     |
+| `relation "…_idx" already exists`, or `\d` shows `INVALID` | [Drop the failed index and rebuild](#a-failed-build-leaves-an-invalid-index)   |
+| The build seems stuck                                      | [Find the transaction it waits for](#is-the-build-stuck)                       |
+| `canceling statement due to lock timeout`                  | [Don't set `lock_timeout` for this statement](#lock_timeout-cancels-the-build) |
+| `could not create unique index`                            | [Remove the duplicates first](#unique-indexes)                                 |
+| `cannot create index on partitioned table … concurrently`  | [Build it partition by partition](#partitioned-tables)                         |
+| It works, but it takes hours                               | [Make the build faster](#how-to-make-the-build-faster)                         |
+
+## CREATE INDEX or CREATE INDEX CONCURRENTLY?
+
+|                         | `CREATE INDEX`               | `CREATE INDEX CONCURRENTLY`                       |
+| ----------------------- | ---------------------------- | ------------------------------------------------- |
+| Reads during the build  | Work                         | Work                                              |
+| Writes during the build | Wait until it finishes       | Work                                              |
+| Lock on the table       | `SHARE`                      | `SHARE UPDATE EXCLUSIVE`                          |
+| Inside a transaction    | Yes                          | No                                                |
+| If it fails             | Nothing is left behind       | An `INVALID` index stays                          |
+| Speed                   | Faster, scans the table once | Slower, scans it twice and waits for transactions |
+| Partitioned table       | Yes                          | No, only on each partition                        |
+
+Use the plain form for a new or empty table, in a test database, and during a
+maintenance window with writes stopped. Use `CONCURRENTLY` for everything else.
+Its lock still conflicts with `ALTER TABLE`, `VACUUM` and another concurrent
+build on the same table, so build one index per table at a time.
+
+## What we measured
 
 We built indexes on a 3-million-row `checkout` table while a client inserted
 one row every 50 ms, on PostgreSQL 16.15 on 19 December 2026:
@@ -37,25 +66,44 @@ the slowest insert waited about as long as the whole build: writes queued
 behind the index's lock. The concurrent build took longer and never held
 writes for more than a fraction of a second.
 
-## Errors and traps
-
-### It can't run in a transaction
+## It can't run in a transaction
 
 ```text
 ERROR:  CREATE INDEX CONCURRENTLY cannot run inside a transaction block
 ```
 
 Most migration tools wrap each migration in a transaction, so a concurrent
-index needs that turned off for its migration. Checked 19 December 2026:
+index needs that turned off:
 
-| Tool          | How to build a concurrent index                                                                                |
-| ------------- | -------------------------------------------------------------------------------------------------------------- |
-| Rails         | `add_index :checkout, :customer_id, algorithm: :concurrently` with `disable_ddl_transaction!` in the migration |
-| Django        | `AddIndexConcurrently` from `django.contrib.postgres.operations`, in a migration with `atomic = False`         |
-| Alembic       | `op.create_index(..., postgresql_concurrently=True)` inside `with op.get_context().autocommit_block():`        |
-| Raw SQL tools | Put the statement in its own migration that the tool runs outside a transaction                                |
+| Tool    | How to build a concurrent index                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Rails   | `add_index :checkout, :customer_id, algorithm: :concurrently` with `disable_ddl_transaction!` in the migration                  |
+| Django  | `AddIndexConcurrently` from `django.contrib.postgres.operations`, in a migration with `atomic = False`                          |
+| Alembic | `op.create_index(..., postgresql_concurrently=True)` inside `with op.get_context().autocommit_block():`                         |
+| Prisma  | Create the migration with `prisma migrate dev --create-only`, then add `CONCURRENTLY` to its SQL. Don't add `BEGIN` or `COMMIT` |
+| Drizzle | Not through its migrator. See below                                                                                             |
+| Goose   | `-- +goose NO TRANSACTION` at the top of the file                                                                               |
 
-### A failed build leaves an INVALID index
+**Prisma** 7.10.1 applied our concurrent index with `migrate deploy`, both alone
+in its file and after an `ALTER TABLE` in the same file. Give the index its own
+migration anyway: if it fails, only one thing needs repair.
+
+**Drizzle** has `.concurrently()` on its index builder, and `drizzle-kit
+generate` writes the right SQL. But its migrator runs everything in one
+transaction, so with drizzle-orm 0.45.4 `migrate()` failed with the error above.
+`drizzle-kit migrate` 0.31.11 exited with code 1 and showed no reason. What
+worked for us:
+
+1. Build the index yourself, with `psql`, before the deploy.
+2. Define the index in the schema without `.concurrently()`, and generate the
+   migration.
+3. Add `IF NOT EXISTS` to the generated `CREATE INDEX`. Production skips it, and
+   a fresh database builds it.
+
+Check `indisvalid` between steps 1 and 3, because `IF NOT EXISTS` also skips a
+[broken index](#if-not-exists-hides-the-problem).
+
+## A failed build leaves an INVALID index
 
 If the build is cancelled, times out or hits an error, PostgreSQL keeps the
 half-built index. We cancelled one with `statement_timeout = 1s`:
@@ -64,69 +112,170 @@ half-built index. We cancelled one with `statement_timeout = 1s`:
 ERROR:  canceling statement due to statement timeout
 ```
 
-`\d checkout` then listed `checkout_amount_idx` as `INVALID`, with
-`indisvalid = f`. PostgreSQL ignores an invalid index for queries, but its
-docs note it can still add overhead to writes. A concurrent unique index also
-starts rejecting duplicates from other transactions before the build ends,
-even in builds that eventually fail. Running the same statement again failed:
+`\d checkout` then listed `checkout_amount_idx` as `INVALID`. PostgreSQL ignores
+an invalid index for queries, but its docs note it can still slow down writes.
+Running the same statement again failed:
 
 ```text
 ERROR:  relation "checkout_amount_idx" already exists
 ```
 
-### IF NOT EXISTS hides the problem
+Find every broken index in the database:
 
-The trap: adding `IF NOT EXISTS` to make the migration "safe to rerun"
-skipped the build with a notice and left the invalid index in place.
-
-```text
-NOTICE:  relation "checkout_amount_idx" already exists, skipping
+```sql
+SELECT indexrelid::regclass AS index, indrelid::regclass AS table
+FROM pg_index
+WHERE NOT indisvalid;
 ```
 
-The migration reports success, and queries never use the index. Drop it
-concurrently and build again:
+An index that's still being built shows up here too, so check
+`pg_stat_progress_create_index` first. Then drop the broken one and build again:
 
 ```sql
 DROP INDEX CONCURRENTLY checkout_amount_idx;
 CREATE INDEX CONCURRENTLY checkout_amount_idx ON checkout (amount_cents);
 ```
 
-That gave `indisvalid = t` in our run. `REINDEX INDEX CONCURRENTLY` is the
-other documented way to rebuild an invalid index.
+`REINDEX INDEX CONCURRENTLY checkout_amount_idx` is the other documented way. It
+also rebuilds a healthy index that has grown too large, without blocking writes.
 
-## Common causes of a slow or stuck build
+### IF NOT EXISTS hides the problem
 
-### 1. An old transaction holds a snapshot
+The trap: adding `IF NOT EXISTS` to make the migration "safe to rerun" skipped
+the build with a notice and left the invalid index in place.
 
-A concurrent build waits for every transaction that might still see the
-table's old state, including transactions on other tables. In our test, a
-repeatable-read transaction that had only read a different table made the
-build wait in phase `waiting for old snapshots` with wait event
-`Lock/virtualxid`. The build finished 11 seconds later, right after that
-transaction ended. Watch the phase while it runs:
+```text
+NOTICE:  relation "checkout_amount_idx" already exists, skipping
+```
+
+The migration reports success, and queries never use the index. Put a
+`DROP INDEX CONCURRENTLY IF EXISTS` before the build, or check `indisvalid` after
+it.
+
+## Is the build stuck?
+
+Watch it from a second session:
 
 ```sql
-SELECT pid, phase, blocks_done, blocks_total
+SELECT pid, phase, lockers_done, lockers_total,
+       round(100.0 * blocks_done / nullif(blocks_total, 0), 1) AS percent
 FROM pg_stat_progress_create_index;
 ```
 
-Look for old transactions in `pg_stat_activity` and end the one holding it
-up. Sessions left [idle in transaction](/articles/postgres-idle-in-transaction)
-are common culprits.
+If `percent` grows, the build is working. The percentage covers the current
+phase only, so it starts again at zero. If the phase starts with `waiting for`,
+the build waits for someone else's transaction:
 
-### 2. The table is busy
+| Phase                                   | It waits for                                                |
+| --------------------------------------- | ----------------------------------------------------------- |
+| `waiting for writers before build`      | Open transactions that wrote to this table                  |
+| `waiting for writers before validation` | The same, before the second scan                            |
+| `waiting for old snapshots`             | Transactions that may still need the old view, on any table |
 
-A concurrent build scans the table twice and waits between phases, so it
-does more work than a plain build: 2.1 s instead of 1.2 s on `customer_id`
-in our run. Heavy write traffic adds more. That's the price of not blocking
-writes.
+In our test, a repeatable-read transaction that had only read a **different**
+table held the build in `waiting for old snapshots`. The build finished 11
+seconds later, right after that transaction ended. Find the oldest ones:
 
-### 3. A timeout cut it short
+```sql
+SELECT pid, state, now() - xact_start AS age, left(query, 60) AS query
+FROM pg_stat_activity
+WHERE xact_start IS NOT NULL
+ORDER BY xact_start
+LIMIT 5;
+```
 
-`statement_timeout`, a migration tool's timeout or a deploy step with a time
-limit can stop a long build and leave an invalid index. Set
-`SET statement_timeout = 0` for the migration session if your tool allows,
-and check `indisvalid` after any interrupted run.
+Long reports, dumps, logical replication setup and sessions left
+[idle in transaction](/articles/postgres-idle-in-transaction) are the common
+culprits. End one with `SELECT pg_terminate_backend(pid)` if you know what it is.
+
+### lock_timeout cancels the build
+
+Setting a short `lock_timeout` is good advice for `ALTER TABLE`, and bad advice
+here. The waits above count as lock waits. With `lock_timeout = '2s'` and one open
+transaction that had written to the table, our build failed after 2.03 seconds
+and left an invalid index:
+
+```text
+ERROR:  canceling statement due to lock timeout
+```
+
+Without it, the same build waited for the transaction and finished. A concurrent
+build that waits doesn't block writes, so let it wait:
+
+```sql
+SET lock_timeout = 0;
+SET statement_timeout = 0;
+```
+
+## Unique indexes
+
+`CREATE UNIQUE INDEX CONCURRENTLY` works the same way, with one more way to fail:
+
+```text
+ERROR:  could not create unique index "users_email_idx"
+DETAIL:  Key (email)=(dup@x.co) is duplicated.
+```
+
+Look for duplicates before you start, because the failure comes after the long
+scan:
+
+```sql
+SELECT email, count(*) FROM users GROUP BY email HAVING count(*) > 1;
+```
+
+After that failure the invalid index stayed, and the table accepted another
+duplicate, so don't count on it to protect you. PostgreSQL's docs warn about the
+opposite too: once the second scan starts, other transactions can already get
+uniqueness errors, even if the build fails later.
+
+To add a unique or primary key constraint without a long lock, build the index
+first and attach it:
+
+```sql
+CREATE UNIQUE INDEX CONCURRENTLY users_email_key ON users (email);
+ALTER TABLE users ADD CONSTRAINT users_email_key UNIQUE USING INDEX users_email_key;
+```
+
+## Partitioned tables
+
+The parent table refuses a concurrent build:
+
+```text
+ERROR:  cannot create index on partitioned table "events" concurrently
+```
+
+Create an empty index on the parent only, build each partition's index
+concurrently, and attach them:
+
+```sql
+CREATE INDEX events_kind_idx ON ONLY events (kind);
+
+CREATE INDEX CONCURRENTLY events_2026_01_kind_idx ON events_2026_01 (kind);
+ALTER INDEX events_kind_idx ATTACH PARTITION events_2026_01_kind_idx;
+
+CREATE INDEX CONCURRENTLY events_2026_02_kind_idx ON events_2026_02 (kind);
+ALTER INDEX events_kind_idx ATTACH PARTITION events_2026_02_kind_idx;
+```
+
+The parent index stayed invalid in our test until the last partition was
+attached, and then turned valid by itself. New partitions get the index
+automatically. You can't drop a partitioned index concurrently, and a unique
+index has to include the partition key.
+
+## How to make the build faster
+
+- **Raise `maintenance_work_mem` for the session.** On a 1.5-million-row table
+  with PostgreSQL 17.12, the same concurrent build took 2.06 s with 1 MB, 1.45 s
+  with 64 MB and 1.05 s with 256 MB. Don't set more than the server has free.
+- **Let it use more CPUs.** B-tree, GIN and BRIN builds can run in parallel; raise
+  `max_parallel_maintenance_workers` if the machine has cores to spare.
+- **Index fewer rows.** A partial index, such as `WHERE status = 'open'`, is
+  smaller and faster to build.
+- **Check the disk first.** The build needs room for the new index and for sort
+  files. If the disk fills up, the build fails with `53100` and leaves an invalid
+  index, and the whole database is at risk.
+- **Pick a quiet hour.** The second scan has to catch up with everything written
+  during the first.
 
 ## On Gregale
 
@@ -159,14 +308,17 @@ Related: [test a migration on a Postgres branch](/articles/test-migration-postgr
 [Alembic multiple heads](/articles/alembic-multiple-heads) and
 [separate migration and app roles](/articles/postgres-separate-migration-role-vs-app-role).
 
-Sources: PostgreSQL's [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html)
-and [progress reporting](https://www.postgresql.org/docs/current/progress-reporting.html),
+Sources: PostgreSQL's [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html),
+[progress reporting](https://www.postgresql.org/docs/current/progress-reporting.html)
+and [partitioning](https://www.postgresql.org/docs/current/ddl-partitioning.html) docs,
 Rails's [add_index](https://api.rubyonrails.org/classes/ActiveRecord/ConnectionAdapters/SchemaStatements.html)
 and [Migration](https://api.rubyonrails.org/classes/ActiveRecord/Migration.html) API docs,
 Django's [PostgreSQL operations](https://docs.djangoproject.com/en/5.2/ref/contrib/postgres/operations/),
-Alembic's [autocommit_block](https://alembic.sqlalchemy.org/en/latest/api/runtime.html)
-and SQLAlchemy's [PostgreSQL dialect](https://docs.sqlalchemy.org/en/20/dialects/postgresql.html),
-checked 19 December 2026. Timings and errors reproduced locally with
-PostgreSQL 16.15.
+Alembic's [autocommit_block](https://alembic.sqlalchemy.org/en/latest/api/runtime.html),
+SQLAlchemy's [PostgreSQL dialect](https://docs.sqlalchemy.org/en/20/dialects/postgresql.html)
+and Goose's [annotations](https://pressly.github.io/goose/documentation/annotations/).
+The timing table and the first errors were reproduced locally with PostgreSQL
+16.15 on December 19, 2026; the lock timeout, unique, partition, memory, Prisma
+and Drizzle results with PostgreSQL 17.12 on December 25, 2026.
 
 A search index is a common reason to do this. See [how to add search with Postgres](/articles/add-search-to-postgres-without-elasticsearch).

@@ -4,13 +4,13 @@ import { formatPlanPrice, PLAN_CATALOG } from '@/lib/plan-catalog';
 const fields = [
   ['apps', 'Deployed apps', '1', 1],
   ['ram', 'Largest app (MB of RAM)', '512', 64],
-  ['databases', 'Databases before the restore', '1', 1],
+  ['databases', 'Managed databases', '1', 1],
   ['storage', 'Peak pooled storage (GiB)', '1', 0],
   ['appCompute', 'App GB-RAM-hours per month', '100', 0],
   ['dbCompute', 'Postgres CU-hours per month', '20', 0],
 ] as const;
 
-function planFor(values: Record<string, string>, rollback: boolean) {
+function planFor(values: Record<string, string>) {
   const invalid = fields.find(([key, , , min]) => {
     const value = Number(values[key]);
     return (
@@ -30,7 +30,7 @@ function planFor(values: Record<string, string>, rollback: boolean) {
         '.',
     };
 
-  const slots = Number(values.databases) + Number(rollback);
+  const slots = Number(values.databases);
   const capacity = PLAN_CATALOG.plans.filter(
     (plan) =>
       plan.postgres &&
@@ -75,9 +75,8 @@ export function MigrationCheck() {
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map(([key, , initial]) => [key, initial]))
   );
-  const [rollback, setRollback] = useState(true);
   const [unsupported, setUnsupported] = useState(false);
-  const result = planFor(values, rollback);
+  const result = planFor(values);
   return (
     <section
       aria-label="Migration plan estimate"
@@ -86,8 +85,7 @@ export function MigrationCheck() {
       <div className="p-5 sm:p-6">
         <p className="font-medium">Size an API with managed Postgres</p>
         <p className="mt-1 text-muted-foreground">
-          Replace the example with account totals. Include any restored copy in peak storage. Your
-          numbers stay in this browser.
+          Replace the example with account totals. Your numbers stay in this browser.
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {fields.map(([key, label, , min]) => (
@@ -106,15 +104,6 @@ export function MigrationCheck() {
           ))}
         </div>
         <label className="mt-5 flex items-start gap-2">
-          <input
-            type="checkbox"
-            className="mt-1 accent-brand"
-            checked={rollback}
-            onChange={(event) => setRollback(event.target.checked)}
-          />
-          Reserve one permanent database slot for a coordinated rollback
-        </label>
-        <label className="mt-3 flex items-start gap-2">
           <input
             type="checkbox"
             className="mt-1 accent-brand"
@@ -141,10 +130,10 @@ export function MigrationCheck() {
                 </p>
                 <p>
                   First plan covering these inputs within the included allowances. You need{' '}
-                  {result.slots} of {result.database.databases} permanent database slots
-                  {rollback ? ' including the restored copy' : ''}. The plan includes{' '}
-                  {result.database.storageGib} GiB, {result.database.computeCuHoursPerMonth}{' '}
-                  CU-hours and {result.plan.includedGbHours} GB-RAM-hours.
+                  {result.slots} of {result.database.databases} permanent database slots. The plan
+                  includes {result.database.storageGib} GiB,{' '}
+                  {result.database.computeCuHoursPerMonth} CU-hours and{' '}
+                  {result.plan.includedGbHours} GB-RAM-hours.
                 </p>
                 {result.extra > 0 && result.first.monthly + result.extra < result.plan.monthly && (
                   <p>

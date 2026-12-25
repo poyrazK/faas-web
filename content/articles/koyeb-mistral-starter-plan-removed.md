@@ -3,15 +3,18 @@ Starter plan.** On February 17, 2026, Koyeb announced a definitive agreement to
 join Mistral AI and said new users would only be able to sign up for Pro, Scale
 or Enterprise. Its [pricing page](https://www.koyeb.com/pricing) now starts at
 Pro, $29 a month plus compute. Organizations already on Starter keep it, and
-Koyeb expects the platform to become a core component of Mistral Compute. This
-page lists what changed, what a small app costs a new Koyeb user now, and how a
-Koyeb service moves to Gregale, tested with Koyeb's own FastAPI example.
+Koyeb expects the platform to become a core component of Mistral Compute.
 
-**Already on Koyeb Starter?** Nothing changes for an existing organization, so
-there is no deadline; [check who should stay](#who-should-stay-on-koyeb).
+| You are                                            | What to do                                                                                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| On Koyeb Starter today                             | Nothing. There's no deadline. [Keep a way out](#already-on-starter-four-things-to-do-now)                                   |
+| New to Koyeb, with a small app                     | [Compare the $29 entry price](#what-a-small-app-costs-a-new-koyeb-user) with the alternatives                               |
+| On Pro, but only using it because Starter was gone | Ask Koyeb whether you can switch; its [docs disagree](#can-you-still-get-the-starter-plan)                                  |
+| Using Koyeb for GPUs or sandboxes                  | [Stay](#who-should-stay-on-koyeb). That's the part Koyeb is investing in                                                    |
+| Leaving                                            | [Move one service](#move-a-koyeb-service-to-gregale) with a dry run first, or [compare hosts](/articles/koyeb-alternatives) |
 
-**[Move one service to Gregale](#move-a-koyeb-service-to-gregale)** with a dry
-run first, and compare its responses before you switch DNS.
+_Gregale publishes this page and competes with Koyeb. We checked every Koyeb
+statement on Koyeb's own pages on December 25, 2026._
 
 ## What changed
 
@@ -30,11 +33,40 @@ run first, and compare its responses before you switch DNS.
 - **The product is narrowing.** Koyeb says it will focus on customers on Pro
   and above and will double down on inference, sandboxes and serverless MCP
   servers as it becomes part of Mistral Compute.
-- **Little has shipped since.** Koyeb's latest blog post is the February 17
-  announcement, and its latest changelog entry is dated February 27, 2026.
-- **Some docs still describe the old plans.** Koyeb's [pricing FAQ](https://www.koyeb.com/docs/faqs/pricing)
-  still says you can downgrade to Starter at any time. Ask Koyeb before you
-  plan around that.
+- **Little has been announced since.** On December 25, 2026, Koyeb's latest blog
+  post was still the February 17 announcement, and its latest changelog entry was
+  dated February 27, 2026.
+
+## Can you still get the Starter plan?
+
+Koyeb's own pages give two answers. The announcement says the Starter plan "will
+soon be removed" and new users need Pro, Scale or Enterprise, and the pricing page
+doesn't list Starter. But the [pricing FAQ](https://www.koyeb.com/docs/faqs/pricing),
+updated in May 2026, still says a Pro or Scale customer can switch to Starter in
+**Usage and billing**.
+
+We didn't open a new account to test which one is true. Ask in Koyeb's community
+forum or in-app chat before you count on it, because signing up isn't free. Koyeb
+places a $29 hold on your card to check it, and then charges Pro for the rest of the
+month.
+
+## Already on Starter? Four things to do now
+
+Koyeb says nothing changes for you, and it hasn't announced an end date. A plan
+that new customers can't buy can still end later, so prepare while there's no
+pressure:
+
+1. **Write down what you run.** `koyeb services list` and `koyeb service describe`
+   show each service's image or repository, instance type, port and variables.
+2. **Keep your own copy of the data.** Dump the database with `pg_dump` on a
+   schedule, to storage outside Koyeb.
+3. **Keep a `Dockerfile` or `Procfile` in the repository.** Then any other host can
+   build the same app without Koyeb's settings.
+4. **Don't delete the organization.** A new one would start on a paid plan.
+   Changing plans may also be one-way, so ask before you try Pro for a month.
+
+Watch Koyeb's changelog and blog for the closing of the Mistral deal. That's when
+terms are most likely to change.
 
 ## What a small app costs a new Koyeb user
 
@@ -55,6 +87,18 @@ GB-RAM-hours, and one managed PostgreSQL database with 1 GiB of storage and 25
 CU-hours of compute a month. The database stops its compute after 2 minutes
 idle. Every paid plan has a hard spend cap, so usage past the allowance stops
 at a limit you set instead of growing the bill.
+
+## Other hosts for a small app
+
+| Host        | What a small always-on or sleeping app looks like there                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| **Render**  | A fixed monthly price per service; [Render alternatives](/articles/render-alternatives) lists the plans |
+| **Railway** | A monthly minimum plus usage; [Railway pricing](/vs/railway) compares it with Gregale                   |
+| **Fly.io**  | Machines billed per second, in many regions; [Gregale vs Fly.io](/vs/fly)                               |
+| **Gregale** | $10 a month for 5 apps that sleep when idle, with Postgres included, in one region                      |
+
+[Koyeb alternatives](/articles/koyeb-alternatives) goes through more of them, with
+prices for the same small app.
 
 ## Who should stay on Koyeb
 
@@ -148,12 +192,11 @@ string under Connection Details. Two ways to handle them:
 uploaded. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month.
 Hobby costs $10 a month for 5 apps with 512 MB each and 200 GB-RAM-hours, and
 includes one managed PostgreSQL database. Compute is billed only while an
-instance runs. See [Gregale pricing](/pricing), [Gregale vs Koyeb](/vs/koyeb)
-and [Koyeb alternatives](/articles/koyeb-alternatives).
+instance runs. See [Gregale pricing](/pricing) and [Gregale vs Koyeb](/vs/koyeb).
 
 ## Sources
 
-Checked on Koyeb's own pages on December 5, 2026:
+Checked on Koyeb's own pages on December 25, 2026:
 [Koyeb is joining Mistral AI](https://www.koyeb.com/blog/koyeb-is-joining-mistral-ai-to-build-the-future-of-ai-infrastructure),
 [Koyeb pricing](https://www.koyeb.com/pricing),
 [Koyeb pricing FAQ](https://www.koyeb.com/docs/faqs/pricing),

@@ -645,11 +645,12 @@ describe('articles', () => {
     expect(text).toContain('the Free plan has no managed PostgreSQL');
   });
 
-  it('matches the Railway recovery examples to the current plan catalog', () => {
+  it('matches the Railway plan sizes to the current plan catalog', () => {
     const text = body('railway-json-config-as-code-deprecated').replace(/\s+/g, ' ');
     const [, hobby, pro, scale] = PLAN_CATALOG.plans;
     for (const plan of [hobby, pro, scale]) {
       expect(text).toContain(plan.name + ' (' + formatPlanPrice(plan.monthly) + '/month)');
+      expect(text).toContain(plan.ramMb + ' MB per app');
     }
     expect([hobby, pro, scale].map((plan) => plan.postgres?.databases)).toEqual([1, 3, 10]);
     for (const plan of [hobby, pro]) {

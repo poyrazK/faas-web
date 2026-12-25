@@ -881,17 +881,26 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'aws-lambda-timeout-limit',
-    title:
-      'AWS Lambda timeout: the limit is now 30 minutes, and what to do when a job needs longer',
+    title: 'AWS Lambda timeout limit: now 30 minutes, and how to change it',
     summary:
-      'AWS raised the Lambda timeout from 15 to 30 minutes on November 19, 2026. The limits, why calls still stop at 29 s, and options past 30 minutes.',
+      'The maximum AWS Lambda timeout is 30 minutes since November 19, 2026, up from 15. Change it, and see why calls still stop at 29 seconds or run twice.',
     publishedOn: '2026-12-02',
-    updatedOn: '2026-12-02',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What is the maximum AWS Lambda timeout?',
         answer:
-          '1,800 seconds (30 minutes) per invocation, since November 19, 2026. It was 900 seconds (15 minutes) before. The default is 3 seconds.',
+          '1,800 seconds (30 minutes) per invocation for on-demand functions, since November 19, 2026. It was 900 seconds (15 minutes) before. The default is 3 seconds. Lambda Managed Instances allow 90 minutes for asynchronous calls and event source mappings.',
+      },
+      {
+        question: 'Is the Lambda timeout still 15 minutes?',
+        answer:
+          'No. AWS raised it to 30 minutes on November 19, 2026, in all commercial Regions. Functions created earlier keep the timeout you configured, so raise it yourself if you need it.',
+      },
+      {
+        question: 'How do I increase the Lambda timeout?',
+        answer:
+          'Set it in seconds with aws lambda update-function-configuration --timeout, the Timeout property in SAM or CloudFormation, timeout in Terraform, or the function’s general configuration in the console, up to 1,800 seconds.',
       },
       {
         question: 'Why does my Lambda behind API Gateway time out after 29 seconds?',
@@ -899,14 +908,24 @@ export const ARTICLES: readonly Article[] = [
           'API Gateway stops waiting before the function does: REST APIs wait 29 seconds by default and HTTP APIs at most 30. The function keeps running, and is billed, until it returns or reaches its own timeout.',
       },
       {
-        question: 'How do I increase the Lambda timeout?',
+        question: 'Why did one invoke call run my Lambda function three times?',
         answer:
-          'Set it in seconds with aws lambda update-function-configuration --timeout, the Timeout property in SAM or CloudFormation, or the function’s general configuration in the console, up to 1,800 seconds.',
+          'The AWS SDK for Python waits 60 seconds by default, then retries. In our test with boto3 1.45.8, one call sent three invocations. Set read_timeout above the function timeout and total_max_attempts to 1.',
+      },
+      {
+        question: 'What SQS visibility timeout do I need for Lambda?',
+        answer:
+          'At least six times the function’s timeout, so 3 hours for a 30-minute function. Raise the queue before the function, because Lambda doesn’t check the two values when you change the function’s timeout.',
+      },
+      {
+        question: 'Does a longer Lambda timeout cost more?',
+        answer:
+          'No. You pay for the time the function runs, not for the timeout you set. A high timeout only costs more when a run hangs, because nothing stops it sooner.',
       },
       {
         question: 'What if a job needs more than 30 minutes?',
         answer:
-          'Use Lambda durable functions, which can run for up to a year, chain invocations with Step Functions, split the input over a queue, or run it as a container, for example on Lambda MicroVMs, which run for up to 8 hours.',
+          'Use Lambda durable functions, which can run for up to a year when started asynchronously, chain invocations with Step Functions, split the input over a queue, or run a container on Fargate, ECS, AWS Batch or Lambda MicroVMs.',
       },
     ],
   },
@@ -1002,21 +1021,36 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'cloud-run-timeout-limit',
-    title: 'Cloud Run timeout limits and how to fix HTTP 504 errors',
+    title: 'Cloud Run timeout: max 60 minutes, how to change it and fix HTTP 504',
     summary:
-      'Cloud Run requests default to 5 minutes and max out at 60. Find which timeout fired, change it with gcloud, or move longer work to a job.',
+      'Cloud Run requests time out after 5 minutes by default and 60 at most; job tasks run up to 7 days. Change the limit and find which timeout caused a 504.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-13',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What is the maximum timeout for Cloud Run?',
         answer:
-          'A Cloud Run service request can run for up to 60 minutes (3,600 seconds); the default is 5 minutes. A Cloud Run job task can run for up to 168 hours (7 days), or 12 hours with GPUs.',
+          'A Cloud Run service request can run for up to 60 minutes (3,600 seconds), and the default is 5 minutes. A Cloud Run job task can run for up to 168 hours (7 days), or 12 hours with GPUs, which is in preview.',
       },
       {
         question: 'How do I increase the Cloud Run timeout?',
         answer:
-          'Run gcloud run services update SERVICE --timeout=3600, pass --timeout to gcloud run deploy, set timeoutSeconds in the service YAML, or change Request timeout in the console. Check whether the client, proxy or application server has a shorter limit before changing the service.',
+          'Run gcloud run services update SERVICE --timeout=3600, pass --timeout to gcloud run deploy, set timeoutSeconds in the service YAML, or open the Scaling tab in the console and change Request timeout. Each change creates a new revision.',
+      },
+      {
+        question: 'What is the maximum timeout for a Cloud Run job?',
+        answer:
+          'Each task attempt runs for 10 minutes by default and up to 168 hours. Set it with gcloud run jobs update JOB --task-timeout=24h. A job execution has no timeout of its own; it ends when all its tasks are done.',
+      },
+      {
+        question: 'Why do I get a 504 before my Cloud Run timeout?',
+        answer:
+          'Check the request log. If it has no 504 entry, a proxy, API gateway or load balancer in front gave up first. If the logged latency is below the timeout, your container or a sidecar returned the 504 itself.',
+      },
+      {
+        question: 'Can I set a timeout on the load balancer in front of Cloud Run?',
+        answer:
+          'No. For serverless network endpoint groups the backend timeout is 60 minutes and can’t be changed. Set the timeout on the Cloud Run service.',
       },
       {
         question: 'Do WebSockets time out on Cloud Run?',
@@ -1027,6 +1061,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'What happens when a Cloud Run request times out?',
         answer:
           'Cloud Run closes the connection and returns HTTP 504. The container keeps running and may go on working on the request, so a handler should track the time it has left and stop cleanly.',
+      },
+      {
+        question: 'How long can a Cloud Run container take to start?',
+        answer:
+          '4 minutes by default. You can raise that to 10 minutes, or 30 with GPUs, by configuring a startup probe. The request timeout doesn’t change the startup limit.',
       },
     ],
   },
@@ -3093,11 +3132,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'gunicorn-workers',
-    title: 'Gunicorn workers: how many to run and which worker class to use',
+    title: 'Gunicorn workers: how many to run, threads, Docker and Kubernetes',
     summary:
-      'Gunicorn starts one sync worker unless you set --workers. Start from (2 × cores) + 1, cap it by memory per worker, and add threads for I/O-bound apps.',
+      'How many Gunicorn workers to run: a table by CPU cores, the memory check, when to use threads, and why cpu_count() is wrong in Docker and Kubernetes.',
     publishedOn: '2026-12-18',
-    updatedOn: '2026-12-18',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'How many workers does Gunicorn start by default?',
@@ -3107,7 +3146,17 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How many Gunicorn workers should I use?',
         answer:
-          'Start from (2 × CPU cores) + 1, then make sure workers × memory per worker fits in RAM with headroom. For I/O-bound apps, use fewer workers with --threads.',
+          'Start from (2 × CPU cores) + 1, then make sure workers × memory per worker fits in RAM with headroom. For apps that wait on a database or an API, use fewer workers with --threads.',
+      },
+      {
+        question: 'How many Gunicorn workers should I run in Docker?',
+        answer:
+          'Set a fixed number that matches the container’s CPU limit, such as WEB_CONCURRENCY=2 with 4 threads for one CPU. Don’t compute it from cpu_count(), which can return every core of the host.',
+      },
+      {
+        question: 'Should I use workers or threads in Gunicorn?',
+        answer:
+          'Threads for code that waits on a database or another service, because they share memory. Workers for code that uses the CPU. Two workers with four threads served eight one-second requests in 1.0 second in our test, as fast as eight workers.',
       },
       {
         question: 'Which setting wins: --workers, WEB_CONCURRENCY or gunicorn.conf.py?',
@@ -8495,16 +8544,26 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'drizzle-vs-prisma-production-migrations',
-    title: 'Drizzle vs Prisma: queries, migrations and release safety',
+    title: 'Drizzle vs Prisma in production: Prisma 8, Drizzle 1.0, migrations',
     summary:
-      'Drizzle vs Prisma on the same transaction, rename and release test: generated SQL, install size, startup, and which tool stops a bad migration.',
+      'Drizzle vs Prisma on the same transaction and rename: SQL, install size, startup, migration safety, and what Prisma 8 and Drizzle 1.0 change.',
     publishedOn: '2026-12-20',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'Is Drizzle or Prisma better for production migrations?',
         answer:
           'Prisma has more guard rails: on a column rename it refused to run without a terminal and warned about data loss. Drizzle produced a clean RENAME COLUMN when asked in a terminal, but without one it exited 0 and wrote no migration.',
+      },
+      {
+        question: 'Should I start a new project with Prisma 7 or Prisma 8?',
+        answer:
+          'On PostgreSQL, Prisma 8 saves you a later rewrite, because its query API and migration commands are new. It has been stable only since December 22, 2026. On other databases use Prisma 7, which is maintained until June 22, 2028.',
+      },
+      {
+        question: 'Is Drizzle 1.0 ready for production?',
+        answer:
+          'It was a release candidate on December 25, 2026, and npm still installs 0.45. Stay on 0.45 in production until 1.0 is the default. The upgrade converts your migrations folder with drizzle-kit up.',
       },
       {
         question: 'Does Prisma or Drizzle run fewer SQL queries?',
@@ -8514,7 +8573,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How big are Prisma and Drizzle in a production image?',
         answer:
-          'In our test the runtime install was 75 MB for Prisma (326 MB with the CLI for migrate deploy) and 17 MB for Drizzle, which can run migrations from drizzle-orm itself.',
+          'In our test the runtime install was 75 MB for Prisma 7 (326 MB with the CLI for migrate deploy) and 17 MB for Drizzle, which can run migrations from drizzle-orm itself.',
       },
       {
         question: 'Is renaming a column safe with either ORM?',
@@ -9545,16 +9604,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'prisma-migrate-deploy-vs-db-push',
-    title: 'Prisma migrate deploy vs db push vs migrate dev',
+    title: 'Prisma migrate deploy vs db push vs migrate dev (Prisma 7 and 8)',
     summary:
-      "Which Prisma command belongs in production. db push keeps no history, migrate dev can reset, and migrate deploy doesn't check for drift.",
+      'Use migrate deploy in production, migrate dev locally and db push for prototypes. Prisma 8 removed all three: see what replaces them and how to pin Prisma 7.',
     publishedOn: '2026-12-20',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'Can I use prisma db push in production?',
         answer:
           "Avoid it. It changes the schema without migration files or history, so there's nothing to review or replay, and with --accept-data-loss it drops columns and their data.",
+      },
+      {
+        question: 'What is the difference between migrate dev and migrate deploy?',
+        answer:
+          'migrate dev writes a migration file, applies it to a development database and can offer to reset it. migrate deploy only applies committed migration files that have not run yet, and never resets.',
+      },
+      {
+        question: 'Why does prisma migrate deploy say it is not available in Prisma 8?',
+        answer:
+          'Prisma 8 removed migrate deploy, migrate dev, db push and generate. An unpinned npx prisma downloads it since December 22, 2026. Pin the version, as in npx prisma@7.10.1 migrate deploy, or move to prisma db migrate.',
+      },
+      {
+        question: 'What replaces prisma migrate deploy in Prisma 8?',
+        answer:
+          'prisma db migrate applies committed migrations. prisma contract emit and prisma migration plan create them. prisma db update changes a development database straight from the schema, as db push did.',
       },
       {
         question: 'Why does migrate deploy fail with P3005?',
@@ -9605,12 +9679,22 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'drizzle-migrations-production',
-    title: 'Drizzle migrations in production: generate, ship, migrate',
+    title: 'Drizzle migrations in production: generate, migrate or push?',
     summary:
-      'Generate SQL with drizzle-kit, ship meta/_journal.json, and run migrate() once per deploy. What breaks when files, journals or replicas disagree.',
+      'Generate SQL with drizzle-kit and run migrate() once per deploy. Baseline an existing database, use Docker, undo a change, and prepare for Drizzle 1.0.',
     publishedOn: '2026-12-20',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-25',
     faq: [
+      {
+        question: 'Should I use drizzle-kit push or migrate in production?',
+        answer:
+          'Use migrate. drizzle-kit push changes the database straight from your schema and leaves no files or history, so it fits prototypes. In production, generate SQL files, review them and apply them once per deploy.',
+      },
+      {
+        question: 'How do I use Drizzle migrations with an existing database?',
+        answer:
+          'Run drizzle-kit pull, which writes a schema and a first migration with its SQL commented out, then migrate, which records it as applied. In Drizzle 1.0, drizzle-kit pull --init writes the real SQL and marks it applied.',
+      },
       {
         question: "Why does Drizzle say Can't find meta/_journal.json file?",
         answer:
@@ -9622,6 +9706,11 @@ export const ARTICLES: readonly Article[] = [
           'Drizzle applies the files its journal lists, not every .sql file. Create custom migrations with drizzle-kit generate --custom --name, which adds an empty file to the journal for you to fill in.',
       },
       {
+        question: 'Can Drizzle roll back a migration?',
+        answer:
+          "No. Down migrations are on Drizzle's roadmap. Change the schema back, generate a new migration and deploy that. Data in a dropped column doesn't come back, so take a backup first.",
+      },
+      {
         question: 'Does Drizzle re-run a migration I edited?',
         answer:
           'No. In our test an edited, already-applied file was skipped with no warning, so environments drift apart. Write a new migration instead.',
@@ -9630,6 +9719,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can I call migrate() when each instance starts?',
         answer:
           'It races when several instances start together. In our test the second replica failed with duplicate key value violates unique constraint pg_type_typname_nsp_index. Run it once per deploy.',
+      },
+      {
+        question: 'What changes for migrations in Drizzle 1.0?',
+        answer:
+          'drizzle-kit up converts each migration into its own folder and removes the shared journal. The first migrate afterwards adds two columns to the history table and does not run old migrations again. Version 1.0 is still a release candidate.',
       },
     ],
   },
@@ -11080,21 +11174,21 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'postgres-create-index-concurrently',
-    title: 'Postgres CREATE INDEX CONCURRENTLY: locks, failures, retries',
+    title: 'CREATE INDEX CONCURRENTLY in PostgreSQL: locks, errors and fixes',
     summary:
-      "Build an index without blocking writes. Why it can't run in a transaction, what waits on old snapshots, and how to clear an INVALID index.",
+      'Build a PostgreSQL index without blocking writes. Fix transaction errors, INVALID indexes, stuck builds, lock timeouts and partitioned tables.',
     publishedOn: '2026-12-19',
-    updatedOn: '2026-12-19',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'Does CREATE INDEX block writes in PostgreSQL?',
         answer:
-          'Yes. A plain CREATE INDEX blocks inserts, updates and deletes on the table until it finishes. In our test on 3 million rows, an insert waited 10.4 seconds during a 10.5-second build.',
+          'Yes. A plain CREATE INDEX blocks inserts, updates and deletes on the table until it finishes. In our test on 3 million rows, an insert waited 10.4 seconds during a 10.5-second build. CREATE INDEX CONCURRENTLY lets writes continue.',
       },
       {
         question: 'Why does CREATE INDEX CONCURRENTLY fail inside a transaction block?',
         answer:
-          "PostgreSQL doesn't allow it in a transaction block. Turn off your migration tool's transaction for that migration, as Rails's disable_ddl_transaction! and Alembic's autocommit_block do.",
+          "PostgreSQL doesn't allow it in a transaction block. Turn off your migration tool's transaction for that migration, as Rails's disable_ddl_transaction! and Alembic's autocommit_block do. Drizzle's migrator always uses a transaction, so build the index outside it.",
       },
       {
         question: 'How do I fix an INVALID index after a failed concurrent build?',
@@ -11104,7 +11198,22 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Why is CREATE INDEX CONCURRENTLY stuck?',
         answer:
-          "It waits for transactions that might still see the table's old state, including ones on other tables. pg_stat_progress_create_index shows the phase, such as waiting for old snapshots.",
+          "It waits for transactions that might still see the table's old state, including ones on other tables. pg_stat_progress_create_index shows the phase, such as waiting for old snapshots, and pg_stat_activity shows the oldest open transaction.",
+      },
+      {
+        question: 'Should I set lock_timeout for CREATE INDEX CONCURRENTLY?',
+        answer:
+          'No. Its waits for other transactions count as lock waits, so a short lock_timeout cancels the build and leaves an INVALID index. In our test a 2-second limit failed the build after 2.03 seconds.',
+      },
+      {
+        question: 'Can I create an index concurrently on a partitioned table?',
+        answer:
+          'Not on the parent. Create the index on the parent with ON ONLY, build one on each partition with CONCURRENTLY, and attach them with ALTER INDEX ... ATTACH PARTITION. The parent index becomes valid after the last one.',
+      },
+      {
+        question: 'Can Prisma or Drizzle create an index concurrently?',
+        answer:
+          'Prisma 7 can: add CONCURRENTLY to the SQL of a migration made with --create-only. Drizzle generates the statement, but its migrator fails because it runs in a transaction.',
       },
     ],
   },
@@ -13374,22 +13483,36 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: GRADIO_SLUG,
-    title:
-      'Where to host a Gradio demo in 2026 so it wakes fast: Hugging Face Spaces vs Render vs Modal',
+    title: 'Where to host a Gradio app: Spaces, Render, Cloud Run, Modal',
     summary:
-      'When Hugging Face Spaces, Render, Modal and Gregale put an idle Gradio demo to sleep and how fast each wakes it, with a CPU demo that restores in 75 ms.',
+      'Six ways to host a Gradio app, with current prices: Hugging Face Spaces, ZeroGPU, Render, Cloud Run, Modal and Gregale, and how fast each one wakes.',
     publishedOn: '2026-11-30',
-    updatedOn: '2026-11-30',
+    updatedOn: '2026-12-25',
     faq: [
+      {
+        question: 'Where can I host a Gradio app?',
+        answer:
+          'On Hugging Face Spaces if it needs a GPU, on Render for a fixed monthly price, on Google Cloud Run or Modal to pay per use, or on Gregale if it should sleep between visitors and open quickly. Any host that runs a container works.',
+      },
       {
         question: 'Is Hugging Face Spaces still free for Gradio demos?',
         answer:
-          'The CPU Basic hardware has no hourly cost and sleeps after 48 hours without use, but creating a Gradio or Docker Space requires a paid plan: PRO at $9 a month for a personal account.',
+          'The CPU Basic hardware has no hourly cost, but creating a Gradio Space on it requires a paid plan: PRO at $9 a month. Free personal accounts in good standing can host up to 2 Gradio Spaces on ZeroGPU.',
+      },
+      {
+        question: 'How long does a Gradio share link last?',
+        answer:
+          'One week. A share=True link is a tunnel to the app on your own computer, so it also stops when you close the app or the machine goes to sleep.',
       },
       {
         question: 'Where can I host a Gradio app so it wakes up quickly?',
         answer:
-          'Use a host that restores an idle app instead of starting it again. On Gregale, our Gradio demo was restored from a memory snapshot in 75 ms and sent the first byte of its page about 250 ms after the request; Render Free takes about one minute to spin up, and Hugging Face Spaces restarts a sleeping Space for the next visitor.',
+          'Use a host that restores an idle app instead of starting it again. On Gregale, our Gradio demo was restored from a memory snapshot in 75 ms and sent the first byte of its page about 250 ms after the request. Render says its free services take about one minute to spin up.',
+      },
+      {
+        question: 'Why does my Gradio app not load after deploying it?',
+        answer:
+          'It usually listens on 127.0.0.1, Gradio’s default. Pass server_name="0.0.0.0" to launch(), and read the port from the PORT environment variable.',
       },
       {
         question: 'How much memory does a Gradio app need?',
@@ -16399,9 +16522,9 @@ export const ARTICLES: readonly Article[] = [
     slug: RAILWAY_CONFIG_SLUG,
     title: 'Migrate railway.json and railway.toml before January 1, 2027',
     summary:
-      'Railway is retiring Config as Code. Preview the move to railway.ts, check each environment and see when you can safely delete the old config files.',
+      'Railway ignores railway.json and railway.toml from January 1, 2027. Move to railway.ts in five steps, and see which settings the migrate command drops.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-16',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What is Railway Config as Code?',
@@ -16421,27 +16544,27 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I migrate railway.json to railway.ts?',
         answer:
-          'Preview with railway config migrate, then add --apply to write .railway/railway.ts. In each environment, clear the old Config File path with cutover, review railway config plan and apply the changes. Remove the old file once every environment that uses it has migrated.',
+          'Preview with railway config migrate, then add --apply to write .railway/railway.ts. Add the settings it leaves out, run railway config migrate cutover in each environment, then railway config plan and railway config apply. Delete the old file once every environment has moved.',
+      },
+      {
+        question: 'What does railway config migrate leave out?',
+        answer:
+          'In CLI 5.91.2 it writes cronSchedule only as a comment, and it drops restartPolicyType, restartPolicyMaxRetries, drainingSeconds, overlapSeconds, sleepApplication and the environments block without a warning. Add the first five under deploy in .railway/railway.ts, and use ctx.environment for values that differ per environment.',
       },
       {
         question: 'What happens if I do not migrate?',
         answer:
-          'From the cutoff, deploys ignore the file, so a start command, pre-deploy migration, health check or cron schedule that lives only there is dropped on the next deploy, and the service runs with its dashboard settings.',
+          'Your running deployment stays up. From the cutoff, new deploys ignore the file, so a start command, pre-deploy migration, health check or cron schedule that lives only there no longer applies, and the service runs with its dashboard settings. Railway does not fail the deploy because of it.',
+      },
+      {
+        question: 'Is railpack.json affected?',
+        answer:
+          'No. railpack.json configures the Railpack builder and is separate from railway.json and railway.toml. It keeps working.',
       },
       {
         question: 'Can I move a railway.json service to Gregale instead?',
         answer:
           'Yes. startCommand becomes hosting.start in gregale.yaml, preDeployCommand becomes release.command, healthcheckPath becomes hosting.health and dockerfilePath becomes build.dockerfile. Add access: public for a public web service, and check the result with gregale deploy --dry-run. Gregale has no persistent volumes.',
-      },
-      {
-        question: 'Can I test my API on Gregale without moving my Railway database or DNS?',
-        answer:
-          'Yes. Keep Railway serving traffic. Use a temporary Gregale URL, a separate managed PostgreSQL database and synthetic records to check reads, writes and recovery. The Node example tests routing only. Transferring production data is a separate step.',
-      },
-      {
-        question: 'Which Gregale plan can roll back an API and its Postgres database together?',
-        answer:
-          'With one managed database, Pro at $30 a month is the first plan with room for the original and a restored copy. Hobby has one permanent slot. The release must migrate one managed database and its restore point must be inside the seven-day window. The app pauses during the switch and later writes stay on the original.',
       },
     ],
   },
@@ -17366,26 +17489,36 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: KOYEB_MISTRAL_SLUG,
-    title: 'Koyeb after Mistral: no Starter plan for new users',
+    title: 'Koyeb after Mistral: is the Starter plan gone, and what to do now',
     summary:
-      'Koyeb is joining Mistral AI, and new users must subscribe to Pro at $29 a month. What changed, who should stay, and a Koyeb app moved to Gregale.',
+      'Koyeb is joining Mistral AI and new users need Pro at $29 a month. What changes for Starter accounts, what a small app costs, and how to move one.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'Did Mistral AI buy Koyeb?',
         answer:
-          'Koyeb announced a definitive agreement to join Mistral AI on February 17, 2026, subject to closing conditions. Koyeb expects the platform to become a core component of Mistral Compute. As of December 5, 2026, neither Koyeb’s blog nor its changelog had announced that the deal closed.',
+          'Koyeb announced a definitive agreement to join Mistral AI on February 17, 2026, subject to closing conditions. As of December 25, 2026, neither Koyeb’s blog nor its changelog had announced that the deal closed.',
       },
       {
-        question: 'Does Koyeb still have a free plan?',
+        question: 'Is Koyeb shutting down?',
         answer:
-          'Not for new users. New organizations need a payment method and a Pro, Scale or Enterprise subscription; Pro is $29 a month with $10 of compute included. Each organization still gets one Free Instance (512 MB, 0.1 vCPU) and a free database type limited to 5 hours of compute a month.',
+          'No. Koyeb says it stays a serverless platform and becomes a core component of Mistral Compute, with a focus on customers on Pro and above, inference, sandboxes and MCP servers.',
       },
       {
         question: 'What happens to my Koyeb Starter plan?',
         answer:
           'Nothing, according to Koyeb: an organization already on Starter keeps it, Koyeb keeps billing it directly, and no Mistral account is needed. Koyeb has not announced an end date for Starter.',
+      },
+      {
+        question: 'Can a new user still get the Koyeb Starter plan?',
+        answer:
+          'Not at sign-up. New organizations must choose Pro, Scale or Enterprise. Koyeb’s pricing FAQ still says a Pro customer can switch to Starter, which its announcement contradicts, so ask Koyeb first.',
+      },
+      {
+        question: 'Does Koyeb still have a free plan?',
+        answer:
+          'Not for new users. Pro is $29 a month with $10 of compute included. Each organization still gets one Free Instance (512 MB, 0.1 vCPU) and a free database type limited to 5 hours of compute a month.',
       },
       {
         question: 'Can I move a Koyeb app to Gregale without code changes?',
