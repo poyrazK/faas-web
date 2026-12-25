@@ -155,9 +155,9 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       { label: 'Egress denylist', href: '/docs/egress-denylist', doc: 'egress-denylist' },
       { label: 'Canary rollbacks', href: '/articles/canary-deploys', article: 'canary-deploys' },
       {
-        label: 'Code + Postgres rollback',
-        href: '/articles/rollback-code-and-database',
-        article: 'rollback-code-and-database',
+        label: 'Undo a bad delete in Postgres',
+        href: '/articles/undo-bad-delete-postgres-point-in-time-restore',
+        article: 'undo-bad-delete-postgres-point-in-time-restore',
       },
       {
         label: 'PaaS idle cost model',

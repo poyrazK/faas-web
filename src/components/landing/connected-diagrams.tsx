@@ -1,9 +1,12 @@
-export type ConnectedDiagramKind = 'services' | 'jobs' | 'workflows' | 'releases';
+import { Box, Note, Signal } from './diagram-parts';
+
+export type ConnectedDiagramKind =
+  'services' | 'schedule' | 'webhooks' | 'realtime' | 'workflows' | 'canary';
 
 /**
  * Connected work, drawn in the Hosting figures' language (`hosting-diagrams.tsx`,
  * same classes and 420×210 frame). Explanatory schematics: the app names and
- * revisions are illustrations, not account data or measured behaviour.
+ * traffic shares are illustrations, not account data or measured behaviour.
  */
 export function ConnectedDiagram({ kind }: { kind: ConnectedDiagramKind }) {
   return (
@@ -69,7 +72,7 @@ export function ConnectedDiagram({ kind }: { kind: ConnectedDiagramKind }) {
           </text>
         </>
       )}
-      {kind === 'jobs' && (
+      {kind === 'schedule' && (
         <>
           <path className="hosting-grid" d="M 0 177 H 420 M 20 96 H 400" />
           <circle className="hosting-surface" cx="52" cy="96" r="26" />
@@ -170,63 +173,71 @@ export function ConnectedDiagram({ kind }: { kind: ConnectedDiagramKind }) {
           </text>
         </>
       )}
-      {kind === 'releases' && (
+      {kind === 'webhooks' && (
         <>
-          <text className="hosting-note" x="82" y="24">
-            Current
-          </text>
-          <rect className="hosting-surface" x="20" y="34" width="124" height="54" rx="7" />
-          <text className="hosting-label" x="82" y="60">
-            api
-          </text>
-          <text className="hosting-note" x="82" y="78">
-            rev 41
-          </text>
-          <text className="hosting-note" x="82" y="112">
-            New
-          </text>
-          <rect
-            className="hosting-surface hosting-accent"
-            x="20"
-            y="122"
-            width="124"
-            height="54"
-            rx="7"
-          />
-          <text className="hosting-label" x="82" y="148">
-            api
-          </text>
-          <text className="hosting-note" x="82" y="166">
-            rev 42
-          </text>
-          <path className="hosting-route hosting-return" d="M 144 61 C 220 61 240 106 296 106" />
-          <path className="hosting-route" d="M 144 149 H 204 M 240 149 C 268 149 268 106 296 106" />
-          <path
-            className="hosting-signal hosting-draw"
-            pathLength="1"
-            d="M 144 149 H 204 M 240 149 C 268 149 268 106 296 106"
-          />
-          <circle className="hosting-surface" cx="222" cy="149" r="18" />
-          <path className="hosting-ink-accent" d="m 214 149 6 6 11 -12" />
-          <text className="hosting-note" x="222" y="190">
-            Dependency check
-          </text>
+          <path className="hosting-grid" d="M 0 177 H 420" />
+          <Box x={10} y={72} width={92} label="Stripe" />
+          <Signal d="M 102 96 H 154 M 262 96 H 314" />
+          <path className="hosting-ink-accent" d="m 146 91 6 5 -6 5 M 306 91 l 6 5 -6 5" />
+          <Box x={156} y={72} width={106} label="Stored" accent />
+          <Note x={209} y={52}>
+            Signature OK
+          </Note>
           <g className="hosting-arrive">
-            <rect
-              className="hosting-surface hosting-accent"
-              x="296"
-              y="80"
-              width="110"
-              height="54"
-              rx="7"
-            />
-            <text className="hosting-label" x="351" y="106">
-              billing
-            </text>
-            <text className="hosting-note" x="351" y="124">
-              rev 17
-            </text>
+            <Box x={316} y={72} width={94} label="App" />
           </g>
+          <path className="hosting-route hosting-return" d="M 363 120 V 146 H 209 V 120" />
+          <Note x={286} y={166}>
+            Try again
+          </Note>
+          <Note x={210} y={200}>
+            Kept while your app wakes up
+          </Note>
+        </>
+      )}
+      {kind === 'realtime' && (
+        <>
+          <path className="hosting-grid" d="M 0 177 H 420" />
+          <Box x={10} y={72} width={106} label="Browser" />
+          <Signal d="M 116 96 H 160" />
+          <Box x={160} y={72} width={106} label="Gregale" accent />
+          <Note x={138} y={52}>
+            Connected
+          </Note>
+          <path className="hosting-route hosting-return" d="M 266 96 H 310" />
+          <rect className="hosting-boundary" x="310" y="72" width="100" height="48" rx="7" />
+          <text className="hosting-label" x="360" y="102">
+            App
+          </text>
+          <Note x={360} y={146}>
+            Asleep
+          </Note>
+          <Note x={210} y={200}>
+            The line stays open while the app sleeps
+          </Note>
+        </>
+      )}
+      {kind === 'canary' && (
+        <>
+          <path className="hosting-grid" d="M 0 177 H 420" />
+          <Box x={10} y={72} width={110} label="Requests" />
+          <path className="hosting-route" d="M 120 96 C 180 96 180 48 250 48" />
+          <Signal d="M 120 96 C 180 96 180 144 250 144" />
+          <Note x={186} y={42}>
+            99%
+          </Note>
+          <Note x={186} y={160}>
+            1%
+          </Note>
+          <Box x={250} y={24} width={150} label="Version 41" />
+          <g className="hosting-arrive">
+            <Box x={250} y={120} width={150} label="Version 42" accent />
+          </g>
+          <path className="hosting-route hosting-return" d="M 325 120 V 78" />
+          <path className="hosting-ink" d="m 320 84 5 -7 5 7" />
+          <Note x={210} y={200}>
+            More errors? Everyone goes back.
+          </Note>
         </>
       )}
     </svg>

@@ -21,7 +21,7 @@ export interface PublicTemplateEntry {
 
 export const TEMPLATES_TITLE = 'Templates & Starters';
 export const TEMPLATES_DESCRIPTION =
-  'Deploy 11 open-source FastAPI, Next.js, Bun/Hono, Postgres rollback, and remote OAuth 2.1 MCP server starters in one command on Gregale.';
+  'Deploy 11 open-source FastAPI, Next.js, Bun/Hono, Postgres migrations, and remote OAuth 2.1 MCP server starters in one command on Gregale.';
 
 export const TEMPLATE_CATEGORIES: readonly PublicTemplateCategory[] = [
   'Application Starters',
@@ -37,7 +37,7 @@ export const PUBLIC_TEMPLATES: readonly PublicTemplateEntry[] = [
     runtime: 'Python 3.13 · FastAPI · Postgres 17',
     title: 'Postgres Migration & Rollback Demo',
     summary:
-      'FastAPI + managed PostgreSQL 17 starter demonstrating release.command migrations (MIGRATION_DATABASE_URL) and coordinated code + database rollback via gregale rollback --restore-databases.',
+      'FastAPI + managed PostgreSQL 17 starter: migrations run from release.command with MIGRATION_DATABASE_URL before traffic moves, and gregale rollback returns to the previous version.',
     command:
       'gh repo create my-rollback-demo --template gregale-dev/postgres-migration-rollback-demo --clone && gregale deploy --name my-rollback-demo',
     repoUrl: 'https://github.com/gregale-dev/postgres-migration-rollback-demo',
