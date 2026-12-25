@@ -3422,6 +3422,39 @@ describeBuilt('structured data', () => {
     expect(nonHomeWebSites).toEqual([]);
   });
 
+  it('takes every framework guide from the code to a public app on its own domain', () => {
+    // The proxy setting each framework needs for https links and visitor IPs.
+    const proxySetting: Record<string, string> = {
+      'deploy-django': 'SECURE_PROXY_SSL_HEADER = ',
+      'deploy-fastapi': "--forwarded-allow-ips '*'",
+      'deploy-flask': 'x_for=1, x_proto=1, x_host=0',
+      'deploy-laravel': 'HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO',
+      'deploy-express': 'app.set("trust proxy", 1)',
+      'deploy-nestjs': 'app.set("trust proxy", 1)',
+      'deploy-spring-boot': 'server.tomcat.remoteip.host-header=\n',
+      'deploy-sveltekit': 'ADDRESS_HEADER=x-forwarded-for',
+      'deploy-nuxt': '{ xForwardedFor: true }',
+      'deploy-go': 'r.Header.Get("X-Forwarded-For")',
+    };
+    const overview = readFileSync('dist/docs/frameworks.md', 'utf8');
+    for (const [slug, setting] of Object.entries(proxySetting)) {
+      const page = readFileSync(`dist/docs/${slug}.md`, 'utf8');
+      // A paid plan's new app answers 401 without this line.
+      expect(page, slug).toContain('access: public');
+      expect(page, slug).toContain('--no-require-authn');
+      // The deploy creates the database and waits for it before migrating.
+      expect(page, slug).toContain('postgres_major: 17');
+      expect(page, slug).toContain('access: migration');
+      expect(page, slug).toContain(setting);
+      expect(page, slug).toMatch(/gregale domain verify \S+ --wait/);
+      expect(page, slug).toContain('## What it costs');
+      expect(page, slug).toContain('## Common errors');
+      expect(overview, slug).toContain(`/docs/${slug}`);
+    }
+    // A cron reaches Django with an internal Host, which ALLOWED_HOSTS refuses.
+    expect(readFileSync('dist/docs/deploy-django.md', 'utf8')).toContain('CronHostMiddleware');
+  });
+
   it('ships compact llms.txt, llms-benchmarks.txt, /about.md, and /tools.md', () => {
     const llms = readFileSync('dist/llms.txt', 'utf8');
     expect(Buffer.byteLength(llms, 'utf8')).toBeLessThanOrEqual(LLMS_INDEX_MAX_BYTES);
