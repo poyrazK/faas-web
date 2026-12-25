@@ -6,8 +6,13 @@ and warned about data loss, while Drizzle's generator exited 0 and wrote
 nothing. Neither tool makes a rename safe for a rolling deploy, so stage
 the change either way.**
 
+**Both are changing right now.** Prisma 8 became stable on December 22, 2026 with
+a new query API and new migration commands. Drizzle 1.0 is a release candidate. If
+you start today, that matters more than most feature lists; see
+[which version to start with](#which-version-to-start-with).
+
 ```bash
-# Prisma: create in review, apply in the release step
+# Prisma 7: create in review, apply in the release step
 npx prisma migrate dev --create-only --name rename_email   # review the SQL
 npx prisma migrate deploy                                   # release step
 
@@ -15,6 +20,48 @@ npx prisma migrate deploy                                   # release step
 npx drizzle-kit generate --name rename_email                # review the SQL
 node dist/migrate.js                                        # drizzle-orm migrate()
 ```
+
+## Which one should you pick?
+
+| Your situation                                        | Pick                                                                             |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------- |
+| You know SQL and want to see the query you run        | Drizzle                                                                          |
+| The team is new to SQL and wants a guided schema      | Prisma                                                                           |
+| Someone must be stopped before a migration loses data | Prisma                                                                           |
+| Small images and fast cold starts                     | Drizzle, bundled with esbuild                                                    |
+| Edge runtimes such as Cloudflare Workers              | Either. Prisma 7 dropped its Rust engine, and both need a driver that runs there |
+| MongoDB                                               | Prisma 6, or Prisma 8 in Early Access. Drizzle is SQL only                       |
+| You already use one and it works                      | Stay. A rewrite of every query costs more than either difference here            |
+
+## Which version to start with
+
+|                             | Prisma 7                        | Prisma 8                                    | Drizzle 0.45              | Drizzle 1.0 RC                     |
+| --------------------------- | ------------------------------- | ------------------------------------------- | ------------------------- | ---------------------------------- |
+| Status on December 25, 2026 | Maintained until June 22, 2028  | Stable since December 22, 2026              | `latest` on npm           | `rc` tag, 1.0.0-rc.6               |
+| Apply in production         | `prisma migrate deploy`         | `prisma db migrate`                         | `migrate()`               | `migrate()`                        |
+| Create a migration          | `prisma migrate dev`            | `prisma contract emit`, `migration plan`    | `drizzle-kit generate`    | `drizzle-kit generate`             |
+| What you commit             | One `.sql` file per change      | A folder with `migration.ts` and `ops.json` | `.sql` files, journal     | A folder per migration, no journal |
+| Databases                   | PostgreSQL, MySQL, SQLite, more | PostgreSQL; others in Early Access          | PostgreSQL, MySQL, SQLite | The same, and more                 |
+
+- **A new PostgreSQL app on Prisma:** start with 8, so you don't rewrite your
+  queries later. Its first release is days old, so read the changelog before each
+  upgrade.
+- **An existing Prisma 7 app:** no hurry. Pin `prisma@7` in Docker and CI, because
+  an unpinned `npx prisma migrate deploy` can now download Prisma 8, which answers
+  `is a Prisma 7 command and is not available in Prisma 8` and exits with code 2.
+  [Prisma migrate deploy vs db push](/articles/prisma-migrate-deploy-vs-db-push)
+  maps every old command to its new one.
+- **Drizzle in production:** stay on 0.45 until 1.0 is `latest`. The upgrade
+  converts your migrations folder; [Drizzle migrations in
+  production](/articles/drizzle-migrations-production) shows what it changed for us.
+
+One difference got smaller. Prisma 8's `migration plan` also asks about a rename:
+it stopped with `CLI.CONSENT_REQUIRED`, and with `--rename User.name:User.fullName`
+it wrote `RENAME COLUMN`. It needs no terminal for that, so it works in a script
+where Drizzle's prompt doesn't.
+
+Drizzle's team joined PlanetScale in March 2026 and says the project stays
+independent and open source.
 
 ## What we saw
 
@@ -82,9 +129,16 @@ the schema and the committed migrations disagree.
 Neither deploy command catches a changed migration file. Treat applied
 migrations as read-only, and add a new one instead.
 
+### 4. The rollback doesn't roll back the database
+
+Neither tool runs a down migration for you. Prisma can write the reverse SQL with
+`migrate diff`, and Drizzle has it on the roadmap. If the old version of your app
+can still work with the new tables, you can go back without touching the database,
+so keep each migration compatible with the version before it.
+
 ## Side by side
 
-Checked 20 December 2026, against the [Prisma Migrate
+Prisma 7 and Drizzle 0.45, checked against the [Prisma Migrate
 docs](https://www.prisma.io/docs/orm/prisma-migrate) and the [Drizzle
 migrations docs](https://orm.drizzle.team/docs/migrations):
 
@@ -108,7 +162,7 @@ deploy](/docs/postgres-migrations):
 
 ```yaml
 release:
-  command: node dist/migrate.js # or: npx prisma migrate deploy
+  command: node dist/migrate.js # or: npm run migrate, with prisma in dependencies
 databases:
   - database: orders
     env: DATABASE_URL
@@ -121,7 +175,7 @@ Billing follows app RAM while an instance runs, so the image size matters
 less than the start time when a parked app wakes; bundle a Drizzle service
 if you care about those 400 ms.
 
-Related: [Prisma migrate deploy before traffic](/articles/prisma-migrate-deploy-before-traffic), [Drizzle migrations in production](/articles/drizzle-migrations-production), [separate migration and app roles](/articles/postgres-separate-migration-role-vs-app-role), [rolling back code and the database together](/articles/rollback-code-and-database) and [Liquibase vs Flyway](/articles/liquibase-vs-flyway).
+Related: [Prisma migrate deploy before traffic](/articles/prisma-migrate-deploy-before-traffic), [separate migration and app roles](/articles/postgres-separate-migration-role-vs-app-role), [renaming a column during a rolling deploy](/articles/rename-postgres-column-rolling-deploy) and [Liquibase vs Flyway](/articles/liquibase-vs-flyway).
 
-Sources: the Prisma and Drizzle docs linked above, checked 20 December 2026. Results reproduced locally with Prisma 7.10.1, Drizzle ORM 0.45.4,
+Sources: the Prisma and Drizzle docs linked above, and Prisma's [upgrade guides](https://www.prisma.io/docs/guides/upgrade-prisma-orm) and [CLI reference](https://www.prisma.io/docs/orm/v7/reference/prisma-cli-reference), checked December 25, 2026. We ran the Prisma 8.0.1 and Drizzle 1.0.0-rc.6 migration commands that day on PostgreSQL 17.12, but didn't repeat the size and speed table with them. Those results come from a local test on December 20, 2026 with Prisma 7.10.1, Drizzle ORM 0.45.4,
 drizzle-kit 0.31.11, Node 26.5 and PostgreSQL 16.15.

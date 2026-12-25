@@ -16,8 +16,6 @@
 export const PAGE_TITLES: Readonly<Record<string, string>> = {
   '/articles/atomic-multi-service-releases':
     'Stop microservice version drift with atomic project releases',
-  '/articles/aws-lambda-timeout-limit':
-    'AWS Lambda Timeout Limit (2026): 30 Min Max, 29s API Gateway Cap',
   '/articles/checkout-maintenance-without-taking-website-offline':
     'Put checkout in maintenance mode without taking your site offline',
   '/articles/cloudflare-workers-free-tier-limits':
@@ -46,8 +44,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Free backend hosting in 2026: Cloud Run vs Lambda vs Render & more',
   '/articles/github-webhook-redelivery-idempotency':
     'Handle GitHub webhook redeliveries without running a job twice',
-  '/articles/host-gradio-demo-scale-to-zero':
-    'Where to host a Gradio demo in 2026 so it wakes fast',
   '/articles/host-laravel-app-queue-worker-database':
     'Where to host a Laravel app with a queue worker and database (2026)',
   '/articles/host-streamlit-app-without-sleeping':
