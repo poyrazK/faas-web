@@ -25,8 +25,28 @@ export interface FeatureDocLink {
   label: string;
 }
 
+export interface FeatureResult {
+  label: string;
+  value: string;
+}
+
+/** One dated run on production. Re-run it before changing a number. */
+export interface FeatureProof {
+  /** The day we ran it, as YYYY-MM-DD. */
+  ranOn: string;
+  intro: string;
+  language?: string;
+  output?: string;
+  results: readonly FeatureResult[];
+  note?: string;
+}
+
+/** Heading a feature sits under on `/features`. Ungrouped entries are platform features. */
+export type FeatureGroup = 'overview' | 'product' | 'platform';
+
 export interface Feature {
   slug: string;
+  group?: FeatureGroup;
   category: string;
   maturity: string;
   plans: string;
@@ -36,13 +56,19 @@ export interface Feature {
   title: string;
   headline: string;
   summary: string;
+  /** The situation the reader is in before the product is mentioned. */
+  problem?: string;
   overview: string;
   updatedOn: string;
   codeTitle: string;
   codeLanguage: string;
   codeSnippet: string;
+  proof?: FeatureProof;
   highlights: readonly FeatureHighlight[];
   comparison: readonly FeatureComparisonRow[];
+  limits?: readonly string[];
+  /** When another tool is the better choice. */
+  elsewhere?: readonly string[];
   docSlugs: readonly FeatureDocLink[];
   articleSlugs: readonly string[];
   researchSlugs?: readonly string[];
@@ -50,10 +76,13 @@ export interface Feature {
 }
 
 import { FEATURES_DESCRIPTION, FEATURES_TITLE } from './collection-meta.ts';
+import { OVERVIEW_FEATURES, PRODUCT_FEATURES } from './product-features.ts';
 
 export { FEATURES_DESCRIPTION, FEATURES_TITLE };
 
 export const FEATURES: readonly Feature[] = [
+  ...OVERVIEW_FEATURES,
+  ...PRODUCT_FEATURES,
   {
     slug: 'database-rollbacks',
     category: 'Data & releases',
@@ -834,7 +863,36 @@ export function findFeature(slug: string): Feature | undefined {
   return FEATURES.find((feature) => feature.slug === slug);
 }
 
+export interface FeatureSection {
+  id: FeatureGroup;
+  heading: string;
+  features: readonly Feature[];
+}
+
+/** The groups on `/features`, in page order. */
+export const FEATURE_SECTIONS: readonly FeatureSection[] = (
+  [
+    ['overview', 'Start here'],
+    ['product', 'Products'],
+    ['platform', 'Platform features'],
+  ] as const
+).map(([id, heading]) => ({
+  id,
+  heading,
+  features: FEATURES.filter((feature) => (feature.group ?? 'platform') === id),
+}));
+
 const cell = (text: string): string => text.replace(/\s+/g, ' ').replaceAll('|', '\\|').trim();
+
+function featureProofMarkdown(proof: FeatureProof): string {
+  return [
+    `## From a production run on ${proof.ranOn}`,
+    proof.intro,
+    ...(proof.output ? [`\`\`\`${proof.language ?? 'text'}\n${proof.output}\n\`\`\``] : []),
+    proof.results.map((row) => `- ${row.label}: ${row.value}`).join('\n'),
+    ...(proof.note ? [proof.note] : []),
+  ].join('\n\n');
+}
 
 /** Markdown version of one `/features/<slug>` page for `Accept: text/markdown` and `llms-full.txt`. */
 export function featureMarkdown(feature: Feature, siteUrl: string): string {
@@ -856,19 +914,26 @@ export function featureMarkdown(feature: Feature, siteUrl: string): string {
     .join('\n');
   const faq = feature.faq.map((item) => `### ${item.question}\n\n${item.answer}`).join('\n\n');
 
+  const list = (items: readonly string[]) => items.map((item) => `- ${item}`).join('\n');
+
   const sections = [
     `# ${feature.title}`,
     `> ${feature.summary}`,
     `Category: ${feature.category} · Maturity: ${feature.maturity} · Plans: ${feature.plans} · Updated ${feature.updatedOn}`,
     ...(feature.pricingCta ? [`[${feature.pricingCta}](${siteUrl}/pricing)`] : []),
-    feature.overview,
-    `## ${feature.codeTitle}\n\n\`\`\`${feature.codeLanguage}\n${feature.codeSnippet}\n\`\`\``,
+    ...(feature.problem ? [`## The problem\n\n${feature.problem}`] : []),
+    `## ${feature.codeTitle}\n\n${feature.overview}\n\n\`\`\`${feature.codeLanguage}\n${feature.codeSnippet}\n\`\`\``,
+    ...(feature.proof ? [featureProofMarkdown(feature.proof)] : []),
     `## Key capabilities\n\n${highlights}`,
     `## Typical PaaS vs. Gregale\n\n${table}`,
   ];
 
   const vendors = vendorsForFeature(feature.slug);
   if (vendors) sections.push(featureVendorsMarkdown(vendors));
+  if (feature.limits) sections.push(`## Limits\n\n${list(feature.limits)}`);
+  if (feature.elsewhere) {
+    sections.push(`## When something else fits better\n\n${list(feature.elsewhere)}`);
+  }
 
   sections.push(`## Documentation\n\n${docs}`, `## Related guides\n\n${articles}`);
 

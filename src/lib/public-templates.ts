@@ -41,7 +41,7 @@ export const PUBLIC_TEMPLATES: readonly PublicTemplateEntry[] = [
     command:
       'gh repo create my-rollback-demo --template gregale-dev/postgres-migration-rollback-demo --clone && gregale deploy --name my-rollback-demo',
     repoUrl: 'https://github.com/gregale-dev/postgres-migration-rollback-demo',
-    featureSlugs: ['database-rollbacks', 'firecracker-scale-to-zero'],
+    featureSlugs: ['managed-postgres', 'database-rollbacks', 'firecracker-scale-to-zero'],
     docSlug: 'releases',
     updatedOn: '2026-11-26',
   },
@@ -55,7 +55,7 @@ export const PUBLIC_TEMPLATES: readonly PublicTemplateEntry[] = [
     command:
       'gh repo create my-nextjs-app --template gregale-dev/nextjs-postgres-starter --clone && gregale deploy --name my-nextjs-app',
     repoUrl: 'https://github.com/gregale-dev/nextjs-postgres-starter',
-    featureSlugs: ['database-rollbacks', 'firecracker-scale-to-zero'],
+    featureSlugs: ['managed-postgres', 'database-rollbacks', 'firecracker-scale-to-zero'],
     docSlug: 'deploy-nextjs',
     updatedOn: '2026-11-26',
   },
@@ -69,7 +69,7 @@ export const PUBLIC_TEMPLATES: readonly PublicTemplateEntry[] = [
     command:
       'gh repo create my-hono-api --template gregale-dev/bun-hono-postgres-starter --clone && gregale deploy --name my-hono-api',
     repoUrl: 'https://github.com/gregale-dev/bun-hono-postgres-starter',
-    featureSlugs: ['database-rollbacks', 'firecracker-scale-to-zero'],
+    featureSlugs: ['managed-postgres', 'database-rollbacks', 'firecracker-scale-to-zero'],
     docSlug: 'releases',
     updatedOn: '2026-11-26',
   },
@@ -139,7 +139,11 @@ export const PUBLIC_TEMPLATES: readonly PublicTemplateEntry[] = [
     command:
       'gh repo create my-fastapi-jobs --template gregale-dev/fastapi-postgres-jobs --clone && gregale deploy --name my-fastapi-jobs',
     repoUrl: 'https://github.com/gregale-dev/fastapi-postgres-jobs',
-    featureSlugs: ['durable-webhooks-and-workflows', 'firecracker-scale-to-zero'],
+    featureSlugs: [
+      'managed-postgres',
+      'durable-webhooks-and-workflows',
+      'firecracker-scale-to-zero',
+    ],
     docSlug: 'deploy-fastapi',
     updatedOn: '2026-11-26',
   },

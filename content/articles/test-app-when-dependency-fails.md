@@ -173,6 +173,7 @@ Others, checked December 22, 2026:
 
 ## Related
 
+- [Scenario tests on Gregale: what they can break](/features/scenario-tests)
 - [Set a time limit for each route](/articles/per-route-request-timeout)
 - [What a 503 answer means](/articles/503-service-unavailable)
 - [What a 504 answer means](/articles/504-gateway-timeout)

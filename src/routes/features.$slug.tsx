@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
 import { articleDate } from '@/lib/articles';
-import { FEATURES_TITLE } from '@/lib/features';
+import { FEATURES_TITLE, type FeatureProof } from '@/lib/features';
 import { vendorsForFeature } from '@/lib/feature-vendors';
 import { START_FREE_CTA } from '@/lib/platform-claims';
 import { templatesForFeature } from '@/lib/public-templates';
@@ -98,6 +98,17 @@ function FeaturePage() {
         </div>
       </header>
 
+      {feature.problem ? (
+        <section aria-labelledby="problem-title" className="mt-10">
+          <h2 id="problem-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
+            The problem
+          </h2>
+          <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">
+            {feature.problem}
+          </p>
+        </section>
+      ) : null}
+
       <section aria-labelledby="overview-title" className="mt-10">
         <h2 id="overview-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
           {feature.codeTitle}
@@ -107,6 +118,8 @@ function FeaturePage() {
           <Markdown source={codeBlock} />
         </div>
       </section>
+
+      {feature.proof ? <ProofSection proof={feature.proof} /> : null}
 
       <section aria-labelledby="highlights-title" className="mt-12 border-t border-border pt-10">
         <h2 id="highlights-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
@@ -191,6 +204,17 @@ function FeaturePage() {
             .
           </p>
         </section>
+      ) : null}
+
+      {feature.limits ? (
+        <PointList id="limits-title" heading="Limits" items={feature.limits} />
+      ) : null}
+      {feature.elsewhere ? (
+        <PointList
+          id="elsewhere-title"
+          heading="When something else fits better"
+          items={feature.elsewhere}
+        />
       ) : null}
 
       <section aria-labelledby="guides-title" className="mt-12 border-t border-border pt-10">
@@ -330,6 +354,90 @@ function FeaturePage() {
           ))}
         </dl>
       </section>
+
+      {feature.group ? (
+        <section
+          aria-labelledby="start-title"
+          className="mt-12 rounded-2xl border border-border bg-muted/30 p-6 sm:p-8"
+        >
+          <h2 id="start-title" className="text-2xl font-medium tracking-tight">
+            Try it with your own app
+          </h2>
+          <p className="mt-2 text-pretty leading-relaxed text-muted-foreground">
+            {feature.pricingCta
+              ? 'Deploy your app on Free first, then upgrade when you want to add this product.'
+              : 'Everything on this page that is marked for all plans works on Free.'}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-4">
+            <Button asChild variant="cta" className="h-10 rounded-full px-5">
+              <SweepLink to="/signup">{START_FREE_CTA}</SweepLink>
+            </Button>
+            <Link
+              to="/features"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-brand underline-offset-4 hover:underline"
+            >
+              See all products
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
+        </section>
+      ) : null}
     </article>
+  );
+}
+
+function ProofSection({ proof }: { proof: FeatureProof }) {
+  return (
+    <section aria-labelledby="proof-title" className="mt-12 border-t border-border pt-10">
+      <h2 id="proof-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
+        From a production run
+      </h2>
+      <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">
+        <time dateTime={proof.ranOn} className="font-medium text-foreground">
+          {articleDate(proof.ranOn)}.
+        </time>{' '}
+        {proof.intro}
+      </p>
+      {proof.output ? (
+        <div className="mt-5">
+          <Markdown source={`\`\`\`${proof.language ?? 'text'}\n${proof.output}\n\`\`\``} />
+        </div>
+      ) : null}
+      <dl className="mt-6 divide-y divide-border rounded-2xl border border-border">
+        {proof.results.map((row) => (
+          <div
+            key={row.label}
+            className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-3.5"
+          >
+            <dt className="text-sm text-muted-foreground sm:text-base">{row.label}</dt>
+            <dd className="font-medium">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {proof.note ? <p className="mt-4 text-sm text-muted-foreground">{proof.note}</p> : null}
+    </section>
+  );
+}
+
+function PointList({
+  id,
+  heading,
+  items,
+}: {
+  id: string;
+  heading: string;
+  items: readonly string[];
+}) {
+  return (
+    <section aria-labelledby={id} className="mt-12 border-t border-border pt-10">
+      <h2 id={id} className="text-2xl font-medium tracking-tight sm:text-3xl">
+        {heading}
+      </h2>
+      <ul className="mt-5 list-disc space-y-2.5 pl-5 leading-relaxed text-muted-foreground marker:text-brand">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </section>
   );
 }

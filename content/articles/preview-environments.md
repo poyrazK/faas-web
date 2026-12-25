@@ -200,6 +200,8 @@ This describes what happens when you open the PR. After retargeting a PR or
 merging a lower PR in a stack, check the preview's reported commit before
 reusing its URL. See [how Gregale picks the preview's parent app](/docs/preview-environments).
 
+For limits by plan and a pull request we tested, see [pull request previews on Gregale](/features/pull-request-previews).
+
 To click through each preview automatically, see [how to run Playwright on every pull request](/articles/run-playwright-on-every-pull-request-real-backend).
 
 For an open source project, you can also [add a deploy button to the README](/articles/add-deploy-button-to-github-readme).

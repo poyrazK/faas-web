@@ -10,17 +10,18 @@ import {
   FEATURES_TITLE,
   findFeature,
   featureMarkdown,
+  FEATURE_SECTIONS,
 } from './features';
 import { RESEARCH_PUBLICATIONS } from './research';
 
 describe('features catalog', () => {
-  it('defines all 8 flagship feature pages with unique slugs and required fields', () => {
-    expect(FEATURES).toHaveLength(8);
+  it('defines all 22 feature pages with unique slugs and required fields', () => {
+    expect(FEATURES).toHaveLength(22);
     expect(FEATURES_TITLE).toBe('Features');
     expect(FEATURES_DESCRIPTION.length).toBeGreaterThan(20);
 
     const slugs = new Set(FEATURES.map((feature) => feature.slug));
-    expect(slugs.size).toBe(8);
+    expect(slugs.size).toBe(22);
 
     const articleSlugs = new Set(ARTICLES.map((article) => article.slug));
     const researchSlugs = new Set(RESEARCH_PUBLICATIONS.map((pub) => pub.slug));
@@ -60,6 +61,42 @@ describe('features catalog', () => {
       expect(combined).not.toContain('open-source');
       expect(combined).not.toContain('/solutions');
     }
+  });
+
+  it('gives every product and overview page a problem, a dated run, limits and alternatives', () => {
+    const pages = FEATURES.filter((feature) => feature.group);
+    expect(pages).toHaveLength(14);
+    for (const feature of pages) {
+      expect(feature.problem?.length, feature.slug).toBeGreaterThan(80);
+      expect(feature.limits?.length, feature.slug).toBeGreaterThanOrEqual(3);
+      expect(feature.elsewhere?.length, feature.slug).toBeGreaterThanOrEqual(2);
+      expect(feature.proof?.results.length, feature.slug).toBeGreaterThanOrEqual(3);
+      expect(feature.proof!.ranOn <= feature.updatedOn, feature.slug).toBe(true);
+      expect(feature.summary.length, feature.slug).toBeLessThanOrEqual(160);
+
+      const md = featureMarkdown(feature, 'https://gregale.dev');
+      expect(md).toContain(`## The problem\n\n${feature.problem}`);
+      expect(md).toContain(`## From a production run on ${feature.proof!.ranOn}`);
+      expect(md).toContain('## Limits');
+      expect(md).toContain('## When something else fits better');
+    }
+  });
+
+  it('names beta products as beta', () => {
+    const beta = ['ai-gateway', 'data-api', 'redis-compatible-cache', 'scenario-tests'];
+    for (const slug of [...beta, 'deploy-scans', 'feature-flags', 'teams']) {
+      const feature = findFeature(slug)!;
+      expect(feature.maturity, slug).toContain('Beta');
+      expect(feature.limits!.join(' '), slug).toContain('in beta');
+    }
+    expect(findFeature('error-tracking-and-logs')!.limits!.join(' ')).toContain('in beta');
+  });
+
+  it('puts each feature in exactly one group on the index', () => {
+    const grouped = FEATURE_SECTIONS.flatMap((section) => section.features);
+    expect(new Set(grouped).size).toBe(FEATURES.length);
+    expect(grouped).toHaveLength(FEATURES.length);
+    for (const section of FEATURE_SECTIONS) expect(section.features.length).toBeGreaterThan(0);
   });
 
   it('keeps hosted MCP and realtime limits in sync with the published plans', () => {

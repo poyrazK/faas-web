@@ -13,7 +13,7 @@ export const INTEGRATIONS_DESCRIPTION =
 
 export const FEATURES_TITLE = 'Features';
 export const FEATURES_DESCRIPTION =
-  'The platform capabilities that set Gregale apart: database-synced rollbacks, pre-wake edge WAF, scale-to-zero realtime, durable webhooks, Firecracker snapshot restore, zero-secret outbound relays, hosted MCP servers, and hard spend caps.';
+  'Everything you can run on Gregale and how each part works: hosting, Postgres, file storage, a cache, pull request previews, errors and alerts, feature flags and an AI gateway. Product pages show a real run, the limits and when another tool fits better.';
 
 export const SOLUTIONS_TITLE = 'Solutions';
 export const SOLUTIONS_DESCRIPTION =

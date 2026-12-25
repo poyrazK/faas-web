@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { withRouter } from '@/test/router';
 import { findDoc } from '@/lib/docs-manifest';
+import { findFeature } from '@/lib/features';
 import { FeatureExplorer } from './feature-explorer';
 
 function renderFeatures() {
@@ -127,6 +128,9 @@ describe('feature explorer', () => {
     const hosting = screen.getByRole('tab', { name: /hosting/i });
     hosting.focus();
     await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: /data & tools/i })).toHaveFocus();
+    expect(screen.getByRole('tabpanel', { name: 'Managed Postgres' })).toBeInTheDocument();
+    await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: /connected work/i })).toHaveFocus();
     expect(screen.getByRole('tabpanel', { name: 'Service connections' })).toBeInTheDocument();
   });
@@ -135,7 +139,7 @@ describe('feature explorer', () => {
     const user = userEvent.setup();
     renderFeatures();
     await screen.findByRole('tab', { name: 'Source deploys' });
-    for (const group of [/hosting/i, /connected work/i]) {
+    for (const group of [/hosting/i, /data & tools/i, /connected work/i]) {
       await user.click(screen.getByRole('tab', { name: group }));
       const list = screen.getByRole('tablist', { name: 'Features' });
       for (const tab of within(list).getAllByRole('tab')) {
@@ -167,12 +171,36 @@ describe('feature explorer', () => {
     );
   });
 
+  it('draws every data product, marks the beta ones and links to its product page', async () => {
+    const user = userEvent.setup();
+    renderFeatures();
+    await user.click(await screen.findByRole('tab', { name: /data & tools/i }));
+    const list = screen.getByRole('tablist', { name: 'Features' });
+    const tabs = within(list).getAllByRole('tab');
+    expect(tabs).toHaveLength(8);
+    for (const tab of tabs) {
+      await user.click(tab);
+      const panel = screen.getByRole('tabpanel', { name: tab.textContent!.replace(/\d+$/, '') });
+      expect(panel.querySelector('svg.hosting-diagram')!.childElementCount).toBeGreaterThan(3);
+      const href = within(panel)
+        .getByRole('link', { name: 'See how it works' })
+        .getAttribute('href')!;
+      const page = findFeature(href.replace('/features/', ''))!;
+      expect(page, href).toBeDefined();
+      const beta = panel.querySelector('.feature-availability')?.textContent === 'Beta';
+      expect(beta, href).toBe(page.maturity.includes('Beta'));
+      if (/hobby/i.test(page.plans) && !/free|all plans/i.test(page.plans)) {
+        expect(panel, href).toHaveTextContent('From the Hobby plan up.');
+      }
+    }
+  });
+
   it('links every guide to a published doc page', async () => {
     const user = userEvent.setup();
     renderFeatures();
     await screen.findByRole('tab', { name: 'Source deploys' });
     const slugs: string[] = [];
-    for (const group of [/hosting/i, /connected work/i]) {
+    for (const group of [/hosting/i, /data & tools/i, /connected work/i]) {
       await user.click(screen.getByRole('tab', { name: group }));
       const list = screen.getByRole('tablist', { name: 'Features' });
       for (const tab of within(list).getAllByRole('tab')) {

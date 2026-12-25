@@ -164,6 +164,7 @@ Gregale facts come from the run above, the
 
 ## Related
 
+- [Managed Postgres on Gregale: plans, limits and what a restore looks like](/features/managed-postgres)
 - [A REST API on Postgres with row-level security](/articles/postgres-rest-api-row-level-security)
 - [Why the first Postgres query after a quiet period is slow](/articles/postgres-slow-first-query-after-idle)
 - [Managed Postgres pricing compared](/articles/managed-postgres-pricing-compared)

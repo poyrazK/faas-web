@@ -163,6 +163,7 @@ useful.
 
 ## Related
 
+- [Teams, roles and the audit log on Gregale](/features/teams)
 - [Require human approval before an AI agent changes production](/articles/ai-agent-production-approval)
 - [Undo what an AI agent changed](/articles/undo-ai-agent-changes)
 - [Deploy freezes, release approvals and schedules](/articles/deploy-freezes-release-approvals-schedules)

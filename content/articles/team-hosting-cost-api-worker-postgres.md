@@ -91,4 +91,6 @@ Sources: Railway, Render and Vercel pricing pages and documentation, and
 Gregale's plans, checked 20 December 2026; the measurements and model
 described above.
 
+To compare what each platform includes, see [one platform instead of many vendors](/features/one-platform).
+
 To split the bill between teams, see [which team or project is driving it](/articles/which-team-or-project-drives-hosting-bill).

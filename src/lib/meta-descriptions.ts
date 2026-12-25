@@ -12,7 +12,7 @@
  */
 export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/features':
-    'What sets Gregale apart: database-synced rollbacks, an edge WAF, scale-to-zero realtime, durable webhooks, snapshot restore, hosted MCP servers and spend caps.',
+    'Hosting, Postgres, file storage, a cache, pull request previews, error alerts, feature flags and an AI gateway, each with a real run and its limits.',
   '/features/durable-webhooks-and-workflows':
     'Explore signed requests, durable queues and retries for Stripe and other webhook senders on Hobby and higher plans.',
   '/features/edge-security':

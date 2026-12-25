@@ -34,4 +34,4 @@ Paid plans bill additional average storage at `$0.03` per GiB-month up to the pl
 
 Gregale object storage currently runs in one region backed by OVHcloud Object Storage without cross-region replication, object versioning, or Object Lock enabled yet in this region—so keep independent copies of irreplaceable files you cannot recreate. Versioning, lifecycle rules, Object Lock, bucket encryption settings, bucket CORS rules, API-key grants, and prefix-scoped `key_prefix` bindings are currently in per-account preview.
 
-See [Object storage](/docs/object-storage), [Storage](/docs/storage), [Plans](/docs/plans), [Hard cloud spend caps that actually stop runaway bills](/articles/hard-cloud-spend-caps), and [Gregale pricing](/pricing).
+See [private object storage on Gregale](/features/object-storage) for a tested example, and [Object storage](/docs/object-storage), [Storage](/docs/storage), [Plans](/docs/plans), [Hard cloud spend caps that actually stop runaway bills](/articles/hard-cloud-spend-caps), and [Gregale pricing](/pricing).
