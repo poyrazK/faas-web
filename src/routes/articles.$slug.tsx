@@ -74,7 +74,7 @@ function breakAfterUnderscores(title: string) {
 function ArticlePage() {
   const { article, body, Estimate, PreviewReview, Latency, MigrationCheck } = Route.useLoaderData();
   const split = MigrationCheck
-    ? body.indexOf('\n## Config files compared')
+    ? body.indexOf('\n## Pricing')
     : PreviewReview
       ? body.indexOf('\n## How do I know the preview matches')
       : Estimate || Latency

@@ -16389,9 +16389,9 @@ export const ARTICLES: readonly Article[] = [
     slug: RAILWAY_CONFIG_SLUG,
     title: 'Migrate railway.json and railway.toml before January 1, 2027',
     summary:
-      'Railway is retiring Config as Code. Preview the move to railway.ts, check each environment and see when you can safely delete the old config files.',
+      'Railway ignores railway.json and railway.toml from January 1, 2027. Move to railway.ts in five steps, and see which settings the migrate command drops.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-16',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What is Railway Config as Code?',
@@ -16411,27 +16411,27 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I migrate railway.json to railway.ts?',
         answer:
-          'Preview with railway config migrate, then add --apply to write .railway/railway.ts. In each environment, clear the old Config File path with cutover, review railway config plan and apply the changes. Remove the old file once every environment that uses it has migrated.',
+          'Preview with railway config migrate, then add --apply to write .railway/railway.ts. Add the settings it leaves out, run railway config migrate cutover in each environment, then railway config plan and railway config apply. Delete the old file once every environment has moved.',
+      },
+      {
+        question: 'What does railway config migrate leave out?',
+        answer:
+          'In CLI 5.91.2 it writes cronSchedule only as a comment, and it drops restartPolicyType, restartPolicyMaxRetries, drainingSeconds, overlapSeconds, sleepApplication and the environments block without a warning. Add the first five under deploy in .railway/railway.ts, and use ctx.environment for values that differ per environment.',
       },
       {
         question: 'What happens if I do not migrate?',
         answer:
-          'From the cutoff, deploys ignore the file, so a start command, pre-deploy migration, health check or cron schedule that lives only there is dropped on the next deploy, and the service runs with its dashboard settings.',
+          'Your running deployment stays up. From the cutoff, new deploys ignore the file, so a start command, pre-deploy migration, health check or cron schedule that lives only there no longer applies, and the service runs with its dashboard settings. Railway does not fail the deploy because of it.',
+      },
+      {
+        question: 'Is railpack.json affected?',
+        answer:
+          'No. railpack.json configures the Railpack builder and is separate from railway.json and railway.toml. It keeps working.',
       },
       {
         question: 'Can I move a railway.json service to Gregale instead?',
         answer:
           'Yes. startCommand becomes hosting.start in gregale.yaml, preDeployCommand becomes release.command, healthcheckPath becomes hosting.health and dockerfilePath becomes build.dockerfile. Add access: public for a public web service, and check the result with gregale deploy --dry-run. Gregale has no persistent volumes.',
-      },
-      {
-        question: 'Can I test my API on Gregale without moving my Railway database or DNS?',
-        answer:
-          'Yes. Keep Railway serving traffic. Use a temporary Gregale URL, a separate managed PostgreSQL database and synthetic records to check reads, writes and recovery. The Node example tests routing only. Transferring production data is a separate step.',
-      },
-      {
-        question: 'Which Gregale plan can roll back an API and its Postgres database together?',
-        answer:
-          'With one managed database, Pro at $30 a month is the first plan with room for the original and a restored copy. Hobby has one permanent slot. The release must migrate one managed database and its restore point must be inside the seven-day window. The app pauses during the switch and later writes stay on the original.',
       },
     ],
   },

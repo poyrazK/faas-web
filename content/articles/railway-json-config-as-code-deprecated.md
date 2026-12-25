@@ -1,130 +1,285 @@
-**Railway stops reading `railway.json` and `railway.toml` on January 1, 2027
-for services already using Config as Code.** New services cannot opt in.
-If your start command or health check lives only in the old file, the next
-deploy after the cutoff can lose that setting.
+**Railway stops reading `railway.json` and `railway.toml` on January 1, 2027.**
+The replacement is one `.railway/railway.ts` file for the whole project. After
+the cutoff an old file is ignored without an error: the deploy still works, but
+a setting that exists only in that file, such as a health check or a start
+command, no longer applies.
 
-Run `railway config migrate` in the linked repository to preview a
-project-wide `.railway/railway.ts`. The preview leaves your service and
-files unchanged. Check the generated settings against the service that
-is running before you switch to the new file.
+To move, run `railway config migrate` in the repository, check the result
+against the old file, run `railway config migrate cutover` in each environment,
+then `railway config plan` and `railway config apply`. Delete the old file last.
 
-**Staying on Railway?** [Preview the config migration](#migrate-on-railway)
-in a non-production environment first.
+**Check one thing first.** `migrate` copies 12 settings. It doesn't copy your
+cron schedule, restart policy or per-environment overrides, and it doesn't say
+so for the last two. [See the list](#what-railway-config-migrate-does-not-copy).
 
-**[Try this with one service](#try-the-same-node-service-before-moving-traffic)**
-on Gregale. Deploy the example to a temporary URL and check its response.
-Keep your Railway service, database, and DNS unchanged.
-Running Postgres too? [Check my migration requirements](#check-my-migration-requirements).
+| Your situation                                        | Go to                                                                                  |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| One repository, one or more services                  | [Migrate in five steps](#migrate-in-five-steps)                                        |
+| The file has a cron, restart policy or `environments` | [What the command doesn't copy](#what-railway-config-migrate-does-not-copy)            |
+| `builder` says `NIXPACKS`, or you build a Dockerfile  | [Fix the builder](#nixpacks-railpack-or-a-dockerfile)                                  |
+| A monorepo, or one repository per service             | [Monorepos and split repositories](#monorepos-and-split-repositories)                  |
+| The service shows no config file path                 | [Files Railway finds by itself](#files-railway-finds-by-itself)                        |
+| The build says the config file was not found          | [Errors during the move](#errors-during-the-move)                                      |
+| January 1 has passed and you did nothing              | [If you miss the cutoff](#if-you-miss-the-cutoff)                                      |
+| You would rather move the service                     | [Try it with one service on Gregale](#try-the-same-node-service-before-moving-traffic) |
 
-Railway’s [Config as Code overview](https://docs.railway.com/config-as-code)
-and [migration guide](https://docs.railway.com/infrastructure-as-code)
-were checked on December 16, 2026. The current cutoff replaces the
-December 1, 2026 date in earlier guidance.
+_Gregale publishes this page, and Gregale competes with Railway. The Railway
+facts come from its [Config as Code](https://docs.railway.com/config-as-code)
+and [Infrastructure as Code](https://docs.railway.com/infrastructure-as-code)
+docs and the source of Railway CLI 5.91.2, checked on December 25, 2026._
 
-| Item                  | Detail                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------- |
-| Cutoff date           | **January 1, 2027** for legacy services; new services cannot opt in                   |
-| Replacement           | Project-wide `.railway/railway.ts` (apply with `railway config apply`)                |
-| Generate file         | `railway config migrate --apply`                                                      |
-| Stop reading old file | `railway config migrate cutover` (run per environment before deleting old file)       |
-| Roll back cutover     | `railway config migrate undo` (restores snapshot from `.railway/.cac-migration.json`) |
+## What changes on January 1, 2027
 
-## What changes at the cutoff
+- **The cutoff is a hard date.** Railway's docs call January 1, 2027 a hard
+  cutoff. Older forum answers still say December 1, 2026, which was the
+  earlier date.
+- **New services can't use the old files.** Only services that already use
+  Config as Code can keep it until then.
+- **The dashboard takes over.** Today the file overrides the dashboard at each
+  deploy, and the dashboard is never updated from the file. After the cutoff
+  only the dashboard settings, or your new file, count.
+- **Config moves out of the deploy.** Railway does not read `.railway/` when it
+  deploys. The CLI compares the file with your project and changes it when you
+  run `railway config apply`, on your machine or in CI. Merging a pull request
+  that edits the file changes nothing until that step runs.
+- **`railpack.json` is a different file.** It configures the Railpack builder
+  and isn't part of this change.
 
-- **The file stops being read.** Today Railway reads `railway.json` or
-  `railway.toml` at every deploy and lets it override the dashboard for that
-  deployment. The dashboard itself is never updated from the file. After the
-  cutoff, the next deploy ignores the file, so any setting that lives only
-  there, such as a start command, a pre-deploy migration, a health check or
-  a cron schedule, is gone from that deploy on.
-- **Config moves from deploys to an apply step.** Railway does not read
-  `.railway/` during deploys. The Railway CLI compares `.railway/railway.ts`
-  with your project and applies the difference when you run
-  `railway config apply`, on your machine or from CI. Editing the file in a
-  pull request changes nothing until that step runs.
-- **One file covers more.** `railway.json` described one service.
-  `.railway/railway.ts` describes the project: services, databases, volumes,
-  buckets, custom domains, variables and replicas. TypeScript is generally
-  available; Python and Go files are in beta.
+To see what is at risk, open a recent deployment in the dashboard. Railway
+marks each setting that came from the config file with a file icon. Those are
+the settings you lose if you do nothing.
 
-## Migrate on Railway
+## Migrate in five steps
 
-Start with a non-production environment. From the repository that holds
-`railway.json` or `railway.toml`, preview the translation first.
+Start with a staging environment, and use a current CLI. Railway changed this
+command several times in December 2026, and older versions miss files with
+custom names.
+
+**1. Preview.**
 
 ```bash
 railway login
 railway link
-railway config migrate
+railway config migrate --variables=unmanaged --show
 ```
 
-Compare the preview with your build and start commands, health check,
-pre-deploy migration and cron schedule. Run `railway config migrate --apply`
-to write `.railway/railway.ts`. If the CLI offers to run cutover, decline
-until you have reviewed the file. In a monorepo the file can cover several
-services.
+This writes nothing. `--show` prints the whole file instead of a summary.
+`--variables` decides who owns your environment variables. `unmanaged` leaves
+them alone on Railway, which is the safer first move. With `managed`, the file
+owns every variable, and one you leave out has to be declared, marked
+`preserve()` or ignored. In a script or CI the command stops without this flag:
 
-For **each environment** that uses the old file, link that environment,
-check the stored paths and clear them once you are ready to switch.
+```text
+Pass --variables=managed or --variables=unmanaged.
+```
+
+**2. Write the file and complete it.** Run the same command with `--apply`
+instead of `--show`. It creates `.railway/railway.ts` and doesn't touch the
+service. If it offers to run cutover, say no for now. Compare the file with
+your old one line by line and add
+[what is missing](#what-railway-config-migrate-does-not-copy).
+
+**3. Cut over.** This clears the stored config file path on the services your
+new file declares, in the linked environment.
 
 ```bash
 railway config migrate status
 railway config migrate cutover
-railway config plan
 ```
 
-Read the plan before running `railway config apply`. Stop if it proposes
-removing a volume or service you need. Cutover clears the stored Config
-File path in the linked environment and leaves the running deployment in
-place. A path in another environment can still point to the same file.
+It doesn't start a deployment, change variables or touch volumes. The paths it
+cleared are saved in `.railway/.cac-migration.json`, and
+`railway config migrate undo` puts them back.
 
-For example, if staging and production both use `railway.json`, a successful
-staging cutover still leaves production dependent on the file. Finish both
-environments before pushing the deletion. On the next deployment, check
-the start command, migration output and health endpoint in each one.
+**4. Plan, read, apply.** Run these straight after cutover, before the next
+deploy, so there is no gap in which neither file counts.
 
-What to watch for:
+```bash
+railway config plan
+railway config apply
+```
 
-- **Delete the old file last.** If you push the deletion while the path is
-  still set, the next build fails because the config file is not found.
-- **A file with no stored path is easy to miss.** When a service's settings
-  show no config file path, Railway still reads a `railway.toml` or
-  `railway.json` at the service root or the repository root. Cutover does
-  not list that service, so copy those settings into `.railway/railway.ts`
-  and apply them before you delete the file.
-- **Check cron schedules separately before cutover.** In
-  Railway CLI v5.77.1, the migration summary
-  [lists `cron`](https://github.com/railwayapp/cli/blob/v5.77.1/src/commands/config/migrate.rs#L464-L466)
-  even though the generated file only
-  [records the old `deploy.cronSchedule` in a comment](https://github.com/railwayapp/cli/blob/v5.77.1/src/commands/config/migrate.rs#L950-L955). The comment does not
-  configure a schedule. Check the service's saved schedule in each target
-  environment. In non-production, wait for a fresh, harmless scheduled run and
-  check it with
-  [`railway cron list`](https://docs.railway.com/cli/cron):
-  `railway cron list --service <service> --environment <environment>`.
-  A manual run shows the job can execute, not that the schedule survived.
-- **Read the plan.** Cutover never touches a volume, but in a file that
-  manages the whole project, leaving a resource out means deleting it.
-  `railway config apply` deletes a volume the generated file does not
-  include. Non-interactive applies need `--confirm-destructive` for any
-  delete.
-- **One repository per service?** Run `migrate` in each one. It writes a
-  named partial (`export const partial = "<service>"`), so each repository
-  manages only its own services.
-- **Secrets stay out of the file.** If you import the whole project with
-  `railway config pull`, existing variable values are written as
-  `preserve()`, so they stay on Railway instead of in your repository.
+A file that manages the whole project deletes what it leaves out. Stop if the
+plan removes a volume, a database or a service you want to keep.
 
-`railway config migrate undo` restores the old Config File paths in the
-linked environment, from a snapshot cutover saves in
-`.railway/.cac-migration.json`.
+**5. Repeat, then delete.** Do steps 3 and 4 in every environment that has its
+own path. Deploy each one and check the start command, the pre-deploy output
+and the health check. Only then delete `railway.json` or `railway.toml`.
+
+## What railway config migrate does not copy
+
+The migration command in CLI 5.91.2 reads four build settings and eight deploy
+settings into the new file. Railway's own
+[config schema](https://railway.com/railway.schema.json) has more than that.
+We compared the two in the
+[command's source](https://github.com/railwayapp/cli/blob/v5.91.2/src/commands/config/migrate.rs):
+
+| Setting in the old file                                                       | After `migrate`                                      |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `builder`, `buildCommand`, `dockerfilePath`, `watchPatterns`                  | Copied                                               |
+| `startCommand`, `preDeployCommand`, `healthcheckPath`, `healthcheckTimeout`   | Copied, and so is `preDeployTimeoutSeconds`          |
+| `numReplicas`, `region`, `multiRegionConfig`                                  | Copied                                               |
+| `cronSchedule`                                                                | Only as a comment, although the summary lists `cron` |
+| `restartPolicyType`, `restartPolicyMaxRetries`                                | Not copied, no warning                               |
+| `drainingSeconds`, `overlapSeconds`                                           | Not copied, no warning                               |
+| `sleepApplication`, `limitOverride`, `requiredMountPath`, `ipv6EgressEnabled` | Not copied, no warning                               |
+| `railpackVersion`, `nixpacksPlan`, `nixpacksConfigPath`, `nixpacksVersion`    | Not copied, no warning                               |
+| `environments` (settings for one environment or for pull requests)            | Not copied, no warning                               |
+
+The new file starts from your project's current settings, so a value that is
+also saved in the dashboard is still there. The ones at risk are those that
+only the old file had.
+
+The new format does accept these settings. They go under `deploy`. We checked
+this with version 3.26.0 of Railway's `railway` package, and the schedule and
+restart policy came through:
+
+```ts
+import { defineRailway, project, service } from 'railway/iac';
+
+export default defineRailway((ctx) => {
+  const production = ctx.environment === 'production';
+
+  const nightly = service('nightly', {
+    start: 'node report.js',
+    replicas: 1,
+    deploy: {
+      cronSchedule: '0 3 * * *',
+      restartPolicyType: 'ON_FAILURE',
+      restartPolicyMaxRetries: 3,
+    },
+  });
+
+  const web = service('web', {
+    build: 'npm run build',
+    start: 'npm start',
+    preDeploy: 'npm run db:migrate',
+    healthcheck: production ? '/health' : '/',
+    deploy: { drainingSeconds: 10 },
+  });
+
+  return project('my-app', {
+    variables: { managed: false },
+    resources: [web, nightly],
+  });
+});
+```
+
+`ctx.environment` replaces the `environments` block. Install the package with
+`npm install railway` if your editor can't find `railway/iac`.
+
+For a cron service, wait for one scheduled run in staging after you apply. A
+run you start by hand shows that the job works, not that the schedule survived.
+[`railway cron list`](https://docs.railway.com/cli/cron) shows the schedule
+Railway has.
+
+## Nixpacks, Railpack or a Dockerfile
+
+`migrate` copies the `builder` value as it is, and an old value can be wrong:
+
+- **`NIXPACKS`.** Railway's reference now lists only `RAILPACK`, the default,
+  and `DOCKERFILE`. Change the value to `RAILPACK` and test the build in
+  staging. [Moving from Nixpacks to
+  Railpack](/articles/nixpacks-deprecated-move-to-railpack) covers what breaks.
+- **You have a Dockerfile.** Railway builds with a Dockerfile whenever it finds
+  one, so a file that says `NIXPACKS` may never have used it. Write
+  `builder: 'DOCKERFILE'`.
+- **`dockerfilePath`** works only together with `builder: 'DOCKERFILE'`:
+
+```ts
+const api = service('api', {
+  build: {
+    builder: 'DOCKERFILE',
+    dockerfilePath: 'apps/api/Dockerfile',
+    watchPatterns: ['apps/api/**', 'packages/shared/**'],
+  },
+});
+```
+
+## Monorepos and split repositories
+
+**One repository, several services.** Run `migrate` once at the root. It finds
+the config file of every linked service, including custom names such as
+`/railway.web.json`, and writes one `.railway/railway.ts` for all of them. A
+shared build now needs `watchPatterns` per service, or every push rebuilds
+everything.
+
+**One repository per service.** Run it in each repository. When it finds a
+single service it writes a named partial:
+
+```ts
+export const partial = 'api';
+```
+
+That file manages only its own service, so an apply from one repository can't
+delete the others. Don't mix the two styles: once an environment has one named
+partial, every file that manages it needs a name. `railway config partials list`
+shows who owns what, and `transfer` moves a service to another file.
+
+**Secrets.** If the file owns the variables, existing values are written as
+`preserve()`, not as plain text, so they stay on Railway.
+
+## Files Railway finds by itself
+
+If a service has no config file path in its settings, Railway still looks for
+`railway.toml` and then `railway.json`, first in the service's root directory
+and then in the repository root. These services were easy to miss: older CLI
+versions didn't list them. CLI 5.91.2 shows them in `status` and `cutover` as
+`auto-detected railway.toml/json`.
+
+A new environment is the other trap. It starts with no stored path, so it can
+pick up a root file you thought was retired. Renaming the old file is enough to
+stop that, once its settings are in the new one.
+
+## Errors during the move
+
+| Message or symptom                               | Cause                                                     | Fix                                                                                              |
+| ------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Build fails: config file was not found           | You deleted the file while the path was still set         | Restore the file, or clear the path with cutover                                                 |
+| `plan` refuses a service with a Config File path | That service hasn't been cut over in this environment     | `railway config migrate cutover --service <name>`                                                |
+| `No .railway/railway.{ts,py,go} found`           | You ran cutover before writing the new file               | `railway config migrate --apply` first                                                           |
+| `.railway/railway.ts already exists`             | An earlier run, or `railway config pull`, wrote it        | Merge by hand from `--show`, or overwrite with `--force`                                         |
+| `Service … is not managed by Config as Code`     | Nothing left to clear, or the new file doesn't declare it | Check the service name in `.railway/railway.ts`                                                  |
+| The plan wants to delete a volume or service     | The file manages the whole project and leaves it out      | Add the resource, or use a named partial. Applies in CI need `--confirm-destructive` for deletes |
+
+## If you miss the cutoff
+
+Your running deployment stays up. From the next deploy on, the service uses its
+dashboard settings. So on January 1:
+
+1. Look at the last deployment from before the cutoff and note every setting
+   with a file icon.
+2. Enter the missing ones in the service settings: start command, pre-deploy
+   command, health check path, cron schedule, watch paths.
+3. Redeploy and check them. Move to `.railway/railway.ts` afterwards, without
+   the time pressure.
+
+`railway config pull` writes the new file from the project as it is on Railway.
+It can't restore what only the old file knew, so keep `railway.json` in Git
+history until you've compared the two.
+
+## Run it from CI
+
+Because a merge no longer changes the config, add a step that does. Railway
+publishes a GitHub Action, `railwayapp/config@v1`, that plans on a pull request
+and applies after the merge. With the CLI alone, save the plan and apply exactly
+that plan:
+
+```bash
+railway config plan --out railway-plan.json
+railway config apply --plan railway-plan.json --yes
+```
+
+The apply stops if the environment changed after the plan was made. For a
+nightly check, `railway config plan --detailed-exit-code` exits with 2 when the
+project no longer matches the file and with 0 when it does.
 
 ## The same service in three files
 
-A service built with `npm run build`, started with `npm start`, migrated
-with `npm run db:migrate` before each deploy and checked at `/health`:
+A service built with `npm run build`, started with `npm start`, migrated with
+`npm run db:migrate` before each deploy and checked at `/health`.
 
-`railway.json`, deprecated:
+`railway.json`, read until January 1, 2027:
 
 ```json
 {
@@ -155,7 +310,7 @@ export default defineRailway(() => {
 });
 ```
 
-`gregale.yaml`, if you move the service:
+`gregale.yaml`, if you move the service to Gregale:
 
 ```yaml
 access: public
@@ -166,19 +321,19 @@ release:
   command: npm run db:migrate
 ```
 
-There is no build line: Gregale installs dependencies from the lockfile and
-runs the `build` script in `package.json` when there is one. `access: public`
-matters: a Railway service with a public domain is open to anyone, while a
-Gregale app on Hobby and above needs a Gregale API key unless it declares
-`access: public`. The file travels with your source, and Gregale applies it
-on every deploy, with no separate apply step. It can also bind a managed
-PostgreSQL database under `databases:`, and with `create` the deploy creates
-the database when it is missing; the deploy never changes or deletes one.
+|                    | Railway Config as Code           | Railway Infrastructure as Code                                    | Gregale                                                      |
+| ------------------ | -------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------ |
+| File               | `railway.json` or `railway.toml` | `.railway/railway.ts` (`.py` and `.go` in beta)                   | `gregale.yaml`                                               |
+| Status             | Read until January 1, 2027       | Current                                                           | Current                                                      |
+| Scope              | One service's build and deploy   | One environment: services, databases, volumes, domains, variables | One app and the databases it binds                           |
+| When it takes hold | At each deploy                   | When `railway config apply` runs                                  | At each deploy                                               |
+| Can it delete?     | No                               | Yes: in a whole-project file, a resource you leave out is deleted | No: a deploy can create a missing database, never delete one |
 
 ## Moving the service instead
 
-If you are rewriting the config anyway, here is where each Config as Code
-setting goes on Gregale:
+If Railway works for you, stay and run the migration above. Your data doesn't
+move. Gregale is worth a look if you want config that applies with each deploy,
+or apps that aren't billed while nobody uses them.
 
 | `railway.json`              | Gregale                                                                                           |
 | --------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -189,128 +344,81 @@ setting goes on Gregale:
 | `deploy.startCommand`       | `hosting.start`                                                                                   |
 | `deploy.preDeployCommand`   | `release.command`: runs before the new version serves, while the previous one keeps serving       |
 | `deploy.healthcheckPath`    | `hosting.health`                                                                                  |
-| `deploy.cronSchedule`       | A [cron](/docs/crons) that calls a path on your app, or a scheduled [job](/docs/jobs)             |
-| `deploy.restartPolicyType`  | None needed: an instance that stops answering three checks in a row restarts                      |
+| `deploy.cronSchedule`       | A [cron](/docs/crons) that calls a path on your app                                               |
+| `deploy.restartPolicyType`  | None needed: an instance that fails three checks in a row is replaced                             |
 | `environments.pr` overrides | A [preview environment](/docs/preview-environments) for every pull request                        |
+
+`access: public` matters. A Railway service with a public domain is open to
+anyone, while a Gregale app on Hobby and above needs a Gregale API key unless
+it declares `access: public`. The file can also bind a managed PostgreSQL
+database under `databases:`. With `create`, the deploy creates the database
+when it is missing; the deploy never changes or deletes one.
+
+**Watch out for:** Gregale has no persistent volumes and no managed MySQL or
+MongoDB. State goes in [managed PostgreSQL](/docs/postgres) or [object
+storage](/docs/object-storage). It runs in one region today.
 
 ### Try the same Node service before moving traffic
 
 [Download the runnable example](/examples/railway-config-to-gregale.zip).
 It uses a small `railway.toml` with `startCommand = "npm start"` and
-`healthcheckPath = "/healthz"`. The matching `gregale.yaml` keeps
-`npm start` under `hosting.start` and `/healthz` under `hosting.health`.
-There is intentionally no database or migration in this smoke test.
-
-From the unpacked directory, run:
+`healthcheckPath = "/healthz"`, and the matching `gregale.yaml`. There is no
+database in it. From the unpacked directory, run:
 
 ```sh
 gregale deploy --dry-run --name railway-config-demo
 gregale deploy --name railway-config-demo
 ```
 
-Choose an unused app slug and leave Railway serving at its current hostname.
-Check `/version` on the temporary hostname shown by Gregale. The sample
-returns `{"ok":true,"source":"railway-config-demo","revision":"v1"}`.
-For a real app, check a representative API response or read-only database
-call too. A 200 on health alone does not prove the migration worked.
+Choose an unused app name and leave Railway serving at its current hostname.
+Open `/version` on the hostname Gregale prints. The sample returns
+`{"ok":true,"source":"railway-config-demo","revision":"v1"}`.
 
-For a second revision on Gregale, change the sample's `revision` to `v2`
-and run:
+Then change `revision` to `v2` in the sample and deploy it without traffic:
 
 ```sh
 gregale deploy --name railway-config-demo --no-traffic
 ```
 
-Use the exact deployment URL the CLI prints, with your Gregale token if
-the app is private. Compare that candidate's body with the existing app
-URL before promoting anything.
+In our run the new version answered `v2` at its own URL while the app's URL
+still answered `v1`, and the new version refused a request without a token with
+HTTP 401. That tested the Gregale deploy, not a database move.
 
-**Verified on Gregale.** The authenticated candidate returned `revision:
-"v2"` on `/version` at 0% traffic while the stable app URL still returned
-`revision: "v1"`. The candidate rejected an anonymous request with HTTP 401. We checked `/version` because Gregale can answer `/healthz` at the edge
-without running your app code. This tested the Gregale deploy and candidate
-check, not Railway's account cutover or a database migration.
-
-Bring over only the variables your app needs. Replace any Railway private
-addresses that Gregale cannot reach. Configure credentials as Gregale
-secrets, not in the sample, a committed environment file, or CI logs.
-
-Before you move, check what does not carry over. Gregale has no persistent
-volumes, so state goes in [managed PostgreSQL](/docs/postgres) or
-[object storage](/docs/object-storage). It runs
-[Redis-compatible caches](/articles/redis-compatible-cache-scale-to-zero) but
-no managed MySQL or MongoDB. The [Railway migration guide](/docs/migrate-from-railway) covers the
-database, several services and switching your domain.
-
-## Can I test my API and Postgres before switching DNS?
-
-Yes. Leave Railway serving customers and use a separate Gregale app and
-managed PostgreSQL database. The Node example above tests routing only.
-For the database rehearsal, use your API with synthetic data and keep
-production credentials out of the test.
-
-1. **Check the app.** Load your schema and a sample order. Read that order
-   through the temporary URL, write a second one and read it back. Compare
-   the response fields and status codes with your API contract.
-2. **Check recovery.** A [restore drill](/docs/postgres-restore-drills)
-   can verify a table on a temporary branch without switching the app.
-   To rehearse a [coordinated rollback](/docs/rollback-with-database),
-   attach one managed database for migrations with `--access migration`.
-   Deploy a test migration, write another order and roll back the test
-   app and database together within the seven-day restore window.
-3. **Account for later writes.** The switch briefly stops the test app
-   and its first request starts it cold. Check that the old app can read
-   the restored schema. The newest order stays on the original database.
-   [See the rows before and after a local restore](/articles/rollback-code-and-database#what-happens-to-orders-after-a-postgresql-restore)
-   and decide how to reconcile later writes before moving production data.
-
-[Run the order example locally](https://github.com/gregale-dev/postgres-migration-rollback-demo#reproduce-the-result)
-with PostgreSQL 16 to see which rows survive a restore. The [database
-transfer and domain switch](/docs/migrate-from-railway#the-database) are
-separate steps.
+For a real app, bring over only the variables it needs and store credentials as
+Gregale secrets. The [Railway migration guide](/docs/migrate-from-railway)
+covers the database, several services and your domain. Test with a separate
+database and made-up records first, and switch DNS last.
 
 ### Check my migration requirements
 
-For one API with 512 MB of RAM and one managed database, the recovery
-method can change which plan fits.
+Count every app and database on the account, then compare them with the
+[plan limits](/docs/plans):
 
-- **Hobby ($10/month)** includes one database, 1 GiB of pooled storage and
-  25 CU-hours per month. A drill uses a short-lived branch slot.
-- **Pro ($30/month)** includes three databases, 5 GiB and 75 CU-hours per
-  month. A coordinated rollback needs a spare permanent database slot for
-  the restored copy. Two existing databases plus the copy fit.
-- **Scale ($99/month)** includes ten databases. If you already have
-  three, the rollback needs a fourth slot.
+- **Hobby ($10/month)** has 512 MB per app, one managed database, 1 GiB of
+  database storage and 25 CU-hours per month.
+- **Pro ($30/month)** has 1024 MB per app, three databases, 5 GiB and
+  75 CU-hours per month.
+- **Scale ($99/month)** has 2048 MB per app and ten databases.
 
-Count every app and database on the account. Check peak storage with the
-copy present and monthly compute against the [plan limits](/docs/plans).
-App compute beyond the allowance costs $0.05 per GB-RAM-hour. Extra
-Postgres compute or storage requires database overage to be enabled.
-
-## Config files compared
-
-|                    | Railway Config as Code            | Railway Infrastructure as Code                                          | Gregale                                                      |
-| ------------------ | --------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
-| File               | `railway.json` or `railway.toml`  | `.railway/railway.ts` (`.py` and `.go` in beta)                         | `gregale.yaml`                                               |
-| Status             | Deprecated; read until 2027-01-01 | Generally available                                                     | Current                                                      |
-| Scope              | One service's build and deploy    | A project environment: services, databases, volumes, domains, variables | One app and the databases it binds                           |
-| When it takes hold | At each deploy                    | When `railway config apply` runs, locally or in CI                      | At each deploy                                               |
-| Can it delete?     | No                                | Yes: in a whole-project file, a resource left out is deleted on apply   | No: a deploy can create a missing database, never delete one |
-
-Sources, checked 2026-11-27:
-[Railway: Config as Code](https://docs.railway.com/config-as-code),
-[Railway: Config as Code reference](https://docs.railway.com/config-as-code/reference),
-[Railway: Infrastructure as Code](https://docs.railway.com/infrastructure-as-code),
-[Railway: Infrastructure as Code reference](https://docs.railway.com/infrastructure-as-code/reference),
-[Railway CLI: railway config](https://docs.railway.com/cli/config).
+App compute beyond the allowance costs $0.05 per GB-RAM-hour.
 
 ## Pricing
 
-The local `gregale deploy --dry-run` check is free. The API example can
-run without a database. Gregale Free covers 1 app with 256 MB
-and 20 GB-RAM-hours a month. Hobby costs $10 a month for 5 apps with 512 MB
-each and 200 GB-RAM-hours, and includes one managed PostgreSQL database.
-Free excludes managed PostgreSQL. [Compare Gregale and Railway](/vs/railway)
-on idle time and monthly allowances, or see
-[Gregale pricing](/pricing) and
-[Migrate from Railway](/docs/migrate-from-railway).
+`gregale deploy --dry-run` is free. Gregale Free covers 1 app with 256 MB and 20
+GB-RAM-hours a month, without managed PostgreSQL. Hobby costs $10 a month for 5
+apps with 512 MB each and 200 GB-RAM-hours, and includes one managed PostgreSQL
+database. One 512 MB service that is busy around the clock goes past that
+allowance and comes to $18.54 a month, which is usually more than on Railway.
+[Compare Gregale and Railway](/vs/railway) or see [Gregale pricing](/pricing).
+
+## Sources
+
+Checked on December 25, 2026:
+[Railway: Config as Code](https://docs.railway.com/config-as-code),
+[Config as Code reference](https://docs.railway.com/config-as-code/reference),
+[Infrastructure as Code](https://docs.railway.com/infrastructure-as-code),
+[Infrastructure as Code reference](https://docs.railway.com/infrastructure-as-code/reference),
+[railway config](https://docs.railway.com/cli/config) and the
+[Railway CLI 5.91.2 source](https://github.com/railwayapp/cli/tree/v5.91.2).
+We ran the CLI without an account and read its source, and we didn't cut over a
+live Railway project.
