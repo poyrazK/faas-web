@@ -169,7 +169,7 @@ yourself.
   server](/articles/railway-vs-coolify-outgrowing-one-server).
 - **Render:** the easiest bill to predict of the four, with a fixed price per
   service.
-- **Fly.io:** Machines in many regions, close to your users.
+- **Fly.io:** Machines in several regions, close to your users.
 - **Northflank:** can run on its own cloud or in your own cloud account, which
   is the nearest managed option to owning the servers.
 

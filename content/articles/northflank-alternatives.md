@@ -1,7 +1,7 @@
 **The best Northflank alternative depends on whether your apps must run in your own
 cloud account. If they must, compare Porter and Qovery. If not, a simpler host is
 usually enough: Render for a fixed monthly price, Railway for quick projects,
-Fly.io for many regions, Google Cloud Run for billing per request, and Gregale for
+Fly.io for several regions, Google Cloud Run for billing per request, and Gregale for
 releases that roll themselves back and apps that stop billing when idle. If you use
 Northflank's own-cloud setup, GPUs and database add-ons together, staying is often
 the better choice.**
@@ -115,7 +115,7 @@ save little.
 | **Gregale**                   | PostgreSQL, on Hobby and above                      | At 1%, 10%, 50%, then 100%, with automatic rollback (beta) | 1: Beauharnois, Canada        |
 | **Railway**                   | Templates for PostgreSQL, MySQL, MongoDB and Redis  | All at once, after the health check                        | 4                             |
 | **Render**                    | PostgreSQL and a Redis-compatible store             | All at once, when healthy                                  | 5                             |
-| **Fly.io**                    | PostgreSQL                                          | Replaces Machines; a canary checks one new Machine first   | 17                            |
+| **Fly.io**                    | PostgreSQL                                          | Replaces Machines; a canary checks one new Machine first   | 6 from 2027                   |
 | **Google Cloud Run**          | Cloud SQL, a separate product                       | You can shift traffic by hand, or with Cloud Deploy        | More than 40                  |
 | **Koyeb**                     | PostgreSQL                                          | When the new deployment is healthy                         | 7 on Pro                      |
 | **DigitalOcean App Platform** | PostgreSQL and others, or a $7 development database | All at once; you can go back to one of the last ten        | 10                            |
@@ -188,7 +188,9 @@ of usage included.
 
 ### Fly.io
 
-Firecracker microVMs, called Machines, in 17 regions. A shared-cpu-1x Machine is $2.19 a
+Firecracker microVMs, called Machines, in the six regions that stay after Fly.io
+[closes the other 11](/articles/flyio-alternatives#if-your-flyio-region-is-closing) by the
+end of March 2027. A shared-cpu-1x Machine is $2.19 a
 month with 256 MB while it runs. Machines can stop or suspend when idle, and volumes
 keep data on local disks.
 
