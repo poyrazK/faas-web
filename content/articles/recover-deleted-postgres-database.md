@@ -134,6 +134,7 @@ December 23, 2026:
 
 ## Related
 
+- [Undo a delete on Gregale: apps, databases, rows and secrets](/features/recover-deleted-data)
 - [Undo a bad delete with point-in-time restore](/articles/undo-bad-delete-postgres-point-in-time-restore)
 - [Prove that your Postgres backup restores](/articles/prove-postgres-backup-restores)
 - [Restore a single table](/articles/pg-restore-single-table)

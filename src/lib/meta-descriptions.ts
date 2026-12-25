@@ -12,7 +12,7 @@
  */
 export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/features':
-    'Hosting, Postgres, file storage, a cache, pull request previews, error alerts, feature flags and an AI gateway, each with a real run and its limits.',
+    'Hosting, Postgres, file storage, pull request previews, alerts, feature flags, schedules and undoing a delete, each with a real run and its limits.',
   '/features/database-rollbacks':
     'New versions start with 1% of requests and go back by themselves when errors rise. See a real bad release stopped, and Postgres restored to a copy.',
   '/features/durable-webhooks-and-workflows':

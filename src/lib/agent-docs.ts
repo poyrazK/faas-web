@@ -202,7 +202,11 @@ export const TOOLS_TITLE = 'Free tools';
  * so they link to the page itself; an agent answering "what does this cron
  * expression mean" can still cite the page that explains it.
  */
-function toolLinks(siteUrl: string): string {
+/**
+ * `shortCronPages` keeps only the first sentence for the cron schedule pages.
+ * The rest is the same on each, and `/llms.txt` has to stay short.
+ */
+function toolLinks(siteUrl: string, { shortCronPages = false } = {}): string {
   return [
     `- [${CRON_TOOL_NAME}](${siteUrl}${CRON_TOOL_ROUTE}): ${CRON_TOOL_DESCRIPTION}`,
     `- [${WEBHOOK_TESTER_NAME}](${siteUrl}${WEBHOOK_TESTER_ROUTE}): ${WEBHOOK_TESTER_DESCRIPTION}`,
@@ -213,7 +217,10 @@ function toolLinks(siteUrl: string): string {
     ),
     ...CRON_PAGES.map(
       (page) =>
-        `- [${cronPageTitle(page)}](${siteUrl}${cronPageRoute(page)}): ${cronPageDescription(page)}`
+        `- [${cronPageTitle(page)}](${siteUrl}${cronPageRoute(page)}): ` +
+        (shortCronPages
+          ? cronPageDescription(page).split('. ')[0] + '.'
+          : cronPageDescription(page))
     ),
   ].join('\n');
 }
@@ -292,7 +299,7 @@ export function llmsIndex(
     `## ${TEMPLATES_TITLE}\n\n- [All templates & starters](${siteUrl}/templates.md): ${TEMPLATES_DESCRIPTION}\n- [Community Q&A Discussions](https://github.com/gregale-dev/community/discussions): Public architecture guides, troubleshooting, and answered Q&A threads on GitHub.\n${templates.join('\n')}`
   );
   parts.push(
-    `## ${TOOLS_TITLE}\n\n- [All ${TOOLS_TITLE.toLowerCase()}](${siteUrl}/tools.md): Browser-based developer tools from Gregale.\n${toolLinks(siteUrl)}`
+    `## ${TOOLS_TITLE}\n\n- [All ${TOOLS_TITLE.toLowerCase()}](${siteUrl}/tools.md): Browser-based developer tools from Gregale.\n${toolLinks(siteUrl, { shortCronPages: true })}`
   );
   const research = RESEARCH_PUBLICATIONS.map(
     (entry) => `- [${entry.title}](${siteUrl}/research/${entry.slug}.md) · ${entry.measuredOn}`

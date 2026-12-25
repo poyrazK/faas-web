@@ -203,3 +203,5 @@ a background worker runs, and is billed, all the time. See
 and [container compatibility](/docs/container-compatibility).
 
 Wondering when Compose stops being enough? [Docker Compose or Kubernetes on one server](/articles/docker-compose-vs-kubernetes-single-host) measures the deploy gap.
+
+For a shorter overview with a two-service rollback, see [Docker Compose projects on Gregale](/features/docker-compose-projects).

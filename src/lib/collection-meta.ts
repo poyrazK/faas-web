@@ -13,7 +13,7 @@ export const INTEGRATIONS_DESCRIPTION =
 
 export const FEATURES_TITLE = 'Features';
 export const FEATURES_DESCRIPTION =
-  'Everything you can run on Gregale and how each part works: hosting, Postgres, file storage, a cache, pull request previews, errors and alerts, feature flags and an AI gateway. Product pages show a real run, the limits and when another tool fits better.';
+  'Everything you can run on Gregale and how each part works: hosting, Postgres, file storage, a cache, pull request previews, errors and alerts, feature flags, schedules, workflows and undoing a delete. Product pages show a real run, the limits and when another tool fits better.';
 
 export const SOLUTIONS_TITLE = 'Solutions';
 export const SOLUTIONS_DESCRIPTION =

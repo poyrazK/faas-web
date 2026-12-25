@@ -920,7 +920,7 @@ describeBuilt('prerendered pages', () => {
     expect(chat).not.toMatch(/href="https:\/\/chatgpt\.com\/(?:plugins|apps)\//);
   });
 
-  it('publishes the /features hub and all 22 feature pages with schema and Markdown', () => {
+  it('publishes the /features hub and all 30 feature pages with schema and Markdown', () => {
     const slugs = [
       'database-rollbacks',
       'edge-security',
@@ -944,6 +944,14 @@ describeBuilt('prerendered pages', () => {
       'scenario-tests',
       'deploy-scans',
       'teams',
+      'recover-deleted-data',
+      'secrets-and-keys',
+      'reliability',
+      'portability',
+      'alerts',
+      'docker-compose-projects',
+      'durable-workflows',
+      'scheduled-tasks',
     ];
     expect([...slugs].sort()).toEqual(FEATURES.map((feature) => feature.slug).sort());
     const hub = readFileSync('dist/features/index.html', 'utf8');

@@ -138,4 +138,4 @@ Checked against each vendor's public documentation on December 6, 2026:
 [Cloud Run health checks](https://cloud.google.com/run/docs/configuring/healthchecks).
 Gregale: [Deploy troubleshooting](/docs/troubleshooting).
 
-See [FastAPI deployment](/docs/deploy-fastapi), [deploy troubleshooting](/docs/troubleshooting), and [how to verify which version is running in production](/articles/verify-production-deployment).
+For a crash and a broken release under live traffic, with the limits of the platform, see [how Gregale stays up](/features/reliability). Also see [FastAPI deployment](/docs/deploy-fastapi), [deploy troubleshooting](/docs/troubleshooting), and [how to verify which version is running in production](/articles/verify-production-deployment).

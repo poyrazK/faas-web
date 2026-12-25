@@ -160,3 +160,5 @@ See [Manage secrets](/docs/secrets), [Set environment variables](/docs/env), [Ho
 If several apps use the same key, [share one secret and change it once](/articles/share-one-secret-across-apps).
 
 For a database login, see [how to rotate a Postgres password without downtime](/articles/rotate-postgres-password-without-downtime).
+
+For a short overview with a test under traffic, see [secrets and keys on Gregale](/features/secrets-and-keys).

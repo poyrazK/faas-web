@@ -221,7 +221,9 @@ done](/articles/poll-api-until-job-done-workflow).
 
 On Gregale the workflow lives in the app you already deploy, and the app is
 billed only for the seconds it is awake. Workflows are on Hobby ($10 a
-month) and above.
+month) and above. See [a workflow that survived a
+crash](/features/durable-workflows) for the plan limits and a test in
+production.
 
 ## Sources
 

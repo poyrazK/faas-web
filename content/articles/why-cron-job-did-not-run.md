@@ -65,4 +65,4 @@ Checked against each vendor's public documentation on December 6, 2026:
 
 A failure alert catches executions that return errors. A [missed-cron alert](/articles/alert-when-cron-job-stops-running) tells you when scheduled times pass without a success, including times when there is no new execution error. Pair them for jobs where missing output is as serious as a failed run.
 
-See [schedule policies and run history](/docs/crons#history-and-alerts), [alert configuration](/docs/alerts#missed-cron-runs), and [hosting scheduled jobs](/articles/run-script-on-schedule-cron-hosting-compared).
+For limits by plan and what a run history looks like, see [scheduled tasks on Gregale](/features/scheduled-tasks). Also see [schedule policies and run history](/docs/crons#history-and-alerts), [alert configuration](/docs/alerts#missed-cron-runs), and [hosting scheduled jobs](/articles/run-script-on-schedule-cron-hosting-compared).
