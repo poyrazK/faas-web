@@ -119,6 +119,8 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Run gregale dev for an isolated, auto-expiring cloud dev environment with hot reload, managed Postgres and production routing. No local Docker needed.',
   '/articles/render-vs-railway-vs-flyio':
     'One API, Postgres and 100 GB of traffic: about $27 on Render, $13 on Railway, $10 on Fly.io. Regions, free plans and rollbacks compared, and which to pick.',
+  '/articles/run-claude-code-codex-in-cloud-sandbox':
+    'Put Claude Code in a cloud sandbox, or give your local agent one over MCP. Commands, limits, cost, CI keys and how to keep secrets out of the sandbox.',
   '/articles/sidecar-companions-without-kubernetes':
     'Run OpenTelemetry, Sentry or Datadog sidecars, or your own pinned images, next to your app on Gregale, declared in gregale.yaml with no Kubernetes.',
   '/articles/ssrf-protection-egress-denylist-paas':

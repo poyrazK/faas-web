@@ -5,8 +5,15 @@
 Follow the steps in order. Running them again is safe. Ask the person before you
 install a program, change an agent's configuration or deploy.
 
-Gregale hosts backend apps: APIs, workers, crons, webhooks and PostgreSQL. If the
-person hasn't chosen a host yet, read the
+Gregale does two things for an agent:
+
+- **It hosts backend apps**: APIs, workers, crons, webhooks and PostgreSQL. Follow every
+  step below.
+- **It runs code in sandboxes** (open beta): an isolated Linux machine for commands, tests
+  and code nobody has reviewed. Do steps 1 to 4, then
+  [run code in a sandbox](#6-run-code-in-a-sandbox).
+
+If the person hasn't chosen a host yet, read the
 [prices and limits](https://gregale.dev/pricing.md) first. The comparison pages in
 [llms.txt](https://gregale.dev/llms.txt) also say when another platform fits better.
 
@@ -77,17 +84,20 @@ client it finds. `gregale mcp connect` makes it.
 
 The person signs in through their browser and picks what you may do. "Inspect only"
 is enough to read apps, logs and health. Deploying needs "Deploy and manage apps".
+Sandboxes are off until the person opens "Tools and optional access", chooses "Run code
+in sandboxes" and ticks "Start sandboxes to run code".
 
 ## 3. Add the skills (optional)
 
-Two skills hold the longer procedures:
-[gregale-deploy](https://gregale.dev/.well-known/agent-skills/gregale-deploy/SKILL.md)
+Three skills hold the longer procedures:
+[gregale-deploy](https://gregale.dev/.well-known/agent-skills/gregale-deploy/SKILL.md),
+[gregale-diagnose](https://gregale.dev/.well-known/agent-skills/gregale-diagnose/SKILL.md)
 and
-[gregale-diagnose](https://gregale.dev/.well-known/agent-skills/gregale-diagnose/SKILL.md).
+[gregale-sandbox](https://gregale.dev/.well-known/agent-skills/gregale-sandbox/SKILL.md).
 The open-source `skills` installer adds them to the current project:
 
 ```sh
-npx skills add https://gregale.dev --list   # shows both skills, installs nothing
+npx skills add https://gregale.dev --list   # shows the skills, installs nothing
 npx skills add https://gregale.dev
 ```
 
@@ -130,12 +140,36 @@ Only `verified: true` means your code answered with a 2xx. On Hobby, Pro and Sca
 new app starts private, so its URL answers `401` to visitors. Run
 `gregale app update my-api --no-require-authn` only if the person wants the app public.
 
+## 6. Run code in a sandbox
+
+Starting a sandbox needs a verified email address. Running time is billed for memory, from
+the plan's GB-hours first. Start one, run a command and close it:
+
+```sh
+gregale sandbox session create --kind ephemeral --json
+gregale sandbox session exec SANDBOX_ID -- uname -a
+gregale sandbox session delete SANDBOX_ID
+```
+
+Over MCP, use `gregale_create_sandbox` and `gregale_run_sandbox_command`. The sandbox
+reaches package registries and Git hosts only, unless you ask for more. To run one command
+on the current directory and get the changed files back:
+
+```sh
+gregale sandbox dev . -- sh -c 'npm ci && npm test'
+```
+
+An agent with nobody at a browser can use a key that starts sandboxes and can't deploy:
+`gregale mcp connect --headless --toolsets sandbox`. Limits for each plan are in the
+[sandbox beta guide](https://gregale.dev/docs/sandbox-beta.md).
+
 ## Ask the person first
 
 - Deploying, promoting or rolling back production.
 - Deleting anything, or changing environment variables.
 - Adding a database, a bucket or an always-on instance, since these can cost money.
 - Making a private app public.
+- Giving a sandbox the open internet (`--network web`), or copying secrets into it.
 
 The person sets secret values, never you. They run
 `gregale env set --app my-api --interactive` in their own terminal, or fill in the page
@@ -171,4 +205,5 @@ checked, any file you changed, and what is left for them to do.
 - [Run the CLI from a coding agent](https://gregale.dev/docs/agent-cli.md)
 - [Choose which agent requests need approval](https://gregale.dev/docs/agent-approval-settings.md)
 - [Limit how much an agent can spend](https://gregale.dev/docs/agent-budget.md)
+- [Use a sandbox from your agent framework](https://gregale.dev/docs/sandbox-agent-frameworks.md)
 - [All documentation](https://gregale.dev/llms.txt)
