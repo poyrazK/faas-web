@@ -1,196 +1,271 @@
-**The main Vercel alternatives in 2026 for full-stack apps and backends are
-Gregale, Render, Railway, Fly.io, Google Cloud Run, Northflank and DigitalOcean
-App Platform, plus Netlify and Cloudflare Workers if you mainly ship a frontend
-and edge functions.** Vercel is built for frontend frameworks — especially Next.js —
-with edge routing, global CDN caching and Fluid Compute functions. Teams look
-for a Vercel alternative when they need persistent backend services, WebSockets,
-long-running jobs, bundled managed Postgres or per-seat cost predictability.
-Gregale fits teams that want real microVM-isolated backend services, bundled
-managed PostgreSQL, no function execution timeouts, and automatic canary
-rollbacks on every plan.
+**The best Vercel alternative depends on which half of the app is the problem. For the
+frontend, pick Netlify (same Git-and-preview workflow, no charge per developer) or
+Cloudflare Workers (billed by CPU time). For a backend with a database and background
+jobs, pick Render for fixed prices, Railway for usage billing, or Gregale if it sits idle
+most of the day. You can also keep the frontend on Vercel and move only the backend. For
+most teams that is the smaller job.**
+
+| What pushed you to look                                      | Start with                                                                                                      |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| The API, worker and database don't fit in functions          | [Keep the frontend, move the backend](#keep-the-frontend-on-vercel-and-move-the-backend)                        |
+| $20 a month for every developer who deploys                  | [Netlify](#netlify) for the site, [Render](#render), [Railway](#railway) or [Gregale](#gregale) for the backend |
+| You want fixed prices for a web service, worker and Postgres | [Render](#render) or [DigitalOcean App Platform](#digitalocean-app-platform)                                    |
+| Functions that spend their time waiting on other APIs        | [Cloudflare Workers](#cloudflare-workers)                                                                       |
+| Servers close to users on several continents                 | [Fly.io](#flyio) or [Google Cloud Run](#google-cloud-run)                                                       |
+| Everything has to run in your own cloud account              | [Northflank](#northflank)                                                                                       |
+| A backend that costs nothing while nobody uses it            | [Gregale](#gregale) or [Google Cloud Run](#google-cloud-run)                                                    |
+| A commercial project outgrew the Hobby plan                  | Vercel Pro at $20 is often the right answer; see [when to stay](#when-to-stay-on-vercel)                        |
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on November 25, 2026. Netlify, Cloudflare
-Workers and Fly.io's free plan were checked on December 6, 2026._
+own pricing page or docs, checked on December 25, 2026._
 
-## Why teams look for a Vercel alternative
+## Signs you have outgrown Vercel
 
-- **Per-seat pricing adds up quickly.** Vercel Pro costs $20 a month per
-  deploying team seat (including $20 of usage credit on Pro). Adding five
-  engineers or agents deploying branches raises fixed seat fees even for low
-  backend traffic.
-- **Function execution limits.** Vercel Hobby caps function duration at 300
-  seconds (and Pro at 800 seconds, or 1,800 seconds in beta). Long-running
-  workers, WebSocket servers and stateful background loops do not fit comfortably
-  inside request-scoped functions.
-  [Vercel function timeout](/articles/vercel-function-timeout-limit) lists each
-  plan's limit. Request bodies are capped at 4.5 MB by default, which is why
-  large uploads fail with
-  [413 FUNCTION_PAYLOAD_TOO_LARGE](/articles/fix-vercel-function-payload-too-large).
-- **Separate Postgres and backend queues.** Vercel Marketplace links third-party
-  databases rather than running bundled single-platform Postgres alongside
-  workers and cron processes in one release lifecycle.
+- **A request runs into the time limit.** Functions stop after 300 seconds on Hobby.
+  Pro allows 800 seconds, or 1,800 in beta.
+  [Vercel function timeout](/articles/vercel-function-timeout-limit) lists the limit for
+  each plan.
+- **Uploads fail with a 413.** A function takes request bodies up to 4.5 MB.
+  [Send large files straight to storage](/articles/fix-vercel-function-payload-too-large)
+  before you change hosts for this.
+- **You need a process that never stops.** A queue consumer or a bot has no request to
+  answer. Vercel now has Daemons for this, in public beta.
+- **The bill grows with the team.** Pro includes one seat that can deploy, and each extra
+  developer is $20 a month. If Auto Approval is on, a new commit author can add a paid
+  seat without anyone clicking.
+- **The database comes from another company.** Postgres on Vercel is a Marketplace
+  integration with its own price and its own limits.
 
-## At a glance
+### When to stay on Vercel
 
-| Platform                      | Free option                                                                 | Cheapest paid option                                                    | How compute is billed                                                     | Idle apps                                                               |
-| ----------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                                   | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
-| **Render**                    | Render Free: 750 hours, 512 MB, 0.1 CPU; spins down after 15 minutes idle   | Render Starter: $7 a month for 512 MB, 0.5 CPU                          | Monthly price per instance, prorated by the second                        | Free spins down after 15 minutes; paid instances run all the time       |
-| **Railway**                   | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                        | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; Serverless sleeps when quiet                       |
-| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                 | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
-| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                                    | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
-| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                            | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
-| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
-| **Netlify**                   | Netlify Free: 300 credits a month; a project pauses at the limit            | Netlify Personal: $9 a month with 1,000 credits                         | Credits: 10 per GB-hour of compute, 2 per 10,000 web requests             | Functions run per request; nothing runs while idle                      |
-| **Cloudflare Workers**        | Workers Free: 100,000 requests a day, 10 ms of CPU per request              | Workers Paid: $5 a month with 10 million requests and 30 million CPU ms | By request and CPU time, not wall-clock time                              | Idle Workers cost nothing                                               |
+Stay if the product is mostly a Next.js frontend. Vercel runs every Next.js feature with
+no setup, caches pages around the world, and gives designers previews they can comment
+on. Viewers are free, so a team with two people who deploy pays $40 a month. Look at the
+newer parts before you leave, too: Workflows run steps that wait for days, WebSockets work
+on Fluid compute until the function's time limit, and a container runtime is in beta on
+every plan.
 
-## The alternatives
+## Keep the frontend on Vercel and move the backend
+
+This is the usual first step, because pages, previews and domains stay as they are:
+
+1. **Pick one route that hurts:** the slow export, the upload or the AI call. Move that
+   one first.
+2. **Run it as a normal server** on the new host, with its database next to it. For
+   Python, [FastAPI next to a Next.js site on Vercel](/articles/deploy-fastapi-backend-nextjs-vercel)
+   has the full example.
+3. **Send the traffic there.** A rewrite in `next.config.js` keeps the address the browser
+   sees, so cookies and CORS don't change:
+
+   ```js
+   // next.config.js
+   module.exports = {
+     async rewrites() {
+       return [
+         { source: '/api/export/:path*', destination: 'https://api.example.com/export/:path*' },
+       ];
+     },
+   };
+   ```
+
+4. **Put the backend near your functions.** Vercel functions run in Washington, D.C.
+   (`iad1`) unless you change the region, and server components call your API from there.
+5. **Give previews a backend.** Otherwise each preview writes to production data.
+   [Connect each Vercel preview to the matching backend](/articles/connect-vercel-preview-to-backend-pr)
+   shows one way.
+
+Calls between the two hosts cross the public internet, so check a token on every request.
+
+## What the same app costs a team of five
+
+A Next.js app, one worker and Postgres, 512 MB for each process, with five developers who
+all deploy:
+
+| Host    | How it adds up                                                                                           | A month                                        |
+| ------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Vercel  | 5 seats at $20, with $20 of usage included; a 1 GiB Daemon uses $15.48 of memory                         | $100, and a Marketplace database               |
+| Render  | Pro workspace at $25 with unlimited members, 2 instances at $7, Postgres at $6                           | $45 and storage                                |
+| Railway | Pro at $20 with unlimited seats and $20 of usage; two processes use $10 of memory, then CPU and Postgres | $20 while usage stays under $20                |
+| Gregale | Hobby at $10 seats 10 people and includes Postgres; one process awake all month brings it to $18.54      | $10 if both processes are idle most of the day |
+
+Seats are the biggest line for Vercel here, and that flips for one developer: a single Pro
+seat is $20, and the usage credit covers a small app.
+[Render or Vercel for a worker next to Next.js](/articles/render-vs-vercel-nextjs-background-worker)
+does the sum for the worker alone.
+
+## Vercel alternatives in 2026 at a glance
+
+| Platform                      | Good for                       | Free option                                                                 | Lowest paid option                                                      | Charge per developer                 | Always-on processes                                   |
+| ----------------------------- | ------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------- |
+| **Vercel**                    | Next.js frontends              | Hobby, for personal or non-commercial use                                   | Vercel Pro: $20 a month with $20 of usage                               | $20 for each one who deploys         | Daemons, in public beta                               |
+| **Netlify**                   | Any frontend framework         | Netlify Free: 300 credits a month; a project pauses at the limit            | Netlify Personal: $9 a month with 1,000 credits                         | None on Pro ($20 a month)            | Netlify Server, in early access until January 7, 2027 |
+| **Cloudflare Workers**        | Edge code and static files     | Workers Free: 100,000 requests a day, 10 ms of CPU each                     | Workers Paid: $5 a month with 10 million requests and 30 million CPU ms | None listed                          | Containers and Durable Objects                        |
+| **Render**                    | Full stack at fixed prices     | Free web services (512 MB) that spin down after 15 minutes idle             | Render: $7 a month, 512 MB, always on                                   | None on Pro ($25 a month)            | Background workers                                    |
+| **Railway**                   | Several services and databases | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                        | None on Pro ($20 a month)            | Any service                                           |
+| **Gregale**                   | Backends that are often idle   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                                   | None: 10 members on Hobby, 50 on Pro | Worker services                                       |
+| **Fly.io**                    | Several regions                | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                 | None listed                          | Machines                                              |
+| **Google Cloud Run**          | Containers in Google Cloud     | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                                    | None                                 | Worker pools                                          |
+| **Northflank**                | Your own cloud account         | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                            | None                                 | Any service                                           |
+| **DigitalOcean App Platform** | Simple sites and APIs          | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                | None listed                          | Workers                                               |
+
+## Hosts for the frontend
+
+### Netlify
+
+The nearest thing to Vercel: connect Git, get a deploy preview for each pull request, and
+serve the site from a CDN with functions behind it. Netlify Pro starts at $20 a month and
+doesn't charge for members. Usage comes out of credits: 15 for a production deploy, 20 for
+each GB of traffic, 2 for 10,000 requests and 10 for a GB-hour of compute. The Free plan
+stops at 300 credits and pauses the project until the next month.
+
+- **Better than Vercel when:** several people deploy, or the site isn't Next.js.
+- **Watch out for:** functions end after 60 seconds, background functions after 15
+  minutes. [Can Netlify host a backend?](/articles/can-netlify-host-a-backend) covers its
+  new Server runtime. The Next.js docs list Netlify's integration as unverified for now.
+
+### Cloudflare Workers
+
+Your code runs on Cloudflare's network and is billed for CPU time. Waiting for a database
+or an AI model is free, and so are requests for static files. The $5 plan includes 10
+million requests and 30 million CPU milliseconds, then costs $0.30 per million requests
+and $0.02 per million milliseconds.
+
+- **Better than Vercel when:** traffic is high, pages are light, and functions mostly
+  wait.
+- **Watch out for:** Workers aren't a Node.js server. Next.js runs through an adapter, so
+  test each feature you use. Postgres comes from somewhere else.
+
+## Hosts for the backend or the whole app
+
+### Render
+
+Web services, background workers, cron jobs and Postgres on one bill with fixed prices. A
+service with 512 MB is $7 a month, workers cost the same, and Postgres starts at $6 plus
+$0.30 per GB of storage. Static sites are free. A Next.js app runs as a normal Node.js
+service.
+
+- **Better than Vercel when:** the backend is always busy and you want a bill you can
+  predict.
+- **Watch out for:** traffic past 25 GB a month on Pro costs $0.15 per GB, and paid
+  services bill all night.
+
+### Railway
+
+You put services and databases on a canvas, and Railway connects them. It bills for the
+memory and CPU they use: about $10 per GB and $20 per vCPU a month. Pro is $20 a month
+with that much usage included.
+
+- **Better than Vercel when:** the app is several containers with Redis, MySQL or MongoDB
+  beside them.
+- **Watch out for:** a service bills while it is up, even with no visitors, unless you
+  turn on Serverless.
 
 ### Gregale
 
-A backend platform for small teams: APIs, Next.js apps, background jobs, crons,
-workflows and MCP servers, with managed PostgreSQL and object storage. Each app
-instance runs in its own Firecracker microVM with no serverless duration limit on
-long-running servers. Every production release goes to 1% of traffic first, then
-10%, 50% and 100%, and rolls back on its own if the new version returns 5xx
-errors (in beta). Preview environments are included per pull request on every
-plan.
+A backend host for small teams. It runs Next.js as a Node.js server, and APIs in Node,
+Python, Go or any Dockerfile, each in its own Firecracker microVM. Managed PostgreSQL,
+crons, WebSockets on Hobby and up, and a preview environment for every pull request come
+with it. A release starts with 1% of traffic, moves to 10%, 50% and 100%, and rolls back
+on its own if 5xx errors rise (in beta).
 
 - **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
   month, and stops at the allowance rather than billing you. Paid plans are
   Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
-  each and 200 GB-RAM-hours. Compute is billed by memory and time, CPU
-  included, only while an instance runs, up to a spend cap you set.
-- **Better than Vercel when:** your product centers on backend APIs, background
-  workers, managed PostgreSQL, WebSockets or autonomous coding-agent deploys
-  where you want no per-seat fee per developer, no function timeouts, and
-  automatic error-driven rollbacks.
-- **Watch out for:** one region today; not built for edge-cached static-first
-  sites. Vercel remains the stronger choice when Next.js global edge caching,
-  ISR and frontend collaboration previews are the core workload.
-
-### Render
-
-Fixed-price PaaS for Next.js servers, Node/Python backends, static sites, workers
-and managed Postgres. Static sites are free; Starter web services are $7 a month
-for 512 MB and 0.5 CPU.
-
-- **Better than Vercel when:** you want long-running backend services alongside
-  static sites at predictable monthly instance pricing.
-
-### Railway
-
-Usage-based backend and full-stack platform starting at $5 a month on Hobby,
-with one-click Postgres, Redis, MySQL and MongoDB next to your app.
-
-- **Better than Vercel when:** you want full-stack Docker or Node/Python
-  services and bundled databases without per-seat function billing.
+  each and 200 GB-RAM-hours, and seats 10 people.
+- **Better than Vercel when:** the backend is the product, it is quiet for much of the
+  day, and several people or coding agents deploy it.
+- **Watch out for:** there is one region, near Montreal, and no global cache for pages. A
+  site that lives from static pages and worldwide visitors belongs on Vercel, Netlify or
+  Cloudflare. A request can last 1 minute on Hobby, 5 on Pro and 15 on Scale.
 
 ### Fly.io
 
-Runs full Docker containers (including Next.js standalone builds and Elixir/Go
-APIs) as Firecracker microVMs in many regions worldwide, starting at $2.19 a
-month for a shared-cpu-1x 256 MB Machine.
+Runs your container as a small virtual machine near your users, with disks if you need
+them. A Machine with 256 MB is $2.19 a month and can stop while idle. Fly.io is
+[closing 11 of its 17 regions](/articles/flyio-alternatives#if-your-flyio-region-is-closing)
+by the end of March 2027, which leaves six in North America, Europe and Asia.
 
-- **Better than Vercel when:** you need persistent WebSockets and stateful
-  backend processes distributed across multiple continents.
+- **Better than Vercel when:** you hold WebSockets open or keep state in memory, on more
+  than one continent.
+- **Watch out for:** you look after a Dockerfile, a `fly.toml` and your own scaling.
 
 ### Google Cloud Run
 
-Request-billed serverless containers up to 60 minutes per request, with a large
-monthly free tier (180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million
-requests).
+Runs any container per request, for up to 60 minutes, and scales to zero. The monthly
+allowance is generous for a small API.
 
-- **Better than Vercel when:** you want serverless scale-to-zero containers in
-  Google Cloud without Next.js framework coupling or per-seat charges.
+- **Better than Vercel when:** your data is already in Google Cloud.
+- **Watch out for:** the database, build pipeline and permissions are separate products.
+  [Cloud Run alternatives](/articles/cloud-run-alternatives) goes through them.
 
 ### Northflank
 
-Full-stack container PaaS that hosts both frontends and multi-service backends
-with jobs and databases, on Northflank's cloud or inside your own cloud account.
+Services, jobs and databases on Northflank's cloud or in your own AWS, Google Cloud or
+Azure account, with preview environments and no charge for members.
 
-- **Better than Vercel when:** you outgrow serverless functions and need custom
-  container topologies or BYOC deployment.
+- **Better than Vercel when:** a customer or an auditor wants the app in your account.
+- **Watch out for:** more settings to learn, and even the free Sandbox asks for a payment
+  method.
 
 ### DigitalOcean App Platform
 
-Hosts static sites (free up to 3 apps), backend containers ($5 a month for 1
-shared vCPU and 512 MiB) and managed databases on DigitalOcean.
+Static sites are free for up to three apps, a container is $5 a month, and a development
+database is $7.
 
-- **Better than Vercel when:** you want static hosting plus straightforward
-  backend containers at flat monthly DigitalOcean rates.
+- **Better than Vercel when:** the app is simple and the price should never move.
+- **Watch out for:** autoscaling needs a dedicated-CPU plan.
 
-### Netlify
+## Running Next.js somewhere else
 
-The closest like-for-like move for a frontend team: Git deploys, a deploy
-preview for every pull request, a global CDN and serverless functions. Pricing
-is in credits. The Free plan has a 300-credit monthly limit, and a project that
-reaches it pauses until the next month. Personal is $9 a month with 1,000
-credits, and Pro is $20 a month with unlimited team members. Compute costs 10
-credits per GB-hour and web requests 2 credits per 10,000.
+You can. The Next.js docs say a Node.js server or a Docker container supports all Next.js
+features, and `next/image` works with no setup under `next start`. Four things that Vercel
+did for you become yours:
 
-- **Better than Vercel when:** you want the same Git-and-preview workflow with
-  a team plan that is not priced per developer seat.
+- **A CDN.** Without one, every visitor loads pages from the server's region.
+- **The cache, once you run two copies.** Regenerated pages are stored on the local disk
+  of one instance. With several, configure a shared cache.
+- **One key for Server Functions.** Every instance must use the same encryption key, or
+  you get "Failed to find Server Action" errors after a deploy.
+- **Crons, Blob and environment variables.** `vercel.json` crons need a new home, and
+  files move to any S3-compatible bucket.
 
-### Cloudflare Workers
+[Host Next.js with Postgres outside Vercel](/articles/host-nextjs-postgres-outside-vercel)
+goes through the build and its size.
 
-Functions that run in V8 isolates across Cloudflare's network, billed by
-request and CPU time rather than wall-clock time, so time spent waiting on an
-API or database is not billed. Workers Free allows 100,000 requests a day with
-10 ms of CPU per request. Workers Paid is $5 a month with 10 million requests
-and 30 million CPU milliseconds included, then $0.30 per million requests and
-$0.02 per million CPU milliseconds. Requests for static assets are free.
+## Moving a backend from Vercel to Gregale
 
-- **Better than Vercel when:** your functions spend most of their time waiting
-  on other services, or you want edge logic billed by CPU time.
-
-## How to choose
-
-- **Global Next.js edge network, ISR and frontend collaboration workflows:** stay on Vercel.
-- **Static sites plus simple fixed-price backend containers:** Render or DigitalOcean App Platform.
-- **One-click multi-database backend projects:** Railway.
-- **Multi-region Docker containers close to users:** Fly.io or Cloud Run.
-- **A Vercel-style frontend workflow without per-seat pricing:** Netlify.
-- **Edge functions billed by CPU time, not wall-clock time:** Cloudflare Workers.
-- **Backend APIs, Next.js servers with workers, managed Postgres, PR previews and automatic canary rollbacks:** Gregale.
-
-## Moving from Vercel to Gregale
-
-A Next.js app in standalone output mode or any Node/Python backend deploys from
-your repository via `gregale deploy`, with environment variables and managed
-PostgreSQL bound automatically. Keep static-heavy marketing assets anywhere you
-like while running your dynamic APIs, jobs and Next.js server in its own
-microVM. See [Migrate from Vercel](/docs/migrate-from-vercel),
-[Deploy Next.js](/docs/deploy-nextjs) and [Gregale vs Vercel](/vs/vercel).
-
-In commands, from the Next.js app's repository:
+From the app's repository, copy the variables, remove the ones Vercel adds, and deploy:
 
 ```bash
+vercel env pull vercel.env --environment=production
+grep -v -E '^VERCEL' vercel.env > gregale.env
 gregale deploy --dry-run
-gregale deploy --name my-site
-gregale app health my-site --errors
-gregale add postgres --app my-site --region <region>
+gregale deploy --name my-api --secrets-file gregale.env
+rm vercel.env gregale.env
+gregale add postgres --app my-api
 ```
+
+The dry run shows what Gregale detected before anything is built.
+[Migrate from Vercel](/docs/migrate-from-vercel) maps crons, Blob and Postgres one by one,
+[Deploy Next.js](/docs/deploy-nextjs) covers the frontend, and
+[Gregale vs Vercel](/vs/vercel) compares the two in detail.
 
 ## Sources
 
-Checked against each vendor's own pages on November 25, 2026, and Netlify,
-Cloudflare Workers and the Fly.io free plan on December 6, 2026:
+Checked against each vendor's own pages on December 25, 2026:
 [Vercel pricing](https://vercel.com/pricing),
-[Vercel Fluid Compute](https://vercel.com/docs/fluid-compute),
-[Vercel function duration limits](https://vercel.com/docs/functions/limitations),
+[Vercel Pro plan and seats](https://vercel.com/docs/plans/pro-plan),
+[Vercel terms for the Hobby plan](https://vercel.com/legal/terms),
+[Vercel function limits](https://vercel.com/docs/functions/limitations),
+[Deploying Next.js](https://nextjs.org/docs/app/getting-started/deploying),
+[Self-hosting Next.js](https://nextjs.org/docs/app/guides/self-hosting),
+[Netlify pricing](https://www.netlify.com/pricing/),
+[Cloudflare Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/),
 [Render pricing](https://render.com/pricing),
 [Railway pricing](https://railway.com/pricing),
 [Fly.io pricing](https://fly.io/docs/about/pricing/),
-[Cloud Run pricing](https://cloud.google.com/run/pricing),
+[Google Cloud Run pricing](https://cloud.google.com/run/pricing),
 [Northflank pricing](https://northflank.com/pricing),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
-[Netlify pricing](https://www.netlify.com/pricing/),
-[Cloudflare Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/),
 [Gregale pricing](/pricing).
-
-[Keep Vercel for the frontend and deploy FastAPI separately](/articles/deploy-fastapi-backend-nextjs-vercel).
-
-If what you need is a worker next to a Next.js app, [Render vs Vercel for a Next.js app with a background worker](/articles/render-vs-vercel-nextjs-background-worker) compares Render workers with Vercel Daemons.

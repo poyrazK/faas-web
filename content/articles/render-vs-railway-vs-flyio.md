@@ -1,117 +1,144 @@
-**For a production API, Render is the simplest of the three: a fixed monthly
-price per instance, managed Postgres with point-in-time recovery on paid
-databases, and Git deploys with little to configure. Railway bills by the
-second for the memory and CPU each service uses and adds Postgres, Redis or
-MySQL in one click, which suits a team that wants to start fast and pay for
-usage. Fly.io runs your container as Firecracker microVMs in many regions and
-gives you the most control, at the cost of more setup.** None of the three
-sends a new version to a small share of traffic and rolls it back on its own
-when errors rise. If that matters to you, Gregale, the fourth option below,
-does it by default.
+**Pick Render if you want a fixed price for each service and the least to learn. Pick
+Railway if you want several databases next to your app and a bill that follows usage. Pick
+Fly.io if you want the lowest price for something that runs all month, or servers on more
+than one continent, and don't mind a config file. For one small API with Postgres and 100 GB of
+traffic, that comes to about $27 on Render, $13 on Railway and $10 on Fly.io.**
+
+| Your situation                                       | Pick                                                                             |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------- |
+| First production app, nobody wants to run servers    | [Render](#render)                                                                |
+| API, worker, Postgres and Redis in one project       | [Railway](#railway)                                                              |
+| The lowest bill for an always-on container           | [Fly.io](#flyio)                                                                 |
+| Users in America, Europe and Asia                    | [Fly.io](#flyio), or Render with one service in each region                      |
+| Lots of downloads or images                          | [Fly.io](#flyio): traffic is $0.02 per GB in North America and Europe            |
+| A bill that never moves                              | [Render](#render)                                                                |
+| An API that is idle most of the day                  | [Railway](#railway) with Serverless on, or [Gregale](#gregale-the-fourth-option) |
+| Releases that go back by themselves when errors rise | None of the three; [Gregale](#gregale-the-fourth-option) does this               |
 
 _Gregale publishes this page. Every price names its vendor and comes from that
-vendor's own pricing page or docs, checked on November 25, 2026._
+vendor's own pricing page or docs, checked on December 25, 2026._
 
-## At a glance
+## Render, Railway and Fly.io side by side
 
-| Platform    | Smallest always-on API                                    | How compute is billed                                           | Regions                                         | Managed Postgres                                                    | Releases                                                                    |
-| ----------- | --------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| **Render**  | Render Starter: $7 a month, 512 MB                        | Monthly price per instance, plus a workspace plan (Hobby is $0) | 5: Oregon, Ohio, Virginia, Frankfurt, Singapore | Render Postgres from $6 a month (256 MB); free databases expire     | A new deploy takes all traffic once healthy; rolling back is manual         |
-| **Railway** | Usage on the Hobby plan: $5 minimum, includes $5 of usage | By the second: $10 per GB of memory and $20 per vCPU a month    | 4: California, Virginia, Amsterdam, Singapore   | One-click Postgres, billed on usage like any service                | A new deployment takes all traffic once healthy; rolling back is manual     |
-| **Fly.io**  | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB   | By the second while a Machine runs                              | Many regions worldwide                          | Fly.io Managed Postgres from $4 a month (Developer plan, 256 MB)    | Rolling by default; the canary strategy health-checks one new Machine first |
-| **Gregale** | Gregale Hobby: $10 a month for 5 apps                     | By memory and time, CPU included, only while an instance runs   | 1: Beauharnois, Canada                          | Included from Hobby: 1 database, 1 GiB, 7-day point-in-time restore | 1% → 10% → 50% → 100% of traffic, with automatic rollback (beta)            |
+|                         | Render                                              | Railway                                         | Fly.io                                                               |
+| ----------------------- | --------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------- |
+| How you deploy          | Connect a Git repository                            | Connect a repository, or run `railway up`       | `fly launch`, then `fly deploy` with a `fly.toml`                    |
+| What you pay for        | A monthly price per instance, plus a workspace plan | Memory and CPU each service uses, by the second | The size of each Machine, by the second while it runs                |
+| 512 MB, awake all month | $7                                                  | About $5 of memory, plus CPU                    | $3.69                                                                |
+| 2 GB                    | $25, with 1 CPU                                     | About $20 of memory, plus CPU                   | Depends on the CPU you pair it with                                  |
+| Plan fee                | Hobby $0, Pro $25, Scale $499                       | Hobby $5, Pro $20, both given back as usage     | None on Developer; Team is $250 with $150 of usage                   |
+| Postgres                | From $6 (256 MB), plus $0.30 per GB                 | One click, billed like any service              | From $4 (256 MB, storage included); 1 GB is $38                      |
+| Redis                   | Key Value, 256 MB from $10                          | One click, billed like any service              | You run it, or use a partner's                                       |
+| Traffic out             | 5 GB on Hobby or 25 GB on Pro, then $0.15 per GB    | $0.05 per GB                                    | $0.02 per GB in North America and Europe                             |
+| Disk                    | $0.25 per GB                                        | About $0.15 per GB                              | $0.15 per GB, attached to one Machine                                |
+| Regions                 | 5: Oregon, Ohio, Virginia, Frankfurt, Singapore     | 4: California, Virginia, Amsterdam, Singapore   | 6 that stay: San Jose, Virginia, London, Frankfurt, Singapore, Tokyo |
+| Cron jobs               | A service type, from $1 a month                     | A schedule on a service                         | You set up a scheduled Machine or run cron in the app                |
+| Idle services           | Only free ones sleep                                | Sleep after 5 to 10 minutes with Serverless on  | Stop or suspend, and start on the next request                       |
+| A bad release           | Takes all traffic once healthy; you roll back       | The same                                        | Rolling by default; `canary` checks one Machine first                |
+
+## What one small app costs on each
+
+One API with 512 MB that is awake all month, the smallest paid Postgres and 100 GB of
+traffic out:
+
+|             | Render, Hobby workspace | Railway Hobby                  | Fly.io    | Gregale Hobby                   |
+| ----------- | ----------------------- | ------------------------------ | --------- | ------------------------------- |
+| API         | $7                      | About $5, plus CPU             | $3.69     | $8.54 over the plan's allowance |
+| Postgres    | $6, plus storage        | About $2.50 if it holds 256 MB | $4        | Included                        |
+| Traffic     | $14.25 for 95 GB        | $5                             | $2        | Included, up to 100 GiB         |
+| Plan        | $0                      | $5, all of it counted as usage | $0        | $10                             |
+| **A month** | **$27.25**              | **About $12.50, plus CPU**     | **$9.69** | **$18.54**                      |
+
+The last column is one app on Gregale Hobby: $10 a month for 5 apps, so four more fit in the
+same plan fee.
+
+Traffic is half of Render's total, so for an API that sends small JSON answers Render drops
+to about $13. Gregale is the one that changes with sleep: the same API costs $10 if it
+sleeps for about half the month.
+
+For a team, look at the plan row again. Render Pro and Railway Pro both include unlimited
+members, at $25 and $20 a month.
+
+## Railway or Render?
+
+**Render if you want to read the bill in advance; Railway if you want to add things
+quickly.** On Render you choose a size, and that is the price. On Railway you choose a
+limit, and you pay for what the service holds, so a quiet Node.js API with 150 MB in memory
+costs less than its Render copy, and a memory leak costs more. Railway starts MongoDB and
+MySQL in one click, which Render doesn't offer as managed services. Render has the calmer
+database: backups to a point in time, high availability and read replicas are options you
+switch on.
+
+## Is Fly.io better than Railway?
+
+**For price and control, yes. For the first hour, no.** Fly.io charges less for memory that
+is always on and for traffic, and you decide where each Machine runs. But you write a
+`fly.toml`, size Machines and look after volumes, which live on one server each. Railway
+reads your repository and connects the database for you. Fly.io's managed Postgres also
+jumps from $4 to $38 a month between the small plan and 1 GB.
+
+## Fly.io or Render?
+
+**Render for one region and a team that wants to forget about it; Fly.io for the rest.**
+Render's five regions each need their own service, and nothing spreads one service over
+several. On Fly.io one app can have Machines in several regions behind one address. Check
+the list first: Fly.io is
+[closing 11 of its 17 regions](/articles/flyio-alternatives#if-your-flyio-region-is-closing)
+by the end of March 2027, among them the ones in South America, Africa and Australia.
+
+## Which of them has a free plan?
+
+All three, and none is meant for production:
+
+- **Render** gives a web service 750 free hours a month. It spins down after 15 minutes
+  without traffic and takes about a minute to wake. A free Postgres expires after 30 days.
+- **Railway** gives $5 of usage every month for one project with up to 3 services. Free
+  services sleep, and there are no custom domains. New accounts also get a one-time $5 for
+  30 days.
+- **Fly.io** gives $5 of usage a month once you add a card, for up to 3 Machines.
 
 ## Render
 
-Render is the closest to the classic Heroku model. A Render Starter instance is
-$7 a month for 512 MB, always on, and the Hobby workspace adds nothing on top;
-the Pro workspace is $25 a month plus compute. Render Postgres starts at $6 a
-month for 256 MB plus $0.30 per GB of storage, with point-in-time recovery,
-high availability and read replicas available. Persistent disks are $0.25 per
-GB a month. Free web services spin down after 15 minutes without traffic and
-free databases expire, so production needs paid instances.
+The closest to the old Heroku way of working. You connect a repository, choose an instance
+and get a URL. Workers, cron jobs, static sites, Postgres and Key Value are all in the same
+dashboard, and `render.yaml` keeps the setup in Git.
 
-- **Pick Render when:** you want a predictable price per instance, a mature
-  managed Postgres, and a dashboard that needs little explanation.
+- **Good at:** steady production services, and Postgres you don't think about.
+- **Watch out for:** traffic at $0.15 per GB, and the step from $7 for 512 MB to $25 for
+  2 GB.
 
 ## Railway
 
-Railway bills each service by the second for the memory and CPU it uses: about
-$10 per GB of memory and $20 per vCPU a month, against a monthly minimum of $5
-on Hobby or $20 on Pro that is credited toward usage. Postgres, Redis, MySQL
-and MongoDB are one-click services billed the same way, and volumes cost about
-$0.16 per GB a month. A service runs, and bills, all the time unless you turn
-on Railway's Serverless setting, which sleeps it after about 10 minutes
-without outbound traffic.
+A canvas with your services and databases on it, connected by lines. Each pull request can
+get its own copy of the project. The bill is the sum of memory, CPU, disk and traffic.
 
-- **Pick Railway when:** you want several databases next to your API in one
-  project and are happy to pay for what each service uses.
+- **Good at:** projects with many parts, and moving fast.
+- **Watch out for:** services run and bill all day unless you turn on Serverless, and a
+  request that wakes one has to wait. Set a usage limit on the first day.
 
 ## Fly.io
 
-Fly.io runs your container as Firecracker microVMs, called Machines, in many
-regions. A Fly.io shared-cpu-1x Machine is $2.19 a month with 256 MB, $3.69
-with 512 MB or $6.70 with 1 GB in its lowest-priced regions, billed by the
-second while it runs; stopped Machines bill only their root filesystem. Fly.io
-Managed Postgres starts at $4 a month on the Developer plan (256 MB, storage
-included); the Basic plan is $38 a month for 1 GB plus $0.28 per GB of
-storage. Volumes are $0.15 per GB a month and attach to one Machine.
+Your container becomes a small virtual machine, called a Machine, that starts in a chosen
+region. You can stop it, clone it, give it a volume or let the proxy start it on demand.
 
-- **Pick Fly.io when:** your users are on several continents, or you want to
-  size and place each Machine yourself in `fly.toml`.
+- **Good at:** low prices, WebSockets, and apps near their users.
+- **Watch out for:** a volume belongs to one Machine on one server, so run at least two
+  copies and replicate the data yourself, or use Managed Postgres.
 
-## Gregale
+## Gregale, the fourth option
 
-A backend platform for small teams without an ops person. Each app instance
-runs in its own Firecracker microVM, like Fly.io Machines, but Gregale manages
-the instances for you. Every production release goes to 1% of traffic first,
-then 10%, 50% and 100%, and rolls back on its own if the new version returns
-more 5xx errors, crash loops or slows down. An API instance pauses about a
-second after its last request and is not billed while paused.
+Our own platform, for backends that are quiet much of the time. An instance pauses about a
+second after its last request and isn't billed while paused. Each release gets 1% of
+traffic, then 10%, 50% and 100%, and goes back by itself if the new version returns more
+5xx errors, crashes or slows down (in beta).
 
-- **Pricing:** Hobby is $10 a month for 5 apps with 512 MB each and 200
-  GB-RAM-hours, including 1 managed PostgreSQL database with a 7-day
-  point-in-time restore window. Pro is $30 and Scale $99 a month. Usage past
-  the allowance costs $0.05 per GB-RAM-hour, up to a spend cap you set.
-- **Pick Gregale when:** you want releases that reach real traffic gradually
-  and roll themselves back, previews for every pull request, and APIs that
-  stop billing between requests.
-- **Watch out for:** one region today; no durable local disk, so state goes in
-  managed PostgreSQL or object storage; no managed MySQL or MongoDB, and
-  managed Redis is not generally available yet. An API that is busy around the
-  clock usually costs less on Fly.io or Railway. Progressive rollouts are in
-  beta.
-
-## What a small production API costs
-
-One API instance that is always on, plus the smallest paid Postgres:
-
-- **Render:** $7 for a Starter instance plus $6 for Render Postgres, so $13 a
-  month on the Hobby workspace, plus storage.
-- **Railway:** $5 a month minimum, credited toward usage. An API that holds
-  512 MB all month uses about $5 of memory before CPU, and Postgres bills the
-  same way.
-- **Fly.io:** $3.69 for a 512 MB Machine plus $4 for Managed Postgres, so
-  $7.69 a month in the lowest-priced regions.
-- **Gregale:** $10 a month on Hobby, database included. An API that serves
-  requests some of the time stays well inside the 200 GB-RAM-hours, because
-  it is not billed while paused between requests.
-
-## Releases and rollback
-
-All four platforms build from Git and keep the previous version serving until
-the new one passes its health check. They differ in what happens next:
-
-- **Render and Railway** send all traffic to the new version once it is
-  healthy. If it then starts failing, you roll back by hand.
-- **Fly.io** replaces Machines one at a time by default. Its canary strategy
-  starts one new Machine, health-checks it, then replaces the rest.
-- **Gregale** sends 1% of real traffic to the new version, moves up only while
-  the evidence is clean, and rolls back automatically on a higher 5xx rate,
-  crash loops or a p95 latency regression. See
-  [Canary deploys with automatic rollback](/articles/canary-deploys).
-
-On Gregale, follow a release step by step, or go back by hand:
+- **Pricing:** Hobby is $10 a month for 5 apps with 512 MB each and 200 GB-RAM-hours, with one managed PostgreSQL database and a 7-day restore window. Pro is $30 and Scale is $99.
+  More compute costs $0.05 per GB-RAM-hour, up to a spend cap you set.
+- **Good at:** several small APIs with Postgres on one bill, and releases nobody has to
+  watch. [Canary deploys](/articles/canary-deploys) shows how the steps work.
+- **Watch out for:** one region, near Montreal, and no local disk. There is no managed MySQL
+  or MongoDB, and managed Redis isn't generally available yet. If the API is busy day and
+  night, Fly.io and Railway cost less.
 
 ```bash
 gregale deploy --name my-api
@@ -119,24 +146,25 @@ gregale release wait latest --app my-api --rollout --progress   # print each tra
 gregale rollback my-api                                          # back to the previous release
 ```
 
-## How to choose
+## How to decide in an afternoon
 
-- **Simplest fixed price and a mature managed Postgres:** Render.
-- **Several databases in one project, paid by usage:** Railway.
-- **Users on several continents, control over each Machine:** Fly.io.
-- **A small team without an ops person that wants releases to roll themselves
-  back and idle APIs to cost nothing:** Gregale.
+1. Read last month's traffic and memory from the host you use now, and put them in the
+   table above.
+2. Deploy the same branch to two of the three. Every one can start a small app within its
+   free usage.
+3. Time a request from where your users are, once warm and once after 20 minutes of quiet.
+4. Break a release on purpose and roll it back. The one where that felt easy is the one to
+   keep.
 
-For one platform in depth, see the comparisons
-[Gregale vs Render](/vs/render), [Gregale vs Railway](/vs/railway) and
-[Gregale vs Fly.io](/vs/fly). To look beyond these three, see
-[Render alternatives](/articles/render-alternatives),
+For one platform in depth, see [Gregale vs Render](/vs/render),
+[Gregale vs Railway](/vs/railway) and [Gregale vs Fly.io](/vs/fly). To look beyond these
+three, see [Render alternatives](/articles/render-alternatives),
 [Railway alternatives](/articles/railway-alternatives) and
 [Fly.io alternatives](/articles/flyio-alternatives).
 
 ## Sources
 
-Checked against each vendor's own pages on November 25, 2026:
+Checked against each vendor's own pages on December 25, 2026:
 [Render pricing](https://render.com/pricing),
 [Render free instances](https://render.com/docs/free),
 [Render regions](https://render.com/docs/regions),

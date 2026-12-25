@@ -90,7 +90,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/hard-cloud-spend-caps':
     'AWS Budgets and Vercel alert unless you set up a stop; Fly.io and Render document no spend cap. Gregale stops compute at a hard overage cap with HTTP 402.',
   '/articles/heroku-alternatives':
-    'Heroku alternatives: Render, Railway, Fly.io, Northflank, Cloud Run, DigitalOcean, Gregale, Elastic Beanstalk and Dokku compared on prices and idle billing.',
+    'The best Heroku alternative by need, and what a web process, a worker and Postgres cost on Render, Railway, Fly.io, DigitalOcean, Gregale and Heroku itself.',
   '/articles/host-go-api-scale-to-zero':
     'Host a Go API on Gregale: built from go.mod into a small binary, billing paused about a second after idle, with canary rollbacks and bundled Postgres.',
   '/articles/host-nextjs-postgres-outside-vercel':
@@ -100,7 +100,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/immutable-paas-audit-log-ai-coding-agents':
     'See what an AI agent changed in production and why, tell its changes from yours, and compare audit logs on GitHub, Railway, Render and Vercel.',
   '/articles/koyeb-alternatives':
-    'New Koyeb users now start on Pro at $29 a month. 9 alternatives compared: Gregale, Fly.io, Render, Railway, Northflank, Cloud Run, DigitalOcean and more.',
+    'New Koyeb accounts start at $29 a month. What one API and Postgres cost on Render, Fly.io, DigitalOcean, Railway and Gregale, and who has GPUs instead.',
   '/articles/microvm-isolation':
     'Gregale runs every app instance in its own Firecracker microVM with its own kernel, network namespace and memory limit. Your Dockerfile works unchanged.',
   '/articles/nodejs-api-and-worker':
@@ -118,7 +118,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/remote-dev-environment-without-docker-desktop':
     'Run gregale dev for an isolated, auto-expiring cloud dev environment with hot reload, managed Postgres and production routing. No local Docker needed.',
   '/articles/render-vs-railway-vs-flyio':
-    'Render vs Railway vs Fly.io for a production API: price, regions, managed Postgres and releases, where each fits, and where Gregale fits as a fourth option.',
+    'One API, Postgres and 100 GB of traffic: about $27 on Render, $13 on Railway, $10 on Fly.io. Regions, free plans and rollbacks compared, and which to pick.',
   '/articles/sidecar-companions-without-kubernetes':
     'Run OpenTelemetry, Sentry or Datadog sidecars, or your own pinned images, next to your app on Gregale, declared in gregale.yaml with no Kubernetes.',
   '/articles/ssrf-protection-egress-denylist-paas':
@@ -136,7 +136,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/undo-ai-agent-changes':
     'Undo what an AI agent changed in production: the deploy, config, crons and database. What Heroku, Vercel, Prisma and Gregale each put back.',
   '/articles/vercel-alternatives':
-    'Vercel alternatives: Gregale, Render, Railway, Fly.io, Cloud Run, Northflank, DigitalOcean, Netlify and Cloudflare Workers on seat pricing, limits and Postgres.',
+    'Vercel alternatives for the frontend (Netlify, Cloudflare) and the backend (Render, Railway, Gregale), what each costs a team of five, and how to move.',
   '/articles/websockets-sse-scale-to-zero':
     'Host a WebSocket or SSE app that scales to zero without dropping clients: Gregale holds connections at the edge and wakes your app only for messages.',
   '/articles/what-breaks-when-app-scales-to-zero':

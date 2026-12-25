@@ -66,7 +66,7 @@ of its running process. The measurements are in
 | **Fly.io**               | Firecracker microVM per Machine                                    | Lower-level: you choose and manage Machines, regions and volumes                                                                          |
 | **AWS Lambda / Fargate** | Firecracker microVMs                                               | You assemble the rest from AWS services (API Gateway, IAM, queues, CodeDeploy)                                                            |
 | **Google Cloud Run**     | 2nd gen: microVM with a full Linux kernel; 1st gen: gVisor sandbox | Jobs and worker pools use 2nd gen only                                                                                                    |
-| **Heroku**               | Containers (dynos)                                                 | Platform in sustaining engineering since February 2026                                                                                    |
+| **Heroku**               | Containers (dynos)                                                 | Eco dynos sleep when idle; larger dynos run all the time                                                                                  |
 | **Render**               | Containers                                                         | Render's own writing describes services as containers, not built for untrusted user code; a separate sandboxes product is in early access |
 | **Railway**              | Containers                                                         | No per-service VM isolation documented; Railway Sandboxes (beta) are VMs                                                                  |
 

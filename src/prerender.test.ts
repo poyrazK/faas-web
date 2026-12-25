@@ -1024,7 +1024,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'heroku-alternatives',
         vs: 'heroku',
         doc: 'migrate-from-heroku',
-        date: '2026-12-06',
+        date: '2026-12-25',
       },
       {
         slug: 'render-alternatives',
@@ -1037,10 +1037,10 @@ describeBuilt('prerendered pages', () => {
         slug: 'cloud-run-alternatives',
         vs: 'cloud-run',
         doc: 'migrate-from-cloud-run',
-        date: '2026-12-06',
+        date: '2026-12-25',
       },
-      { slug: 'vercel-alternatives', vs: 'vercel', doc: 'migrate-from-vercel', date: '2026-12-06' },
-      { slug: 'koyeb-alternatives', vs: 'koyeb', doc: 'migrate-from-koyeb', date: '2026-12-06' },
+      { slug: 'vercel-alternatives', vs: 'vercel', doc: 'migrate-from-vercel', date: '2026-12-25' },
+      { slug: 'koyeb-alternatives', vs: 'koyeb', doc: 'migrate-from-koyeb', date: '2026-12-25' },
       {
         slug: 'northflank-alternatives',
         vs: 'northflank',
