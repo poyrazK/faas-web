@@ -12,7 +12,7 @@ _Gregale publishes this page. Replit’s prices come from its
 [publishing costs](https://docs.replit.com/billing/deployment-pricing),
 [publishing and database billing](https://docs.replit.com/billing/about-usage-based-billing)
 and [managing spend](https://docs.replit.com/billing/managing-spend), checked
-on December 3, 2026. Gregale’s come from its [plans page](/docs/plans)._
+on December 25, 2026. Gregale’s come from its [plans page](/docs/plans)._
 
 ## What Replit costs
 
@@ -63,18 +63,31 @@ data transfer from $0.10 to $0.05 per GiB, and database storage from $1.50 to
 $0.35 per GiB a month. Many complaints about Replit hosting costs online
 predate that.
 
-| Publishing option     | How it’s billed                                                                                                   |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Autoscale             | Compute units ($0.60 per million; a CPU-second is 18 units, a GB-second of RAM 2) plus $0.40 per million requests |
-| Reserved VM           | $15 a month for a shared 0.5 vCPU with 2 GB, dedicated VMs from $35 a month; runs all month                       |
-| Static                | Free hosting; data transfer past Core’s 100 GiB a month costs $0.05 per GiB                                       |
-| Production PostgreSQL | $0.16 per compute hour while active, plus $0.35 per GiB a month of storage                                        |
+| Publishing option     | How it’s billed                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Autoscale             | $2 a month, plus compute units ($0.60 per million; a CPU-second is 18 units, a GB-second of RAM 2) and $0.40 per million requests      |
+| Scheduled             | $2 a month, plus the same compute units while the job runs                                                                             |
+| Reserved VM           | $15 a month for a shared 0.5 vCPU with 2 GB. Dedicated: $35 (1 vCPU, 4 GB), $50 (2 vCPU, 8 GB) or $130 (4 vCPU, 16 GB). Runs all month |
+| Static                | Free hosting; data transfer past Core’s 100 GiB a month costs $0.05 per GiB                                                            |
+| Production PostgreSQL | $0.16 per compute hour while active, plus $0.35 per GiB a month of storage                                                             |
 
-An Autoscale app goes idle after 15 minutes without requests and costs
-nothing while idle. The database is the line to watch: it counts as active
-while it gets queries and for 5 minutes after the last one. A health check, a
-cron job or a page that polls the database every few minutes keeps it from
-ever suspending, and a month has about 730 hours.
+The $2 base fee is charged for each Autoscale or Scheduled app, even in a month
+with no visitors. Apart from that, Autoscale bills CPU and memory only while it
+handles requests, so quiet hours cost nothing extra.
+
+Replit’s docs work out three examples:
+
+| App                    | Requests a month | Compute | Requests | With the $2 base fee |
+| ---------------------- | ---------------: | ------: | -------: | -------------------: |
+| Small business website |           75,000 |   $0.36 |    $0.03 |                $2.39 |
+| API service            |          300,000 |   $2.38 |    $0.12 |                $4.50 |
+| One daily job          |                0 |   $0.03 |       $0 |                $2.03 |
+
+So hosting is rarely the expensive part. **The database is the line to watch.**
+It counts as active while it gets queries and for 5 minutes after the last one.
+A health check, a cron job or a page that asks the database something every few
+minutes keeps it active all month: 730 hours at $0.16 is about $117, more than
+five times the price of Core.
 
 ## Is Replit free?
 
@@ -120,14 +133,14 @@ change it much; it only separates the two.
 
 - **You build with the Agent and want building and hosting in one place**,
   without setting up Git or a second account.
-- **The app is small.** At the August 2026 prices, Replit’s own examples put
-  a small site or API on Autoscale at a few dollars a month.
+- **The app is small.** Replit’s own examples put a small site or API on
+  Autoscale at $2.39 to $4.50 a month.
 - **A small team shares one budget.** Core covers up to 5 builders on one
   subscription.
 
 ## What we verified
 
-Replit’s plans, prices, billing rules and the August 2026 price cut come from
-its pricing page and docs on December 3, 2026. We didn’t use Replit Agent for
-this page, and Replit doesn’t publish a price per checkpoint. Gregale’s plans
-are from its plans page on the same date.
+Replit’s plans, prices, billing rules and cost examples come from its pricing
+page and docs on December 25, 2026. We read about the August 2026 price cut on
+December 3. We didn’t use Replit Agent for this page, and Replit doesn’t publish
+a price per checkpoint. Gregale’s plans are from its plans page.

@@ -45,12 +45,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Every production deploy starts at 1% of traffic, rolls back on 5xx errors or slowdowns, checks bindings first, and can restore code with Postgres.',
   '/solutions/scale-to-zero-apis':
     'Estimate scale-to-zero API costs on Free and Hobby. See when billing pauses, what wakes an app and whether a Docker container fits the free plan.',
-  '/vs/cloudflare-workers':
-    'Gregale vs Cloudflare Workers: V8 isolates and Containers vs Firecracker microVMs, full CPython and Docker support, bundled Postgres and canary rollbacks.',
-  '/vs/digitalocean':
-    'Gregale vs DigitalOcean App Platform: always-on container rates and separate Postgres vs a ~1 s idle pause, PR previews and automatic canary rollbacks.',
-  '/vs/replit':
-    'Gregale vs Replit: moving production APIs and AI-built backends from browser workspaces to Git-based Firecracker microVMs with rollbacks and spend caps.',
   '/articles/ai-agent-hosting-budget':
     'Stop an AI agent running up your cloud bill: narrow credentials, AWS and Google Cloud budgets that act, and a per-agent budget that prices changes first.',
   '/articles/ai-agent-production-approval':
@@ -66,7 +60,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/backend-without-devops':
     'What an ops person does (builds, releases, backups, TLS, scaling, alerts, cost limits), how Gregale covers it for a small team, and what you still own.',
   '/articles/best-cloud-for-ai-coding-agents':
-    'What makes a cloud safe for Claude Code, Codex, Cursor and Gemini CLI: scoped keys, human approval, cost previews, undo and auto-rollback, across 6 clouds.',
+    'Which host to give Claude Code, Codex or Cursor: six clouds compared on previews, gradual releases, approvals, keys and spending limits.',
   '/articles/canary-deploys':
     'Bad deploy throwing errors? Gregale rolls it back by itself: every release starts at 1% of traffic and moves up only while it stays as healthy as the last one.',
   '/articles/claude-code-deploy-production-safely':
@@ -125,8 +119,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Run gregale dev for an isolated, auto-expiring cloud dev environment with hot reload, managed Postgres and production routing. No local Docker needed.',
   '/articles/render-vs-railway-vs-flyio':
     'One API, Postgres and 100 GB of traffic: about $27 on Render, $13 on Railway, $10 on Fly.io. Regions, free plans and rollbacks compared, and which to pick.',
-  '/articles/replit-alternatives':
-    'Replit alternatives for production: Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean compared for Git-owned AI-built backends with spend caps.',
   '/articles/sidecar-companions-without-kubernetes':
     'Run OpenTelemetry, Sentry or Datadog sidecars, or your own pinned images, next to your app on Gregale, declared in gregale.yaml with no Kubernetes.',
   '/articles/ssrf-protection-egress-denylist-paas':

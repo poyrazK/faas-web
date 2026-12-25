@@ -1846,7 +1846,7 @@ describe('articles', () => {
     );
     expect(vercel).toContain(`Gregale Free runs ${freePlan}`);
     expect(vercel).toContain(`needs more than ${hobby.ramMb} MB`);
-    expect(vercel).toContain('stops billing a minute after the last request');
+    expect(vercel).toContain('Gregale pauses the app about a second later');
 
     const netlify = body('can-netlify-host-a-backend').replace(/\s+/g, ' ');
     expect(netlify).toContain(`The Free plan runs ${freePlan}`);

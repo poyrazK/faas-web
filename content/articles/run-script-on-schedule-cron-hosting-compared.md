@@ -1,17 +1,26 @@
-**To run a script on a schedule without a server, the free options are GitHub
-Actions (every 5 minutes at most, and runs can be late or dropped at busy
-times), Cloudflare Workers Cron Triggers (every minute, but 10 ms of CPU per
-run on the free plan) and Vercel (once a day on Hobby for Cron Jobs, every 15
-minutes with up to 15 minutes of jitter for the new Schedules).** Render and
-Railway run any command on a schedule and bill only while it runs. Gregale
-calls a route on your app, or runs a command, every minute if you want, and
+**Pick by where the script lives. If it is already part of a web app, let a
+scheduler call a route on that app: your host's own cron, or an outside service
+such as cron-job.org. If it is a script on its own, use something that starts it,
+runs it and stops it: GitHub Actions, Render or Railway.** GitHub Actions is the
+quickest to set up when a late run doesn't matter. Render runs any command from $1
+a month and up to 12 hours. Gregale, which we make, calls a route on your app and
 wakes the app for it. In our test, runs started about one second after their
-scheduled minute, and a 2-second job was billed about 6 seconds per run once
-the app was set to pause between requests.
+scheduled minute.
 
-_Gregale publishes this page. Every limit and price names its vendor and comes
-from that vendor's own docs or pricing page, checked on November 30, 2026. The
-Gregale numbers are from our own test, described below._
+| Your job                                                    | Start with                                                                     |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| A weekly or nightly task for a repository                   | [GitHub Actions](#github-actions)                                              |
+| A long script, up to hours, in any language                 | [Render](#render)                                                              |
+| A route on an app that is online already                    | [An outside cron service](#cron-services-that-call-a-url), or your host's cron |
+| A few lines of JavaScript every minute                      | [Cloudflare Workers](#cloudflare-workers-cron-triggers)                        |
+| A job inside a Next.js app on Vercel                        | [Vercel](#vercel)                                                              |
+| A job that needs your app's database, on time, every minute | [Gregale](#gregale)                                                            |
+| Something in an AWS or Google Cloud account                 | [EventBridge Scheduler or Cloud Scheduler](#cron-services-that-call-a-url)     |
+| Several steps that depend on each other                     | [Cron vs Airflow](/articles/cron-vs-airflow)                                   |
+
+_Gregale publishes this page. Every limit and price comes from the vendor's own
+docs or pricing page, checked on December 25, 2026. The Gregale numbers are from
+our own test on November 30, described below._
 
 For a Python script in particular, with Heroku Scheduler in the comparison
 and a cron that writes to Postgres, see
@@ -26,20 +35,47 @@ and a cron that writes to Postgres, see
 | **Vercel** Cron Jobs (legacy)        | Hobby: once a day; Pro: every minute       | Hobby: anywhere in the scheduled hour                                                     | A Vercel Function, called by URL                                    | The function's duration limit                                                                  | Billed as function usage                                                                                                                    |
 | **Vercel** Schedules (beta)          | Hobby: every 15 minutes; Pro: every minute | Within a jitter window: always 15 minutes on Hobby, 1 minute by default on Pro            | A function, a route or a queue consumer                             | The function's duration limit                                                                  | Hobby: 5,000 runs per billing period                                                                                                        |
 | **Render** cron jobs                 | Any cron expression, in UTC                | One run at a time: the next waits for the active one                                      | Any Linux command or Docker image                                   | 12 hours                                                                                       | Per second of running time, $1 a month minimum per cron job; 512 MB: $0.00016 a minute                                                      |
+| **Heroku** Scheduler                 | Every 10 minutes                           | Not exact: Heroku says runs are expected but not guaranteed                               | A command in a one-off dyno                                         | Until the command ends                                                                         | The add-on is free; you pay for the seconds the dyno runs                                                                                   |
 | **Railway** cron jobs                | Every 5 minutes                            | Can vary by a few minutes; a run is skipped while the previous one is still active        | Your service's start command, which must exit                       | Until it exits                                                                                 | Per minute of RAM and CPU used; Hobby is $5 a month with $5 of usage included                                                               |
 | **Gregale** (Hobby and above)        | Every minute, in any IANA timezone         | About 1 second after the minute in our test                                               | A `POST` to a route on your app, or a command (preview)             | 30 seconds for a route (up to the plan's request timeout); 10 minutes by default for a command | Plan RAM for each second the app runs, about 6 seconds for a 2-second job in our test; Hobby is $10 a month with 200 GB-RAM-hours included  |
+
+## Cron services that call a URL
+
+These don't run your code. They send a request to an address at the time you set, so
+your app must be online, or able to wake up, when the request comes.
+
+| Service                    | Most frequent                            | How long it waits for an answer       | Price                                                       |
+| -------------------------- | ---------------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| **cron-job.org**           | Every minute                             | 30 seconds                            | Free, paid for by donations                                 |
+| **EasyCron**               | Every 20 minutes free, every minute paid | 5 seconds free, up to 12 hours paid   | Free for 200 runs a day; paid from $24 a year               |
+| **Google Cloud Scheduler** | Every minute                             | You set a deadline for each job       | $0.10 a month per job, with 3 jobs free per billing account |
+| **EventBridge Scheduler**  | Every minute                             | It starts AWS services such as Lambda | 14 million runs a month free, then $1 per million           |
+
+Two rules make this safe:
+
+1. **Protect the route.** Anyone can guess `/jobs/daily`. Send a long random value
+   in a header, and refuse the request when it doesn't match.
+2. **Answer quickly.** If the job takes longer than the service waits, it is marked
+   as failed even when it finishes. Save the work to do, answer at once, and process
+   it after that.
+
+This also works for an app on a host whose own schedule is too slow or too vague. A
+request every few minutes has a side effect, though: an app that sleeps when it is
+quiet won't sleep any more. On a host that bills running time, that shows on the
+bill.
 
 ## Two shapes of scheduled job
 
 A schedule either **runs a command** or **calls code that is already
 deployed**:
 
-- **A command:** GitHub Actions, Render and Railway start your script in its
+- **A command:** GitHub Actions, Render, Railway and Heroku start your script in its
   own process, let it run to the end and stop. This fits a script you already
   run by hand: a backup, a report, a scraper. Gregale's command crons (in
   preview) work the same way, in a fresh VM of your app's live deployment.
 - **A call:** Cloudflare Workers calls a `scheduled()` handler, Vercel calls a
-  function, and a Gregale cron sends a `POST` to a route on your app. The job
+  function, an outside cron service calls a URL, and a Gregale cron sends a `POST`
+  to a route on your app. The job
   lives next to the code it uses, with the same database connection,
   configuration and secrets.
 
@@ -75,6 +111,8 @@ the catches:
 - Scheduled runs can be delayed when GitHub Actions is busy, which includes
   the start of every hour, and if the load is high enough, queued jobs can be
   dropped. GitHub suggests scheduling at another minute of the hour.
+- Times are UTC unless you add a `timezone` to the schedule, such as
+  `Europe/Istanbul`. That option is new, and older guides still say it's missing.
 - Schedules run on the latest commit of the default branch only.
 - In a public repository, scheduled workflows are turned off after 60 days
   without repository activity.
@@ -108,6 +146,10 @@ in beta on every plan. Schedules add timezones, one-time runs and schedules
 created at runtime. On Hobby a schedule runs at most every 15 minutes, with a
 15-minute jitter window, and a team gets 5,000 runs per billing period. Pro
 runs every minute with a 1-minute window. Both bill the function's usage.
+
+For a process that should never stop, Vercel now has Daemons, in beta. They run all
+the time and their memory is billed all the time, so they are not a cron
+replacement.
 
 ## Render
 
@@ -149,7 +191,7 @@ gregale cron runs CRON_ID   # start time, duration and outcome of each run
 
 The handler gets 30 seconds to answer, or the app's request timeout where that
 is longer: up to 1 minute on Hobby, 5 on Pro and 15 on Scale. Work that takes
-longer belongs in a [job](/docs/jobs).
+longer fits a command, below, better than a route.
 
 Each run carries an `X-Faas-Invocation-Source: cron` header that a visitor
 can't forge, and an `X-Faas-Invocation-Id` to recognize a run you've already
@@ -223,8 +265,7 @@ script that sleeps for 3 seconds. Start times and durations come from
   seconds after the command started.
 - **Two crons at once:** at 12:30 UTC both route crons fired at the same
   instance. The handler blocks, so the second run waited for the first and
-  took 4.14 seconds. An `async` handler, or work handed to a
-  [job](/docs/jobs), avoids that.
+  took 4.14 seconds. An `async` handler avoids that.
 - **Billing without a `pause` setting:** the app kept running after each run,
   and 10 route runs between 12:11 and 12:30 UTC were billed 91,344
   MB-seconds: about 35 seconds each at 264 MB (256 MB plus 8 MB).
@@ -261,6 +302,22 @@ or Render's $1 costs less than a Gregale plan. Gregale fits when the job
 belongs to an app you already host there: its crons come with the plan and
 draw on the same included hours.
 
+## What goes wrong with scheduled scripts
+
+- **The clock is not yours.** Most schedulers use UTC. "Every day at 9" moves by an
+  hour twice a year in many countries, unless the scheduler takes a timezone.
+- **Nobody notices a run that didn't happen.** A crash sends an error, a missing run
+  sends nothing. At the end of the script, call a monitor such as Healthchecks.io
+  that complains when the call doesn't come. See [get an alert when a cron
+  job stops running](/articles/alert-when-cron-job-stops-running).
+- **It runs twice.** Write each result with a key that can exist only once, such as
+  the date of the report. Then a second run changes nothing.
+- **It works by hand but not on the schedule.** The scheduled run has other
+  environment variables and another working folder. Use full paths, and print the
+  names of the variables it found, never their values.
+- **Everything starts at minute 0.** Pick an odd minute, such as `17 3 * * *`. The
+  scheduler and the APIs you call are both quieter then.
+
 ## Which one to pick
 
 - **A weekly or nightly task in a public repository, where a late run doesn't
@@ -269,6 +326,8 @@ draw on the same included hours.
   Triggers, on the free plan if it fits in 10 ms of CPU.
 - **A job inside a Next.js app already on Vercel:** Vercel, on Pro if it must
   run more than once a day on time.
+- **An app on a host without good schedules:** an outside service such as
+  cron-job.org, with a secret in the request.
 - **A long batch script, up to hours, in any language:** Render cron jobs.
 - **A short script in a project already on Railway, every 5 minutes or
   slower:** Railway cron jobs.
@@ -281,7 +340,7 @@ Airflow](/articles/cron-vs-airflow) before you add a scheduler.
 
 ## Sources
 
-Checked on November 30, 2026:
+Checked on December 25, 2026:
 [GitHub Actions schedule event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule),
 [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions),
 [GitHub Actions limits](https://docs.github.com/en/actions/reference/limits),
@@ -296,6 +355,11 @@ Checked on November 30, 2026:
 [Render pricing](https://render.com/pricing),
 [Railway cron jobs](https://docs.railway.com/reference/cron-jobs),
 [Railway plans and pricing](https://docs.railway.com/reference/pricing/plans),
+[Heroku Scheduler](https://devcenter.heroku.com/articles/scheduler),
+[cron-job.org FAQ](https://cron-job.org/en/faq/),
+[EasyCron plans](https://www.easycron.com/pricing),
+[Google Cloud Scheduler pricing](https://cloud.google.com/scheduler/pricing),
+[EventBridge pricing](https://aws.amazon.com/eventbridge/pricing/),
 [Gregale crons](/docs/crons),
 [Gregale plans](/docs/plans) and
 [Gregale pricing](/pricing).
