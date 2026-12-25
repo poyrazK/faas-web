@@ -766,20 +766,26 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
-  it('keeps database rollback limits consistent across the feature page and its Markdown copy', () => {
+  it('promises only the safe releases every account can use, on the page and in its Markdown copy', () => {
     const route = 'dist/features/database-rollbacks';
     const html = readFileSync(route + '/index.html', 'utf8');
     const md = readFileSync(route + '.md', 'utf8');
     for (const page of [html, md]) {
-      expect(page).toContain('one database per switch');
-      expect(page).toContain('free permanent slot');
-      expect(page).toContain('https://gregale.dev/docs/rollback-with-database#what-to-expect');
-      expect(page).not.toMatch(
-        /restore[s]? each (managed PostgreSQL )?database migrated|restores each managed PostgreSQL database/
-      );
+      expect(page).toContain('It brings back the earlier code and leaves every row in place.');
+      expect(page).toContain('The original is never overwritten.');
+      expect(page).toContain('Gradual releases are in beta.');
+      expect(page).toContain('3 of 768');
+      // Rolling the database back with the code is not open to every account.
+      expect(page).not.toContain('--restore-databases');
     }
     expect(html).toContain('href="/docs/postgres-point-in-time-restore"');
-    expect(md).toContain('[See database plans](https://gregale.dev/pricing)');
+    for (const file of [
+      'dist/index.html',
+      'dist/llms.txt',
+      'dist/features.md',
+      'dist/templates.md',
+    ])
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/--restore-databases|Coordinated code/);
   });
 
   it('lists each integration once in the directory, structured data and Markdown', () => {
@@ -3177,9 +3183,11 @@ describeBuilt('structured data', () => {
     expect(software?.offers).toMatchObject({ '@type': 'AggregateOffer', lowPrice: 0 });
     expect(software?.featureList?.length).toBeGreaterThanOrEqual(9);
     const featureText = software?.featureList?.join(' | ') ?? '';
-    for (const term of ['WebSockets', 'WAF', 'outbound API relay', 'tools/list']) {
+    for (const term of ['WebSockets', 'WAF', 'Redis', 'separate copy', 'MCP servers']) {
       expect(featureText).toContain(term);
     }
+    // Features that are not open to every account stay out of the summary.
+    expect(featureText).not.toMatch(/outbound API relay|tools\/list|control plane/);
   });
 
   it('gives every article, feature, solution, report, comparison and tool a breadcrumb trail', () => {
@@ -3338,7 +3346,7 @@ describeBuilt('structured data', () => {
     for (const path of [
       '/articles/best-cloud-for-ai-coding-agents',
       '/articles/canary-deploys',
-      '/articles/rollback-code-and-database',
+      '/articles/undo-bad-delete-postgres-point-in-time-restore',
       '/articles/mcp-server-hosting',
       '/research/paas-intermittent-api-cost-model-2026-11-25',
       '/research/firecracker-snapshot-restore-ssd-2026-09-09',

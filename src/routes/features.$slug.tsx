@@ -2,7 +2,8 @@ import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
 import { articleDate } from '@/lib/articles';
-import { FEATURES_TITLE, type FeatureProof } from '@/lib/features';
+import { ProductionRunSection } from '@/components/production-run';
+import { FEATURES_TITLE } from '@/lib/features';
 import { vendorsForFeature } from '@/lib/feature-vendors';
 import { START_FREE_CTA } from '@/lib/platform-claims';
 import { templatesForFeature } from '@/lib/public-templates';
@@ -119,7 +120,7 @@ function FeaturePage() {
         </div>
       </section>
 
-      {feature.proof ? <ProofSection proof={feature.proof} /> : null}
+      {feature.proof ? <ProductionRunSection run={feature.proof} /> : null}
 
       <section aria-labelledby="highlights-title" className="mt-12 border-t border-border pt-10">
         <h2 id="highlights-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
@@ -383,39 +384,6 @@ function FeaturePage() {
         </section>
       ) : null}
     </article>
-  );
-}
-
-function ProofSection({ proof }: { proof: FeatureProof }) {
-  return (
-    <section aria-labelledby="proof-title" className="mt-12 border-t border-border pt-10">
-      <h2 id="proof-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
-        From a production run
-      </h2>
-      <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">
-        <time dateTime={proof.ranOn} className="font-medium text-foreground">
-          {articleDate(proof.ranOn)}.
-        </time>{' '}
-        {proof.intro}
-      </p>
-      {proof.output ? (
-        <div className="mt-5">
-          <Markdown source={`\`\`\`${proof.language ?? 'text'}\n${proof.output}\n\`\`\``} />
-        </div>
-      ) : null}
-      <dl className="mt-6 divide-y divide-border rounded-2xl border border-border">
-        {proof.results.map((row) => (
-          <div
-            key={row.label}
-            className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-3.5"
-          >
-            <dt className="text-sm text-muted-foreground sm:text-base">{row.label}</dt>
-            <dd className="font-medium">{row.value}</dd>
-          </div>
-        ))}
-      </dl>
-      {proof.note ? <p className="mt-4 text-sm text-muted-foreground">{proof.note}</p> : null}
-    </section>
   );
 }
 

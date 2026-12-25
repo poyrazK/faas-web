@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
+import { ProductionRunSection } from '@/components/production-run';
 import { articleDate } from '@/lib/articles';
 import { START_FREE_CTA } from '@/lib/platform-claims';
 import { SOLUTIONS_TITLE } from '@/lib/solutions';
@@ -110,6 +111,24 @@ function SolutionPage() {
           ))}
         </div>
       </section>
+
+      {solution.example ? (
+        <section aria-labelledby="example-title" className="mt-12 border-t border-border pt-10">
+          <h2 id="example-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
+            {solution.example.heading}
+          </h2>
+          <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">
+            {solution.example.intro}
+          </p>
+          <div className="mt-5">
+            <Markdown
+              source={`\`\`\`${solution.example.language}\n${solution.example.code}\n\`\`\``}
+            />
+          </div>
+        </section>
+      ) : null}
+
+      {solution.proof ? <ProductionRunSection run={solution.proof} /> : null}
 
       <section aria-labelledby="guides-title" className="mt-12 border-t border-border pt-10">
         <h2 id="guides-title" className="text-2xl font-medium tracking-tight sm:text-3xl">

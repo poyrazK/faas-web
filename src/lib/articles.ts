@@ -1371,11 +1371,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: '413-request-entity-too-large',
-    title: '413 Request Entity Too Large: causes and fixes',
+    title: '413 Request Entity Too Large: find the limit and fix it',
     summary:
-      'A 413 means the request body is over a size limit on the way: CDN, nginx, platform or framework. Each hop’s default limit and how to raise it or avoid it.',
+      'A 413 means the request body is over a size limit at the CDN, proxy, platform or framework. How to find which one, each default limit, and how to raise it.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What does 413 Request Entity Too Large mean?',
@@ -1406,6 +1406,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'What is the difference between 413 and 414?',
         answer:
           '413 means the request body is too large. 414 URI Too Long means the URL itself is too long, often from a large query string; send that data in the body instead.',
+      },
+      {
+        question: 'How do I find out which server returned the 413?',
+        answer:
+          'Look at the body: an HTML page with nginx in the footer comes from nginx, and the plain text request entity too large comes from Express. Then send files of growing size; failing at 1 MB points to nginx, 4.5 MB to Vercel and 100 MB to Cloudflare.',
+      },
+      {
+        question: 'How do I fix 413 on docker push?',
+        answer:
+          'The proxy in front of your registry refused a layer. Set client_max_body_size 0 in its nginx configuration, which turns the limit off, and reload nginx.',
       },
     ],
   },
@@ -1481,11 +1491,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: '405-method-not-allowed',
-    title: '405 Method Not Allowed: what it means and how to fix it',
+    title: '405 Method Not Allowed: causes and fixes, with FastAPI',
     summary:
-      'A 405 means the URL exists but not for that HTTP method. Read the Allow header, then check the route, redirects that turn POST into GET, and CORS preflights.',
+      'A 405 means the URL exists but not for that HTTP method. Tested fixes for FastAPI, redirects that turn POST into GET, CORS preflights and static files.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What does 405 Method Not Allowed mean?',
@@ -1511,6 +1521,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'Why does Express return 404 instead of 405?',
         answer:
           'Express doesn’t send 405. A known path with an unhandled method falls through to its 404 page, Cannot POST /path.',
+      },
+      {
+        question: 'Why does FastAPI return {"detail":"Method Not Allowed"}?',
+        answer:
+          'The path matches a route, but not with that method. Usually a POST route was opened in the browser, which sends GET, or StaticFiles mounted at / caught the request before the API route.',
+      },
+      {
+        question: 'Why does FastAPI return 405 for HEAD requests?',
+        answer:
+          '@app.get doesn’t add HEAD. Uptime monitors often send HEAD, so declare that route with @app.api_route and methods GET and HEAD.',
       },
     ],
   },
@@ -1552,9 +1572,9 @@ export const ARTICLES: readonly Article[] = [
     slug: '499-client-closed-request',
     title: '499 Client Closed Request: what it means and how to fix it',
     summary:
-      'nginx logs 499 when the client closed the connection before the server answered. Find who gave up, usually a timeout in front of a slow response, and fix it.',
+      'A 499 means the client closed the connection before the server answered. What it means in nginx, Cloudflare, Traefik and Vertex AI, and how to find who gave up.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What does status 499 mean?',
@@ -1580,6 +1600,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'What is the AWS load balancer equivalent of 499?',
         answer:
           'An AWS Application Load Balancer logs 460 when the client closed the connection before the load balancer’s idle timeout ran out.',
+      },
+      {
+        question: 'What does a 499 mean in Cloudflare?',
+        answer:
+          'The visitor’s side closed the connection before the request was complete. It only appears in logs and analytics. A low, steady rate is normal; a rise usually follows a slower origin or more cache misses.',
+      },
+      {
+        question: 'What does 499 CANCELLED mean in Vertex AI?',
+        answer:
+          'The call was canceled, typically by your own client or SDK when its deadline passed. Raise that timeout or stream the response.',
       },
     ],
   },
@@ -1622,9 +1652,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'cloudflare-error-521',
     title: 'Cloudflare error 521: web server is down, how to fix it',
     summary:
-      'Cloudflare shows 521 when the origin refuses its connection: a stopped web server, a port that doesn’t match the SSL mode, or a firewall rejecting Cloudflare.',
+      'Cloudflare shows 521 when your server refuses its connection. Two commands find the cause: a stopped web server, the wrong port, or a firewall that rejects it.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What does Cloudflare error 521 mean?',
@@ -1650,6 +1680,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can a visitor fix a 521 error?',
         answer:
           'No. Only the site’s owner or host can, by bringing the web server back or unblocking Cloudflare.',
+      },
+      {
+        question: 'Is error 521 permanent?',
+        answer:
+          'No. It goes away as soon as the site’s web server runs again and accepts Cloudflare’s connections.',
+      },
+      {
+        question: 'Why do I get a 521 when the server is running?',
+        answer:
+          'It listens on the wrong port or only on 127.0.0.1, or a firewall rejects Cloudflare’s addresses. Run ss -ltnp on the server, then call the server directly with curl --resolve.',
       },
     ],
   },
@@ -1960,11 +2000,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'javascript-heap-out-of-memory',
-    title: 'JavaScript heap out of memory in Node.js: how to fix it',
+    title: 'JavaScript heap out of memory: how to fix it in Node.js',
     summary:
-      'Node.js crashes with JavaScript heap out of memory when V8 hits its heap limit. Raise it with --max-old-space-size, or find the leak with heap snapshots.',
+      'Node.js hit its heap limit. How to see your current limit, raise it on Windows, macOS, Docker and CI, fix Next.js, Angular and Jest runs, and find a leak.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What does JavaScript heap out of memory mean?',
@@ -1990,6 +2030,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'How do I find a memory leak in Node.js?',
         answer:
           'Run with --heapsnapshot-near-heap-limit=1 and open the snapshot in Chrome DevTools’ Memory tab; compare it with an earlier snapshot to see which objects keep growing.',
+      },
+      {
+        question: 'What is the default heap size in Node.js?',
+        answer:
+          'Node.js picks it from the memory it can see, so it differs between machines. Node.js 26 on a 36 GB Mac printed 4192 MB. Read yours from heap_size_limit in v8.getHeapStatistics().',
+      },
+      {
+        question: 'Why does --max-old-space-size have no effect?',
+        answer:
+          'The number may be no higher than the limit you already have, or a second value in the npm script wins over NODE_OPTIONS. If the process ends with Killed or 137, the machine or container ran out of memory instead.',
       },
     ],
   },
@@ -2413,11 +2463,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'cloudflare-error-1016',
-    title: 'Cloudflare error 1016 (Origin DNS error): causes and fix',
+    title: 'Cloudflare error 1016 (Origin DNS error): how to fix it',
     summary:
-      "Cloudflare error 1016 means it can't resolve your origin: a proxied CNAME to a hostname that doesn't exist, or a missing A record. How to find and fix it.",
+      'Cloudflare can’t find your origin’s address. Check the record’s target with dig, then fix the CNAME, tunnel, Worker or custom domain behind error 1016.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What is Cloudflare error 1016?',
@@ -2443,6 +2493,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'Why did error 1016 appear after a migration?',
         answer:
           'The record still points at a target on the old platform, which no longer exists. Point it at the new host’s target.',
+      },
+      {
+        question: 'Does a stopped Cloudflare Tunnel cause error 1016?',
+        answer:
+          'It can. Cloudflare’s tunnel documentation says visitors see 1016 when a tunnel stops, and its error pages list 1033 for a tunnel that isn’t connected. Start cloudflared and run it as a service.',
+      },
+      {
+        question: 'Is Cloudflare blocking me when I see error 1016?',
+        answer:
+          'No. Cloudflare couldn’t find the site’s server because of a DNS problem on the owner’s side. Nothing on your device causes it.',
       },
     ],
   },
@@ -2488,11 +2548,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'context-deadline-exceeded',
-    title: 'How to fix context deadline exceeded in Go',
+    title: 'context deadline exceeded: Docker, Kubernetes and Go fixes',
     summary:
-      'Trace a Go timeout to DNS, a connection, a database pool or a slow response. Use httptrace and DB.Stats to find where the time went.',
+      'A Go program ran out of time. What was slow and how to fix it in docker pull, Helm, readiness probes, Prometheus, Temporal and your own Go code.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What does context deadline exceeded mean?',
@@ -2519,15 +2579,30 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'They are written in Go, so a network call that runs out of time reports the same error. Check connectivity to the API or registry they call.',
       },
+      {
+        question: 'How do I fix context deadline exceeded in docker pull?',
+        answer:
+          'Call https://registry-1.docker.io/v2/ with curl from the machine the Docker daemon runs on. A 401 means the registry is reachable; then set the proxy for the daemon in daemon.json, because it ignores your shell’s settings.',
+      },
+      {
+        question: 'Why does Helm say context deadline exceeded?',
+        answer:
+          'Helm waited until its --timeout, 5 minutes by default, and a hook or pod still wasn’t ready. Check kubectl get events for the pod that failed, fix it, and raise --timeout only if it is just slow.',
+      },
+      {
+        question: 'Why does Prometheus show context deadline exceeded for a target?',
+        answer:
+          'The scrape took longer than scrape_timeout, 10 seconds by default. Time the metrics page with curl from the Prometheus machine, then make the page smaller or raise the timeout for that job.',
+      },
     ],
   },
   {
     slug: 'etimedout',
-    title: 'connect ETIMEDOUT in Node.js: causes and how to fix it',
+    title: 'ETIMEDOUT in Node.js, npm and Postman: causes and fixes',
     summary:
-      'ETIMEDOUT means a connection got no answer in time: a firewall or IP allowlist dropping traffic, a blocked port such as SMTP 25, or a wrong address.',
+      'ETIMEDOUT means a connection got no answer in time: a firewall dropping traffic, a blocked port or a wrong address. Fixes for Node.js, Lambda, npm and Postman.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What does connect ETIMEDOUT mean?',
@@ -2553,6 +2628,21 @@ export const ARTICLES: readonly Article[] = [
         question: 'What is UND_ERR_CONNECT_TIMEOUT?',
         answer:
           'Node’s built-in fetch, through undici, gave up connecting after its default 10 seconds. The causes are the same as for connect ETIMEDOUT.',
+      },
+      {
+        question: 'How do I fix npm ETIMEDOUT?',
+        answer:
+          'Run npm ping, then check npm config get registry, proxy and https-proxy. A proxy setting left over from another network is a common cause; delete it with npm config delete proxy.',
+      },
+      {
+        question: 'Why does my AWS Lambda function time out with ETIMEDOUT?',
+        answer:
+          'A function attached to a VPC has no internet access until its private subnets route to a NAT gateway. Also check that its security group allows the outbound port.',
+      },
+      {
+        question: 'Should I retry after ETIMEDOUT?',
+        answer:
+          'Yes, a few times with a growing wait, if the timeouts come and go. Retry only requests that are safe to repeat, because a timeout while waiting for a response doesn’t tell you whether the server did the work.',
       },
     ],
   },
@@ -2643,11 +2733,11 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'exec-format-error',
-    title: 'exec format error: what it means and how to fix it',
+    title: 'exec format error in Docker and Linux: causes and fixes',
     summary:
-      'exec format error means the kernel refused to run a file: usually an arm64 image on an amd64 server, a script without a shebang, or a broken download.',
+      'exec format error means the file isn’t built for this machine: an arm64 image on an amd64 server, a script without a shebang, or a broken download.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What does exec format error mean?',
@@ -2673,6 +2763,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does Gregale run arm64 images?',
         answer:
           'No. Gregale runs Linux/amd64. From a multi-platform tag it picks the amd64 image, and an image with no amd64 variant is rejected before it deploys.',
+      },
+      {
+        question: 'Why does my script run in the terminal but fail in Docker?',
+        answer:
+          'It has no shebang. A shell falls back to reading such a script itself, but Docker, systemd, Python and Node.js start the file directly and get exec format error. Put #!/bin/sh on the first line.',
+      },
+      {
+        question: 'How do I fix exec format error in AWS Lambda?',
+        answer:
+          'Build the image for the function’s architecture, with --platform linux/amd64 for x86_64 or linux/arm64 for arm64, or change the function’s architecture setting to match the image.',
       },
     ],
   },
@@ -2960,9 +3060,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'x509-certificate-signed-by-unknown-authority',
     title: 'x509: certificate signed by unknown authority: causes and fixes',
     summary:
-      'Go, Docker and kubectl print this when no trusted root signed the server’s certificate: a scratch image without CA certs, a private CA or a company proxy.',
+      'Go, Docker, kubectl and GitLab Runner print this if they don’t trust the CA that signed a certificate. How to find the missing CA and where each tool needs it.',
     publishedOn: '2026-12-18',
-    updatedOn: '2026-12-18',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What does x509: certificate signed by unknown authority mean?',
@@ -2988,6 +3088,16 @@ export const ARTICLES: readonly Article[] = [
         question: 'Should I set InsecureSkipVerify?',
         answer:
           'No. It accepts any certificate. Add the right root to the image or to a CertPool instead.',
+      },
+      {
+        question: 'How do I fix it for Kubernetes image pulls?',
+        answer:
+          'Put the registry’s CA on every node in /etc/containerd/certs.d/<registry>/ and name it in that folder’s hosts.toml. An imagePullSecret doesn’t change which CAs the node trusts.',
+      },
+      {
+        question: 'How do I fix it in GitLab Runner?',
+        answer:
+          'Save your GitLab server’s CA as /etc/gitlab-runner/certs/<hostname>.crt, or set tls-ca-file in config.toml. Jobs that run git or curl inside an image need the CA installed there too.',
       },
     ],
   },

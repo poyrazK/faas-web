@@ -1,6 +1,7 @@
 import type { FaqEntry } from './faq.ts';
 import { RESTORE_CONTEXT, RESTORE_TARGET } from './platform-claims.ts';
 import { featureVendorsMarkdown, vendorsForFeature } from './feature-vendors.ts';
+import { productionRunMarkdown, type ProductionRun } from './production-run.ts';
 import { templatesForFeature } from './public-templates.ts';
 
 /**
@@ -25,22 +26,6 @@ export interface FeatureDocLink {
   label: string;
 }
 
-export interface FeatureResult {
-  label: string;
-  value: string;
-}
-
-/** One dated run on production. Re-run it before changing a number. */
-export interface FeatureProof {
-  /** The day we ran it, as YYYY-MM-DD. */
-  ranOn: string;
-  intro: string;
-  language?: string;
-  output?: string;
-  results: readonly FeatureResult[];
-  note?: string;
-}
-
 /** Heading a feature sits under on `/features`. Ungrouped entries are platform features. */
 export type FeatureGroup = 'overview' | 'product' | 'running' | 'platform';
 
@@ -63,7 +48,7 @@ export interface Feature {
   codeTitle: string;
   codeLanguage: string;
   codeSnippet: string;
-  proof?: FeatureProof;
+  proof?: ProductionRun;
   highlights: readonly FeatureHighlight[];
   comparison: readonly FeatureComparisonRow[];
   limits?: readonly string[];
@@ -87,103 +72,134 @@ export const FEATURES: readonly Feature[] = [
   ...RUNNING_FEATURES,
   {
     slug: 'database-rollbacks',
-    category: 'Data & releases',
-    maturity: 'GA',
-    plans: 'Pro or Scale with a free database slot',
-    pricingCta: 'See database plans',
-    title: 'Database-synced rollbacks',
-    headline: 'Roll back your app and its managed PostgreSQL database together',
+    category: 'Releases & recovery',
+    maturity: 'GA & Beta',
+    plans: 'All plans; restores on Hobby+',
+    title: 'Safe releases, rollback and database restore',
+    headline: 'A bad release reaches 1% of requests, then goes back by itself',
     summary:
-      'Roll back an app and one managed PostgreSQL database together. The original keeps later writes. The restored copy needs a free permanent slot.',
+      'Gregale sends a new version 1% of requests first and compares its errors with the version already running. When errors rise, traffic goes back without anyone stepping in.',
+    problem:
+      'A health check says the new version is up. It does not say that the orders page works. On many hosts the new version takes every visitor the moment it answers that check, and the first person to notice a broken route is a customer.',
     overview:
-      'A plain Gregale rollback leaves PostgreSQL unchanged. If the previous release needs the old data, Gregale can switch the app to that release and a restored copy of one database attached for migrations. The current release keeps serving until Gregale verifies the new credentials.',
+      'Gradual releases are the default, so there is nothing to configure. After an app’s first production release, each new version moves through 1%, 10%, 50% and 100% of traffic, usually within 3 to 5 minutes. If you go back, only the code changes. Orders and signups that arrived in between stay in the database.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-14',
-    codeTitle: 'Roll back code and database together, or restore data independently',
+    updatedOn: '2026-12-25',
+    codeTitle: 'Ship, go back, or restore data beside the original',
     codeLanguage: 'bash',
-    codeSnippet: `gregale rollback my-api --to v41 --restore-databases
+    codeSnippet: `# Deploy. The new version starts at 1% of traffic
+gregale deploy
 
-# Or restore only the database and switch the app without changing code
-gregale postgres restore orders --name orders-0900 --point-in-time 2026-11-26T09:00:00Z --switch my-api`,
+# Go back to the release that served before
+gregale rollback my-api --wait
+
+# Open the database as it was at 09:00, next to the live one
+gregale postgres restore orders --name orders-0900 \\
+  --point-in-time 2026-12-25T09:00:00Z`,
+    proof: {
+      ranOn: '2026-12-25',
+      intro:
+        'We shipped a broken version of a small shop on purpose. Version 3 read a database column that does not exist, so every order request failed while its health check still returned 200. A script kept calling the live address the whole time, and nobody touched the release.',
+      output: `$ gregale deploy --name corner-shop
+Candidate v3 serving 1% of traffic. https://corner-shop.gregale.app
+Rollout: 1% traffic · step 1/4 · in progress
+
+$ gregale release summary v3 --app corner-shop
+rollout: aborted at 0% traffic (step 1/4)
+  last decision: 5xx regression (candidate 8.7%, stable 0.0%;
+  2/23 vs 0/318 requests; synthetic probes included)`,
+      results: [
+        { label: 'From live to stopped', value: '92 seconds' },
+        { label: 'Requests that failed', value: '3 of 768' },
+        { label: 'Commands we ran to stop it', value: 'None' },
+        { label: 'Going back by hand after a later release', value: '16.5 seconds' },
+        { label: 'Orders lost', value: 'None' },
+      ],
+      note: 'The same errors opened one issue with the failing route and the release that caused it. The app has no error-tracking package in it.',
+    },
     highlights: [
       {
-        title: 'One database per switch',
+        title: 'Errors compared, version against version',
         detail:
-          'With --restore-databases, Gregale restores one managed PostgreSQL database to the start of the earliest release command being undone. The restore point must fall inside the 7-day window.',
+          'Each step waits until both versions have answered enough requests to compare. More 5xx responses than the running version, or a crash loop, sends traffic back.',
       },
       {
-        title: 'Later orders stay on the original',
+        title: 'Still watching after 100%',
         detail:
-          'If an order arrives after the restore point, the app will no longer see it after the switch. Compare the original with the copy before reconciling later orders and edits.',
+          'For 30 minutes after a release takes all traffic, Gregale compares its errors and p95 latency with the version before it. A clear regression rolls it back.',
       },
       {
-        title: 'Credential checks before the switch',
+        title: 'Seven days of Postgres history',
         detail:
-          'Your current release keeps serving while Gregale restores the copy, stages credentials, and checks SQL connectivity before fencing and switching the app.',
+          'Open any moment of the last 7 days as a new database or a short-lived branch. The original is never overwritten. In a December 5 test, a restored copy was ready 15 seconds after we started it.',
       },
       {
-        title: 'Data-only switch without code changes',
+        title: 'Rows back without losing newer ones',
         detail:
-          'When code is healthy and data is not, restore a managed PostgreSQL database to any timestamp in its 7-day window and switch the app in place.',
+          'In the same test we deleted 500 orders, took a new one, and copied the missing rows back from a branch. The app ended with every old order and the new one.',
       },
     ],
     comparison: [
       {
-        capability: 'Coordinated code + DB rollback',
-        typicalPaas: 'Reverts image only; manual DB backup restore and rebind',
-        gregale: 'Switches to the earlier code and a restored copy of one database',
+        capability: 'A version that fails on one route',
+        typicalPaas: 'Passes its health check and takes all the traffic',
+        gregale: 'Gets 1% first, and its error rate is compared with the running version',
       },
       {
-        capability: 'Writes after the restore point',
-        typicalPaas: 'In-place restores risk overwriting recent rows',
-        gregale: 'Creates a new restored copy and leaves original DB intact',
+        capability: 'Going back',
+        typicalPaas: 'Someone notices, finds the last good deploy and redeploys it',
+        gregale: 'Automatic on an error or latency regression, or one command',
       },
       {
-        capability: 'Credential verification',
-        typicalPaas: 'App boots and discovers broken credentials live',
-        gregale: 'Stages and verifies SQL credentials before fencing traffic',
+        capability: 'Rows deleted by mistake',
+        typicalPaas: 'Restore a backup, then work out what changed since',
+        gregale: 'Open the database at any moment of the last 7 days beside the live one',
       },
+    ],
+    limits: [
+      'Gradual releases are in beta. Rollback and database restore are generally available.',
+      'An app’s first production release goes straight to 100%, because nothing is running to compare it with. Pull request previews and worker apps don’t use a gradual release either.',
+      'A few visitors may still meet the broken version before Gregale stops it. In our run it was 3 requests out of 768.',
+      'When a migration ran in between, Gregale does not go back by itself. Check that the older code works with the new tables, then confirm the rollback.',
+    ],
+    elsewhere: [
+      'Pick Vercel’s Rolling Releases when the project already lives there and you want a person to press the button for each stage.',
+      'Pick Argo Rollouts or Flagger when you run Kubernetes and need your own metrics to decide.',
     ],
     docSlugs: [
-      { slug: 'rollback-with-database', label: 'Roll back code and one database' },
-      { slug: 'postgres-point-in-time-restore', label: 'Restore windows and database limits' },
-      { slug: 'releases', label: 'Releases & rollbacks' },
-      { slug: 'postgres', label: 'Managed PostgreSQL' },
       { slug: 'rollouts', label: 'Canary rollouts' },
-      { slug: 'release-controls', label: 'Release controls' },
+      { slug: 'rollouts-automatic-canary', label: 'How the default canary decides' },
+      { slug: 'rollback-to-revision', label: 'Roll back to a release' },
+      { slug: 'postgres-point-in-time-restore', label: 'Restore Postgres to a moment' },
+      { slug: 'releases', label: 'Releases & rollbacks' },
+      { slug: 'issues', label: 'Issues' },
     ],
     articleSlugs: [
-      'rollback-code-and-database',
       'canary-deploys',
-      'deploy-freezes-release-approvals-schedules',
-      'atomic-multi-service-releases',
+      'undo-bad-delete-postgres-point-in-time-restore',
+      'verify-production-deployment',
+      'pre-traffic-service-binding-verification',
     ],
     faq: [
       {
-        question: 'Can one rollback restore multiple PostgreSQL databases?',
+        question: 'Do I have to set up canary releases?',
         answer:
-          'No. Gregale supports one database per switch. If release commands migrated several databases, restore each separately and check the bindings and schema compatibility before rolling back the code.',
+          'No. Every production release after the first one starts at 1% by default. To send a fix to everyone at once, deploy with --rollout immediate. Gregale still watches it for 30 minutes: in a December 22 test, a bad version shipped that way was rolled back 78 seconds after its first failed request.',
       },
       {
-        question: 'Can I use the temporary restore slot for a coordinated rollback?',
+        question: 'Does a rollback change my database?',
         answer:
-          'No. The copy becomes the database serving the app and needs a free permanent slot. Hobby includes one database, so the original already fills the plan. Pro and Scale also need room for the copy. The temporary extra slot is for a standalone restore.',
+          'No. It brings back the earlier code and leaves every row in place. If a release in between ran a migration, Gregale refuses the rollback and names the releases it would cross, so you can check the older code against the new tables before you confirm.',
       },
       {
-        question: 'Does --restore-databases overwrite my existing PostgreSQL database?',
+        question: 'What if my app has very few visitors?',
         answer:
-          'No. Gregale restores a new database named <name>-before-v<revision> and rebinds the app to it. All writes that landed in the original database after the restore point remain untouched until you explicitly delete the old database.',
+          'Gregale sends its own requests, twenty a minute split across the routes you choose, to both versions and compares those. The compute they use is billed like any other request, about 0.09 GB-hours for a quiet rollout of a 256 MB app.',
       },
       {
-        question:
-          'Can I restore a database and switch my app without rolling back application code?',
+        question: 'How far back can I restore Postgres?',
         answer:
-          'Yes. Run gregale postgres restore <db> --name <new-name> --point-in-time <timestamp> --switch <app> to execute the same credential staging, fencing, drain, and switch flow while keeping the current code release.',
-      },
-      {
-        question: 'Is there brief downtime during a database-synced rollback?',
-        answer:
-          'While the database copy restores and SQL credentials are checked, the app continues serving. Gregale then fences traffic, drains active instances, switches the binding and release, and resumes the app (typically under a minute plus wake time).',
+          'Up to 7 days, to any moment. The restored copy counts toward your plan’s database limit, and one restore may go one database past that limit for 7 days. A branch that lasts 7 days or less does not count.',
       },
     ],
   },
@@ -281,61 +297,98 @@ gregale edge rule trace my-api --project shop --environment staging --url https:
     plans: 'Hobby, Pro, Scale',
     pricingCta: 'See realtime plans',
     title: 'Managed WebSocket and SSE hosting for idle apps',
-    headline: 'Keep WebSocket and SSE clients connected while your app sleeps',
+    headline: 'Keep browsers connected while your app sleeps',
     summary:
-      'Gregale holds idle connections at the edge. Hobby costs $10 a month and includes up to 200 concurrent connections per account. App compute pauses while the backend sleeps. Outbound messages count toward app egress.',
+      'Gregale holds the WebSocket and SSE connections, so your app can sleep between messages. It is part of every paid plan, from $10 a month, with up to 200 connections on Hobby.',
+    problem:
+      'An order screen, a progress bar or a chat needs an open connection to every browser. If your app holds those connections itself, it has to run day and night for screens that are mostly waiting, and every deploy cuts them off.',
     overview:
-      'For a job progress page, let each browser subscribe to a channel. A worker publishes an update when the job finishes. Gregale handles heartbeats between updates. If your app needs to read every raw frame, use direct WebSockets and budget for a running instance.',
+      'Browsers connect to an address on your app’s own domain, and Gregale answers their heartbeats. When something happens, your code publishes one message to a channel and everyone listening gets it. A message from a browser reaches your app as a normal HTTP request.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-13',
-    codeTitle: 'Create a managed realtime endpoint and broadcast from anywhere',
+    updatedOn: '2026-12-25',
+    codeTitle: 'Create an endpoint, then publish from anywhere',
     codeLanguage: 'bash',
-    codeSnippet: `# Create an endpoint backed by your app callbacks (pipe secret via stdin)
+    codeSnippet: `# Browser messages will arrive at your app as HTTP requests
 printf '%s\\n' "$CALLBACK_TOKEN" | gregale realtime create my-app \\
   --callback-url https://my-app.example.com \\
   --callback-auth-token-stdin
 
-# Set ENDPOINT_ID to the ID returned above, then send a sample update
-gregale realtime publish my-app "$ENDPOINT_ID" notifications --data '{"status":"ready"}'`,
+# Clients connect to wss://my-app.example.com/__gregale/realtime/ENDPOINT_ID
+gregale realtime publish my-app "$ENDPOINT_ID" kitchen \\
+  --data '{"order":3,"item":"Tea","status":"new"}'`,
+    proof: {
+      ranOn: '2026-12-25',
+      intro:
+        'We connected a client to the “kitchen” channel of a small shop app, put the app to sleep, and published an order from the command line. The client’s own log shows the message arriving while no copy of the app was running.',
+      output: `# The client
+19:37:39.873Z connected
+
+# The app goes to sleep
+$ gregale app park corner-shop
+$ gregale app instances corner-shop
+corner-shop: no instances (app is parked)
+
+# An order comes in
+$ gregale realtime publish corner-shop $ENDPOINT kitchen --data '{"order":3,…}'
+Realtime message queued for 1 of 1 targeted connection(s).
+
+# The client
+19:38:03.576Z message {"order":3,"item":"Tea","status":"new"}`,
+      results: [
+        { label: 'Copies of the app running when the message arrived', value: 'None' },
+        { label: 'The publish command, start to finish', value: '0.49 seconds' },
+        { label: 'Reconnects', value: 'None' },
+      ],
+      note: 'In a longer test on December 22, a visitor stayed connected for 7 minutes and 19 seconds while the app slept.',
+    },
     highlights: [
       {
-        title: 'Heartbeats handled while parked',
+        title: 'Heartbeats are not your app’s job',
         detail:
-          'Clients connect to wss://<your-app-host>/__gregale/realtime/<endpoint-id> over WebSocket or HTTPS SSE. Gregale maintains heartbeats while your app stays at zero resident RAM.',
+          'Gregale keeps each socket open and answers its pings. Your app stays asleep and uses no memory while a hundred screens sit idle.',
       },
       {
-        title: 'Wake-on-message callbacks',
+        title: 'Messages from browsers are HTTP requests',
         detail:
-          'Incoming client messages and connection lifecycle hooks invoke your backend over HTTP callbacks; once processed, the app parks again after its idle timeout.',
+          'A message, a new connection or a disconnect calls a route in your app. It wakes, handles the request and can sleep again.',
       },
       {
-        title: 'Zero-connection backend broadcasts',
+        title: 'Publish from a job, a cron or another service',
         detail:
-          'Publish to channels or send directly to a connection via the Node/Python/Go SDKs, REST API, or CLI from short-lived handlers or background jobs.',
+          'Send to a channel or to one connection with the Node, Python and Go SDKs, the API or the CLI. The sender does not hold a connection.',
       },
       {
-        title: 'Explicit trade-off vs. direct WebSockets',
+        title: 'Deploys don’t drop the screen',
         detail:
-          'Self-terminated WebSockets (--websocket-enabled) remain available when sockets must terminate inside the app, whereas Managed Realtime maximizes savings on long, sparse connections.',
+          'The connection ends at Gregale, not inside your app, so a new version of the app does not cut it.',
       },
     ],
     comparison: [
       {
-        capability: 'Idle client WebSocket connections',
-        typicalPaas: 'Keeps app container running and billed 24/7',
-        gregale:
-          'Edge holds connections without running the app. Paid plan and egress limits apply.',
+        capability: 'A hundred idle browsers',
+        typicalPaas: 'Keep the app running, and billed, around the clock',
+        gregale: 'Held by Gregale while the app sleeps',
       },
       {
-        capability: 'Client transport support',
-        typicalPaas: 'Separate third-party realtime SaaS required for sleep',
-        gregale: 'Built-in WebSocket and HTTPS Server-Sent Events',
+        capability: 'Sending an update from a background job',
+        typicalPaas: 'Redis pub/sub and a server that owns the sockets',
+        gregale: 'One publish call',
       },
       {
-        capability: 'Fan-out publish from serverless jobs',
-        typicalPaas: 'Requires Redis pub/sub + dedicated socket fleet',
-        gregale: 'Single SDK/API/CLI publish call wakes zero extra servers',
+        capability: 'Networks that block WebSockets',
+        typicalPaas: 'Write and host a fallback',
+        gregale: 'Server-Sent Events on the same endpoint',
       },
+    ],
+    limits: [
+      'Managed realtime is in beta on Hobby, Pro and Scale. Message history, presence and one-time tickets are still in preview.',
+      'Hobby allows 200 connections at once, Pro 1,000 and Scale 5,000, counted across your account.',
+      'Delivered messages count toward your app’s outgoing traffic.',
+    ],
+    elsewhere: [
+      'Pick Cloudflare Durable Objects when each room needs its own state and code next to the socket.',
+      'Open WebSockets inside your own app when it must read every raw frame, as a multiplayer game does. Gregale supports that too, and the app stays running while a socket is open.',
+      'Pick Ably when messages must be delivered from many regions of the world.',
     ],
     docSlugs: [
       { slug: 'realtime', label: 'Managed realtime' },
@@ -355,24 +408,24 @@ gregale realtime publish my-app "$ENDPOINT_ID" notifications --data '{"status":"
     ],
     faq: [
       {
-        question: 'Which parts of Managed Realtime are Beta today vs. Preview?',
-        answer:
-          'Realtime endpoints, WebSocket and SSE connections held while your app is parked, callbacks, live publish, direct/principal send, connection operations, and fair-use limits are Beta on every paid plan. Retained history/resumable protocol, presence, occupancy, tickets, and worker groups are per-account Preview.',
-      },
-      {
         question: 'Which plan supports 1,000 concurrent connections?',
         answer:
-          'Pro allows 1,000 simultaneous WebSocket and SSE connections across the account. Scale allows 5,000. Count open tabs and streams across all endpoints, and leave room for reconnects. Per-node and per-address limits also apply.',
+          'Pro allows 1,000 WebSocket and SSE connections at once across the account. Scale allows 5,000. Count open tabs, not users, and leave room for reconnects.',
       },
       {
         question: 'What does a dashboard with 100 idle connections cost?',
         answer:
-          'One dashboard with 100 connected browsers fits the Hobby account limit of 200. The $10 monthly plan includes realtime. Heartbeats use no app compute while the app sleeps. Callbacks consume compute and delivered messages use the app’s egress allowance.',
+          'It fits the Hobby plan, which costs $10 a month and allows 200 connections. Heartbeats use no app compute. Callbacks to your app use compute for as long as they run, and delivered messages use the app’s traffic allowance.',
       },
       {
-        question: 'What if I want to handle raw WebSocket frames directly inside my app process?',
+        question: 'How do I decide who may listen to a channel?',
         answer:
-          'You can still enable --websocket-enabled on the app directly. Keep in mind those sockets terminate inside your running VM, which keeps that instance active and billed while connections stay open.',
+          'Gregale asks your app when a client connects or joins a channel, and your app answers yes or no. Keep account credentials on your backend, never in the browser.',
+      },
+      {
+        question: 'Can I keep WebSockets inside my own app?',
+        answer:
+          'Yes. Turn on --websocket-enabled for the app. Those sockets end inside your virtual machine, so it stays running, and billed, for as long as one is open.',
       },
     ],
   },
@@ -482,65 +535,95 @@ gregale dlq list my-api`,
     category: 'Runtime',
     maturity: 'GA & Beta',
     plans: 'Free, Hobby, Pro, Scale',
-    title: 'Firecracker snapshot restore & wake-ahead',
-    headline: 'Isolated microVMs that park to $0 and pre-wake downstream services automatically',
-    summary: `Every workload runs in its own Firecracker microVM that snapshots to disk at zero RAM cost (${RESTORE_TARGET}) and pre-wakes internal service dependencies automatically.`,
-    overview:
-      'Most scale-to-zero platforms force either shared container kernels, multi-second cold starts, or cascading delays when an edge API calls internal microservices. Gregale pairs hardware-virtualized Firecracker snapshots with Service Wake-Ahead, after-restore lifecycle hooks, and zero-rewrite OCI compatibility.',
-    updatedOn: '2026-12-08',
-    codeTitle: 'Configure after_restore hooks and multi-service wake-ahead in YAML',
+    title: 'Firecracker microVMs that sleep and wake',
+    headline: 'A virtual machine for every app, awake in a third of a second',
+    summary:
+      'Every instance runs in its own Firecracker microVM with its own kernel. An idle app is saved to disk with its memory intact, so the next request continues from there instead of starting the app again.',
+    problem:
+      'Most hosts make you choose. Either your app shares a kernel with other customers, or it gets its own machine that runs, and bills, all night for nobody. And when a sleeping container wakes, it starts from zero: load the framework, open the connections, warm up.',
+    overview: `Bring a Dockerfile, an image or plain source. If your app calls another of your services and both are asleep, Gregale wakes them together. ${RESTORE_TARGET}. ${RESTORE_CONTEXT}`,
+    updatedOn: '2026-12-25',
+    codeTitle: 'Refresh connections after a wake, and wake services together',
     codeLanguage: 'yaml',
-    codeSnippet: `# gregale.yaml — refresh in-memory connections right after snapshot restore
+    codeSnippet: `# gregale.yaml: refresh in-memory connections right after a wake
 lifecycle:
   after_restore:
     path: /internal/after-restore
     timeout_ms: 500
 
-# compose.yaml — toggle automatic wake-ahead per dependent service
+# compose.yaml: wake the services this one depends on
 services:
   billing:
     build: ./billing
     x-gregale-wake-ahead: true`,
+    proof: {
+      ranOn: '2026-12-25',
+      intro:
+        'We put a small shop API to sleep five times and timed the next request from a laptop in Istanbul. The request reads orders from Postgres, so each number covers the network, the wake, the app and the query. The last line is Gregale’s own timeline of the final wake.',
+      output: `request                    1      2      3      4      5   median
+first after sleeping   0.875  0.826  0.843  0.822  0.820   0.826 s
+the next one           0.492  0.479  0.476  0.484  0.484   0.484 s
+
+restore=76ms readiness=5ms wake_to_running=123ms first_byte=346ms`,
+      results: [
+        { label: 'What sleeping cost that visitor', value: '0.34 seconds' },
+        { label: 'Bringing the saved machine back', value: '76 ms' },
+        { label: 'Until the app answered its health check', value: '5 ms more' },
+      ],
+      note: 'Distance is most of the rest. In a December 15 test, a client in Canada saw a median of 206 ms after sleep and 30 ms while the app was awake, over 12 trials.',
+    },
     highlights: [
       {
-        title: 'MicroVM snapshot restore',
-        detail: `Idle instances park to snapshot on disk at zero resident RAM. ${RESTORE_TARGET}. ${RESTORE_CONTEXT}`,
+        title: 'Its own kernel, not a shared one',
+        detail:
+          'Instances don’t share an operating system with other customers. Each has its own Linux kernel, memory limit and network, held by the hypervisor.',
       },
       {
-        title: 'Service wake-ahead',
+        title: 'Nothing to start again',
         detail:
-          'When an app wakes, Gregale automatically starts waking its parked internal dependencies right away so multi-service chains avoid serialized cold-start stacks.',
+          'The snapshot includes the running process and what it has in memory. A framework that takes seconds to load does it once, not on each wake.',
       },
       {
-        title: 'After-restore hooks & automatic fallback',
+        title: 'Services wake together',
         detail:
-          'Run an idempotent loopback hook (X-Faas-After-Restore: 1) after guest clock and entropy repair; if it fails or times out, Gregale falls back cleanly to a fresh cold boot.',
+          'When an app wakes, the internal services it declares start waking too. In our December 17 test the internal call took 31 to 61 ms that way, and 227 to 405 ms without it.',
       },
       {
-        title: 'Warm pools, wake pages & timelines',
+        title: 'A cold boot is always there',
         detail:
-          'Inspect exact phase timings per wake in the Wake Timeline, show branded waiting pages to browser visitors if needed, or keep warm paused capacity on paid plans.',
+          'A snapshot is a shortcut, not a requirement. If one is missing, or your after-restore hook fails, Gregale boots the app from its image instead.',
       },
     ],
     comparison: [
       {
-        capability: 'Workload isolation boundary',
-        typicalPaas: 'Shared Linux kernel / cgroup containers',
-        gregale: 'Dedicated Firecracker KVM microVM per instance',
+        capability: 'What separates you from other customers',
+        typicalPaas: 'Often a container on a shared Linux kernel',
+        gregale: 'A Firecracker virtual machine with its own kernel',
       },
       {
-        capability: 'Cascading microservice wakes',
-        typicalPaas: 'Downstream services stay cold until caller reaches them',
-        gregale: 'Service wake-ahead wakes declared dependencies immediately',
+        capability: 'The first request after a quiet night',
+        typicalPaas: 'Starts the process, loads the framework, connects again',
+        gregale: 'Continues from saved memory, with a cold boot as the fallback',
       },
       {
-        capability: 'Post-restore connection refresh',
-        typicalPaas: 'Stale sockets discovered on live user request',
-        gregale: 'lifecycle.after_restore hook with cold-boot fallback',
+        capability: 'An API that calls a sleeping service',
+        typicalPaas: 'The caller wakes first, then waits for the next one',
+        gregale: 'Declared dependencies wake at the same time',
       },
+    ],
+    limits: [
+      'The first request after a quiet period waits for the wake. Paid plans can keep a minimum number of instances ready.',
+      'Local files don’t survive a sleep that ends in a cold boot or a new release. Keep files in a bucket and data in a database.',
+      'A database may close a connection while the app sleeps. Most pools open a new one; for the rest, use the after-restore hook, which is in beta.',
+    ],
+    elsewhere: [
+      'Pick Fly.io when you want to manage Firecracker machines yourself, in many regions.',
+      'Pick AWS Lambda when the work is short functions inside an AWS account.',
+      'Pick a dedicated server when the app is busy around the clock and never sleeps.',
     ],
     docSlugs: [
       { slug: 'scale-to-zero', label: 'Scale to zero' },
+      { slug: 'wake-timeline', label: 'Wake timeline' },
       { slug: 'internal-services', label: 'Internal services' },
       { slug: 'multi-service', label: 'Multi-service Compose' },
       { slug: 'container-compatibility', label: 'Container compatibility' },
@@ -560,17 +643,22 @@ services:
     faq: [
       {
         question: 'What does the snapshot restore target measure?',
-        answer: `${RESTORE_TARGET}. ${RESTORE_CONTEXT} The platform interval covers capacity admission or boot start through the first upstream byte (scheduler, snapshot restore, and internal proxy).`,
+        answer: `${RESTORE_TARGET}. ${RESTORE_CONTEXT} The platform interval runs from capacity admission to the first byte from your app: scheduling, restoring the snapshot and the internal proxy.`,
       },
       {
-        question: 'Do I have to configure Service Wake-Ahead manually for Compose apps?',
+        question: 'Do my Docker images run unchanged?',
         answer:
-          'Wake-ahead is enabled automatically for declared project dependencies and can also be toggled per app with gregale app wake-ahead <app> on|off or x-gregale-wake-ahead in Compose.',
+          'A Linux/amd64 image that serves HTTP and keeps its data outside the container does. Gregale also warns you before a deploy when it sees code that relies on local files.',
       },
       {
-        question: 'How do existing Docker images run with scale to zero?',
+        question: 'Do I have to configure anything for services to wake together?',
         answer:
-          'Any stateless Linux/amd64 Docker or OCI container listening on HTTP works without function SDK rewrites. Stateless contract checks also warn before deploy if code relies on local ephemeral disk surviving a park.',
+          'Not inside a project: it is on by default for the dependencies you declare. You can turn it on or off per app with gregale app wake-ahead.',
+      },
+      {
+        question: 'Am I billed while the app sleeps?',
+        answer:
+          'Not for compute. An instance that serves requests also pauses about a second after its last one, and paused time is not billed. An app doing background work keeps running, and is billed, while it works.',
       },
     ],
   },
@@ -672,66 +760,93 @@ gregale env rotate --app my-api DATABASE_URL="$NEW_DATABASE_URL" --restart`,
     plans: 'Hobby, Pro, Scale',
     pricingCta: 'See MCP hosting plans',
     title: 'MCP server hosting for Node.js, Python and Go',
-    headline: 'Host a remote MCP server in Node.js, Python or Go',
+    headline: 'Put your MCP server online and let it sleep between calls',
     summary:
-      'Run a Streamable HTTP server locally for free. Hosting starts on Hobby at $10 a month with a 60-second request limit. Gregale checks tool discovery before sending traffic to the new version.',
+      'Deploy a Node.js, Python or Go MCP server from its folder and give Claude, Cursor or ChatGPT one HTTPS address. From $10 a month, beside the API and database your tools use.',
+    problem:
+      'An MCP server on your laptop works for you. The rest of the team needs an address that is always there, and most of the day nobody calls it. Then come the questions a public tool raises: who may call it, how long may a call run, and what happens to connected clients when you ship a new version.',
     overview:
-      'Start with the Node.js example and call its add tool on your machine. You should get 12. Before deploying, review the tool permissions in gregale-mcp.json and check that your longest call fits the plan timeout.',
+      'Your server is an ordinary app that speaks Streamable HTTP at /mcp, so it gets the same gradual releases, logs and rollback as your API. Three starters come with sample tools, a resource and a prompt. If you already have a server built with FastMCP or an official SDK, deploy that folder instead.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-13',
-    codeTitle: 'Try a local MCP tool before choosing a plan',
+    updatedOn: '2026-12-25',
+    codeTitle: 'Create a server, deploy it and call a tool',
     codeLanguage: 'bash',
-    codeSnippet: `# Terminal 1, with the Gregale CLI and Node.js installed
+    codeSnippet: `# A Node.js server with sample tools. Add --runtime python or --runtime go
 gregale mcp server init --path ./my-mcp
-cd my-mcp
-npm ci
-npm start
+gregale deploy --name my-mcp --path ./my-mcp
 
-# Terminal 2
-gregale mcp client call --url http://127.0.0.1:8080/mcp \\
+# Let MCP clients in, with longer tool calls
+gregale app my-mcp --no-require-authn --request-timeout 300
+
+# Call it the way a client would
+gregale mcp client call --url https://my-mcp.gregale.app/mcp \\
   --tool add --arguments '{"a":7,"b":5}'`,
+    proof: {
+      ranOn: '2026-12-24',
+      intro:
+        'We deployed an order-lookup server written with FastMCP, the popular Python framework, and called it from its own client. A plain gregale deploy worked the first time.',
+      results: [
+        { label: 'Folder to live address, two runs', value: '54 and 62 seconds' },
+        { label: '100 lookups, 10 at a time', value: '100 correct, median 373 ms' },
+        { label: '50 lookups at the same moment', value: '50 of 50 answered' },
+        { label: 'A tool that works for 90 seconds', value: 'Finished, with live progress' },
+        { label: 'Connect and first answer after sleeping', value: '1.37 seconds' },
+        { label: 'The same while awake', value: '1.01 seconds' },
+      ],
+      note: 'You can try a server that runs on Gregale now. Connect a client to https://mcp-server-node.gregale.app/mcp and ask it to add two numbers. It is public, so don’t send it private data.',
+    },
     highlights: [
       {
-        title: 'Official Node, Go & Python starters',
+        title: 'Any language with an HTTP server',
         detail:
-          'Generate a working Streamable HTTP server at /mcp in seconds with sample tools, resources, prompts, health checks, and drain handlers wired.',
+          'Official starters for Node.js, Python and Go, or bring a server you already have. The address and the protocol are standard, so clients don’t need a plugin.',
       },
       {
-        title: 'Fail-closed tool, resource & prompt allowlists',
+        title: 'You choose who may call',
         detail:
-          'Every exposed capability must be listed in gregale-mcp.json (tool_scopes, resource_scopes, prompt_scopes). Unlisted tools are hidden and rejected with 403 tool_access_denied.',
+          'Leave a server open, or accept only access tokens from your own sign-in provider. The starters check the token on every request.',
       },
       {
-        title: 'Scale-to-zero between agent calls',
+        title: 'Permissions for each tool',
         detail:
-          'A parked server uses no billable app compute. The next call wakes it, so allow extra time for the first request after a quiet period.',
+          'The starters read a file that maps every tool to the scopes it needs. A tool you forgot to list is hidden, and a call to it is refused.',
       },
       {
-        title: 'Protocol diagnostics & readiness checks',
+        title: 'The database is next door',
         detail:
-          'Each new deployment runs MCP verification before taking live traffic, paired with readiness monitoring and optional PostgreSQL-backed durable MCP Tasks (Preview).',
+          'Attach Postgres, a bucket or a cache and your tools get the address as an environment variable. There is no second account to connect.',
       },
     ],
     comparison: [
       {
-        capability: 'Idle MCP server billing',
-        typicalPaas: 'Fixed monthly container charge even between sessions',
-        gregale: 'No compute charge while parked. The monthly plan still applies.',
+        capability: 'A server nobody calls at night',
+        typicalPaas: 'A machine that runs, and bills, all night',
+        gregale: 'Asleep at no compute charge; the monthly plan still applies',
       },
       {
-        capability: 'Per-tool allowlists & scoping',
-        typicalPaas: 'Hand-rolled auth middleware inside server code',
-        gregale: 'Declarative gregale-mcp.json scope maps enforced per tool',
+        capability: 'A tool that takes minutes',
+        typicalPaas: 'Cut off at the platform’s request limit',
+        gregale: 'Up to 300 seconds on Pro and 900 on Scale',
       },
       {
-        capability: 'Account management via MCP + guardrails',
-        typicalPaas: 'Direct destructive CLI tokens only',
-        gregale: 'Plan -> Verify -> Approval -> Undo workflows for agent safety',
+        capability: 'Shipping a broken version',
+        typicalPaas: 'Connected clients meet the errors',
+        gregale: 'Starts at 1% of requests and goes back when errors rise',
       },
+    ],
+    limits: [
+      'MCP hosting is in beta on Hobby, Pro and Scale.',
+      'A new app is closed until you open it, so an MCP client gets HTTP 401 at first. The third command above opens it.',
+      'Gregale hosts Streamable HTTP servers. A server that only speaks stdio needs an HTTP wrapper.',
+    ],
+    elsewhere: [
+      'Pick FastMCP Gateway when all your servers are FastMCP projects on GitHub and you want sign-in built in.',
+      'Pick Cloudflare Workers for small tools you can write for its runtime.',
+      'Pick Vercel when the server is one route in a Next.js app you already host there.',
     ],
     docSlugs: [
       { slug: 'mcp-hosting', label: 'Host an MCP server' },
-      { slug: 'agents', label: 'Coding agents & MCP' },
+      { slug: 'agents', label: 'Coding agents' },
       { slug: 'claude-code', label: 'Claude Code' },
       { slug: 'cursor', label: 'Cursor' },
       { slug: 'codex', label: 'Codex' },
@@ -739,8 +854,9 @@ gregale mcp client call --url http://127.0.0.1:8080/mcp \\
     ],
     articleSlugs: [
       'mcp-server-hosting',
+      'host-python-fastmcp-server',
+      'mcp-server-hosting-cost',
       'hosting-mcp-server-deploy-logs-rollback',
-      'best-cloud-for-ai-coding-agents',
     ],
     researchSlugs: [
       'mcp-server-hosting-matrix-2026-12-09',
@@ -753,84 +869,116 @@ gregale mcp client call --url http://127.0.0.1:8080/mcp \\
           'Hobby allows up to 60 seconds per request. For a 90-second tool, choose Pro or Scale. Pro allows up to 300 seconds. On Scale you can raise the request timeout to 900 seconds. Check the client timeout too.',
       },
       {
-        question: 'Which MCP transport and runtimes does Gregale support?',
+        question: 'How does Gregale compare with other MCP hosts?',
         answer:
-          'Gregale hosts Streamable HTTP MCP servers at /mcp and provides official starters via gregale mcp server init for Node.js, Go (--runtime go), and Python (--runtime python).',
+          'We compared 15 providers on December 24, 2026, from FastMCP Gateway to Google Cloud Run. The table in our guide to MCP server hosting lists what each one runs, who may call it and what it costs to start.',
       },
       {
-        question:
-          'What happens if an MCP tool is registered in code but omitted from gregale-mcp.json?',
+        question: 'Can a server stay private to my team?',
         answer:
-          'The scope maps act as allowlists. Any tool missing from auth.tool_scopes (or resource_scopes / prompt_scopes) is hidden from callers and rejected with 403 tool_access_denied.',
+          'Yes. Set the starter to accept only tokens from your sign-in provider, or keep the app closed and give callers a Gregale API key. Don’t open a server whose tools can read private data.',
       },
       {
-        question: 'Can coding agents also manage my Gregale apps safely over MCP?',
+        question: 'What happens if I forget to list a tool in the scope map?',
         answer:
-          'Yes. Gregale exposes a hosted management MCP endpoint (https://api.gregale.dev/mcp) with OAuth, dry-run deploy diffs, canary verification, approval gates, and single-command undo.',
+          'It stays hidden. In the starters, the map in gregale-mcp.json is an allowlist: a tool that is missing from it does not show up in the list, and calling it returns 403.',
       },
     ],
   },
   {
     slug: 'strict-budgets',
     category: 'Cost control',
-    maturity: 'GA & Beta',
+    maturity: 'GA',
     plans: 'Free, Hobby, Pro, Scale',
-    title: 'Hard spend caps, strict budgets & FinOps',
-    headline: 'Cloud budgets that actually stop overspend — plus automatic PR preview stops',
+    title: 'Hard spend caps and budgets',
+    headline: 'A monthly limit that stops your apps, not one that emails you',
     summary:
-      'Hard monthly overage ceilings turned on by default on every paid plan, scoped strict budgets across orgs, projects, and previews, live cost forecasts, and FOCUS 1.4 invoice exports.',
+      'Every paid plan starts with a hard cap on extra charges. Reach it and your workloads stop, with nothing deleted. Budgets warn you earlier and can stop pull request previews on their own.',
+    problem:
+      'A retry loop, a scraper or a forgotten preview can run up a bill in a night. On many platforms a budget is an email: it tells you what already happened, and the meter keeps running until someone wakes up and reads it.',
     overview:
-      'Most PaaS platforms notify you after a traffic loop or forgotten staging environment has already inflated your invoice. Gregale enforces hard spend ceilings automatically on every plan, stops noisy PR previews when budgets trip, and pairs usage tracking with standard FinOps exports.',
-    updatedOn: '2026-12-08',
-    codeTitle: 'Check your spend cap, forecast monthly costs, and export FOCUS data',
+      'The cap is there from the day you subscribe. Usage past your plan’s allowance is billed up to the cap and never past it. A deploy key in CI or a coding agent can ship code, but cannot raise the cap: that takes an admin sign-in with two-factor authentication.',
+    updatedOn: '2026-12-25',
+    codeTitle: 'Set the cap, warn earlier and see what each app costs',
     codeLanguage: 'bash',
-    codeSnippet: `gregale billing spend-cap
-gregale billing costs --month 2026-11 --json
-gregale billing forecast --json
+    codeSnippet: `# Allow $25 of extra charges a month (the amount is in cents)
+gregale billing spend-cap 2500
 
-# Export a partial FOCUS 1.4 invoice detail ZIP (CSV + metadata.json)
-gregale billing export --month 2026-11 --out invoices.zip`,
+# See what a budget would do before you save it
+gregale billing budget-preview --file previews.json
+gregale billing budgets create --file previews.json --key previews
+
+# Where this month's money went
+gregale app costs my-api`,
+    proof: {
+      ranOn: '2026-12-25',
+      intro:
+        'We ran a small shop for a test session: four deploys, one of them broken on purpose, several wakes and about 800 requests. Then we asked what it had cost, and what a $10 budget for previews would do.',
+      output: `$ gregale app costs corner-shop
+compute: USD 0.00 (0.0207 GB-hours)
+
+$ gregale billing budget-preview --file previews.json
+Budget: Preview spending
+Known net_usage cost: USD 0.00 / USD 10.00
+At the limit: stop the selected workloads after a 30-second drain.
+Pending work stays queued.`,
+      results: [
+        { label: 'Compute the shop used', value: '0.0207 GB-hours' },
+        { label: 'At the $0.05 rate, without a plan allowance', value: 'About $0.001' },
+        { label: 'Share of Hobby’s monthly allowance', value: 'About 0.01%' },
+      ],
+    },
     highlights: [
       {
-        title: 'Default hard spend caps on every plan',
+        title: 'On from the first day',
         detail:
-          'Paid plans start with a hard monthly overage ceiling (Hobby $10 default / $75 max, Pro $50 / $200, Scale $150 / $1,000). Reaching the cap pauses compute and queues work cleanly without deleting data.',
+          'The cap starts at $10 on Hobby, $50 on Pro and $150 on Scale. You can lower it, or raise it to $75, $200 and $1,000. A Pro month can cost at most $80 before tax until you change it.',
       },
       {
-        title: 'Granular monitored & strict budgets',
+        title: 'Stopping is not deleting',
         detail:
-          'Scope budgets to an account, organization, project, environment, app, or job with Slack, PagerDuty, and email alerts plus automatic PR preview stops on overrun.',
+          'Apps, workers and databases stop and keep their data. Crons, webhooks and delayed tasks wait without using up their retries. Raise the cap and the next request wakes everything, with no redeploy.',
       },
       {
-        title: 'Edge rejections & parked state stay $0',
+        title: 'Previews can stop first',
         detail:
-          'Requests blocked by edge WAF/challenge/throttle rules, parked microVMs, included build minutes, and platform features like canaries and custom domains cost nothing.',
+          'A budget can stop pull request previews at an amount you choose while production keeps serving. Alerts go to email, Slack or PagerDuty.',
       },
       {
-        title: 'Per-app cost trends & FOCUS 1.4 exports',
+        title: 'A price for every app',
         detail:
-          'Inspect per-app compute and egress breakdowns with monthly forecasts and download partial FOCUS 1.4 invoice detail archives for financial reconciliation.',
+          'See compute and traffic for each app, a forecast for the month, and a budget alert when the current pace would pass your limit.',
       },
     ],
     comparison: [
       {
-        capability: 'Exceeding monthly spend budget',
-        typicalPaas: 'Sends email alert while compute continues billing uncapped',
-        gregale: 'Hard spend cap stops compute and queued work cleanly',
+        capability: 'Passing the monthly budget',
+        typicalPaas: 'An email, while everything keeps running',
+        gregale: 'Workloads stop, and the bill stops at the cap',
       },
       {
-        capability: 'Default spend protection at signup',
-        typicalPaas: 'Opt-in soft alerts or credit card chargebacks only',
-        gregale: 'Hard cap enabled automatically from day one on every plan',
+        capability: 'Protection on the day you sign up',
+        typicalPaas: 'Usually off until you find the setting',
+        gregale: 'On by default on every paid plan',
       },
       {
-        capability: 'Runaway PR preview protection',
-        typicalPaas: 'Preview environments bill until manually closed',
-        gregale: 'Budgets can stop preview environments automatically',
+        capability: 'Previews nobody closed',
+        typicalPaas: 'Often keep running until someone closes them',
+        gregale: 'A budget can stop them on its own',
       },
+    ],
+    limits: [
+      'At the cap your apps stop answering: a request gets HTTP 402 until you raise the cap or the month ends. Set an alert below it.',
+      'The cap covers charges past your allowance. The price of the plan itself comes on top.',
+      'Tax is added after the cap.',
+    ],
+    elsewhere: [
+      'Railway has a similar hard limit on every plan. Pick it when the rest of your stack already runs there.',
+      'Pick a fixed-price server when a stopped app would cost you more than a larger bill.',
     ],
     docSlugs: [
       { slug: 'cost-controls', label: 'Cost controls' },
+      { slug: 'spend-cap-reached', label: 'When the cap is reached' },
       { slug: 'billing', label: 'Billing & forecasts' },
       { slug: 'plans', label: 'Plans & limits' },
       { slug: 'preview-environments', label: 'Preview environments' },
@@ -842,20 +990,29 @@ gregale billing export --month 2026-11 --out invoices.zip`,
     ],
     faq: [
       {
-        question: 'Does hitting my hard spend cap delete my apps, buckets, or databases?',
+        question: 'Does reaching the spend cap delete my apps or databases?',
         answer:
-          'No. When monthly overage reaches the cap, running workloads stop and incoming work waits until you raise the cap or the new UTC calendar month starts. Nothing is deleted.',
+          'No. Workloads stop and keep their data, and queued work waits. Raise the cap, or wait for the new UTC month, and the next request wakes your app.',
       },
       {
-        question:
-          'What happens if the Free plan reaches its 20 GB-RAM-hours or 10 GiB egress allowance?',
+        question: 'What does the Free plan do at its limit?',
         answer:
-          'The Free plan never bills and cannot turn on overage — workloads simply stop once the included monthly allowance is exhausted.',
+          'It stops. Free includes 20 GB-RAM-hours of compute and 10 GiB of traffic a month, never sends a bill and cannot turn on extra charges.',
       },
       {
-        question: 'How complete is the FOCUS 1.4 invoice export?',
+        question: 'Can a coding agent or a CI job raise the cap?',
         answer:
-          'gregale billing export produces a partial FOCUS 1.4 Invoice Detail CSV alongside metadata.json describing exact columns and source coverage (carrying header X-Gregale-FOCUS-Conformance: partial).',
+          'No. Changing it needs an admin credential and two-factor authentication. Deploy keys and agent keys can ship code but not change what you may spend.',
+      },
+      {
+        question: 'Can I pause all spending right now?',
+        answer:
+          'Yes. Set the cap to 0 and every workload stops, even inside the included allowance. Set it back to an amount to start again. Nothing is deleted.',
+      },
+      {
+        question: 'Can I export costs for my finance team?',
+        answer:
+          'Yes. gregale billing export writes the month’s invoice lines as a CSV in the FOCUS 1.4 format, with a file that says which columns are covered. The export is in beta and does not cover every column yet.',
       },
     ],
   },
@@ -887,16 +1044,6 @@ export const FEATURE_SECTIONS: readonly FeatureSection[] = (
 
 const cell = (text: string): string => text.replace(/\s+/g, ' ').replaceAll('|', '\\|').trim();
 
-function featureProofMarkdown(proof: FeatureProof): string {
-  return [
-    `## From a production run on ${proof.ranOn}`,
-    proof.intro,
-    ...(proof.output ? [`\`\`\`${proof.language ?? 'text'}\n${proof.output}\n\`\`\``] : []),
-    proof.results.map((row) => `- ${row.label}: ${row.value}`).join('\n'),
-    ...(proof.note ? [proof.note] : []),
-  ].join('\n\n');
-}
-
 /** Markdown version of one `/features/<slug>` page for `Accept: text/markdown` and `llms-full.txt`. */
 export function featureMarkdown(feature: Feature, siteUrl: string): string {
   const highlights = feature.highlights
@@ -926,7 +1073,7 @@ export function featureMarkdown(feature: Feature, siteUrl: string): string {
     ...(feature.pricingCta ? [`[${feature.pricingCta}](${siteUrl}/pricing)`] : []),
     ...(feature.problem ? [`## The problem\n\n${feature.problem}`] : []),
     `## ${feature.codeTitle}\n\n${feature.overview}\n\n\`\`\`${feature.codeLanguage}\n${feature.codeSnippet}\n\`\`\``,
-    ...(feature.proof ? [featureProofMarkdown(feature.proof)] : []),
+    ...(feature.proof ? [productionRunMarkdown(feature.proof)] : []),
     `## Key capabilities\n\n${highlights}`,
     `## Typical PaaS vs. Gregale\n\n${table}`,
   ];

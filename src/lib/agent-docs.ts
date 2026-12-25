@@ -130,7 +130,7 @@ export const FEATURED_ARTICLE_SLUGS = [
   'cold-start-times-by-language',
   'mcp-server-hosting',
   'canary-deploys',
-  'rollback-code-and-database',
+  'undo-bad-delete-postgres-point-in-time-restore',
   'railway-json-config-as-code-deprecated',
   'cloud-run-timeout-limit',
   'aws-lambda-timeout-limit',
