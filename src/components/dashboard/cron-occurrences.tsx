@@ -48,6 +48,10 @@ const STATUS: Record<CronOccurrenceStatus, { label: string; color?: string }> = 
   uncertain: { label: 'Uncertain', color: 'var(--status-serious)' },
 };
 
+export function cronOccurrenceLabel(status: CronOccurrenceStatus) {
+  return STATUS[status]?.label ?? status;
+}
+
 /** Only a queued or running app task has anything to stop. */
 const CANCELLABLE: ReadonlySet<CronOccurrenceStatus> = new Set(['queued', 'running']);
 
@@ -98,10 +102,12 @@ function OccurrenceRow({
   occurrence: o,
   cron,
   onOpenRun,
+  onOpenOccurrence,
 }: {
   occurrence: CronOccurrence;
   cron: OccurrenceCron;
   onOpenRun: (runId: string) => void;
+  onOpenOccurrence?: (occurrenceId: string, runId?: string) => void;
 }) {
   const status = STATUS[o.status] ?? { label: o.status };
   const runId = o.invocation_id ?? o.app_task_id;
@@ -121,14 +127,17 @@ function OccurrenceRow({
       )}
       {o.reason && <span className="text-xs text-muted-foreground">{o.reason}</span>}
       <span className="ml-auto flex items-center gap-2">
-        {runId && (
+        {(runId || onOpenOccurrence) && (
           <button
             type="button"
-            onClick={() => onOpenRun(runId)}
-            aria-label={`View run ${runId}`}
+            onClick={() => {
+              if (onOpenOccurrence) onOpenOccurrence(o.id, runId);
+              else if (runId) onOpenRun(runId);
+            }}
+            aria-label={runId ? `View run ${runId}` : `View decision ${o.id}`}
             className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
           >
-            View run
+            {runId ? 'View run' : 'View decision'}
           </button>
         )}
         {cron.command && o.app_task_id && CANCELLABLE.has(o.status) && (
@@ -142,9 +151,11 @@ function OccurrenceRow({
 export function CronOccurrences({
   cron,
   onOpenRun,
+  onOpenOccurrence,
 }: {
   cron: OccurrenceCron;
   onOpenRun: (runId: string) => void;
+  onOpenOccurrence?: (occurrenceId: string, runId?: string) => void;
 }) {
   const q = useCronOccurrences(cron.id);
   const occurrences = q.data?.pages.flatMap((page) => page.occurrences) ?? [];
@@ -175,7 +186,13 @@ export function CronOccurrences({
           <>
             <ul aria-label="Recorded fire times" className="flex flex-col divide-y divide-border">
               {occurrences.map((o) => (
-                <OccurrenceRow key={o.id} occurrence={o} cron={cron} onOpenRun={onOpenRun} />
+                <OccurrenceRow
+                  key={o.id}
+                  occurrence={o}
+                  cron={cron}
+                  onOpenRun={onOpenRun}
+                  onOpenOccurrence={onOpenOccurrence}
+                />
               ))}
             </ul>
             {q.hasNextPage && (

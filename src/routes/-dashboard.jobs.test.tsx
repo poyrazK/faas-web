@@ -39,6 +39,10 @@ vi.mock('@/lib/project-scope', async (importOriginal) => ({
   }),
 }));
 const lists = vi.hoisted(() => ({
+  cronCommand: false,
+  cronOccurrence: null as Record<string, unknown> | null,
+  cronTask: undefined as Record<string, unknown> | undefined,
+  manualRequest: undefined as Record<string, unknown> | undefined,
   empty: false,
   triggersAllowed: true,
   appsRead: 'ready',
@@ -53,6 +57,10 @@ const lists = vi.hoisted(() => ({
 }));
 beforeEach(() => {
   lists.empty = false;
+  lists.cronCommand = false;
+  lists.cronOccurrence = null;
+  lists.cronTask = undefined;
+  lists.manualRequest = undefined;
   lists.triggersAllowed = true;
   lists.appsRead = 'ready';
   lists.historyError = false;
@@ -99,6 +107,11 @@ vi.mock('@/lib/auth', () => ({
     loading: false,
     apiReachable: true,
   }),
+}));
+vi.mock('@/lib/api/cron-receipt', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/cron-receipt')>()),
+  useCronReceiptOccurrence: () => ({ data: lists.cronOccurrence, isPending: false, error: null }),
+  useCronCommandReceipt: () => ({ data: lists.cronTask, isPending: false, error: null }),
 }));
 vi.mock('@/lib/api/queries', () => {
   const ok = (data: unknown) => ({ data, isPending: false, error: null, refetch: vi.fn() });
@@ -182,6 +195,7 @@ vi.mock('@/lib/api/queries', () => {
                 app_id: 'app-1',
                 schedule: '*/15 * * * *',
                 path: '/refresh',
+                kind: lists.cronCommand ? 'command' : 'http',
                 enabled: true,
               },
             ]
@@ -205,7 +219,7 @@ vi.mock('@/lib/api/queries', () => {
     useRunCron: mutation,
     useDeleteCron: mutation,
     useUpdateCron: mutation,
-    useFireNowRequest: () => ok(undefined),
+    useFireNowRequest: () => ok(lists.manualRequest),
     useTriggers: () => ok(lists.empty ? [] : [trigger]),
     useTrigger: () => ok(trigger),
     useSetTriggerEnabled: mutation,
@@ -421,14 +435,104 @@ describe('Jobs hub', () => {
     }
   );
 
-  it('shows when an execution started as a time, with the exact time on hover', async () => {
+  it('shows when an execution was created as a time, with the exact time on hover', async () => {
     await mount('/dashboard/jobs?section=scheduled&schedule=schedule-1&execution=execution-1');
     await screen.findByRole('heading', { name: 'Execution execution-1' });
 
-    const started = screen.getByText('Started').nextElementSibling!.querySelector('time');
+    const started = screen.getByText('Run created').nextElementSibling!.querySelector('time');
     expect(started).toHaveAttribute('dateTime', '2026-09-11T00:00:00.000Z');
     expect(started).toHaveAttribute('title', expect.stringContaining('2026'));
     expect(started?.textContent).not.toBe('2026-09-11T00:00:00Z');
+  });
+
+  it('shows a scheduled command receipt and copies a URL that restores it', async () => {
+    lists.cronCommand = true;
+    lists.cronOccurrence = {
+      id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      scheduled_for: '2026-09-10T23:58:00Z',
+      start_deadline_at: '2026-09-11T00:02:00Z',
+      status: 'running',
+      app_task_id: 'execution-1',
+      reason: 'waiting for resources',
+    };
+    lists.cronTask = {
+      attempt_count: 2,
+      retry_at: '2026-09-11T00:01:00Z',
+      exit_code: 0,
+      stderr_tail: 'retained receipt output',
+      output_truncated: true,
+    };
+    const user = userEvent.setup();
+    const router = await mount(
+      '/dashboard/jobs?section=scheduled&schedule=schedule-1&execution=execution-1'
+    );
+    expect(await screen.findByText('Scheduled', { exact: true })).toBeInTheDocument();
+    expect(screen.getByText('Due').nextElementSibling?.querySelector('time')).toHaveAttribute(
+      'dateTime',
+      '2026-09-10T23:58:00.000Z'
+    );
+    expect(screen.getByText('Waiting to retry')).toBeInTheDocument();
+    expect(screen.getByText('Exit code').nextElementSibling).toHaveTextContent('0');
+    expect(screen.getByText('retained receipt output')).toBeInTheDocument();
+    expect(screen.getByText('Only the captured output tail is available.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Copy receipt link' }));
+    expect(await screen.findByRole('button', { name: 'Link copied' })).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toBe(
+      new URL(router.state.location.href, window.location.origin).href
+    );
+    cleanup();
+    await mount(router.state.location.href);
+    expect(await screen.findByText('retained receipt output')).toBeInTheDocument();
+  });
+
+  it('shows an occurrence that skipped without inventing an execution or output', async () => {
+    const id = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+    lists.cronOccurrence = {
+      id,
+      scheduled_for: '2026-09-10T23:58:00Z',
+      status: 'skipped_overlap',
+      reason: 'previous run active',
+    };
+    await mount(`/dashboard/jobs?schedule=schedule-1&cronOccurrence=${id}`);
+    expect(await screen.findByText('Skipped: still running')).toBeInTheDocument();
+    expect(screen.getByText('previous run active')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'View invocation evidence' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Exit code')).not.toBeInTheDocument();
+  });
+
+  it('labels manual only when the request and cron match, with no assumed actor', async () => {
+    const id = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    lists.manualRequest = {
+      request_id: id,
+      cron_id: 'schedule-1',
+      requested_at: '2026-09-10T23:59:00Z',
+      status: 'succeeded',
+      invocation_id: 'execution-1',
+      account_id: 'must-not-be-treated-as-actor',
+    };
+    await mount(`/dashboard/jobs?schedule=schedule-1&cronRequest=${id}`);
+    expect(await screen.findByText('Manual (Run now)')).toBeInTheDocument();
+    expect(screen.getByText('Requested')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View invocation evidence' })).toHaveAttribute(
+      'href',
+      '/dashboard/invocations?invocation=execution1'
+    );
+    expect(screen.queryByText('must-not-be-treated-as-actor')).not.toBeInTheDocument();
+    cleanup();
+    lists.manualRequest.cron_id = 'another-cron';
+    await mount(`/dashboard/jobs?schedule=schedule-1&cronRequest=${id}`);
+    expect(
+      await screen.findByText('This receipt could not be verified for this cron.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Manual (Run now)')).not.toBeInTheDocument();
+  });
+
+  it('does not assume a historic run with no matching receipt was manual', async () => {
+    await mount('/dashboard/jobs?schedule=schedule-1&execution=execution-1');
+    expect(await screen.findByText('Not recorded')).toBeInTheDocument();
+    expect(screen.queryByText('Manual (Run now)')).not.toBeInTheDocument();
   });
 
   it('shows each run-history start time with the exact time on hover', async () => {
