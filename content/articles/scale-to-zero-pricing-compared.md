@@ -4,13 +4,13 @@ how long each platform waits before it stops charging.** Cloud Run charges only
 while a request is being handled. Gregale pauses an app about a second after
 its last request. Koyeb waits 5 minutes on Standard instances, Fly.io several
 minutes, Railway 5 to 10 minutes and Render Free 15 minutes. If requests arrive
-more often than that, the app never sleeps and you pay for the whole month.
+more often than that, the app never sleeps and you pay for the whole month. Check
+the plan fee too: on Koyeb, a new account pays $29 a month before any of this.
 For how these platforms differ from VMs and serverless functions in general,
 see [what is PaaS?](/articles/what-is-paas)
 
 _Gregale publishes this page. Every price names its vendor and comes from that
-vendor's own pricing page or docs, checked on November 28, 2026. Railway's Free plan was rechecked on
-December 4, 2026._
+vendor's own pricing page or docs, checked on December 25, 2026._
 
 ## At a glance: what an idle app costs
 
@@ -20,7 +20,7 @@ December 4, 2026._
 | **Google Cloud Run** | At the end of the last request in flight (request-based billing)                 | Nothing, unless you keep minimum instances (idle rate)   | $0.000024 per vCPU-second and $0.0000025 per GiB-second after a monthly free tier |
 | **Fly.io**           | When Fly Proxy stops or suspends a Machine after several idle minutes            | Root filesystem at $0.15 per GB a month; volumes in full | $2.19 a month for a 256 MB shared-cpu-1x Machine, billed by the second            |
 | **Railway**          | 5 to 10 minutes after the last outbound traffic (Serverless)                     | No compute; a sleeping database keeps its data           | Railway Free: $5 of usage a month; Hobby: $5 a month including $5 of usage        |
-| **Koyeb**            | After 5 idle minutes on Standard instances; 1 hour on the Free Instance          | No compute                                               | nano (0.25 vCPU, 256 MB): $0.0036 an hour, billed by the second                   |
+| **Koyeb**            | After 5 idle minutes on Standard instances; 1 hour on the Free Instance          | No compute                                               | Pro plan for new accounts: $29 a month with $10 of compute; nano: $0.0036 an hour |
 | **Render**           | Free web services after 15 minutes without inbound traffic; paid instances never | No compute on Free                                       | Render Free: 750 hours a month; Render Starter: $7 a month for 512 MB             |
 
 ## Three monthly bills, worked out
@@ -30,11 +30,11 @@ included. Each request takes 200 ms. Each cell is the lowest bill for a 30-day
 month on that platform's own prices. Fly.io's $5 monthly Free plan credit for
 personal organizations is left out.
 
-| Workload                                                     | Gregale         | Cloud Run | Fly.io | Railway         | Koyeb (nano) | Render            |
-| ------------------------------------------------------------ | --------------- | --------: | -----: | --------------- | -----------: | ----------------- |
-| **A.** 1 API, one request a minute, all day                  | $0 on Free      |     $0.00 |  $2.19 | $0 on Free      |        $2.59 | $0 on Free        |
-| **B.** 1 API, a request every second for 3 hours, then quiet | $10.00 on Hobby |     $0.00 |  $0.41 | $0 on Free      |        $0.33 | $0 on Free        |
-| **C.** 5 APIs, each with one request a minute, all day       | $10.00 on Hobby |     $0.00 | $10.95 | $17.45 on Hobby |       $12.95 | $35.00 on Starter |
+| Workload                                                     | Gregale         | Cloud Run | Fly.io | Railway         | Koyeb, new account | Render            |
+| ------------------------------------------------------------ | --------------- | --------: | -----: | --------------- | -----------------: | ----------------- |
+| **A.** 1 API, one request a minute, all day                  | $0 on Free      |     $0.00 |  $2.19 | $0 on Free      |      $29.00 on Pro | $0 on Free        |
+| **B.** 1 API, a request every second for 3 hours, then quiet | $10.00 on Hobby |     $0.00 |  $0.41 | $0 on Free      |      $29.00 on Pro | $0 on Free        |
+| **C.** 5 APIs, each with one request a minute, all day       | $10.00 on Hobby |     $0.00 | $10.95 | $17.45 on Hobby |      $31.95 on Pro | $35.00 on Starter |
 
 What is behind each cell:
 
@@ -51,6 +51,9 @@ What is behind each cell:
   GB-RAM-hours. Fly.io, Koyeb, Railway and Render stop the app a few minutes
   after the busy window ends, so it runs about 92 to 98 hours. Fly.io adds
   about $0.13 for the stopped root filesystem.
+- **Koyeb's plan fee.** The nano Instances alone cost $2.59, $0.33 and $12.95. New
+  accounts have to be on Pro at $29 a month, which includes $10 of compute, so A and
+  B cost $29.00, and C adds $2.95.
 - **C, five steady APIs.** Gregale Hobby covers all five apps with 53.3 of its
   200 GB-RAM-hours. The others charge per instance for five instances that
   never sleep, and Railway's usage passes the $5 that Hobby includes. Render
@@ -58,10 +61,10 @@ What is behind each cell:
 
 Cloud Run costs nothing in all three cases. These workloads are small enough
 to fit inside its free tier, and request-based billing does not charge for the
-gaps between requests. For one app with a quiet daily pattern, Fly.io, Koyeb and
-Railway Free cost cents. In workload C, Gregale is the cheapest after Cloud Run,
-and its $10 also includes a managed Postgres database, which Cloud Run does not
-bundle.
+gaps between requests. For one app with a quiet daily pattern, Fly.io and Railway
+Free cost cents. In workload C, Gregale's bill is the lowest after Cloud Run's, by
+95 cents, and its $10 also includes a managed Postgres database, which Cloud Run
+and Fly.io bill separately.
 
 ## Why the idle timer decides the bill
 
@@ -121,7 +124,9 @@ default; Pro and higher plans can change it. From deep sleep a Service takes 1
 to 5 seconds to start. Light Sleep, in public preview, uses snapshots to start
 in about 200 ms. Each organization gets one Free Instance with 512 MB and 0.1
 vCPU, which sleeps after an hour without traffic and is meant for testing.
-These are Instance prices only; plan fees are listed on Koyeb's pricing page.
+Koyeb still calls scale-to-zero a public preview. New accounts must take the Pro
+plan at $29 a month, with $10 of compute in it, so these prices come on top of that
+once the $10 is used.
 
 ### Render
 
@@ -150,8 +155,8 @@ it works.
 
 - **The lowest bill for one small API, and you already use Google Cloud:**
   Cloud Run.
-- **One app with a daily busy window and long quiet hours:** Fly.io, Koyeb or
-  Railway Free cost cents. Gregale Free covers it if it stays within 20
+- **One app with a daily busy window and long quiet hours:** Fly.io or Railway Free
+  cost cents. Gregale Free covers it if it stays within 20
   GB-RAM-hours.
 - **Several services with steady light traffic, plus a database:** Gregale
   Hobby, because it bills only the seconds around each request and includes
@@ -184,7 +189,8 @@ Every workload uses a 30-day month (720 hours) and 200 ms requests.
 - **Railway:** a service averaging 256 MB of memory and 0.05 vCPU while awake,
   sleeping 7.5 minutes after the last request, the middle of Railway's stated
   range.
-- **Koyeb:** a nano Instance with the default 5-minute idle period.
+- **Koyeb:** a nano Instance with the default 5-minute idle period, on the Pro plan
+  that new accounts need.
 - **Render:** Free while one service fits in 750 hours, Starter otherwise.
 
 Busier traffic changes the picture. An API that never goes quiet for more than
@@ -195,7 +201,7 @@ more than on Fly.io, Railway or Render. For the measured effect of burst vs even
 
 ## Sources
 
-Checked against each vendor's own pages on November 28, 2026:
+Checked against each vendor's own pages on December 25, 2026:
 [Cloud Run pricing](https://cloud.google.com/run/pricing),
 [Fly.io resource pricing](https://fly.io/docs/about/pricing/),
 [Fly.io autostop and autostart](https://fly.io/docs/launch/autostop-autostart/),
