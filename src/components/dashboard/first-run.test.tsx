@@ -37,8 +37,11 @@ const starter = (name: string, deploy?: object) => ({
   deploy,
 });
 
-async function open(templates?: object[]) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+async function open(templates?: object[], orgs: object[] = []) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+  });
+  client.setQueryData(['orgs'], { orgs });
   if (templates) client.setQueryData(['templates'], templates);
   const router = createRouter({
     routeTree: createRootRoute({ component: FirstRun }),
@@ -115,8 +118,13 @@ describe('first run', () => {
     cleanup();
     state.plan = 'free';
     setActiveOrg('acme');
-    await open([]);
+    await open([], [{ slug: 'acme', personal: false }]);
     expect(screen.queryByText('What Free includes')).toBeNull();
+    cleanup();
+    // The stored choice can be the slug of the personal organization.
+    setActiveOrg('ada');
+    await open([], [{ slug: 'ada', personal: true }]);
+    expect(screen.getByText('What Free includes')).toBeVisible();
   });
 
   it('links only to guides that exist', async () => {

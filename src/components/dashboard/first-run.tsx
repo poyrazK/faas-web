@@ -4,7 +4,7 @@ import { Github, NavArrowRight } from 'iconoir-react';
 import { CLAUDE_PLUGIN_INSTALL } from '@/lib/claude-plugin';
 import { overheadMb } from '@/lib/compute-estimates';
 import { useAuth } from '@/lib/auth';
-import { useActiveOrg, useWorkspaceBound } from '@/lib/workspace';
+import { useWorkspaceTarget } from '@/lib/api/workspace-apps';
 import { CLI_START_COMMAND, CURL_INSTALL_COMMAND } from '@/lib/cli-commands';
 import { CopyIconButton } from '@/components/ui/copy-button';
 import { Button } from '@/components/ui/button';
@@ -263,14 +263,15 @@ function WithAgent() {
   );
 }
 
+// New accounts are on Free, so only guides that work there.
 const GUIDES = [
   ['Telegram bot', '/articles/free-telegram-bot-hosting-24-7'],
   ['Discord bot', '/articles/free-discord-bot-hosting-24-7'],
   ['FastAPI app', '/docs/deploy-fastapi'],
   ['Django app', '/docs/deploy-django'],
   ['Scheduled job', '/docs/crons'],
-  ['Webhook receiver', '/docs/inbound-webhooks'],
-  ['MCP server', '/docs/mcp-hosting'],
+  ['Next.js app', '/docs/deploy-nextjs'],
+  ['AI agent', '/docs/deploy-ai-agent'],
   ['Move from Heroku', '/docs/migrate-from-heroku'],
 ] as const;
 
@@ -318,10 +319,8 @@ function GuideLink({
 /** "20 GB-RAM-hours" means little before a first deploy; hours of running do. */
 function FreePlan() {
   const { account } = useAuth();
-  const org = useActiveOrg();
-  // Until the workspace is bound, a company workspace still reads as personal.
-  const bound = useWorkspaceBound(account?.id);
-  if (!account || account.plan !== 'free' || !bound || org) return null;
+  const workspace = useWorkspaceTarget(account?.id);
+  if (!account || account.plan !== 'free' || !workspace.ready || workspace.org) return null;
   const { deployed_apps, ram_mb, included_gb_hours } = account.limits;
   const hours = Math.floor((included_gb_hours * 1024) / (ram_mb + overheadMb));
   return (

@@ -1,4 +1,6 @@
-import { useApps, useLatestAppDeployments, type App } from '@/lib/api/queries';
+import { useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { keys, useApps, useLatestAppDeployments, type App } from '@/lib/api/queries';
 
 const CHECK_EVERY_MS = 10_000;
 
@@ -17,12 +19,23 @@ function awaitsFirstLive(apps: App[] | undefined): boolean {
  * does not take the instructions away.
  */
 export function useFirstAppWatch(): { noApps: boolean } {
+  const queryClient = useQueryClient();
   const apps = useApps({
     refetchInterval: (query) => (awaitsFirstLive(query.state.data) ? CHECK_EVERY_MS : false),
   });
-  const latest = useLatestAppDeployments();
-  // An app can read as live before the deployment list has heard of it.
-  const behind = Boolean(apps.data?.length) && latest.data?.items.length === 0;
-  useLatestAppDeployments(awaitsFirstLive(apps.data) || behind ? CHECK_EVERY_MS : undefined);
+  const waiting = awaitsFirstLive(apps.data);
+  useLatestAppDeployments(waiting ? CHECK_EVERY_MS : undefined);
+
+  // The two lists are read separately, so the deployments on hand can predate
+  // the live app. Read them once more, starting after the app was seen live.
+  const waited = useRef(false);
+  useEffect(() => {
+    if (waiting) waited.current = true;
+    else if (waited.current) {
+      waited.current = false;
+      void queryClient.invalidateQueries({ queryKey: keys.latestDeploymentsByApp });
+    }
+  }, [waiting, queryClient]);
+
   return { noApps: apps.data?.length === 0 };
 }
