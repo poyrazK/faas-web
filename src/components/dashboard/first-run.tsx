@@ -1,5 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Github, NavArrowRight } from 'iconoir-react';
 import { CLAUDE_PLUGIN_INSTALL } from '@/lib/claude-plugin';
@@ -9,10 +8,10 @@ import { useActiveOrg, useWorkspaceBound } from '@/lib/workspace';
 import { CLI_START_COMMAND, CURL_INSTALL_COMMAND } from '@/lib/cli-commands';
 import { CopyIconButton } from '@/components/ui/copy-button';
 import { Button } from '@/components/ui/button';
-import { keys, useTemplates } from '@/lib/api/queries';
+import { useTemplates } from '@/lib/api/queries';
 import { oneClickDeploy, starterLook } from '@/lib/starter-deploy';
 import { track, type EventProps } from '@/lib/telemetry';
-import { Panel } from './primitives';
+import { InlinePhase, Panel, queryPhase } from './primitives';
 
 /**
  * What the console says to an account with nothing in it: the two quickest ways
@@ -22,34 +21,13 @@ import { Panel } from './primitives';
  * thing to build, and what the Free plan allows.
  */
 
-const CHECK_EVERY_MS = 10_000;
 const STARTERS_SHOWN = 4;
 
 function chose(choice: EventProps['first_run_chosen']['choice']) {
   track('first_run_chosen', { choice });
 }
 
-/** A deploy from the terminal should show up here without a reload. */
-function useWatchForFirstApp() {
-  const queryClient = useQueryClient();
-  useEffect(() => {
-    const check = async () => {
-      if (document.visibilityState !== 'visible') return;
-      // Join a read already under way, so a slow one can finish.
-      await queryClient.invalidateQueries(
-        { queryKey: keys.apps, exact: true },
-        { cancelRefetch: false }
-      );
-      if (queryClient.getQueryData<unknown[]>(keys.apps)?.length)
-        void queryClient.invalidateQueries({ queryKey: keys.deployments });
-    };
-    const timer = setInterval(() => void check(), CHECK_EVERY_MS);
-    return () => clearInterval(timer);
-  }, [queryClient]);
-}
-
 export function FirstRun() {
-  useWatchForFirstApp();
   return (
     <div className="flex flex-col gap-6">
       <Panel padded={false} title="Deploy your first app">
@@ -162,6 +140,11 @@ function Step({
 
 function FromStarter() {
   const templates = useTemplates();
+  const phase = queryPhase({
+    // A failed refresh keeps the starters already on screen.
+    error: templates.data ? null : templates.error,
+    loading: templates.isPending,
+  });
   // Only starters the console deploys itself: the rest need the CLI anyway.
   const starters = (templates.data ?? [])
     .filter((t) => oneClickDeploy(t.deploy))
@@ -175,15 +158,23 @@ function FromStarter() {
         From a template
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        {starters.length || templates.isPending
+        {starters.length || phase !== 'ready'
           ? 'No code yet? Deploy one from your browser and change it later.'
           : 'No code yet? Begin with a small working app.'}
       </p>
-      {templates.isPending ? (
+      {phase === 'loading' ? (
         <div role="status" aria-label="Loading templates" className="mt-5 flex flex-col gap-2">
           {Array.from({ length: STARTERS_SHOWN }, (_, i) => (
             <div key={i} aria-hidden className="h-13 animate-pulse rounded-lg bg-muted" />
           ))}
+        </div>
+      ) : phase !== 'ready' ? (
+        <div className="mt-5">
+          <InlinePhase
+            phase={phase}
+            error={templates.error}
+            onRetry={() => void templates.refetch()}
+          />
         </div>
       ) : (
         starters.length > 0 && (

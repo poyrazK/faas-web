@@ -7,8 +7,9 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bindWorkspaceAccount, setActiveOrg } from '@/lib/workspace';
+import { api } from '@/lib/api/client';
 import { FirstRun } from './first-run';
 
 const track = vi.hoisted(() => vi.fn());
@@ -36,9 +37,9 @@ const starter = (name: string, deploy?: object) => ({
   deploy,
 });
 
-async function open(templates: object[]) {
+async function open(templates?: object[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(['templates'], templates);
+  if (templates) client.setQueryData(['templates'], templates);
   const router = createRouter({
     routeTree: createRootRoute({ component: FirstRun }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
@@ -49,7 +50,6 @@ async function open(templates: object[]) {
       <RouterProvider router={router} />
     </QueryClientProvider>
   );
-  return client;
 }
 
 describe('first run', () => {
@@ -59,7 +59,6 @@ describe('first run', () => {
     bindWorkspaceAccount('acct_1');
     setActiveOrg(null);
   });
-  afterEach(() => vi.useRealTimers());
 
   it('shows the CLI commands and one-click starters without opening anything', async () => {
     await open([
@@ -130,14 +129,17 @@ describe('first run', () => {
     expect(track).toHaveBeenCalledWith('first_run_chosen', { choice: 'guide' });
   });
 
-  it('looks for an app deployed from the terminal while the page is open', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    const client = await open([]);
-    const invalidate = vi.spyOn(client, 'invalidateQueries');
-    await act(async () => vi.advanceTimersByTime(10_000));
-    expect(invalidate.mock.calls.map(([filter]) => filter?.queryKey)).toEqual([['apps']]);
-    client.setQueryData(['apps'], [{ id: 'a' }]);
-    await act(async () => vi.advanceTimersByTime(10_000));
-    expect(invalidate).toHaveBeenLastCalledWith({ queryKey: ['deployments'] });
+  it('says so, and offers a retry, when the templates fail to load', async () => {
+    const get = vi
+      .spyOn(api as unknown as { GET: () => Promise<unknown> }, 'GET')
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValue({
+        data: [starter('hello-go', { type: 'app' })],
+        response: new Response(),
+      });
+    await open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('link', { name: /Go app/ })).toBeVisible();
+    get.mockRestore();
   });
 });
