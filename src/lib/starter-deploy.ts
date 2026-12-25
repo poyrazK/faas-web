@@ -28,3 +28,25 @@ export function isRuntime(value: string | undefined): value is Runtime {
 export function oneClickDeploy(deploy: TemplateDeploy | undefined): TemplateDeploy | undefined {
   return deploy && (deploy.type === 'app' || isRuntime(deploy.runtime)) ? deploy : undefined;
 }
+
+// The runtime a starter is written in, from its name's suffix. The API does
+// not report it; every runtime-specific starter in the catalog ends in one.
+const NAME_SUFFIX: { suffix: string; label: string; mark: string }[] = [
+  { suffix: '-node', label: 'Node.js', mark: 'JS' },
+  { suffix: '-python', label: 'Python', mark: 'PY' },
+  { suffix: '-go', label: 'Go', mark: 'GO' },
+];
+
+/** How a starter is shown: its runtime and a two-letter mark, from its name. */
+export function starterLook(name: string) {
+  const runtime = NAME_SUFFIX.find((r) => name.endsWith(r.suffix));
+  return {
+    runtime: runtime?.label,
+    mark:
+      runtime?.mark ??
+      name
+        .replace(/[^a-z0-9]/gi, '')
+        .slice(0, 2)
+        .toUpperCase(),
+  };
+}

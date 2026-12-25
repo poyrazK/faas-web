@@ -277,6 +277,8 @@ describe('privacy shaping', () => {
     ['/dashboard', '/dashboard'],
     ['/dashboard/apps', '/dashboard/apps'],
     ['/dashboard/apps/acme', '/dashboard/apps/:id'],
+    ['/dashboard/apps/new?source=git', '/dashboard/apps/new'],
+    ['/dashboard/apps/newsletter', '/dashboard/apps/:id'],
     ['/dashboard/apps/acme/logs', '/dashboard/apps/:id/…'],
     ['/onboarding', '/onboarding'],
   ])('routeShape(%s) = %s', (path, shape) => {

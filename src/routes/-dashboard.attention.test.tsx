@@ -28,7 +28,15 @@ vi.mock('@/lib/api/capabilities', async (original) => ({
   useCapabilityAccess: () => ({ access: 'on', refresh: () => {} }),
 }));
 vi.mock('@/lib/auth', () => ({
-  useAuth: () => ({ account: { plan: 'free', status: 'active' }, user: { name: 'Ada' } }),
+  useAuth: () => ({
+    account: {
+      id: 'account-attention',
+      plan: 'free',
+      status: 'active',
+      limits: { deployed_apps: 1, ram_mb: 256, included_gb_hours: 20 },
+    },
+    user: { name: 'Ada' },
+  }),
 }));
 vi.mock('@/lib/store', () => ({
   useData: () => ({
@@ -46,6 +54,8 @@ vi.mock('@/lib/api/queries', async (original) => ({
   useApps: () =>
     ready(fixtures.empty ? [] : [{ id: 'app-alpha', slug: 'alpha', status: 'failed' }]),
   useDeployments: () => ready({ items: [] }),
+  useLatestAppDeployments: () => ready({ items: [] }),
+  useTemplates: () => ready([]),
   useAppsMetrics: () => ready(undefined),
   useInstances: () => ready({ instances: [] }),
   useUsageSummary: () =>
@@ -100,6 +110,13 @@ describe('overview attention entry point', () => {
     await mount();
     expect(screen.getByRole('heading', { name: 'Deploy your first app' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the first-run instructions when a background check fails', async () => {
+    fixtures.empty = true;
+    fixtures.error = new Error('Apps read failed');
+    await mount();
+    expect(screen.getByRole('heading', { name: 'Deploy your first app' })).toBeInTheDocument();
   });
 
   it('keeps overview errors separate from the global attention modal', async () => {

@@ -1,7 +1,8 @@
 import { CopyIconButton } from '@/components/ui/copy-button';
-
-const installCLI = 'curl -fsSL https://get.gregale.dev | sh';
-const startCLI = 'gregale start';
+import {
+  CLI_START_COMMAND as startCLI,
+  CURL_INSTALL_COMMAND as installCLI,
+} from '@/lib/cli-commands';
 
 export function FreeCliStart() {
   return (

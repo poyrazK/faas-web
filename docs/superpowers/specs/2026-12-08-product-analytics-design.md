@@ -92,22 +92,23 @@ is queued, stored or loaded.
 
 **Events** (closed list in `EventProps`):
 
-| Event                                          | Where                                                                        | Properties                                                                                |
-| ---------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `cta_clicked`                                  | `SweepLink cta=…` in hero, nav, mobile nav, pricing, footer, articles        | `place`, `target`                                                                         |
-| `auth_viewed`                                  | sign-in / sign-up form mount                                                 | `mode`, `entry` (site, redirect, reauth, external, direct), `from` (previous route shape) |
-| `auth_email_entered`                           | first valid email blur                                                       | `mode`                                                                                    |
-| `auth_blocked`                                 | submit refused client-side                                                   | `mode`, `reason` (email, password, password_short)                                        |
-| `auth_submitted`                               | password submit, GitHub/Google click                                         | `mode`, `method`                                                                          |
-| `auth_failed`                                  | password sign-in/up refused                                                  | `mode`, `method`, `code`                                                                  |
-| `auth_succeeded`                               | password success; OAuth handoff completes                                    | `mode`, `method`                                                                          |
-| `auth_switched`                                | "Create an account" / "Sign in" link                                         | `from`                                                                                    |
-| `password_reset_opened` / `_requested`         | forgot-password step                                                         | —                                                                                         |
-| `oauth_handoff_failed`                         | handoff shows its error                                                      | `reason` (expired, unverified)                                                            |
-| `email_verification_resent` / `email_verified` | verify notice: new link requested; verified while the notice was open        | —                                                                                         |
-| `ui_error_shown`                               | error toast, `ErrorState` panel, `RouteError`                                | `surface`, `code`                                                                         |
-| `onboarding_*`                                 | both onboarding pages, whatever `onboardingV2` says                          | `source`, `plan`; `code` on `deployment_failed`                                           |
-| `first_deploy_live`                            | a new account (under 30 days) has a live app, by any route including the CLI | `plan`                                                                                    |
+| Event                                          | Where                                                                          | Properties                                                                                |
+| ---------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `cta_clicked`                                  | `SweepLink cta=…` in hero, nav, mobile nav, pricing, footer, articles          | `place`, `target`                                                                         |
+| `auth_viewed`                                  | sign-in / sign-up form mount                                                   | `mode`, `entry` (site, redirect, reauth, external, direct), `from` (previous route shape) |
+| `auth_email_entered`                           | first valid email blur                                                         | `mode`                                                                                    |
+| `auth_blocked`                                 | submit refused client-side                                                     | `mode`, `reason` (email, password, password_short)                                        |
+| `auth_submitted`                               | password submit, GitHub/Google click                                           | `mode`, `method`                                                                          |
+| `auth_failed`                                  | password sign-in/up refused                                                    | `mode`, `method`, `code`                                                                  |
+| `auth_succeeded`                               | password success; OAuth handoff completes                                      | `mode`, `method`                                                                          |
+| `auth_switched`                                | "Create an account" / "Sign in" link                                           | `from`                                                                                    |
+| `password_reset_opened` / `_requested`         | forgot-password step                                                           | —                                                                                         |
+| `oauth_handoff_failed`                         | handoff shows its error                                                        | `reason` (expired, unverified)                                                            |
+| `email_verification_resent` / `email_verified` | verify notice: new link requested; verified while the notice was open          | —                                                                                         |
+| `ui_error_shown`                               | error toast, `ErrorState` panel, `RouteError`                                  | `surface`, `code`                                                                         |
+| `first_run_chosen`                             | empty Overview: a command copied, or a starter, template or GitHub link opened | `choice` (cli_install, cli_start, starter, templates, github, agent, guide)               |
+| `onboarding_*`                                 | both onboarding pages, whatever `onboardingV2` says                            | `source`, `plan`; `code` on `deployment_failed`                                           |
+| `first_deploy_live`                            | a new account (under 30 days) has a live app, by any route including the CLI   | `plan`                                                                                    |
 
 Onboarding outcomes and `first_deploy_live` can repeat in a new tab, because the
 "already sent" marker lives in the tab only. Count unique people, not events, and

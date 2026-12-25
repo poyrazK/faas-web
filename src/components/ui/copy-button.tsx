@@ -82,18 +82,21 @@ export function CopyIconButton({
   text,
   label,
   className,
+  onCopy,
 }: {
   text: string;
   /** Accessible name, e.g. the command being copied. */
   label: string;
   className?: string;
+  /** Called once the text is on the clipboard. */
+  onCopy?: () => void;
 }) {
   const { copied, copy } = useCopy();
   return (
     <button
       type="button"
       aria-label={`Copy: ${label}`}
-      onClick={() => void copy(text)}
+      onClick={() => void copy(text).then((ok) => ok && onCopy?.())}
       className={cn(
         'pressable flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
         copied

@@ -44,6 +44,10 @@ export interface EventProps {
   /** The verify notice was on screen and the address became verified. */
   email_verified: Record<string, never>;
   ui_error_shown: { surface: 'toast' | 'route' | 'panel'; code: string };
+  /** What a new account picked on the empty Overview; a CLI choice is a copied command. */
+  first_run_chosen: {
+    choice: 'cli_install' | 'cli_start' | 'starter' | 'templates' | 'github' | 'agent' | 'guide';
+  };
   onboarding_start: { plan?: string };
   onboarding_path_selected: { source?: string; plan?: string };
   onboarding_deployment_requested: { source?: string; plan?: string };
@@ -366,6 +370,8 @@ export function routeShape(path: string): string {
   // `/dashboard/<section>` names a console page; `/invite/<token>` and the
   // like name a secret, so only the console keeps its second segment.
   const keep = parts[0] === 'dashboard' ? 2 : 1;
+  // The new-app form is a page, not an app.
+  if (clean === '/dashboard/apps/new') return clean;
   if (parts.length <= keep) return '/' + parts.join('/');
   return `/${parts.slice(0, keep).join('/')}/:id${parts.length > keep + 1 ? '/…' : ''}`;
 }
