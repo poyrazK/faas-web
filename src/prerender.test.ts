@@ -657,9 +657,9 @@ describeBuilt('prerendered pages', () => {
       },
       {
         slug: 'host-django-postgres-migrations-rollback',
-        date: '2026-12-06',
+        date: '2026-12-25',
         doc: 'deploy-django',
-        repo: 'postgres-migration-rollback-demo',
+        repo: 'django-postgres',
       },
       {
         slug: 'host-go-api-scale-to-zero',
@@ -1311,6 +1311,38 @@ describeBuilt('prerendered pages', () => {
       expect(md).not.toContain('https://github.com/poyrazK/faas/blob/main/content/docs/');
       expect(sitemap).toContain(`<loc>https://gregale.dev/docs/${slug}</loc>`);
       expect(llms).toContain(`https://gregale.dev/docs/${slug}.md`);
+    }
+  });
+
+  it('sends every host migration guide to the database import that works on Gregale', () => {
+    const route = '/docs/postgres-import';
+    const guide = readFileSync(`dist${route}/index.html`, 'utf8');
+    expect(guide).toContain('href="/examples/postgres-import.zip"');
+    expect(readFileSync('dist/examples/postgres-import.zip').subarray(0, 2).toString()).toBe('PK');
+    expect(readFileSync('dist/docs/postgres/index.html', 'utf8')).toContain(`href="${route}"`);
+    for (const host of [
+      'heroku',
+      'railway',
+      'render',
+      'fly',
+      'vercel',
+      'cloud-run',
+      'digitalocean',
+      'koyeb',
+      'northflank',
+      'replit',
+      'coolify',
+    ]) {
+      const page = readFileSync(`dist/docs/migrate-from-${host}/index.html`, 'utf8');
+      const md = readFileSync(`dist/docs/migrate-from-${host}.md`, 'utf8');
+      expect(page, host).toContain(`href="${route}"`);
+      // Only a release command gets the migration login, so a laptop restore can't work.
+      expect(md, host).not.toMatch(/connect from your laptop/i);
+      expect(md, host).not.toContain('--restore-databases');
+      // Apps on paid plans answer 401 to visitors until this is set.
+      expect(md, host).toContain('access: public');
+      expect(md, host).toContain('REPLACE=yes');
+      expect(md, host).toContain('## The way back');
     }
   });
 

@@ -24,7 +24,7 @@ and switch a staging copy first.
 - **Nixpacks went into maintenance mode.** The README now opens with a
   maintenance notice and points to [Railpack](https://github.com/railwayapp/railpack),
   which describes itself as the successor to Nixpacks. Railpack's latest release
-  is v0.45.0 (December 2, 2026).
+  is v0.46.2 (December 22, 2026).
 - **Railway's docs list no Nixpacks builder.** The [Config as Code reference](https://docs.railway.com/reference/config-as-code)
   gives `RAILPACK` (default) and `DOCKERFILE`, and Railway's old Nixpacks
   docs page now serves the Railpack page. Railway's own published
@@ -111,6 +111,38 @@ needs no step of its own; add `steps.build.commands` only for a command
 that is not a package script. Delete `nixpacks.toml` once a Railpack build
 has passed, so nobody edits a file that no longer does anything.
 
+## Defaults that changed in Railpack this autumn
+
+Railpack is before version 1.0, and a new version can change what an
+unchanged repository builds. These
+[release notes](https://github.com/railwayapp/railpack/releases) matter most
+when you come from Nixpacks:
+
+| Version              | What changed                                                                                                      | What to do                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 0.46.0 (December 7)  | FastAPI is detected from production dependencies only; comments and dev dependencies no longer count              | List `uvicorn` or `fastapi[standard]` as a production dependency |
+| 0.46.0               | Flask and FastAPI start from the file Railpack finds, so `server.py` starts as `server:app` instead of `main:app` | Set `deploy.startCommand` if the wrong file is picked            |
+| 0.45.0 (December 2)  | Projects that pin no version now get Go 1.26, Rust 1.98 and pnpm 12                                               | Pin the version in the repository                                |
+| 0.43.1 (November 23) | A bare `go 1.21` line in `go.mod` no longer selects the Go version                                                | Use a `toolchain` line, an exact `go X.Y.Z` or `.go-version`     |
+| 0.43.0 (October 19)  | Without a `.dockerignore`, `node_modules` and `.venv` are left out of the build                                   | Don't rely on committed dependencies                             |
+
+Hosts update Railpack on their own schedule. Sevalla's docs, for example, name
+version 0.30.0, so check the version in your build log before you search for a
+cause.
+
+## A safe order for the switch
+
+1. Pin the language version in the repository, for example with `engines.node`
+   or `.python-version`, while Nixpacks still builds the app.
+2. Move the start command, build steps and system packages to
+   `railpack.json`. Leave `nixpacks.toml` in place; the two don't conflict.
+3. Build a staging copy with Railpack and read its log for the start command
+   and the packages.
+4. Compare the running copy with production: one page, one background task, and
+   anything that uses a system package such as `ffmpeg`.
+5. Switch production and keep the last Nixpacks deployment ready for a
+   rollback. Then delete `nixpacks.toml`.
+
 ## Where each platform stands
 
 | Platform | Nixpacks                                    | Railpack                                                                | Reads `nixpacks.toml`             |
@@ -118,10 +150,10 @@ has passed, so nobody edits a file that no longer does anything.
 | Railway  | Not in the docs' builder list               | Default builder                                                         | No, under Railpack                |
 | Coolify  | A build pack, configured by `nixpacks.toml` | A build pack, in beta, configured by `railpack.json`                    | Only with the Nixpacks build pack |
 | Dokploy  | The default build type                      | A build type                                                            | Only with Nixpacks                |
-| Sevalla  | Deprecated; existing applications keep it   | A build option                                                          | Only with Nixpacks                |
+| Sevalla  | Deprecated; existing applications keep it   | A build option in beta; new applications default to Sevalla's Ingot     | Only with Nixpacks                |
 | Gregale  | Not used                                    | Source builds read `railpack.json`'s start command and package versions | No                                |
 
-Sources, checked 2026-12-05:
+Sources, checked 2026-12-25:
 [Nixpacks README](https://github.com/railwayapp/nixpacks),
 [Railpack README](https://github.com/railwayapp/railpack),
 [Railway: Config as Code reference](https://docs.railway.com/reference/config-as-code),
@@ -212,8 +244,8 @@ command never ran.
 Anything Railpack would install beyond that, such as `buildAptPackages`,
 `deploy.aptPackages` or custom `steps`, goes in a `Dockerfile` on Gregale,
 which is built as is. The [Railway migration guide](/docs/migrate-from-railway)
-maps the rest of a service: variables, the database, several services and
-your domain. Gregale has no persistent volumes, so state goes in
+maps the rest of a service: variables, copying the database, several services
+and switching your domain. Gregale has no persistent volumes, so state goes in
 [managed PostgreSQL](/docs/postgres) or [object storage](/docs/object-storage).
 
 ## Pricing
