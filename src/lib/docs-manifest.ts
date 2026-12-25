@@ -301,21 +301,21 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/frameworks.md',
         title: 'Deploy a web framework',
         summary:
-          'What Gregale detects, the start command, listener, health checks and runtime versions.',
+          'What Gregale detects, the start command, health checks, public access, proxy headers, your own domain and what an app costs.',
       },
       {
         slug: 'deploy-express',
         source: 'docs/deploy-express.md',
         title: 'Deploy an Express app',
         summary:
-          'Express, Fastify, Hono and NestJS: the start script, the port, Node versions and PostgreSQL.',
+          'Express, Fastify and Hono on $PORT: public access, trust proxy for cookies and visitor IPs, PostgreSQL migrations, crons and cost.',
       },
       {
         slug: 'deploy-nestjs',
         source: 'docs/deploy-nestjs.md',
         title: 'Deploy a NestJS app',
         summary:
-          'nest build and the compiled app on $PORT, a smaller deploy without dev dependencies, secrets and PostgreSQL.',
+          'nest build and the compiled app on $PORT: public access, trust proxy, a smaller deploy, PostgreSQL migrations, crons and cost.',
       },
       {
         slug: 'deploy-nextjs',
@@ -329,7 +329,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/deploy-nuxt.md',
         title: 'Deploy a Nuxt app',
         summary:
-          'nuxt build and the self-contained .output server, fitting the Free plan, and PostgreSQL.',
+          'nuxt build and the self-contained .output server: runtime config, public access, visitor IPs, PostgreSQL migrations and plan limits.',
       },
       {
         slug: 'deploy-astro',
@@ -343,7 +343,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/deploy-sveltekit.md',
         title: 'Deploy a SvelteKit app',
         summary:
-          'adapter-node from source with no Dockerfile, runtime env vars, secrets and PostgreSQL.',
+          'adapter-node with no Dockerfile: forms without ORIGIN, visitor IPs, runtime secrets, PostgreSQL migrations, crons and cost.',
       },
       {
         slug: 'deploy-bun',
@@ -357,20 +357,21 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/deploy-fastapi.md',
         title: 'Deploy a FastAPI app',
         summary:
-          'Uvicorn on $PORT, Python versions, secrets, PostgreSQL and migrations as a release command.',
+          'Uvicorn on $PORT with no Dockerfile: public access, https redirects, Alembic migrations on PostgreSQL, crons, a domain and cost.',
       },
       {
         slug: 'deploy-django',
         source: 'docs/deploy-django.md',
         title: 'Deploy a Django app',
         summary:
-          'Gunicorn, settings from the environment, ALLOWED_HOSTS, migrations and static files.',
+          'Gunicorn, ALLOWED_HOSTS, HTTPS settings, migrations, static files, an admin user, crons and your own domain, with no Dockerfile.',
       },
       {
         slug: 'deploy-flask',
         source: 'docs/deploy-flask.md',
         title: 'Deploy a Flask app',
-        summary: 'Gunicorn on $PORT, app factories, PostgreSQL with SQLAlchemy and migrations.',
+        summary:
+          'Gunicorn with no Dockerfile: public access, ProxyFix for https links, SQLAlchemy and Flask-Migrate on PostgreSQL, crons and cost.',
       },
       {
         slug: 'deploy-aspnet-core-postgres',
@@ -390,7 +391,8 @@ export const DOC_SECTIONS: DocSection[] = [
         slug: 'deploy-go',
         source: 'docs/deploy-go.md',
         title: 'Deploy a Go app',
-        summary: 'net/http and Gin on $PORT, the Go version, PostgreSQL with pgx and migrations.',
+        summary:
+          'net/http and Gin on $PORT with no Dockerfile: public access, visitor IPs, pgx, migrations in the binary, crons and cost.',
       },
       {
         slug: 'deploy-rust',
@@ -411,7 +413,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/deploy-laravel.md',
         title: 'Deploy a Laravel app',
         summary:
-          'FrankenPHP from a Dockerfile on $PORT, APP_KEY, PostgreSQL, migrations, queues and scheduled tasks.',
+          'FrankenPHP from a Dockerfile: Vite assets, APP_KEY, trusted proxies, migrations on PostgreSQL, queues, the scheduler and cost.',
       },
       {
         slug: 'deploy-phoenix',
@@ -425,7 +427,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/deploy-spring-boot.md',
         title: 'Deploy a Spring Boot app',
         summary:
-          'A Maven or Gradle jar from a Dockerfile on $PORT, JVM memory, PostgreSQL and Flyway migrations.',
+          'A small jlink image on $PORT: HTTPS behind the proxy, Flyway as a release command, JVM memory, PostgreSQL, crons and cost.',
       },
       {
         slug: 'migrate-from-heroku',
