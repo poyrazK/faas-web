@@ -1,5 +1,6 @@
 import type { Article } from './articles.ts';
 import type { FaqEntry } from './faq.ts';
+import { productionRunMarkdown, type ProductionRun } from './production-run.ts';
 
 /**
  * Problem-first solution hub pages (`/solutions` and `/solutions/<slug>`).
@@ -18,6 +19,13 @@ export interface SolutionDocLink {
   label: string;
 }
 
+export interface SolutionExample {
+  heading: string;
+  intro: string;
+  language: string;
+  code: string;
+}
+
 export interface Solution {
   slug: string;
   kicker: string;
@@ -28,6 +36,8 @@ export interface Solution {
   publishedOn: string;
   updatedOn: string;
   painPoints: readonly SolutionPainPoint[];
+  example?: SolutionExample;
+  proof?: ProductionRun;
   articleSlugs: readonly string[];
   docSlugs: readonly SolutionDocLink[];
   researchSlugs?: readonly string[];
@@ -114,65 +124,89 @@ export const SOLUTIONS: readonly Solution[] = [
   {
     slug: 'safe-production-deploys',
     kicker: 'Releases & rollbacks',
-    title: 'Ship every release through automatic canaries, binding checks and rollbacks',
+    title: 'Safe production deploys with automatic canaries and rollback',
     summary:
-      'Every production deployment starts at 1% traffic, rolls back automatically on 5xx errors or latency regressions, verifies DB/S3/service bindings pre-cutover, and can restore both code and managed Postgres together.',
+      'Every release starts with 1% of requests. If it returns more errors than the version before it, traffic goes back by itself. You ship on a Friday the same way you ship on a Tuesday.',
     problemStatement:
-      'Blind all-at-once container swaps turn bad configs, broken migrations and Friday-night pushes into customer-facing outages with fragmented manual recovery.',
+      'Tests pass, the health check is green, and the checkout page is broken. When a deploy moves every visitor at once, a mistake like that is an incident. When it moves one visitor in a hundred, it is a line in a log.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-25',
     painPoints: [
       {
-        before: 'One-shot cutovers send 100% of live production traffic to broken builds at once.',
+        before: 'A deploy sends every visitor to the new version at once.',
         withGregale:
-          'Default progressive rollouts climb 1% -> 10% -> 50% -> 100% and roll back automatically on 5xx spikes, crash loops or latency regressions.',
+          'A new version gets 1% of requests, then 10%, 50% and 100%, usually within 3 to 5 minutes. This is the default on every plan, with nothing to configure.',
       },
       {
-        before:
-          'Code rollbacks leave incompatible Postgres schema changes or broken env secrets behind.',
+        before: 'A customer reports the broken page before your team notices it.',
         withGregale:
-          'Paid plans support `gregale rollback --restore-databases` PITR restores, plus automatic snapshot invalidation on every secret rotation.',
+          'Gregale compares error rates between the old and the new version at every step, and for 30 minutes after the last one. A regression sends traffic back without anyone awake.',
       },
       {
-        before:
-          'CI passes unit tests while production breaks on missing DB URLs or Friday deploys.',
+        before: 'The code works, but production is missing a database URL or a permission.',
         withGregale:
-          'Pre-promotion binding checks (`--require-bindings`), OpenAPI contract gates, MFA human approvals and recurring deploy freezes block bad ships before traffic moves.',
+          'Start a release at 0%, test that it can reach its database, bucket and services, and let the promotion go through only if those checks still pass.',
+      },
+      {
+        before: 'Going back means finding the last good build and deploying it again.',
+        withGregale:
+          'One command brings back the release that served before. It took 16.5 seconds in our run, and the database was not touched.',
       },
     ],
+    proof: {
+      ranOn: '2026-12-25',
+      intro:
+        'We shipped a version of a small shop whose orders page always failed. Its health check still passed. This is our log of the release, in UTC. Nobody ran a command between the first line and the last.',
+      output: `19:41:01  v3 is live with 1% of requests, health check 200
+19:41:33  an order request fails with HTTP 500
+19:41:51  an order request fails with HTTP 500
+19:42:22  an order request fails with HTTP 500
+19:42:33  v3 stopped, back to 0% of requests
+          5xx regression (candidate 8.7%, stable 0.0%;
+          2/23 vs 0/318 requests)`,
+      results: [
+        { label: 'Requests we sent while it was live and after', value: '768' },
+        { label: 'Requests that failed', value: '3' },
+        { label: 'From live to stopped', value: '92 seconds' },
+        { label: 'The same default in a December 17 test', value: '35 seconds' },
+        { label: 'Rolling back by hand later that day', value: '16.5 seconds' },
+      ],
+    },
     articleSlugs: [
       'canary-deploys',
       'verify-production-deployment',
-      'rollback-code-and-database',
-      'deploy-freezes-release-approvals-schedules',
       'pre-traffic-service-binding-verification',
-      'promote-staging-to-production-without-rebuilding',
-      'openapi-breaking-change-deploy-gate',
+      'undo-bad-delete-postgres-point-in-time-restore',
       'zero-restart-secret-rotation',
     ],
     docSlugs: [
       { slug: 'rollouts', label: 'Canary rollouts' },
+      { slug: 'rollouts-automatic-canary', label: 'How the default canary decides' },
       { slug: 'releases', label: 'Releases & rollbacks' },
-      { slug: 'release-controls', label: 'Approvals, freezes & schedules' },
-      { slug: 'service-bindings', label: 'Service binding verification' },
-      { slug: 'environment-promotion', label: 'Environment promotion' },
-      { slug: 'api-hosting-openapi', label: 'OpenAPI deploy checks' },
+      { slug: 'service-bindings-before-promote', label: 'Check bindings before traffic' },
+      { slug: 'rollback-to-revision', label: 'Roll back to a release' },
+      { slug: 'release-command-failures', label: 'Fix a failed migration' },
     ],
     faq: [
       {
         question: 'Do canary deploys and automatic rollbacks require extra configuration?',
         answer:
-          'No. Every HTTP production release on Gregale uses 1% -> 10% -> 50% -> 100% progressive canary stages and automatic 5xx/crash rollback by default across all plans.',
+          'No. Every production release after an app’s first one moves through 1%, 10%, 50% and 100% by default, on every plan. Gradual releases are in beta; rollback is generally available.',
       },
       {
         question: 'What happens if an automatic rollback crosses a database migration?',
         answer:
-          'Automatic rollbacks never blindly move older code onto a newer schema; they keep the current release serving and notify you. On paid plans, `gregale rollback --restore-databases` restores managed PostgreSQL to the release timestamp alongside earlier code.',
+          'Gregale doesn’t move older code onto a newer schema by itself. The current release keeps serving and its summary says why. Check that the older code works with the new tables, then confirm the rollback, or ship a fix.',
       },
       {
-        question: 'Can deploy freezes or OpenAPI checks block emergency rollbacks?',
+        question: 'Can I see why a release was stopped?',
         answer:
-          'No. Deploy freezes block new forward production releases (`release_frozen`), while rollbacks to previously serving versions always remain open.',
+          'Yes. `gregale release summary v42 --app my-api` names the rule that decided and shows the error rate and request count of both versions.',
+      },
+      {
+        question: 'Can I skip the steps for an urgent fix?',
+        answer:
+          'Yes. `gregale deploy --rollout immediate` sends everyone to the new version at once. Gregale still watches it for 30 minutes and can roll it back.',
       },
     ],
   },
@@ -181,31 +215,52 @@ export const SOLUTIONS: readonly Solution[] = [
     kicker: 'AI agent operations',
     title: 'Let Claude Code, Cursor, Codex and Gemini CLI deploy without breaking production',
     summary:
-      'Let coding agents open preview deployments while a person approves production. Configure review categories for direct API calls, set spend limits and undo recent changes on Gregale.',
+      'Give the agent its own key and choose what it may do alone. Production changes and deletes wait for a person, the spending cap holds, and one command undoes what the agent changed.',
     problemStatement:
-      'Prompt instructions in AGENTS.md cannot hold under pressure: an autonomous coding agent given raw cloud keys can delete databases, run up overage bills or push broken schemas straight to production.',
+      'A rule in AGENTS.md is a request, not a limit. An agent that is trying to get past a failing task can still delete a database or change a production variable, and it does so with the same key you would use.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-25',
     painPoints: [
       {
-        before:
-          'Prompt rules like "never delete production" fail when agents try to fix failing tasks.',
+        before: 'The agent works with your own login, so it can do everything you can.',
         withGregale:
-          'Require `production` and `delete` approvals for direct agent requests. The initial account setting covers billing only. Use an organization policy to require review across the team.',
+          'It gets its own key, limited to the projects you name. Every change it makes is recorded under that key.',
       },
       {
-        before:
-          'Full admin cloud tokens let runaway loops add databases, scale replicas or inflate bills.',
+        before: '“Never touch production” is a sentence in a prompt file.',
         withGregale:
-          'Monthly overage spend caps stop compute at the dollar ceiling and cannot be raised by deploy tokens or MCP coding agents.',
+          'You choose which kinds of change ask first. Those requests stop with a link: a person signs in, reads the exact request and answers. A key can’t approve, so the agent can’t say yes to itself.',
       },
       {
-        before:
-          'Reverting an agent’s accidental env var, scaling or domain change means digging through logs.',
+        before: 'A loop starts more and more services, and you find out from the invoice.',
+        withGregale: 'A hard cap stops compute at the amount you set. An agent key can’t raise it.',
+      },
+      {
+        before: 'Undoing an agent’s afternoon means reading logs and guessing.',
         withGregale:
-          'Built-in 7-day mutation undo (`gregale mcp connection undo`) plus 5xx canary rollbacks and PITR database restore recover cleanly.',
+          'One command lists what the agent changed in the last 7 days and puts it back: deploys, variables, settings, scaling, crons and domains. You see the plan before anything moves.',
       },
     ],
+    proof: {
+      ranOn: '2026-12-23',
+      intro:
+        'We gave a test agent a key for one project that has to ask before deletes and production changes, and tried 16 things with it. Five worked, seven stopped to ask a person and four were refused. Then we undid the one thing it had created.',
+      output: `$ gregale key create shop-agent --agent --projects shop --approvals delete,production
+
+$ gregale mcp connection undo CONNECTION_ID
+  undone          2026-12-23T17:29:30Z  Created cron 3dd51bef-…
+Undid 1 change(s); 0 failed.`,
+      results: [
+        { label: 'Read logs and health, plan a deploy', value: 'Allowed' },
+        { label: 'Create a cron job', value: 'Allowed, and recorded' },
+        { label: 'Deploy to production', value: 'Asked a person' },
+        { label: 'Set a variable, restart the app, run a command in it', value: 'Asked a person' },
+        { label: 'Delete the app', value: 'Asked a person' },
+        { label: 'Delete the database or drop a table', value: 'Refused' },
+        { label: 'Create an app outside its project', value: 'Refused' },
+      ],
+      note: 'In a second test, undoing a deploy an agent had made took about a second.',
+    },
     articleSlugs: [
       'best-cloud-for-ai-coding-agents',
       'claude-code-deploy-production-safely',
@@ -220,11 +275,12 @@ export const SOLUTIONS: readonly Solution[] = [
     ],
     docSlugs: [
       { slug: 'agents', label: 'AI coding agents' },
+      { slug: 'agent-approval-settings', label: 'Choose what asks first' },
+      { slug: 'agent-undo', label: 'Undo an agent’s changes' },
       { slug: 'claude-code', label: 'Claude Code guide' },
       { slug: 'cursor', label: 'Cursor guide' },
       { slug: 'codex', label: 'Codex guide' },
       { slug: 'gemini-cli', label: 'Gemini CLI guide' },
-      { slug: 'mcp-hosting', label: 'Host remote MCP servers' },
     ],
     researchSlugs: [
       'agent-ops-guardrails-matrix-2026-11-25',
@@ -232,24 +288,29 @@ export const SOLUTIONS: readonly Solution[] = [
     ],
     faq: [
       {
+        question: 'Which changes ask a person by default?',
+        answer:
+          'Only billing changes. Add `production`, `delete` or `credentials` when you create the key with `--approvals`, or set them for every agent on the account. Previews never ask.',
+      },
+      {
         question: 'Can an agent deploy a preview while a person approves production?',
         answer:
           'Yes. Use the Gregale GitHub App for eligible pull requests and hand production to a GitHub Actions job with a required environment reviewer. Check bot PR eligibility, compare the preview commit to the PR head and keep production credentials with the reviewed job.',
       },
       {
-        question: 'How does Gregale stop an AI coding agent from deleting production services?',
+        question: 'What happens after I approve a request?',
         answer:
-          'Require the delete category for agent keys and check hosted MCP grants. An organization can require approval for every agent. The member who connected the agent or an organization owner or admin reviews the exact request in the dashboard.',
+          'The agent repeats the same request once, within 30 minutes. A deploy from a local folder asks a second time today, so let a reviewed CI job ship those.',
       },
       {
         question: 'Can an AI coding agent raise my cloud spend cap?',
         answer:
-          'No. Changing the monthly overage spend cap requires an `admin`-scoped credential with multi-factor authentication; `--agent` keys, CI deploy tokens and MCP sessions are blocked from raising it.',
+          'No. Changing the cap needs an `admin` credential and two-factor authentication. Agent keys and CI deploy tokens can’t do it.',
       },
       {
-        question: 'Can I host my own remote Streamable HTTP MCP server on Gregale too?',
+        question: 'Can an agent undo its own work?',
         answer:
-          'Yes. Gregale deploys Node, Python or Docker MCP servers using Streamable HTTP (`/mcp`) with edge OAuth validation (`jwt` edge rules), SSE streaming support and scale-to-zero pause.',
+          'A person can always undo it. In our test the agent was refused, because its key was limited to one project. Secrets are the exception: Gregale keeps no copy of a replaced secret, so set it again yourself.',
       },
     ],
   },
@@ -323,48 +384,101 @@ export const SOLUTIONS: readonly Solution[] = [
     kicker: 'Zero-Ops backend platform',
     title: 'Run production APIs, Postgres, workers and storage without Kubernetes or a DevOps team',
     summary:
-      'Replace fragmented EC2/RDS/S3/Datadog setup with git-push deploys, automatic TLS, managed PostgreSQL with PITR, free-tier PR previews, private S3 object storage, one-line OpenTelemetry tracing and localhost sidecar companions.',
+      'Go from a folder to a live API with Postgres, file storage, HTTPS and gradual releases. One file describes it, one command ships it, and nobody on the team has to run servers.',
     problemStatement:
-      'Small backend teams lose weeks wiring VPCs, Terraform, certbot, Postgres backups, S3 IAM policies and APM agents instead of shipping product code.',
+      'A team of three to fifteen engineers rarely has someone whose job is infrastructure. Yet the first launch asks for a network, certificates, a database with backups, storage permissions, a pipeline and a way back when a release goes wrong. Those weeks come out of the product.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-25',
     painPoints: [
       {
         before:
-          'Connecting API, background worker, managed Postgres and S3 requires multi-vendor Glue & IAM JSON.',
+          'The API, the database and file storage come from different vendors, with passwords copied between them.',
         withGregale:
-          'One CLI deploys HTTP APIs, workers, `DATABASE_URL` Postgres and sealed S3 bucket bindings on unified project releases.',
+          'One file names the database and the bucket. Gregale creates what is missing, and the app gets the addresses and credentials as environment variables.',
       },
       {
         before:
-          'Pull-request preview environments are gated behind expensive enterprise workspace plans.',
+          'A pull request is reviewed by reading the diff, because there is nowhere to run it.',
         withGregale:
-          'Automatic PR preview environments ship on every plan—including Free—with isolated config and safe preview service policies.',
+          'Each eligible pull request gets its own running copy at its own URL, on every plan including Free.',
       },
       {
-        before:
-          'Debugging production regressions requires third-party APM agents, custom exporters and log redaction.',
+        before: 'Every release is a switch from all old to all new, and someone has to watch it.',
         withGregale:
-          'Adding `tracing: { enabled: true }` turns on zero-code OpenTelemetry spans, PII redaction, normalized SQL and deploy regression alerts.',
+          'A new version starts with 1% of requests and goes back on its own when errors rise.',
+      },
+      {
+        before: 'When something breaks at night, the first job is finding the right dashboard.',
+        withGregale:
+          'Logs sit next to the app. Failed requests become one issue that names the route and the release, with no SDK, in beta from Hobby up.',
       },
     ],
+    example: {
+      heading: 'One file for the app, its database and its files',
+      intro:
+        'This gregale.yaml describes a small shop API. The create lines make a new Postgres 17 database and a private bucket on the first deploy. The migration runs before the new version gets a visitor.',
+      language: 'yaml',
+      code: `access: public
+hosting:
+  start: node server.js
+  health: /healthz
+release:
+  command: node migrate.js
+databases:
+  - database: shop
+    env: DATABASE_URL
+    access: read_write
+    create:
+      postgres_major: 17
+  - database: shop
+    env: MIGRATION_DATABASE_URL
+    access: migration
+buckets:
+  - bucket: corner-shop-receipts
+    permission: read_write
+    prefix: GREGALE_S3_RECEIPTS
+    create: true`,
+    },
+    proof: {
+      ranOn: '2026-12-25',
+      intro:
+        'We deployed that shop from its folder: 75 lines of JavaScript that save orders in Postgres and write each receipt to the bucket. The run used a Postgres database we already had, so only the bucket was new.',
+      output: `$ gregale deploy --name corner-shop
+Created bucket corner-shop-receipts for corner-shop
+Deployed v1. https://corner-shop.gregale.app
+
+$ curl -X POST https://corner-shop.gregale.app/orders \\
+    -H 'content-type: application/json' \\
+    -d '{"item":"Coffee beans","cents":1850}'
+{"id":"1","item":"Coffee beans","cents":1850}
+
+$ curl https://corner-shop.gregale.app/orders/1/receipt
+Order 1: Coffee beans, $18.50`,
+      results: [
+        { label: 'Folder to a checked, live HTTPS address', value: '46 seconds' },
+        { label: 'The next deploy', value: '45 seconds' },
+        { label: 'Going back to the earlier version', value: '16.5 seconds' },
+        { label: 'Passwords, certificates and pipelines we set up', value: 'None' },
+      ],
+    },
     articleSlugs: [
       'backend-without-devops',
       'fastapi-background-jobs-postgres',
       'nodejs-api-and-worker',
       'preview-environments',
       'private-object-storage-without-s3-iam',
-      'zero-code-otel-sql-regression-tracing',
-      'sidecar-companions-without-kubernetes',
+      'error-tracking-without-sdk-grouped-issues',
+      'redis-compatible-cache-scale-to-zero',
       'deploy-docker-container-scale-to-zero-no-rewrite',
     ],
     docSlugs: [
       { slug: 'getting-started', label: 'Getting started' },
       { slug: 'postgres', label: 'Managed PostgreSQL' },
-      { slug: 'preview-environments', label: 'PR preview environments' },
       { slug: 'object-storage', label: 'Object storage' },
-      { slug: 'tracing', label: 'OpenTelemetry tracing' },
-      { slug: 'companions', label: 'Sidecar companions' },
+      { slug: 'preview-environments', label: 'PR preview environments' },
+      { slug: 'custom-domains', label: 'Custom domains' },
+      { slug: 'logs', label: 'Logs' },
+      { slug: 'rollouts', label: 'Gradual releases' },
     ],
     faq: [
       {
@@ -375,13 +489,17 @@ export const SOLUTIONS: readonly Solution[] = [
       {
         question: 'What operations work does Gregale take off my team’s plate?',
         answer:
-          'Gregale manages Firecracker VM isolation, TLS issuance and renewal, builds, canary traffic shifting, automatic 5xx rollbacks, managed Postgres backups/PITR, S3 storage bindings and zero-code tracing; your team keeps ownership of app logic and authorization.',
+          'Building the code, isolating it in its own virtual machine, HTTPS certificates, moving traffic in steps, going back when errors rise, database backups with 7 days of history and storage credentials. Your team keeps the application logic, the schema and who may see what.',
       },
       {
-        question:
-          'Does Gregale support sidecar containers like OpenTelemetry or Datadog without Kubernetes pods?',
+        question: 'Do I need a Dockerfile?',
         answer:
-          'Yes. Companions (in preview) let you declare up to four long-running sidecars plus a setup helper in `gregale.yaml` sharing loopback and Unix sockets cleanly inside your deployment.',
+          'No. Gregale detects Node.js, Python, Go and other common projects and builds them without one. If the project has a Dockerfile, Gregale uses it.',
+      },
+      {
+        question: 'What if we outgrow it or want to leave?',
+        answer:
+          'Your code stays ordinary code. It reads environment variables, talks to standard PostgreSQL and uses any S3 library, so there is no framework to remove.',
       },
     ],
   },
@@ -502,6 +620,12 @@ export function solutionMarkdown(
     solution.problemStatement,
     ...(solution.pricingCta ? [`[${solution.pricingCta}](${base}/pricing)`] : []),
     `## What breaks vs. how Gregale solves it\n\n${painTable}`,
+    ...(solution.example
+      ? [
+          `## ${solution.example.heading}\n\n${solution.example.intro}\n\n\`\`\`${solution.example.language}\n${solution.example.code}\n\`\`\``,
+        ]
+      : []),
+    ...(solution.proof ? [productionRunMarkdown(solution.proof)] : []),
     `## Deep-dive guides\n\n${articles}`,
     `## Documentation\n\n${docs}`,
   ];

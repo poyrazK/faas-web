@@ -66,15 +66,24 @@ Machine-readable entry points:
 
 Key facts:
 
-- Full backend in one place: APIs, background jobs, workflows, crons,
-  delayed tasks, inbound webhooks, managed PostgreSQL (7-day PITR) and
-  private S3-compatible object storage. Compose files or monorepos deploy as
-  one project whose services call each other by name.
-- Coordinated code + Postgres rollbacks: immutable revisions, pre-traffic
-  migration commands, default canary rollouts (beta), and
-  `gregale rollback --restore-databases` to roll back code and restore
-  managed databases together in one step. See
-  [Safe releases](https://gregale.dev/docs/releases.md).
+- Full backend in one place: APIs, crons, delayed tasks, workflows, inbound
+  webhooks and WebSockets, managed PostgreSQL (7-day PITR), private
+  S3-compatible object storage, and in beta a Redis-compatible cache and a
+  [Data API](https://gregale.dev/features/data-api.md) for supabase-js.
+  Compose files or monorepos deploy as one project whose services call each
+  other by name. Every product, with its plan and limits:
+  [Features](https://gregale.dev/features.md).
+- Safe releases: migrations run before traffic moves, a new version starts at
+  1% of requests and goes back by itself on errors (beta), and
+  `gregale rollback` returns to an earlier version. A database restore makes a
+  separate copy and never replaces the original. See
+  [Safe releases](https://gregale.dev/features/database-rollbacks.md).
+- Finding problems, in beta: [Issues](https://gregale.dev/docs/issues.md)
+  group errors by the release that caused them,
+  [feature flags](https://gregale.dev/docs/flags.md),
+  [scenario tests](https://gregale.dev/docs/scenario-tests.md) and
+  [deploy scans](https://gregale.dev/docs/deploy-scans.md) for live
+  credentials and known vulnerabilities.
 - Coding-agent safety controls: scoped `--agent` keys, dry-run cost previews
   (`--plan`), configurable human approval for production, and 7-day non-code
   `gregale mcp connection undo`.
@@ -83,11 +92,11 @@ Key facts:
   ({{RESTORE_TARGET}}). {{RESTORE_CONTEXT}} Managed Realtime offloads idle
   WebSocket and SSE connections so app compute stays at $0.
 - Pre-wake edge security & spend caps: OWASP WAF, proof-of-work bot
-  challenges (blocking spikes before compute wakes), zero-secret outbound API
-  relays, default SSRF egress denylist, and hard monthly spend caps.
-- Remote MCP server hosting (beta): Streamable HTTP servers on Hobby+, checked
-  via `initialize` and `tools/list` before cutover, with `mcp server lock`
-  and `watch` drift detection.
+  challenges (blocking spikes before compute wakes), default SSRF egress
+  denylist, and hard monthly spend caps.
+- Remote MCP server hosting (beta): Streamable HTTP servers in Node.js, Python
+  and Go on Hobby+, with requests of up to 60 seconds on Hobby and 900 on
+  Scale.
 - Runtimes, privacy & pricing: Node 22/24, Python 3.12/3.13, Go 1.24 (beta),
   or any OCI image via Railpack/Dockerfile; GDPR export/deletion built in;
   monthly plans in [Plans and pricing](https://gregale.dev/docs/plans.md).

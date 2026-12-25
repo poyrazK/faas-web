@@ -29,48 +29,55 @@ export interface FeatureVendors {
 export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
   ...PRODUCT_FEATURE_VENDORS,
   'database-rollbacks': {
-    heading: 'How Heroku, Render, Railway, Fly.io and Vercel roll back code and databases',
-    checkedOn: '2026-11-25',
+    heading: 'How Heroku, Render, Railway, Fly.io and Vercel handle a bad release',
+    checkedOn: '2026-12-25',
     rows: [
       {
         platform: 'Heroku',
         approach:
-          'Rollback restores the release’s slug or image and its config vars. State stored in add-ons or externally, such as a Heroku Postgres database, is not rolled back; reconciling it is your job.',
+          'Preboot, on Standard and Performance dynos, starts the new dynos before it stops the old ones, then moves all traffic. heroku rollback restores an earlier release’s code and config vars. It does not touch add-ons such as Heroku Postgres.',
       },
       {
         platform: 'Render',
         approach:
-          'Rollback redeploys earlier code only. Paid Postgres databases have point-in-time recovery (3 days on Hobby workspaces, 7 on Pro and higher) into a new database you point services at.',
+          'A new version must pass its health check before it gets traffic, or the deploy is cancelled. A service with several instances replaces them one at a time. Rollback redeploys an earlier build. Paid Postgres restores to a moment in the last 3 or 7 days, into a new database.',
       },
       {
         platform: 'Railway',
         approach:
-          'Rollback restores a previous deployment’s Docker image and custom variables, kept for 24 hours to 15 days depending on plan; the docs do not cover databases. Postgres point-in-time recovery restores into a new service and leaves the source untouched.',
+          'With a health check set, the new version must answer it before traffic moves. Rollback restores an earlier image and its variables while the image is kept, from 24 hours to 15 days by plan. Postgres restores to a moment in the last 7 days, into a new service.',
       },
       {
         platform: 'Fly.io',
         approach:
-          'You roll back by redeploying an old image, which rolls back the VM image, not the database, and does not undo config or secret changes. Managed Postgres Basic and above restore a backup or point in time into a new cluster.',
+          'The canary strategy starts one new Machine and checks its health before replacing the rest; the check is health, not error rate. You go back by deploying an earlier image. Managed Postgres restores into a new cluster.',
       },
       {
         platform: 'Vercel',
         approach:
-          'Instant Rollback points production domains at a previous build without applying environment-variable changes; databases are not touched. Hobby can roll back only to the previous deployment.',
+          'Rolling Releases, on Enterprise and for one project on Pro, send a share of traffic to the new version in stages. You move to the next stage yourself or after a set time, and you decide when to abort. Instant Rollback returns to an earlier build.',
       },
       {
         platform: 'Gregale',
         approach:
-          'gregale rollback --restore-databases switches the app to an earlier release and a restored copy of one managed PostgreSQL database. The original retains later writes. The copy needs a free permanent slot.',
+          'Every release after the first starts at 1% and moves to 100% in steps, on every plan. If the new version returns more errors than the old one, traffic goes back without anyone stepping in. Postgres restores to any moment of the last 7 days, into a new database.',
       },
     ],
     sources: [
+      { label: 'Heroku Preboot', url: 'https://devcenter.heroku.com/articles/preboot' },
       {
         label: 'Heroku releases and rollback',
         url: 'https://devcenter.heroku.com/articles/releases',
       },
+      { label: 'Render deploys', url: 'https://render.com/docs/deploys' },
+      { label: 'Render rollbacks', url: 'https://render.com/docs/rollbacks' },
       {
         label: 'Render PostgreSQL recovery and backups',
         url: 'https://render.com/docs/postgresql-backups',
+      },
+      {
+        label: 'Railway health checks',
+        url: 'https://docs.railway.com/deployments/healthchecks',
       },
       {
         label: 'Railway deployment actions',
@@ -80,12 +87,17 @@ export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
         label: 'Railway point-in-time recovery',
         url: 'https://docs.railway.com/volumes/point-in-time-recovery',
       },
+      {
+        label: 'Fly.io deployment strategies',
+        url: 'https://docs.fly.io/blueprints/seamless-deployments',
+      },
       { label: 'Fly.io rollback guide', url: 'https://docs.fly.io/blueprints/rollback-guide' },
       { label: 'fly mpg restore', url: 'https://docs.fly.io/flyctl/cmd/fly_mpg_restore' },
+      { label: 'Vercel Rolling Releases', url: 'https://vercel.com/docs/rolling-releases' },
       { label: 'Vercel Instant Rollback', url: 'https://vercel.com/docs/instant-rollback' },
       {
-        label: 'Gregale rollback limits',
-        url: 'https://gregale.dev/docs/rollback-with-database#what-to-expect',
+        label: 'Gregale canary rules',
+        url: 'https://gregale.dev/docs/rollouts-automatic-canary',
       },
     ],
   },
@@ -145,42 +157,42 @@ export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
   'realtime-scale-to-zero': {
     heading:
       'How Render, Railway, Fly.io, Heroku, Vercel and Cloudflare handle WebSockets on idle apps',
-    checkedOn: '2026-12-04',
+    checkedOn: '2026-12-25',
     rows: [
       {
         platform: 'Render',
         approach:
-          'WebSockets on web services with no fixed duration limit; a connection closes when the instance is replaced, as in a deploy. Free web services spin down after 15 minutes without inbound traffic.',
+          'Web services hold WebSockets with no maximum duration. A connection closes when the instance is replaced, as in a deploy. A Free service spins down after 15 minutes without inbound traffic, WebSocket messages included.',
       },
       {
         platform: 'Railway',
         approach:
-          'WebSockets over HTTP/1.1 with no duration limit, even while idle. A Serverless service sleeps 5 to 10 minutes after its last outbound traffic, so heartbeats keep it awake and billed.',
+          'WebSockets run over HTTP/1.1, and an idle one is not closed after 60 seconds as an idle HTTP connection is. A Serverless service sleeps 5 to 10 minutes after its last outbound traffic, so heartbeats keep it awake and billed.',
       },
       {
         platform: 'Fly.io',
         approach:
-          'A WebSocket stays open until the app or the client closes it, and the Machine behind it keeps running while it does.',
+          'The proxy keeps an idle WebSocket open while the Machine behind it runs. An open socket does not keep the Machine running: when autostop stops it, clients are disconnected with code 1012 and have to reconnect.',
       },
       {
         platform: 'Heroku',
         approach:
-          'The router closes a WebSocket after 55 seconds with no data in either direction; Eco dynos sleep after 30 minutes idle.',
+          'The router closes a WebSocket after 55 seconds with no data in either direction, so the app or the client has to send pings. Eco dynos sleep after 30 minutes without web traffic.',
       },
       {
         platform: 'Vercel Functions',
         approach:
-          'WebSockets in public beta on all plans; a connection lasts at most the function’s maximum duration, 300 seconds on Hobby and 800 on Pro.',
+          'WebSockets work on every plan. A connection ends at the function’s maximum duration: 300 seconds on Hobby, and up to 800 on Pro, with 1,800 in beta. Open sockets keep counting toward memory use.',
       },
       {
         platform: 'Cloudflare Durable Objects',
         approach:
-          'WebSockets on Workers; the object hibernates while idle and the socket stays open while it does.',
+          'With the hibernation API, an idle object leaves memory while its sockets stay open, and duration is not charged during that time. The code is written for the Workers runtime.',
       },
       {
         platform: 'Gregale',
         approach:
-          'The Gregale edge holds WebSocket and SSE connections and answers heartbeats while the app stays parked at zero resident RAM; client messages wake the app through HTTP callbacks (Beta, Hobby and up).',
+          'Gregale holds the WebSocket and SSE connections and answers heartbeats while the app sleeps at zero memory. Messages from clients wake the app as HTTP requests (beta, Hobby and up).',
       },
     ],
     sources: [
@@ -190,13 +202,16 @@ export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
         label: 'Railway public networking limits',
         url: 'https://docs.railway.com/networking/public-networking/specs-and-limits',
       },
-      { label: 'Railway plans', url: 'https://docs.railway.com/pricing/plans' },
+      { label: 'Railway serverless', url: 'https://docs.railway.com/deployments/serverless' },
       { label: 'Fly.io WebSockets', url: 'https://fly.io/docs/networking/websockets/' },
-      { label: 'Heroku WebSockets', url: 'https://devcenter.heroku.com/articles/websockets' },
       { label: 'Heroku HTTP routing', url: 'https://devcenter.heroku.com/articles/http-routing' },
       {
+        label: 'Heroku Eco dyno hours',
+        url: 'https://devcenter.heroku.com/articles/eco-dyno-hours',
+      },
+      {
         label: 'WebSockets on Vercel Functions',
-        url: 'https://vercel.com/kb/guide/do-vercel-serverless-functions-support-websocket-connections',
+        url: 'https://vercel.com/docs/functions/websockets',
       },
       {
         label: 'Cloudflare Durable Objects WebSockets',
@@ -262,32 +277,32 @@ export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
   },
   'firecracker-scale-to-zero': {
     heading: 'How Render, Railway, Fly.io and Heroku isolate and idle apps',
-    checkedOn: '2026-11-24',
+    checkedOn: '2026-12-25',
     rows: [
       {
         platform: 'Render',
         approach:
-          'Services run as containers. Free web services spin down after 15 minutes without inbound traffic and take about one minute to spin back up; paid instances run all the time.',
+          'Services run as containers. A Free web service spins down after 15 minutes without inbound traffic, and the next request waits about a minute. Paid instances run all the time.',
       },
       {
         platform: 'Railway',
         approach:
-          'Services run as containers, with no per-service VM isolation documented (Railway Sandboxes, in beta, are VMs). Opt-in Serverless sleeps a service 5 to 10 minutes after its last outbound traffic, and the first request may return a 502 Bad Gateway.',
+          'Services run as containers; Railway Sandboxes are the VM product. With Serverless turned on, a service sleeps 5 to 10 minutes after its last outbound traffic, and the first request may get a 502.',
       },
       {
         platform: 'Fly.io',
         approach:
-          'Each Machine is a Firecracker microVM that you choose and manage. Machines can be stopped or suspended when the app has excess capacity; a suspended Machine resumes in a few hundred milliseconds and a cold start takes about 2 seconds or more.',
+          'Each Machine is a Firecracker microVM that you size and manage. Fly Proxy can stop or suspend idle Machines. A suspended one, best up to 2 GB of memory, resumes in a few hundred milliseconds; a stopped one takes about 2 seconds or more.',
       },
       {
         platform: 'Heroku',
         approach:
-          'Dynos are containers. Eco dynos sleep after 30 minutes; Basic and larger dynos run all the time.',
+          'Dynos are containers. Eco dynos sleep after 30 minutes without web traffic. The other dyno types run all the time.',
       },
       {
         platform: 'Gregale',
         approach:
-          'Every instance is its own Firecracker microVM. Idle instances park to a snapshot on disk at zero resident RAM and restore on the next request, with a cold-boot fallback; waking an app also wakes its declared internal dependencies.',
+          'Every instance is a Firecracker microVM that Gregale manages. An idle one is saved to disk at zero memory and continues from there on the next request, with a cold boot as the fallback. Services it depends on wake with it.',
       },
     ],
     sources: [
@@ -296,15 +311,22 @@ export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
         label: 'Render on sandboxes',
         url: 'https://render.com/articles/what-are-sandboxes-and-why-your-agents-should-use-them',
       },
-      { label: 'Railway serverless', url: 'https://docs.railway.com/reference/app-sleeping' },
+      { label: 'Railway serverless', url: 'https://docs.railway.com/deployments/serverless' },
       { label: 'Railway Sandboxes', url: 'https://docs.railway.com/sandboxes' },
       { label: 'Fly Machines', url: 'https://fly.io/docs/machines/' },
       {
         label: 'Fly.io autostop and autostart',
         url: 'https://docs.fly.io/launch/autostop-autostart',
       },
+      {
+        label: 'Fly.io suspend and resume',
+        url: 'https://docs.fly.io/reference/suspend-resume',
+      },
       { label: 'Heroku dynos', url: 'https://devcenter.heroku.com/articles/dynos' },
-      { label: 'Heroku pricing', url: 'https://www.heroku.com/pricing/' },
+      {
+        label: 'Heroku Eco dyno hours',
+        url: 'https://devcenter.heroku.com/articles/eco-dyno-hours',
+      },
     ],
   },
   'zero-secret-outbound': {
@@ -381,47 +403,85 @@ export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
     ],
   },
   'mcp-hosting': {
-    heading: 'How Cloudflare, Vercel, Fly.io and Render host remote MCP servers',
-    checkedOn: '2026-11-24',
+    heading: 'How nine other platforms host remote MCP servers',
+    checkedOn: '2026-12-24',
     rows: [
+      {
+        platform: 'FastMCP Gateway',
+        approach:
+          'Runs FastMCP servers written in Python from a GitHub repository, with sign-in built in and a preview for each pull request. Free for one developer; team prices are not published.',
+      },
       {
         platform: 'Cloudflare Workers',
         approach:
-          'Scaffold a Worker from Cloudflare’s MCP template and deploy it to workers.dev; build authorization with the Workers OAuth Provider library. The server is written for the Workers runtime.',
+          'You write the server for the Workers runtime with Cloudflare’s handler and get a workers.dev address. It is open until you add their OAuth library.',
       },
       {
         platform: 'Vercel',
         approach:
-          'Add an MCP route to a Next.js app with the mcp-handler package; withMcpAuth checks bearer tokens and you bring the authorization server. Each tool call is bounded by the function’s maximum duration, 300 seconds by default and 800 on Pro.',
+          'The server is a route in your app, added with the mcp-handler package. You check tokens in the route and bring the sign-in server. A call may run 300 seconds by default and 800 on Pro.',
+      },
+      {
+        platform: 'Google Cloud Run',
+        approach:
+          'A container that serves Streamable HTTP; stdio servers are not supported. Private by default: callers need a Google Cloud role or an identity proxy.',
+      },
+      {
+        platform: 'AWS AgentCore Runtime',
+        approach:
+          'A container image or a Python project, called with AWS IAM or OAuth. Billed by CPU and memory time.',
+      },
+      {
+        platform: 'Azure Functions',
+        approach:
+          'A function app on the Flex Consumption plan, called with a function key. Hosting servers built with the official SDKs is a preview feature.',
       },
       {
         platform: 'Fly.io',
         approach:
-          'fly launch a project that serves Streamable HTTP, or run stdio servers through fly mcp launch; put a bearer token or OAuth in front of the public URL. With auto_stop_machines set to suspend, an idle Machine suspends between calls.',
+          'A container on a Machine you manage, or a stdio server through fly mcp launch. You add a bearer token or OAuth. Idle Machines can suspend.',
       },
       {
         platform: 'Render',
         approach:
-          'Run the server as a web service with Render’s MCP templates and bearer tokens; you add OAuth. Free instances spin down when idle and paid ones keep running; for long tools Render suggests returning a job ID to poll.',
+          'A web service from Git, with official templates that create a bearer token; you add OAuth. Free instances spin down when idle, paid ones keep running.',
+      },
+      {
+        platform: 'Railway',
+        approach:
+          'A Node.js service that follows Railway’s TypeScript guide. You add the token check yourself.',
       },
       {
         platform: 'Gregale',
         approach:
-          'Deploy a Streamable HTTP MCP server from the Node, Go or Python starters; it parks at zero RAM between agent calls and wakes on /mcp requests, and a gregale-mcp.json scope map allowlists tools, resources and prompts (Hobby and up).',
+          'A Node.js, Python or Go server from its folder, in its own virtual machine, with tool permissions in a file and gradual releases. It sleeps between calls and shares an account with your API and database (beta, Hobby and up).',
       },
     ],
     sources: [
+      { label: 'FastMCP hosting', url: 'https://gofastmcp.com/deployment/prefect-horizon' },
       {
         label: 'Cloudflare remote MCP server guide',
         url: 'https://developers.cloudflare.com/agents/model-context-protocol/guides/remote-mcp-server/',
       },
       {
-        label: 'Cloudflare MCP authorization',
-        url: 'https://developers.cloudflare.com/agents/model-context-protocol/authorization/',
-      },
-      {
         label: 'Deploy MCP servers to Vercel',
         url: 'https://vercel.com/docs/mcp/deploy-mcp-servers-to-vercel',
+      },
+      {
+        label: 'Vercel function duration',
+        url: 'https://vercel.com/docs/functions/configuring-functions/duration',
+      },
+      {
+        label: 'MCP servers on Cloud Run',
+        url: 'https://docs.cloud.google.com/run/docs/host-mcp-servers',
+      },
+      {
+        label: 'MCP servers on AgentCore Runtime',
+        url: 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-mcp.html',
+      },
+      {
+        label: 'MCP servers on Azure Functions',
+        url: 'https://learn.microsoft.com/azure/azure-functions/functions-mcp-tutorial?tabs=self-hosted',
       },
       {
         label: 'Fly.io: host a remote MCP server',
@@ -432,46 +492,48 @@ export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
         label: 'Render: building and hosting MCP servers',
         url: 'https://render.com/articles/building-and-hosting-mcp-servers-a-complete-guide',
       },
+      { label: 'Railway MCP server guide', url: 'https://docs.railway.com/guides/mcp-server' },
     ],
   },
   'strict-budgets': {
     heading: 'How Vercel, Railway, Render, Fly.io and Heroku handle spend limits',
-    checkedOn: '2026-12-08',
+    checkedOn: '2026-12-25',
     rows: [
       {
         platform: 'Vercel',
         approach:
-          'Spend Management on Pro sends alerts at 50%, 75% and 100% of a budget and can call a webhook or pause production deployments, but a budget does not stop usage on its own; spend is checked every few minutes.',
+          'Budgets send alerts at 50%, 75% and 100% and do not stop anything on their own. You can choose to pause production deployments when a team or project budget is reached. Spending is checked every few minutes.',
       },
       {
         platform: 'Railway',
         approach:
-          'A hard limit on every plan (at least $10) takes all workloads offline when usage reaches it, with reminders at 75%, 90% and 100%.',
+          'A hard limit on every plan, from $10, takes workloads offline when compute usage reaches it. Reminders arrive at 75%, 90% and 100%.',
       },
       {
         platform: 'Render',
         approach:
-          'No account-wide spend cap or billing alert is documented; the only spend limit stops build pipeline tasks, including service builds, for the rest of the month.',
+          'We found no account-wide cap in the docs. The one spend limit covers build pipeline minutes.',
       },
       {
         platform: 'Fly.io',
         approach:
-          'Spend alerts email org admins at 90% and 100% of an amount you choose but do not stop anything; Pay As You Go has no cap.',
+          'One alert per organization sends an email at 90% and 100% of an amount you choose. It does not stop anything.',
       },
       {
         platform: 'Heroku',
         approach:
-          'No spend cap or alert is documented; the usage page shows a current balance updated nightly.',
+          'We found no cap or alert in the docs. The billing page shows a balance that is updated every night.',
       },
       {
         platform: 'Gregale',
         approach:
-          'A hard spend cap is on from day one on every paid plan: when monthly overage reaches it, running workloads stop and queued work waits, with nothing deleted. The Free plan never bills and stops at its allowance.',
+          'A hard cap on extra charges is on from day one on every paid plan. At the cap, workloads stop and queued work waits, with nothing deleted. Free never bills.',
       },
     ],
     sources: [
       { label: 'Vercel Spend Management', url: 'https://vercel.com/docs/spend-management' },
       { label: 'Railway cost control', url: 'https://docs.railway.com/pricing/cost-control' },
+      { label: 'Render free plan and usage limits', url: 'https://render.com/docs/free' },
       { label: 'Render build pipeline', url: 'https://render.com/docs/build-pipeline' },
       { label: 'Fly.io cost management', url: 'https://docs.fly.io/about/cost-management' },
       {

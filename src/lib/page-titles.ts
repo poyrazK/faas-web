@@ -100,8 +100,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Run production APIs and Postgres without Kubernetes or DevOps',
   '/solutions/multi-service-networking':
     'Connect internal microservices and queues without AWS VPCs',
-  '/solutions/safe-production-deploys':
-    'Ship every release through canaries, binding checks and rollbacks',
 };
 
 /** A page's search title: its entry above, else its own title. */

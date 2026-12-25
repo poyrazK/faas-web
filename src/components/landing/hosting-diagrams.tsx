@@ -1,5 +1,5 @@
 export type HostingDiagramKind =
-  'compute' | 'scale' | 'domain' | 'trace' | 'secrets' | 'previews' | 'objects';
+  'compute' | 'scale' | 'domain' | 'logs' | 'secrets' | 'previews' | 'objects';
 
 /** Explanatory schematics, not live infrastructure, measured timings or customer data. */
 export function HostingDiagram({ kind }: { kind: HostingDiagramKind }) {
@@ -198,38 +198,33 @@ export function HostingDiagram({ kind }: { kind: HostingDiagramKind }) {
           </text>
         </>
       )}
-      {kind === 'trace' && (
+      {kind === 'logs' && (
         <>
-          <path
-            className="hosting-grid"
-            d="M 24 12 V 195 M 148 12 V 195 M 272 12 V 195 M 396 12 V 195"
-          />
-          <path className="hosting-route" d="M 38 52 V 107 H 75 M 88 107 V 162 H 135" />
-          <g className="hosting-span hosting-span-first">
-            <rect className="hosting-surface" x="24" y="27" width="372" height="37" rx="5" />
-            <text className="hosting-span-label" x="38" y="51">
-              Request
-            </text>
-          </g>
-          <g className="hosting-span hosting-span-second">
-            <rect className="hosting-surface" x="75" y="89" width="266" height="37" rx="5" />
-            <text className="hosting-span-label" x="89" y="113">
-              Handler
-            </text>
-          </g>
-          <g className="hosting-span hosting-span-third">
-            <rect
-              className="hosting-surface hosting-accent"
-              x="135"
-              y="144"
-              width="161"
-              height="37"
-              rx="5"
-            />
-            <text className="hosting-span-label" x="149" y="168">
-              Dependency
-            </text>
-          </g>
+          <path className="hosting-grid" d="M 0 20 H 420 M 0 190 H 420" />
+          {(
+            [
+              ['INFO', 'Order 1042 created', 'first', 27],
+              ['INFO', 'Receipt sent', 'second', 86],
+              ['ERROR', 'Card declined', 'third', 145],
+            ] as const
+          ).map(([level, line, order, y]) => (
+            <g key={order} className={`hosting-span hosting-span-${order}`}>
+              <rect
+                className={level === 'ERROR' ? 'hosting-surface hosting-accent' : 'hosting-surface'}
+                x="24"
+                y={y}
+                width="372"
+                height="38"
+                rx="5"
+              />
+              <text className="hosting-note" x="64" y={y + 24}>
+                {level}
+              </text>
+              <text className="hosting-span-label" x="108" y={y + 25}>
+                {line}
+              </text>
+            </g>
+          ))}
         </>
       )}
       {kind === 'secrets' && (

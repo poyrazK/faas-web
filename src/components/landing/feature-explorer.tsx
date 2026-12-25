@@ -6,7 +6,7 @@ import { ConnectedDiagram, type ConnectedDiagramKind } from './connected-diagram
 import { ProductDiagram, type ProductDiagramKind } from './product-diagrams';
 import './feature-explorer.css';
 
-type Availability = 'Beta' | 'Preview' | 'In development';
+type Availability = 'Beta' | 'Preview';
 type Diagram = 'deploy' | HostingDiagramKind | ConnectedDiagramKind | ProductDiagramKind;
 interface Feature {
   id: string;
@@ -62,13 +62,13 @@ const GROUPS: { title: string; features: Feature[] }[] = [
         page: 'custom-domains',
       },
       {
-        id: 'traces',
-        title: 'Logs & traces',
+        id: 'logs',
+        title: 'Logs',
         description:
-          'Follow runtime logs and request context when something goes wrong, from the CLI or the console.',
-        diagram: 'trace',
-        caption: 'One request’s spans, from the gateway into your handler.',
-        doc: 'tracing',
+          'Follow your app’s output as it happens, go back to an earlier hour and filter by level, from the CLI or the console.',
+        diagram: 'logs',
+        caption: 'Every line your app writes, live or later.',
+        doc: 'logs',
         page: 'error-tracking-and-logs',
       },
       {
@@ -195,7 +195,7 @@ const GROUPS: { title: string; features: Feature[] }[] = [
     ],
   },
   {
-    title: 'Connected work',
+    title: 'Work & releases',
     features: [
       {
         id: 'services',
@@ -207,34 +207,58 @@ const GROUPS: { title: string; features: Feature[] }[] = [
         doc: 'internal-services',
       },
       {
-        id: 'jobs',
-        title: 'Background jobs',
+        id: 'schedule',
+        title: 'Crons & delayed tasks',
         description:
-          'Schedule work and retry failed attempts. Gregale tracks timers and attempts; your handlers own the business logic and external effects.',
+          'Call a path on your app every night, or once in 30 minutes. A sleeping app wakes for it. Delayed tasks are in beta, from the Hobby plan up.',
+        diagram: 'schedule',
+        caption: 'A delayed task that fails is tried again.',
+        doc: 'crons',
+        page: 'durable-webhooks-and-workflows',
+      },
+      {
+        id: 'webhooks',
+        title: 'Webhooks',
+        description:
+          'Receive webhooks from Stripe, GitHub or Shopify. Gregale checks the signature, stores the request and delivers it to your app. From the Hobby plan up.',
         availability: 'Beta',
-        diagram: 'jobs',
-        caption: 'Schedule → attempt → retry → result',
-        doc: 'jobs',
+        diagram: 'webhooks',
+        caption: 'Check → store → deliver',
+        doc: 'inbound-webhooks',
+        page: 'durable-webhooks-and-workflows',
+      },
+      {
+        id: 'realtime',
+        title: 'Realtime',
+        description:
+          'Keep WebSocket and SSE clients connected while your app sleeps, and send them a message from any request. From the Hobby plan up.',
+        availability: 'Beta',
+        diagram: 'realtime',
+        caption: 'Gregale holds the connection, not your app.',
+        doc: 'realtime',
+        page: 'realtime-scale-to-zero',
       },
       {
         id: 'workflows',
         title: 'Workflows',
         description:
-          'Run handlers across multiple steps and wait for callbacks. Gregale keeps workflow state; your code defines the steps and access rules.',
+          'Run a process in steps and wait days for an answer. Finished steps do not run again after a restart. From the Hobby plan up.',
         availability: 'Beta',
         diagram: 'workflows',
         caption: 'Run a step. Wait for a callback. Continue.',
         doc: 'code-workflows',
+        page: 'durable-webhooks-and-workflows',
       },
       {
         id: 'releases',
-        title: 'Release coordination',
+        title: 'Safe releases',
         description:
-          'In development: revision context across managed calls and queued work, plus dependency checks before traffic moves to a deployment.',
-        availability: 'In development',
-        diagram: 'releases',
-        caption: 'Dependencies checked before traffic moves.',
-        doc: 'service-release-graphs',
+          'A new version starts with 1% of your requests. If it returns more errors than the old one, everyone goes back to the old one by itself.',
+        availability: 'Beta',
+        diagram: 'canary',
+        caption: '1% → 10% → 50% → 100%, or back.',
+        doc: 'rollouts-automatic-canary',
+        page: 'database-rollbacks',
       },
     ],
   },
@@ -260,7 +284,14 @@ function Wiring() {
   );
 }
 
-const CONNECTED: ReadonlySet<Diagram> = new Set(['services', 'jobs', 'workflows', 'releases']);
+const CONNECTED: ReadonlySet<Diagram> = new Set([
+  'services',
+  'schedule',
+  'webhooks',
+  'realtime',
+  'workflows',
+  'canary',
+]);
 
 const PRODUCTS: ReadonlySet<Diagram> = new Set([
   'postgres',
@@ -432,8 +463,8 @@ export function FeatureExplorer() {
             Explore the pieces of your backend.
           </h2>
           <p className="max-w-[24rem] text-base leading-relaxed text-muted-foreground">
-            Start with hosting. Add a database, a cache or an AI gateway when you need one, in the
-            same account.
+            Start with hosting. Add a database, a cache or webhooks when you need them, in the same
+            account.
           </p>
         </div>
         <div className="feature-categories" role="tablist" aria-label="Feature categories">

@@ -71,11 +71,11 @@ describe('feature explorer', () => {
     }
   );
 
-  it('resets selection when switching categories and qualifies unfinished capabilities', async () => {
+  it('resets selection when switching categories and labels beta capabilities', async () => {
     const user = userEvent.setup();
     renderFeatures();
     await user.click(await screen.findByRole('tab', { name: 'Custom domains' }));
-    await user.click(screen.getByRole('tab', { name: /connected work/i }));
+    await user.click(screen.getByRole('tab', { name: /work & releases/i }));
     expect(screen.queryByRole('tab', { name: 'Custom domains' })).not.toBeInTheDocument();
     const services = screen.getByRole('tabpanel', { name: 'Service connections' });
     expect(services.querySelector('.feature-availability')).toBeNull();
@@ -83,20 +83,13 @@ describe('feature explorer', () => {
       'href',
       '/docs/internal-services'
     );
-    for (const name of ['Background jobs', 'Workflows']) {
+    for (const name of ['Webhooks', 'Realtime', 'Workflows', 'Safe releases']) {
       await user.click(screen.getByRole('tab', { name }));
       expect(within(screen.getByRole('tabpanel', { name })).getByText('Beta')).toBeInTheDocument();
     }
     expect(within(services).queryByText(/coming soon/i)).not.toBeInTheDocument();
     expect(
       within(services).queryByRole('link', { name: /read platform docs/i })
-    ).not.toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Release coordination' }));
-    const release = screen.getByRole('tabpanel', { name: 'Release coordination' });
-    expect(within(release).getByText('In development')).toBeInTheDocument();
-    expect(within(release).queryByText(/coming soon/i)).not.toBeInTheDocument();
-    expect(
-      within(release).queryByRole('link', { name: /read platform docs/i })
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /hosting/i }));
     expect(screen.getByRole('tab', { name: 'Source deploys' })).toHaveAttribute(
@@ -131,7 +124,7 @@ describe('feature explorer', () => {
     expect(screen.getByRole('tab', { name: /data & tools/i })).toHaveFocus();
     expect(screen.getByRole('tabpanel', { name: 'Managed Postgres' })).toBeInTheDocument();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('tab', { name: /connected work/i })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: /work & releases/i })).toHaveFocus();
     expect(screen.getByRole('tabpanel', { name: 'Service connections' })).toBeInTheDocument();
   });
 
@@ -139,7 +132,7 @@ describe('feature explorer', () => {
     const user = userEvent.setup();
     renderFeatures();
     await screen.findByRole('tab', { name: 'Source deploys' });
-    for (const group of [/hosting/i, /data & tools/i, /connected work/i]) {
+    for (const group of [/hosting/i, /data & tools/i, /work & releases/i]) {
       await user.click(screen.getByRole('tab', { name: group }));
       const list = screen.getByRole('tablist', { name: 'Features' });
       for (const tab of within(list).getAllByRole('tab')) {
@@ -155,13 +148,15 @@ describe('feature explorer', () => {
 
   it.each([
     ['Service connections', '/docs/internal-services', 'payments.internal'],
-    ['Background jobs', '/docs/jobs', 'Attempt 2'],
+    ['Crons & delayed tasks', '/docs/crons', 'Attempt 2'],
+    ['Webhooks', '/docs/inbound-webhooks', 'Signature OK'],
+    ['Realtime', '/docs/realtime', 'Asleep'],
     ['Workflows', '/docs/code-workflows', 'Callback'],
-    ['Release coordination', '/docs/service-release-graphs', 'Dependency check'],
+    ['Safe releases', '/docs/rollouts-automatic-canary', 'Version 42'],
   ])('draws %s and links to its guide', async (name, href, figureText) => {
     const user = userEvent.setup();
     renderFeatures();
-    await user.click(await screen.findByRole('tab', { name: /connected work/i }));
+    await user.click(await screen.findByRole('tab', { name: /work & releases/i }));
     await user.click(screen.getByRole('tab', { name }));
     const panel = screen.getByRole('tabpanel', { name });
     expect(panel.querySelector('svg.hosting-diagram')).toHaveTextContent(figureText);
@@ -200,7 +195,7 @@ describe('feature explorer', () => {
     renderFeatures();
     await screen.findByRole('tab', { name: 'Source deploys' });
     const slugs: string[] = [];
-    for (const group of [/hosting/i, /data & tools/i, /connected work/i]) {
+    for (const group of [/hosting/i, /data & tools/i, /work & releases/i]) {
       await user.click(screen.getByRole('tab', { name: group }));
       const list = screen.getByRole('tablist', { name: 'Features' });
       for (const tab of within(list).getAllByRole('tab')) {
@@ -210,6 +205,8 @@ describe('feature explorer', () => {
       }
     }
     expect(slugs).toContain('secrets');
+    // Request tracing is not open to every account, so the page offers logs.
+    expect(slugs).not.toContain('tracing');
     for (const slug of slugs) expect(findDoc(slug), slug).toBeDefined();
   });
 });

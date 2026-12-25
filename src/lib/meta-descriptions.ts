@@ -13,18 +13,20 @@
 export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/features':
     'Hosting, Postgres, file storage, a cache, pull request previews, error alerts, feature flags and an AI gateway, each with a real run and its limits.',
+  '/features/database-rollbacks':
+    'New versions start with 1% of requests and go back by themselves when errors rise. See a real bad release stopped, and Postgres restored to a copy.',
   '/features/durable-webhooks-and-workflows':
     'Explore signed requests, durable queues and retries for Stripe and other webhook senders on Hobby and higher plans.',
   '/features/edge-security':
     'An OWASP Core Rule Set WAF, proof-of-work browser challenges, edge caching and replayable trace tests that stop hostile traffic before it wakes your app.',
   '/features/firecracker-scale-to-zero':
-    'Every workload runs in its own Firecracker microVM that snapshots to disk at zero RAM cost and pre-wakes the internal services it depends on.',
+    'Each app runs in its own Firecracker microVM, is saved to disk when idle and continues from memory. See five measured wakes and how other hosts compare.',
   '/features/mcp-hosting':
-    'Try a local MCP server in Node.js, Python or Go. Compare Streamable HTTP hosting from $10 a month, request timeouts and tool permissions.',
+    'Deploy a Node.js, Python or Go MCP server from its folder and give Claude or Cursor one HTTPS address. See a real test and nine other hosts compared.',
   '/features/realtime-scale-to-zero':
-    'Compare WebSocket and SSE hosting for 200 to 5,000 connections. See how idle clients, callbacks and outbound messages affect your bill.',
+    'Gregale holds WebSocket and SSE connections while your app sleeps. See a message reach a browser with no app running, and how other hosts handle it.',
   '/features/strict-budgets':
-    'Hard monthly overage ceilings on by default for every paid plan, budgets for orgs, projects and previews, live cost forecasts and FOCUS invoice exports.',
+    'A hard cap on extra charges is on by default for every paid plan. At the limit your workloads stop and nothing is deleted. See how other hosts do it.',
   '/features/zero-secret-outbound':
     'Inject API credentials at Gregale’s outbound relay, use short-lived OIDC workload tokens, scan deploys for CVEs and leaked secrets, reload without downtime.',
   '/research/agent-ops-guardrails-matrix-2026-11-25':
@@ -34,15 +36,15 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/research/paas-rollback-and-migration-recovery-matrix-2026-11-26':
     '8 backend platforms tested on 8 recovery controls: rollbacks, pre-traffic migrations, 5xx canaries, Postgres PITR and coordinated code + database rollback.',
   '/solutions/ai-coding-agent-guardrails':
-    'Give coding agents PR previews, require a human reviewer for production and configure Gregale agent approvals, budgets and undo for API and MCP access.',
+    'Give Claude Code, Cursor or Codex its own key. It deploys on its own, asks you before risky changes, and you can undo what it did for seven days.',
   '/solutions/backend-without-devops':
-    'Replace an EC2, RDS, S3 and Datadog setup with git-push deploys, TLS, managed Postgres with PITR, PR previews, object storage and one-line tracing.',
+    'Go from a repository to a live API with Postgres, file storage and HTTPS in one command. See the gregale.yaml, a real deploy and what you still own.',
   '/solutions/hard-cloud-cost-control':
     'A hard monthly overage cap on every paid plan, enforced with HTTP 402 instead of alerts, plus edge blocks that don’t wake VMs and preview budgets.',
   '/solutions/multi-service-networking':
     'Run isolated internal services over .internal DNS with no VPC: caller allowlists, atomic multi-service releases, SSRF denylists and static egress IPs.',
   '/solutions/safe-production-deploys':
-    'Every production deploy starts at 1% of traffic, rolls back on 5xx errors or slowdowns, checks bindings first, and can restore code with Postgres.',
+    'Every release starts with 1% of requests and goes back by itself when errors rise. See a real bad version stopped, and one-command rollback.',
   '/solutions/scale-to-zero-apis':
     'Estimate scale-to-zero API costs on Free and Hobby. See when billing pauses, what wakes an app and whether a Docker container fits the free plan.',
   '/articles/ai-agent-hosting-budget':
