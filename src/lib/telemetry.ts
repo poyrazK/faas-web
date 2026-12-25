@@ -45,7 +45,9 @@ export interface EventProps {
   email_verified: Record<string, never>;
   ui_error_shown: { surface: 'toast' | 'route' | 'panel'; code: string };
   /** What a new account picked on the empty Overview; a CLI choice is a copied command. */
-  first_run_chosen: { choice: 'cli_install' | 'cli_start' | 'starter' | 'templates' | 'github' };
+  first_run_chosen: {
+    choice: 'cli_install' | 'cli_start' | 'starter' | 'templates' | 'github' | 'agent' | 'guide';
+  };
   onboarding_start: { plan?: string };
   onboarding_path_selected: { source?: string; plan?: string };
   onboarding_deployment_requested: { source?: string; plan?: string };

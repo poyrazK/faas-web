@@ -106,7 +106,7 @@ is queued, stored or loaded.
 | `oauth_handoff_failed`                         | handoff shows its error                                                        | `reason` (expired, unverified)                                                            |
 | `email_verification_resent` / `email_verified` | verify notice: new link requested; verified while the notice was open          | —                                                                                         |
 | `ui_error_shown`                               | error toast, `ErrorState` panel, `RouteError`                                  | `surface`, `code`                                                                         |
-| `first_run_chosen`                             | empty Overview: a command copied, or a starter, template or GitHub link opened | `choice` (cli_install, cli_start, starter, templates, github)                             |
+| `first_run_chosen`                             | empty Overview: a command copied, or a starter, template or GitHub link opened | `choice` (cli_install, cli_start, starter, templates, github, agent, guide)               |
 | `onboarding_*`                                 | both onboarding pages, whatever `onboardingV2` says                            | `source`, `plan`; `code` on `deployment_failed`                                           |
 | `first_deploy_live`                            | a new account (under 30 days) has a live app, by any route including the CLI   | `plan`                                                                                    |
 

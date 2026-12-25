@@ -2,6 +2,10 @@ import { useEffect, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Github, NavArrowRight } from 'iconoir-react';
+import { CLAUDE_PLUGIN_INSTALL } from '@/lib/claude-plugin';
+import { overheadMb } from '@/lib/compute-estimates';
+import { useAuth } from '@/lib/auth';
+import { useActiveOrg, useWorkspaceBound } from '@/lib/workspace';
 import { CLI_START_COMMAND, CURL_INSTALL_COMMAND } from '@/lib/cli-commands';
 import { CopyIconButton } from '@/components/ui/copy-button';
 import { Button } from '@/components/ui/button';
@@ -14,7 +18,8 @@ import { Panel } from './primitives';
  * What the console says to an account with nothing in it: the two quickest ways
  * to a live app, side by side. `gregale start` deploys code the customer already
  * has; a starter deploys from the browser. GitHub, which needs a connection and
- * a repository first, follows.
+ * a repository first, follows. Below them: a coding agent, guides for a specific
+ * thing to build, and what the Free plan allows.
  */
 
 const CHECK_EVERY_MS = 10_000;
@@ -46,24 +51,35 @@ function useWatchForFirstApp() {
 export function FirstRun() {
   useWatchForFirstApp();
   return (
-    <Panel padded={false} title="Deploy your first app">
-      <div className="mt-2 grid border-t border-border lg:grid-cols-2">
-        {/* A phone has no terminal, so there the starters come first. */}
-        <FromTerminal className="order-last border-t border-border lg:order-none lg:border-t-0 lg:border-r" />
-        <FromStarter />
+    <div className="flex flex-col gap-6">
+      <Panel padded={false} title="Deploy your first app">
+        <div className="mt-2 grid border-t border-border lg:grid-cols-2">
+          {/* A phone has no terminal, so there the starters come first. */}
+          <FromTerminal className="order-last border-t border-border lg:order-none lg:border-t-0 lg:border-r" />
+          <FromStarter />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border px-5 py-4 sm:px-6">
+          <p className="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">
+            Is your code on GitHub? Deploy a repository from the browser.
+          </p>
+          <Button asChild variant="outline">
+            <Link
+              to="/dashboard/apps/new"
+              search={{ source: 'git' }}
+              onClick={() => chose('github')}
+            >
+              <Github aria-hidden />
+              Deploy from GitHub
+            </Link>
+          </Button>
+        </div>
+      </Panel>
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <WithAgent />
+        <Guides />
+        <FreePlan />
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border px-5 py-4 sm:px-6">
-        <p className="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">
-          Is your code on GitHub? Deploy a repository from the browser.
-        </p>
-        <Button asChild variant="outline">
-          <Link to="/dashboard/apps/new" search={{ source: 'git' }} onClick={() => chose('github')}>
-            <Github aria-hidden />
-            Deploy from GitHub
-          </Link>
-        </Button>
-      </div>
-    </Panel>
+    </div>
   );
 }
 
@@ -216,5 +232,136 @@ function FromStarter() {
         </Link>
       </Button>
     </section>
+  );
+}
+
+const AGENT_GUIDES = [
+  ['Claude Code', '/docs/claude-code'],
+  ['Cursor', '/docs/cursor'],
+  ['Codex', '/docs/codex'],
+  ['Gemini CLI', '/docs/gemini-cli'],
+] as const;
+
+function WithAgent() {
+  return (
+    <Panel title="Use a coding agent">
+      <p className="text-sm text-muted-foreground">
+        Let your agent deploy for you. In Claude Code, run:
+      </p>
+      <div className="mt-3 flex items-center gap-2 rounded-lg bg-muted py-1.5 pl-3 pr-1.5">
+        <code className="min-w-0 flex-1 break-words font-mono text-xs leading-relaxed">
+          {CLAUDE_PLUGIN_INSTALL}
+        </code>
+        <CopyIconButton
+          text={CLAUDE_PLUGIN_INSTALL}
+          label="Claude Code plugin command"
+          onCopy={() => chose('agent')}
+        />
+      </div>
+      <p className="mt-4 text-xs text-muted-foreground">Setup guides</p>
+      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+        {AGENT_GUIDES.map(([name, href]) => (
+          <li key={href}>
+            <GuideLink href={href} choice="agent">
+              {name}
+            </GuideLink>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+const GUIDES = [
+  ['Telegram bot', '/articles/free-telegram-bot-hosting-24-7'],
+  ['Discord bot', '/articles/free-discord-bot-hosting-24-7'],
+  ['FastAPI app', '/docs/deploy-fastapi'],
+  ['Django app', '/docs/deploy-django'],
+  ['Scheduled job', '/docs/crons'],
+  ['Webhook receiver', '/docs/inbound-webhooks'],
+  ['MCP server', '/docs/mcp-hosting'],
+  ['Move from Heroku', '/docs/migrate-from-heroku'],
+] as const;
+
+function Guides() {
+  return (
+    <Panel title="Build something specific">
+      <p className="text-sm text-muted-foreground">Step-by-step guides for common projects.</p>
+      <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+        {GUIDES.map(([name, href]) => (
+          <li key={href}>
+            <GuideLink href={href} choice="guide">
+              {name}
+            </GuideLink>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+/** Opens beside the console, so the way back to deploying stays open. */
+function GuideLink({
+  href,
+  choice,
+  children,
+}: {
+  href: string;
+  choice: 'agent' | 'guide';
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      onClick={() => chose(choice)}
+      className="text-sm text-foreground underline decoration-border underline-offset-4 hover:text-brand"
+    >
+      {children}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
+/** "20 GB-RAM-hours" means little before a first deploy; hours of running do. */
+function FreePlan() {
+  const { account } = useAuth();
+  const org = useActiveOrg();
+  // Until the workspace is bound, a company workspace still reads as personal.
+  const bound = useWorkspaceBound(account?.id);
+  if (!account || account.plan !== 'free' || !bound || org) return null;
+  const { deployed_apps, ram_mb, included_gb_hours } = account.limits;
+  const hours = Math.floor((included_gb_hours * 1024) / (ram_mb + overheadMb));
+  return (
+    <Panel title="What Free includes">
+      <dl className="flex flex-col gap-3 text-sm">
+        <Fact term={deployed_apps === 1 ? '1 app' : `${deployed_apps} apps`}>
+          with up to {ram_mb} MB of memory.
+        </Fact>
+        <Fact term={`About ${hours} running hours a month`}>
+          for one {ram_mb} MB app ({included_gb_hours} GB-RAM-hours). An idle app sleeps and uses
+          none of it.
+        </Fact>
+        <Fact term="No surprise bill">Free stops at its limits instead of charging you.</Fact>
+      </dl>
+      <a
+        href="/docs/plans"
+        target="_blank"
+        rel="noreferrer"
+        className="mt-4 inline-block text-sm underline decoration-border underline-offset-4 hover:text-brand"
+      >
+        All limits<span className="sr-only"> (opens in a new tab)</span>
+      </a>
+    </Panel>
+  );
+}
+
+function Fact({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="font-medium">{term}</dt>
+      <dd className="text-xs leading-relaxed text-muted-foreground">{children}</dd>
+    </div>
   );
 }
