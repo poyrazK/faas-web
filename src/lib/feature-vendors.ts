@@ -1,4 +1,5 @@
 import { PRODUCT_FEATURE_VENDORS } from './product-feature-vendors.ts';
+import { RUNNING_FEATURE_VENDORS } from './running-feature-vendors.ts';
 
 /**
  * Dated "how other platforms handle it" sections for `/features/<slug>`.
@@ -28,6 +29,7 @@ export interface FeatureVendors {
 
 export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
   ...PRODUCT_FEATURE_VENDORS,
+  ...RUNNING_FEATURE_VENDORS,
   'database-rollbacks': {
     heading: 'How Heroku, Render, Railway, Fly.io and Vercel roll back code and databases',
     checkedOn: '2026-11-25',

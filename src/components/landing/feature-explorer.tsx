@@ -79,6 +79,7 @@ const GROUPS: { title: string; features: Feature[] }[] = [
         diagram: 'secrets',
         caption: 'Configuration outside your source.',
         doc: 'secrets',
+        page: 'secrets-and-keys',
       },
       {
         id: 'previews',
@@ -205,6 +206,7 @@ const GROUPS: { title: string; features: Feature[] }[] = [
         diagram: 'services',
         caption: 'A declared caller reaches its dependency by name.',
         doc: 'internal-services',
+        page: 'docker-compose-projects',
       },
       {
         id: 'jobs',
@@ -225,6 +227,7 @@ const GROUPS: { title: string; features: Feature[] }[] = [
         diagram: 'workflows',
         caption: 'Run a step. Wait for a callback. Continue.',
         doc: 'code-workflows',
+        page: 'durable-workflows',
       },
       {
         id: 'releases',

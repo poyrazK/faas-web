@@ -12,7 +12,7 @@
  */
 export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/features':
-    'Hosting, Postgres, file storage, a cache, pull request previews, error alerts, feature flags and an AI gateway, each with a real run and its limits.',
+    'Hosting, Postgres, file storage, pull request previews, alerts, feature flags, schedules and undoing a delete, each with a real run and its limits.',
   '/features/durable-webhooks-and-workflows':
     'Explore signed requests, durable queues and retries for Stripe and other webhook senders on Hobby and higher plans.',
   '/features/edge-security':

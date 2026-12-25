@@ -64,6 +64,8 @@ const FEATURE_DATA = [
   'src/lib/feature-vendors.ts',
   'src/lib/product-features.ts',
   'src/lib/product-feature-vendors.ts',
+  'src/lib/running-features.ts',
+  'src/lib/running-feature-vendors.ts',
 ];
 
 /** The live pages a set of changed repository files can have changed. */

@@ -42,7 +42,7 @@ export interface FeatureProof {
 }
 
 /** Heading a feature sits under on `/features`. Ungrouped entries are platform features. */
-export type FeatureGroup = 'overview' | 'product' | 'platform';
+export type FeatureGroup = 'overview' | 'product' | 'running' | 'platform';
 
 export interface Feature {
   slug: string;
@@ -77,12 +77,14 @@ export interface Feature {
 
 import { FEATURES_DESCRIPTION, FEATURES_TITLE } from './collection-meta.ts';
 import { OVERVIEW_FEATURES, PRODUCT_FEATURES } from './product-features.ts';
+import { RUNNING_FEATURES } from './running-features.ts';
 
 export { FEATURES_DESCRIPTION, FEATURES_TITLE };
 
 export const FEATURES: readonly Feature[] = [
   ...OVERVIEW_FEATURES,
   ...PRODUCT_FEATURES,
+  ...RUNNING_FEATURES,
   {
     slug: 'database-rollbacks',
     category: 'Data & releases',
@@ -874,6 +876,7 @@ export const FEATURE_SECTIONS: readonly FeatureSection[] = (
   [
     ['overview', 'Start here'],
     ['product', 'Products'],
+    ['running', 'Running in production'],
     ['platform', 'Platform features'],
   ] as const
 ).map(([id, heading]) => ({
