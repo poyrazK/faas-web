@@ -101,7 +101,7 @@ describe('markdownPage', () => {
         '## Related articles',
         '[Custom domains for SaaS customers](https://gregale.dev/articles/custom-domains-for-saas-customers) gives each customer a wildcard subdomain or their own domain on one app, with per-hostname HTTPS and no per-domain fee. [Multi-tenant SaaS customer lifecycle](https://gregale.dev/articles/multi-tenant-saas-customer-onboarding-and-offboarding) covers atomic onboarding apply, reconciliation previews, and hash-verified single-transaction offboarding. [Custom domain stuck on pending DNS or SSL](https://gregale.dev/articles/custom-domain-stuck-pending-dns-ssl) maps each domain doctor check to the record to fix and compares other platforms.',
         '## Related pages',
-        '- API reference: [Domains API](https://gregale.dev/docs/api/domains)\n- API reference: [Tenant surfaces API](https://gregale.dev/docs/api/tenant-surfaces)',
+        '- Feature: [Custom domains](https://gregale.dev/features/custom-domains)\n- API reference: [Domains API](https://gregale.dev/docs/api/domains)\n- API reference: [Tenant surfaces API](https://gregale.dev/docs/api/tenant-surfaces)',
         'Source: https://gregale.dev/docs/custom-domains',
       ].join('\n\n') + '\n'
     );

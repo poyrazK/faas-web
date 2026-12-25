@@ -154,4 +154,6 @@ domain limits in Gregale's plan limits. Other platforms, checked December 9,
 [Railway domains](https://docs.railway.com/networking/domains/working-with-domains),
 [Fly.io pricing](https://fly.io/docs/about/pricing/).
 
+For the two DNS records and the limits by plan, see [custom domains on Gregale](/features/custom-domains).
+
 If each customer should have their own copy of the app, see [how to host small backends for many clients](/articles/host-client-backends-for-agency).

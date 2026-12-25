@@ -3,10 +3,11 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
 import { HostingDiagram, type HostingDiagramKind } from './hosting-diagrams';
 import { ConnectedDiagram, type ConnectedDiagramKind } from './connected-diagrams';
+import { ProductDiagram, type ProductDiagramKind } from './product-diagrams';
 import './feature-explorer.css';
 
 type Availability = 'Beta' | 'Preview' | 'In development';
-type Diagram = 'deploy' | HostingDiagramKind | ConnectedDiagramKind;
+type Diagram = 'deploy' | HostingDiagramKind | ConnectedDiagramKind | ProductDiagramKind;
 interface Feature {
   id: string;
   title: string;
@@ -15,6 +16,8 @@ interface Feature {
   diagram: Diagram;
   caption: string;
   doc?: string;
+  /** The product page under `/features`. */
+  page?: string;
 }
 
 const GROUPS: { title: string; features: Feature[] }[] = [
@@ -56,6 +59,7 @@ const GROUPS: { title: string; features: Feature[] }[] = [
         diagram: 'domain',
         caption: 'Your domain → your application',
         doc: 'custom-domains',
+        page: 'custom-domains',
       },
       {
         id: 'traces',
@@ -65,6 +69,7 @@ const GROUPS: { title: string; features: Feature[] }[] = [
         diagram: 'trace',
         caption: 'One request’s spans, from the gateway into your handler.',
         doc: 'tracing',
+        page: 'error-tracking-and-logs',
       },
       {
         id: 'secrets',
@@ -83,6 +88,7 @@ const GROUPS: { title: string; features: Feature[] }[] = [
         diagram: 'previews',
         caption: 'A separate preview, before the merge.',
         doc: 'preview-environments',
+        page: 'pull-request-previews',
       },
       {
         id: 'objects',
@@ -91,7 +97,100 @@ const GROUPS: { title: string; features: Feature[] }[] = [
           'Store files in private, S3-compatible buckets outside your app’s runtime. Share them with signed URLs and use any S3 SDK.',
         diagram: 'objects',
         doc: 'object-storage',
+        page: 'object-storage',
         caption: 'Object buckets, not persistent VM disks.',
+      },
+    ],
+  },
+  {
+    title: 'Data & tools',
+    features: [
+      {
+        id: 'postgres',
+        title: 'Managed Postgres',
+        description:
+          'Add a PostgreSQL database with one command. Restore it to any second of the last 7 days, or test a migration on a copy. From the Hobby plan up.',
+        diagram: 'postgres',
+        caption: 'A restore makes a copy and leaves the original alone.',
+        doc: 'postgres',
+        page: 'managed-postgres',
+      },
+      {
+        id: 'cache',
+        title: 'Redis-compatible cache',
+        description:
+          'Keep sessions and counters in a private cache that works with your Redis library. It sleeps when nobody uses it. From the Hobby plan up.',
+        availability: 'Beta',
+        diagram: 'cache',
+        caption: 'Reached by a private name, never from the internet.',
+        doc: 'redis',
+        page: 'redis-compatible-cache',
+      },
+      {
+        id: 'data-api',
+        title: 'Data API',
+        description:
+          'Read and write Postgres tables from the browser with supabase-js. Rules in the database decide which rows each user can see. From the Hobby plan up.',
+        availability: 'Beta',
+        diagram: 'dataApi',
+        caption: 'Alice sees her order. Bob does not.',
+        doc: 'data-api',
+        page: 'data-api',
+      },
+      {
+        id: 'ai-gateway',
+        title: 'AI gateway',
+        description:
+          'Call OpenAI, Anthropic or Gemini without putting the key in your app. Set a daily limit for the app or for each user. From the Hobby plan up.',
+        availability: 'Beta',
+        diagram: 'aiGateway',
+        caption: 'App → limit → model',
+        doc: 'ai-gateway',
+        page: 'ai-gateway',
+      },
+      {
+        id: 'flags',
+        title: 'Feature flags',
+        description:
+          'Turn a feature on for one customer, then for 10%, then for everyone. Turn it off on the next request, without a deploy.',
+        availability: 'Beta',
+        diagram: 'flags',
+        caption: 'One customer in ten gets the new version.',
+        doc: 'flags',
+        page: 'feature-flags',
+      },
+      {
+        id: 'errors',
+        title: 'Errors & alerts',
+        description:
+          'Failed requests become one issue with the route and the release that caused it. Get an alert in Slack or PagerDuty. From the Hobby plan up.',
+        availability: 'Beta',
+        diagram: 'errors',
+        caption: 'Errors went up after a release, and the issue says which.',
+        doc: 'issues',
+        page: 'error-tracking-and-logs',
+      },
+      {
+        id: 'scenarios',
+        title: 'Scenario tests',
+        description:
+          'Run temporary copies of your app and its services, break one of them on purpose and check what a customer would see.',
+        availability: 'Beta',
+        diagram: 'scenarios',
+        caption: 'The stock service is down. The shop still answers.',
+        doc: 'scenario-tests',
+        page: 'scenario-tests',
+      },
+      {
+        id: 'scans',
+        title: 'Deploy scans',
+        description:
+          'Every deploy is checked for live credentials and known vulnerabilities. A key the scan recognizes stops the deploy.',
+        availability: 'Beta',
+        diagram: 'scans',
+        caption: 'A live key in the source stops the deploy.',
+        doc: 'deploy-scans',
+        page: 'deploy-scans',
       },
     ],
   },
@@ -163,9 +262,21 @@ function Wiring() {
 
 const CONNECTED: ReadonlySet<Diagram> = new Set(['services', 'jobs', 'workflows', 'releases']);
 
+const PRODUCTS: ReadonlySet<Diagram> = new Set([
+  'postgres',
+  'cache',
+  'dataApi',
+  'aiGateway',
+  'flags',
+  'errors',
+  'scenarios',
+  'scans',
+]);
+
 function FeatureDiagram({ kind }: { kind: Diagram }) {
   if (kind === 'deploy') return <DeploymentDiagram />;
   if (CONNECTED.has(kind)) return <ConnectedDiagram kind={kind as ConnectedDiagramKind} />;
+  if (PRODUCTS.has(kind)) return <ProductDiagram kind={kind as ProductDiagramKind} />;
   return <HostingDiagram kind={kind as HostingDiagramKind} />;
 }
 
@@ -321,8 +432,8 @@ export function FeatureExplorer() {
             Explore the pieces of your backend.
           </h2>
           <p className="max-w-[24rem] text-base leading-relaxed text-muted-foreground">
-            Start with hosting today. Explore the services and background work we’re building around
-            it.
+            Start with hosting. Add a database, a cache or an AI gateway when you need one, in the
+            same account.
           </p>
         </div>
         <div className="feature-categories" role="tablist" aria-label="Feature categories">
@@ -408,11 +519,22 @@ export function FeatureExplorer() {
                 <FeatureDiagram kind={feature.diagram} />
                 <p>{feature.caption}</p>
               </div>
-              {feature.doc && (
-                <Link to="/docs/$slug" params={{ slug: feature.doc }} className="feature-guide">
-                  Read the guide <ArrowRight aria-hidden="true" />
-                </Link>
-              )}
+              <div className="flex flex-wrap gap-x-6">
+                {feature.page && (
+                  <Link
+                    to="/features/$slug"
+                    params={{ slug: feature.page }}
+                    className="feature-guide"
+                  >
+                    See how it works <ArrowRight aria-hidden="true" />
+                  </Link>
+                )}
+                {feature.doc && (
+                  <Link to="/docs/$slug" params={{ slug: feature.doc }} className="feature-guide">
+                    Read the guide <ArrowRight aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         </div>

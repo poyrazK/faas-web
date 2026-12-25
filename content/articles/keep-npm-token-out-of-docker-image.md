@@ -155,6 +155,7 @@ December 23, 2026:
 
 ## Related
 
+- [Deploy scans: what stops a leaked key, and what they miss](/features/deploy-scans)
 - [Fail CI when a production secret is missing](/articles/fail-ci-when-production-secret-is-missing)
 - [Share one secret across several apps](/articles/share-one-secret-across-apps)
 - [Build a small Python image in stages](/articles/python-docker-multi-stage-build)

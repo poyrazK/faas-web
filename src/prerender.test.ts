@@ -914,7 +914,7 @@ describeBuilt('prerendered pages', () => {
     expect(chat).not.toMatch(/href="https:\/\/chatgpt\.com\/(?:plugins|apps)\//);
   });
 
-  it('publishes the /features hub and all 8 flagship feature pages with schema and Markdown', () => {
+  it('publishes the /features hub and all 22 feature pages with schema and Markdown', () => {
     const slugs = [
       'database-rollbacks',
       'edge-security',
@@ -924,7 +924,22 @@ describeBuilt('prerendered pages', () => {
       'zero-secret-outbound',
       'mcp-hosting',
       'strict-budgets',
+      'how-gregale-works',
+      'one-platform',
+      'managed-postgres',
+      'object-storage',
+      'pull-request-previews',
+      'error-tracking-and-logs',
+      'ai-gateway',
+      'feature-flags',
+      'redis-compatible-cache',
+      'custom-domains',
+      'data-api',
+      'scenario-tests',
+      'deploy-scans',
+      'teams',
     ];
+    expect([...slugs].sort()).toEqual(FEATURES.map((feature) => feature.slug).sort());
     const hub = readFileSync('dist/features/index.html', 'utf8');
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     const llms = readFileSync('dist/llms.txt', 'utf8');
@@ -942,7 +957,7 @@ describeBuilt('prerendered pages', () => {
         .sort()
         .at(-1),
     });
-    expect(hubPage.mainEntity.itemListElement).toHaveLength(8);
+    expect(hubPage.mainEntity.itemListElement).toHaveLength(slugs.length);
 
     for (const slug of slugs) {
       const route = `/features/${slug}`;
@@ -958,7 +973,7 @@ describeBuilt('prerendered pages', () => {
       const feature = FEATURES.find((entry) => entry.slug === slug)!;
       expect(graph[0]).toMatchObject({
         '@type': 'Article',
-        datePublished: '2026-12-08',
+        datePublished: feature.publishedOn ?? feature.updatedOn,
         dateModified: feature.updatedOn,
       });
       const header = html.match(/<article\b[^>]*>[\s\S]*?<\/header>/)?.[0] ?? '';
@@ -970,6 +985,12 @@ describeBuilt('prerendered pages', () => {
         expect(header).toContain('href="/signup"');
       }
       expect(html).toContain('id="vendors-title"');
+      if (feature.group) {
+        for (const id of ['problem', 'proof', 'limits', 'elsewhere', 'start']) {
+          expect(html, `${slug}: ${id}`).toContain(`id="${id}-title"`);
+        }
+        expect(html.slice(html.indexOf('id="start-title"'))).toContain('href="/signup"');
+      }
       expect(md).toMatch(/\n## How .+\n\n\| Platform \| How it works \|/);
       expect(faq.mainEntity.length).toBeGreaterThan(0);
       expect(JSON.stringify(faq)).not.toContain('`');

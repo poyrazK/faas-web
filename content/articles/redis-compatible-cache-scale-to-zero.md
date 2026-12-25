@@ -210,6 +210,9 @@ Fly.io offers Upstash Redis through `flyctl redis create`, at Upstash's prices.
 - Alerts can fire at 90% memory use (`cache_memory_high`), on evicted keys, or
   when a cache comes back empty (`cache_reset`).
 
+For a short overview with the latest run, see [the Redis-compatible cache on
+Gregale](/features/redis-compatible-cache).
+
 ## Sources
 
 Gregale facts come from the production run above and the `gregale redis` and

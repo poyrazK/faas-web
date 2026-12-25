@@ -35,7 +35,7 @@ Every publication works with strict version control rather than untracked dashbo
 - **SDKs are on npm, PyPI and the Go module proxy:** As documented in [Install the SDKs](/docs/sdks), install the feature-flag SDKs with `go get github.com/gregale-dev/gregale-go`, `pip install gregale-sdk` (do **not** install the unrelated PyPI `faas_sdk` or `faas-sdk` packages), or `npm install @gregale/sdk-node`.
 - **Credential boundaries & MFA:** App deploy tokens cannot read project-wide customer targeting lists (`account`-scoped read credentials are required); flag mutations require `deploy:write` scope and MFA when configured.
 
-See [Install the SDKs](/docs/sdks), [CLI command tree](/docs/cli-command-tree), and [Undo what an AI agent changed](/articles/undo-ai-agent-changes).
+See [feature flags and analytics on Gregale](/features/feature-flags) for a tested rollout, and [Install the SDKs](/docs/sdks), [CLI command tree](/docs/cli-command-tree), and [Undo what an AI agent changed](/articles/undo-ai-agent-changes).
 
 ## Sources
 
