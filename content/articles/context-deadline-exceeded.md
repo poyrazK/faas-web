@@ -1,24 +1,152 @@
-**In Go, `context deadline exceeded` means the clock ran out before the
-operation finished.** Check how much time was left when the call started.
-Then find the step that used it. A database query can time out before the
-database even sees it.
+**`context deadline exceeded` means a Go program stopped waiting: the time
+limit on an operation ran out before the operation finished.** Docker, kubectl,
+Helm, Prometheus, Terraform and Temporal are written in Go, so they all print
+it, and the message rarely says what was slow. Find your tool in the table,
+check that it can reach the server it was calling, and raise the timeout only
+when the work really needs longer.
 
-| What you observe                                     | Where to look first       | What to check                                                                          |
-| ---------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------- |
-| The call fails almost immediately                    | Parent context            | Log `time.Until(deadline)` before each attempt. Earlier work may have used the budget. |
-| A DNS lookup starts but never finishes in time       | Name resolution           | Check the hostname and resolver from the app’s environment.                            |
-| Dialing starts but the connection never opens        | Network                   | Verify the destination, port and route from the caller.                                |
-| `WaitCount` and `WaitDuration` climb together        | Database pool             | Look for long transactions or unclosed rows holding connections.                       |
-| The request was written but no response byte arrived | Upstream service or proxy | Match the request ID to the server logs and check queue and handler times.             |
+| Where you see it                                       | What ran out of time                                                                | Start with                                                                    |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `docker pull`, `docker login`                          | The Docker daemon's request to the registry                                         | [Call the registry from the daemon's machine](#docker-pull-and-docker-login)  |
+| `helm install`, `helm upgrade`                         | `--timeout`, 5 minutes by default                                                   | [Find the pod or hook that isn't ready](#helm-and-kubectl)                    |
+| Kubernetes "Readiness probe failed" events             | The probe's `timeoutSeconds`, 1 second by default                                   | [Time the health endpoint](#kubernetes-probes)                                |
+| The Prometheus targets page                            | `scrape_timeout`, 10 seconds by default                                             | [Time the `/metrics` page](#prometheus-scrapes)                               |
+| A Temporal client or worker                            | A gRPC request to the Temporal Service                                              | [Check the service's health](#temporal-and-other-grpc-clients)                |
+| Your own Go service                                    | A `context.WithTimeout`, an `http.Client.Timeout`, or a deadline set by your caller | [Trace the slow step](#find-the-slow-step-in-go)                              |
+| "failed to get load code assist response" in an editor | A request to Google's Code Assist backend                                           | [Check your network, then Google's side](#google-antigravity-and-code-assist) |
 
-For HTTP, [trace the slow step](#find-the-slow-step) with `httptrace`. For SQL,
-compare `db.Stats()` before and after the slowdown. Its counters cover the
-whole pool, so increases point to contention across requests.
+## Fix it in the tool that printed it
 
-Tools written in Go, including kubectl, Docker, Helm and Terraform, can print
-the same message when one of their operations times out.
+### docker pull and docker login
 
-## The forms it takes
+```text
+Error response from daemon: Get "https://registry-1.docker.io/v2/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+```
+
+The Docker daemon makes this request, not your shell. Call the registry from
+the machine the daemon runs on:
+
+```sh
+curl -sS -m 10 -o /dev/null -w '%{http_code}\n' https://registry-1.docker.io/v2/
+docker info | grep -i proxy
+```
+
+`401` is the healthy answer: the registry is reachable and wants a login. If
+`curl` times out too, the problem is DNS, a firewall or a missing proxy. If
+`curl` works and Docker doesn't, the usual reason is a proxy that only your
+shell knows about. Set it for the daemon in `/etc/docker/daemon.json`, then
+restart Docker:
+
+```json
+{
+  "proxies": {
+    "http-proxy": "http://proxy.example.com:3128",
+    "https-proxy": "http://proxy.example.com:3128",
+    "no-proxy": "127.0.0.0/8,.internal.example.com"
+  }
+}
+```
+
+### Helm and kubectl
+
+Helm waits up to `--timeout`, 5 minutes by default, for hooks to finish and,
+with `--wait`, for resources to become ready. The deadline is where Helm gave
+up. The cause is a pod that never became ready or a hook job that never ended:
+
+```sh
+kubectl get pods -n my-namespace
+kubectl get events -n my-namespace --sort-by=.lastTimestamp | tail -20
+kubectl describe pod POD -n my-namespace
+```
+
+Fix what the events name, such as an image that can't be pulled or a failing
+probe. If everything is healthy and only slow, for example a first pull of a
+large image, give it longer: `helm upgrade my-app ./chart --install --wait --timeout 10m`.
+
+When a plain `kubectl get` shows the error, `kubectl` can't reach the API
+server. Run `kubectl cluster-info` and check the address, your VPN and the
+firewall in between.
+
+### Kubernetes probes
+
+```text
+Readiness probe failed: Get "http://10.0.3.7:8080/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+```
+
+The app didn't answer within the probe's `timeoutSeconds`, which is 1 second
+unless you set it. Time the endpoint from inside the cluster while it's under
+load. A health check that queries a database is slow whenever the database is,
+so keep the liveness check free of dependencies. A startup probe gives an app
+that boots slowly its own allowance:
+
+```yaml
+startupProbe:
+  httpGet: { path: /healthz, port: 8080 }
+  periodSeconds: 5
+  failureThreshold: 30 # up to 150 seconds to start
+readinessProbe:
+  httpGet: { path: /readyz, port: 8080 }
+  timeoutSeconds: 3
+```
+
+Probes that fail only under load often point at a CPU limit that's too low:
+the app is waiting for CPU time, not for the network.
+
+### Prometheus scrapes
+
+A target listed as down with this error took longer than `scrape_timeout`.
+Time the page from the Prometheus machine:
+
+```sh
+curl -s -o /dev/null -m 30 -w '%{http_code} %{time_total}s %{size_download} bytes\n' http://TARGET:9100/metrics
+```
+
+A page that takes 12 seconds needs fewer metrics, or its own limit in that
+job. The timeout can't be longer than the scrape interval, so raise both:
+
+```yaml
+scrape_configs:
+  - job_name: slow-exporter
+    scrape_interval: 60s
+    scrape_timeout: 30s
+    static_configs:
+      - targets: ['exporter.internal:9100']
+```
+
+`scrape_duration_seconds` shows which targets are getting close to the limit
+before they fail. A `curl` that also hangs is a network or firewall problem,
+and a longer timeout won't fix it.
+
+### Temporal and other gRPC clients
+
+In gRPC the message reads `rpc error: code = DeadlineExceeded desc = context
+deadline exceeded`. For a self-hosted Temporal Service, check its health first:
+
+```sh
+temporal operator cluster health --address 127.0.0.1:7233
+```
+
+Temporal's own checklist then covers the clocks on both machines, the server
+name and certificates in the client's settings, and the service's
+`resource_exhausted` metrics.
+
+A deadline error doesn't prove that nothing happened. gRPC's definition says
+the code can be returned even when the operation completed, so make a call
+safe to repeat before you retry it.
+
+### Google Antigravity and Code Assist
+
+`failed to get load code assist response: context deadline exceeded` comes
+from the editor or its command-line tool, not from your code. After sign-in,
+it asks Google's Code Assist backend, under `googleapis.com`, what your
+account can use, and that request timed out. Check that your VPN, proxy or
+firewall allows `*.googleapis.com`, and try another network. If it fails
+everywhere, look on
+[Google's developer forum](https://discuss.ai.google.dev/), where people have
+[reported the same request failing](https://discuss.ai.google.dev/t/bug-macos-27-0-antigravity-2-19-1-desktop-ide-and-cli-fail-with-loadcodeassist-eof-after-successful-authentication/187290)
+after a sign-in that worked.
+
+## The forms it takes in Go
 
 | Message                                                                                                      | Where the deadline came from                                            |
 | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
@@ -27,11 +155,12 @@ the same message when one of their operations times out.
 | `rpc error: code = DeadlineExceeded desc = context deadline exceeded`                                        | A gRPC call's deadline                                                  |
 | `context deadline exceeded` from `database/sql` or a driver                                                  | The query, or the wait for a free pool connection, outlived the context |
 
-Test for it with `errors.Is(err, context.DeadlineExceeded)`. `context canceled`
-is a different error: something called `cancel()` first, often because the
-client of your HTTP handler closed the connection.
+Test for it with `errors.Is(err, context.DeadlineExceeded)`. In our test it
+matched both HTTP forms, and a timeout while the response body was being read. `context canceled` is a different error: something called
+`cancel()` first, often because the client of your HTTP handler closed the
+connection.
 
-## Common causes
+## Common causes in your own Go code
 
 ### 1. The other side is slow
 
@@ -82,7 +211,21 @@ called. Measure the first call, not only the average.
 > test on 17 December 2026, a call to a parked back-end service took 31–61 ms
 > with wake-ahead and 227–405 ms without it. See [waking chained services together](/articles/chained-cold-starts-wake-services-together).
 
-## Find the slow step
+## Find the slow step in Go
+
+What you see before the error tells you where to look:
+
+| What you observe                                     | Where to look first       | What to check                                                                          |
+| ---------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------- |
+| The call fails almost immediately                    | Parent context            | Log `time.Until(deadline)` before each attempt. Earlier work may have used the budget. |
+| A DNS lookup starts but never finishes in time       | Name resolution           | Check the hostname and resolver from the app’s environment.                            |
+| Dialing starts but the connection never opens        | Network                   | Verify the destination, port and route from the caller.                                |
+| `WaitCount` and `WaitDuration` climb together        | Database pool             | Look for long transactions or unclosed rows holding connections.                       |
+| The request was written but no response byte arrived | Upstream service or proxy | Match the request ID to the server logs and check queue and handler times.             |
+
+For HTTP, trace the slow step with `httptrace`. For SQL,
+compare `db.Stats()` before and after the slowdown. Its counters cover the
+whole pool, so increases point to contention across requests.
 
 Suppose a handler has 2 seconds and spends 1.8 seconds on SQL. Even if you
 give the next HTTP request a 5-second timeout, a request that inherits the
@@ -152,8 +295,14 @@ Related: [connect ETIMEDOUT](/articles/etimedout), the
 [504 Gateway Timeout guide](/articles/504-gateway-timeout), and
 [how Gregale reports a 503](/articles/503-service-unavailable#how-gregale-reports-it).
 
-Sources: Go's [`context` package](https://pkg.go.dev/context),
+Sources: Docker's [daemon proxy settings](https://docs.docker.com/engine/daemon/proxy/),
+[`helm upgrade`](https://helm.sh/docs/helm/helm_upgrade/),
+Kubernetes' [probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/),
+[Prometheus's configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/),
+Temporal's [deadline exceeded page](https://docs.temporal.io/troubleshooting/deadline-exceeded-error)
+and [gRPC's status codes](https://github.com/googleapis/googleapis/blob/master/google/rpc/code.proto),
+checked on 25 December 2026, and Go's [`context` package](https://pkg.go.dev/context),
 [`net/http` client](https://github.com/golang/go/blob/master/src/net/http/client.go)
 and [`net/http/httptrace`](https://pkg.go.dev/net/http/httptrace), checked on
-9 December 2026. Both `Get` messages above were reproduced with Go the same
-day.
+9 December 2026. Both Go `Get` messages and the `errors.Is` results were
+reproduced on 25 December 2026.
