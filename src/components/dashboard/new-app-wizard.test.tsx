@@ -39,6 +39,7 @@ const mocks = vi.hoisted(() => ({
     plan: 'hobby' as 'free' | 'hobby' | 'pro' | 'scale',
     app_count: 0,
     github_install_id: '42',
+    email_verified: true,
     limits: { ram_mb: 512, deployed_apps: 10 },
   },
 }));
@@ -188,6 +189,7 @@ beforeEach(() => {
   mocks.account.id = 'account-1';
   mocks.account.plan = 'hobby';
   mocks.account.app_count = 0;
+  mocks.account.email_verified = true;
   mocks.account.github_install_id = '42';
   mocks.account.limits = { ram_mb: 512, deployed_apps: 10 };
   mocks.deploymentStatus = 'building';
@@ -526,6 +528,25 @@ describe('NewAppWizard validation', () => {
     expect(screen.getByLabelText('Runtime version')).toHaveValue('node22');
     expect(screen.getByRole('radio', { name: 'Internal only' })).toHaveAccessibleDescription(
       /No public URL/
+    );
+  });
+
+  it('opens Deploy, with the choices kept, once the email is verified', async () => {
+    mocks.account.email_verified = false;
+    const user = userEvent.setup();
+    const view = render(<NewAppWizard onboarding />);
+    await user.type(screen.getByLabelText('Repository'), 'gregale/demo');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Review' }));
+    const deploy = await screen.findByRole('button', { name: 'Deploy app' });
+    expect(deploy).toBeDisabled();
+    expect(deploy).toHaveAccessibleDescription(/Verify your email to deploy/);
+
+    mocks.account.email_verified = true;
+    view.rerender(<NewAppWizard onboarding />);
+    await user.click(screen.getByRole('button', { name: 'Deploy app' }));
+    await waitFor(() =>
+      expect(mocks.addWorkflow).toHaveBeenCalledWith(expect.objectContaining({ name: 'demo' }))
     );
   });
 

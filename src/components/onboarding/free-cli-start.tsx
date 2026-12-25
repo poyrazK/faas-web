@@ -3,7 +3,7 @@ import { CopyIconButton } from '@/components/ui/copy-button';
 const installCLI = 'curl -fsSL https://get.gregale.dev | sh';
 const startCLI = 'gregale start';
 
-export function FreeCliStart({ needsEmailVerification }: { needsEmailVerification: boolean }) {
+export function FreeCliStart() {
   return (
     <section
       aria-labelledby="free-cli-start"
@@ -14,12 +14,6 @@ export function FreeCliStart({ needsEmailVerification }: { needsEmailVerificatio
           Deploy your first app from your terminal
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          {needsEmailVerification && (
-            <>
-              Open Gregale’s verification email in this browser and click{' '}
-              <strong>Verify email</strong>.{' '}
-            </>
-          )}
           Keep this browser open to approve the CLI sign-in.
         </p>
       </div>

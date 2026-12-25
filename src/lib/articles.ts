@@ -965,7 +965,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Most of a Replit bill is Agent work, not hosting. What Core and Pro include, how effort-based pricing and the database bill, and how to spend less.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'Why is Replit so expensive?',
@@ -985,7 +985,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How much does it cost to host an app on Replit?',
         answer:
-          'Since August 1, 2026, Autoscale bills $0.60 per million compute units and $0.40 per million requests, and goes idle after 15 minutes without traffic. A Reserved VM starts at $15 a month. A production PostgreSQL database costs $0.16 per compute hour while active, plus $0.35 per GiB a month.',
+          'Autoscale has a $2 monthly base fee for each app, plus $0.60 per million compute units and $0.40 per million requests. Replit’s own examples come to $2.39 a month for a small website and $4.50 for an API with 300,000 requests. A Reserved VM starts at $15 a month. A production PostgreSQL database costs $0.16 per compute hour while active, plus $0.35 per GiB a month.',
       },
     ],
   },
@@ -11382,9 +11382,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'can-vercel-run-python-go-docker',
     title: 'Can Vercel run Python, Go or Docker? Yes, with these limits',
     summary:
-      'Vercel runs FastAPI, Flask, Django, Go servers and, in beta, any Dockerfile. The limits they share, what a container costs on Hobby, and when to host elsewhere.',
+      'Vercel runs FastAPI, Flask, Django, Go servers and, in beta, any Dockerfile. What doesn’t work, the limits they share and what a container really costs.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'Can Vercel run Python?',
@@ -11400,6 +11400,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can Vercel run a Go backend?',
         answer:
           'Yes. The Go runtime, in beta, runs a net/http server, including chi or gin, that listens on $PORT, from a root go.mod and main.go.',
+      },
+      {
+        question: 'What does a Docker container cost on Vercel?',
+        answer:
+          'The same as any function: Active CPU while the code computes, memory until the last request in progress finishes, and a price per invocation. The container stays up for 5 minutes after that, and you don’t pay for the wait. On Hobby, 360 GB-hours of memory cover 180 hours with a request in progress.',
       },
       {
         question: 'Does Vercel support WebSockets?',
@@ -11745,7 +11750,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Cloud Run, Azure Container Apps, Fly.io, Koyeb and Modal scale to zero; Render Free and Heroku Eco sleep. Compare idle timeouts and the next request.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'Does Google Cloud Run scale to zero?',
@@ -12823,12 +12828,12 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Cloud Run stops billing when a request ends, Gregale about a second later, Koyeb after 5 minutes, Railway 5 to 10, Render Free 15. Three bills worked out.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-25',
     faq: [
       {
-        question: 'Which platform is cheapest for an app that scales to zero?',
+        question: 'Which platform costs the least for an app that scales to zero?',
         answer:
-          'For one small API with light traffic, Google Cloud Run usually costs nothing: request-based billing charges only while a request is in flight, and each month 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests are free. A Fly.io Machine or Koyeb nano Instance that never sleeps costs $2 to $3 a month. For several services with steady light traffic, Gregale Hobby covers 5 apps for $10 a month and includes a managed Postgres database.',
+          'For one small API with light traffic, Google Cloud Run usually costs nothing: request-based billing charges only while a request is in flight, and each month 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests are free. A 256 MB Fly.io Machine that never sleeps costs $2.19 a month. On Koyeb, new accounts pay $29 a month for the Pro plan, which includes $10 of compute. For several services with steady light traffic, Gregale Hobby covers 5 apps for $10 a month and includes a managed Postgres database.',
       },
       {
         question: 'Why does my scale-to-zero app never stop billing?',
@@ -13628,14 +13633,14 @@ export const ARTICLES: readonly Article[] = [
     title:
       'Cron job hosting in 2026: GitHub Actions vs Cloudflare Workers vs Vercel vs Render vs Railway',
     summary:
-      'How often GitHub Actions, Cloudflare Workers, Vercel, Render, Railway and Gregale run a cron job, how late it starts, overlaps, and what a small job costs.',
+      'How often GitHub Actions, Cloudflare, Vercel, Render, Railway, Heroku and Gregale run a cron job, how late it starts, and which services just call a URL.',
     publishedOn: '2026-11-30',
-    updatedOn: '2026-11-30',
+    updatedOn: '2026-12-25',
     faq: [
       {
-        question: 'How can I run a script on a schedule for free?',
+        question: 'What is the easiest way to run a script on a schedule without a server?',
         answer:
-          'GitHub Actions runs scheduled workflows free in public repositories, every 5 minutes at most, though runs can be delayed or dropped when GitHub is busy. Cloudflare Workers Cron Triggers run every minute on the free plan with 10 ms of CPU per run and 5 triggers per account. Vercel Hobby runs Cron Jobs once a day, within the scheduled hour.',
+          'For a script on its own, a GitHub Actions workflow with a schedule, if a late run doesn’t matter. For a run that must happen, a Render cron job, from $1 a month. If the script is part of a web app that is already online, let a service such as cron-job.org call a protected route on it.',
       },
       {
         question: 'Why is my GitHub Actions scheduled workflow late or not running?',
@@ -13817,29 +13822,29 @@ export const ARTICLES: readonly Article[] = [
     slug: BEST_CLOUD_AGENTS_SLUG,
     title: 'Best cloud platform for AI coding agents in 2026',
     summary:
-      'What makes a cloud safe for Claude Code, Codex, Cursor and Gemini CLI: non-interactive JSON output, scoped agent keys, human approval on production mutations, cost previews, undo and automatic 5xx rollbacks, compared across Gregale, Vercel, Railway, Render, Fly.io and Cloud Run.',
+      'Which host to give Claude Code, Codex or Cursor: Gregale, Vercel, Railway, Render, Fly.io and Cloud Run compared on previews, gradual releases, keys and spending limits.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-23',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'What is the best cloud platform for AI coding agents?',
         answer:
-          'Gregale is built for backend APIs, workers, crons and MCP servers deployed by coding agents: it enforces scoped `--agent` keys, configurable approval links for production mutations, per-agent cost previews and budgets, undo for non-code edits, and 1% to 100% canary rollbacks. Vercel fits frontend Next.js apps, and Google Cloud Run fits services tied into a GCP VPC.',
+          'It depends on what the agent ships. For a backend that the agent deploys and changes on its own, Gregale gives each agent its own key, budget and approval rules. For a Next.js frontend, Vercel. For services inside Google Cloud, Cloud Run. For a simple app where a person clicks deploy, Railway or Render.',
+      },
+      {
+        question: 'Which AI coding agents create a deploy preview for every change?',
+        answer:
+          'Usually the host creates it. Claude Code on the web, Codex and Cursor’s cloud agents open pull requests, and Vercel, Netlify, Railway, Render and Gregale can build a preview for each one. On Railway you turn it on, and on Render it needs the Pro workspace plan.',
+      },
+      {
+        question: 'How do I roll out a new AI model to my agents gradually?',
+        answer:
+          'Put both models behind one address, such as an AI gateway, and send about one call in ten to the new one. Compare errors, speed and cost, then raise the share or set it back to zero. This needs no new release of your app.',
       },
       {
         question: 'Why should an AI coding agent not use my personal cloud login?',
         answer:
-          'A dedicated agent identity lets you set a budget and require approval for selected changes. Use `gregale key create coding-agent --agent --approvals all` for review across all supported categories. The initial account default covers billing only.',
-      },
-      {
-        question: 'How do AI agents discover and operate Gregale without scraping HTML?',
-        answer:
-          'Every doc, article, research study and comparison is available at a `.md` URL and via `Accept: text/markdown` content negotiation, indexed in `/llms.txt` and `/llms-small.txt`, paired with a hosted MCP server (`https://api.gregale.dev/mcp`, discovered via `/.well-known/mcp/server-card.json`) and `gregale --non-interactive --json`.',
-      },
-      {
-        question: 'How can an AI coding agent run database schema migrations safely?',
-        answer:
-          'Test the migration on a copy of the data, deploy it through a gate, and keep a way back. On Gregale, the agent can branch the managed PostgreSQL database with a time limit to test on real data, a key configured for production approval waits for a person’s decision, and gregale rollback --restore-databases puts code and the database back together if the migration breaks.',
+          'Because everything your login can do is then one mistake away. A key made for the agent can be limited, listed separately and deleted. On Gregale, `gregale key create coding-agent --agent --approvals all` makes a key that asks a person before deletes, production, credential and billing changes.',
       },
     ],
   },
@@ -14215,26 +14220,31 @@ export const ARTICLES: readonly Article[] = [
   {
     slug: 'replit-alternatives',
     alternativesTo: 'replit',
-    title: 'Replit alternatives in 2026',
+    title: 'Replit alternatives in 2026: app builders, editors and hosts',
     summary:
-      'Gregale, Railway, Render, Fly.io, Vercel and DigitalOcean App Platform compared for moving Replit and AI-built backends into Git-owned production with spend caps and automatic rollbacks.',
+      'Lovable, Bolt, v0, Claude Code, Codespaces, Gregale, Railway, Render, Fly.io and Vercel: which part of Replit each one replaces, and what a small app costs.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-25',
     faq: [
       {
-        question: 'What is the best Replit alternative once my app moves to GitHub?',
+        question: 'What is the best Replit alternative?',
         answer:
-          'Railway, Render and Gregale deploy directly from GitHub with managed PostgreSQL. Gregale adds Firecracker microVM isolation, ~1s idle pause billing, hard monthly spend caps, scoped AI agent approval gates and automatic 1%→100% 5xx canary rollbacks.',
+          'It depends on the part you want to replace. For building an app by describing it, Lovable, Bolt or v0. For an agent on your own code, Claude Code or Cursor. For an editor in the browser, GitHub Codespaces. For hosting an app you have already built, Gregale, Railway, Render, Fly.io or Vercel.',
       },
       {
-        question: 'Is there a free plan to try migrating off Replit?',
+        question: 'Can I keep building on Replit and host the app somewhere else?',
         answer:
-          'Yes. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month at $0 and stops at the allowance rather than billing overages, with PR preview environments included.',
+          'Yes. Push the project to GitHub from Replit’s Git pane, replace Replit’s own database and storage clients with normal Postgres and S3 clients, copy the secrets, and deploy the repository on the new host. You can keep using the Replit Agent after that.',
+      },
+      {
+        question: 'Is Replit still free?',
+        answer:
+          'Not for new accounts. The Starter plan has been closed to new builders since November 2026. New accounts get a 3-day trial of Core, which costs $20 a month.',
       },
       {
         question: 'When should I stay on Replit?',
         answer:
-          'Stay on Replit when you want an integrated browser IDE and built-in visual workspace for rapid prototyping without managing local tools or Git workflows.',
+          'When you don’t want to use Git or a second account, when the app is a prototype that few people see, or when up to five people share one Core plan. A small website on Autoscale costs $2.39 a month in Replit’s own example.',
       },
     ],
   },
@@ -17159,61 +17169,61 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DOKPLOY_ALT_SLUG,
-    title: 'Dokploy alternatives: managed PaaS vs self-hosted VPS',
+    title: 'Dokploy alternatives in 2026: self-hosted and managed, with costs',
     summary:
-      'Compare Dokploy (OSS & Cloud) with Coolify, Railway, Render, Fly.io, and Gregale on idle sleep, VPS upkeep, managed Postgres, and pricing.',
+      'Coolify, Komodo, Dokku, CapRover, Kamal, Gregale, Railway, Render and Fly.io compared with Dokploy: licenses, server work and what five small apps cost.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-25',
     faq: [
       {
-        question: 'Does Dokploy Cloud include compute servers or just the control plane?',
+        question: 'What is the best Dokploy alternative?',
         answer:
-          'Dokploy is free open-source software you host on your own VPS, and Dokploy Cloud starts at ~$4.50/mo per connected server—you still supply and pay for the underlying VPS.',
+          'On your own server, Coolify is the closest: a similar dashboard with no paid edition. For less software on the server, Dokku or Kamal. If you don’t want a server at all, a managed platform such as Gregale, Railway, Render, Fly.io or Northflank.',
       },
       {
-        question: 'How do managed PaaS platforms differ on idle billing?',
+        question: 'Does Dokploy Cloud include the server?',
         answer:
-          'A VPS running Dokploy or Coolify bills 24/7 even with zero traffic. Gregale pauses Firecracker microVMs ~1s after requests end, Railway Serverless sleeps after 5–10m outbound idle, and Fly.io autostops Machines.',
+          'Yes, since Dokploy began offering managed servers. Dokploy Cloud with a server starts at $19.99 a month for 1 vCPU, 2 GB of memory and 50 GB of disk. Dokploy Connect, from $4.50 a month per server, is the plan where you bring and pay for your own server.',
       },
       {
-        question: 'What does Gregale trade off against Dokploy?',
+        question: 'Is Dokploy or Coolify better?',
         answer:
-          'Gregale has a proprietary control plane, single Canada region, no host volumes, and no managed Redis, in exchange for zero VPS maintenance, 7-day Postgres PITR, and coordinated code + DB rollbacks.',
+          'Coolify has every feature in its free edition, including sign-in through an outside provider, and costs less when Coolify hosts the dashboard for several servers. Dokploy has the better support for running one app in copies on several servers with Docker Swarm.',
       },
       {
-        question: 'Which plan on Gregale includes managed PostgreSQL?',
+        question: 'Is a managed platform more expensive than Dokploy on a VPS?',
         answer:
-          'Managed PostgreSQL starts on Hobby ($10/mo for 5 apps and 1 DB); Free covers 1 app with no database.',
+          'For apps that are busy all day, usually yes. For quiet apps it can cost less. Five 256 MB APIs used 3 hours a day fit in the $10 Gregale Hobby plan with a database, while a 4 GB server is about $24 a month, busy or not.',
       },
     ],
   },
   {
     slug: MODAL_ALT_SLUG,
-    title: 'Modal alternatives for Python APIs, jobs and MCP servers',
+    title: 'Modal alternatives in 2026: serverless GPUs and Python API hosting',
     summary:
-      'Compare Modal ($30/mo credit, serverless GPUs) with RunPod, Fly.io, Cloud Run, Railway, and Gregale for Python FastAPI APIs, jobs, and MCP servers.',
+      'Runpod, Beam, Baseten, Replicate, Cloud Run and Koyeb compared with Modal on GPU prices and idle billing, plus app hosts for Python APIs without a GPU.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-25',
     faq: [
       {
-        question: 'Does Gregale offer serverless GPUs like Modal or RunPod?',
+        question: 'What is the best alternative to Modal for GPUs?',
         answer:
-          'No. Gregale runs CPU-only Firecracker microVMs and has no GPUs—stay on Modal (which includes $30/mo Starter credit) or RunPod for GPU inference.',
+          'Runpod if you have your own Docker image, Beam if you want the same style of Python code, Baseten to serve your own model to customers, Replicate or fal to call a model that is already packaged, and Google Cloud Run if you already use Google Cloud.',
       },
       {
-        question: 'When does moving CPU Python APIs off Modal make sense?',
+        question: 'Does Gregale have GPUs?',
         answer:
-          'When you run PostgreSQL-backed FastAPI backends, non-Python services, or OAuth remote MCP servers where bundled 7-day PITR Postgres, standard Dockerfiles, WAF/PoW edge rules, and hard spend caps simplify operations.',
+          'No. Gregale runs apps on CPUs only. It fits a Python API that calls a model somewhere else, for example on Modal, OpenAI or Anthropic.',
       },
       {
-        question: 'How do Cloud Run and Fly.io compare for CPU Python APIs?',
+        question: 'How much does Modal cost?',
         answer:
-          'Cloud Run bills purely per request with an always-free monthly allowance (separate Cloud SQL), while Fly.io gives multi-region Firecracker Machines and $4+/mo Managed Postgres.',
+          'The Starter plan is $0 a month with $30 of credits every month. After that you pay per second: about $0.54 an hour for a T4 GPU, $2.69 for an 80 GB A100 and $4.29 for an H100, plus CPU and memory. A container is billed for 60 seconds after its last input by default.',
       },
       {
-        question: 'Can Gregale run Python source deploys without Dockerfiles?',
+        question: 'Can I move a FastAPI app from Modal to another host?',
         answer:
-          'Yes—Gregale detects Python requirements/Procfile apps directly and supports standard Dockerfiles.',
+          'Yes. The FastAPI object inside the decorated function is a normal app. Put its packages in requirements.txt, copy the secrets into environment variables, replace Modal volumes with a database or object storage, and start it with uvicorn.',
       },
     ],
   },

@@ -1075,7 +1075,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'replit-alternatives',
         vs: 'replit',
         doc: 'migrate-from-replit',
-        date: '2026-12-06',
+        date: '2026-12-25',
       },
     ];
     for (const { slug, vs, doc, date } of cases) {
@@ -1375,7 +1375,7 @@ describeBuilt('prerendered pages', () => {
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
     const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
     const graph = JSON.parse(json!)['@graph'];
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-23' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-25' });
     expect(readFileSync('dist/docs/agents/index.html', 'utf8')).toContain(`href="${route}"`);
     expect(readFileSync('dist/docs/agents.md', 'utf8')).toContain(`https://gregale.dev${route}`);
     expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
@@ -1589,7 +1589,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-04' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-25' });
     expect(faq.mainEntity.length).toBe(3);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -2018,7 +2018,7 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-11-30' });
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-25' });
     expect(faq.mainEntity.length).toBe(4);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
@@ -2158,7 +2158,7 @@ describeBuilt('prerendered pages', () => {
   it('marks each comparison page as a dated Article alongside its questions', () => {
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     for (const slug of COMPARISON_SLUGS) {
-      const checked = slug === 'railway' ? '2026-12-13' : COMPARISONS_CHECKED;
+      const checked = '2026-12-25';
       const html = readFileSync(`dist/vs/${slug}/index.html`, 'utf8');
       expect(readFileSync(`dist/vs/${slug}.md`, 'utf8')).toContain(`Checked ${checked}`);
       expect(sitemap).toContain(

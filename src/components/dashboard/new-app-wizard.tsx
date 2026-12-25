@@ -623,6 +623,9 @@ function CreateAppWizard({
   const quotaRemaining = appQuotaRemaining(account);
   const quotaExceeded = appQuotaExceeded(account);
   const limitsLoading = authLoading && !account;
+  // The API refuses the create itself; both hosts of this form show the notice
+  // that sends a new link and re-reads the account once it is used.
+  const emailUnverified = account?.email_verified === false;
   const deployBlocked =
     (quickstart &&
       (deploymentDisabled ||
@@ -631,6 +634,7 @@ function CreateAppWizard({
         knownApps.isPending ||
         Boolean(knownApps.error))) ||
     limitsLoading ||
+    emailUnverified ||
     quotaExceeded ||
     projectUnavailable ||
     !memoryAllowed(account, selectedMemoryMb) ||
@@ -648,13 +652,15 @@ function CreateAppWizard({
       ? 'Confirm your app inventory before deploying. Retry the app lookup if it failed.'
       : limitsLoading
         ? 'Checking your plan limits before creating the app…'
-        : quotaExceeded
-          ? undefined
-          : !memoryAllowed(account, selectedMemoryMb)
-            ? `${selectedMemoryMb} MB is above your plan's per-app memory. Lower it in Advanced settings.`
-            : visibility === 'internal' && !privateAvailable
-              ? 'Internal-only apps are not confirmed for this account yet. Choose public visibility, or try again shortly.'
-              : undefined;
+        : emailUnverified
+          ? 'Verify your email to deploy. The notice at the top of this page can send a new link.'
+          : quotaExceeded
+            ? undefined
+            : !memoryAllowed(account, selectedMemoryMb)
+              ? `${selectedMemoryMb} MB is above your plan's per-app memory. Lower it in Advanced settings.`
+              : visibility === 'internal' && !privateAvailable
+                ? 'Internal-only apps are not confirmed for this account yet. Choose public visibility, or try again shortly.'
+                : undefined;
 
   // What the app will be, as far as the person has said: the rail shows it as
   // it fills in, Review shows it whole, from one list.

@@ -1,3 +1,4 @@
+import { VerifyEmailNotice } from '@/components/onboarding/verify-email-notice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Code, Github, ArrowRight } from 'iconoir-react';
@@ -84,7 +85,6 @@ export function OnboardingFlow({
       key={JSON.stringify([account.id, workspace.org])}
       owner={{ account: account.id, workspace: workspace.org }}
       plan={account.plan}
-      needsEmailVerification={account.email_verified === false}
       label={workspace.label}
       search={search}
       onSearchChange={onSearchChange}
@@ -95,14 +95,12 @@ export function OnboardingFlow({
 function ScopedOnboarding({
   owner,
   plan,
-  needsEmailVerification,
   label,
   search,
   onSearchChange,
 }: {
   owner: OnboardingOwner;
   plan: string;
-  needsEmailVerification: boolean;
   label: string;
   search: NewAppSearch;
   onSearchChange: (search: NewAppSearch, options?: { replace?: boolean }) => void;
@@ -295,6 +293,7 @@ function ScopedOnboarding({
           <li aria-hidden>→</li>
           <li>3. Open your app</li>
         </ol>
+        <VerifyEmailNotice />
         {inventory.error && (
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-4">
             <p role="alert" className="flex-1 text-sm">
@@ -365,9 +364,7 @@ function ScopedOnboarding({
                 Choose how to deploy your first app.
               </p>
             </div>
-            {plan === 'free' && owner.workspace === null && (
-              <FreeCliStart needsEmailVerification={needsEmailVerification} />
-            )}
+            {plan === 'free' && owner.workspace === null && <FreeCliStart />}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-4 rounded-xl border border-brand/40 bg-card p-6">
                 <Code className="size-7 text-brand" />

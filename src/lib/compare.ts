@@ -65,8 +65,9 @@ function gregaleFacts(catalog: Catalog) {
   const usd = (amount: number) => formatCatalogPrice(amount, catalog.currency);
   const [free, ...paid] = catalog.plans;
   const hobby = paid.reduce((low, plan) => (plan.monthly < low.monthly ? plan : low), paid[0]);
-  const gb = hobby.ramMb / 1024;
-  // An app of the cheapest paid plan's size, awake all month.
+  // Billing counts the plan's memory plus 8 MB for each running instance.
+  const gb = (hobby.ramMb + 8) / 1024;
+  // An app of the lowest paid plan's size, awake all month.
   const alwaysOnGbHours = gb * HOURS_PER_MONTH;
   const alwaysOnCost =
     hobby.monthly + Math.max(0, alwaysOnGbHours - hobby.includedGbHours) * catalog.overagePerGbHour;
@@ -100,7 +101,7 @@ function gregaleFacts(catalog: Catalog) {
       postgres: `Managed PostgreSQL on ${hobby.name} and above, bound to the app as DATABASE_URL.`,
       previews: 'A preview environment per open pull request, on every plan including Free.',
       disk: 'No durable local disk. Keep state in managed PostgreSQL or object storage.',
-      regions: 'One region today.',
+      regions: 'One region today: Beauharnois, Canada.',
       releases:
         'Every production release of a live app climbs a ladder: 1%, then 10%, 50% and 100% ' +
         'of real traffic, advancing only while the new version shows no errors, OOM kills or ' +
@@ -113,20 +114,20 @@ function gregaleFacts(catalog: Catalog) {
 export function comparisons(catalog: Catalog): Comparison[] {
   const g = gregaleFacts(catalog);
   const costAnswer = (them: string) =>
-    `It depends on how much of the day your app is actually serving. Gregale stops billing ` +
-    `about a second after each request, so an API is billed for the time it spends ` +
-    `answering, not the time it is up. A ${g.hobbyRam} app that serves for about eight hours ` +
-    `a day uses around ` +
+    `On Gregale, one ${g.hobbyRam} app that serves for about eight hours a day uses around ` +
     `${g.partTimeGbHours} GB-RAM-hours a month, which ` +
     (g.partTimeFits
       ? `fits inside ${g.hobby.name}'s ${g.usd(g.hobby.monthly)} plan. `
       : `goes beyond ${g.hobby.name}'s allowance. `) +
-    `The same app serving around the clock costs about ${g.alwaysOn} on Gregale, and ${them}`;
+    `The same app serving around the clock costs about ${g.alwaysOn}. Gregale stops billing ` +
+    `about a second after a request ends, so the bill follows the time your app spends ` +
+    `answering. ${them}`;
 
   return [
     {
       slug: 'heroku',
       competitor: 'Heroku',
+      checkedOn: '2026-12-25',
       summary:
         'Gregale vs Heroku: pricing, idle apps, safe releases, databases and previews compared, ' +
         'and how to move a Heroku app without code changes.',
@@ -137,9 +138,9 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'No free plan. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle.',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
-          them: 'Heroku Basic dyno: $7 a month, 0.5 GB, always on. Eco is cheaper but personal accounts only.',
+          them: 'Heroku Basic dyno: $7 a month, 0.5 GB, always on. Eco is $5 a month, for personal accounts only.',
         },
         {
           topic: 'How compute is billed',
@@ -164,7 +165,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Preview environments',
           gregale: g.rows.previews,
-          them: 'Review apps, with Heroku Pipelines.',
+          them: 'Review apps, with Heroku Pipelines. Their dynos and add-ons bill like normal apps while they exist.',
         },
         {
           topic: 'Isolation',
@@ -174,13 +175,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Regions',
           gregale: g.rows.regions,
-          them: 'Several. Private Spaces are available in ten regions.',
+          them: 'United States and Europe on the Common Runtime; Private Spaces add ten regions.',
         },
       ],
       theyFit: [
         'You depend on Heroku add-ons, or on Shield dynos for compliance such as PCI.',
         'You need to choose between several regions or run in an isolated private network.',
         'Your app is busy around the clock, where a $7 Basic dyno costs less than paying by the hour.',
+        'You want a managed Postgres for $5 a month without a bigger plan.',
       ],
       gregaleFits: [
         'You want every release to reach real traffic gradually and roll itself back if it fails.',
@@ -193,15 +195,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
       articles: [
         'scale-to-zero-without-cold-starts',
         'canary-deploys',
-        'rollback-code-and-database',
         'deploy-rails-postgres',
         'is-heroku-free',
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than Heroku?',
+          question: 'How much does Gregale cost compared with Heroku?',
           answer: costAnswer(
-            'a Heroku Basic dyno with 0.5 GB is $7 a month, so Heroku is cheaper for an app that never idles.'
+            'A Heroku Basic dyno with 0.5 GB is $7 a month and always on, so Heroku costs less for ' +
+              'one app that never idles. Its smallest Postgres adds $5 a month; Gregale Hobby includes ' +
+              'a database.'
           ),
         },
         {
@@ -215,7 +218,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           question: 'Does Gregale have a free plan like Heroku used to?',
           answer:
-            `Yes. ${g.rows.free} Heroku's cheapest option is the $5 Eco plan, which sleeps after ` +
+            `Yes. ${g.rows.free} Heroku's lowest price is the $5 Eco plan, which sleeps after ` +
             '30 minutes.',
         },
         {
@@ -228,11 +231,20 @@ export function comparisons(catalog: Catalog): Comparison[] {
             'On Heroku, a release replaces the running dynos and you roll back with heroku releases:rollback.',
         },
       ],
-      sources: [{ label: 'Heroku pricing', url: 'https://www.heroku.com/pricing/' }],
+      sources: [
+        { label: 'Heroku pricing', url: 'https://www.heroku.com/pricing/' },
+        { label: 'Heroku regions', url: 'https://devcenter.heroku.com/articles/regions' },
+        { label: 'Heroku Preboot', url: 'https://devcenter.heroku.com/articles/preboot' },
+        {
+          label: 'Heroku review apps',
+          url: 'https://devcenter.heroku.com/articles/github-integration-review-apps',
+        },
+      ],
     },
     {
       slug: 'render',
       competitor: 'Render',
+      checkedOn: '2026-12-25',
       summary:
         'Gregale vs Render: free tier spin-down, instance pricing, safe releases and databases ' +
         'compared, and how to move a Render web service.',
@@ -245,7 +257,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
             'a minute to spin back up. 750 free instance hours a month per workspace.',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Render Starter instance: $7 a month, 512 MB and 0.5 CPU, always on.',
         },
@@ -262,17 +274,17 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Releases',
           gregale: g.rows.releases,
-          them: 'Zero-downtime deploys: the new instance takes all traffic once it is healthy. Rolling back is manual.',
+          them: 'Zero-downtime deploys, except for services with a persistent disk: the new instance takes all traffic once it is healthy. Rolling back is manual.',
         },
         {
           topic: 'Postgres',
           gregale: g.rows.postgres,
-          them: 'Render Postgres. Free databases expire 30 days after they are created.',
+          them: 'Render Postgres, from $6 a month for 256 MB. Free databases expire 30 days after they are created.',
         },
         {
           topic: 'Preview environments',
           gregale: g.rows.previews,
-          them: 'Preview environments.',
+          them: 'Preview environments for pull requests, on the Pro workspace plan ($25 a month) and higher.',
         },
         {
           topic: 'Local disk',
@@ -307,9 +319,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than Render?',
+          question: 'How much does Gregale cost compared with Render?',
           answer: costAnswer(
-            'a Render Starter instance with 512 MB is $7 a month, so Render is cheaper for an app that never idles.'
+            'A Render Starter instance with 512 MB is $7 a month and always on, so Render costs less ' +
+              'for one app that never idles. Its smallest paid Postgres adds $6 a month; Gregale Hobby ' +
+              'includes a database.'
           ),
         },
         {
@@ -341,12 +355,17 @@ export function comparisons(catalog: Catalog): Comparison[] {
       sources: [
         { label: 'Render pricing', url: 'https://render.com/pricing' },
         { label: 'Render free instances', url: 'https://render.com/docs/free' },
+        { label: 'Render deploys', url: 'https://render.com/docs/deploys' },
+        {
+          label: 'Render preview environments',
+          url: 'https://render.com/docs/preview-environments',
+        },
       ],
     },
     {
       slug: 'railway',
       competitor: 'Railway',
-      checkedOn: '2026-12-13',
+      checkedOn: '2026-12-25',
       summary: `Railway Hobby includes $5 of usage. Gregale ${g.hobby.name} costs ${g.usd(g.hobby.monthly)} a month and includes managed Postgres. Compare compute, idle time and rollbacks.`,
       rows: [
         {
@@ -357,14 +376,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
             'traffic. Up to 1 vCPU and 0.5 GB per service.',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Railway Hobby costs $5 a month with $5 of usage included. At $8 of usage, the total is $8 before tax.',
         },
         {
           topic: 'How compute is billed',
           gregale: g.rows.billing,
-          them: 'Railway bills usage by the second: memory $10 per GB a month, CPU $20 per vCPU a month, egress $0.05 per GB.',
+          them: 'Railway bills measured usage by the minute: memory $10 per GB a month, CPU $20 per vCPU a month, egress $0.05 per GB.',
         },
         {
           topic: 'Idle apps',
@@ -382,12 +401,17 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Databases',
           gregale: g.rows.postgres,
-          them: 'Templates for PostgreSQL, Redis, MySQL and MongoDB. Database compute and volume storage count toward usage.',
+          them: 'Templates for PostgreSQL, Redis, MySQL and MongoDB, which Railway maintains. Database compute and volume storage count toward usage.',
         },
         {
           topic: 'Local disk',
           gregale: g.rows.disk,
           them: 'Railway volumes, $0.15 per GB a month.',
+        },
+        {
+          topic: 'Regions',
+          gregale: g.rows.regions,
+          them: 'Four: California, Virginia, Amsterdam and Singapore. The Free plan has no region choice.',
         },
       ],
       theyFit: [
@@ -412,7 +436,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than Railway?',
+          question: 'How much does Gregale cost compared with Railway?',
           answer:
             `For a single service using $3 of resources a month, Railway Hobby costs $5 and Gregale ${g.hobby.name} starts at ${g.usd(g.hobby.monthly)}. ` +
             `For an app with a database, add the memory, CPU and volume charges for both services on Railway. Gregale ${g.hobby.name} includes managed PostgreSQL and ${g.hobby.includedGbHours} GB-RAM-hours for apps. Check the database allowance separately.`,
@@ -460,6 +484,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
     {
       slug: 'fly',
       competitor: 'Fly.io',
+      checkedOn: '2026-12-25',
       summary:
         'Gregale vs Fly.io: free plan, Machine pricing, auto-stop and canary releases compared, and ' +
         'what moving an app to Gregale involves.',
@@ -467,14 +492,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Free plan',
           gregale: g.rows.free,
-          them: 'Fly.io Free plan: $5 of usage every month, up to 3 Machines.',
+          them:
+            'Fly.io Free plan: $5 of usage every month once you add a card, up to 3 Machines. ' +
+            'Without a card, $1 of credit that lasts 7 days.',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them:
-            'Fly.io Pay As You Go, no monthly fee. A shared-cpu-1x Machine is $2.19 a month with 256 MB ' +
-            'or $6.70 with 1 GB.',
+            'Fly.io Developer plan: no monthly fee, you pay for what you use. A shared-cpu-1x Machine ' +
+            'is $2.19 a month with 256 MB, $3.69 with 512 MB or $6.70 with 1 GB.',
         },
         {
           topic: 'How compute is billed',
@@ -486,7 +513,9 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Idle apps',
           gregale: g.rows.idle,
-          them: 'Machines can stop or suspend when idle and start again on the next request.',
+          them:
+            'Machines can stop or suspend after several idle minutes and start again on the next ' +
+            'request: about 2 seconds or more from stopped, a few hundred milliseconds from suspended.',
         },
         {
           topic: 'Releases',
@@ -501,7 +530,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Postgres',
           gregale: g.rows.postgres,
-          them: 'Managed Postgres. A Developer database fits in the Free plan.',
+          them: 'Managed Postgres: Developer at $4 a month with storage included, which the Free plan covers; Basic from $38 a month plus storage.',
         },
         {
           topic: 'Local disk',
@@ -511,11 +540,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Regions',
           gregale: g.rows.regions,
-          them: 'Many regions worldwide, from Amsterdam and Tokyo to São Paulo and Johannesburg.',
+          them:
+            'Six that stay: Ashburn, San Jose, London, Frankfurt, Tokyo and Singapore. Fly.io is ' +
+            'closing its other regions in 2027 and moving their apps to these.',
         },
       ],
       theyFit: [
-        'You want to run close to users in many regions.',
+        'You want to run in several regions across North America, Europe and Asia.',
         'You want low-level control of each Machine, its size and its volumes.',
         'Your app runs all day: Fly charges less per GB of memory for an always-on Machine.',
       ],
@@ -535,10 +566,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than Fly.io?',
+          question: 'How much does Gregale cost compared with Fly.io?',
           answer: costAnswer(
-            'a Fly.io shared-cpu-1x Machine with 1 GB is $6.70 a month, so Fly.io is cheaper for ' +
-              'an app that never idles.'
+            'A Fly.io shared-cpu-1x Machine is $3.69 a month with 512 MB, so Fly.io costs less for ' +
+              'an app that never idles. Its smallest Managed Postgres adds $4 a month; Gregale Hobby ' +
+              'includes a database.'
           ),
         },
         {
@@ -569,11 +601,20 @@ export function comparisons(catalog: Catalog): Comparison[] {
       sources: [
         { label: 'Fly.io pricing', url: 'https://fly.io/pricing/' },
         { label: 'Fly.io resource pricing', url: 'https://fly.io/docs/about/pricing/' },
+        { label: 'Fly.io Free plan', url: 'https://fly.io/docs/about/free-plan/' },
+        { label: 'Fly.io regions', url: 'https://fly.io/docs/reference/regions/' },
+        { label: 'Fly.io Managed Postgres', url: 'https://fly.io/docs/mpg/' },
+        {
+          label: 'Fly.io autostop',
+          url: 'https://fly.io/docs/launch/autostop-autostart/',
+        },
+        { label: 'Fly.io deploys', url: 'https://fly.io/docs/launch/deploy/' },
       ],
     },
     {
       slug: 'cloud-run',
       competitor: 'Google Cloud Run',
+      checkedOn: '2026-12-25',
       summary:
         'Gregale vs Google Cloud Run: request-based pricing, cold starts, automatic canary ' +
         'rollbacks, managed PostgreSQL and preview environments compared.',
@@ -586,7 +627,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
             'Tier 1 regions (with a Google Cloud billing account attached).',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them:
             'Pay per use: $0.00002400 per vCPU-second, $0.00000250 per GiB-second and ' +
@@ -616,14 +657,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Isolation',
           gregale: g.rows.isolation,
-          them: 'gVisor container sandbox.',
+          them: 'gVisor in the first-generation environment, a microVM in the second. Google adds a hardware-backed layer to both.',
         },
         {
           topic: 'Postgres',
           gregale: g.rows.postgres,
           them:
-            'Not bundled. Connect Cloud SQL (starting separately at per-hour instance rates) ' +
-            'and manage IAM or VPC connectors yourself.',
+            'Not bundled. Connect Cloud SQL, which bills per hour for the instance, and set up the ' +
+            'connection and IAM yourself.',
         },
         {
           topic: 'Preview environments',
@@ -662,11 +703,10 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than Google Cloud Run?',
+          question: 'How much does Gregale cost compared with Google Cloud Run?',
           answer: costAnswer(
-            'Cloud Run can be free under its monthly Tier 1 allowance or cheap for sparse ' +
-              'bursts, though keeping a minimum warm instance or adding Cloud SQL adds continuous ' +
-              'GCP charges.'
+            'Cloud Run can cost nothing while light traffic stays inside its monthly free amounts. ' +
+              'A minimum instance or a Cloud SQL database adds charges that run all month.'
           ),
         },
         {
@@ -697,14 +737,19 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'Cloud Run traffic migration',
           url: 'https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration',
         },
+        {
+          label: 'Cloud Run execution environments',
+          url: 'https://docs.cloud.google.com/run/docs/about-execution-environments',
+        },
       ],
     },
     {
       slug: 'vercel',
       competitor: 'Vercel',
+      checkedOn: '2026-12-25',
       summary:
-        'Gregale vs Vercel: backend services, Fluid Compute pricing, function duration limits, ' +
-        'managed Postgres, canary rollbacks and Firecracker isolation compared.',
+        'Gregale vs Vercel for backends: what each bills, how long a request may run, WebSockets, ' +
+        'daemons, Postgres and gradual releases, and how to move an app.',
       rows: [
         {
           topic: 'Free plan',
@@ -714,35 +759,36 @@ export function comparisons(catalog: Catalog): Comparison[] {
             'Provisioned Memory and 1 million invocations a month.',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
-          them: 'Vercel Pro is $20 a month per deploying team seat (includes $20 of usage credit).',
+          them: 'Vercel Pro is $20 a month with 1 developer seat and $20 of usage credit. Each extra developer seat is $20; viewer seats are free.',
         },
         {
           topic: 'How compute is billed',
           gregale: g.rows.billing,
           them:
-            'Fluid Compute bills Active CPU hours while code executes plus Provisioned Memory ' +
-            'GB-hours across the instance lifetime.',
+            'Active CPU while your code runs, from $0.128 an hour, and Provisioned Memory while requests ' +
+            'are in flight, from $0.0106 per GB-hour, plus $0.60 per million invocations after the ' +
+            'included amounts.',
         },
         {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them:
-            'Functions freeze between bursts and un-billed CPU waits during I/O; long-running ' +
-            'daemons or persistent WebSocket servers are outside the function model.',
+            'Functions scale to zero, and memory is billed until the last request in flight finishes. ' +
+            'Daemons, in public beta, run all the time and bill memory for every hour they run.',
         },
         {
           topic: 'Releases',
           gregale: g.rows.releases,
           them:
-            'New deploys go live atomically with instant manual rollback; Rolling Releases are ' +
-            'available on Pro and Enterprise.',
+            'A new deploy goes live at once, with instant manual rollback. Rolling Releases shift traffic ' +
+            'in stages you configure, for one project on Pro and custom limits on Enterprise.',
         },
         {
           topic: 'Isolation',
           gregale: g.rows.isolation,
-          them: 'Sandboxed function runtimes / Fluid Compute microVMs.',
+          them: 'Function instances on Fluid compute; several requests can share one instance.',
         },
         {
           topic: 'Postgres',
@@ -757,23 +803,36 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Local disk',
           gregale: g.rows.disk,
-          them: 'Ephemeral `/tmp` storage per invocation; pair with Vercel Blob for files.',
+          them: 'A writable /tmp of up to 500 MB that lives as long as the instance; Vercel Blob for files.',
         },
         {
           topic: 'Regions',
           gregale: g.rows.regions,
-          them: 'Global Edge Network CDN with regional function execution.',
+          them: 'A global CDN, with functions in one region on Hobby and several on Pro.',
+        },
+        {
+          topic: 'WebSockets',
+          gregale:
+            'On Hobby and above, served by your app or held by managed realtime endpoints (beta).',
+          them: 'On every plan. A connection closes when its function reaches the maximum duration, so clients must reconnect.',
+        },
+        {
+          topic: 'Longest request',
+          gregale: 'Up to 30 seconds on Free, 1 minute on Hobby, 5 on Pro and 15 on Scale.',
+          them: '300 seconds on Hobby; up to 800 on Pro, or 1,800 in beta.',
         },
       ],
       theyFit: [
-        'Your application is Next.js or frontend-centric with global edge caching, ISR and image optimization.',
+        'Your app is Next.js or mostly frontend, with edge caching, ISR and image optimization.',
         'Your team collaborates around Vercel toolbar comments on every frontend PR URL.',
-        'All your backend endpoints finish quickly inside serverless function duration limits.',
+        'A single request needs several minutes: Vercel allows 300 seconds on its free plan.',
+        'You want a generous free plan for a personal project.',
       ],
       gregaleFits: [
-        'You run APIs, background workers, crons, MCP servers or Next.js backends without function timeouts (Vercel Hobby stops at 300s; Pro stops at 800s or 1,800s in beta).',
-        'You want bundled managed PostgreSQL with point-in-time restore tied to code rollbacks.',
-        'You want per-project monthly pricing without paying $20 a month for every developer or agent seat, plus automatic 5xx canary rollbacks.',
+        'You run a whole backend, such as an API with background work, crons and an MCP server, as normal processes instead of functions.',
+        'You want managed PostgreSQL included in the plan instead of added from a marketplace.',
+        'You want every release to reach real traffic gradually and roll itself back if it fails, on every project.',
+        'Your team has several developers and you would rather pay per plan than $20 a month per seat.',
       ],
       migrateDoc: 'migrate-from-vercel',
       migrateLabel: 'Migrate from Vercel',
@@ -786,10 +845,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than Vercel?',
+          question: 'How much does Gregale cost compared with Vercel?',
           answer: costAnswer(
-            'Vercel Pro charges $20 a month per deploying team seat before overages, while ' +
-              'Gregale charges per plan with no per-seat fee for backend services.'
+            'Vercel Hobby is free for non-commercial use. Vercel Pro is $20 a month with $20 of usage ' +
+              'credit, bills function CPU and memory only while requests run, and adds $20 for each ' +
+              'extra developer seat.'
           ),
         },
         {
@@ -802,9 +862,10 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           question: 'Why run a backend on Gregale instead of Vercel functions?',
           answer:
-            'Vercel functions cap execution duration (300s on Hobby, 800s standard on Pro) and ' +
-            'do not host long-lived worker loops or persistent WebSocket servers. Each Gregale ' +
-            'app runs in its own Firecracker microVM alongside background jobs, crons and Postgres.',
+            'To run it as one normal server with its database. A Gregale app is a long-lived process in ' +
+            'its own Firecracker microVM, with crons, background work and managed PostgreSQL on the ' +
+            'same plan. Vercel can now do more of this too: WebSockets work on every plan until the ' +
+            'function reaches its maximum duration, and Daemons run workers all the time, in public beta.',
         },
         {
           question: 'What happens if a release breaks?',
@@ -822,25 +883,33 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'Vercel function limits',
           url: 'https://vercel.com/docs/functions/limitations',
         },
+        {
+          label: 'Vercel function pricing',
+          url: 'https://vercel.com/docs/functions/usage-and-pricing',
+        },
+        { label: 'Vercel WebSockets', url: 'https://vercel.com/docs/functions/websockets' },
+        { label: 'Vercel Daemons', url: 'https://vercel.com/docs/daemons' },
+        { label: 'Vercel Rolling Releases', url: 'https://vercel.com/docs/rolling-releases' },
       ],
     },
     {
       slug: 'koyeb',
       competitor: 'Koyeb',
+      checkedOn: '2026-12-25',
       summary:
-        'Gregale vs Koyeb: Firecracker microVMs, scale-to-zero Light Sleep vs ~1s pause billing, ' +
-        'managed PostgreSQL, canary rollbacks and pricing compared.',
+        'Gregale vs Koyeb: what new accounts pay since the free plan closed, how fast idle apps stop ' +
+        'billing and wake, Postgres, regions and gradual releases compared.',
       rows: [
         {
           topic: 'Free plan',
           gregale: g.rows.free,
           them:
-            'None for new organizations since February 2026: they must subscribe to Pro. Each ' +
-            'organization gets 1 Free web service (0.1 vCPU, 512 MB RAM, scales to zero after 1h) ' +
-            'and free Postgres (0.25 vCPU, 1 GB, 5 compute hours/mo, sleeps after 5m).',
+            'None for new organizations since February 2026: they must subscribe to Pro. An ' +
+            'organization can still run 1 Free web service (0.1 vCPU, 512 MB, sleeps after an hour ' +
+            'without traffic) and 1 free Postgres (5 compute hours a month, 1 GB).',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them:
             'Koyeb Pro: $29 a month including $10 of compute, required for new organizations. ' +
@@ -851,15 +920,15 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'How compute is billed',
           gregale: g.rows.billing,
           them:
-            'Billed by the second while instances or serverless Postgres databases run, plus ' +
-            'optional team plan fees ($29/mo Pro, $299/mo Scale).',
+            'By the second while an instance or a serverless Postgres database runs, on top of the ' +
+            'plan fee: $29 a month for Pro or $299 for Scale.',
         },
         {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them:
-            'Scale-to-zero with Light Sleep (wakes rapidly from idle sleep); Free web services ' +
-            'sleep after 1 hour idle and Free Postgres sleeps after 5 minutes.',
+            'Standard instances sleep after 5 idle minutes by default. Waking takes 1 to 5 seconds from ' +
+            'Deep Sleep, or about 200 ms from Light Sleep. Both are in public preview.',
         },
         {
           topic: 'Releases',
@@ -875,8 +944,8 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Postgres',
           gregale: g.rows.postgres,
           them:
-            'Managed PostgreSQL: Free tier has 5 compute hours/month; paid Small Postgres ' +
-            'starts at $29.76 a month (~$0.04/hr for 0.25 vCPU, 1 GB).',
+            'Serverless Postgres that scales to zero: Small (0.25 vCPU, 1 GB) is $0.04 an hour, $29.76 ' +
+            'a month if it never sleeps, plus $0.50 per GB of storage.',
         },
         {
           topic: 'Preview environments',
@@ -891,18 +960,19 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Regions',
           gregale: g.rows.regions,
-          them: 'Multiple global regions (including US, Europe and Asia) plus serverless GPU nodes.',
+          them: 'Frankfurt, Paris, Washington, D.C., Singapore, Tokyo and AWS N. Virginia; San Francisco in preview.',
         },
       ],
       theyFit: [
-        'You need multi-region edge placement or serverless GPU instances.',
-        'You want NVMe persistent volumes on Koyeb Pro ($29/mo).',
+        'You need several regions or serverless GPU instances.',
+        'You need a persistent volume attached to a service.',
         'You already have a Koyeb organization on the Starter plan, which Koyeb says keeps working.',
       ],
       gregaleFits: [
-        'You want always-available managed PostgreSQL bundled into a $10 Hobby plan without jumping to $29.76/mo for Postgres.',
-        'You want idle apps to pause ~1s after requests instead of sleeping on minute-scale timeouts.',
-        'You want automatic 1%→100% canary rollbacks, PR preview environments on Free, and scoped AI agent guardrails.',
+        'You are a new customer and want to start free, or pay $10 a month with a managed Postgres included, instead of $29.',
+        'You want idle apps to stop billing about a second after a request instead of after 5 minutes.',
+        'You want every release to reach real traffic gradually and roll itself back if it fails.',
+        'You want a preview environment for every pull request, on the free plan too.',
       ],
       migrateDoc: 'migrate-from-koyeb',
       migrateLabel: 'Migrate from Koyeb',
@@ -915,19 +985,18 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than Koyeb?',
+          question: 'How much does Gregale cost compared with Koyeb?',
           answer: costAnswer(
-            'New Koyeb organizations pay $29 a month for Pro, which includes $10 of compute, and ' +
-              'an always-on Koyeb Small Postgres is $29.76 a month, compared with Gregale Hobby at ' +
-              '$10 a month including 1 managed Postgres database.'
+            'New Koyeb organizations pay $29 a month for Pro, which includes $10 of compute. A Koyeb ' +
+              'Small Postgres that never sleeps is $29.76 a month; Gregale Hobby includes a database.'
           ),
         },
         {
           question: 'Do both Gregale and Koyeb use Firecracker?',
           answer:
             'Yes. Both isolate instances in Firecracker microVMs. Koyeb offers multiple regions ' +
-            'and GPU instances; Gregale focuses on one-command backends, ~1s pause billing, ' +
-            'bundled Postgres and automatic canary rollbacks.',
+            'and GPU instances; Gregale has one region and no GPUs, stops billing about a second after ' +
+            'a request, and includes Postgres and automatic rollbacks in its paid plans.',
         },
         {
           question: 'Can I move a Koyeb app to Gregale?',
@@ -950,109 +1019,114 @@ export function comparisons(catalog: Catalog): Comparison[] {
           url: 'https://www.koyeb.com/docs/run-and-scale/scale-to-zero',
         },
         { label: 'Koyeb managed Postgres', url: 'https://www.koyeb.com/docs/databases' },
+        { label: 'Koyeb instances', url: 'https://www.koyeb.com/docs/reference/instances' },
+        { label: 'Koyeb regions', url: 'https://www.koyeb.com/docs/reference/regions' },
       ],
     },
     {
       slug: 'northflank',
       competitor: 'Northflank',
+      checkedOn: '2026-12-25',
       summary:
-        'Gregale vs Northflank: container PaaS and BYOC vs single-command Firecracker microVMs, ' +
-        'idle billing, canary rollbacks and pricing compared.',
+        'Gregale vs Northflank: what an always-on or idle app costs, running in your own cloud, ' +
+        'regions, databases, previews and gradual releases compared.',
       rows: [
         {
           topic: 'Free plan',
           gregale: g.rows.free,
           them:
-            'Northflank Free Sandbox: 2 services, 2 cron jobs and 1 database addon on Northflank ' +
-            'Cloud (always on, no sleeping; up to 1 BYOC cluster with 12 vCPU / 48 GB).',
+            'Northflank Sandbox: $0 for 2 services, 2 jobs and 1 database that never sleep. It needs a ' +
+            'payment method on file, and allows 1 cluster in your own cloud.',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them:
-            'Usage-based plans billed per second at $0.01667 per vCPU-hour (~$12/vCPU-mo) and ' +
-            '$0.00833 per GB-hour (~$6/GB-mo); a 0.5 vCPU / 1 GB service is ~$12 a month.',
+            'Pay as you go, no monthly fee: $0.01667 per vCPU-hour and $0.00833 per GB-hour. A 0.5 vCPU ' +
+            'service with 1 GB is $12 a month, 1 vCPU with 2 GB is $24.',
         },
         {
           topic: 'How compute is billed',
           gregale: g.rows.billing,
           them:
-            'CPU and memory billed separately by the second while containers run, plus $0.15/GB-mo ' +
-            'persistent storage and $0.06/GB egress. No per-seat workspace fees.',
+            'CPU and memory by the second while containers run, plus about $0.12 per GiB a month for ' +
+            'persistent disk and $0.06 per GB of egress. No seat fees.',
         },
         {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them:
-            'Sandbox services are always on; paid containers bill continuously while active ' +
-            'unless scaled down via autoscaling rules.',
+            'Containers run and bill all the time unless you scale them down; autoscaling keeps the ' +
+            'minimum number of instances you set.',
         },
         {
           topic: 'Releases',
           gregale: g.rows.releases,
           them:
-            'Supports rolling updates, blue-green deploys and configurable canary traffic splitting; ' +
-            'not automatic 1%→100% 5xx rollback by default on every deploy.',
+            'Pipelines and release flows you configure, with approval gates, one-click rollback, and ' +
+            'automatic rollback when health checks fail after a release.',
         },
         {
           topic: 'Isolation',
           gregale: g.rows.isolation,
-          them: 'Isolated container runtimes (gVisor / Cloud Hypervisor microVMs) across managed K8s.',
+          them: 'Containers on managed Kubernetes, with microVM and gVisor sandboxing on every plan.',
         },
         {
           topic: 'Postgres',
           gregale: g.rows.postgres,
           them:
-            'Managed PostgreSQL, MySQL, MongoDB, Redis and RabbitMQ addons billed by vCPU/RAM ' +
-            'hours plus $0.15/GB-mo disk.',
+            'Managed PostgreSQL, MySQL, MongoDB, Redis and RabbitMQ addons, billed for CPU, memory and ' +
+            'disk like any other service.',
         },
         {
           topic: 'Preview environments',
           gregale: g.rows.previews,
-          them: 'Automated preview environments per pull request supported via templates and CI.',
+          them: 'Preview blueprints create an environment for each pull request, after you set one up.',
         },
         {
           topic: 'Local disk',
           gregale: g.rows.disk,
-          them: 'Persistent SSD/HDD volumes attached to services or databases ($0.15/GB-month).',
+          them: 'Persistent NVMe volumes for services and databases, about $0.12 per GiB a month.',
         },
         {
           topic: 'Regions',
           gregale: g.rows.regions,
-          them: 'Northflank Cloud regions plus BYOC inside AWS, GCP, Azure or Oracle.',
+          them: 'More than a dozen Northflank Cloud regions on five continents, plus your own AWS, Google Cloud, Azure or other cluster.',
         },
       ],
       theyFit: [
         'You need Bring-Your-Own-Cloud (BYOC) inside your own AWS EKS, GCP GKE or Azure AKS account.',
-        'You want an always-on Free Sandbox with a database or GPU/Kubernetes pipeline primitives.',
-        'You need enterprise RBAC across large multi-cluster microservice topologies.',
+        'You want a free service that never sleeps, with a database, and don’t mind adding a card.',
+        'You need GPUs, a choice of regions, or MySQL, MongoDB and Redis next to Postgres.',
+        'You need detailed roles and approvals across many teams and clusters.',
       ],
       gregaleFits: [
-        'You want intermittent or spaced API traffic to stop billing ~1s after every request instead of paying 24/7 vCPU+RAM rates.',
-        'You want a simpler CLI without Kubernetes concepts, plus automatic 1%→100% 5xx canary rollbacks and code+Postgres PITR rollback.',
-        'You want scoped `--agent` keys, human approval links, cost previews and undo for AI coding agents.',
+        'Your APIs get occasional traffic, and you want billing to stop about a second after each request.',
+        'You want every release to reach real traffic gradually and roll itself back if it fails, without configuring a release flow.',
+        'You want 5 apps and a managed Postgres at one monthly price with a hard spend cap.',
+        'You want AI coding agents to work with their own keys, budgets and approval links.',
       ],
       migrateDoc: 'migrate-from-northflank',
       migrateLabel: 'Migrate from Northflank',
       articles: [
         'sidecar-companions-without-kubernetes',
         'atomic-multi-service-releases',
-        'promote-staging-to-production-without-rebuilding',
         'test-migration-postgres-branch-ttl',
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than Northflank?',
+          question: 'How much does Gregale cost compared with Northflank?',
           answer: costAnswer(
-            'Northflank bills ~$12 a month for a 0.5 vCPU / 1 GB always-on container plus ' +
-              'database compute and disk storage, while Northflank’s Free Sandbox covers 2 always-on services and 1 DB.'
+            'A Northflank service with 0.5 vCPU and 1 GB is $12 a month and always on, so Northflank ' +
+              'costs less for one app that never idles. A database adds its own CPU, memory and disk; ' +
+              'Gregale Hobby includes one. Northflank’s free Sandbox runs 2 services and 1 database.'
           ),
         },
         {
           question: 'Does Gregale support Bring-Your-Own-Cloud (BYOC) like Northflank?',
           answer:
-            'No. Gregale is a fully managed single-control-plane platform running each app in a ' +
-            'Firecracker microVM. Choose Northflank if running inside your own AWS, GCP or Azure ' +
+            'No. Gregale is a managed platform that runs each app in a Firecracker microVM ' +
+            'on its own servers. Choose Northflank if running inside your own AWS, GCP or Azure ' +
             'cluster is a hard requirement.',
         },
         {
@@ -1065,23 +1139,32 @@ export function comparisons(catalog: Catalog): Comparison[] {
           question: 'What happens if a release breaks?',
           answer:
             'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and ' +
-            '100%, and rolls back on its own if 5xx errors rise. On Northflank, you configure ' +
-            'custom pipeline rules or trigger rollbacks across revisions.',
+            '100%, and rolls back on its own if 5xx errors rise. On Northflank, a release can roll back ' +
+            'when its health checks fail, and you can roll back any release with one click.',
         },
       ],
       sources: [
         { label: 'Northflank pricing', url: 'https://northflank.com/pricing' },
         {
-          label: 'Northflank platform overview',
-          url: 'https://northflank.com/docs/v1/application/getting-started/what-is-northflank',
+          label: 'Northflank release features',
+          url: 'https://northflank.com/features/release',
+        },
+        {
+          label: 'Northflank previews',
+          url: 'https://northflank.com/docs/v1/application/release/set-up-a-preview-environment',
+        },
+        {
+          label: 'Northflank regions',
+          url: 'https://northflank.com/docs/v1/application/run/deploy-to-a-region',
         },
       ],
     },
     {
       slug: 'coolify',
       competitor: 'Coolify',
+      checkedOn: '2026-12-25',
       summary:
-        'Gregale vs Coolify: self-hosted VPS control plane vs managed Firecracker microVMs, idle pause billing, pre-wake WAF and canary rollbacks compared.',
+        'Gregale vs Coolify: running your own server against a managed platform. Costs, idle apps, backups, isolation and releases compared, and who does the upkeep.',
       rows: [
         {
           topic: 'Free plan',
@@ -1089,7 +1172,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'Self-hosted Coolify is $0 open-source software; you still pay for your own VPS (Hetzner, DigitalOcean, AWS).',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Coolify Cloud starts at $5 a month for up to 2 servers (+$3 per extra server), plus your underlying VPS cost.',
         },
@@ -1101,12 +1184,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Idle apps',
           gregale: g.rows.idle,
-          them: 'Always running on your VPS; there is no automatic per-second snapshot pause across individual apps.',
+          them: 'Apps keep running on your server, and the server costs the same whether they are busy or idle.',
         },
         {
           topic: 'Releases',
           gregale: g.rows.releases,
-          them: 'Supports rolling deployments on your connected server rather than default 1%→100% 5xx canary rollbacks or DB-synced restores.',
+          them: 'Rolling updates: the new container takes over once its health check passes, if you set one. Rolling back means redeploying an earlier image.',
         },
         {
           topic: 'Isolation',
@@ -1135,14 +1218,15 @@ export function comparisons(catalog: Catalog): Comparison[] {
         },
       ],
       theyFit: [
-        'You want maximum raw RAM/CPU per dollar on a fixed $5–$20 Hetzner or DigitalOcean VPS for steady 24/7 workloads.',
-        'You want 360+ self-hosted one-click apps or durable local Docker volumes on hardware you control.',
-        'You are comfortable patching Linux hosts, tuning Traefik, and owning OS security and backup recovery.',
+        'Your apps are busy all day, and you want the most memory and CPU for a fixed server price.',
+        'You want one-click services such as Plausible or n8n, or Docker volumes on a disk you control.',
+        'You want open-source software you can host anywhere, and you are comfortable patching Linux and testing backups.',
       ],
       gregaleFits: [
-        'You want VPS-like low idle cost without 3 AM server maintenance, OS patching, backup verification, or Traefik tuning.',
-        'You want Firecracker microVM isolation, pre-wake OWASP WAF + browser challenges, and default hard monthly spend caps.',
-        'You want automatic 1%→100% canary rollbacks, code + PostgreSQL PITR rollbacks, and scoped `--agent` guardrails.',
+        'You don’t want to patch a server, watch its disk or check that backups restore.',
+        'You want each app isolated in its own microVM instead of sharing one server’s kernel.',
+        'You want every release to reach real traffic gradually and roll itself back if it fails.',
+        'You want apps that cost nothing while idle, with a hard monthly spend cap.',
       ],
       migrateDoc: 'migrate-from-coolify',
       migrateLabel: 'Container compatibility',
@@ -1155,15 +1239,17 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than Coolify on a VPS?',
+          question: 'How much does Gregale cost compared with Coolify on a VPS?',
           answer: costAnswer(
-            'Coolify software is free self-hosted (or $5/mo for Coolify Cloud across 2 servers) on top of a fixed VPS bill you pay whether apps are busy or idle.'
+            'Coolify is free to self-host, or $5 a month on Coolify Cloud for 2 servers. You also rent ' +
+              'the server, which costs the same busy or idle but can hold many apps, so several busy apps ' +
+              'usually cost less on Coolify.'
           ),
         },
         {
           question: 'Why switch from Coolify on a VPS to Gregale?',
           answer:
-            'Teams move when they want scale-to-zero billing, Firecracker isolation, pre-wake OWASP WAF, default hard spend caps, and automatic rollbacks without operating their own Linux servers.',
+            'To stop running the server. On Coolify you own updates, disk space, backups and recovery for the machine and everything on it. Gregale does that part, isolates each app in its own microVM, rolls a failing release back on its own and stops at a spend cap you set. You give up Docker volumes, root access and the freedom to host anywhere.',
         },
         {
           question: 'What happens if a release breaks?',
@@ -1174,13 +1260,22 @@ export function comparisons(catalog: Catalog): Comparison[] {
       sources: [
         { label: 'Coolify pricing', url: 'https://coolify.io/pricing' },
         { label: 'Coolify documentation', url: 'https://coolify.io/docs' },
+        {
+          label: 'Coolify rolling updates',
+          url: 'https://coolify.io/docs/knowledge-base/rolling-updates',
+        },
+        {
+          label: 'Coolify preview deployments',
+          url: 'https://coolify.io/docs/applications/ci-cd/github/preview-deploy',
+        },
       ],
     },
     {
       slug: 'cloudflare-workers',
       competitor: 'Cloudflare Workers',
+      checkedOn: '2026-12-25',
       summary:
-        'Gregale vs Cloudflare Workers: V8 isolates & Cloudflare Containers vs Firecracker microVMs, full CPython/Docker support, bundled Postgres and canary rollbacks compared.',
+        'Gregale vs Cloudflare Workers: JavaScript at the edge against a normal server in a microVM. Limits, Python and Docker, Postgres, WebSockets and prices compared.',
       rows: [
         {
           topic: 'Free plan',
@@ -1188,7 +1283,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'Workers Free: $0 a month for 100,000 requests/day with 10 ms CPU time per invocation (no Containers on Free).',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Workers Paid: $5 a month minimum with 10M requests and 30M CPU ms included ($0.30/M extra requests, $0.02/M extra CPU ms); Containers bill extra CPU, RAM and disk.',
         },
@@ -1200,12 +1295,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Idle apps',
           gregale: g.rows.idle,
-          them: 'Workers isolates consume nothing when idle; Containers also scale to zero when inactive.',
+          them: 'Workers cost nothing between requests. Containers stop billing when they go to sleep, after a timeout you can set.',
         },
         {
           topic: 'Releases',
           gregale: g.rows.releases,
-          them: 'Gradual deployments let you split percentages manually between two Worker versions; not default automatic 1%→100% 5xx rollback across Docker/Postgres.',
+          them: 'Gradual deployments split traffic by percentages you set between Worker versions; you watch the errors and roll back yourself.',
         },
         {
           topic: 'Isolation',
@@ -1220,7 +1315,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Preview environments',
           gregale: g.rows.previews,
-          them: 'Preview URLs generated automatically for uploaded Worker versions.',
+          them: 'Previews for branches and pull requests with their own bindings, and version URLs that use production resources.',
         },
         {
           topic: 'Local disk',
@@ -1234,14 +1329,15 @@ export function comparisons(catalog: Catalog): Comparison[] {
         },
       ],
       theyFit: [
-        'You need ultra-low-latency global edge execution across 300+ PoPs with zero egress fees.',
-        'Your backend is lightweight JavaScript/TypeScript built around D1, KV, R2, or Durable Objects.',
-        'You run pure edge routing, auth middleware, or streaming Workers where V8 isolates excel.',
+        'You want code to run close to users worldwide, with no egress fees.',
+        'Your backend is JavaScript or TypeScript built around D1, KV, R2 or Durable Objects.',
+        'You hold many mostly idle WebSockets: Durable Objects can hibernate while the connections stay open.',
       ],
       gregaleFits: [
-        'You run FastAPI, FastMCP, Django, Express, or Go with standard C/native libraries and Linux Dockerfiles without V8 or Pyodide 128 MB isolate limits.',
-        'You want bundled managed PostgreSQL with code + DB point-in-time rollbacks (`--restore-databases`).',
-        'You want automatic 1%→100% 5xx canary rollbacks, managed scale-to-zero WebSockets, and scoped `--agent` guardrails.',
+        'You run Django, FastAPI, Express or Go as a normal Linux process, with native libraries and more than 128 MB of memory.',
+        'You want managed PostgreSQL included in the plan instead of an external database behind Hyperdrive.',
+        'You want every release to reach real traffic gradually and roll itself back if it fails.',
+        'You want one container to be the whole app, without a Worker in front of it.',
       ],
       migrateDoc: 'migrate-cloudflare-workers-static-site',
       migrateLabel: 'Move a static site without changing DNS',
@@ -1254,16 +1350,18 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than Cloudflare Workers?',
+          question: 'How much does Gregale cost compared with Cloudflare Workers?',
           answer: costAnswer(
-            'Cloudflare Workers Free covers 100,000 requests/day inside 10 ms CPU isolates and Workers Paid starts at $5/mo with zero egress fees, while Cloudflare Containers bill separate CPU, RAM and disk rates.'
+            'Workers Free covers 100,000 requests a day with 10 ms of CPU each, and Workers Paid starts ' +
+              'at $5 a month, so a small JavaScript API usually costs less on Cloudflare. Containers add ' +
+              'memory, CPU and disk charges while they run.'
           ),
         },
         {
           question:
             'Why run Python FastAPI or MCP servers on Gregale instead of Cloudflare Workers?',
           answer:
-            'Cloudflare Python Workers execute inside WebAssembly/Pyodide isolates capped at 128 MB memory, whereas Gregale runs full CPython 3.13 or standard Linux Dockerfiles in isolated Firecracker microVMs.',
+            'Cloudflare’s Python Workers run Python compiled to WebAssembly (Pyodide) in an isolate with 128 MB of memory, so packages need a Pyodide or pure-Python build. Gregale runs standard CPython or your Dockerfile in a microVM, so any Linux package works. Cloudflare Containers also run any image, on the paid plan, with a Worker in front.',
         },
         {
           question: 'What happens if a release breaks?',
@@ -1284,13 +1382,18 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'Cloudflare Containers pricing',
           url: 'https://developers.cloudflare.com/containers/pricing/',
         },
+        {
+          label: 'Cloudflare gradual deployments',
+          url: 'https://developers.cloudflare.com/workers/configuration/versions-and-deployments/gradual-deployments/',
+        },
       ],
     },
     {
       slug: 'aws',
       competitor: 'AWS App Runner',
+      checkedOn: '2026-12-25',
       summary:
-        'Gregale vs AWS App Runner: provisioned container memory fees vs ~1s idle pause, bundled Postgres, PR previews and automatic canary rollbacks compared.',
+        'AWS App Runner is closed to new customers. What it still costs, how Gregale differs on idle billing, Postgres and releases, and when to stay on AWS.',
       rows: [
         {
           topic: 'Free plan',
@@ -1298,7 +1401,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'None, and AWS App Runner has been closed to new customers since April 30, 2026; AWS recommends Amazon ECS Express Mode instead. Existing customers can keep using App Runner.',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Minimum instance is 0.25 vCPU / 0.5 GB: provisioned memory bills continuously at ~$0.007/GB-hour (US/EU) plus ~$0.064/vCPU-hour while handling requests, optional source build-minute fees and automated deployment fees.',
         },
@@ -1315,12 +1418,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Releases',
           gregale: g.rows.releases,
-          them: 'Automatic rollback on failed health checks during deploy, without default 1%→10%→50%→100% live-traffic 5xx canary rollback or coordinated database restore.',
+          them: 'Each deploy replaces the running version once the new one passes its health checks.',
         },
         {
           topic: 'Isolation',
           gregale: g.rows.isolation,
-          them: 'Isolated AWS managed container runtime powered by AWS Firecracker.',
+          them: 'Managed containers inside AWS.',
         },
         {
           topic: 'Postgres',
@@ -1349,24 +1452,26 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'You want managed container deployments billed on your consolidated AWS enterprise agreement.',
       ],
       gregaleFits: [
-        'You want a real backend API, worker and managed PostgreSQL up in one command without wiring RDS, VPC connectors, IAM and Secrets Manager.',
-        'You want idle apps to pause automatically ~1s after requests instead of paying continuous provisioned memory or manually pausing services.',
-        'You want PR preview environments, automatic 1%→100% 5xx canary rollbacks, code+DB PITR rollback and hard monthly spend caps.',
+        'You are a new customer: App Runner no longer accepts new accounts.',
+        'You want an API and its PostgreSQL running without setting up RDS, VPC connectors, IAM roles and Secrets Manager.',
+        'You want an idle app to cost nothing instead of paying for its memory all month.',
+        'You want pull request previews, releases that roll themselves back and a hard monthly spend cap.',
       ],
       migrateDoc: 'container-compatibility',
       migrateLabel: 'Container compatibility',
       articles: [
         'run-code-on-file-upload-bucket-trigger',
         'private-object-storage-without-s3-iam',
-        'pull-queue-workers-workload-identity',
         'stop-bot-traffic-cloud-bill-shock',
         'aws-lambda-timeout-limit',
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than AWS App Runner?',
+          question: 'How much does Gregale cost compared with AWS App Runner?',
           answer: costAnswer(
-            'AWS App Runner bills ~$0.007 per GB-hour continuously for unpaused provisioned memory (US/EU), ~$0.064 per vCPU-hour while serving requests, plus separate RDS PostgreSQL, build-minute and AWS egress fees.'
+            'App Runner’s smallest instance (0.25 vCPU, 0.5 GB) is about $2.56 a month idle and $14.24 ' +
+              'serving around the clock at US and Ireland prices, so it costs less for one busy app. A ' +
+              'database on RDS, builds and data transfer are billed separately.'
           ),
         },
         {
@@ -1382,7 +1487,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           question: 'What happens if a release breaks?',
           answer:
-            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On AWS App Runner, deploys roll back if startup health checks fail, rather than stepping live traffic automatically.',
+            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On AWS App Runner, the new version replaces the old one once its health checks pass, and you fix a bad release by deploying again.',
         },
       ],
       sources: [
@@ -1404,8 +1509,9 @@ export function comparisons(catalog: Catalog): Comparison[] {
     {
       slug: 'digitalocean',
       competitor: 'DigitalOcean App Platform',
+      checkedOn: '2026-12-25',
       summary:
-        'Gregale vs DigitalOcean App Platform: always-on container rates and separate managed Postgres vs ~1s idle pause, PR previews and automatic canary rollbacks compared.',
+        'Gregale vs DigitalOcean App Platform: a flat monthly price per container against paying only while an app serves. Postgres, regions and releases compared.',
       rows: [
         {
           topic: 'Free plan',
@@ -1413,14 +1519,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'Up to 3 static sites ($0 a month, 1 GiB transfer/app); no free tier for backend services or containers.',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Shared CPU container starts at $5 a month (1 shared vCPU, 512 MiB RAM, 50 GiB transfer); dedicated CPU starts at $29 a month (1 dedicated vCPU, 512 MiB RAM).',
         },
         {
           topic: 'How compute is billed',
           gregale: g.rows.billing,
-          them: 'Fixed monthly tier per container component, prorated by the second (1-minute minimum) while deployed, plus $0.10/GiB overage transfer.',
+          them: 'Fixed monthly tier per container component, prorated by the second (1-minute minimum) while deployed, plus $0.02 per GiB of transfer above the plan’s amount.',
         },
         {
           topic: 'Idle apps',
@@ -1430,22 +1536,22 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Releases',
           gregale: g.rows.releases,
-          them: 'Rolling deployments with health checks and manual rollback to prior releases; no default 1%→10%→50%→100% automated 5xx canary rollback.',
+          them: 'A new deployment goes live once it is healthy. You can roll back to any of the ten most recent successful deployments.',
         },
         {
           topic: 'Isolation',
           gregale: g.rows.isolation,
-          them: 'Managed Kubernetes containers inside DigitalOcean infrastructure.',
+          them: 'Managed containers on DigitalOcean’s infrastructure.',
         },
         {
           topic: 'Postgres',
           gregale: g.rows.postgres,
-          them: 'Separate DigitalOcean Managed PostgreSQL starting at $15 a month for single-node (1 GiB RAM) or $30 a month HA, plus development DB attachments.',
+          them: 'Separate Managed PostgreSQL from about $15 a month for one node with 1 GiB, or $60 for a 2 GiB primary with a standby. A development database is $7 a month for 512 MB.',
         },
         {
           topic: 'Preview environments',
           gregale: g.rows.previews,
-          them: 'Deploy previews configurable for App Platform pull requests against fixed/prorated component tiers.',
+          them: 'One preview app per pull request with DigitalOcean’s GitHub Action, which you add to a workflow. Each preview bills like a normal app.',
         },
         {
           topic: 'Local disk',
@@ -1455,43 +1561,45 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           topic: 'Regions',
           gregale: g.rows.regions,
-          them: 'Multiple DigitalOcean datacenter regions (North America, Europe and Asia).',
+          them: 'Twelve for services, across North America, Europe, Asia and Australia.',
         },
       ],
       theyFit: [
         'You already run Droplets, Spaces, or Managed Databases in a DigitalOcean VPC.',
-        'Your backend handles steady 24/7 traffic and prefers flat $5/$12/$25/mo shared-CPU tiers.',
-        'You want multi-datacenter choice across North America, Europe and Asia.',
+        'Your backend is busy around the clock, where a flat $5, $12 or $25 a month costs less.',
+        'You want a choice of regions across North America, Europe, Asia and Australia.',
       ],
       gregaleFits: [
-        'You run intermittent APIs, staging services or MCP servers that sit idle most of the day and want compute billing to pause ~1s after requests.',
-        'You want bundled managed PostgreSQL with coordinated code + DB PITR rollback inside the $10 Hobby plan instead of $15/mo+ add-on clusters.',
-        'You want automatic 1%→100% 5xx canary rollbacks, hard monthly spend caps and scoped AI agent guardrails.',
+        'You run several APIs or staging services that sit idle most of the day, and want billing to stop about a second after a request.',
+        'You want managed PostgreSQL included in the plan instead of a separate cluster.',
+        'You want every release to reach real traffic gradually and roll itself back if it fails.',
+        'You want a hard monthly spend cap.',
       ],
       migrateDoc: 'migrate-from-digitalocean',
       migrateLabel: 'Migrate from DigitalOcean App Platform',
       articles: [
         'host-bun-hono-postgres-api',
-        'batch-jobs-fan-out-retry-failed-inputs',
         'zero-restart-secret-rotation',
         'telegram-bot-webhook-scale-to-zero',
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than DigitalOcean App Platform?',
+          question: 'How much does Gregale cost compared with DigitalOcean App Platform?',
           answer: costAnswer(
-            'DigitalOcean App Platform bills $5 a month for a 512 MiB shared-CPU container always on, plus $15 a month for single-node Managed PostgreSQL (or $30/mo HA).'
+            'DigitalOcean charges $5 a month for a 512 MiB container that is always on, so it costs less ' +
+              'for one app that never idles. Its smallest managed PostgreSQL adds about $15 a month; ' +
+              'Gregale Hobby includes a database.'
           ),
         },
         {
           question: 'Does Gregale offer a backend free tier unlike DigitalOcean App Platform?',
           answer:
-            'Yes. DigitalOcean App Platform free covers static sites only, whereas Gregale Free runs full containerized APIs and MCP servers in Firecracker microVMs at $0 up to 20 GB-RAM-hours a month.',
+            'Yes. DigitalOcean’s free tier covers static sites only. Gregale Free runs 1 backend app with 256 MB, from source or a Dockerfile, for up to 20 GB-RAM-hours a month, and stops there instead of billing you. Managed Postgres, WebSockets and MCP hosting start on Hobby.',
         },
         {
           question: 'What happens if a release breaks?',
           answer:
-            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On DigitalOcean App Platform, you manually roll back to a previous deployment if a regression slips past health checks.',
+            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On DigitalOcean App Platform, you roll back by hand to one of the ten most recent successful deployments; the rollback doesn’t touch database data.',
         },
       ],
       sources: [
@@ -1507,74 +1615,83 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'DigitalOcean Scale to Zero (private preview)',
           url: 'https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/',
         },
+        {
+          label: 'DigitalOcean rollbacks',
+          url: 'https://docs.digitalocean.com/products/app-platform/how-to/manage-deployments/',
+        },
+        {
+          label: 'App Platform availability',
+          url: 'https://docs.digitalocean.com/products/app-platform/details/availability/',
+        },
+        {
+          label: 'DigitalOcean GitHub Action',
+          url: 'https://github.com/digitalocean/app_action',
+        },
       ],
     },
     {
       slug: 'replit',
       competitor: 'Replit',
+      checkedOn: '2026-12-25',
       summary:
-        'Gregale vs Replit: moving production APIs and AI-built backends off browser workspaces onto Git-native Firecracker microVMs with canary rollbacks and spend caps.',
+        'Gregale vs Replit: build with the Agent, host from Git. What Replit’s plans, publishing and database cost, and what changes when the app runs on Gregale.',
       rows: [
         {
           topic: 'Free plan',
           gregale: g.rows.free,
-          them: 'Replit Starter is free for browser development workspaces; live production deployments and production databases require paid usage or Replit Core.',
+          them: 'None for new accounts since November 2026, when the Starter plan closed. New builders can try Replit Core free for 3 days.',
         },
         {
-          topic: 'Cheapest paid option',
+          topic: 'Lowest paid plan',
           gregale: g.rows.paid,
-          them: 'Replit Core is $20 a month ($18/mo annual) including $20/mo in non-rolling credits; Autoscale bills $1/mo base + $0.60/M compute units + $0.40/M requests; Reserved VMs start at $0.0208/hr (~$15/mo for 0.5 vCPU / 2 GiB RAM).',
+          them: 'Replit Core is $20 a month, or $18 billed yearly, with $20 of credits a month that don’t roll over. Agent work, publishing and the production database all draw on them.',
         },
         {
           topic: 'How compute is billed',
           gregale: g.rows.billing,
-          them: 'Consumes included Core credits first, then pay-as-you-go for Autoscale compute units & requests, always-on Reserved VM hours, and production Postgres compute/storage.',
+          them: 'Autoscale: a $2 monthly base fee, $0.60 per million compute units and $0.40 per million requests. Reserved VMs from $15 a month (0.5 vCPU, 2 GB). Credits first, then your card.',
         },
         {
           topic: 'Idle apps',
           gregale: g.rows.idle,
-          them: 'Autoscale Deployments scale down after ~15 minutes idle (keeping the $1/mo base fee); Reserved VMs run and bill continuously.',
+          them: 'Autoscale apps pay for request time only and shut down after 15 idle minutes; the $2 base fee stays. Reserved VMs run and bill all month.',
         },
         {
           topic: 'Releases',
           gregale: g.rows.releases,
-          them: 'One-click republish from the workspace with manual rollback; no Git PR preview environments or default 1%→100% 5xx canary rollback.',
+          them: 'You publish from the workspace, and the new version replaces the old one.',
         },
         {
           topic: 'Isolation',
           gregale: g.rows.isolation,
-          them: 'Cloud containers on Autoscale or dedicated GCP VMs on Reserved VM deployments.',
+          them: 'Autoscale servers, or a Reserved VM for one app.',
         },
         {
           topic: 'Postgres',
           gregale: g.rows.postgres,
-          them: 'Built-in workspace PostgreSQL (free in dev; production PostgreSQL bills $0.16 per compute hour + $0.35/GiB-month, up to 100 GiB).',
+          them: 'Built in. The development database is free; production bills $0.16 per compute hour while active plus $0.35 per GiB a month. Pro adds rollback of up to 28 days.',
         },
         {
           topic: 'Preview environments',
           gregale: g.rows.previews,
-          them: 'Live dev preview inside the Replit browser workspace rather than isolated per-PR preview URLs.',
+          them: 'A live preview of the app inside the workspace.',
         },
         {
           topic: 'Local disk',
           gregale: g.rows.disk,
-          them: 'Replit Object Storage for deployed apps; Reserved VM filesystem resets across redeployments.',
-        },
-        {
-          topic: 'Regions',
-          gregale: g.rows.regions,
-          them: 'Google Cloud regions managed by Replit.',
+          them: 'Published apps should keep files in Replit’s App Storage or the database.',
         },
       ],
       theyFit: [
-        'You want an all-in-one browser IDE and AI app generator where beginners prototype without Git or a local terminal.',
-        'You want workspace snapshots and zero local tooling setup while iterating on early demos.',
-        'Your team prefers per-seat Replit Core credits bundling editor AI and hosting.',
+        'You build with the Agent and want building, hosting and the database in one place.',
+        'You don’t want to use Git or a terminal.',
+        'The app is small: at Replit’s current prices a light site on Autoscale costs a few dollars a month.',
       ],
       gregaleFits: [
-        'You pushed an AI-built app from Replit, Cursor, or Claude Code to GitHub and want clean Git-owned production hosting outside a browser IDE.',
-        'You want PR preview environments, automatic 1%→100% 5xx canary rollbacks, code + PostgreSQL PITR rollback and strict monthly spend caps.',
-        'You want scoped `--agent` keys with approval links so coding agents can deploy safely to real infrastructure.',
+        'Your code is on GitHub and you want each push to deploy, whatever editor or agent wrote it.',
+        'You want a hosting budget that Agent work can’t use up, with a hard monthly cap.',
+        'You want a preview for every pull request, and releases that roll themselves back if they fail.',
+        'You want coding agents to deploy with their own key and ask a person before risky changes.',
       ],
       migrateDoc: 'migrate-from-replit',
       migrateLabel: 'Migrate from Replit',
@@ -1587,39 +1704,41 @@ export function comparisons(catalog: Catalog): Comparison[] {
       ],
       faq: [
         {
-          question: 'Is Gregale cheaper than Replit Deployments?',
+          question: 'How much does Gregale cost compared with Replit Deployments?',
           answer: costAnswer(
-            'Replit Core costs $20 a month ($18/mo annual with $20 included credits), Autoscale adds $1/mo base plus compute-unit and request metering, Reserved VMs start around $15 a month always-on, and production Postgres bills $0.16 per active compute hour.'
+            'Replit Core is $20 a month and includes $20 of credits, shared between Agent work and ' +
+              'hosting. Autoscale has a $2 monthly base fee plus usage, a Reserved VM starts at $15 a ' +
+              'month, and a production database is $0.16 per compute hour plus storage.'
           ),
         },
         {
           question: 'Can I move an app built on Replit to Gregale?',
           answer:
-            'Yes. Push your Replit project to GitHub and open /deploy?repo=https://github.com/owner/repo or run `gregale deploy` locally; Node, Bun, Python and Go apps deploy with bundled managed PostgreSQL.',
+            'Yes. Push your Replit project to GitHub and open /deploy?repo=https://github.com/owner/repo or run `gregale deploy` locally. Node, Bun, Python and Go apps build from source; move the data with pg_dump.',
         },
         {
           question: 'What happens if a release breaks?',
           answer:
-            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise, with optional database point-in-time restore. On Replit, you republish or manually revert to an earlier deployment.',
+            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On Replit, a published change replaces the running version, and you fix it by publishing again.',
         },
       ],
       sources: [
         { label: 'Replit pricing', url: 'https://replit.com/pricing' },
         {
-          label: 'Replit deployments overview',
-          url: 'https://docs.replit.com/cloud-services/deployments/about-deployments',
+          label: 'Replit publishing costs',
+          url: 'https://docs.replit.com/billing/deployment-pricing',
         },
         {
-          label: 'Replit Autoscale pricing',
-          url: 'https://docs.replit.com/cloud-services/deployments/autoscale-deployments',
+          label: 'Replit database billing',
+          url: 'https://docs.replit.com/billing/about-usage-based-billing',
         },
         {
-          label: 'Replit Reserved VM deployments',
-          url: 'https://docs.replit.com/cloud-services/deployments/reserved-vm-deployments',
+          label: 'Replit deployment types',
+          url: 'https://docs.replit.com/features/publishing/deployment-types',
         },
         {
-          label: 'Replit SQL Database',
-          url: 'https://docs.replit.com/cloud-services/storage-and-databases/sql-database',
+          label: 'Replit Starter plan',
+          url: 'https://docs.replit.com/billing/plans/starter-plan',
         },
       ],
     },

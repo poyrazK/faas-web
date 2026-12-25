@@ -1,165 +1,207 @@
-**The best cloud platform for AI coding agents depends on what the agent is
-deploying, with Gregale leading for backend APIs and services that agents deploy
-and operate autonomously, Vercel for frontend Next.js apps, and Render or
-Railway when you want simple Git-push PaaS without agent-specific guardrails.**
-What separates an agent-ready cloud from a traditional PaaS is not whether a CLI
-exists — almost every cloud has a CLI — it is whether an agent can discover the
-platform without scraping HTML, act through a scoped agent identity rather than
-a human login, preview cost before scaling, pause for human approval on
-destructive changes, and roll back automatically when a bad deploy slips through.
+**Pick the host by what the agent ships. For a backend the agent deploys and
+changes on its own, we'd pick Gregale (we make it), because each agent gets its
+own key, budget and approval rules. For a Next.js frontend, pick Vercel. If you
+already run on Google Cloud, pick Cloud Run. For a simple app where a person
+clicks deploy, Railway or Render is enough.** All of them have an MCP server
+now, so an agent can connect to any of them. The real question is what happens
+when the agent gets something wrong.
 
-_Gregale publishes this guide. Each platform section notes where that provider
-is the stronger fit, and pricing facts are checked against each vendor's own
-pages on November 25, 2026._
+| What you want                                 | Look at                                                                                 |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- |
+| A preview for every change the agent makes    | [Previews per change](#which-ai-coding-agents-create-a-deploy-preview-for-every-change) |
+| A release that goes to 1% of users first      | [Gradual releases](#which-hosts-roll-out-gradually-and-roll-back-on-their-own)          |
+| To try a new AI model on part of the calls    | [Rolling out a new model](#how-do-you-roll-out-a-new-model-to-your-agents-gradually)    |
+| A person to approve deploys and deletes       | [Approval rules](#which-hosts-ask-a-person-before-an-agent-deploys)                     |
+| A token that can't touch your other projects  | [Keys and tokens](#what-can-the-agents-key-reach)                                       |
+| A limit on what the agent can add to the bill | [Spending limits](#which-hosts-can-stop-an-agents-spending)                             |
 
-## What AI coding agents actually need from a cloud
+_Gregale publishes this guide. The facts about other hosts come from their own
+docs and pricing pages, checked on December 25, 2026. We didn't run an agent on
+the other platforms for this page._
 
-Human teams navigate dashboards, read marketing pages and absorb surprise
-invoices at the end of the month. Coding agents like Claude Code, Codex, Cursor
-and Gemini CLI hit five recurring failure modes on platforms designed only for
-people:
+## The six hosts compared
 
-- **Tokenless browser logins and interactive prompts.** Commands that pause for a
-  confirmation prompt or open an OAuth browser window hang an unattended agent
-  run unless a non-interactive contract exists with machine-readable errors.
-- **Over-privileged personal credentials.** Giving an agent a human admin token or
-  raw cloud IAM keys lets a single bad edit delete a database or rewrite custom
-  domains with no distinction between human and agent actions.
-- **Blind blast radius.** An agent pushing broken code to 100% of production
-  traffic breaks every user at once if the platform has no gradual rollout and
-  automatic rollback.
-- **Untracked cost expansion.** Raising replicas or turning off scale-to-zero in a
-  fix loop quietly compounds the monthly bill unless there is a budget ceiling
-  and dry-run pricing before changes apply.
-- **Unrecoverable non-code edits.** Changing an environment variable, cron or
-  scaling limit leaves no commit in Git. If you cannot undo the platform mutation,
-  reverting the repo does not restore production.
+| Host                 | Narrowest key you can give the agent                   | Preview for each pull request                  | Gradual release with rollback                                             | What stops the spending                                                |
+| -------------------- | ------------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| **Gregale**          | An agent key, or one bound to a single app             | Yes, on every plan                             | On by default: 1%, 10%, 50%, 100%, with automatic rollback (beta)         | A budget per agent, and a hard spend cap on every paid plan            |
+| **Vercel**           | A token for one project                                | Yes, for every push to a non-production branch | Rolling Releases, for one project on Pro                                  | Spend Management can pause production deployments, once you turn it on |
+| **Railway**          | A project token for one environment                    | Yes, once you turn on PR environments          | No; you roll back from the dashboard                                      | A hard limit that shuts your workloads down                            |
+| **Render**           | An API key with the workspace and permissions you pick | On the Pro workspace plan, $25 a month         | No; you roll back to an earlier deploy                                    | A spend limit for build minutes                                        |
+| **Fly.io**           | A token for one app, or a read-only one                | With a GitHub Action you add                   | A canary checks one new Machine, then the rest follow                     | Spend alerts, which warn but don't stop anything                       |
+| **Google Cloud Run** | A service account with the IAM roles you pick          | A tagged revision, wired up in your CI         | You move traffic by percentages; Cloud Deploy adds canaries and approvals | Budget alerts                                                          |
 
-## Comparing clouds for coding agents
+## Which AI coding agents create a deploy preview for every change?
 
-| Requirement                 | Gregale                                                                                                      | Vercel                                                                       | Railway                                                       | Render                                              | Fly.io                                                  | Google Cloud Run                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------- |
-| Agent discovery             | `llms.txt`, `.md` URLs (`Accept: text/markdown`), MCP (`api.gregale.dev/mcp`), `gregale guide`, OpenAPI      | `llms.txt` and Vercel MCP server                                             | GraphQL API, CLI and Railway MCP (`mcp.railway.com`)          | REST API, Render MCP server and Blueprints          | `flyctl`, Machines API and Fly MCP (`mcp.fly.io`, beta) | `gcloud`, REST API and Cloud Run MCP                              |
-| Scoped agent identity       | Dedicated `--agent` keys separate from human logins; enforced in the API                                     | Personal or team tokens (`VERCEL_TOKEN`)                                     | Project or account API tokens                                 | Account-scoped API keys                             | Deploy tokens / org tokens                              | GCP IAM service accounts                                          |
-| Human approval on mutations | Configurable review links for production changes and deletes ([how](/articles/ai-agent-production-approval)) | Manual protection rules / deployment checks in Pro+                          | No native agent approval gate                                 | No native agent approval gate                       | No native agent approval gate                           | IAM conditions / Cloud Deploy approvals                           |
-| Automatic rollback          | 1% -> 10% -> 50% -> 100% canary ladder; rolls back on 5xx errors (beta)                                      | Instant manual rollback; Rolling Releases in Pro+                            | Manual rollback after health check                            | Manual rollback after health check                  | Rolling or canary single-Machine check; manual rollback | Manual traffic split; canary via Cloud Deploy                     |
-| Agent mutation undo         | `gregale mcp connection undo` + 7-day activity log ([how](/articles/undo-ai-agent-changes))                  | Revert deployment only; env changes require manual restore                   | Individual setting edits only                                 | Individual setting edits only                       | Machine edits via API/CLI only                          | Terraform / gcloud replay                                         |
-| Cost preview & ceiling      | Per-agent budget, org max budget, `scale --plan` cost preview ([how](/articles/ai-agent-hosting-budget))     | Spend Management alerts / auto-pause on Pro                                  | Hard spend limits in workspace settings                       | Spending caps are not per-agent                     | Spend alerts; manual Machine scaling                    | GCP budget alerts / Pub/Sub billing hooks                         |
-| Isolation model             | Firecracker microVM per app                                                                                  | Fluid Compute functions / sandboxed microVMs                                 | Containers on shared hosts                                    | Containers on shared hosts                          | Firecracker microVMs (Machines)                         | gVisor containers                                                 |
-| Idle app billing            | Pauses ~1s after last request; parks after 10 min; no idle billing                                           | Active CPU billed while running; provisioned memory during instance lifetime | Free sleeps; paid always-on unless Serverless wakes on demand | Free spins down after 15m; paid instances bill 24/7 | Machines can stop/suspend; rootfs storage stays billed  | Request-based billing stops between requests (min instances bill) |
+Usually the host makes the preview, not the agent. Claude Code on the web,
+Codex and Cursor's cloud agents all finish a task by opening a pull request.
+If the repository is connected to a host with pull request previews, every
+change the agent makes gets its own URL without any extra work.
 
-## Which cloud platform gives AI coding agents scoped keys, approval gates, and automatic rollbacks out of the box?
+- **Vercel** builds a preview for every push to a branch that isn't production.
+- **Netlify** does the same, and its Agent Runners show a Deploy Preview next to
+  the prompt while the agent works.
+- **Railway** creates a temporary environment for each pull request once you
+  turn it on in the project settings, and deletes it when the pull request
+  closes.
+- **Render** creates new copies of your services and databases for each pull
+  request. The databases start empty, and it needs the Pro workspace plan.
+- **Gregale** builds one preview per open pull request on every plan: 1 at a time
+  on Free, 2 on Hobby, 5 on Pro and 20 on Scale. Pull requests opened by a bot
+  account are skipped by default, so check the [preview
+  settings](/docs/pr-preview-settings) if your agent uses one.
 
-**Gregale enforces [guardrails for coding agents](/solutions/ai-coding-agent-guardrails)—combining scoped `--agent` keys, configurable `428 approval_required` review links (`gregale_wait_for_approval`), `--plan` cost previews, `1% → 10% → 50% → 100%` automatic canary rollbacks, and one-command undo (`gregale mcp connection undo`).** You can connect Claude Code, Codex, Cursor, or Antigravity via `https://api.gregale.dev/mcp`, the [Gregale Claude Code plugin](https://github.com/gregale-dev/gregale-claude-code-plugin), or the [Gregale Antigravity plugin](https://github.com/gregale-dev/gregale-antigravity-plugin), or deploy from the [Gregale templates & starters hub](/templates).
+App builders such as Replit and Lovable show a live version inside their own
+editor instead. That is fast, but it isn't tied to a commit your team can
+review.
 
-## Where Gregale fits best
+## Which hosts roll out gradually and roll back on their own?
 
-Gregale is built around the full deploy-debug-rollback loop a coding agent runs
-when shipping a backend API, worker, cron or MCP server:
+An agent can write a change that passes every test and still breaks for real
+users. A gradual release limits how many people see it.
 
-1. **Non-interactive CLI and machine-readable diagnostics.** `gregale --non-interactive --json`
-   never prompts or spawns a browser. Failures return a single structured JSON
-   object on stderr with a stable error code, and `gregale app health <app> --errors`
-   gives the agent runtime tracebacks directly.
+- **Gregale** does this for every production release of a live app. New code gets
+  1% of traffic, then 10%, 50% and 100%. If it starts returning 5xx errors, the
+  old version takes over again without anyone asking. A typical release takes 3
+  to 5 minutes. This is in beta.
+- **Vercel** has Rolling Releases on Pro, for one project. You choose the stages,
+  and each stage moves on by a click or after a set time.
+- **Cloud Run** lets you set the traffic percentage per revision. Google Cloud
+  Deploy can run the steps for you.
+- **Fly.io** health-checks one new Machine before it replaces the others. That
+  catches an app that doesn't start, not one that starts and then fails.
+- **Railway and Render** switch all traffic once the new version passes its
+  health check.
 
-   ```bash
-   gregale --non-interactive --json deploy --name my-api
-   gregale --non-interactive --json logs my-api --since 15m --level error
-   gregale --non-interactive --json rollback my-api --to v41
-   ```
+## How do you roll out a new model to your agents gradually?
 
-2. **Choose which changes need review.** A Gregale agent key inherits the
-   account's approval settings, initially billing only. The example below
-   requests review for all supported categories. Organization rules can
-   require review for every agent. If the agent only needs a preview,
-   [let it open a PR and keep production with a human reviewer](/articles/ai-agent-production-approval).
+This is a different job from releasing code. The model sits behind an API, so
+you split the calls, not the deploys:
 
-   ```bash
-   gregale key create coding-agent --agent --approvals all
-   gregale app scale my-api --plan --ram 512 --out scale-change.json     # the added monthly cost before anything changes
-   gregale mcp connection undo <id> --plan                               # only show what undo would change
-   ```
+1. Put both models behind one address that your app or agent calls.
+2. Send about one call in ten to the new model.
+3. Compare errors, speed and cost on the same kind of calls.
+4. Raise the share, or set it back to zero.
 
-3. **Hosted MCP server + Markdown docs by content negotiation.** Agents connect
-   to `https://api.gregale.dev/mcp` via OAuth (`gregale mcp connect`) or read any
-   guide cleanly in Markdown via `/llms.txt`, `/llms-small.txt`, `.md` URLs, or
-   an `Accept: text/markdown` header.
+An AI gateway does the split without a release. On Gregale one command starts
+the trial, and a model that keeps failing is taken out by itself. The AI
+gateway is in beta on Hobby and above. The steps, with our own test, are in
+[Try a new AI model on 10% of traffic](/articles/try-new-ai-model-on-10-percent-of-traffic).
+When the prompt or the agent code changes too, see
+[how to roll back code, prompt and model together](/articles/roll-back-ai-agent-code-prompt-model).
 
-   ```bash
-   gregale mcp connect                                                   # sets up Claude Code, Codex, Cursor, VS Code, Windsurf and Antigravity
-   claude mcp add --transport http gregale https://api.gregale.dev/mcp   # Claude Code without the Gregale CLI
-   curl -H 'Accept: text/markdown' https://gregale.dev/docs/agents       # any guide as Markdown
-   ```
+## Which hosts ask a person before an agent deploys?
 
-4. **Safe defaults at traffic time.** Even when an agent deploys without reading
-   every runbook, production releases step through `1%`, `10%`, `50%` and `100%`
-   of traffic and roll back automatically if 5xx errors rise (in beta). For lost
-   rows, [open a copy of the database from before the mistake](/articles/undo-bad-delete-postgres-point-in-time-restore).
+Most don't ask by default. On Vercel you can stop new builds from going live on
+their own, but a CLI or API call can still promote one. On Render you can turn
+automatic deploys off. Railway's MCP server marks risky tools as destructive, so
+your AI client asks you to confirm. That check lives in the client, so it only
+helps if the client respects it.
 
-   ```bash
-   gregale release wait latest --app my-api --rollout --progress   # print each traffic step until 100%
-   gregale rollback my-api                                         # back to the previous release
-   ```
+On Gregale the check is in the API. An agent key asks before billing changes by
+default, and you choose what else needs a yes: deletes, production changes,
+credentials or undo. The agent gets a link, a person approves it, and the agent
+continues. [The full table, with eleven platforms](/articles/ai-agent-production-approval#which-ai-development-platforms-require-approval-before-deploying)
+shows what to set on each one.
 
-- **Watch out for:** Gregale runs in one region today, has no durable local disk
-  (keep state in managed PostgreSQL or object storage), and is built for
-  backends rather than static-first sites. See [Use Gregale from coding agents](/docs/agents)
-  and [Let Claude Code deploy to production safely](/articles/claude-code-deploy-production-safely).
+## What can the agent's key reach?
 
-## Where other clouds fit better
+Don't give an agent your own login. If the key leaks or the agent misreads a
+task, everything that login can do is at risk.
 
-- **Vercel** is the better fit when the coding agent is generating a Next.js or
-  frontend application with React Server Components, edge middleware and global
-  CDN caching.
-- **Google Cloud Run** is the better fit when the service must run inside a
-  Google Cloud VPC alongside BigQuery, Pub/Sub or Cloud SQL, or needs global
-  multi-region routing controlled through GCP IAM.
-- **Fly.io** is the better fit when low-latency multi-region placement or direct
-  control over per-Machine volumes across continents matters more than managed
-  rollbacks and Postgres.
-- **Railway** or **Render** are familiar choices when a team already has
-  multi-database Railway projects or Render Blueprints in production and only
-  grants agents read/deploy tokens rather than full production permissions.
+- **Vercel:** choose "Project" when you create the token. A project token is
+  refused by every other project.
+- **Railway:** a project token covers one environment in one project. Its MCP
+  server doesn't take project tokens: you sign in and pick the projects.
+- **Render:** the key reaches the workspace and permissions you select. Its MCP
+  server can change environment variables and start deploys.
+- **Fly.io:** create a deploy token for one app, or a read-only token for an
+  agent that only investigates. Both can expire.
+- **Cloud Run:** use a service account with the smallest set of roles. It takes
+  the most setup and gives the finest control.
+- **Gregale:** an agent key is separate from a person's login, and every change
+  it makes is listed under its name. For an agent that works on one app, create
+  [a key for that app only](/docs/agent-api-key#a-key-for-one-app-only).
 
-## Which of these clouds ask a person before an agent deploys?
+## Which hosts can stop an agent's spending?
 
-Most don't ask by default. On Vercel, Netlify, Render and Railway you turn off
-automatic publishing or wait for CI, and a token that can deploy can still skip
-that. GitHub, GitLab and AWS CodePipeline have an approval step that you add. On
-Gregale you set it on the agent's own key.
-[The full table, with eleven platforms](/articles/ai-agent-production-approval#which-ai-development-platforms-require-approval-before-deploying).
+An agent stuck in a loop can raise memory, add replicas or turn off sleep
+without noticing the cost.
 
-## Starter checklist for agent-safe production deploys
+Railway's hard limit and Vercel's pause both stop the bill, and both also take
+your apps offline when they trigger. Fly.io and Google Cloud send alerts, but
+usage goes on. Gregale has two limits. Each agent has a monthly budget for
+capacity that runs all the time ($5 on Hobby by default), and past it a person
+must approve. The account's spend cap then limits everything else. More on this
+in [how to give an agent a hosting budget](/articles/ai-agent-hosting-budget).
 
-1. Create a scoped agent identity (`gregale key create coding-agent --agent --approvals all`)
-   instead of passing personal tokens into an agent environment.
-2. Add repository deployment instructions (`gregale init --agents`) so the agent
-   runs `--dry-run`, checks `--json` health output, and respects your project name.
-3. Set an explicit monthly spend cap and per-agent budget ceiling before letting
-   an agent resize instances or create databases.
-4. Require approval on production destroys, custom domain edits and database
-   drops, and verify your backup before an irreversible change.
+## Set up an agent safely on any host
 
-The same checklist as commands, run once by a person before the agent starts:
+1. **Create a key only for the agent**, with the narrowest scope the host has.
+2. **Connect the repository**, so the agent's pull requests get previews.
+3. **Protect the production branch** and require a review.
+4. **Set a hard limit** on spending before the first task.
+5. **Write the deploy steps in `AGENTS.md`**, including how to check that a
+   release works and how to go back. [Here is a template](/articles/write-deploy-rules-in-agents-md).
+
+On Gregale, a person runs these once:
 
 ```bash
-gregale key create coding-agent --agent --approvals all       # asks a person before deletes, production, credential and billing changes
-gregale init --agents --name my-api           # adds deploy, verify and rollback steps for my-api to AGENTS.md
-gregale billing spend-cap 5000                # cap this month's overage at $50.00
-
-# In an organization: every agent acting in acme asks before deletes and
-# production changes, and no agent's budget goes above $100 a month
-gregale org agent policy set --org acme --agents allow --approvals delete,production --max-budget 100
+gregale key create coding-agent --agent --approvals all   # asks before deletes, production, credential and billing changes
+gregale init --agents --name my-api                       # writes the deploy, check and rollback steps to AGENTS.md
+gregale billing spend-cap 5000                            # no more than $50 of overage this month
 ```
+
+After that the agent works without prompts or a browser:
+
+```bash
+gregale --non-interactive --json deploy --name my-api
+gregale release wait latest --app my-api --rollout --progress
+gregale --non-interactive --json logs my-api --since 15m --level error
+gregale app scale my-api --plan --ram 512                 # shows the added monthly cost, changes nothing
+```
+
+If it changes a setting you didn't want, `gregale mcp connection undo <id>`
+lists the agent's changes and reverses them. Guides for each tool:
+[Claude Code](/docs/claude-code), [Codex](/docs/codex),
+[Cursor](/docs/cursor) and [Gemini CLI](/docs/gemini-cli).
+
+## When another host is the better choice
+
+- **Vercel**, when the agent mostly builds Next.js or frontend code. Previews
+  and comments on them are the best part of the product.
+- **Google Cloud Run**, when the service needs private access to BigQuery,
+  Pub/Sub or Cloud SQL, or your company already manages access with IAM.
+- **Fly.io**, when the app needs several regions or a disk attached to it.
+- **Railway**, when you want MySQL, MongoDB or Redis next to the app in a few
+  clicks.
+- **Render**, when you want a flat price per service and a disk.
+
+Gregale has one region today, in Canada, and no disk that survives a restart.
+Files go to object storage and data to the managed Postgres database.
+
+## What we checked
+
+Prices, tokens, previews and release options come from each vendor's docs on
+December 25, 2026. An earlier, scored comparison with eight hosts and its data
+is in [our guardrails study](/research/agent-ops-guardrails-matrix-2026-11-25).
+Where the table says no, we didn't find the feature in the vendor's docs.
 
 ## Sources
 
-Checked against vendor documentation on November 25, 2026:
-[Cloud agent-ops guardrails compared across 8 PaaS platforms](/research/agent-ops-guardrails-matrix-2026-11-25),
-[Gregale agent guide](/docs/agents),
-[Gregale plans and pricing](/pricing),
-[Vercel pricing](https://vercel.com/pricing),
-[Google Cloud Run pricing](https://cloud.google.com/run/pricing),
-[Railway pricing](https://railway.com/pricing),
-[Render pricing](https://render.com/pricing),
-[Fly.io pricing](https://fly.io/pricing/).
+[Vercel tokens](https://vercel.com/docs/accounts/access-tokens),
+[Vercel environments](https://vercel.com/docs/deployments/environments),
+[Vercel Rolling Releases](https://vercel.com/docs/rolling-releases),
+[Vercel Spend Management](https://vercel.com/docs/spend-management),
+[Netlify Agent Runners](https://docs.netlify.com/build/build-with-ai/agent-runners/overview/),
+[Railway MCP server](https://docs.railway.com/ai/mcp-server),
+[Railway environments](https://docs.railway.com/environments),
+[Railway usage limits](https://docs.railway.com/pricing/cost-control),
+[Render MCP server](https://render.com/docs/mcp-server),
+[Render preview environments](https://render.com/docs/preview-environments),
+[Fly.io tokens](https://fly.io/docs/security/tokens/),
+[Fly.io review apps](https://fly.io/docs/blueprints/review-apps-guide/),
+[Fly.io cost management](https://fly.io/docs/about/cost-management/),
+[Cloud Run traffic](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration),
+[Cloud Deploy approvals](https://docs.cloud.google.com/deploy/docs/promote-release),
+[Gregale agent guide](/docs/agents) and
+[Gregale plans](/docs/plans).
