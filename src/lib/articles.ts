@@ -15767,9 +15767,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DJANGO_POSTGRES_SLUG,
     title: 'Roll back a Django migration: the command, the data and the code',
     summary:
-      'Undo a Django migration with manage.py migrate app 0002, what happens to the data, and hosting Django on Postgres so code and database roll back together.',
+      'Undo a Django migration with manage.py migrate shop 0002: when you need it, why it fails or does nothing, and how to do it in production without losing data.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'How do I roll back a Django migration?',
@@ -15782,19 +15782,19 @@ export const ARTICLES: readonly Article[] = [
           'The migration has an operation Django can’t reverse, such as a RunPython step without a reverse function. Add a second function that undoes it, even one that does nothing, and run the rollback again.',
       },
       {
-        question: 'How does Gregale separate Django runtime and migration database credentials?',
+        question: 'Why does migrate say “No migrations to apply” when I try to roll back?',
         answer:
-          'Runtime instances receive pooled DATABASE_URL with data-only privileges and DISABLE_SERVER_SIDE_CURSORS enabled, while pre-traffic release commands receive MIGRATION_DATABASE_URL scoped to schema migrations.',
+          'You are probably running it from the old code. Django can only undo a migration whose file is present, so run the command from the release that contains the newer migration files.',
       },
       {
-        question: 'What if a Django migration breaks production after deploy?',
+        question: 'Does rolling back a Django migration restore deleted data?',
         answer:
-          'Production releases step through 1%, 10%, 50% and 100% traffic and stop automatically on 5xx errors without crossing a migration boundary, while paid plans let you restore code and Postgres together via PITR.',
+          'No. Undoing a removed field brings the column back empty. The values come back only from a backup or from a point-in-time restore into a second database.',
       },
       {
-        question: 'Do I need to configure ALLOWED_HOSTS for Gregale deploys?',
+        question: 'Do I have to roll back the migration when I roll back the code?',
         answer:
-          'Yes. Include your default gregale.app domain and any custom domains in DJANGO_ALLOWED_HOSTS before deploying so health and post-deploy verification requests succeed.',
+          'Only when the old code can’t run on the new schema. A new table or a nullable column is harmless to old code. A new NOT NULL column without a database default, or a removed column, is not.',
       },
     ],
   },
@@ -16572,9 +16572,9 @@ export const ARTICLES: readonly Article[] = [
     slug: NIXPACKS_SLUG,
     title: 'Nixpacks is deprecated: move nixpacks.toml to Railpack',
     summary:
-      'Railpack ignores nixpacks.toml. Map each Nixpacks setting to railpack.json, see where Railway, Coolify and Dokploy stand, and test the app on Gregale.',
+      'Railpack ignores nixpacks.toml. Map each Nixpacks setting to railpack.json, see which Railpack defaults changed, and where Railway, Coolify and Dokploy stand.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'Is Nixpacks deprecated?',
@@ -17101,9 +17101,9 @@ export const ARTICLES: readonly Article[] = [
     slug: HEROKU_PG15_SLUG,
     title: 'Heroku Postgres 15 EOL (Feb 2027): upgrade or migrate',
     summary:
-      'Heroku Postgres 15 forced upgrades start Jan 28, 2027 before Feb 28 deletion. Upgrade steps and a verified 13.2s zero-laptop 241 MB pg_restore path.',
+      'Forced upgrades start January 28, 2027 and deletion on February 28. The Heroku upgrade commands by plan, their downtime, and how to move the database instead.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-25',
     faq: [
       {
         question: 'When does Heroku Postgres 15 reach end of life?',
@@ -17114,6 +17114,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'What limits apply to Heroku PGBackups signed URLs?',
         answer:
           'Per Heroku Dev Center docs, PGBackups handles moderately loaded databases up to 20 GB (not supported on Heroku Postgres Advanced) and heroku pg:backups:url returns a public signed custom-format URL expiring after 60 minutes.',
+      },
+      {
+        question: 'How do I upgrade Heroku Postgres 15 myself?',
+        answer:
+          'On an Essential plan run heroku pg:upgrade:run with a target version, with maintenance mode on. On Standard and higher plans run pg:upgrade:prepare first, then pg:upgrade:dryrun and pg:upgrade:run at an hour you choose. Heroku expects about 10 minutes of downtime for most databases.',
       },
       {
         question: 'Why does Gregale restore inside the release command instead of from a laptop?',
@@ -17128,7 +17133,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Does Gregale include managed Redis or Valkey for Heroku Key-Value Store?',
         answer:
-          'No. Gregale has no managed Redis or Valkey equivalent (Heroku Valkey 7 faces EOL on February 19, 2027), so keep external Redis/Valkey over TLS or upgrade in place on Heroku.',
+          'Yes, in beta: Redis-compatible caches built on Valkey, from the Hobby plan up and with 512 MB at most. Heroku’s Valkey 7 reaches end of life on February 19, 2027. Move larger or critical data to a dedicated Redis host.',
       },
     ],
   },
@@ -18346,7 +18351,7 @@ const REMOTE_DEV_LINK =
   '[Remote cloud dev environments without Docker Desktop or local KVM](/articles/remote-dev-environment-without-docker-desktop) covers hot-reload remote microVMs, Postgres bindings and auto-expiring leases.';
 const NEXTJS_POSTGRES_LINK = `[Host Next.js 16 and managed PostgreSQL outside Vercel](/articles/${NEXTJS_POSTGRES_SLUG}) shows automatic standalone sizing, Server Actions parity, bundled Postgres and canary rollbacks.`;
 const BUN_HONO_LINK = `[Host a Bun and Hono API with managed Postgres and scale-to-zero](/articles/${BUN_HONO_SLUG}) explains bun.lock detection, ~95 MB Free-plan fit and ~1s idle pause billing.`;
-const DJANGO_POSTGRES_LINK = `[Host Django with pre-traffic migrations and coordinated Postgres rollback](/articles/${DJANGO_POSTGRES_SLUG}) explains separated migration roles, Gunicorn setup and code + PITR rollbacks.`;
+const DJANGO_POSTGRES_LINK = `[Roll back a Django migration](/articles/${DJANGO_POSTGRES_SLUG}) covers when to unapply one, why it fails or does nothing, how to do it in production and how to get deleted data back.`;
 const GO_API_LINK = `[Host Go APIs and Go MCP servers on scale-to-zero microVMs](/articles/${GO_API_SLUG}) covers zero-Dockerfile go.mod builds, small binaries and automatic 5xx canary rollbacks.`;
 const MIRRORING_LINK = `[Test a new release on real production traffic without users seeing it](/articles/${MIRRORING_SLUG}) shows how to mirror live requests to a dark deploy and compare its answers, and how other platforms handle it.`;
 const PG_BRANCH_LINK = `[Test a migration on a copy of production Postgres that deletes itself](/articles/${PG_BRANCH_SLUG}) shows a branch, migrate and expire workflow, plan limits, and how other platforms compare.`;

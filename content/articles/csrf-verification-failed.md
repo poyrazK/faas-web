@@ -162,7 +162,7 @@ any of them needs `SECURE_PROXY_SSL_HEADER` or matching trusted origins.
 - **Find the reason in the logs.** `gregale logs my-site` shows the
   `django.security.csrf` warnings with the reason line from the table above.
 
-Related: [deploy Django with Postgres and roll back migrations](/articles/host-django-postgres-migrations-rollback),
+Related: [roll back a Django migration](/articles/host-django-postgres-migrations-rollback),
 [403 Forbidden](/articles/403-forbidden), and
 [fixing CORS errors](/articles/fix-cors-errors-without-changing-backend-code),
 which is a different browser check.
