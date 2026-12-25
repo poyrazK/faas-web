@@ -348,7 +348,7 @@ function OverviewPage() {
         {featureFlags.onboardingV2 && <OnboardingChecklist />}
         <PageHeader
           title={firstName ? `Welcome, ${firstName}` : 'Overview'}
-          help="Choose a source and we’ll guide you through your first deployment."
+          help="Deploy from your terminal, a template or GitHub. Your first app then appears here."
         />
         <FirstRun />
       </div>

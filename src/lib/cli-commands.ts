@@ -16,6 +16,12 @@ function shellArg(value: string): string {
   return /^[A-Za-z0-9_@%+=:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`;
 }
 
+/** Install the CLI without Node.js: the installer the quickstart leads with. */
+export const CURL_INSTALL_COMMAND = 'curl -fsSL https://get.gregale.dev | sh';
+
+/** The guided first deploy: signs in, finds the app in this folder, deploys it. */
+export const CLI_START_COMMAND = 'gregale start';
+
 /** Deploy the current directory to an existing app. */
 export function cliDeployCommand(appSlug: string): string {
   return `gregale deploy --name ${appSlug}`;

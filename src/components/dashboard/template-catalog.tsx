@@ -6,7 +6,7 @@ import { EmptyState, InlinePhase, queryPhase } from '@/components/dashboard/prim
 import { useTemplates, type TemplateView } from '@/lib/api/queries';
 import { cn } from '@/lib/utils';
 import { cliInitCommand } from '@/lib/cli-commands';
-import { oneClickDeploy } from '@/lib/starter-deploy';
+import { oneClickDeploy, starterLook } from '@/lib/starter-deploy';
 
 /**
  * The starter catalog, from `GET /v1/templates` — the same 13-entry list the
@@ -39,26 +39,6 @@ const CATEGORY_ORDER: TemplateView['category'][] = [
   'ai',
 ];
 
-// The runtime a starter is written in, from its name's suffix. The API does
-// not report it; every runtime-specific starter in the catalog ends in one.
-const RUNTIME: { suffix: string; label: string; mark: string }[] = [
-  { suffix: '-node', label: 'Node.js', mark: 'JS' },
-  { suffix: '-python', label: 'Python', mark: 'PY' },
-  { suffix: '-go', label: 'Go', mark: 'GO' },
-];
-function look(t: TemplateView) {
-  const runtime = RUNTIME.find((r) => t.name.endsWith(r.suffix));
-  return {
-    runtime: runtime?.label,
-    mark:
-      runtime?.mark ??
-      t.name
-        .replace(/[^a-z0-9]/gi, '')
-        .slice(0, 2)
-        .toUpperCase(),
-  };
-}
-
 export function TemplateCatalog({
   selected,
   onSelect,
@@ -90,7 +70,7 @@ export function TemplateCatalog({
   // One starter: a row in its category's list, laid out like New app's
   // source list (mark, name, one line), with a check once it is chosen.
   const row = (t: TemplateView) => {
-    const { runtime, mark } = look(t);
+    const { runtime, mark } = starterLook(t.name);
     const on = selected === t.name;
     return (
       <button
