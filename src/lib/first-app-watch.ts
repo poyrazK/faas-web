@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { keys, useApps, useLatestAppDeployments, type App } from '@/lib/api/queries';
 
@@ -24,18 +24,24 @@ export function useFirstAppWatch(): { noApps: boolean } {
     refetchInterval: (query) => (awaitsFirstLive(query.state.data) ? CHECK_EVERY_MS : false),
   });
   const waiting = awaitsFirstLive(apps.data);
-  useLatestAppDeployments(waiting ? CHECK_EVERY_MS : undefined);
 
   // The two lists are read separately, so the deployments on hand can predate
-  // the live app. Read them once more, starting after the app was seen live.
-  const waited = useRef(false);
+  // the live app. Once it is seen live, keep reading them until a read that
+  // started after that succeeds.
+  const [waited, setWaited] = useState(false);
+  const [liveSeenAt, setLiveSeenAt] = useState(0);
+  if (waiting && !waited) setWaited(true);
+  if (waited && apps.data && !waiting) {
+    setWaited(false);
+    setLiveSeenAt(apps.dataUpdatedAt);
+  }
+  useLatestAppDeployments((readAt) =>
+    waiting || (liveSeenAt > 0 && readAt <= liveSeenAt) ? CHECK_EVERY_MS : false
+  );
   useEffect(() => {
-    if (waiting) waited.current = true;
-    else if (waited.current) {
-      waited.current = false;
-      void queryClient.invalidateQueries({ queryKey: keys.latestDeploymentsByApp });
-    }
-  }, [waiting, queryClient]);
+    // Replaces a read already under way, which may have started too early.
+    if (liveSeenAt) void queryClient.invalidateQueries({ queryKey: keys.latestDeploymentsByApp });
+  }, [liveSeenAt, queryClient]);
 
   return { noApps: apps.data?.length === 0 };
 }

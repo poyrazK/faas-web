@@ -95,6 +95,26 @@ it('reads the deployments again once an app is live, even if they list another a
   });
 });
 
+it('keeps reading the deployments until one read after the app went live succeeds', async () => {
+  const { client } = await watch();
+  apps = [{ id: 'a', deployment_availability: 'live' }];
+  const read = get.getMockImplementation()!;
+  let down = true;
+  get.mockImplementation(async (path) => {
+    if (path !== '/v1/apps' && down) throw new Error('restarting');
+    return read(path);
+  });
+  // Past the retries of the first read.
+  await tick(3 * CHECK);
+  down = false;
+  latest = [{ app_id: 'a', status: 'live' }];
+  await tick(3 * CHECK);
+  expect(client.getQueryData(['deployments', 'latest-by-app'])).toEqual({ items: latest });
+  reads.length = 0;
+  await tick(60_000);
+  expect(reads).toEqual([]);
+});
+
 it('leaves an account that already has a live app alone', async () => {
   apps = [{ id: 'a', deployment_availability: 'live' }];
   await watch();

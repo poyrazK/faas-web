@@ -1126,8 +1126,8 @@ export function useAppDeployments(slug: string, limit = 50) {
  * The batch is authoritative for workflow version/state metadata because the
  * paginated global history can omit quieter apps.
  */
-/** `idleMs` keeps reading at that pace while no listed deployment is moving. */
-export function useLatestAppDeployments(idleMs?: number) {
+/** `idleEvery` sets the pace, from the time of the last good read, while no listed deployment is moving. */
+export function useLatestAppDeployments(idleEvery?: (readAt: number) => number | false) {
   return useQuery<components['schemas']['LatestDeploymentsByAppResponse'], Error>({
     queryKey: keys.latestDeploymentsByApp,
     queryFn: () => unwrap(api.GET('/v1/deployments/latest-by-app', {})),
@@ -1136,7 +1136,7 @@ export function useLatestAppDeployments(idleMs?: number) {
       const items = query.state.data?.items ?? [];
       return items.some((deployment) => !isDeploymentTerminal(deployment.status))
         ? 2_500
-        : (idleMs ?? false);
+        : (idleEvery?.(query.state.dataUpdatedAt) ?? false);
     },
   });
 }

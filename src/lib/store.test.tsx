@@ -140,3 +140,51 @@ describe('DataProvider latest deployment metadata', () => {
     }
   );
 });
+
+it('shows an error for lists never read, and keeps the last good ones when a refresh fails', async () => {
+  let down = true;
+  const NativeRequest = Request;
+  vi.stubGlobal(
+    'Request',
+    class extends NativeRequest {
+      constructor(input: RequestInfo | URL, init?: RequestInit) {
+        super(
+          typeof input === 'string' && input.startsWith('/') ? `http://localhost${input}` : input,
+          init
+        );
+      }
+    }
+  );
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) => {
+      if (down) return new Response('{}', { status: 400 });
+      const path = requestPath(input);
+      if (path === '/v1/apps') return json([{ id: 'a', slug: 'quiet-app', manifest: {} }]);
+      return json({ items: [] });
+    })
+  );
+  const { DataProvider, useData } = await import('./store');
+  useDataHook = useData;
+  accountPlan = 'free';
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <DataProvider>
+        <Probe />
+      </DataProvider>
+    </QueryClientProvider>
+  );
+  await waitFor(() => expect(screen.getByTestId('error')).not.toHaveTextContent('none'));
+
+  down = false;
+  await act(() => client.invalidateQueries());
+  await waitFor(() => expect(screen.getByTestId('error')).toHaveTextContent('none'));
+  expect(screen.getByTestId('workflow-count')).toHaveTextContent('1');
+
+  down = true;
+  await act(() => client.invalidateQueries());
+  expect(client.getQueryState(['apps'])?.status).toBe('error');
+  expect(screen.getByTestId('error')).toHaveTextContent('none');
+  expect(screen.getByTestId('workflow-count')).toHaveTextContent('1');
+});
