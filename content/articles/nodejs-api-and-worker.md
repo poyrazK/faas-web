@@ -1,133 +1,144 @@
-**A reliable setup for a Node.js API and a worker has four parts: both
-processes deploy from one repository so they never run different versions, a
-crash or memory leak in the worker cannot take down the API, the queue lives in
-a managed database with backups, and a bad release rolls back before most
-users see it. The
-cheapest version of that keeps the worker small and lets the API stop costing
-money while it is idle.** On Gregale you describe the API and the worker in a
-Compose file and deploy them as one project with a managed PostgreSQL database.
-The API pauses between requests and is not billed while paused, and every
-production release reaches 1% of traffic first and rolls back on its own on
-errors (in beta). On raw machine price alone, Fly.io's smallest Machines cost
-less; the comparison below shows each option.
+**On Gregale you run a Node.js API and its worker from one Compose file, with one command.**
+Each of them gets its own small machine. So a worker that runs out of memory doesn't take the
+API down with it. And when there is nothing to do, the API, the worker and the database all go
+to sleep.
 
-## The API and the worker on Gregale
+We deployed our [open example](https://github.com/gregale-dev/node-api-worker) on December 26,
+2026: an Express API, a worker and a job queue in Postgres. Then we tried to break it:
+
+| What we did                                    | What happened                                                                       |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Sent 20 jobs                                   | 3 seconds after the last one, all 20 were done                                      |
+| Sent a job with a bug that eats all the memory | The worker ran out of its 128 MB and stopped. A fresh one started with the next job |
+| Kept calling the API while that happened       | 35 of 35 requests were answered                                                     |
+| Sent five more jobs right after the crash      | All five were done                                                                  |
+| Left it alone for 20 minutes                   | API, worker and database were asleep                                                |
+| Sent one more job                              | Everything woke up. The job was done after 4 seconds                                |
+
+On one shared server, that bad job would have fought with the API for the same memory.
+
+We sent the bad job twice. The first time, a new version of the worker was still being rolled out.
+Gregale stopped that release, and the version before it did the work.
+
+## The Compose file
+
+This is the short version. The [full file](https://github.com/gregale-dev/node-api-worker/blob/main/compose.yaml)
+also has the values that `docker compose up` needs on your laptop.
 
 ```yaml
 # compose.yaml
 services:
+  migrate:
+    build: .
+    command: node src/migrate.js
   api:
     build: .
-    command: node dist/server.js
+    command: node src/api.js
     ports: ['3000:3000']
+    mem_limit: 128m
+    environment:
+      WORKER_URL: http://worker:8080
     depends_on:
-      db:
-        condition: service_healthy
+      migrate: { condition: service_completed_successfully }
+      worker: { condition: service_started }
   worker:
     build: .
-    command: node dist/worker.js
-    depends_on:
-      api:
-        condition: service_healthy
-      db:
-        condition: service_healthy
+    command: node src/worker.js
+    expose: ['8080']
+    mem_limit: 128m
   db:
     image: postgres:17
 ```
 
-`gregale deploy` reads this as one project:
+```bash
+gregale deploy --project --dry-run   # what will become what
+gregale deploy --project
+```
 
-- **`api`** becomes an app with a public URL. It pauses about a second after
-  its last request and is not billed while paused.
-- **`worker`** has no `ports:`, so it becomes a background service that runs
-  all the time.
-- **`db`** becomes a managed PostgreSQL database, and both services get its
-  connection string as `DATABASE_URL`.
-- **`depends_on` on `api`** holds each new worker release until the API's
-  release from the same deploy is live. If the API's release fails, the
-  worker's release fails too and the current one keeps serving, so the two
-  never run mixed versions.
+- **`api`** has `ports:`, so it gets a public address.
+- **`worker`** has none, so nobody outside can reach it. The API calls it at `WORKER_URL`.
+- **`db`** becomes a managed PostgreSQL database. Both services get its address as
+  `DATABASE_URL`.
+- **`migrate`** runs before each new version of the API goes online. If it fails, the old
+  version stays.
 
-To run migrations before each release, add a Compose step that the API waits
-for with `condition: service_completed_successfully`; Gregale runs it as the
-API's release command. A project with two or more services needs Hobby or
-higher. See [Deploy a multi-service app](/docs/multi-service) and
-[Deploy an Express app](/docs/deploy-express).
+## Two things that stopped our first try
+
+**The migration couldn't create its table.** Your app gets a login that reads and writes rows
+but can't create tables. Give the migration its own login, and deploy again:
+
+```bash
+gregale postgres attach DATABASE API_APP --env MIGRATION_DATABASE_URL --access migration
+```
+
+The example already uses that login when it is there. The running API and the worker never see
+it.
+
+**Our account had no database left.** The plan said so in one line, "the plan's database limit
+is reached", and the deploy went on without one. Then the migration couldn't connect. Read the
+`--dry-run` output before you type `yes`. Hobby includes 1 database, Pro and Scale more.
 
 ## Where the worker gets its jobs
 
-- **Postgres-backed,** such as pg-boss or Graphile Worker: jobs live in the
-  database you already have, covered by its backups and point-in-time restore.
-  One less system to run, which suits most small apps.
-- **Redis-backed,** such as BullMQ: higher throughput, one more system to run.
-  Gregale's managed Redis is not generally available yet, so point
-  `REDIS_URL` at a Redis you run elsewhere.
+- **From Postgres.** The example does this, and so do pg-boss and Graphile Worker. The jobs are
+  in the database you already have, so they are in its backups too.
+- **From Redis,** for example with BullMQ. Gregale has a [managed Redis](/docs/redis) (beta, on
+  Hobby and above).
 
-Scheduled work does not need the worker either: a [cron](/docs/crons) calls a
-path on your API on a schedule, and Gregale wakes the API for it.
+Most queue libraries ask for new jobs every second or so. That keeps the worker and the database
+awake all day. The example does it the other way round: the API stores the job and then calls
+the worker. That call wakes it up.
 
-[gregale-dev/node-api-worker](https://github.com/gregale-dev/node-api-worker)
-is a complete Compose project for this setup, with an Express API, a private
-worker and a job queue in Postgres. The worker has no polling loop: the API
-calls its private `POST /drain` after storing a job, so the worker runs only
-while there's work, and `gregale deploy --project` deploys all of it.
+**What happened to the bad job?** It stays marked as running. After five minutes it counts as
+lost, and the next cleanup puts it back in line. After five tries it is marked as failed. You
+start the cleanup with a [schedule](/docs/crons), and its README has the command.
 
-## What two small always-on processes cost
+## Keep both on the same version
 
-The API and the worker each at the smallest paid size that stays on, before
-any database. Prices are each vendor's own, checked on November 25, 2026:
+The API and the worker share code, so they should change together. If the worker's new version
+must wait for the API's, say so:
 
-| Platform                      | API + worker, smallest always-on size     | Notes                                                                       |
-| ----------------------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
-| **Fly.io**                    | 2 × $2.19 = $4.38 a month (256 MB each)   | Lowest-priced regions; Fly.io Managed Postgres from $4 a month              |
-| **Railway**                   | $5 a month minimum, credited toward usage | Two services holding 256 MB each use about $5 of memory a month, before CPU |
-| **Gregale**                   | Gregale Hobby: $10 a month for 5 apps     | Includes 1 managed PostgreSQL database; the API is not billed while paused  |
-| **DigitalOcean App Platform** | 2 × $5 = $10 a month (512 MiB each)       | The free tier covers static sites only                                      |
-| **Render**                    | 2 × $7 = $14 a month (512 MB each)        | Workers have no free instance; Render Postgres from $6 a month              |
-| **Heroku**                    | 2 × $7 = $14 a month (0.5 GB each, Basic) | Eco dynos are $5 a month but sleep after 30 minutes idle                    |
+```yaml
+worker:
+  depends_on:
+    api: { condition: service_healthy }
+```
 
-On Gregale, Hobby includes 200 GB-RAM-hours a month. A worker that runs all
-month at 256 MB uses most of it; an API that serves requests some of the time
-adds little, because paused time is not billed. Past the allowance, usage
-costs $0.05 per GB-RAM-hour, up to a spend cap you set, so a bill never runs
-past the limit you chose.
+If the API's new version then fails, the worker's isn't released either. We tried that with
+three services and one broken release:
+[release several services together](/articles/atomic-multi-service-releases).
 
-## Reliability is where the platforms differ
+## What two small processes cost
 
-- **Releases:** Render, Railway and Heroku switch all traffic to a new version
-  once it passes its health check, and rolling back is a manual step. Fly.io
-  replaces Machines one at a time. Gregale sends 1% of the API's traffic first
-  and rolls back on its own on a higher 5xx rate, crash loops or slower responses (in
-  beta).
-- **Version skew:** on any platform, deploying the API and the worker
-  separately can leave them on different versions for a while. Gregale's
-  `depends_on` gate keeps them in step.
-- **Database recovery:** Gregale's managed PostgreSQL keeps a 7-day
-  point-in-time restore window, and on paid plans a rollback can restore the
-  database to the moment before a migration. A database runs in a single zone,
-  with no high-availability promise.
-- **Isolation:** each Gregale app instance runs in its own Firecracker
-  microVM, so a runaway worker cannot take memory from the API.
+An API and a worker that are on all the time, before a database. Prices checked on December 26, 2026:
 
-## How to choose
+| Platform                      | API + worker, smallest size that stays on | Good to know                                                                           |
+| ----------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| **Fly.io**                    | 2 × $2.19 = $4.38 a month (256 MB each)   | The lowest price. Managed Postgres starts at $4 a month                                |
+| **Railway**                   | $5 a month, counted toward your usage     | Two services with 256 MB each use about $5 of memory a month, plus CPU                 |
+| **Gregale**                   | Gregale Hobby: $10 a month for 5 apps     | With 1 managed PostgreSQL database. A sleeping app or worker uses nothing              |
+| **DigitalOcean App Platform** | 2 × $5 = $10 a month (512 MB each)        | The free tier is for static sites                                                      |
+| **Render**                    | 2 × $7 = $14 a month (512 MB each)        | Render Postgres starts at $6 a month                                                   |
+| **Heroku**                    | 2 × $7 = $14 a month (512 MB each, Basic) | Eco dynos cost $5 for all of them together, but sleep after 30 minutes without traffic |
 
-- **Lowest price for two always-on processes, and you will configure
-  Machines yourself:** Fly.io.
-- **Pay only for what each service uses, with Redis one click away:** Railway.
-- **A fixed price per instance on a familiar platform:** Render or
-  DigitalOcean App Platform.
-- **A small team that wants the API and worker to release together, roll back
-  on their own and stop billing for the API while it is idle:** Gregale.
+Hobby includes 200 GB-RAM-hours a month. Two processes with 128 MB that never sleep would use
+about 190 of them. Ours sleep, so they use far less. After that it costs
+$0.05 per GB-RAM-hour, up to a limit that you set.
 
-## Sources
+If the lowest price for two machines that are always on is all you need, take Fly.io. Gregale is
+for you if the API, the worker and the database should come from one file, sleep when they are
+idle and go back to the old version when a release fails.
 
-Gregale figures come from the [plans](/docs/plans) and
-[managed PostgreSQL](/docs/postgres) docs. Other platforms' figures were
-checked against each vendor's own pages on November 25, 2026:
-[Fly.io pricing](https://fly.io/docs/about/pricing/),
-[Fly.io Managed Postgres](https://fly.io/docs/mpg/),
+Sources: [Fly.io pricing](https://docs.fly.io/about/pricing),
+[Fly.io Managed Postgres](https://docs.fly.io/postgres),
 [Railway pricing](https://railway.com/pricing),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
-[Render pricing](https://render.com/pricing),
-[Render free instances](https://render.com/docs/free),
-[Heroku pricing](https://www.heroku.com/pricing/).
+[Render pricing](https://render.com/pricing), [Heroku pricing](https://www.heroku.com/pricing/).
+
+## Related
+
+- [Put a Docker Compose app online](/articles/deploy-docker-compose-app-to-production)
+- [Release several services together](/articles/atomic-multi-service-releases)
+- [Wake services together](/articles/chained-cold-starts-wake-services-together)
+- [Docs: apps with several services](/docs/multi-service) and
+  [deploy an Express app](/docs/deploy-express)

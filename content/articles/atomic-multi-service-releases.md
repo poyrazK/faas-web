@@ -1,75 +1,151 @@
-**Ship APIs, workers, configuration, and schema migrations as one atomic release unit instead of drifting across partial deploys.** When microservices deploy independently on different schedules, mismatched client/server contracts, uncoordinated environment edits, and stray background jobs create hard-to-debug version skew. Gregale solves this with multi-service projects, release graphs, and atomic project releases.
+**On Gregale you release several services with one command, and in the right order.** If one of
+them is broken, the services that depend on it don't change either. Your visitors keep the old
+version and notice nothing.
 
-## Why independent service deploys drift
+We tried it on December 26, 2026 with three services: `api` calls `auth`, and `auth` calls
+`billing`. A script visited the app the whole time:
 
-In a typical PaaS setup, updating an API service, a billing service, and a background queue worker requires separate builds and cutovers. If `shop-api` finishes deploying two minutes before `shop-billing`, live requests and queued background jobs straddle incompatible request schemas, environment variables, and database columns. Rollbacks become equally fragmented when reverting one service leaves another on newer code.
+| What we did                              | What Gregale did                                                                                                         | Visits answered |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| Released all three, with a broken `auth` | `billing` went online. `auth` never got ready, so it was refused after 49 seconds. `api` depends on it, so it stayed too | 89 of 89        |
+| Fixed `auth` and released again          | Only `auth` and `api` changed. `billing` was already new, so it was left alone                                           | 86 of 87        |
+| Released a new version of all three      | `billing` and `auth` first, `api` 5 seconds later. 48 seconds in total                                                   | 73 of 73        |
+| Took that release back                   | `api` first, then `auth`, then `billing`. 32 seconds in total                                                            | 54 of 54        |
 
-## Atomic project preflight and release graphs
+The one missing visit got a `503`, in the second when two services switched. To keep the test
+short, we had told each service to move all visitors at once. Without that setting a new version
+starts with 1% of the visits, and in that mode we counted 122 of 122.
 
-Before uploading source or starting builds, validate readiness across the entire project in CI:
+## Tell Gregale who needs whom
 
-```sh
-gregale deploy check --project --project-slug shop --json
-gregale deploy check --project --project-slug shop --atomic --verify --config-file release.json
+The order comes from your Compose file:
+
+```yaml
+services:
+  api:
+    build: ./api
+    ports: ['8080:8080']
+    depends_on:
+      auth: { condition: service_healthy }
+  auth:
+    build: ./auth
+    expose: ['8080']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:8080/healthz']
+    depends_on:
+      billing: { condition: service_healthy }
+  billing:
+    build: ./billing
+    expose: ['8080']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:8080/healthz']
 ```
 
-CI exits `0` for ready, `1` for blocked, and `2` for unknown or unavailable, collecting missing runtime keys, invalid dependencies, quota bounds, and worker restrictions in one pass. Save `state_hash` and pass `--expected-state HASH` to catch concurrent configuration changes before applying.
-
-Once deployed, a project's **release graph** pins which exact deployment of every service a caller reaches:
-
-```http
-POST /v1/projects/shop/environments/production/release-sets
-Content-Type: application/json
-
-{"ttl_seconds":3600,"deployments":{"shop-api":"API_DEPLOYMENT_UUID","shop-billing":"BILLING_DEPLOYMENT_UUID"}}
+```bash
+gregale deploy --project
 ```
 
-- **Header and browser pinning:** Responses carry `X-Gregale-Revision` and `X-Gregale-Release`, while static SPAs and same-host WebSockets inherit a host-only `__Host-gregale_release` session cookie so browser clients never cross version boundaries mid-session (with `revision_pin_ttl_seconds` configurable up to `604800`).
-- **Propagated downstream hops:** Forwarding `X-Gregale-Release` through `*.svc.gregale` keeps public HTTP, internal service calls, async invokes, delayed tasks, and queued messages pinned to the exact compatible graph. Expired pins fail cleanly instead of silently routing to incompatible newer code.
+**Both parts matter.** `service_healthy` makes `api` wait for `auth`. The `healthcheck` tells
+Gregale what a working `auth` looks like. In our first try we had neither. All three services
+started to change at the same time, and the broken `auth` got its first 1% of the visits.
 
-## Coordinated canaries, workers, and expand/contract schemas
+A service whose code hasn't changed isn't built and isn't restarted.
 
-For accounts enabled on atomic project workflows, Gregale extends atomic graph coordination across traffic shifting, queues, secrets, and migrations:
+**How long it takes.** Normally each service moves its visitors in steps, and that takes a few
+minutes. A service that waits for another one starts after it. For a small internal service you
+can skip the steps, as we did in the test:
 
-- **Progressive whole-graph canaries:** `gregale deploy --project --atomic --verify --progressive --config-file release.json` shifts unpinned traffic and new queue deliveries across the whole graph at `5%`, then `25%`, then `100%` (requiring two fresh healthy probe rounds per stage), and optionally watches critical routes for ten minutes afterward with `--stabilize`.
-- **Release-pinned push-queue workers:** Adding `--workers --worker-health` boots the candidate push-queue worker alongside production, gates cutover on startup/delivery checks (`five` baseline attempts and `five` candidate attempts), and pins claimed jobs to their graph across retries and replays.
-- **Guarded schema contracts:** Declare both `release.command` (expand) and `release.contract_command` (cleanup) in YAML so cleanup via `gregale release contract run ATTEMPT_ID` waits until retained graphs, pinned jobs, and old instances have finished draining.
+```bash
+gregale app update auth --release-policy immediate
+```
+
+When a service fails, the deploy ends with an error, so your CI job turns red too. It names the
+service and the reason:
+
+```text
+auth: failed after 49s: … answered 288 readiness probes at /healthz without a 2xx
+api: failed after 54s: dependency "auth" … is unavailable; redeploy after fixing the dependency
+```
+
+## Take the whole release back
+
+```bash
+gregale project rollback shop --dry-run   # which service goes back to which version
+gregale project rollback shop --yes
+```
+
+It goes the other way round, callers first. So a new `api` never talks to an old `auth` that
+doesn't know it yet. Only the services that the last release changed go back. `--all` takes the
+others back too. If a step fails, it stops and says how far it got, and you can start the same
+command again.
+
+A database migration doesn't go back by itself. If the release ran one, Gregale asks you to
+confirm with `--acknowledge-releases`. Check first that the old code works with the new tables.
+
+## The few seconds in between
+
+This is not one single switch. The services change one after the other. In our third release, for
+3 seconds the old `api` talked to the new `auth` and the new `billing`. During the way back it was
+about 8 seconds.
+
+So make each change fit the version before it:
+
+1. **Add first.** Release `billing` with the new field, and keep the old one.
+2. **Then use it.** Release `auth` and `api`, which read the new field.
+3. **Then clean up.** Remove the old field in a later release.
+
+This is good advice on any platform. A request that is already on its way can always meet the
+version before.
+
+## If everything must change at once
+
+Gregale also has a release that switches all services in one step (`gregale deploy --project
+--atomic`). It isn't open to every account yet, and it is a preview. If you need it, write to
+support. This is what it adds:
+
+- **One switch.** All new versions start without visitors. Then the whole group changes, or none
+  of it.
+- **A visitor stays on one group.** A caller sends the `X-Gregale-Release` header along, and a
+  browser gets a cookie, `__Host-gregale_release`. Then calls between your services stay in the
+  same group too.
+
+[How these releases work](/docs/project-releases).
 
 ## How other platforms compare
 
-| Platform                      | Deploying several services together and rolling them back                                                                                                                                                                                                                                                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gregale**                   | A repository with several services deploys as one project (Hobby and up); `gregale project rollback` returns the services the last deploy changed to their previous releases, one at a time, callers first, not as one atomic switch; release sets, which switch every service at once, are opt-in capabilities not yet enabled on every account |
-| **Render**                    | A Blueprint (`render.yaml`) can define a web service and a background worker, but each is its own service, and a rollback returns one service to an earlier deploy                                                                                                                                                                               |
-| **Railway**                   | Staged changes deploy edits to several services at once, but rollback is per service: it restores one deployment's Docker image and custom variables                                                                                                                                                                                             |
-| **Fly.io**                    | Process groups in one app's `fly.toml` run from the app's Docker image; there is no rollback command, so you redeploy an earlier image with `fly deploy --image`, which keeps the current config and secrets                                                                                                                                     |
-| **Heroku**                    | Web and worker are process types of one app; `heroku rollback` makes a new release from an earlier release's slug or image and config vars, and doesn't roll back add-ons or their data                                                                                                                                                          |
-| **Vercel**                    | Services (beta) in one project deploy together and roll back together, and a rollback also rolls out that deployment's daemons (public beta)                                                                                                                                                                                                     |
-| **DigitalOcean App Platform** | Services and workers are components of one app spec; a rollback restores the app's code, configuration and app spec, but not database data                                                                                                                                                                                                       |
-| **Aptible**                   | An app's services, such as web and worker, come from its Procfile; a rollback redeploys an earlier deployment's image and takes the services from that image's Procfile, without reverting data                                                                                                                                                  |
-| **Dokku**                     | One app's Procfile declares several process types; Dokku does not document a rollback command, and keeping old images for a manual rollback needs `skip-cleanup`                                                                                                                                                                                 |
+| Platform                      | Releasing several services                                                                | Taking them back                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **Gregale**                   | One project, in the order of `depends_on`; a broken service holds back those that need it | One command for all services of the last release, callers first                  |
+| **Render**                    | A Blueprint describes several services                                                    | One service at a time                                                            |
+| **Railway**                   | Changes to several services can be collected and applied together                         | One service at a time, with its image and variables                              |
+| **Fly.io**                    | Process groups of one app share one image                                                 | No rollback command. You deploy an older image again                             |
+| **Heroku**                    | Web and worker are parts of one app                                                       | `heroku rollback` takes back the whole app, but not its add-ons                  |
+| **Vercel**                    | Services in one project (beta) deploy together                                            | They go back together                                                            |
+| **DigitalOcean App Platform** | Several components in one app                                                             | The whole app goes back to one of the last ten deployments, without its database |
 
-Checked against each vendor's public documentation on December 4, 2026:
-[Render rollbacks](https://render.com/docs/rollbacks),
-[Render Blueprint spec](https://render.com/docs/blueprint-spec),
-[Railway staged changes](https://docs.railway.com/deployments/staged-changes),
-[Railway deployment actions](https://docs.railway.com/deployments/deployment-actions),
-[Fly.io process groups](https://docs.fly.io/launch/processes),
-[Fly.io rollback guide](https://docs.fly.io/blueprints/rollback-guide),
-[Heroku Procfile](https://devcenter.heroku.com/articles/procfile),
+Checked on December 26, 2026:
+[Render Blueprints](https://render.com/docs/blueprint-spec) and
+[rollbacks](https://render.com/docs/rollbacks),
+[Railway staged changes](https://docs.railway.com/deployments/staged-changes) and
+[rollbacks](https://docs.railway.com/deployments/deployment-actions),
+[Fly.io processes](https://docs.fly.io/launch/processes) and
+[rollbacks](https://docs.fly.io/blueprints/rollback-guide),
 [Heroku releases](https://devcenter.heroku.com/articles/releases),
 [Vercel Services](https://vercel.com/docs/services),
-[Vercel: structuring an application](https://vercel.com/kb/guide/structure-your-application),
-[Vercel Daemons](https://vercel.com/docs/daemons),
-[DigitalOcean App Platform workers](https://docs.digitalocean.com/products/app-platform/how-to/manage-workers/),
-[DigitalOcean App Platform deployments](https://docs.digitalocean.com/products/app-platform/how-to/manage-deployments/),
-[Aptible rollbacks](https://www.aptible.com/docs/core-concepts/apps/deploying-apps/releases/rollbacks),
-[Dokku process management](https://dokku.com/docs/processes/process-management/),
-[Dokku builder management](https://dokku.com/docs/deployment/builders/builder-management/).
-Gregale: [Deploy a multi-service app](/docs/multi-service#roll-back).
+[DigitalOcean App Platform](https://docs.digitalocean.com/products/app-platform/how-to/manage-deployments/).
 
-## Tradeoffs and maturity boundaries
+If one switch for everything is what you need today, look at Vercel's Services.
 
-Several advanced atomic project primitives—including `--add-services`, push-worker cutovers (`--workers` / `--worker-health`), progressive whole-graph canaries (`--progressive`), schema cleanup contracts, release secret snapshots (`--release-secrets-file`), and release-set staging leases—are opt-in capabilities not yet enabled on every account; contact support to enable them. Workloads calling outside `*.svc.gregale` must forward release-context headers themselves.
+## What it costs
 
-See [Atomic project releases](/docs/project-releases), [Service release graphs](/docs/service-release-graphs), [Multi-service apps](/docs/multi-service), [Go back after a bad migration](/articles/rollback-code-and-database), and [Promote tested staging artifacts to production without rebuilding](/articles/promote-staging-to-production-without-rebuilding).
+Nothing extra. An app with two or more services needs Hobby ($10 a month) or higher. See
+[pricing](/pricing).
+
+## Related
+
+- [Put a Docker Compose app online](/articles/deploy-docker-compose-app-to-production)
+- [Deploy only the services that changed](/articles/deploy-only-changed-monorepo-services)
+- [Releases that go back by themselves](/articles/canary-deploys)
+- [Go back after a bad migration](/articles/rollback-code-and-database)
+- [Docs: apps with several services](/docs/multi-service) and
+  [roll back a project](/docs/compose-rollback)

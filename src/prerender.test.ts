@@ -1539,7 +1539,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'atomic-multi-service-releases',
         doc: 'project-releases',
-        modified: '2026-12-04',
+        modified: '2026-12-26',
       },
       {
         slug: 'pre-traffic-service-binding-verification',
@@ -1587,7 +1587,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'chained-cold-starts-wake-services-together',
         doc: 'multi-service',
-        modified: '2026-12-13',
+        modified: '2026-12-26',
       },
     ];
     const articlesIndex = readFileSync('dist/articles/index.html', 'utf8');
@@ -1630,11 +1630,15 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'show-waking-up-page-during-cold-start',
         doc: 'scale-to-zero',
-        modified: '2026-12-11',
+        modified: '2026-12-26',
       },
       { slug: 'fix-cors-errors-without-changing-backend-code', doc: 'edge-rules' },
-      { slug: 'add-security-headers-hsts-csp-without-code', doc: 'security' },
-      { slug: 'rate-limit-api-per-ip-without-code', doc: 'edge-rules' },
+      {
+        slug: 'add-security-headers-hsts-csp-without-code',
+        doc: 'security',
+        modified: '2026-12-26',
+      },
+      { slug: 'rate-limit-api-per-ip-without-code', doc: 'edge-rules', modified: '2026-12-26' },
     ];
     const articlesIndex = readFileSync('dist/articles/index.html', 'utf8');
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');

@@ -991,11 +991,17 @@ describe('articles', () => {
     expect(egressDoc).toContain('gregale app APP_ID static-egress-ip set');
     expect(egressText).toContain('gregale app APP_ID static-egress-ip set');
 
-    const projectDoc = sources['../../content/docs/project-releases.md'].replace(/\s+/g, ' ');
+    const rollbackDoc = sources['../../content/docs/compose-rollback.md'].replace(/\s+/g, ' ');
     const graphDoc = sources['../../content/docs/service-release-graphs.md'].replace(/\s+/g, ' ');
     const atomicText = body('atomic-multi-service-releases').replace(/\s+/g, ' ');
-    expect(projectDoc).toContain('gregale deploy check --project');
-    expect(atomicText).toContain('gregale deploy check --project');
+    for (const snippet of [
+      'gregale project rollback shop --dry-run',
+      'gregale project rollback shop --yes',
+      '--acknowledge-releases',
+    ]) {
+      expect(rollbackDoc).toContain(snippet);
+      expect(atomicText).toContain(snippet);
+    }
     expect(graphDoc).toContain('X-Gregale-Release');
     expect(atomicText).toContain('X-Gregale-Release');
     expect(graphDoc).toContain('__Host-gregale_release');
@@ -1556,15 +1562,12 @@ describe('articles', () => {
     expect(storage).toContain('| Scale | 200 GiB | 1,000 GiB |');
 
     const wake = text('chained-cold-starts-wake-services-together');
-    expect(doc('cli-command-tree')).toContain(
-      '| `gregale wake-ahead` | `gregale app wake-ahead` |'
-    );
     expect(withGuides('multi-service').replace(/\s+/g, ' ')).toContain(
       'It is on by default for services under the `project` policy'
     );
     for (const snippet of [
-      'gregale wake-ahead public-api on',
-      'gregale wake-ahead public-api off',
+      'gregale app wake-ahead api on',
+      'gregale app wake-ahead api off',
       'PUT /v1/apps/{slug}/service-wake-ahead',
       'Until the app has woken 20 times',
       'At most three services per wake',
