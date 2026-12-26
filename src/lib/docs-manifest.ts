@@ -3228,6 +3228,13 @@ export const DOC_SECTIONS: DocSection[] = [
         summary: 'How trace context travels through the gateway into your handler.',
       },
       {
+        slug: 'sandbox-beta',
+        source: 'docs/sandbox-beta.md',
+        title: 'Sandboxes: beta guide',
+        summary:
+          'Run agent code in a microVM session: how to start, what the open beta includes, and the limits on every plan, Free included.',
+      },
+      {
         slug: 'sandbox-docker',
         source: 'docs/sandbox-docker.md',
         title: 'Run Docker in a sandbox',
