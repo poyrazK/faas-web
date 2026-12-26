@@ -76,4 +76,6 @@ retry decision alone doesn't prevent duplicate writes.
 If you want to keep the handler off the public internet, see
 [how to schedule a private cron endpoint](/articles/private-cron-endpoint).
 
+When every try has failed, [find the failed work and run it again](/features/failed-work).
+
 For a job that may run three times but must send one email, see [how to send a daily report exactly once](/articles/build-nightly-report-email-postgres).

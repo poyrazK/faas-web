@@ -166,7 +166,7 @@ describe('llmsIndex', () => {
     expect(index).not.toContain('## Trust');
   });
 
-  it('lists the free tools once, before the docs, and leaves cron expressions to /tools.md', () => {
+  it('lists the free tools once, before the docs, and leaves the pages under one tool to /tools.md', () => {
     const section = index.indexOf(`\n## ${TOOLS_TITLE}\n`);
     expect(section).toBeGreaterThan(-1);
     expect(section).toBeLessThan(index.indexOf('\n## Optional\n'));
@@ -175,13 +175,15 @@ describe('llmsIndex', () => {
       WEBHOOK_TESTER_ROUTE,
       JWT_DECODER_ROUTE,
       CURL_CONVERTER_ROUTE,
-      ...CURL_LANGUAGE_PAGES.map((page) => curlLanguageRoute(page)),
     ]) {
       expect(index.split(`](${SITE}${route}): `).length - 1, route).toBe(1);
     }
     expect(index).toContain(`](${SITE}/tools.md): `);
     const tools = toolsIndexPage(SITE);
-    for (const route of CRON_PAGES.map((page) => cronPageRoute(page))) {
+    for (const route of [
+      ...CURL_LANGUAGE_PAGES.map((page) => curlLanguageRoute(page)),
+      ...CRON_PAGES.map((page) => cronPageRoute(page)),
+    ]) {
       expect(index, route).not.toContain(route);
       expect(tools.split(`](${SITE}${route}): `).length - 1, route).toBe(1);
     }

@@ -201,15 +201,16 @@ export const TOOLS_TITLE = 'Free tools';
  * The free tools and the cron expression pages. They have no Markdown copy,
  * so they link to the page itself; an agent answering "what does this cron
  * expression mean" can still cite the page that explains it. `/llms.txt` has
- * to stay short, so it leaves the cron expression pages to `/tools.md`.
+ * to stay short, so it leaves the cron expression pages and the curl converter's
+ * page per language to `/tools.md`.
  */
-function toolLinks(siteUrl: string, { cronPages = true } = {}): string {
+function toolLinks(siteUrl: string, { cronPages = true, curlPages = true } = {}): string {
   return [
     `- [${CRON_TOOL_NAME}](${siteUrl}${CRON_TOOL_ROUTE}): ${CRON_TOOL_DESCRIPTION}`,
     `- [${WEBHOOK_TESTER_NAME}](${siteUrl}${WEBHOOK_TESTER_ROUTE}): ${WEBHOOK_TESTER_DESCRIPTION}`,
     `- [${JWT_DECODER_NAME}](${siteUrl}${JWT_DECODER_ROUTE}): ${JWT_DECODER_DESCRIPTION}`,
     `- [${CURL_CONVERTER_NAME}](${siteUrl}${CURL_CONVERTER_ROUTE}): ${CURL_CONVERTER_DESCRIPTION}`,
-    ...CURL_LANGUAGE_PAGES.map(
+    ...(curlPages ? CURL_LANGUAGE_PAGES : []).map(
       (page) => `- [${page.title}](${siteUrl}${curlLanguageRoute(page)}): ${page.description}`
     ),
     ...(cronPages ? CRON_PAGES : []).map(
@@ -293,7 +294,7 @@ export function llmsIndex(
     `## ${TEMPLATES_TITLE}\n\n- [All templates & starters](${siteUrl}/templates.md): ${TEMPLATES_DESCRIPTION}\n- [Community Q&A Discussions](https://github.com/gregale-dev/community/discussions): Public architecture guides, troubleshooting, and answered Q&A threads on GitHub.\n${templates.join('\n')}`
   );
   parts.push(
-    `## ${TOOLS_TITLE}\n\n- [All ${TOOLS_TITLE.toLowerCase()}](${siteUrl}/tools.md): Browser-based developer tools from Gregale, with ${CRON_PAGES.length} common cron expressions explained.\n${toolLinks(siteUrl, { cronPages: false })}`
+    `## ${TOOLS_TITLE}\n\n- [All ${TOOLS_TITLE.toLowerCase()}](${siteUrl}/tools.md): Browser-based developer tools from Gregale, with ${CRON_PAGES.length} common cron expressions explained.\n${toolLinks(siteUrl, { cronPages: false, curlPages: false })}`
   );
   const research = RESEARCH_PUBLICATIONS.map(
     (entry) => `- [${entry.title}](${siteUrl}/research/${entry.slug}.md) · ${entry.measuredOn}`
@@ -309,9 +310,11 @@ export function llmsIndex(
     `## ${ARTICLES_TITLE}\n\n- [All ${ARTICLES.length} engineering articles](${siteUrl}/articles.md): ${ARTICLES_DESCRIPTION}\n${featuredArticles.join('\n')}`
   );
   if (comparisons.length) {
-    const links = comparisons.map(
-      (entry) => `- [${comparisonTitle(entry)}](${siteUrl}/vs/${entry.slug}.md): ${entry.summary}`
-    );
+    const links = comparisons.map((entry) => {
+      // The link already names both sides, so the summary need not repeat them.
+      const summary = entry.summary.replace(`${comparisonTitle(entry)}: `, '');
+      return `- [${comparisonTitle(entry)}](${siteUrl}/vs/${entry.slug}.md): ${summary.charAt(0).toUpperCase()}${summary.slice(1)}`;
+    });
     parts.push(`## ${COMPARISONS_TITLE}\n\n${links.join('\n')}`);
   }
   const sections = [

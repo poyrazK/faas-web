@@ -164,7 +164,10 @@ function ComparisonPage() {
         </section>
 
         <p className="mt-16 max-w-3xl text-xs leading-relaxed text-muted-foreground">
-          {comparison.competitor} figures are from{' '}
+          {comparison.generic
+            ? `Figures for ${comparison.competitor}`
+            : `${comparison.competitor} figures`}{' '}
+          are from{' '}
           {comparison.sources.map((source, index) => (
             <span key={source.url}>
               {index > 0 && ' and '}
@@ -182,8 +185,9 @@ function ComparisonPage() {
           <Link to="/pricing" className="underline underline-offset-4">
             current pricing
           </Link>
-          . Prices are in US dollars before tax. {comparison.competitor} is a trademark of its
-          owner; Gregale is not affiliated with it.
+          . Prices are in US dollars before tax.
+          {!comparison.generic &&
+            ` ${comparison.competitor} is a trademark of its owner; Gregale is not affiliated with it.`}
         </p>
       </main>
       <Footer />
@@ -206,7 +210,10 @@ function ComparisonTable({ comparison }: { comparison: Comparison }) {
             <th scope="col" className="px-4 py-3 font-medium text-foreground">
               Gregale
             </th>
-            <th scope="col" className="px-4 py-3 font-medium text-foreground">
+            <th
+              scope="col"
+              className="px-4 py-3 font-medium text-foreground first-letter:uppercase"
+            >
               {comparison.competitor}
             </th>
           </tr>
