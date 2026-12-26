@@ -1,102 +1,124 @@
-**On Gregale, a bad environment variable change on a live app is undone for
-you: a config guard watches the first traffic after every change and, if the
-app starts failing, restores the previous values and restarts it.** To see
-what changed, and who changed it, run `gregale env history my-api`. To undo a
-change that doesn't cause errors, set the old value again. Environment
-variables and sealed secrets, history included, are on every plan.
+**On Gregale, a setting that breaks your app is undone for you.** After every change,
+Gregale watches the first requests. If the app starts to answer with errors, it puts the
+old values back and restarts the app. For a wrong value that causes no errors, one command
+takes you back to any earlier point, passwords and keys included.
 
-## Undo it
+We tried both in production on December 26, 2026, on a small shop API with steady traffic:
+
+| What we did                                    | What happened                                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| Set `PAYMENT_MODE=broken`, which breaks orders | The first error came 1.4 s after the change                             |
+| Did nothing                                    | The old values were back after 17 s, and orders worked again after 20 s |
+| Counted the damage                             | 24 requests failed, out of 210                                          |
+| Went back to an earlier point by hand          | One command restored six values, keys included, in about a second       |
+| Restarted to use them                          | 7 seconds                                                               |
+
+## Why this is worth having
+
+A deploy gets a review, tests and a gradual release. A setting usually gets none of that.
+Somebody pastes a key with a space at the end, or points production at the test payment
+account, and every request fails at once.
+
+The usual fix is to remember what the value was before. If nobody wrote it down, you search
+through chat messages while the shop is down.
+
+## What happens after a change
 
 ```bash
-# Every change, who made it and the guard's verdict
-gregale env history my-api
-
-# Put the old value back and restart with it now
-gregale env set my-api LOG_LEVEL=info
-printf 'LOG_LEVEL=info\n' | gregale env push my-api --from-stdin --restart
-
-# Return plain variables to an earlier revision
-gregale env rollback 12 --app my-api
+gregale env set --app my-api PAYMENT_MODE=live --restart
 ```
 
-What the history looked like after the guard undid a breaking change:
+`--restart` applies the value now. Without it, the app picks it up the next time it starts
+fresh.
+
+From the first request with the new value, Gregale compares the answers with the hour
+before. It steps in when **at least 5 requests fail with a server error and they are at
+least half of the requests**. It keeps watching for 10 minutes. With no traffic it waits,
+and gives up after 24 hours.
+
+This is what our history looked like afterwards. The three lines under it are the two
+changes we made 14 seconds earlier and the one that broke the app:
 
 ```text
-Config guard: restored revision 1 after 5xx after the config change (new config 7/7, 100.0%; old config 0/16, 0.0%).
-REV  WHEN                         CHANGE                 BY                    GUARD
-6    2026-11-28T15:37:12.401198Z  guard restored 1       gregale:config-guard  -
-5    2026-11-28T15:36:49.232647Z  secret.set MODE        api_key:…            restored
+gregale env history my-api
+
+Config guard: restored revision 1 after 5xx after the config change
+(new config 7/7, 100.0%; old config 0/1, 0.0%).
+REV  WHEN                  CHANGE                   GUARD
+9    2026-12-26T12:56:41Z  guard restored 1         -
+8    2026-12-26T12:56:23Z  secret.set PAYMENT_MODE  restored
+7    2026-12-26T12:56:09Z  secret.set LOG_LEVEL     restored
+6    2026-12-26T12:56:09Z  secret.set PAYMENT_MODE  restored
 ```
 
-## What the config guard does
+**Look at the word "restored" on lines 6 and 7.** Those two values were fine. Gregale was
+still watching them, so it undid them together with the bad one. It goes back to the last
+point it is sure about. After an automatic undo, read the history and set the good values
+again.
 
-| Situation                                         | What happens                                                               |
-| ------------------------------------------------- | -------------------------------------------------------------------------- |
-| The new values cause server errors                | The guard restores the previous config and restarts the app                |
-| Failing means                                     | At least 5 server errors that are at least half of the new-config requests |
-| How long it watches                               | 10 minutes from the first request served with the new config               |
-| No traffic arrives                                | It gives up after 24 hours                                                 |
-| Several keys changed together, as `env push` does | They are judged and restored together                                      |
-| You deleted or rotated a secret                   | Never restored automatically; the guard records the regression             |
-| The change fixes an app that was already failing  | Never reverted                                                             |
-| You're breaking a staging app on purpose          | Pass `--no-guard` to `env set` or `env push`                               |
+## Going back by hand
 
-The guard goes back to the config from before every change it is still
-watching. In our test it restored revision 1, from before our first change,
-so values we had set two minutes earlier, which were fine, were undone with the
-failing one. Check `gregale env history` after a restore and set again
-anything you still want.
+A wrong value doesn't always cause errors. A debug log level or an old email address just
+sits there. Find the point you want in the history and go back to it:
 
-## Secrets and `env rollback`
+```bash
+gregale env history my-api
+gregale env rollback 7 --app my-api
+gregale app restart my-api --fresh --wait
+```
 
-Values you set with `gregale env set` and `gregale env push` are stored as
-sealed secrets. A config revision never holds a secret value, so
-`gregale env rollback <revision>` can't put an old one back: it restores
-plain variables and lists every secret that differs, with both versions, for
-you to set again. The guard is different: it keeps replaced values, sealed,
-for as long as it watches, so it can restore them.
+In our test this also brought back the values that the automatic undo had removed. The
+answer named each one:
 
-A running instance keeps the environment it started with. Pass `--restart`
-to apply new values now; otherwise they apply on the next cold wake.
-Changes invalidate the app's snapshots, so an old value can't come back
-through a restore.
+```text
+Restored secrets of revision 7 from their retained values: LOG_LEVEL,
+OPENAI_API_KEY, OPENAI_BASE_URL, PAYMENT_MODE and two more.
+```
 
-## What we measured
+For one value, there is a shorter way:
 
-We tested this on a small Node.js app on Gregale on 2026-11-28; it answered
-`500` whenever `MODE=broken`:
+```bash
+gregale env rotate --undo LOG_LEVEL --app my-api --restart
+```
 
-- **A good change:** `env push --restart` of two values, served within 1 s.
-- **A breaking change:** after pushing `MODE=broken`, the first `500` came
-  3 s later. The guard restored the previous config 23 s after the push,
-  after 7 failed requests (7 of 7 with the new config, 0 of 16 before it),
-  and the app answered `200` from 26 s.
-- **`env rollback` on a value set with the CLI:** it answered that the
-  variables already matched the revision and listed the secret it had not
-  restored, with both versions.
+Gregale never shows an old secret. It keeps the replaced values locked for 30 days, up to
+10 for each name, only so that it can put them back.
 
-## How other platforms compare
+**Did a key leak?** Then you don't want the old value to come back. Set a new one, and
+destroy the earlier ones with `gregale env version purge STRIPE_KEY --app my-api`.
 
-| Platform    | Undoing an environment variable change                                                                            |
-| ----------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Gregale** | A config guard restores the previous values when the app starts failing; `env history` shows every change         |
-| **Heroku**  | `heroku rollback` creates a release that copies an earlier release's slug or image and its config vars            |
-| **Render**  | A rollback reuses the target deploy's environment variables; it doesn't change environment group values           |
-| **Vercel**  | Instant Rollback returns to an earlier build but doesn't update environment variables changed in project settings |
+## What it doesn't do
 
-Checked against each vendor's public documentation on November 28, 2026:
+- **It can't see a wrong value that answers `200`.** If your app catches the error and shows
+  an empty page with status 200, nothing is undone.
+- **A quiet app isn't protected for long.** With no requests there is nothing to judge.
+- **A deleted or rotated secret isn't put back automatically.** Gregale notes the errors, and
+  you decide.
+- **It leaves a fix alone.** If the app was failing before the change, Gregale never returns
+  it to the failing values.
+
+Breaking a test app on purpose? Add `--no-guard` to the command.
+
+## How other hosts handle it
+
+| Host        | Going back after a bad setting                                                                                         |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Gregale** | Undone automatically when errors rise. By hand, one command to an earlier point                                        |
+| **Heroku**  | Each change creates a release. `heroku rollback` brings back the settings and the code of an earlier release           |
+| **Render**  | A rollback brings back the settings of that deploy, together with its code. Shared environment groups stay as they are |
+| **Vercel**  | Instant Rollback returns to an earlier build. It doesn't change the variables in the project settings                  |
+
+Checked against each vendor's public documentation on December 26, 2026:
 [Heroku releases](https://devcenter.heroku.com/articles/releases),
 [Render rollbacks](https://render.com/docs/rollbacks),
 [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback).
 
-## Pricing
+The history and the automatic undo cost nothing extra on every plan: Free, Hobby ($10 a
+month), Pro ($30) and Scale ($99). The
+[environment variable documentation](/docs/env#config-guard) has every rule.
 
-Environment variables, sealed secrets, config history and the config guard
-cost nothing extra on every plan: Free, Hobby ($10 a month), Pro ($30) and
-Scale ($99). The newest 100 revisions per scope are kept. See
-[Environment variables](/docs/env#config-guard) and
-[Gregale pricing](/pricing).
-
-A name that was never set is a different problem. See [how to fail CI when production is missing a secret](/articles/fail-ci-when-production-secret-is-missing).
-
-If you changed a value and nothing happened, see [why the app still sees the old one](/articles/app-still-sees-old-environment-variable).
+Two related problems have their own guides: a
+[value that was never set in production](/articles/fail-ci-when-production-secret-is-missing),
+and an [app that still sees the old value](/articles/app-still-sees-old-environment-variable).
+Bad code instead of a bad setting? See
+[rolling back a release and its database](/articles/rollback-code-and-database).

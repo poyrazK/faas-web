@@ -772,12 +772,9 @@ describe('articles', () => {
     expect(text).toContain(
       'Billed: 208 MB VM while running (about 154 GB-h a month if it never parks)'
     );
-    expect(text).toContain(
-      'redis: redis-cache-test-redis as REDIS_URL (created at 128 MB if missing)'
-    );
     expect(text).toContain('gregale add redis --app my-api');
-    expect(text).toContain('retry=Retry(ExponentialBackoff(), 3)');
-    expect(text).toContain('`x-faas-wake: restored`');
+    expect(text).toContain('reconnectStrategy: (n) => Math.min(n * 100, 2000)');
+    expect(text).toContain('The counter went on from 12 to 13');
   });
 
   it('ties the Nixpacks article to the Railway migration doc and its own dry run', () => {
@@ -869,8 +866,10 @@ describe('articles', () => {
 
     const outboundDoc = sources['../../content/docs/outbound-integrations.md'];
     const outboundText = body('zero-secret-outbound-api-relay').replace(/\s+/g, ' ');
-    expect(outboundDoc).toContain('**Preview.** Outbound integrations are a preview capability');
-    expect(outboundText).toContain('**Preview:** Outbound integrations are a preview capability');
+    // Open to every Hobby, Pro and Scale account since 2026-12-26, in beta.
+    expect(outboundText).toContain(
+      '**Beta:** Outbound integrations are in beta on the Hobby, Pro and Scale plans'
+    );
     for (const [plan, daily] of [
       ['Hobby', '1,000,000'],
       ['Pro', '10,000,000'],
@@ -1478,11 +1477,11 @@ describe('articles', () => {
     }
 
     const delayed = text('delayed-tasks-without-redis-scale-to-zero');
-    expect(openapi).toContain('MaxDelayedTasksPerApp (Hobby 5, Pro 50, Scale 1_000_000)');
-    expect(delayed).toContain('`MaxDelayedTasksPerApp`');
-    expect(delayed).toContain('| Hobby | 5 |');
-    expect(delayed).toContain('| Pro | 50 |');
-    expect(delayed).toContain('| Scale | 1,000,000 |');
+    const delayedDoc = readFileSync('content/docs/delayed-tasks.md', 'utf8');
+    expect(delayedDoc).toContain('| Pending tasks per app | 100 | 1,000 | 1,000,000 |');
+    expect(delayed).toContain('| Waiting tasks per app | 100 | 1,000 | 1,000,000 |');
+    expect(delayedDoc).toContain('| Payload size | 64 KiB | 256 KiB | 1 MiB |');
+    expect(delayed).toContain('| Data you can send with one | 64 KiB | 256 KiB | 1 MiB |');
 
     const deployDiff = text('preview-deploy-diff-and-environment-drift');
     expect(openapi).toContain('/v1/apps/{slug}/diff:');

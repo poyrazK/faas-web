@@ -51,52 +51,83 @@ export { SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE };
 export const SOLUTIONS: readonly Solution[] = [
   {
     slug: 'scale-to-zero-apis',
-    kicker: 'Idle compute & latency',
+    kicker: 'APIs with quiet hours',
     pricingCta: 'Compare API plans',
-    title: 'Scale-to-zero API hosting for intermittent traffic',
+    title: 'API hosting that stops the meter when nobody calls',
     summary:
-      'Run a small HTTP API on Free with 256 MB of RAM and 20 GB-RAM-hours a month. Gregale pauses an idle API about a second after the last request. You pay for app compute only while the instance runs.',
+      'Your API answers whenever somebody calls and uses no compute in between. It comes back with its memory, so a visitor after a quiet hour doesn’t wait for a full start.',
     problemStatement:
-      'Count the time every instance runs, including background work. For a 256 MB API with 8 MB of overhead, 50 running hours use 12.89 GB-RAM-hours. At 100 hours you would exceed Free’s 20 GB-RAM-hours and the app would stop. Hobby costs $10 a month and includes 200 GB-RAM-hours shared across up to five apps.',
+      'Most APIs are quiet most of the day. An internal tool, a webhook receiver or a new product with twenty customers works for minutes and waits for hours. On a server you pay for the waiting. On Gregale only running time counts: 50 running hours of a 256 MB API use 12.89 GB-RAM-hours. Free includes 20 GB-RAM-hours a month, and Hobby 200 for $10.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-13',
+    updatedOn: '2026-12-26',
     painPoints: [
       {
-        before: 'Fixed monthly instances keep billing between requests, even overnight.',
+        before: 'The server runs all night for three requests.',
         withGregale:
-          'An idle HTTP app can pause about a second after a response. Running background work can keep it awake and billed.',
+          'An idle app is paused about a second after its last answer. From then on it uses no compute, and you don’t turn anything on for that.',
       },
       {
-        before:
-          'Full container cold boots re-initialize Python, Node or JVM frameworks in seconds.',
+        before: 'The first visitor in the morning waits while the framework starts.',
         withGregale:
-          'Wakes restore directly from Firecracker memory snapshots on local SSD instead of cold-booting from scratch.',
+          'The running program is saved and continued, not started again. In our test the first answer after sleeping took 173 ms at the median, on the same network.',
       },
       {
-        before:
-          'WebSocket pings, Stripe webhooks and health probes keep serverless instances pinned awake.',
+        before: 'Bots knock all day and keep the app awake.',
         withGregale:
-          'On paid plans, managed realtime holds idle connections and durable webhooks queue deliveries. Direct WebSockets keep the app running.',
+          'Rules in front of the app refuse them. We sent 60 attacks to a sleeping app, and it stayed asleep.',
+      },
+      {
+        before: 'A payment event or a reminder arrives while the app is asleep.',
+        withGregale:
+          'Gregale accepts it, starts the app and hands it over. A reminder for a sleeping app arrived 0.7 seconds after the chosen second.',
       },
     ],
+    example: {
+      heading: 'There is nothing to configure',
+      intro:
+        'Sleeping is the default for every app and every plan. These commands show you what happens, and change it if you want to.',
+      language: 'bash',
+      code: `gregale deploy --name my-api
+
+gregale ps my-api              # running, frozen, or no instances
+gregale app costs my-api       # what it has used this month
+
+gregale app my-api --idle 60   # save it to disk after a quiet minute
+gregale app my-api --min 1     # never sleep (Pro and Scale)`,
+    },
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We called a small Node.js API with 512 MB every 30 seconds for ten minutes, and compared what Gregale counted with a server that runs the whole time. In a second test we put the API to sleep before each call.',
+      results: [
+        { label: '20 calls in ten minutes, seconds counted', value: '32' },
+        { label: 'The same ten minutes on a server that always runs', value: '593' },
+        {
+          label: 'First answer after sleeping, 12 tries',
+          value: '173 ms at the median, 304 ms at worst',
+        },
+        { label: 'The answer after that one', value: '9 ms at the median' },
+        { label: 'Times the program started in 17 sleeps', value: 'Once, on the first deploy' },
+      ],
+      note: 'The answer times are from another app on Gregale’s network in Canada. From Istanbul they were 629 ms and 472 ms, mostly because of the distance.',
+    },
     articleSlugs: [
-      'scale-to-zero-pricing-compared',
-      'free-docker-container-hosting',
       'scale-to-zero-without-cold-starts',
+      'scale-to-zero-pricing-compared',
+      'cache-api-responses-while-app-sleeps',
       'websockets-sse-scale-to-zero',
       'durable-inbound-webhooks-scale-to-zero',
-      'declarative-edge-response-cache',
-      'scale-to-zero-cron-jobs-event-triggers',
+      'delayed-tasks-without-redis-scale-to-zero',
+      'why-app-not-scaling-to-zero',
       'deploy-docker-container-scale-to-zero-no-rewrite',
     ],
     docSlugs: [
-      { slug: 'scale-to-zero', label: 'Scale to zero' },
+      { slug: 'scale-to-zero', label: 'How scaling to zero works' },
+      { slug: 'scale-to-zero-idle-timeout', label: 'Change the idle time' },
+      { slug: 'scale-to-zero-keep-warm', label: 'Keep one copy running' },
+      { slug: 'scale-to-zero-reconnect-after-wake', label: 'Reconnect after a wake' },
       { slug: 'plans', label: 'Plan limits' },
-      { slug: 'realtime', label: 'Managed realtime' },
-      { slug: 'inbound-webhooks', label: 'Inbound webhooks' },
-      { slug: 'cache', label: 'Edge response cache' },
-      { slug: 'crons', label: 'Scheduled crons' },
-      { slug: 'container-compatibility', label: 'Container compatibility' },
+      { slug: 'container-compatibility', label: 'Which containers work' },
     ],
     researchSlugs: [
       'firecracker-snapshot-restore-ssd-2026-09-09',
@@ -105,19 +136,24 @@ export const SOLUTIONS: readonly Solution[] = [
     ],
     faq: [
       {
-        question: 'How fast does an idle Gregale app pause billing?',
+        question: 'How soon does an idle app stop costing money?',
         answer:
-          'An eligible idle HTTP instance pauses about a second after its last response. Paused seconds are free. The plan’s idle timeout controls when an idle app can park. A running worker or a direct WebSocket connection can keep an instance active.',
+          'About a second after its last answer. Work in the background or an open WebSocket keeps it running, and that time counts.',
       },
       {
-        question: 'Can my API still accept WebSockets, webhooks and crons while scaled to zero?',
+        question: 'Do I have to change my code?',
         answer:
-          'Yes. Managed realtime (in beta on paid plans) holds WebSocket and SSE clients at the edge, inbound webhook routes verify signatures and return `202` before waking your app, and HTTP crons wake the app only for the duration of each run.',
+          'Usually not. A container that listens on the port in PORT works as it is. Two things are worth a look: your database library should connect again after a break, and random values made at the start should be made per request.',
       },
       {
-        question: 'Do I have to rewrite a standard Docker container for scale-to-zero?',
+        question: 'Can the app still get webhooks and run scheduled work?',
         answer:
-          'No. Any stateless Linux/amd64 OCI image listening on `0.0.0.0:$PORT` deploys unchanged, with automatic kernel, Node, Python and Java snapshot randomness reseeding on wake.',
+          'Yes. Both wake it. On paid plans Gregale can also hold WebSocket connections open while the app sleeps. That part is in beta.',
+      },
+      {
+        question: 'When is an always-on server the better choice?',
+        answer:
+          'When the API is busy around the clock, or works in the background all the time. Then there is no quiet time to save, and you should compare the price of running hours.',
       },
     ],
   },
