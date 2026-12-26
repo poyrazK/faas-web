@@ -869,8 +869,8 @@ describe('articles', () => {
 
     const outboundDoc = sources['../../content/docs/outbound-integrations.md'];
     const outboundText = body('zero-secret-outbound-api-relay').replace(/\s+/g, ' ');
-    expect(outboundDoc).toContain('**Preview.** Outbound integrations are a preview capability');
-    expect(outboundText).toContain('**Preview:** Outbound integrations are a preview capability');
+    expect(outboundDoc).toContain('**Beta.** Outbound integrations are in beta');
+    expect(outboundText).toContain('**Beta:** Outbound integrations are in beta');
     for (const [plan, daily] of [
       ['Hobby', '1,000,000'],
       ['Pro', '10,000,000'],
