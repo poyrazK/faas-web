@@ -1491,7 +1491,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'zero-secret-outbound-api-relay',
         doc: 'outbound-integrations',
-        modified: '2026-12-06',
+        modified: '2026-12-26',
       },
       {
         slug: 'openapi-breaking-change-deploy-gate',
