@@ -6,7 +6,7 @@
 | ------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Agent retry loop burns bill**       | Uncapped usage or manual alerts hit days later                  | Default hard monthly spend caps (`$10`/`$50`/`$150` defaults) + `gregale scale --plan` cost preview + Free tier hard-stops at allowance                                |
 | **Bad migration or buggy deploy**     | Broken container or unreversed Postgres schema stays live       | Every production release steps `1% → 10% → 50% → 100%` with automatic 5xx rollback (beta), and `gregale rollback --restore-databases` reverts code + Postgres together |
-| **OWASP bugs & leaked keys**          | Secrets sit in plaintext env vars and scanners hit the live app | Deploy CVE + secret scanning, short-lived OIDC workload identity, zero-secret outbound relay (preview), and pre-wake OWASP WAF / browser challenge                     |
+| **OWASP bugs & leaked keys**          | Secrets sit in plaintext env vars and scanners hit the live app | Deploy CVE + secret scanning, short-lived OIDC workload identity, zero-secret outbound relay (beta), and pre-wake OWASP WAF / browser challenge                        |
 | **Agent runs destructive command**    | Personal CLI login has full delete/prod permissions             | Scoped `--agent` keys (`GREGALE_TOKEN`), human web approval links for risky production changes, and undo for non-code edits                                            |
 
 ## Recommended 3-minute production workflow

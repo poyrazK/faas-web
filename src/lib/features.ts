@@ -673,7 +673,7 @@ restore=76ms readiness=5ms wake_to_running=123ms first_byte=346ms`,
       'Inject upstream API credentials at Gregale’s outbound relay, exchange short-lived OIDC workload identity tokens, scan deployments for CVEs and leaked secrets, and reload secrets without dropping traffic.',
     overview:
       'Storing raw vendor API keys in container environment variables exposes credentials to application-level RCE, dependency supply-chain leaks, or stale snapshots. Gregale removes static secrets wherever possible and strictly controls every credential that remains.',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-26',
     codeTitle: 'Keep vendor keys in Gregale’s outbound relay and rotate app secrets safely',
     codeLanguage: 'bash',
     codeSnippet: `# Seal a provider Authorization header in Gregale's outbound relay (never exposed in app env)
@@ -688,7 +688,7 @@ gregale env rotate --app my-api DATABASE_URL="$NEW_DATABASE_URL" --restart`,
       {
         title: 'Credential-injecting outbound relay',
         detail:
-          'Register provider origin, allowed HTTP methods/paths, and daily limits on an outbound integration (per-account preview on paid plans). The relay attaches Authorization in transit — app code never reads the key.',
+          'Register provider origin, allowed HTTP methods/paths, and daily limits on an outbound integration (beta, Hobby and higher). The relay attaches Authorization in transit — app code never reads the key.',
       },
       {
         title: 'Short-lived OIDC workload identity',
@@ -744,7 +744,7 @@ gregale env rotate --app my-api DATABASE_URL="$NEW_DATABASE_URL" --restart`,
       {
         question: 'Are outbound integrations enabled by default on all accounts?',
         answer:
-          'Outbound integrations are available on Hobby, Pro, and Scale plans as a per-account preview enabled through support. Sealed app secrets, OIDC workload identity, and egress SSRF protection are available independently.',
+          'They are on for every Hobby, Pro, and Scale account, in beta. The Free plan does not include them. Sealed app secrets, OIDC workload identity, and egress SSRF protection are available independently.',
       },
       {
         question: 'How does secret rotation interact with Firecracker snapshots?',

@@ -1,6 +1,6 @@
-**Gregale's [outbound integrations relay](/features/zero-secret-outbound) (Preview) lets your backend call Stripe, Resend, OpenAI, and other third-party HTTPS APIs via `$GREGALE_OUTBOUND_URL` without putting API keys in application environment variables.** Gregale injects sealed credentials outside your microVM, enforces method and path allowlists, and applies rate limits and daily request budgets before requests reach the upstream provider.
+**Gregale's [outbound integrations relay](/features/zero-secret-outbound) (Beta) lets your backend call Stripe, Resend, OpenAI, and other third-party HTTPS APIs via `$GREGALE_OUTBOUND_URL` without putting API keys in application environment variables.** Gregale injects sealed credentials outside your microVM, enforces method and path allowlists, and applies rate limits and daily request budgets before requests reach the upstream provider.
 
-> **Preview:** Outbound integrations are a preview capability on the **Hobby, Pro, and Scale** plans, released per account. Ask support to enable them on your account; behavior and limits can change before general availability.
+> **Beta:** Outbound integrations are in beta on the **Hobby, Pro, and Scale** plans. Behavior and limits can change before general availability.
 
 ## How Gregale calls third-party APIs without API keys in environment variables
 
@@ -88,7 +88,7 @@ Checked against each vendor's public documentation on December 6, 2026:
 
 ## Tradeoffs and when another option fits better
 
-- **Preview availability:** Outbound integrations are currently released per account in Preview on Hobby, Pro, and Scale, and limits or API details can evolve before general availability.
+- **Beta:** Outbound integrations are in beta on Hobby, Pro, and Scale, and limits or API details can change before general availability.
 - **Authorization-header providers:** The relay injects an `Authorization` header over HTTPS. Third-party SDKs that require non-standard request signing headers, client mTLS certificates, or hardcoded hosts that disallow base URL overrides still need secrets injected via [Manage secrets](/docs/secrets).
 
 See [Outbound integrations](/docs/outbound-integrations), [Manage secrets](/docs/secrets), [Blocked outbound destinations](/docs/egress-denylist), [Security](/docs/security), and [Best cloud platform for AI coding agents](/articles/best-cloud-for-ai-coding-agents).

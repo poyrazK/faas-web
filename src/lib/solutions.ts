@@ -574,7 +574,7 @@ Order 1: Coffee beans, $18.50`,
         question:
           'Can workers authenticate to queues or call Stripe/OpenAI without storing long-lived keys?',
         answer:
-          'Yes. Workers with workload identity (preview) fetch short-lived `gregale:queues` tokens on loopback (and block staging/preview reads against production queues), while outbound integrations (preview) inject sealed `Authorization` headers outside the container at `$GREGALE_OUTBOUND_URL`.',
+          'Yes. Workers with workload identity (preview) fetch short-lived `gregale:queues` tokens on loopback (and block staging/preview reads against production queues), while outbound integrations (beta) inject sealed `Authorization` headers outside the container at `$GREGALE_OUTBOUND_URL`.',
       },
     ],
   },

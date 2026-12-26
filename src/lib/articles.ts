@@ -14570,15 +14570,15 @@ export const ARTICLES: readonly Article[] = [
     slug: OUTBOUND_RELAY_SLUG,
     title: 'Call Stripe, OpenAI and third-party APIs without API keys in your app',
     summary:
-      'Gregale outbound integrations (in preview per account on Hobby, Pro and Scale) inject sealed `Authorization` credentials outside your microVM at `$GREGALE_OUTBOUND_URL`, enforcing method/path allowlists, circuit breakers and daily request budgets.',
+      'Gregale outbound integrations (in beta on Hobby, Pro and Scale) inject sealed `Authorization` credentials outside your microVM at `$GREGALE_OUTBOUND_URL`, enforcing method/path allowlists, circuit breakers and daily request budgets.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question:
           'How can my app call Stripe or OpenAI without holding API keys in environment variables?',
         answer:
-          'In the outbound integrations preview (Hobby, Pro and Scale, enabled per account), you upload the `Authorization` header once to Gregale, bind the integration to an app, and call `$GREGALE_OUTBOUND_URL/i/{id}/...` with no credentials in the container.',
+          'With outbound integrations (in beta on Hobby, Pro and Scale), you upload the `Authorization` header once to Gregale, bind the integration to an app, and call `$GREGALE_OUTBOUND_URL/i/{id}/...` with no credentials in the container.',
       },
       {
         question: 'What guardrails can the outbound relay enforce?',
@@ -14588,7 +14588,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Is outbound relay available for every third-party SDK?',
         answer:
-          'It is currently in per-account preview and works for HTTPS APIs authenticated with an `Authorization` header. Providers needing custom HMAC request signing headers or client mTLS certificates should keep using `gregale secrets`.',
+          'It is in beta and works for HTTPS APIs authenticated with an `Authorization` header. Providers needing custom HMAC request signing headers or client mTLS certificates should keep using `gregale secrets`.',
       },
     ],
   },
