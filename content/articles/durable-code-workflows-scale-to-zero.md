@@ -1,14 +1,52 @@
-**Need reliable multi-step background workflows with retries, without running Temporal? On Gregale you write durable workflows, with multi-day sleeps and external event waits, as ordinary async functions without keeping a VM running.** On Gregale, [durable workflows](/features/durable-webhooks-and-workflows) park runs between steps—for seconds or months—while holding zero running compute, then replay your function deterministically on resume using recorded step outputs.
+**If you deploy on Gregale, you can write a process that waits for days as one normal
+function, and you don't run Temporal or anything else next to your app.** Gregale saves
+each finished step. If a step fails, it is tried again. If the process has to wait, your
+app can sleep, and it continues at the same line when the time is up or an answer arrives.
+[Durable workflows](/features/durable-webhooks-and-workflows) are in beta from the Hobby
+plan ($10 a month).
 
-> **Preview:** Workflow execution is a preview capability on the **Hobby, Pro, and Scale** plans.
+We ran this in a small test shop on December 26, 2026: charge the customer, wait for the
+delivery, and refund the money if the parcel is lost and a person agrees.
 
-## Why multi-day workflows normally require extra infrastructure
+| What we did                                    | What happened                                                    |
+| ---------------------------------------------- | ---------------------------------------------------------------- |
+| Made the first payment try fail                | It was tried again a second later, with the same key             |
+| Let the process wait for the delivery          | The app went to sleep. It was started again when the time was up |
+| Let it wait for a person to approve the refund | It waited almost five minutes, with nothing to keep open         |
+| Sent the approval                              | The refund ran within a second, and the process finished         |
 
-Multi-step onboarding flows, trial follow-ups, billing dunning, or manual refund approvals outlive HTTP timeouts and single worker restarts. On most platforms, teams end up operating Temporal clusters, wiring a separate workflow SaaS such as Inngest or Trigger.dev, or hand-rolling Postgres polling crons and idempotency state machines.
+The waits were minutes in our test. In a real shop they are days, and the code is the same.
 
-## Declare and write a code-first workflow
+## The whole process in one function
 
-Declare the entry endpoint in `gregale.yaml`:
+```js
+import express from 'express';
+import { defineWorkflow, serveWorkflows, toNodeListener } from '@gregale/sdk-node/workflows';
+
+const orderFollowup = defineWorkflow('order_followup', async (order, wf) => {
+  const charge = await wf.step('charge', ({ idempotencyKey }) =>
+    payments.charge(order.id, { idempotencyKey })
+  );
+
+  await wf.sleep('wait_for_delivery', '3d');
+
+  const delivery = await wf.step('check_delivery', () => shipping.status(order.id));
+  if (delivery.state === 'delivered') return { outcome: 'delivered' };
+
+  const answer = await wf.waitForEvent('refund_approval', { event: 'approved', timeout: '7d' });
+  if (!answer) return { outcome: 'nobody answered' };
+
+  await wf.step('refund', ({ idempotencyKey }) => payments.refund(charge.id, { idempotencyKey }));
+  return { outcome: 'refunded' };
+});
+
+const app = express();
+const workflows = toNodeListener(serveWorkflows([orderFollowup]));
+app.post('/order_followup', (req, res) => workflows(req, res));
+app.listen(process.env.PORT ?? 8080);
+```
+
+Then tell Gregale about it in `gregale.yaml`:
 
 ```yaml
 workflows:
@@ -17,71 +55,75 @@ workflows:
       type: manual
     code:
       run: order_followup
-      timeout: 60s
+      timeout: 30s
       retry:
         max_attempts: 3
         backoff: exponential
 ```
 
-Write the workflow as standard async code using the Node SDK (`@gregale/sdk-node/workflows`), Python SDK (`faas_sdk.workflows`), or Go SDK (`github.com/gregale-dev/gregale-go`):
+You can write the same thing in Python or Go. [The SDK page](/docs/sdks) shows how to
+install each one.
 
-```js
-import http from 'node:http';
-import { defineWorkflow, serveWorkflows, toNodeListener } from '@gregale/sdk-node/workflows';
+When the support team says yes, this continues the process:
 
-const orderFollowup = defineWorkflow('order_followup', async (order, wf) => {
-  const charge = await wf.step('charge', ({ idempotencyKey }) =>
-    payments.charge(order.id, { idempotencyKey })
-  );
-  await wf.sleep('delivery_delay', '3d');
-  const delivery = await wf.step('check_delivery', () => shipping.status(order.id));
-  if (delivery.state !== 'delivered') {
-    const approval = await wf.waitForEvent('refund_approval', { event: 'approved', timeout: '7d' });
-    if (!approval) return { outcome: 'expired' };
-    await wf.step('refund', () => payments.refund(charge.id));
-    return { outcome: 'refunded' };
-  }
-  return { outcome: 'delivered' };
-});
-
-const workflows = serveWorkflows([orderFollowup]);
-http
-  .createServer((req, res) => {
-    if (req.url === '/order_followup') return toNodeListener(workflows)(req, res);
-  })
-  .listen(Number(process.env.PORT ?? 8080));
+```bash
+gregale workflow events RUN_ID approved --payload '{"by":"mia"}'
 ```
 
-`serveWorkflows` mounts directly in Node HTTP servers, Hono, Next.js route handlers, or Bun, and `faas_sdk.workflows` mounts as an ASGI app in FastAPI.
+Your admin page can do the same through the API.
 
-## Operations, sleep durations, and deterministic replay
+## Two rules that save you from trouble
 
-When `wf.sleep` or `wf.waitForEvent` is reached, Gregale suspends the run and parks any idle app compute. When the timer fires or an event arrives (`gregale workflow events RUN_ID approved --payload '{...}'`), Gregale replays the workflow function from the top: completed `step` calls return their recorded JSON results immediately instead of re-executing.
+**Pass the key to your payment provider.** A step runs at least once, and sometimes twice.
+We saw it: when the app woke up after a wait, the delivery check ran two times, six seconds
+apart. For a check that is harmless. For a payment it is not, so Gregale gives every step a
+key that stays the same on each try. Send it along, and Stripe or your own database can
+ignore the second one.
 
-- **`step(name, fn, { retry })`:** Retries failures under the step policy (default `3` attempts with exponential back-off) and passes a stable `idempotencyKey` (`workflow/<run-id>/<step-name>`) unchanged across attempts. Throw `NonRetryableError` (`faas.NonRetryable` in Go) to fail immediately.
-- **`sleep(name, duration)`:** Parks the run from `1 s` up to your plan's maximum wait (**30 days on Hobby, 90 on Pro, 365 on Scale**). [What a 3-day sleep costs on other workflow engines](/articles/workflow-sleep-3-days-cost-compared) compares the bills.
-- **`waitForEvent(name, { event, timeout })`:** Resumes with the event payload or `null` after `timeout`. Avoid passing the exact object `{"timeout":true}` as customer event data, as that shape is reserved for internal timeouts.
-- **`call(function, input, { name })`:** Calls another permitted function or app asynchronously and parks the run while waiting for its response with no VM held.
-- **Concurrency and loops:** `Promise.all` (Node), `asyncio.gather` (Python), and `faas.WorkflowParallel` (Go) run steps concurrently; repeated step names in loops automatically number themselves (`poll`, `poll#2`, `poll#3`, ...).
+**Put everything that can change inside a step.** After a wait, your function runs again
+from the top, and finished steps return their saved results. The current time, a random
+number or a database read outside a step would be different the second time. For the same
+reason, don't rename or reorder steps while old runs are still waiting.
 
-Because replay relies on deterministic structure, read clocks, random values, environment variables, and network APIs strictly inside `step` functions, and never rename or reorder operations for deployments that still have in-flight runs.
+## How long, how many, how big
 
-## Local testing and execution limits
+| What                                    | Limit                                     |
+| --------------------------------------- | ----------------------------------------- |
+| Longest wait                            | 30 days on Hobby, 90 on Pro, 365 on Scale |
+| Steps, waits and calls in one run       | 1,000                                     |
+| Saved results in one run                | 1.5 MiB                                   |
+| Result of one step, or of the whole run | 960 KiB                                   |
 
-Test workflows in-process with `runWorkflowLocally` (`run_workflow_locally` in Python, `faas.RunWorkflowLocally` in Go), which completes sleeps immediately and feeds test events without deploying:
+Keep big files in [object storage](/docs/object-storage) and pass only their names between
+steps.
 
-| Limit                                               | Value   |
-| --------------------------------------------------- | ------- |
-| Operations per run                                  | 1,000   |
-| Recorded results, payloads and errors per run       | 1.5 MiB |
-| Results reported by one call (parallel steps share) | 960 KiB |
-| Workflow output                                     | 960 KiB |
+You can test a workflow on your laptop with `runWorkflowLocally`. It skips the waits and
+takes test events, so a seven-day process finishes at once.
 
-Store payloads larger than `960 KiB` in [object storage](/docs/object-storage) and pass their object keys between steps.
+## Compared with other tools
 
-## When another option fits better
+| Tool                     | What you run                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------- |
+| **Gregale**              | Only your app. Workflows live inside it, next to its database. In beta                         |
+| **Temporal**             | Your own workers, plus Temporal's server or Temporal Cloud                                     |
+| **Inngest**              | Your app, somewhere else. Inngest is a separate service that calls it                          |
+| **Render**               | Workflows in TypeScript and Python, in beta. Each try can run for up to 24 hours               |
+| **Cloudflare Workflows** | Your code in the Workers environment                                                           |
+| **Vercel**               | Workflows in JavaScript and TypeScript, with Python in beta. You pay for saved events and data |
 
-- **Workloads past 1,000 steps per run or needing GA maturity today:** Code-first workflows are currently in Preview on Hobby and up, and runs exceeding 1,000 operations hit the per-run cap (`dead`). For massive long-lived workflows needing continue-as-new or GA stability guarantees today, a dedicated engine like Temporal fits better.
-- **Stored workflow tooling:** Unlike declarative stored workflows, code-first runs cannot be resumed with `gregale workflow resume`, linked to Operations, or run in the stored-workflow simulator; start a new run when recovering a broken code change.
+Checked against each vendor's public documentation on December 25 and 26, 2026:
+[Temporal](https://docs.temporal.io/temporal), [Inngest](https://www.inngest.com/pricing),
+[Render](https://render.com/docs/workflows),
+[Cloudflare](https://developers.cloudflare.com/workflows/),
+[Vercel](https://vercel.com/docs/workflows). For prices, see
+[what a three-day sleep costs](/articles/workflow-sleep-3-days-cost-compared) on ten of
+them.
 
-See [Code-first workflows](/docs/code-workflows), [Build stored workflows](/docs/stored-workflows), [SDKs](/docs/sdks), [Object storage](/docs/object-storage), and [Gregale pricing](/pricing).
+**Choose Temporal instead** if one run needs more than 1,000 steps, if your workflows run
+in several clouds, or if you can't use a beta feature for this. It is older, and it does
+more.
+
+[Code-first workflows](/docs/code-workflows) has every option, and
+[stored workflows](/docs/stored-workflows) is the other way: steps written in a file instead
+of code. Workflows have no price of their own. You pay for the seconds your app is awake,
+as [on every plan](/pricing).

@@ -1,42 +1,112 @@
-**If you want atomic percentage rollouts, instant kill switches, immutable version history, and one-command rollbacks without paying per-seat LaunchDarkly or Statsig fees, Gregale includes built-in environment-scoped feature flags (`gregale flag`) backed by optimistic concurrency, deterministic hashing, and zero-exposure decision inspection.**
+**Gregale has feature flags built in, on every plan, so you don't need LaunchDarkly to
+release a feature to a few customers first.** A flag is a switch in your code. You deploy the
+new version turned off, turn it on for one customer or for 10%, and turn it off again in a
+second if something is wrong. No new deploy is needed. The flags are in beta.
 
-## Built-in feature flag primitives on Gregale
+We ran a new checkout this way in December 2026:
 
-Feature flags live under each project and environment (`/v1/projects/{slug}/environments/{environment}/flags`) and manage boolean flags, named variants, targeting rules, kill switches, and experiments through the CLI and control-plane API:
+| What we did                             | How long until customers saw it                        |
+| --------------------------------------- | ------------------------------------------------------ |
+| Turned the new checkout on for everyone | 2.3 seconds                                            |
+| Hit the emergency switch                | The next request, half a second later, had the old one |
+| Went back to the version from before    | The next request                                       |
+| Turned it on for one customer only      | Alice got the new checkout, Bob kept the old one       |
 
-```sh
-gregale flag enable new-checkout
-gregale flag rollout set new-checkout 25
-gregale flag rule create new-checkout ...
-gregale flag kill set new-checkout
-gregale flag kill unset new-checkout
-gregale flag stale list
+## In your code
+
+Install the SDK for Node.js, Python or Go. This is the Node.js one, in an Express app:
+
+```js
+import { GregaleFlags } from '@gregale/sdk-node/flags';
+
+const flags = new GregaleFlags({ apiURL: process.env.GREGALE_API_URL });
+await flags.start();
+
+app.get('/checkout', (req, res) => {
+  flags.runRequest(req.headers, () => {
+    const isNew = flags.boolean('new-checkout', false).value;
+    flags.used('new-checkout');
+    res.json({ checkout: isNew ? 'one-page' : 'classic' });
+  });
+});
 ```
 
-Every publication works with strict version control rather than untracked dashboard toggles:
+Gregale sets `GREGALE_API_URL` in every app, so there is no key to store. The `false` is the
+safe answer: your app uses it if the flag doesn't exist, or if flags can't be reached. The
+SDKs are on npm, PyPI and the Go module proxy, and [the SDK page](/docs/sdks) has the names.
 
-1. **Optimistic atomic writes (`expected_version`):** `PUT /v1/projects/{slug}/environments/{environment}/flags` requires `expected_version` (`0` on initial creation; returns `409 Conflict` if another teammate or agent changed the config first). Allocation seeds remain immutable across updates.
-2. **Immutable version history & rollback:** Every publish creates an immutable configuration version (`GET .../flags/versions?before_version=...`). Rolling back (`POST .../flags/rollback`) publishes a chosen historical configuration forward as a new version while preserving audit history.
-3. **Zero-exposure inspection (`POST .../flags/{key}/inspect`):** Simulate exact boolean or named-variant evaluation for a `customer_id` / `subject_id` against current or historical versions—returning exact `reason` (`rule_match`, `default`, `disabled`, `customer_missing`, `flag_missing`), `bucket` (`0..9999`), and `config_version`—without polluting exposure telemetry.
-4. **Built-in edge overrides & experiments:** Includes edge evaluation sync (`gregale flag edge set / list / delete`), mutual-exclusion layers, holdouts, and experiment promotion (`gregale flag experiment create / start / stop / promote`).
+## From the terminal
 
-## Built-in flags vs external flag SaaS
+```bash
+gregale flag create new-checkout --owner payments --expires 2027-01-31
+gregale flag set new-checkout --default true      # on for everyone
+gregale flag rollout set new-checkout 10          # or only for 10% of customers
+gregale flag kill set new-checkout                # off now, whatever the rules say
+```
 
-| Capability                                | Gregale Feature Flags (`gregale flag`)                              | LaunchDarkly / External Flag SaaS          | DIY Postgres / JSON env var               |
-| ----------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------- |
-| **Atomic multi-flag versions + rollback** | Built in (`expected_version` CAS + immutable version history)       | Paid tiers / per-project audit logs        | Manual DB migrations or redeploy required |
-| **Dry-run customer rule simulation**      | Built in (`POST .../flags/{key}/inspect`, zero exposure logged)     | Available inside vendor console            | None                                      |
-| **Per-seat SaaS bill**                    | None beyond Gregale plan                                            | Per-seat + MAU / client connection pricing | `$0` SaaS cost                            |
-| **SDK distribution today**                | From `github.com/gregale-dev/gregale-*` repos (not on npm/PyPI yet) | Public npm / PyPI / Maven packages         | Custom code                               |
+A customer who is in the 10% stays in it, so nobody sees the page change back and forth.
+Gregale can also raise the number by itself:
 
-## Limits (read carefully before adopting)
+```bash
+gregale flag rollout set new-checkout 10 --stages 10,50,100 --every 1h --metric order_paid
+```
 
-- **Operator flag (`FAAS_FLAGS_ENABLED`) & progressive enablement:** The `/v1/projects/{slug}/environments/{environment}/flags` endpoints require operator enablement via `FAAS_FLAGS_ENABLED` on the target cluster/account (`Get/Put` return disabled/forbidden if off).
-- **SDKs are on npm, PyPI and the Go module proxy:** As documented in [Install the SDKs](/docs/sdks), install the feature-flag SDKs with `go get github.com/gregale-dev/gregale-go`, `pip install gregale-sdk` (do **not** install the unrelated PyPI `faas_sdk` or `faas-sdk` packages), or `npm install @gregale/sdk-node`.
-- **Credential boundaries & MFA:** App deploy tokens cannot read project-wide customer targeting lists (`account`-scoped read credentials are required); flag mutations require `deploy:write` scope and MFA when configured.
+It moves up each hour while things are healthy, and goes back if `order_paid` clearly drops.
 
-See [feature flags and analytics on Gregale](/features/feature-flags) for a tested rollout, and [Install the SDKs](/docs/sdks), [CLI command tree](/docs/cli-command-tree), and [Undo what an AI agent changed](/articles/undo-ai-agent-changes).
+## Go back, and know who changed what
 
-## Sources
+Every change is saved as a new version. Going back takes one command:
 
-API endpoints, `UpdateFeatureFlagsRequest` / `InspectFeatureFlagRequest` schemas, and `FAAS_FLAGS_ENABLED` gating come from Gregale's OpenAPI specification (`tags: [flags]`). CLI subcommands and SDK status come from [CLI command tree](/docs/cli-command-tree) and [Install the SDKs](/docs/sdks).
+```bash
+gregale flag history
+gregale flag rollback --version 2 --expected-version 3
+```
+
+The second number protects you from a teammate, or an AI agent, who changed something a
+moment ago. If version 3 is no longer the latest, the command stops and nothing is
+overwritten. The API has the same check, called `expected_version`.
+
+An owner and an end date on each flag help with the other problem: old switches that nobody
+dares to remove. `gregale flag stale list` shows the ones that are due.
+
+## Why not just a new deploy?
+
+You can do both, and they solve different problems. A [gradual release](/articles/canary-deploys)
+checks if the new version _works_, on 1% of traffic, and goes back by itself if it fails. A
+flag decides _who gets_ a feature that already works. With a flag, sales can show it to one
+customer on Monday, and everyone gets it on Thursday.
+
+If an AI agent changes things for you, flags are a good place for it to start, because each
+step can be undone. See [how to undo what an agent changed](/articles/undo-ai-agent-changes).
+
+## What to know first
+
+- **Your app must run on Gregale, in a project.** An app deployed alone can't read flags. Use
+  `gregale deploy --project`, or start from our example with
+  `gregale init --template flags-node`.
+- **Rules for one customer need to know the customer.** Gregale knows them when they call
+  your app with their own API key or login token.
+- **A flag is not a permission.** Don't use one to protect a paid feature or private data.
+- **Event counts start at Hobby.** On Free you get the switches, and not the charts that
+  compare people with and without the feature.
+
+## Compared with flag services
+
+| Tool             | Where it fits                                                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**      | Your app already runs here, or will. No extra service and no extra price                                                |
+| **LaunchDarkly** | Works with apps on any host. Free for developers, then you pay for services and for monthly users, not for team members |
+| **PostHog**      | You want flags next to product analytics and recordings. The first 1 million checks a month are free                    |
+| **Vercel**       | Your frontend is on Vercel. It has its own flag service, or you can bring another one                                   |
+| **Statsig**      | You run many experiments and want the statistics done for you                                                           |
+
+Checked against each vendor's public documentation on December 25 and 26, 2026:
+[LaunchDarkly pricing](https://launchdarkly.com/pricing),
+[PostHog pricing](https://posthog.com/pricing), [Vercel Flags](https://vercel.com/docs/flags),
+[Statsig](https://docs.statsig.com/feature-flags/overview).
+
+**Choose one of them instead** if you have mobile apps or apps on several hosts that need the
+same flags. Gregale's flags are made for the app that runs on Gregale.
+
+See [the feature with a full test](/features/feature-flags), [the documentation](/docs/flags)
+and [every flag command](/docs/cli-command-tree).

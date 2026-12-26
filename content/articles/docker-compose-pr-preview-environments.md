@@ -1,12 +1,23 @@
-A Docker Compose preview environment should run the services from the pull request together. If a PR changes your API and its pricing service, the API preview should call that PR's pricing service, not production and not another PR. On Gregale, declare that dependency in Compose, connect the repository to GitHub, and keep preview-to-production service calls set to `deny`.
+**With a Docker Compose file and a GitHub repository, Gregale can give every pull request its
+own running copy of all your services.** If a pull request changes your API and the pricing
+service behind it, the preview runs both changed versions together. It never calls the
+pricing service in production, or the one from another pull request.
 
-[Download the runnable example](/examples/docker-compose-pr-preview-environments.zip)
+We checked that on December 26, 2026 with two services and two open pull requests. Each pull
+request changed only the price:
 
-To take the same Compose file to production, with database migrations that run before the app starts, see [how to deploy a Docker Compose app to production](/articles/deploy-docker-compose-app-to-production).
+| Address                   | Answer from `/price`   | Ready after opening |
+| ------------------------- | ---------------------- | ------------------- |
+| Production                | `{"price_cents":1000}` |                     |
+| Preview of pull request A | `{"price_cents":1100}` | 24 seconds          |
+| Preview of pull request B | `{"price_cents":1200}` | 33 seconds          |
 
-## 1. Declare a public-facing API and a private dependency
+Then we pushed a new price to pull request A. Its preview showed it 35 seconds later, at the
+same address. Production and pull request B didn't change.
 
-The API gets a routable app URL through `ports` (it can still require authentication). The pricing service uses `expose` without `ports`, so it stays internal while serving HTTP. `depends_on` declares the dependency Gregale should include in the preview. The `declared` service policy keeps unrelated services out.
+[Download the example](/examples/docker-compose-pr-preview-environments.zip) to try it.
+
+## 1. The Compose file
 
 ```yaml
 x-gregale-service-policy: declared
@@ -14,6 +25,7 @@ services:
   api:
     build: ./api
     ports: ['8080:8080']
+    x-gregale-access: public
     depends_on: [pricing]
     environment:
       PRICING_URL: http://pricing:8080
@@ -24,65 +36,111 @@ services:
     x-gregale-preview-calls: deny
 ```
 
-Locally, the API uses the Compose hostname at `PRICING_URL`. On Gregale, it prefers the injected `GREGALE_SERVICE_PRICING_URL`, which lets the platform route the internal request for the caller's project and PR. The app does not retry a different URL when that upstream fails. See [how internal service calls are scoped](/docs/internal-services).
+It still works on your laptop with `docker compose up`. On Gregale, the lines mean:
 
-## 2. Deploy the baseline and bind the GitHub repository
+- **`ports`** gives the API an address on the internet. **`expose`** keeps pricing private:
+  from outside, it answers `404`.
+- **`depends_on`** tells Gregale that the API may call pricing.
+- **`x-gregale-allow-callers`** says that only the API may do so.
+- **`x-gregale-preview-calls: deny`** stops a preview from calling pricing in production.
 
-Put the example at the root of a new repository. Commit the baseline price of `1000` cents to `main`, then [connect the Gregale GitHub App](/docs/deploy-from-github) to that repository. Run these commands from the sample root with an authenticated CLI:
+In the code, use the address that Gregale gives you, and the Compose name on your laptop:
 
-```bash
-PROJECT='replace-with-a-new-demo-slug'
-gregale deploy --project --project-slug "$PROJECT" --prefix "$PROJECT-" --dry-run
-gregale deploy --project --project-slug "$PROJECT" --prefix "$PROJECT-"
-gregale project get "$PROJECT"
+```js
+const pricing = process.env.GREGALE_SERVICE_PRICING_URL || process.env.PRICING_URL;
 ```
 
-Review the plan before applying it: only the API should have an app URL; the pricing workload should be internal HTTP. Take the API app slug from the project output and bind it to the default branch:
+That variable is what makes previews work. In production it leads to the production pricing
+service, and in a preview to the one from the same pull request.
+[Calls between services](/docs/internal-services) explains it in detail.
+
+## 2. Deploy it and connect GitHub
 
 ```bash
-API_APP='replace-with-api-app-slug'
-gregale github link "$API_APP" --repo 'OWNER/REPOSITORY' --branch main
-gregale github status "$API_APP"
+gregale deploy --project --project-slug my-shop --prefix my-shop- --dry-run
+gregale deploy --project --project-slug my-shop --prefix my-shop-
 ```
 
-In the [project GitHub deployment policy](/docs/preview-environments#project-github-deployment-policy), confirm previews are enabled and the preview service policy is `deny`. Keep production credentials out of previews. If a preview needs a datastore, use separate test credentials and verify the connection explicitly; this example has none.
+The first command only shows the plan. Check that the API is public and pricing is internal.
+Our two services were live 39 seconds after the second command.
 
-## 3. Prove two open PRs stay separate
+Then [install the Gregale GitHub App](/docs/deploy-from-github) for the repository and link
+the API to your main branch:
 
-Create two branches separately from `main`. Change only `pricing/price.txt` to `1100` in one and `1200` in the other. Open both PRs into `main` from the connected repository, not from forks. Wait for the `gregale-preview` check on each PR head, then use the API URL in each PR comment. Send an ordinary GET to `/price` on both preview URLs and the baseline app URL, authenticating as each app requires.
+```bash
+gregale github link my-shop-api --repo OWNER/REPOSITORY --branch main
+```
 
-| URL                   | Expected response      |
-| --------------------- | ---------------------- |
-| Stable production API | `{"price_cents":1000}` |
-| API preview for PR A  | `{"price_cents":1100}` |
-| API preview for PR B  | `{"price_cents":1200}` |
+## 3. Open a pull request
 
-All three requests should return HTTP 200. If a preview returns the production price, or the other PR's price, treat that as a failure. If it returns 502, inspect the PR check and pricing logs; the app returns 502 when its configured upstream is unavailable. Don't fix it by pointing the preview at your live pricing API.
+Gregale builds the changed services and adds a check called `gregale-preview`. When it says
+that the preview is live, the address is in a comment on the pull request. Go by the check:
+in our run, the title of the comment still said "deploying" after the preview was ready.
 
-Close one PR **without merging**. Gregale marks the preview closed, but the URL can still serve during the documented 24-hour grace period. The other PR and production should keep answering independently. Check the first preview's teardown after that window, not immediately after closing.
+Now do the test that matters. Open two pull requests with different prices, and call `/price`
+on both previews and on production. Three different answers mean that nothing is mixed up. If
+a preview shows the production price, stop and look at `depends_on` and the variable above.
 
-## What we verified
+## What a preview gets, and what it doesn't
 
-On a disposable Gregale Scale project, the dry-run classified the pricing service as internal HTTP with no public URL. After deploying with an explicit app prefix, an authenticated GET to the baseline API returned HTTP 200 with `{"price_cents":1000}` through that service.
+| Part                          | In the preview                                                   |
+| ----------------------------- | ---------------------------------------------------------------- |
+| All services of the project   | Yes. Only the ones you changed are built again                   |
+| Normal settings of production | Yes, copied                                                      |
+| Passwords and keys            | **No.** You set test values, and only previews see them          |
+| Managed Postgres              | A copy of its own, from Hobby. What a preview writes stays there |
+| Scheduled jobs                | Copied, but switched off                                         |
 
-The local process harness returned the exact three expected prices and produced HTTP 502 when one configured pricing service stopped, while the other two kept serving. That exercises the sample's HTTP behavior, not Gregale's preview isolation. The Scale test account had no Gregale GitHub App installation, so we did not verify the GitHub PR routing or teardown end to end.
+Set the test values like this:
 
-## How other platforms compare
+```bash
+gregale env set --app my-shop-api --env pr-preview STRIPE_KEY=sk_test_...
+```
 
-| Platform       | Previewing several services from one pull request                                                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gregale**    | Reads the Compose file: `depends_on` under the `declared` service policy decides which services join a PR preview, and preview-to-production service calls stay `deny`                                 |
-| **Shipyard**   | Builds an ephemeral copy of the app for each pull request, starting from a Docker Compose file                                                                                                         |
-| **Coolify**    | Preview deployments run a pull request's code apart from production; Docker Compose previews can give each service its own domain, with preview variables kept separate                                |
-| **Render**     | Preview environments copy the services in a `render.yaml` Blueprint for each pull request, update on every commit and are deleted when it's merged or closed; they need a Pro workspace plan or higher |
-| **Railway**    | PR environments are created when a pull request opens and deleted when it's merged or closed; Focused PR environments, in beta, deploy only the services the changed files affect                      |
-| **Northflank** | Preview blueprints are templates that create an environment with its own services, databases and URLs for each pull request or push                                                                    |
+We tested the services and the addresses. The rows about Postgres and scheduled jobs come
+from [the documentation](/docs/environment-branches).
 
-Checked against each vendor's public documentation on December 6, 2026:
-[Shipyard docs](https://docs.shipyard.build/),
-[Coolify preview deployments](https://coolify.io/docs/applications/ci-cd/github/preview-deploy),
-[Render preview environments](https://render.com/docs/preview-environments),
-[Railway environments](https://docs.railway.com/guides/environments),
-[Northflank preview blueprints](https://northflank.com/docs/v1/application/release/set-up-preview-blueprints).
+## When you close the pull request
 
-For scope, setup, and troubleshooting, see the [PR preview docs](/docs/preview-environments) and [multi-service apps guide](/docs/multi-service).
+The preview stays for a 24-hour grace period and is then deleted, so a link in a chat
+still works the same afternoon. When we closed pull request B, its address kept answering,
+and its end was set to exactly one day later. We didn't wait for the deletion itself.
+
+## Limits
+
+- **How many at once:** 1 on Free, 2 on Hobby, 5 on Pro and 20 on Scale. See
+  [pricing](/pricing).
+- **Copies of the whole environment are in beta,** on Hobby and higher. On Free, a pull
+  request gets a simpler preview. Projects from before the change keep that kind too, until
+  you run `gregale github setup --preview-mode branch`.
+- **No previews for forks.** A stranger's pull request never runs on your account.
+- **Compute costs the same as in production** while a preview is awake. Most of the time it
+  sleeps.
+
+## How other platforms do it
+
+| Platform       | Previews of several services                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Gregale**    | Reads your Compose file. Each pull request gets all services, and calls to production are refused           |
+| **Shipyard**   | Made for this. Builds a copy for each pull request from a Compose file                                      |
+| **Coolify**    | Runs on your own server, and also takes Compose files. Previews are deleted when the pull request is closed |
+| **Render**     | Copies the services in its own `render.yaml` file. Needs the Pro workspace plan or higher                   |
+| **Railway**    | Copies the environment when a pull request opens, and deletes it when it is merged or closed                |
+| **Northflank** | You draw a template of services, databases and addresses, and each pull request gets one                    |
+
+Checked against each vendor's public documentation on December 26, 2026:
+[Shipyard](https://docs.stackgen.com/shipyard),
+[Coolify](https://coolify.io/docs/applications/ci-cd/github/preview-deploy),
+[Render](https://render.com/docs/preview-environments),
+[Railway](https://docs.railway.com/guides/environments),
+[Northflank](https://northflank.com/docs/v1/application/release/set-up-preview-blueprints).
+
+## Next steps
+
+When previews work, take the same file to production with
+[how to deploy a Docker Compose app](/articles/deploy-docker-compose-app-to-production),
+which adds migrations that run before the app starts.
+[Pull request previews](/docs/preview-environments) covers settings and problems,
+[the project policy](/docs/preview-environments#project-github-deployment-policy) says who gets
+one, and [apps with several services](/docs/multi-service) explains the rest of the Compose
+file.

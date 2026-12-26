@@ -1,56 +1,124 @@
-**Cache your API responses at the edge without setting up Cloudflare or Varnish yourself: Gregale serves repeat public `GET` and `HEAD` responses directly from its gateway memory without waking your app or burning compute.** With `gregale edge cache`, you declare freshness windows, `stale-while-revalidate`, `stale-if-error`, and `Cache-Tag` purging in one command while Gregale enforces private-response bypass rules and cohort isolation automatically.
+**You can cache an API route on Gregale with one command, without setting up Cloudflare or
+Varnish.** Gregale keeps a copy of the answer in front of your app and gives it to the next
+visitors. Your app does less work, and it can even stay asleep while people read. Requests
+with a login are never served from the cache. The cache is in beta, from the Hobby plan ($10
+a month).
 
-## Why edge caching scale-to-zero APIs is usually brittle
+We tried it on December 26, 2026 with a product page of a small shop, kept for 30 seconds:
 
-Read-heavy public endpoints—product catalogs, pricing feeds, public config, documentation metadata—often keep a scale-to-zero API awake all day even when the underlying data changes once an hour. Bolting an external CDN or custom edge worker in front solves the wakeups, but creates two new failure modes: forgetting to strip auth-scoped responses (leaking user data across requests) and losing cache invalidation state across deployments.
+| What we did                                         | What happened                                               |
+| --------------------------------------------------- | ----------------------------------------------------------- |
+| Sent 224 requests in about a minute                 | 5 reached the app. The cache answered the rest              |
+| Left the app alone until it slept, then asked again | The answer came in half a second, and the app stayed asleep |
+| Cleared one product by its name                     | The next visitor got a fresh answer from the app            |
+| Asked with a login header, then with a cookie       | Both went to the app every time                             |
+| Asked for the same page with another `?query`       | It was kept as a separate copy                              |
 
-## Declare freshness and stale fallback in one command
+## The one command
 
-Inside a linked project, a single rule marks a route cacheable at Gregale's gateway:
-
-```sh
+```bash
 gregale edge cache GET /products/:id for 30s \
-  --stale-while-revalidate 1m \
-  --stale-if-error 5m \
-  --vary-on Accept-Language
+  --stale-while-revalidate 2m --stale-if-error 0s \
+  --refresh-only-when-awake --app my-shop
 ```
 
-Named parameters such as `:id` map to a gateway glob (`/products/*`), or you can pass flags explicitly with `gregale edge rule create --app shop --kind cache`. With the rule above:
+In plain words:
 
-1. **Fresh (`30s`):** Every public cache hit returns straight from gateway memory—your microVM never wakes and compute billing is zero. (Served bytes count toward monthly egress like normal responses.)
-2. **Stale-while-revalidate (`1m`):** For the next 60 seconds, Gregale serves the cached response immediately and refreshes that exact key in the background.
-3. **Stale-if-error (`5m`):** If the origin fails during or after revalidation, the gateway keeps serving the last good payload for up to 300 seconds past freshness expiry.
+- **`for 30s`**: for 30 seconds, everyone gets the same copy.
+- **`--stale-while-revalidate 2m`**: for two more minutes, people still get the old copy at
+  once, and Gregale fetches a new one in the background.
+- **`--refresh-only-when-awake`**: skip that background fetch if the app is asleep. Without
+  it, a quiet visit can wake the app just to refresh a copy.
+- **`--stale-if-error 0s`**: if the app is failing, don't hide it behind old answers. For a
+  catalog you may want the opposite. `5m` keeps the page up for five minutes while you fix
+  the app.
 
-## Built-in privacy and cache-key safety
+You don't change your code for this. Each response says where it came from:
 
-Gregale enforces strict defaults so authenticated traffic cannot accidentally pollute public cache entries:
-
-- **Credentialed requests always bypass:** Any request carrying an `Authorization` header (including empty or repeated headers) or any cookie skips the cache and hits your app directly.
-- **Private responses are never stored:** Any response with `Set-Cookie`, `Cache-Control: no-store`, or `Cache-Control: private`, or bodies larger than `1 MiB`, is excluded from storage. A cache miss or shared-tier outage falls straight through to your app.
-- **Exact key isolation:** Cache keys distinguish the app, deployment cohort, rule, HTTP method, hostname, path escaping, original query string—preserving parameter order so `?id=1&id=2` and `?id=2&id=1` never collide—plus configured `vary_on` headers (`Accept-Language` and `Accept-Encoding`).
-- **Cloudflare interaction:** Cloudflare sits in front of every Gregale app. Responses without explicit `Cache-Control`, `CDN-Cache-Control`, or `Cloudflare-CDN-Cache-Control` headers stay out of Cloudflare's cache automatically, preventing accidental cross-user caching upstream.
-
-## Tag-based purging backed by a replayable ledger
-
-You can invalidate entries across an app, by normalized path, or across many routes at once using `Cache-Tag` headers:
-
-```sh
-gregale edge cache purge shop
-gregale edge cache purge shop --path '/products/*'
-gregale edge cache purge shop --tag product:42
+```bash
+curl -sI https://my-shop.gregale.app/products/42 | grep -i 'x-faas-cache\|age'
+# x-faas-cache: hit
+# age: 12
 ```
 
-When your app emits `Cache-Tag: product:42, collection-winter`, Gregale indexes up to 32 distinct ASCII tags per response (up to 128 bytes per tag and `2 KiB` total header size) as invalidation metadata and strips the `Cache-Tag` header before clients receive the response. Invalid tags cause that response to bypass caching cleanly rather than failing requests.
+## Clear one product when it changes
 
-Purge commands write to a replayable ledger rather than fire-and-forget pub/sub, so a temporarily disconnected gateway catches up instead of serving stale entries indefinitely. You can verify propagation via `GET /v1/apps/{slug}/policy/status` (`response_cache` reports `active` once every serving gateway and optional shared Redis tier has invalidated, or `pending` while one is catching up). New deployments and rule updates also invalidate affected cache entries automatically.
+Waiting 30 seconds is fine for most pages. For a price it may not be. Let your app put a
+name on each answer:
 
-## What to expect and when another option fits better
+```js
+app.get('/products/:id', async (req, res) => {
+  res.set('Cache-Tag', 'product:' + req.params.id);
+  res.json(await findProduct(req.params.id));
+});
+```
 
-- **Optimization, not primary storage:** Cached records live strictly in memory (local gateway memory and optional shared cache), never on disk, and expire at the later configured stale boundary.
-- **Large payloads, writes, or custom edge compute:** Payloads over `1 MiB`, non-`GET`/`HEAD` requests, or responses requiring arbitrary per-request JavaScript transformations at PoPs globally are better served by object storage with signed URLs or a programmable edge CDN.
+Then clear that name after you save a change:
 
-See [Cache responses](/docs/cache), [Edge rules](/docs/edge-rules), [How scaling to zero works](/docs/scale-to-zero), and [Gregale pricing](/pricing) for the full command reference and header rules.
+```bash
+gregale edge cache purge my-shop --tag product:42
+```
 
-To check that the edge actually serves the new version, follow the [version-checked cache refresh guide](/articles/verify-cdn-cache-refresh-after-deploy).
+This removes every copy with that name, on every route. You can also clear one path with
+`--path '/products/*'`, or the whole app. Visitors never see the `Cache-Tag` header. A new
+release clears the old copies for you, so nobody gets last week's version.
+[Check that visitors really get the new version](/articles/verify-cdn-cache-refresh-after-deploy)
+has a test for your pipeline.
 
-In a production test, visitors got answers for five minutes while the app stayed asleep: [serve cached pages without waking your app](/articles/cache-api-responses-while-app-sleeps).
+## Why it won't show one customer's data to another
+
+This is the classic mistake with a cache: a signed-in answer is kept, and the next visitor
+gets it. Gregale's rules for this are fixed:
+
+- A request with an `Authorization` header or any cookie always goes to your app.
+- An answer with `Set-Cookie`, or with `Cache-Control: private` or `no-store`, is never
+  kept.
+- The host, the path, the full query and the language count, if you ask for the language
+  with `--vary-on Accept-Language`.
+
+There is one thing it can't know. If a page shows private data to anyone who has the link,
+without a login, don't put a cache rule on it.
+
+## Good to know
+
+- **Only `GET` and `HEAD`**, and answers up to 1 MiB. Put bigger files in object storage.
+- **It sits next to your app, in one region.** It takes work off your app. It doesn't bring
+  the answer closer to a visitor on another continent, as a worldwide CDN does.
+- **Copies live in memory.** They can disappear at any time, and then your app answers.
+- **Several first visitors at once can all reach the app.** In our test four did, because
+  they arrived before the first answer was ready.
+- **Rules per app:** 1 on Hobby, 5 on Pro and 20 on Scale. One rule can cover many pages,
+  as `/products/:id` does.
+- Answers from the cache count toward your monthly traffic, and use no compute.
+
+## Compared with other ways to cache an API
+
+| Where                         | What you do for a JSON answer                                                          |
+| ----------------------------- | -------------------------------------------------------------------------------------- |
+| **Gregale**                   | One command for each route. You can clear one name or one path                         |
+| **Vercel**                    | Send `Cache-Control` with `s-maxage` from the function. You can clear one name         |
+| **Railway**                   | Turn on the CDN, then send `max-age` or `s-maxage`. You can't clear a single address   |
+| **Render**                    | The page describes caching for files such as images and documents, not for API answers |
+| **Google Cloud Run**          | Put a load balancer with Cloud CDN in front of the service                             |
+| **Cloudflare, set up by you** | Point your domain there and add a rule, because JSON is not cached by default          |
+
+Checked against each vendor's public documentation on December 26, 2026:
+[Vercel](https://vercel.com/docs/caching/cdn-cache),
+[Railway](https://docs.railway.com/networking/cdn),
+[Render](https://render.com/docs/web-service-caching),
+[Cloud Run with Cloud CDN](https://docs.cloud.google.com/cdn/docs/setting-up-cdn-with-serverless),
+[Cloudflare](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/).
+
+If your visitors live all over the world and the answers are public, a worldwide CDN such as
+Cloudflare's is the better tool.
+
+## Is it worth it for your app?
+
+It helps most when many people ask for the same thing: a catalog, a price list, public
+settings, a status page. It does nothing for a dashboard where everyone sees their own data.
+
+To see how long an app can sleep behind the cache, read
+[serve cached pages without waking your app](/articles/cache-api-responses-while-app-sleeps).
+Every option is in [cache responses](/docs/cache), next to the other
+[edge rules](/docs/edge-rules). [How sleeping works](/docs/scale-to-zero) and
+[what each plan costs](/pricing) explain the rest.

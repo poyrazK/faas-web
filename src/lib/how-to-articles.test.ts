@@ -599,13 +599,16 @@ describe('how-to guides', () => {
     expect(guide).not.toContain('**Requested by**');
   });
 
-  it('keeps Compose preview expectations separate from independently verified results', () => {
+  it('says which parts of a Compose preview were tested and which come from the docs', () => {
     const slug = 'docker-compose-pr-preview-environments';
     const text = body(slug);
     expect(text).toContain('GREGALE_SERVICE_PRICING_URL');
     expect(text).toContain('x-gregale-preview-calls: deny');
     expect(text).toContain('24-hour grace period');
-    expect(text).toContain('did not verify the GitHub PR routing or teardown end to end');
+    expect(text.replace(/\s+/g, ' ')).toContain("We didn't wait for the deletion itself");
+    expect(text.replace(/\s+/g, ' ')).toContain(
+      'come from [the documentation](/docs/environment-branches)'
+    );
     expect(body('preview-environments')).toContain('/articles/' + slug);
   });
 

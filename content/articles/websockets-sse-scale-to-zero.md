@@ -1,77 +1,132 @@
-**Gregale lets you host a WebSocket or Server-Sent Events (SSE) app that scales to zero without dropping connections.** On Gregale, Managed Realtime terminates client sockets and handles heartbeats at the edge while your backend microVM parks at zero billed compute, waking it only when a client sends a frame or your backend publishes a message.
+**On Gregale you can host a WebSocket app that scales to zero without dropping its
+connections.** Something else holds the open connections, so your app can sleep while people
+stay online. It wakes up when someone writes. This is called managed realtime. It is in beta
+and included from the Hobby plan ($10 a month).
 
-> **Maturity:** Realtime endpoints, parked WebSocket and SSE connections, authentication and callbacks, the original protocol, live publish, direct and principal send, connection operations, and fair-use limits are in **Beta** on every paid plan. Resumable v2 (`gregale.realtime.v2`), retained history, presence, subscription tickets, `channel_rules`, and the `realtime:` section of `gregale.yaml` are in **Preview**, released per account.
+We tested it with one small Node.js app on December 26, 2026:
 
-## Why open sockets break scale-to-zero
+| What we did                              | What happened                                                   |
+| ---------------------------------------- | --------------------------------------------------------------- |
+| Kept a browser-style client connected    | Seven minutes, until we closed it                               |
+| Sent it a message while the app slept    | It arrived in half a second, and the app stayed asleep          |
+| Let the client write while the app slept | The app got the text 0.2 seconds later, as a normal web request |
 
-On most platforms, a WebSocket or SSE connection terminates inside your application container. That keeps the process busy for hours even when nobody is sending messages. On Cloud Run, Fly.io, Render, Railway, or a self-managed WebSocket app on Gregale (`gregale app <slug> --websocket-enabled`), an open socket prevents the instance from idling down and keeps compute billing running—or forces you to pay separately for Pusher, Ably, or Liveblocks.
+## Why this is hard on most hosts
 
-| Approach                           | Compute billing when idle                     | External service required                 | Starter / reference                                                                                                    |
-| ---------------------------------- | --------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Gregale Managed Realtime**       | `$0` app compute while parked at the edge     | None (included on paid plans)             | [Scale-to-Zero WebSockets starter](https://github.com/gregale-dev/scale-to-zero-websockets) ([/templates](/templates)) |
-| **Always-on container PaaS**       | Billed continuously while sockets remain open | None                                      | Self-managed socket server                                                                                             |
-| **Stateless PaaS + Pusher / Ably** | `$0` app compute when stateless               | Separate Pusher, Ably, or Liveblocks bill | Two-vendor integration                                                                                                 |
+A WebSocket is a phone call that nobody hangs up. On most hosts the call ends in your app, so
+your app has to stay awake for it. A chat, a dashboard or a delivery tracker is silent most
+of the time, but you pay for every minute of the silence. If the host puts the app to sleep
+anyway, everyone is cut off.
 
-## How Gregale separates sockets from compute
+There are three ways out:
 
-Gregale splits connection state from application execution:
+| Way                                        | While everyone is quiet               | What you add                              |
+| ------------------------------------------ | ------------------------------------- | ----------------------------------------- |
+| Keep the app awake                         | You pay for the whole time            | Nothing                                   |
+| A separate service, such as Pusher or Ably | The app can sleep                     | A second company, a second bill, its SDK  |
+| **Gregale holds the connections**          | The app sleeps, and nobody is cut off | One command. The browser needs no library |
 
-- **Idle connections cost your app nothing.** Clients connect to `wss://<your-app-host>/__gregale/realtime/<endpoint-id>` (or SSE), and Gregale answers heartbeats while your microVM stays paused or parked.
-- **Client frames wake the app only on activity.** On the original protocol, Gregale turns `connect`, `message`, and `disconnect` events into signed `POST` callbacks to `/realtime/connect`, `/realtime/message`, and `/realtime/disconnect` under your callback URL with `Authorization: Bearer <callback token>` (retrying timeouts, `408`, `429`, and `5xx` up to three times). Once handled, your app can idle and park again.
-- **Backend publishes do not hold sockets.** Your app broadcasts with `gregale realtime publish` (or the REST API / SDK), or targets a single socket with `gregale realtime send`, and can park immediately afterward.
-- **Watch out for 30-second re-auth callbacks on busy resumable channels.** For the resumable protocol (Preview), `/realtime/authorize-channel` is re-checked every 30 seconds while messages flow. Idle subscriptions call nothing, and Preview `channel_rules` authorize subscriptions directly from JWT claims without waking your app.
+## Set it up
 
-Use `gregale app <slug> --websocket-enabled` when your app sends high-frequency streams continuously and needs to stay awake anyway; use managed realtime when connections stay open for a long time and traffic is sparse.
-
-## Creating an endpoint and rotating credentials
-
-Create an endpoint with OIDC JWT verification (RS256/384/512 or ES256/384/512 against your JWKS URL) for browsers and multi-tenant apps, or `static_bearer` for trusted backend callers, piping the callback token over stdin so it stays out of shell history:
+Create the place where clients connect:
 
 ```bash
-printf '%s\n' "$CALLBACK_TOKEN" | gregale realtime create my-app \
-  --callback-url https://my-app.example.com \
+printf '%s' "$CALLBACK_TOKEN" | gregale realtime create my-app \
+  --callback-url https://my-app.gregale.app \
   --callback-auth-token-stdin \
-  --auth-mode oidc_jwt \
-  --auth-issuer https://id.example.com \
-  --auth-jwks-url https://id.example.com/.well-known/jwks.json \
-  --auth-audience realtime \
-  --auth-algorithm RS256 \
-  --allowed-origin https://my-app.example.com
+  --allowed-origin https://my-app.gregale.app
 ```
 
-Once connected, inspect and push from your backend or CLI:
+It prints an address, and the browser connects to it with nothing but its own `WebSocket`:
+
+```js
+const ws = new WebSocket('wss://my-app.gregale.app/__gregale/realtime/ENDPOINT_ID');
+ws.onmessage = (e) => show(e.data);
+ws.onclose = () => setTimeout(connect, 1000 + Math.random() * 4000);
+```
+
+When someone connects, writes or leaves, your app gets a normal `POST`:
+
+```js
+app.post('/realtime/:event', (req, res) => {
+  if (req.get('authorization') !== 'Bearer ' + process.env.CALLBACK_TOKEN) {
+    return res.sendStatus(401);
+  }
+  if (req.params.event === 'message') saveMessage(req.body.connection_id, req.body.text);
+  res.sendStatus(204);
+});
+```
+
+Keep the token check. Without it, anyone could write in someone else's name.
+
+To send something to everyone who follows an order, add the connection to a channel and
+publish to it:
 
 ```bash
-gregale realtime connections my-app EP_ID --principal user-123
-gregale realtime subscribe my-app EP_ID CONNECTION_ID orders
-gregale realtime publish my-app EP_ID orders --data '{"id":42}'
-gregale realtime send my-app EP_ID CONNECTION_ID --data 'hi'
-gregale realtime close my-app EP_ID CONNECTION_ID --reason "signed out"
+gregale realtime subscribe my-app ENDPOINT_ID CONNECTION_ID order-1003
+gregale realtime publish my-app ENDPOINT_ID order-1003 --data 'packed'
 ```
 
-Static bearer tokens rotate without downtime via `gregale realtime auth rotate`, keeping the previous token valid until a grace deadline or `gregale realtime auth finalize`. Any open connection whose token or origin is no longer valid is closed automatically with WebSocket code `1008`.
+Your code can make the same calls through the API, for example from a scheduled task. The app
+that people are connected to doesn't have to be awake for it.
 
-## Included limits across paid plans
+If your users are signed in, let Gregale check their login token when they connect
+(`--auth-mode oidc_jwt`). [Managed realtime](/docs/realtime) shows the settings.
 
-Realtime has no separate per-connection or channel surcharge; delivered messages count only toward your app's monthly egress:
+## How many connections
 
-| Plan  | Endpoints per app / account | Concurrent connections per account |
-| ----- | --------------------------: | ---------------------------------: |
-| Hobby |                      2 / 10 |                                200 |
-| Pro   |                     10 / 50 |                              1,000 |
-| Scale |                    25 / 250 |                              5,000 |
+| Plan  | Endpoints per app / account | Open connections per account |
+| ----- | --------------------------: | ---------------------------: |
+| Hobby |                      2 / 10 |                          200 |
+| Pro   |                     10 / 50 |                        1,000 |
+| Scale |                    25 / 250 |                        5,000 |
 
-Individual realtime nodes allow up to 512 open connections from one client IP address, and original-protocol clients can send 20 frames per second (bursts of 40) with messages up to 1 MiB.
+There is no price per connection or per message. What you send counts toward your monthly
+traffic. See [pricing](/pricing).
 
-## When another option fits better
+## What it doesn't do yet
 
-- **High-frequency bidirectional streams:** Online games, collaborative audio/video signaling under constant load, or custom binary protocols that saturate connections every second are simpler on always-on sockets (`gregale app <slug> --websocket-enabled`) than callback hops.
-- **Teams needing GA history and presence immediately:** Retained 24-hour message history, resumable cursors, presence, and channel rules are in per-account Preview on Gregale. If you need those features in production before Preview is enabled on your account, managed services such as Pusher or Ably cover them today.
+- **Missed messages.** Someone who is offline doesn't get what was sent in the meantime. Save
+  each message in your database and load the last ones after every connect.
+- **Server-Sent Events.** The one-way kind of stream needs saved history, and that part is in
+  preview, opened for one account at a time. Use a WebSocket for now, or stream from your app
+  for short answers.
+- **Socket.IO.** It has its own language on top of WebSocket, so it needs a server that stays
+  awake.
+- **Who is online now,** and catching up after a break, are in preview too. If you need them
+  today, Pusher and Ably have them.
 
-See [Managed realtime](/docs/realtime), [How scaling to zero works](/docs/scale-to-zero), [Scale to zero without slow cold starts](/articles/scale-to-zero-without-cold-starts), and [Gregale pricing](/pricing) for the full configuration and limits.
+**Don't use it for a game or a live drawing board.** When messages come many times a second,
+the app is awake anyway, and a direct connection is simpler:
 
-For how Cloudflare Durable Objects, Amazon API Gateway, Cloud Run, Fly.io, Vercel and Railway handle open connections, see [Where to host a WebSocket server in 2026](/articles/websockets-scale-to-zero-platforms-compared).
+```bash
+gregale app my-app --websocket-enabled
+```
 
-If you serve WebSockets directly from FastAPI, [test reconnect and missed-event replay after a redeploy](/articles/fastapi-websocket-reconnect-after-redeploy). For a deeper comparison of edge socket offload on Durable Objects, Fastly Fanout, Pushpin GRIP, AWS API Gateway, and Gregale Managed Realtime, see [WebSocket & SSE offload compared](/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives).
+## Other hosts and open connections
 
-For a full example with a database and staff replies, see [how to build a live support chat](/articles/build-live-support-chat-scale-to-zero).
+| Host                 | A quiet connection                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| **Google Cloud Run** | Keeps the instance active and billed. Cut after 5 minutes by default, 60 at most                  |
+| **Render**           | Stays open with no time limit, until the instance is replaced, as in a deploy                     |
+| **Railway**          | The service sleeps when it sends nothing out for a while. A heartbeat from the app keeps it awake |
+
+Checked against each vendor's public documentation on December 26, 2026:
+[Cloud Run](https://docs.cloud.google.com/run/docs/triggering/websockets),
+[Render](https://render.com/docs/websocket),
+[Railway](https://docs.railway.com/reference/app-sleeping).
+[Where to host a WebSocket server](/articles/websockets-scale-to-zero-platforms-compared)
+compares nine hosts, and
+[this guide](/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives) looks at the
+others that hold connections for you, such as Cloudflare Durable Objects.
+
+## Next steps
+
+- [Build a live support chat](/articles/build-live-support-chat-scale-to-zero) is a complete
+  example with a database and answers from your team.
+- The [example project](https://github.com/gregale-dev/scale-to-zero-websockets) is ready to
+  deploy, like our other [templates](/templates).
+- Do you run WebSockets inside FastAPI?
+  [Test what happens after a deploy](/articles/fastapi-websocket-reconnect-after-redeploy).
+- [How sleeping works](/docs/scale-to-zero), and
+  [how to keep the first request fast](/articles/scale-to-zero-without-cold-starts).
