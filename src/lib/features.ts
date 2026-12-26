@@ -207,86 +207,144 @@ rollout: aborted at 0% traffic (step 1/4)
     slug: 'edge-security',
     category: 'Edge protection',
     maturity: 'GA & Beta',
-    plans: 'Free+ (edge rules), Hobby+ (challenge), Pro+ (WAF)',
-    title: 'Pre-wake WAF & edge security',
-    headline: 'Block OWASP attacks and scrapers at the edge before your app even wakes',
+    plans: 'All plans; firewall on Pro+',
+    title: 'Firewall, rate limits and rules in front of your app',
+    headline: 'Attacks are refused before they reach your app',
     summary:
-      'In-path OWASP Core Rule Set WAF blocking, adaptive proof-of-work browser challenges, declarative edge caching, and replayable trace tests that reject hostile traffic before waking parked compute.',
+      'Limit logins, close an admin path, block known attacks and cache public pages with one command each. The rules run in front of your app, so your code doesn’t change.',
+    problem:
+      'A few hours after an app goes online, strangers try its login page, ask for /admin and send SQL in the search box. You can write protection into every app, or put another company in front of it and move your domain there. In both cases it is work that no customer sees.',
     overview:
-      'On scale-to-zero platforms without edge enforcement, every scanner probe or credential-stuffing burst wakes a container and bills compute. Gregale evaluates WAF rules, rate limits, IP/country/token checks, and browser challenges in the public edge path so blocked requests receive 403 at $0 compute cost.',
-    updatedOn: '2026-12-08',
-    codeTitle: 'Trace and test edge rules locally or against a live project environment',
+      'On Gregale you add a rule to the app. Rules can limit how often somebody calls, close a path, block countries or addresses, ask for a valid sign-in token, check the shape of a request and keep a copy of an answer. A refused request stops there. It doesn’t start a sleeping app, and it costs you no compute.',
+    updatedOn: '2026-12-26',
+    codeTitle: 'Four rules for one app',
     codeLanguage: 'bash',
-    codeSnippet: `# Replay a versioned edge-rule scenario from a JSON file
-gregale edge rule trace my-api --file ./edge-trace.json
+    codeSnippet: `# At most one login try a second for each visitor, and five at once
+gregale edge rule create --app my-api --kind throttle --match-host @app \\
+  --match-path /login --throttle-requests-per-second 1 --throttle-burst 5 \\
+  --throttle-key-by ip
 
-# Or trace a live project environment against its effective policy
-gregale edge rule trace my-api --project shop --environment staging --url https://staging.shop.gregale.app/search`,
+# Block SQL injection, scripts and path tricks everywhere (Pro and Scale)
+gregale edge rule create --app my-api --kind waf --waf-mode block \\
+  --match-host @app --match-path '/**'
+
+# Close the admin pages to everybody outside the office
+gregale edge rule create --app my-api --kind ip --match-host @app \\
+  --match-path '/admin/**' --ip-allow 203.0.113.0/24
+
+# Answer the price list from a copy for 30 seconds
+gregale edge rule create --app my-api --kind cache --match-host @app \\
+  --match-path /prices --cache-max-age-seconds 30`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We put these kinds of rules in front of a small shop API and then attacked it ourselves. The shop had no protection of its own.',
+      results: [
+        { label: '30 logins at once, limit of 5', value: '5 reached the app, 25 got 429' },
+        { label: 'SQL in the search box, 3 variants', value: 'All 403' },
+        { label: 'A script tag and a path to /etc/passwd', value: 'Both 403' },
+        { label: 'A search for O’Brien', value: 'Worked. The apostrophe alone is fine' },
+        { label: '60 attacks on a sleeping app', value: '60 blocked, the app stayed asleep' },
+        { label: 'Price list while the app slept', value: 'Answered from the copy' },
+        { label: 'Taking back the last rule', value: 'One command' },
+      ],
+      note: 'We sent the attacks from one laptop. This was a test of the rules, not of a flood from thousands of machines.',
+    },
     highlights: [
       {
-        title: 'In-path OWASP WAF blocking',
+        title: 'Try a rule before it is live',
         detail:
-          'kind=waf rules on Pro and Scale inspect matched headers and URLs against the OWASP Core Rule Set (SQLi, XSS, path traversal, scanners). Block mode rejects with 403 before waking your app at paranoia level 1; paranoia level 2 runs in observe-only preview.',
+          'gregale edge rule trace takes a path and an address and tells you which rule would stop the request, and why. The firewall can also start in a mode that only writes down what it would block.',
       },
       {
-        title: 'Zero-third-party browser challenge',
+        title: 'Every change is a version',
         detail:
-          'kind=challenge stops scrapers with a lightweight proof-of-work check and signed pass cookie on custom domains too, while verified API keys, consumer keys, and JWTs pass without friction.',
+          'The history shows each change to the rules. If a rule locks out real customers, go back to the version before it. Your app is not deployed again.',
       },
       {
-        title: 'Replayable edge rule trace & rollback',
+        title: 'You see what was stopped, and why',
         detail:
-          'Verify how a request matches your rules before pushing changes using gregale edge rule trace scenarios, and inspect rule revision history or roll back anytime.',
+          'The summary counts refused requests by kind. For a firewall hit it names the rule from the OWASP Core Rule Set and the part of the request that matched. The attack text itself is not stored.',
       },
       {
-        title: 'Serve public API reads without waking your app (beta)',
+        title: 'Limits per customer, not only per address',
         detail:
-          'Serve public reads like /api/pricing from the edge while your app is parked. Set a freshness window, limit background refreshes to running instances, and purge the cache when prices change.',
+          'Count by visitor address, API key, signed-in user or country. A whole office behind one address doesn’t have to share a limit.',
       },
     ],
     comparison: [
       {
-        capability: 'Requests blocked before app wake',
-        typicalPaas: 'Traffic reaches container or requires external WAF proxy',
-        gregale: 'Refused at the edge (403); parked microVM stays at $0',
+        capability: 'Login tries',
+        typicalPaas: 'A library in your app, and a Redis to count in',
+        gregale: 'One rule, on every plan',
       },
       {
-        capability: 'OWASP Core Rule Set WAF',
-        typicalPaas: 'Usually an enterprise add-on or external CDN layer',
-        gregale: 'Built-in kind=waf rules with observe, warn, and block modes',
+        capability: 'A firewall for known attacks',
+        typicalPaas: 'A second service in front, with your domain moved there',
+        gregale: 'One rule on Pro and Scale, on your own domain too',
       },
       {
-        capability: 'Scraper challenge without CAPTCHA SaaS',
-        typicalPaas: 'External CAPTCHA scripts or Cloudflare enterprise config',
-        gregale: 'Native proof-of-work pass cookie that exempts API keys & JWTs',
+        capability: 'Bots at night, when nobody uses the app',
+        typicalPaas: 'Each request starts the app or keeps it running',
+        gregale: 'Refused requests don’t start it',
+      },
+      {
+        capability: 'A rule that was a mistake',
+        typicalPaas: 'Find out what it was before',
+        gregale: 'Go back to an earlier version of the rules',
       },
     ],
+    limits: [
+      'Rate limits, country rules and request checks are on every plan. Free includes one country rule. Address rules, sign-in tokens and the response cache start at Hobby, and the firewall at Pro. The cache is in beta.',
+      'The firewall checks the address, the query and the headers of each request. It looks at only a small part of the body, and it is no replacement for safe database queries in your code.',
+      'With very heavy traffic, about 500 requests a second for one app, some requests pass the firewall unchecked, so that it never slows your app down. They are counted.',
+      'A check that makes suspicious browsers prove themselves exists, but it isn’t open to every account yet.',
+    ],
+    elsewhere: [
+      'Pick Cloudflare or a similar network in front of your app when you expect large floods, or need firewall rules written by your own security team.',
+    ],
     docSlugs: [
-      { slug: 'security', label: 'Security & WAF' },
-      { slug: 'edge-rules', label: 'Edge rules' },
-      { slug: 'edge-rule-trace', label: 'Edge rule trace' },
-      { slug: 'cache', label: 'Response caching' },
+      { slug: 'edge-rules', label: 'All kinds of rules' },
+      { slug: 'edge-rate-limits', label: 'Rate limits' },
+      { slug: 'waf', label: 'Web application firewall' },
+      { slug: 'edge-ip-rules', label: 'Allow or block addresses' },
+      { slug: 'edge-geo-blocking', label: 'Block or allow countries' },
+      { slug: 'edge-jwt', label: 'Require a sign-in token' },
+      { slug: 'cache', label: 'Response cache' },
+      { slug: 'edge-rule-testing', label: 'Test a rule first' },
     ],
     articleSlugs: [
       'edge-rules-rate-limiting-trace-testing',
+      'rate-limit-api-per-ip-without-code',
       'declarative-edge-response-cache',
+      'cache-api-responses-while-app-sleeps',
       'ssrf-protection-egress-denylist-paas',
     ],
     faq: [
       {
-        question: 'Do blocked requests wake a parked Gregale app or count toward my bill?',
+        question: 'Do blocked requests wake a sleeping app or cost money?',
         answer:
-          'No. Requests refused at the edge by WAF block rules, browser challenges, rate limits, or access controls never wake your Firecracker microVM and cost nothing.',
+          'No. We sent 60 attacks to a sleeping app. All of them got 403, and the app was still asleep afterwards. Refused requests use no compute.',
       },
       {
-        question: 'Which plans include WAF and browser challenge rules?',
+        question: 'Will the firewall block real customers?',
         answer:
-          'General edge rules and rate limits are available across plans including Free. Browser challenges (kind=challenge) unlock on Hobby, Pro, and Scale (up to 3, 10, and 25 rules). OWASP WAF rules (kind=waf) unlock on Pro and Scale, with observe/warn/block available per account rollout at paranoia level 1.',
+          'It can. A search for “O’Brien” passed in our test, but a page where people type code could match an attack rule. Start in observe mode, look at what it found, exclude the rules that are wrong for your app, and then switch to block.',
       },
       {
-        question: 'Will browser challenge rules break API clients calling my backend?',
+        question: 'Do the rules work on my own domain?',
         answer:
-          'No. Requests carrying a verified API key, consumer key, or JWT bypass the browser challenge automatically so programmatic clients keep working.',
+          'Yes. Use @app as the host, and a rule covers the gregale.app address and every domain of the app. A rule for a single host leaves the others open.',
+      },
+      {
+        question: 'Which plans include the firewall?',
+        answer:
+          'Pro and Scale. It uses the OWASP Core Rule Set, a public list of attack patterns that many firewalls share. Rate limits are on every plan, Free included.',
+      },
+      {
+        question: 'Do I still need checks in my own code?',
+        answer:
+          'Yes. Use safe database queries, and check who may see what. The rules stop noise and common attacks. They don’t know that customer 42 must not open the invoice of customer 43.',
       },
     ],
   },
@@ -435,98 +493,132 @@ Realtime message queued for 1 of 1 targeted connection(s).
     maturity: 'GA & Beta',
     plans: 'Hobby, Pro, Scale',
     pricingCta: 'See workflow plans',
-    title: 'Durable webhooks, delayed tasks & workflows',
-    headline: 'Queue signed webhooks while your app sleeps',
+    title: 'Webhooks, delayed tasks and workflows',
+    headline: 'Work that has to happen, even when your app is down',
     summary:
-      'On Hobby and higher plans, Gregale verifies incoming signatures and saves each webhook before replying. If your app is asleep, Gregale wakes it to deliver the event and retries failed deliveries.',
+      'Receive a payment event while your app sleeps, send a reminder in three days, or run a process that waits for a person. Gregale keeps the work and tries again until it is done.',
+    problem:
+      'A customer pays while your app restarts, and the message from Stripe meets a closed door. A reminder waits in a timer that the next deploy deletes. The usual answer is Redis, a queue, a worker that always runs and a page to see what got stuck. That is a second system next to your app.',
     overview:
-      'External webhook providers time out or fail deliveries if a sleeping backend takes too long to respond or hits a transient error. Gregale combines signature verification, durable queuing, delayed tasks, batch jobs, crons, and multi-step workflow recovery natively on the same platform.',
+      'Gregale has these parts built in, and they share one idea: the work is saved first. Then Gregale starts your app, hands the work over, and tries again when it fails. What still fails after the last try goes to a list, where you can read the error and send it again after a fix.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-13',
-    codeTitle: 'Register a durable Stripe webhook and inspect dead-letter entries',
+    updatedOn: '2026-12-26',
+    codeTitle: 'Schedule a reminder, then repair one that failed',
     codeLanguage: 'bash',
-    codeSnippet: `curl -X POST https://api.gregale.dev/v1/apps/my-api/inbound-webhooks \\
-  -H "Authorization: Bearer $GREGALE_TOKEN" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "name": "stripe-primary",
-    "provider": "stripe",
-    "signing_secret": "whsec_...",
-    "delivery_path": "/internal/stripe"
-  }'
+    codeSnippet: `# One request to your own app, three days from now
+gregale delayed-task add --app my-shop --delay 72h --path /reminders \\
+  --payload '{"order":"1042"}'
 
-# Inspect failed deliveries or delayed tasks in the unified dead-letter ledger
-gregale dlq list my-api`,
+# What failed for good, from webhooks, tasks and background calls
+gregale dlq list my-shop
+
+# After the fix is live, send it again
+gregale dlq replay my-shop EVENT_ID
+
+# Continue a workflow that waits for a person
+gregale workflow events RUN_ID approved --payload '{"by":"mia"}'`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We ran all three in one day: a payment function behind Stripe-signed events, reminders for a shop, and a refund process that waited for a person. We broke each of them on purpose.',
+      results: [
+        { label: 'A payment event for a sleeping app', value: 'Handed over 0.4 s after sending' },
+        { label: 'The same event sent twice', value: 'Delivered once' },
+        { label: 'The function broken for 4 minutes', value: 'Delivered on the 9th try' },
+        { label: 'A forged signature', value: 'Refused, the function never ran' },
+        { label: 'A reminder for a sleeping app', value: '0.7 s after the chosen second' },
+        {
+          label: 'A reminder that failed three times',
+          value: 'Sent again after the fix, and it worked',
+        },
+        { label: 'A refund that waited for a yes', value: 'Ran within a second of the answer' },
+      ],
+      note: 'The payment events were signed by our own test sender with Stripe’s method. The waits in the refund process were minutes, not days.',
+    },
     highlights: [
       {
-        title: 'Persist-before-ack inbound webhooks',
+        title: 'Webhooks: the door is always open',
         detail:
-          'Verifies Stripe or generic HMAC-SHA256 signatures, deduplicates on X-Gregale-Event-ID, persists to the durable queue, and returns 202 Accepted before waking your app.',
+          'Gregale answers Stripe, GitHub or Shopify before your app is even awake. It checks the signature, ignores repeats and delivers when your app is ready.',
       },
       {
-        title: 'Delayed one-shot execution',
+        title: 'Delayed tasks: once, later',
         detail:
-          'Schedule a durable future invocation directly on Gregale without provisioning a separate Redis queue, cron daemon, or external scheduler.',
+          'Schedule one request to your app up to a year ahead, and cancel it if the customer pays first. A deploy in between doesn’t matter.',
       },
       {
-        title: 'Built-in jobs, crons & pull leases',
+        title: 'Workflows: several steps with waits',
         detail:
-          'Run HTTP crons or command tasks alongside your app, process large batches with jobs and artifacts, or lease messages directly from workers without an HTTP listener.',
+          'Write the process as one function in Node.js, Python or Go. Finished steps are saved, so it continues at the same line after an error, a deploy or a week.',
       },
       {
-        title: 'Stored & code-first durable workflows',
+        title: 'One list for everything that failed',
         detail:
-          'Orchestrate multi-step execution with retries, waits, dependencies, scheduled triggers, workflow insights, and configurable recovery policies.',
+          'Failed webhooks, tasks and background calls are in the same place, with the error and the original data. Send one again, or all of them.',
       },
     ],
     comparison: [
       {
-        capability: 'Webhooks arriving while backend sleeps',
-        typicalPaas: 'May time out on cold boot or drop on 503',
-        gregale: 'Signature checked and queued durably before 202 Accepted',
+        capability: 'A webhook while the app is asleep or broken',
+        typicalPaas: 'The sender tries again later, or gives up',
+        gregale: 'Accepted at once, delivered when the app works',
       },
       {
-        capability: 'Delayed tasks, crons & retries',
-        typicalPaas: 'Requires Upstash QStash, Inngest, or Temporal add-ons',
-        gregale: 'Built into the core API with unified dead-letter ledger',
+        capability: '“Do this in three days”',
+        typicalPaas: 'Redis, a queue library and a worker that always runs',
+        gregale: 'One request or one command',
       },
       {
-        capability: 'Pull-queue worker model',
-        typicalPaas: 'Manage SQS/RabbitMQ separately',
-        gregale: 'Pull leases with capacity-controlled worker acks/nacks',
+        capability: 'A process with steps and waits',
+        typicalPaas: 'Status columns, a cron job and a lot of ifs',
+        gregale: 'One function that picks up where it stopped',
       },
     ],
+    limits: [
+      'All three start at the Hobby plan. Delayed tasks and workflows are in beta.',
+      'The number of tries depends on the plan: 3 on Hobby, 10 on Pro, 25 on Scale. By default the first ones come within seconds, so set longer waits if your outages last longer.',
+      'Work can arrive twice in rare cases. Each webhook, task and step has an id, and your code should check it before it charges a card.',
+      'The longest wait is a year for a delayed task. For a workflow it is 30 days on Hobby, 90 on Pro and 365 on Scale.',
+    ],
+    elsewhere: [
+      'Pick Temporal when many teams and languages share the same workflows, and you have people to run it or a budget for its cloud.',
+      'Pick a real message queue, such as SQS or Kafka, for a steady stream of thousands of messages a second.',
+    ],
     docSlugs: [
-      { slug: 'inbound-webhooks', label: 'Inbound webhooks' },
-      { slug: 'event-driven', label: 'Event-driven workloads' },
-      { slug: 'stored-workflows', label: 'Stored workflows' },
-      { slug: 'code-workflows', label: 'Code workflows' },
-      { slug: 'jobs', label: 'Jobs' },
-      { slug: 'crons', label: 'Scheduled crons' },
-      { slug: 'queue-pull-leases', label: 'Pull-queue leases' },
+      { slug: 'inbound-webhooks', label: 'Receive webhooks' },
+      { slug: 'delayed-tasks', label: 'Delayed tasks' },
+      { slug: 'code-workflows', label: 'Workflows in code' },
+      { slug: 'async-invocations', label: 'Run a request in the background' },
+      { slug: 'crons', label: 'Repeating schedules' },
+      { slug: 'event-driven', label: 'All event features' },
     ],
     articleSlugs: [
       'durable-inbound-webhooks-scale-to-zero',
+      'delayed-tasks-without-redis-scale-to-zero',
       'durable-code-workflows-scale-to-zero',
-      'stored-workflow-recovery-missed-schedules',
+      'workflow-human-approval-step',
       'scale-to-zero-cron-jobs-event-triggers',
-      'pull-queue-workers-workload-identity',
     ],
     faq: [
       {
-        question: 'Which webhook providers are supported out of the box?',
+        question: 'Which webhook senders work?',
         answer:
-          'Inbound webhook endpoints support stripe (verifying Stripe signatures with sealed secrets) and generic HMAC-SHA256 senders using X-Gregale-Event-ID, X-Gregale-Event-Type, X-Gregale-Timestamp, and X-Gregale-Signature headers.',
+          'Stripe, GitHub, Shopify and every service that follows Standard Webhooks, such as those built on Svix. Your own systems can sign with HMAC-SHA256. We tested Stripe’s method and our own sender. For anything else, let your app check the signature on a normal path.',
       },
       {
-        question: 'What happens if my app returns an error when delivering a queued webhook?',
+        question: 'What happens when my app keeps failing?',
         answer:
-          'Failed deliveries retry according to your plan policy (3, 10, or 25 attempts on Hobby, Pro, and Scale) and land in the app dead-letter queue (gregale dlq list) for inspection and replay.',
+          'After the last try, the work goes to the list of failed items. gregale dlq list shows it, and gregale dlq replay sends it again. We replayed a failed reminder, and the fixed version had it half a second later.',
       },
       {
-        question: 'Can I share one workflow recovery policy across scheduled and manual runs?',
+        question: 'Should I use a delayed task or a workflow?',
         answer:
-          'Yes. Stored workflows, delayed tasks, and async invocations expose run history, status insights, and policy-based recovery in both the dashboard and CLI.',
+          'Use a delayed task for one thing that happens once, such as a reminder. Use a workflow when there are several steps, or when it has to wait for an answer.',
+      },
+      {
+        question: 'Do I pay while something waits?',
+        answer:
+          'No compute. The app can sleep while a reminder or a workflow waits. You pay for the seconds it runs when the work arrives, and the plan starts at $10 a month.',
       },
     ],
   },
@@ -665,91 +757,123 @@ restore=76ms readiness=5ms wake_to_running=123ms first_byte=346ms`,
   {
     slug: 'zero-secret-outbound',
     category: 'Zero-trust security',
-    maturity: 'GA & Beta',
-    plans: 'Free+ (secrets, OIDC, scans), Hobby+ (outbound integrations)',
-    title: 'Zero-secret outbound relay & workload identity',
-    headline: 'Call third-party APIs without ever putting the API key in your app’s environment',
+    maturity: 'Beta',
+    plans: 'Hobby, Pro, Scale',
+    title: 'Call other services without a key in your app',
+    headline: 'Your app uses the key, but never has it',
     summary:
-      'Inject upstream API credentials at Gregale’s outbound relay, exchange short-lived OIDC workload identity tokens, scan deployments for CVEs and leaked secrets, and reload secrets without dropping traffic.',
+      'Give the key for Stripe, Resend or OpenAI to Gregale, not to the app. Gregale adds it to each allowed request on the way out. A stolen app or a leaked log has no key in it.',
+    problem:
+      'Most apps carry five or six keys in their settings. Every library you install can read them, and so can a debug page or a coding agent with a shell. A key that gets out works from anywhere in the world, for everything the provider allows.',
     overview:
-      'Storing raw vendor API keys in container environment variables exposes credentials to application-level RCE, dependency supply-chain leaks, or stale snapshots. Gregale removes static secrets wherever possible and strictly controls every credential that remains.',
-    updatedOn: '2026-12-08',
-    codeTitle: 'Keep vendor keys in Gregale’s outbound relay and rotate app secrets safely',
+      'You register a provider once: its address, what your apps may do there, and the key. Then you connect the apps that need it. Inside the app there is only a local address. Gregale knows which app is calling because each one runs in its own virtual machine, checks the request, adds the key and passes it on.',
+    updatedOn: '2026-12-26',
+    codeTitle: 'Connect an app to OpenAI without giving it the key',
     codeLanguage: 'bash',
-    codeSnippet: `# Seal a provider Authorization header in Gregale's outbound relay (never exposed in app env)
-curl -X PUT https://api.gregale.dev/v1/outbound/integrations/$INTEGRATION_ID/credential \\
-  -H "Authorization: Bearer $GREGALE_TOKEN" \\
-  -H "Content-Type: application/json" \\
-  -d '{"authorization": "Bearer re_live_..."}'
+    codeSnippet: `# Reads the key from your shell once and stores it sealed
+gregale add ai --app my-app --provider openai --name openai \\
+  --key-env OPENAI_API_KEY
 
-# Rotate an app secret cleanly with snapshot invalidation and rolling drain
-gregale env rotate --app my-api DATABASE_URL="$NEW_DATABASE_URL" --restart`,
+# At most 5 calls a second
+gregale ai request-policy set INTEGRATION_ID --rate 5 --burst 5
+
+# In the app, the OpenAI library works unchanged. Other providers:
+# fetch(process.env.GREGALE_OUTBOUND_URL + '/i/INTEGRATION_ID/emails', ...)`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We built a small provider that wants a key, connected one app to it, and then tried to get the key out of that app or do more than it was allowed to.',
+      results: [
+        { label: 'The key in the app’s settings or process', value: 'Not found' },
+        { label: 'An allowed call, there and back', value: '13 to 18 ms' },
+        { label: 'DELETE, when only GET and POST are allowed', value: 'Refused' },
+        { label: 'An admin path, also through /v1/../', value: 'Refused' },
+        { label: 'Another app in the same account', value: 'Refused' },
+        { label: '20 calls at once, limit of 5', value: '5 answered, 15 got 429' },
+      ],
+      note: 'The provider ran on Gregale too, so the times leave out the trip to a service somewhere else. We did not test the daily limit or the pause after repeated errors.',
+    },
     highlights: [
       {
-        title: 'Credential-injecting outbound relay',
+        title: 'One key, small permissions',
         detail:
-          'Register provider origin, allowed HTTP methods/paths, and daily limits on an outbound integration (per-account preview on paid plans). The relay attaches Authorization in transit — app code never reads the key.',
+          'Many providers sell only a key that can do everything. Here you allow POST to /emails and nothing else, even if the key could also delete your account.',
       },
       {
-        title: 'Short-lived OIDC workload identity',
+        title: 'Limits for calls that cost money',
         detail:
-          'Authenticate workloads to external cloud providers with signed short-lived OIDC tokens instead of pasting static cloud access keys.',
+          'Set calls per second and calls per day, for the provider and for each app. A loop in your code stops at the limit, not at the end of your card.',
       },
       {
-        title: 'Automated CVE & secret scanning',
+        title: 'Change a key in one place',
         detail:
-          'Every deployment can be scanned for known vulnerabilities and accidentally committed credentials alongside an outbound SSRF egress denylist covering RFC1918, loopback, and IMDS.',
+          'Store the new key once, and every connected app uses it. The apps don’t change and don’t restart, because they never had the old one.',
       },
       {
-        title: 'Snapshot-safe secret rotation',
+        title: 'For the keys that must stay in the app',
         detail:
-          'Mutating a secret invalidates prior snapshots immediately; adding --restart queues a rolling replacement that drains old VMs without ever snapshotting old credentials.',
+          'Some do, such as a database password. They are stored sealed, shown to nobody, and an old value can’t come back from a sleeping copy of the app.',
       },
     ],
     comparison: [
       {
-        capability: 'Third-party API credentials in app runtime',
-        typicalPaas: 'Plain env vars readable by any compromised package',
-        gregale: 'Outbound relay injects sealed headers outside the microVM',
+        capability: 'The key for an outside service',
+        typicalPaas: 'In an environment variable, readable for all code in the app',
+        gregale: 'Outside the app. The app sees a local address',
       },
       {
-        capability: 'Cloud provider auth',
-        typicalPaas: 'Static IAM keys copied into env config',
-        gregale: 'Short-lived OIDC workload identity tokens (Beta)',
+        capability: 'What a stolen app can do',
+        typicalPaas: 'Everything the key allows, from anywhere',
+        gregale: 'Only the calls you allowed, only from there',
       },
       {
-        capability: 'Snapshots after secret rotation',
-        typicalPaas: 'Risk of stale memory/env state in warm containers',
-        gregale: 'Auto-invalidates snapshots + rolling --restart drain',
+        capability: 'Test copies of the app',
+        typicalPaas: 'Often have the production key',
+        gregale: 'Are refused. They need a key of their own',
       },
+    ],
+    limits: [
+      'It is in beta on Hobby, Pro and Scale.',
+      'The provider has to take its key in the Authorization header, over HTTPS. Services that want each request signed need the key in the app.',
+      'Pull request previews and staging can’t use it.',
+      'AI providers have a command. For all others you set it up with three requests to the Gregale API.',
+      'An account can have 25 providers.',
     ],
     docSlugs: [
       { slug: 'outbound-integrations', label: 'Outbound integrations' },
-      { slug: 'secrets', label: 'Secrets management' },
+      { slug: 'ai-gateway', label: 'AI gateway' },
+      { slug: 'secrets', label: 'Sealed secrets' },
+      { slug: 'secrets-rotate', label: 'Change a secret' },
+      { slug: 'egress-denylist', label: 'Blocked destinations' },
       { slug: 'security', label: 'Security overview' },
-      { slug: 'egress-denylist', label: 'Egress denylist' },
     ],
     articleSlugs: [
       'zero-secret-outbound-api-relay',
+      'let-coding-agent-set-up-app-without-seeing-secrets',
       'zero-restart-secret-rotation',
       'pull-queue-workers-workload-identity',
       'ssrf-protection-egress-denylist-paas',
     ],
     faq: [
       {
-        question: 'Can my application code read a credential stored on an outbound integration?',
+        question: 'Can my own code read the key?',
         answer:
-          'No. The credential is sealed at rest and never exposed in the microVM environment or API responses (which only report credential_configured: true). Gregale injects it at the outbound relay after checking method, path, and rate policy.',
+          'No. It is stored sealed, no request returns it, and it is added after the request has left the app. In our test we searched the settings and the running process, and it wasn’t there.',
       },
       {
-        question: 'Are outbound integrations enabled by default on all accounts?',
+        question: 'What can an attacker inside my app still do?',
         answer:
-          'Outbound integrations are available on Hobby, Pro, and Scale plans as a per-account preview enabled through support. Sealed app secrets, OIDC workload identity, and egress SSRF protection are available independently.',
+          'Make the calls that you allowed, from that app, up to your limits. They can’t take the key away and use it elsewhere. Keep the allowed paths and the daily limit small.',
       },
       {
-        question: 'How does secret rotation interact with Firecracker snapshots?',
+        question: 'Is it slower than calling the provider directly?',
         answer:
-          'Updating or rotating any secret automatically invalidates existing snapshots so no restored microVM can boot with old credentials. Passing --restart runs a rolling cold-boot replacement cleanly.',
+          'A little. In our test, a call through the relay and back took 13 to 18 ms with a provider next door. For an email or an AI answer you won’t notice it.',
+      },
+      {
+        question: 'Does it work with my library?',
+        answer:
+          'If the library lets you set the base address, yes. For OpenAI and Anthropic, Gregale sets it for you. A library with a fixed address, or one that signs requests, needs the key in the app.',
       },
     ],
   },

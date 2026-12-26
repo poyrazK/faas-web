@@ -1482,7 +1482,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'zero-secret-outbound-api-relay',
         doc: 'outbound-integrations',
-        modified: '2026-12-06',
+        modified: '2026-12-26',
       },
       {
         slug: 'openapi-breaking-change-deploy-gate',
@@ -2021,7 +2021,7 @@ describeBuilt('prerendered pages', () => {
       /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1]
     )['@graph'];
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
-    expect(graph[0].dateModified).toBe('2026-12-15');
+    expect(graph[0].dateModified).toBe('2026-12-26');
     type Trial = {
       group: string;
       site: string;

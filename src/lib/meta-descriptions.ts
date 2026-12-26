@@ -16,9 +16,9 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/features/database-rollbacks':
     'New versions start with 1% of requests and go back by themselves when errors rise. See a real bad release stopped, and Postgres restored to a copy.',
   '/features/durable-webhooks-and-workflows':
-    'Explore signed requests, durable queues and retries for Stripe and other webhook senders on Hobby and higher plans.',
+    'Payment events, reminders and long processes that survive a crash or a deploy. See what happened when we broke each of them on purpose.',
   '/features/edge-security':
-    'An OWASP Core Rule Set WAF, proof-of-work browser challenges, edge caching and replayable trace tests that stop hostile traffic before it wakes your app.',
+    'Limit logins, close admin paths and block known attacks in front of your app. See 60 attacks on a sleeping app, all refused, and the app stayed asleep.',
   '/features/firecracker-scale-to-zero':
     'Each app runs in its own Firecracker microVM, is saved to disk when idle and continues from memory. See five measured wakes and how other hosts compare.',
   '/features/mcp-hosting':
@@ -28,7 +28,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/features/strict-budgets':
     'A hard cap on extra charges is on by default for every paid plan. At the limit your workloads stop and nothing is deleted. See how other hosts do it.',
   '/features/zero-secret-outbound':
-    'Inject API credentials at Gregale’s outbound relay, use short-lived OIDC workload tokens, scan deploys for CVEs and leaked secrets, reload without downtime.',
+    'Your app calls Stripe, Resend or OpenAI, and the key stays with Gregale. See how we tried to steal it, and which calls were refused.',
   '/research/agent-ops-guardrails-matrix-2026-11-25':
     '8 backend platforms tested on 8 safety controls for AI coding agents: JSON CLI, MCP server, scoped keys, cost previews, approvals, undo and auto-rollback.',
   '/research/paas-intermittent-api-cost-model-2026-11-25':
@@ -42,7 +42,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/solutions/safe-production-deploys':
     'Every release starts with 1% of requests and goes back by itself when errors rise. See a real bad version stopped, and one-command rollback.',
   '/solutions/scale-to-zero-apis':
-    'Estimate scale-to-zero API costs on Free and Hobby. See when billing pauses, what wakes an app and whether a Docker container fits the free plan.',
+    '20 calls in ten minutes counted as 32 seconds of compute. See how a sleeping API answers, what wakes it, and when an always-on server is the better choice.',
   '/articles/ai-agent-production-approval':
     'Which AI platforms ask a person before deploying, how to add an approval step, on AWS too, and what one agent key could and could not do in our test.',
   '/articles/antigravity-ide-mcp-server-deploy':
@@ -117,8 +117,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Local files, /tmp, in-memory sessions, timers and startup connections don’t survive a park. Gregale refuses stateful images and flags writes that will be lost.',
   '/articles/zero-code-otel-sql-regression-tracing':
     'Find which deploy made your database queries slower: one line in gregale.yaml traces SQL for Node and Python and flags deploy-to-deploy regressions.',
-  '/articles/zero-secret-outbound-api-relay':
-    'Keep API keys out of your app: Gregale’s outbound relay adds sealed credentials outside the microVM, with path allowlists, circuit breakers and budgets.',
 };
 
 /** A page's search snippet: its entry above, else its own summary. */

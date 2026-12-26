@@ -12852,51 +12852,40 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: COLD_START_SLUG,
-    title: 'Scale to zero and the first HTTP request after an idle hour',
+    title: 'How fast does an app that scaled to zero answer?',
     summary:
-      'See HTTPS time to first byte after 1, 10 and 60 minutes idle. Compare 24 snapshot restores from Canada and Istanbul and download the raw timings.',
+      'An app that slept answered in 173 ms at the median. See every wake we measured, from Canada and Istanbul, the raw data, and how other hosts wake an app.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-15',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'Will Gregale return an HTTP response in a millisecond after an idle hour?',
         answer:
-          'A millisecond describes resuming an app paused in memory. After an idle hour, our Canadian client saw the first byte in 371.1 ms and the next request in 89.1 ms. The platform recorded a 69.3 ms snapshot restore during the first call. DNS took 206.2 ms. This was one pair on the Gregale network with a fresh HTTPS connection per request.',
+          'No. A millisecond is what it takes to continue an app that is paused in memory. After an idle hour, our client in Canada had the first byte in 371.1 ms and the next answer in 89.1 ms. Looking up the address took 206 ms of that.',
       },
       {
-        question: 'How much did client location change time to first byte?',
+        question: 'How much does distance change the first answer?',
         answer:
-          'Across 12 snapshot restores per client, median HTTPS time to first byte was 206 ms from a second Gregale app in Canada and 843 ms from a Mac in Istanbul. Immediate follow-ups took 30 ms and 594 ms. Both clients called the same Go app in Quebec. Each sample includes connection setup and network transit.',
-      },
-      {
-        question: 'How do I compare a wake benchmark with the first HTTP response?',
-        answer:
-          'Check where the timer starts and stops. In the five-runtime study the Go app restored in 50 ms. A client on a new TLS connection saw headers in 460 ms after a restore and 312 ms on an already running app. These are separate medians. Adding the restore time to the client time would count the wait twice.',
-      },
-      {
-        question: 'Which hosts can resume an idle app from saved memory?',
-        answer:
-          'Gregale can pause an app in memory or restore an app snapshot. Fly.io can suspend and resume eligible Machines. AWS Lambda SnapStart restores initialization state from a published version for supported runtimes. These save state at different points.',
-      },
-      {
-        question: 'How do I avoid cold starts when scaling to zero?',
-        answer:
-          'A paused app resumes in memory. Once parked, Gregale restores a snapshot of the running process if one is usable. Otherwise it boots the app from scratch.',
+          'A lot. Across 12 wakes each, the first byte took 206 ms at the median from Canada, where our machines are, and 843 ms from Istanbul. The next request took 30 ms and 594 ms. The wake itself was the same.',
       },
       {
         question: 'How fast does a parked app wake?',
         answer:
-          "In Gregale's published benchmark, 100 snapshot restores of a 256 MiB app took 95 ms at the median and 138 ms at p95, measured inside the platform. A public request also includes network transit and your app's response time.",
+          'In Gregale’s published study, 100 snapshot restores of a 256 MiB app took 95 ms at the median and 138 ms at p95, measured inside the platform. A visitor also waits for the network and for your app.',
+      },
+      {
+        question: 'Does my app start again after sleeping?',
+        answer:
+          'No. Gregale saves the running program and continues it. In our test, an app had slept 17 times and its process still had the start time of the first deploy. If there is no snapshot to use, Gregale does a normal start.',
       },
       {
         question: 'Am I billed while the app is idle?',
         answer:
-          'Paused, frozen and parked instances incur no compute charges. If pausing is unavailable or the app keeps working in the background, it is billed while running.',
+          'No compute. Paused, frozen and parked apps are free of compute charges. An app that keeps working in the background is running, and you pay for that.',
       },
       {
-        question: 'Can I keep an instance warm anyway?',
-        answer:
-          'Yes. On Pro and Scale, `gregale app my-api --min 1` keeps one instance running. You pay for its running time.',
+        question: 'Can I keep one copy running?',
+        answer: 'Yes, on Pro and Scale: gregale app my-api --min 1. You pay for the time it runs.',
       },
     ],
   },
@@ -14567,27 +14556,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: OUTBOUND_RELAY_SLUG,
-    title: 'Call Stripe, OpenAI and third-party APIs without API keys in your app',
+    title: 'Call Stripe, OpenAI and other APIs without a key in your app',
     summary:
-      'Gregale outbound integrations (in preview per account on Hobby, Pro and Scale) inject sealed `Authorization` credentials outside your microVM at `$GREGALE_OUTBOUND_URL`, enforcing method/path allowlists, circuit breakers and daily request budgets.',
+      'Give the key to Gregale, not to your app. See what one app could and could not do in a real test, how to set it up, and when it doesn’t fit.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question:
-          'How can my app call Stripe or OpenAI without holding API keys in environment variables?',
+        question: 'How can my app call Stripe or OpenAI without holding the key?',
         answer:
-          'In the outbound integrations preview (Hobby, Pro and Scale, enabled per account), you upload the `Authorization` header once to Gregale, bind the integration to an app, and call `$GREGALE_OUTBOUND_URL/i/{id}/...` with no credentials in the container.',
+          'On Gregale you store the key on your account and connect the app. The app sends its request to the local address in GREGALE_OUTBOUND_URL, and Gregale adds the key on the way out. It is in beta on Hobby, Pro and Scale.',
       },
       {
-        question: 'What guardrails can the outbound relay enforce?',
+        question: 'What can I limit?',
         answer:
-          'Each integration enforces public-IP-only HTTPS origins, allowed HTTP methods and path prefixes (which app bindings can only narrow), per-second rate limits, circuit breakers and optional `daily_request_limit` caps per integration and per app.',
+          'The methods and paths an app may use, calls per second, calls at the same time and calls per day, for the provider and for each app. In our test, 15 of 20 calls sent at once were refused with 429 because the limit was 5.',
       },
       {
-        question: 'Is outbound relay available for every third-party SDK?',
+        question: 'Does it work with every library?',
         answer:
-          'It is currently in per-account preview and works for HTTPS APIs authenticated with an `Authorization` header. Providers needing custom HMAC request signing headers or client mTLS certificates should keep using `gregale secrets`.',
+          'It works when the library lets you set the base address and the provider takes its key in the Authorization header. Providers that want each request signed, or a client certificate, need the key in the app.',
+      },
+      {
+        question: 'Can a test copy of my app send real email with it?',
+        answer:
+          'No. Pull request previews and staging are refused. Give them a test key of their own.',
       },
     ],
   },
@@ -16382,26 +16375,36 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DELAYED_TASKS_SLUG,
-    title: 'Schedule delayed tasks up to a year ahead without Redis or BullMQ',
+    title: 'Schedule a task for later without Redis or a queue',
     summary:
-      'Schedule one-off delayed tasks up to one year ahead on scale-to-zero apps and cancel them atomically without running Redis or BullMQ.',
+      'Send a reminder in three days with one request, up to a year ahead. See what happened in our test when the app slept, was deployed or failed.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'How far ahead can Gregale schedule a delayed task?',
+        question: 'How far ahead can I schedule a task on Gregale?',
         answer:
-          'Up to one year ahead via scheduled_at or delay_seconds, compared with AWS SQS’s 15-minute maximum DelaySeconds ceiling.',
+          'Up to 365 days. Amazon SQS stops at 15 minutes, and Google Cloud Tasks at 30 days.',
       },
       {
-        question: 'Which plans include delayed tasks and how many can be queued?',
+        question: 'What if my app is asleep or was deployed in the meantime?',
         answer:
-          'Delayed execution is in beta on Hobby (5 pending delayed tasks per app), Pro (50) and Scale (1,000,000), and is not included on Free.',
+          'Gregale starts the app when the task is due. In our test it arrived 0.7 seconds after the chosen second. A task that waited during a deploy went to the new version.',
       },
       {
-        question: 'What happens if I cancel a delayed task that already ran?',
+        question: 'What happens when a delayed task fails?',
         answer:
-          'DELETE /v1/delayed-tasks/{id} only cancels pending tasks and is idempotent. Dispatching or finished tasks stay untouched and return their actual state.',
+          'Gregale tries again: 3 tries by default on Hobby, 10 on Pro and 25 on Scale. After the last one the task goes to a list, and gregale dlq replay sends it again once your code is fixed.',
+      },
+      {
+        question: 'How many tasks can wait at the same time?',
+        answer:
+          'For each app, 100 on Hobby, 1,000 on Pro and 1,000,000 on Scale. Delayed tasks are in beta, and Free doesn’t have them.',
+      },
+      {
+        question: 'Can I cancel a delayed task?',
+        answer:
+          'Yes, until it starts. After that Gregale tells you that the task has already run and changes nothing.',
       },
     ],
   },
@@ -16807,36 +16810,36 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: REDIS_CACHE_SLUG,
-    title: 'A Redis-compatible cache that scales to zero and keeps its keys',
+    title: 'Add a Redis cache to your app that keeps its keys while it sleeps',
     summary:
-      'Add a Valkey cache to an app with two commands: private address, REDIS_URL set before the first start, keys kept when it parks. Tested on Gregale, with costs.',
+      'One command gives your app a private Redis-compatible cache. See the login limit and saved report we ran in production, what is kept, and what it costs.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'Is a Gregale cache real Redis?',
         answer:
-          'It is Valkey, the BSD-licensed fork of Redis, so Redis client libraries and Redis commands work unchanged. Lua scripts, pub/sub, streams and transactions work; commands that change the server, such as CONFIG, SAVE and REPLICAOF, are refused.',
+          'It is Valkey, the open-source fork of Redis, so your Redis library works unchanged. Scripts, streams, transactions and pub/sub work. Commands that change the server, such as CONFIG and SAVE, are refused.',
       },
       {
-        question: 'Does the cache keep its data when it scales to zero?',
+        question: 'Does the cache lose its data when it sleeps?',
         answer:
-          'Yes. A cache that parks saves its memory with it, and the keys are back when the next command wakes it. A restart, a resize and a Valkey update keep the data too. A crash or a machine failure loses it, because a cache has no disk persistence or replica.',
+          'No. In our test the counter went on from 12 to 13 after the cache had slept, and that call took 145 ms. A restart and a resize keep the keys too. A crash loses them, because a cache isn’t written to disk.',
       },
       {
         question: 'How much does a Redis cache cost on Gregale?',
         answer:
-          'A running cache is billed like an app, by its VM memory plus 8 MB per running second, against your plan’s GB-RAM-hours. A 128 MB cache runs in a 208 MB VM, about 154 GB-RAM-hours a month if it never parks; Hobby includes 200 for $10 a month. A parked cache costs only snapshot storage.',
+          'It uses the compute hours of your plan while it runs. A 128 MB cache that never sleeps uses about 154 GB-RAM-hours a month. Hobby includes 200 for $10 a month, shared with your apps.',
       },
       {
         question: 'Can I connect to the cache from my laptop?',
         answer:
-          'Not directly: a cache has no public address, only a private one your bound apps reach. gregale redis exec sends one command from a short task inside a bound app and prints the reply, for example gregale redis exec my-cache GET hits.',
+          'Not directly, because it has no public address. The command gregale redis exec runs one Redis command through a connected app and prints the answer.',
       },
       {
         question: 'Which Gregale plans include a cache?',
         answer:
-          'Hobby includes one cache of up to 384 MB, Pro three and Scale ten of up to 512 MB each. Free has none. Caches have their own limit and do not use any of the plan’s app slots.',
+          'Hobby includes one cache of up to 384 MB, Pro three and Scale ten of up to 512 MB each. Free has none. Caches don’t count as apps.',
       },
     ],
   },
@@ -18051,29 +18054,34 @@ export const ARTICLES: readonly Article[] = [
     slug: ENV_UNDO_SLUG,
     title: 'How to undo a bad environment variable change',
     summary:
-      'Undo a bad environment variable change: a config guard restores the old values when the app starts failing, and env history lists every change.',
+      'A wrong setting broke our shop. Gregale put the old values back after 17 seconds, by itself. See how, what it can’t catch, and how to go back by hand.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'How do I undo a bad environment variable change?',
         answer:
-          'On Gregale, a config guard does it when the change makes the app fail: it restores the previous values and restarts the app. For a change that doesn’t cause errors, find the old value with gregale env history my-api and set it again with gregale env set.',
+          'On Gregale you often don’t have to. If a change makes the app fail, the old values come back by themselves. By hand, gregale env history my-api shows the changes and gregale env rollback goes back to an earlier one.',
       },
       {
-        question: 'When does the config guard roll back a change?',
+        question: 'When does Gregale undo a change by itself?',
         answer:
-          'When the new config causes at least 5 server errors that are at least half of its requests, judged for 10 minutes from the first request served with it. In our test it restored the previous config 23 seconds after a breaking change.',
+          'When at least 5 requests fail with a server error and they are at least half of the requests, in the 10 minutes after the first request with the new value. In our test that took 17 seconds.',
       },
       {
-        question: 'Can gregale env rollback restore a secret?',
+        question: 'Does going back also restore secrets?',
         answer:
-          'No. Config revisions never hold secret values, and values set with gregale env set or env push are sealed secrets. env rollback restores plain variables and lists each secret that differs, with both versions, so you can set it again.',
+          'Yes. Gregale keeps replaced secret values locked for 30 days, up to 10 for each name, and never shows them. The rollback names every secret it restored, and every one it could not.',
       },
       {
-        question: 'Do I need to redeploy after changing an environment variable?',
+        question: 'Were my other changes undone too?',
         answer:
-          'No. Pass --restart to env push to apply the values now; otherwise they apply on the next cold wake. Changes invalidate the app’s snapshots, so an old value can’t come back through a restore.',
+          'Perhaps. Gregale goes back to the last point it is sure about, so good values that you set a few minutes earlier can be undone with the bad one. Read the history and set them again.',
+      },
+      {
+        question: 'Do I have to deploy again after changing a variable?',
+        answer:
+          'No. Add --restart to apply the new value now. Without it, the app uses the value the next time it starts fresh.',
       },
     ],
   },
@@ -18111,29 +18119,29 @@ export const ARTICLES: readonly Article[] = [
     slug: CI_DEPLOY_SLUG,
     title: 'Deploy from GitHub Actions without storing an API key',
     summary:
-      'Deploy from GitHub Actions with GitHub’s OIDC token instead of a stored secret, or from other CI with a deploy token bound to one app. Compared with Fly.io.',
+      'Push to GitHub, let your tests run, and deploy only if they pass, with no Gregale key in the repository. See a real run, including a failing test.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'How do I deploy to Gregale from GitHub Actions without a secret?',
         answer:
-          'Run gregale deploy --github to print a workflow, or gregale github setup my-api --repo acme/my-api to write it. The workflow uses id-token: write and trades GitHub’s OIDC token for a short-lived Gregale credential, so the repository stores no Gregale key.',
-      },
-      {
-        question: 'How do I deploy from GitLab or another CI?',
-        answer:
-          'Mint a deploy token for the app with gregale app deploy-token create --app my-api --label gitlab, store it as GREGALE_TOKEN in the CI secret store, and run gregale deploy --name my-api --wait.',
-      },
-      {
-        question: 'What can a Gregale deploy token do?',
-        answer:
-          'Deploy its one app and apply the settings the deploy carries. It can’t see other apps, delete or rename its app, add log drains, mint credentials or read crash data. It expires after 90 days by default.',
+          'Run gregale github setup my-api --repo acme/my-api. It writes a workflow that signs in with a short-lived token from GitHub. In our test the repository had no stored secret.',
       },
       {
         question: 'Can I deploy only after my tests pass?',
         answer:
-          'Yes. gregale github setup my-api --repo acme/my-api --wait-for CI deploys a push once your CI workflow passes for that commit; a failed run, a pull request run or a run from a fork deploys nothing.',
+          'Yes. Add --wait-for CI, with the name of your test workflow. A commit with a failing test is not deployed, and the live version stays as it is.',
+      },
+      {
+        question: 'How do I deploy from GitLab or another CI?',
+        answer:
+          'Create a deploy token for one app with gregale app deploy-token create --app my-api --label gitlab, store it as GREGALE_TOKEN, and run gregale deploy --name my-api --wait.',
+      },
+      {
+        question: 'What can somebody do with a stolen deploy token?',
+        answer:
+          'Deploy that one app and change its settings, until you delete the token. It can’t see your other apps, delete the app or create more keys. It ends after 90 days by default.',
       },
     ],
   },
