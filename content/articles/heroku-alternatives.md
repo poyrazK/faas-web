@@ -336,3 +336,5 @@ Checked against each vendor's own pages on December 25, 2026:
 [Dokku](https://dokku.com/),
 [Coolify pricing](https://coolify.io/pricing),
 [Gregale pricing](/pricing).
+
+If you have decided to leave, [move to Gregale while the old host keeps running](/solutions/move-to-gregale).

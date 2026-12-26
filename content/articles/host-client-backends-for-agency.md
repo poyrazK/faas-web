@@ -144,6 +144,7 @@ December 22, 2026.
 
 ## Related
 
+- [Gregale for agencies](/solutions/agencies)
 - [A domain for each SaaS customer](/articles/custom-domains-for-saas-customers)
 - [One Postgres schema per tenant](/articles/postgres-schema-per-tenant)
 - [What a container costs when it is mostly idle](/articles/docker-container-hosting-cost-duty-cycle)

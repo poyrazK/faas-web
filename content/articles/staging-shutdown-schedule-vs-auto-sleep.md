@@ -114,3 +114,5 @@ Sources: AWS's EC2 and RDS on-demand price lists for US East and the RDS
 stop-instance guide linked above, checked 20 December 2026. Gregale rates
 from its [plans](/docs/plans) and [PostgreSQL usage
 limits](/docs/postgres-usage-limits).
+
+To make a staging copy from production with one command, see [environments on Gregale](/features/environments).

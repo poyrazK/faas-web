@@ -148,4 +148,5 @@ with the addresses set by hand.
 - [Give each client their own copy of the app](/articles/host-client-backends-for-agency), if
   sharing one app is not an option
 - [Limit what each customer spends on AI calls](/articles/vercel-ai-gateway-alternatives-customer-spend-limits)
+- [Limits and releases for each customer](/solutions/b2b-saas)
 - [What each plan includes](/pricing)
