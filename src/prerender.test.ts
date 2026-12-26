@@ -956,6 +956,15 @@ describeBuilt('prerendered pages', () => {
       'docker-compose-projects',
       'durable-workflows',
       'scheduled-tasks',
+      'deployments',
+      'functions',
+      'autoscaling',
+      'response-cache',
+      'internal-tools',
+      'gradual-releases',
+      'environments',
+      'metrics-and-logs',
+      'release-debugging',
     ];
     expect([...slugs].sort()).toEqual(FEATURES.map((feature) => feature.slug).sort());
     const hub = readFileSync('dist/features/index.html', 'utf8');

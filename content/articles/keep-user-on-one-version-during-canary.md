@@ -140,6 +140,7 @@ December 23, 2026:
 
 ## Related
 
+- [Gradual releases on Gregale: nobody, some, everybody](/features/gradual-releases)
 - [Test a new version before any user gets it](/articles/test-new-version-in-production-before-users)
 - [Canary deployments with automatic rollback](/articles/canary-deploys)
 - [Canary, blue-green or rolling deployment](/articles/canary-vs-blue-green-vs-rolling-deployment)
