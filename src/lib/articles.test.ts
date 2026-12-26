@@ -1476,8 +1476,6 @@ describe('articles', () => {
       expect(storageDoc).toContain(snippet);
       expect(uploads).toContain(snippet);
     }
-    expect(openapi).toContain('cors_wildcard_with_credentials');
-    expect(uploads).toContain('cors_wildcard_with_credentials');
 
     const delayed = text('delayed-tasks-without-redis-scale-to-zero');
     expect(openapi).toContain('MaxDelayedTasksPerApp (Hobby 5, Pro 50, Scale 1_000_000)');

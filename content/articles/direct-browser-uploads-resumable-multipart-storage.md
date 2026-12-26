@@ -1,98 +1,170 @@
-**Accept direct browser and mobile file uploads on your app's own domain without waking your backend microVM—and resume multi-gigabyte transfers cleanly when connections drop.** On Gregale, policy-controlled upload routes validate size limits, MIME allowlists, and `Idempotency-Key` headers at the edge while streaming straight to private storage, and resumable multipart uploads split large files into verified parts up to `10,000` pieces.
+**On Gregale, a mobile app, a desktop app or a script can send files straight to your
+storage, and a broken upload continues where it stopped.** Your app only hands out links
+that work for a few minutes. For a page in a browser, send the file to your own app and let
+it pass the file on. Browsers can't use those links yet, and this guide shows both ways.
 
-## Why proxy uploads wake idle backends and leak S3 edge cases
+We tested this in production on December 26, 2026, with a small Node.js app and one private
+bucket:
 
-On a traditional PaaS, browser uploads either stream through your application server—keeping containers awake, burning RAM, and timing out on large payloads—or force you to build custom AWS IAM policies, Bucket CORS JSON, and presigned URL endpoints with SDK checksum traps.
+| What we tried                                        | What happened                                        |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+| Sent a 2.4 MB photo with a signed link               | Stored. We read it back and it was the same file     |
+| Used the link for a file one byte bigger             | `403`, nothing stored                                |
+| Used the link for another file name                  | `403`, nothing stored                                |
+| Lost the connection during part 3 of an 80 MB upload | Parts 1 and 2 were kept. The app listed 3 to 5       |
+| Stopped a 40 MB upload after 2 of 3 parts            | Only part 3 was sent again. The checksum matched     |
+| Sent 15 MB from a page through the app               | Stored. The app used 87 MB of memory                 |
+| Sent 26.3 MB when our app allows 25 MB               | `413` from our own check, before anything was stored |
+| Used a signed link from another website              | `403`: "The request origin is not allowed"           |
 
-When a backend wakes just to read bytes and forward them to S3, every slow mobile upload holds a billable microVM instance open for the duration of the transfer.
+## Pick the way that fits the sender
 
-## Edge upload routes that never wake your app
+| Who sends the file          | Use this                             | Does your app run?         |
+| --------------------------- | ------------------------------------ | -------------------------- |
+| Mobile app, desktop app     | Signed links, in parts for big files | Only to make the links     |
+| A page in the browser       | Your app takes the file and streams  | Yes, while the file passes |
+| Your own server or a script | An upload route, with an API key     | No                         |
 
-Create an authenticated upload route on your app's hostname with `POST /v1/apps/{app}/upload-routes`:
+## 1. Give the app a private bucket
 
-```json
-{
-  "name": "avatar",
-  "bucket_id": "bkt_...",
-  "key_prefix": "avatars",
-  "max_bytes": 5242880,
-  "allowed_content_types": ["image/*"]
-}
+Put the bucket in `gregale.yaml`. The deploy creates it and gives the app its own key:
+
+```yaml
+access: public
+hosting:
+  start: node server.js
+  health: /healthz
+buckets:
+  - bucket: shop-files
+    permission: read_write
+    prefix: GREGALE_S3_FILES
+    create: true
 ```
 
-Clients send `POST /uploads/avatar` on your app's own domain with an API key that holds `storage:write`. The route handles the write at the edge:
-
-- **Zero backend wake:** Gregale's public edge checks credentials, enforces `max_bytes` and `allowed_content_types`, and streams straight to the bucket without booting your app.
-- **No bucket grant needed:** The key needs no separate bucket grant; each key's uploads isolate cleanly under its own key ID beneath `key_prefix`.
-- **Safe retries and receipts:** Pass an `Idempotency-Key` header (up to `128` bytes; conflicting metadata returns `409`) so retries never store duplicate files, and poll `GET /uploads/avatar/receipts/{id}` for status.
-- **Active-content safety:** Wildcards such as `image/*` never admit `HTML`, `SVG`, `XML`, `XSL`, or `JavaScript` types; active types must be listed explicitly and are refused with `415` on public bucket mounts so user uploads cannot serve scripts on your origin.
-
-## Signed URLs and resumable multipart uploads
-
-For direct client uploads without passing a Gregale API key to the browser, issue a short-lived signed PUT URL (`gregale bucket sign` or `POST /v1/apps/{app}/buckets/{bucket-id}/signed-url`):
-
-```sh
-gregale bucket sign my-api BUCKET_ID avatars/42.png \
-  --method PUT \
-  --size-bytes 18231 \
-  --content-type image/png \
-  --expires 15m
-```
-
-- Signed URLs default to `5` minutes and last at most `15` minutes (`1,024` unused signed URLs per bucket max).
-- Every PUT URL pins exact `size_bytes` and is write-once: retrying after success returns the saved result instead of overwriting.
-
-For large files past the `64 MiB` single-request limit, use resumable multipart uploads via `POST /v1/apps/{app}/buckets/{bucket-id}/multipart-uploads`, sign each part with `POST .../multipart-uploads/{upload-id}/parts/{part}/signed-url`, and finish with `POST .../complete` (or `gregale bucket upload --resume UPLOAD_ID` from the CLI). Unfinished multipart uploads stay resumable for `24` hours across up to `10,000` parts (`64 MiB` max per part through `https://s3.gregale.dev`).
-
-## Avoiding AWS SDK browser-upload traps
-
-Gregale exposes an S3 Signature Version 4 endpoint at `https://s3.gregale.dev` (region `us-east-1`, path-style addressing). When presigning browser PUT URLs with newer S3 SDKs (`@aws-sdk/client-s3` v3 or `boto3` 1.36+), set two options so browser uploads are not rejected:
+The app reads the bucket name, the address (`https://s3.gregale.dev`) and the key from
+variables that start with `GREGALE_S3_FILES`. The normal AWS library works with it:
 
 ```js
-import { S3Client } from '@aws-sdk/client-s3';
-
 const s3 = new S3Client({
-  endpoint: 'https://s3.gregale.dev',
-  region: 'us-east-1',
+  endpoint: process.env.GREGALE_S3_FILES_ENDPOINT,
+  region: process.env.GREGALE_S3_FILES_REGION,
   forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.GREGALE_S3_FILES_ACCESS_KEY_ID,
+    secretAccessKey: process.env.GREGALE_S3_FILES_SECRET_ACCESS_KEY,
+  },
   requestChecksumCalculation: 'WHEN_REQUIRED',
-  responseChecksumValidation: 'WHEN_REQUIRED',
 });
 ```
 
-1. **`forcePathStyle: true`:** Sends requests to `https://s3.gregale.dev/{bucket}/{key}` rather than a nonexistent `{bucket}.s3.gregale.dev` subdomain.
-2. **`requestChecksumCalculation: "WHEN_REQUIRED"`:** Newer SDKs otherwise sign an empty-body CRC32 checksum into presigned PUTs, causing real browser uploads to fail checksum validation. Keep parallel part uploads at `4` (`queueSize: 4`) to stay clear of `503 SlowDown`.
-3. **PUT, not presigned POST:** Gregale accepts signed PUT URLs rather than multipart S3 HTML form POST policies.
+Keep the last line. Newer versions of the library otherwise sign a checksum of an empty
+file, and the real upload is refused.
 
-## CORS rules and reusable CORS presets
+## 2. Hand out links for an upload in parts
 
-Configure per-bucket CORS rules (`gregale bucket cors set my-api BUCKET_ID cors.json`, up to `100` rules per bucket) in preview, or define reusable account and app-scoped policies with **CORS presets** (`POST /v1/cors-presets`, `gregale edge cors`, in beta on Hobby, Pro, and Scale). CORS presets reject combining `AllowCredentials: true` with `*` origins at creation time (`cors_wildcard_with_credentials`), preventing accidental credentialed wildcard rules.
+The app starts the upload once. Then it answers one question, as often as it is asked:
+which parts are still missing?
 
-## Plan storage, requests, and egress ceilings
+```js
+const PART = 16 * 1024 * 1024;
 
-| Plan  | Included storage | Storage ceiling | Monthly requests | Monthly egress |
-| ----- | ---------------: | --------------: | ---------------: | -------------: |
-| Free  |            1 GiB |           1 GiB |           50,000 |         10 GiB |
-| Hobby |           10 GiB |          20 GiB |          500,000 |        100 GiB |
-| Pro   |           50 GiB |         250 GiB |        2,500,000 |        500 GiB |
-| Scale |          200 GiB |       1,000 GiB |       10,000,000 |      2,000 GiB |
+// POST /uploads: start
+const { UploadId } = await s3.send(
+  new CreateMultipartUploadCommand({ Bucket, Key, ContentType: type })
+);
 
-Paid plans bill extra average storage at `$0.03` per GiB-month up to your plan ceiling or spend cap; Free plans stop writes at `1 GiB` with zero overage risk. Bucket upload routes, signed URLs, and multipart uploads are **generally available**; bucket CORS rules are in **preview** and reusable CORS presets are in **beta** (Hobby, Pro, and Scale).
+// POST /uploads/missing: links for the parts that have not arrived
+const listed = await s3.send(new ListPartsCommand({ Bucket, Key, UploadId }));
+const have = new Set((listed.Parts ?? []).map((p) => p.PartNumber));
+const missing = [];
+for (let part = 1; part <= Math.ceil(size / PART); part++) {
+  if (have.has(part)) continue;
+  const cmd = new UploadPartCommand({ Bucket, Key, UploadId, PartNumber: part });
+  missing.push({ part, url: await getSignedUrl(s3, cmd, { expiresIn: 900 }) });
+}
+```
 
-## How other platforms compare
+The phone sends each part with a plain `PUT`. If the train enters a tunnel, it asks for the
+missing parts again and gets fresh links. Nothing that arrived is sent twice. When the list
+is empty, the app calls `CompleteMultipartUpload` and the file is there.
 
-| Capability                         | Gregale                                                               | AWS S3 + API Gateway / Lambda                          | Cloudflare R2                                     |
-| ---------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------- |
-| Authenticated edge upload proxy    | Built-in `POST /uploads/{name}` with MIME/byte enforcement & receipts | Build your own Lambda signer or proxy                  | Put a custom Worker in front of R2                |
-| Short-lived signed PUT & multipart | Built-in API + CLI (`5–15` min URLs, `10,000` parts, `--resume`)      | Built-in SigV4 presigned URLs (up to `7` days via IAM) | Built-in S3-compatible presigned URLs (`1`s–`7`d) |
-| Active SVG/HTML MIME guard         | Blocks active types under wildcards (`image/*`) automatically         | Must implement in application/WAF logic                | Must implement in custom Worker logic             |
-| Bucket & app wiring                | Single `gregale add bucket` command + sealed env secrets              | Write IAM roles, bucket policies, CORS XML/JSON        | Create Worker bindings or S3 API tokens manually  |
+Check who is asking before you hand out links, and pick the file name yourself. We used a
+random one, so nobody can overwrite another customer's file.
 
-Sources, checked 2026-11-27:
-[AWS S3 Presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-urls.html),
-[AWS S3 Multipart Upload](https://docs.aws.amazon.com/AmazonS3/latest/userguide/uploadobjusingmpu.html),
-[Cloudflare R2 Presigned URLs](https://developers.cloudflare.com/r2/data-access/s3-api/presigned-urls/).
+## 3. Take a file from a web page
 
-## Pricing and docs
+Browsers only send files to another address if that address allows it (this is called CORS).
+For Gregale buckets that setting is still in preview and not open to customers, so a page
+can't use the links above. Send the file to your own app instead. It passes the bytes on
+while they arrive and never holds the whole file:
 
-Object storage is included on every plan from Free upward, with extra average storage billed at `$0.03` per GiB-month on paid plans. See [Gregale pricing](/pricing), [Object storage](/docs/object-storage), [Storage](/docs/storage), and [Upload routes & storage API](/docs/api/uploads).
+```js
+const size = Number(req.headers['content-length']);
+if (!size || size > 25 * 1024 * 1024) return send(res, 413, { error: 'at most 25 MB' });
+await s3.send(
+  new PutObjectCommand({
+    Bucket,
+    Key: 'incoming/' + crypto.randomUUID(),
+    Body: req,
+    ContentLength: size,
+    ContentType: req.headers['content-type'],
+  })
+);
+```
+
+Your app runs while the file passes through, and a lost connection starts over. That is fine
+for photos and documents. For video from a web page, see the last section.
+
+## 4. Let your own scripts upload without your app
+
+A script that already has a key doesn't need your app at all. Create a route once with
+`POST /v1/apps/{app}/upload-routes`, with the size and the types you allow:
+
+```json
+{
+  "name": "reports",
+  "bucket_id": "bkt_...",
+  "key_prefix": "reports",
+  "max_bytes": 5242880,
+  "allowed_content_types": ["application/pdf"]
+}
+```
+
+The script then sends files to `/uploads/reports` on your app's address with an API key that
+may write to storage. Gregale checks the size and the type and stores the file, and your app
+stays asleep. Never put such a key in a web page or a phone app. We didn't test this route
+today. It comes from [the storage documentation](/docs/object-storage).
+
+## Limits
+
+- **One request or one part:** 64 MiB. An upload can have up to 10,000 parts.
+- **Unfinished uploads** can be continued for 24 hours.
+- **Links** last 15 minutes at most.
+- **Space:**
+
+| Plan  | Included | Most you can store |
+| ----- | -------: | -----------------: |
+| Free  |    1 GiB |              1 GiB |
+| Hobby |   10 GiB |             20 GiB |
+| Pro   |   50 GiB |            250 GiB |
+| Scale |  200 GiB |          1,000 GiB |
+
+## When S3 or R2 fits better
+
+If visitors must upload very large files from a web page, straight to storage, use Amazon S3
+or Cloudflare R2 for that bucket today. Both let you write a CORS rule for signed links. You
+then look after a second provider: its keys, its rules and its bill. Your app on Gregale can
+use such a bucket like any other service.
+
+Checked on December 26, 2026:
+[S3 signed uploads](https://docs.aws.amazon.com/AmazonS3/latest/userguide/PresignedUrlUploadObject.html),
+[S3 CORS](https://docs.aws.amazon.com/AmazonS3/latest/userguide/cors.html),
+[R2 CORS](https://developers.cloudflare.com/r2/buckets/cors/).
+
+## Next steps
+
+- [Run code when a file arrives](/articles/run-code-on-file-upload-bucket-trigger), for
+  example to make a small version of a photo.
+- [Keep customer files private without S3 permissions](/articles/private-object-storage-without-s3-iam).
+- See [object storage on Gregale](/features/object-storage) and [what each plan
+  includes](/pricing).

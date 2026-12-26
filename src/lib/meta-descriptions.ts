@@ -39,16 +39,10 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Give Claude Code, Cursor or Codex its own key. It deploys on its own, asks you before risky changes, and you can undo what it did for seven days.',
   '/solutions/backend-without-devops':
     'Go from a repository to a live API with Postgres, file storage and HTTPS in one command. See the gregale.yaml, a real deploy and what you still own.',
-  '/solutions/hard-cloud-cost-control':
-    'A hard monthly overage cap on every paid plan, enforced with HTTP 402 instead of alerts, plus edge blocks that don’t wake VMs and preview budgets.',
-  '/solutions/multi-service-networking':
-    'Run isolated internal services over .internal DNS with no VPC: caller allowlists, atomic multi-service releases, SSRF denylists and static egress IPs.',
   '/solutions/safe-production-deploys':
     'Every release starts with 1% of requests and goes back by itself when errors rise. See a real bad version stopped, and one-command rollback.',
   '/solutions/scale-to-zero-apis':
     'Estimate scale-to-zero API costs on Free and Hobby. See when billing pauses, what wakes an app and whether a Docker container fits the free plan.',
-  '/articles/ai-agent-hosting-budget':
-    'Stop an AI agent running up your cloud bill: narrow credentials, AWS and Google Cloud budgets that act, and a per-agent budget that prices changes first.',
   '/articles/ai-agent-production-approval':
     'Which AI platforms ask a person before deploying, how to add an approval step, on AWS too, and what one agent key could and could not do in our test.',
   '/articles/antigravity-ide-mcp-server-deploy':
@@ -71,12 +65,8 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Cursor, now Grok Build, can run deploys without asking. How to give it a key that asks a person first, which run modes to use and what we tested.',
   '/articles/deploy-freezes-release-approvals-schedules':
     'Freeze deploys for a weekend or after a rollback, require a person’s approval, or schedule a release for a quiet hour. Commands and test results.',
-  '/articles/deploy-vibe-coded-app-to-production':
-    'Take an AI-built backend from localhost to production with default spend caps, scoped agent tokens, secret and CVE scans, and 1% canary rollbacks.',
   '/articles/digitalocean-app-platform-alternatives':
     'Eight DigitalOcean App Platform alternatives compared for what it lacks: disks, scale to zero, larger databases and regions. With prices and a move checklist.',
-  '/articles/durable-inbound-webhooks-scale-to-zero':
-    'Never miss Stripe webhooks while your server is down or asleep: Gregale verifies and stores them at the edge, answers 202, then delivers them with retries.',
   '/articles/fastapi-background-jobs-postgres':
     'Where FastAPI background work belongs (BackgroundTasks, crons, jobs or a worker) and a Compose setup running the API, worker and Postgres on Gregale.',
   '/articles/gemini-cli-deploy-production-safely':
@@ -85,8 +75,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The best Heroku alternative by need, and what a web process, a worker and Postgres cost on Render, Railway, Fly.io, DigitalOcean, Gregale and Heroku itself.',
   '/articles/host-go-api-scale-to-zero':
     'Host a Go API on Gregale: built from go.mod into a small binary, billing paused about a second after idle, with canary rollbacks and bundled Postgres.',
-  '/articles/host-nextjs-postgres-outside-vercel':
-    'Host Next.js Server Components, Route Handlers and Server Actions outside Vercel, with managed Postgres, PR previews and 5xx canary rollbacks.',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Gregale, Vercel and Dokploy ship MCP servers that can deploy, read logs and roll back; Render, Railway, Fly.io and 4 more each lack one of those tools.',
   '/articles/immutable-paas-audit-log-ai-coding-agents':

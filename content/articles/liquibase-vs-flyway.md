@@ -111,7 +111,7 @@ To review a change against real data before merging, apply it to a
 [Postgres branch](/docs/postgres-branches) first, which also gives
 Liquibase's `diff` a reference to compare with.
 
-Related: [Spring Boot Flyway migrations not running](/articles/spring-boot-flyway-not-running), [testing a migration on a Postgres branch](/articles/test-migration-postgres-branch-ttl), [rolling back code and the database together](/articles/rollback-code-and-database), [where to host Spring Boot](/articles/where-to-host-spring-boot) and [Goose migrations in a Go binary](/articles/goose-migrations-go-container).
+Related: [Spring Boot Flyway migrations not running](/articles/spring-boot-flyway-not-running), [testing a migration on a Postgres branch](/articles/test-migration-postgres-branch-ttl), [going back after a bad migration](/articles/rollback-code-and-database), [where to host Spring Boot](/articles/where-to-host-spring-boot) and [Goose migrations in a Go binary](/articles/goose-migrations-go-container).
 
 Sources: the Flyway and Liquibase docs linked above, checked 20 December 2026. Results reproduced locally with Flyway 13.15.0, Liquibase 5.0.5,
 pgjdbc 42.7.15 and PostgreSQL 16.15.

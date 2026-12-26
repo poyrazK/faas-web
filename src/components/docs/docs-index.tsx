@@ -189,7 +189,7 @@ export function DocsIndex() {
             <Link to="/articles/$slug" params={{ slug: 'rollback-code-and-database' }}>
               <span>
                 <strong>Rollback code and database</strong>
-                <span>Undo commands for 12 tools plus coordinated Postgres PITR.</span>
+                <span>Undo commands for 12 tools, and how to get deleted data back.</span>
               </span>
               <ArrowRight width={18} aria-hidden="true" />
             </Link>

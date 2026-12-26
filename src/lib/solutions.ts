@@ -316,46 +316,88 @@ Undid 1 change(s); 0 failed.`,
   },
   {
     slug: 'hard-cloud-cost-control',
-    kicker: 'Spend predictability',
-    title: 'Eliminate surprise cloud bills with hard spend caps and idle pause',
+    kicker: 'Spending limits',
+    title: 'Put a hard limit on your cloud bill',
     summary:
-      'Every paid plan includes a hard monthly overage cap from day one (`HTTP 402` enforcement instead of post-facto alerts), free static cache/edge blocks that do not wake VMs, preview-only shutoff budgets and FOCUS FinOps exports.',
+      'Set the most your account may spend on extra usage in a month. At that amount your apps stop and the bill stops with them. Previews and agents get limits too.',
     problemStatement:
-      'Soft cloud budget alerts only email you hours after an infinite loop, DDoS scrape or overly chatty uptime monitor burns hundreds of dollars on always-on compute and bandwidth.',
+      'A loop calls itself all night. A bot finds your login page. Someone forgets a preview from March. A budget alert emails you about it and lets it run, so you read the email the next morning, next to the bill.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-26',
     painPoints: [
       {
-        before: 'Soft email alerts arrive after runaway webhook loops or bots spike your invoice.',
+        before: 'A budget alert tells you about the money after it is spent.',
         withGregale:
-          'Hard monthly spend caps (Hobby $10, Pro $50, Scale $150 defaults) freeze compute within one scheduler tick via `HTTP 402` while preserving databases and storage.',
+          'The spend cap stops the spending. At your limit your apps stop, new requests get HTTP 402, and you are billed exactly up to the cap. Databases and files keep their data.',
       },
       {
-        before: 'Egress overages and 5-minute health pings quietly pin paid containers awake 24/7.',
+        before: 'A bot scans your site all night, and every request runs your server.',
         withGregale:
-          'Egress hard-stops by default unless you opt in ($0.03/GiB), and synthetic-check cost tables prevent unintended 24/7 wakes.',
+          'Refuse the path before it reaches your app. We sent 60 requests to a blocked path of a sleeping app. All 60 got a 403 and the app stayed asleep.',
+      },
+      {
+        before: 'Pull request previews spend from the same pot as production.',
+        withGregale:
+          'One budget can stop only the previews when they reach an amount, while production keeps serving.',
       },
       {
         before:
-          'PR previews rack up charges alongside production with no separate circuit breaker.',
+          'A coding agent picks a bigger server, because you asked it to make the app faster.',
         withGregale:
-          'Monitored budgets (`"action": "stop_previews"`) pause pull-request previews at a threshold without disrupting production traffic.',
+          'Each agent key can have its own monthly budget. Ours had $5. A change that would add $13.69 a month was refused, and the agent could not raise its own limit.',
       },
     ],
+    example: {
+      heading: 'How to set separate limits',
+      intro:
+        'This budget stops your pull request previews at $10 of compute and warns you at $8. Production is not touched. Amounts are in thousandths of a cent, so 1000000 is $10. The first command shows the plan and changes nothing. The second one turns it on.',
+      language: 'sh',
+      code: `cat > previews.json <<'JSON'
+{
+  "name": "Preview spending",
+  "scope": { "kind": "account" },
+  "currency": "USD",
+  "meters": ["compute"],
+  "basis": "net_usage",
+  "limit_millicents": 1000000,
+  "notify_millicents": [800000],
+  "mode": "monitored",
+  "action": "stop_previews",
+  "drain_seconds": 30,
+  "resume_rule": "manual",
+  "enabled": true
+}
+JSON
+gregale billing budget-preview --file previews.json
+gregale billing budgets create --file previews.json --key previews`,
+    },
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'Every public site gets requests for a WordPress login page, also when it has no WordPress. We put a Next.js app to sleep and sent it 60 of them, first with no rule and then with one edge rule that refuses /wp-*.',
+      output: `no rule      60 x 404   the app woke up and answered every one
+with a rule  60 x 403   the app stayed asleep`,
+      results: [
+        { label: 'Blocked requests that woke the app', value: '0 of 60' },
+        { label: 'A normal visitor afterwards', value: 'served, HTTP 200' },
+        { label: 'Agent change over its $5 budget', value: 'refused' },
+        { label: 'Agent key trying to raise its own budget', value: 'refused' },
+      ],
+      note: 'We did not run into the spend cap itself, because that would have stopped every app in our account. We also did not let a budget stop a real preview. Those two follow the documentation.',
+    },
     articleSlugs: [
       'hard-cloud-spend-caps',
       'ai-agent-hosting-budget',
-      'synthetic-uptime-checks-scale-to-zero',
+      'edge-rules-rate-limiting-trace-testing',
       'declarative-edge-response-cache',
-      'scale-to-zero-without-cold-starts',
-      'private-object-storage-without-s3-iam',
     ],
     docSlugs: [
-      { slug: 'cost-controls', label: 'Cost controls & spend caps' },
-      { slug: 'billing', label: 'Billing & forecasts' },
-      { slug: 'plans', label: 'Plans & limits' },
-      { slug: 'synthetic-checks', label: 'Synthetic checks' },
-      { slug: 'edge-rules', label: 'Edge cache & throttling' },
+      { slug: 'cost-controls', label: 'Spend caps and budgets' },
+      { slug: 'spend-cap-reached', label: 'What happens at the cap' },
+      { slug: 'billing', label: 'Billing and forecasts' },
+      { slug: 'plans', label: 'What each plan includes' },
+      { slug: 'edge-ip-rules', label: 'Block addresses and paths' },
+      { slug: 'edge-rate-limits', label: 'Limit requests per visitor' },
     ],
     researchSlugs: [
       'paas-intermittent-api-cost-model-2026-11-25',
@@ -363,19 +405,33 @@ Undid 1 change(s); 0 failed.`,
     ],
     faq: [
       {
-        question: 'Does Gregale Free ever incur overage charges?',
+        question: 'What is the spend cap when I start?',
         answer:
-          'Never. Free hard-stops at 20 GB-RAM-hours of compute, 1 GiB of object storage and 10 GiB of monthly egress, and cannot enable overage.',
+          'Hobby starts at $10 of extra usage a month, Pro at $50 and Scale at $150. You can lower it, or raise it to $75, $200 and $1,000. The Free plan stops at what it includes and never bills extra usage.',
       },
       {
-        question: 'Is data deleted when an account hits its monthly spend cap?',
+        question: 'Can the cap take my production app offline?',
         answer:
-          'No. Running workloads pause (`HTTP 402`), managed PostgreSQL pauses with data intact, object storage remains intact, and queued webhooks/crons wait until you raise the cap or the UTC month resets.',
+          'Yes. That is what makes it a limit. Set a budget alert below it, so you hear about it before that. Raise the cap, or wait for the next month, and your apps wake on the next request. You don’t deploy again.',
       },
       {
-        question: 'Can traffic filtered by edge rules or gateway cache consume compute quota?',
+        question: 'Is my data deleted at the cap?',
         answer:
-          'No. Requests blocked by IP, geo, rate-limit or JWT edge rules—and responses served from gateway edge cache—never wake your microVM or count toward compute GB-RAM-hours.',
+          'No. Databases stop and keep their data, and files stay in storage. Webhooks, scheduled tasks and delayed work wait until the cap lifts.',
+      },
+      {
+        question: 'Can a deploy key or an AI agent raise the cap?',
+        answer: 'No. Changing it needs an `admin` credential and two-factor authentication.',
+      },
+      {
+        question: 'Is traffic covered too?',
+        answer:
+          'Yes. Every plan includes an amount of outgoing traffic, and apps stop there. If you choose to go on, it costs $0.03 per GiB and counts toward the same cap.',
+      },
+      {
+        question: 'Which plan do I need to block requests?',
+        answer:
+          'Rate limits work on every plan, and so does blocking countries. Rules for IP addresses and tokens need Hobby or higher.',
       },
     ],
   },
@@ -505,76 +561,130 @@ Order 1: Coffee beans, $18.50`,
   },
   {
     slug: 'multi-service-networking',
-    kicker: 'Microservices, security & async scale',
-    title:
-      'Connect internal microservices, queues and workflows without AWS VPCs or Kafka/KEDA ops',
+    kicker: 'Several services, one project',
+    title: 'Split your app into services without building a private network',
     summary:
-      'Run Firecracker-isolated internal services over `.internal` DNS with zero-VPC caller allowlists, atomic release graphs, platform SSRF denylists, static egress IPs, zero-secret API relays, pull-queue workload identity, Kafka-lag scaling and durable workflows.',
+      'Deploy your Compose file with one command. Each service gets a private address, only the services you name can call it, and a pull request can run them all.',
     problemStatement:
-      'As backends grow past one service, teams usually get forced into Kubernetes, Istio service meshes, AWS VPC NAT Gateways, KEDA scalers and Temporal clusters just for basic internal reliability and security.',
+      'The second service is where the infrastructure work starts. Now two deploys have to stay in step. An address has to be copied into a variable. The billing endpoint must answer your API and nobody else. None of that is the feature you split the code for.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-26',
     painPoints: [
       {
-        before:
-          'Internal service communication demands VPC peering, private hosted zones and manual mTLS certs.',
+        before: 'Every service has its own pipeline and its own settings page.',
         withGregale:
-          'Apps in the same account discover one another via `GREGALE_SERVICE_*_URL` and `.internal` aliases with target caller allowlists enforced before waking targets.',
+          'One command deploys the whole project from the Compose file you already use on your laptop. Our three services were live in 46 seconds.',
       },
       {
-        before:
-          'Partner IP allowlists or SSRF defense force expensive NAT Gateways and brittle firewall scripts.',
+        before: 'A private call needs a VPC, subnets, security groups and a DNS zone.',
         withGregale:
-          'Bind static egress IPs per app/region on demand while platform-wide egress denylists block `169.254.169.254`, RFC1918 and SMTP spam ports across every plan.',
+          'A service without a public port gets a private address, and your code keeps reading the same BILLING_URL. From the internet that service answers 404.',
       },
       {
-        before:
-          'Scaling workers on queue lag or durable workflows means operating KEDA or Temporal.',
+        before: 'Anything inside the network can call anything else.',
         withGregale:
-          'Autoscale directly from zero on `queue_lag`, custom metrics or cron schedules, use workload-identity queue leases, and write resumable workflows in plain code or YAML.',
+          'You write the allowed callers next to the service. Another service in the same project got a 403 in about 15 milliseconds, and our billing code never saw the request.',
+      },
+      {
+        before: 'A change to two services is tested on a shared staging that a colleague is using.',
+        withGregale:
+          'A pull request can run its own copy of every service. Our previews were ready in 24 and 33 seconds, and they called each other, not production.',
+      },
+      {
+        before: 'Sleeping services wake one after another while the visitor waits.',
+        withGregale:
+          'Gregale starts the next service while the first is still waking. That took the internal call from 227–405 ms down to 31–61 ms.',
       },
     ],
+    example: {
+      heading: 'The whole network is one Compose file',
+      intro:
+        'This is the file we deployed. Only api has a public port. Only api may call billing, so reports is refused even though it lives in the same project. The file still runs with docker compose up, and gregale deploy --diff shows the plan before anything changes.',
+      language: 'yaml',
+      code: `x-gregale-service-policy: project
+
+services:
+  api:
+    build: ./api
+    ports: ['8080:8080']
+    x-gregale-access: public
+    depends_on: [billing, reports]
+    environment:
+      BILLING_URL: http://billing:8080
+      REPORTS_URL: http://reports:8080
+
+  reports:
+    build: ./reports
+    expose: ['8080']
+    depends_on: [billing]
+    environment:
+      BILLING_URL: http://billing:8080
+
+  billing:
+    build: ./billing
+    expose: ['8080']
+    x-gregale-allow-callers: [api]`,
+    },
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We deployed these three Node.js services and called them from outside and from each other. The times are what the calling service measured.',
+      output: `api      -> billing   200   196 ms on the first call, then 9 to 25 ms
+reports  -> billing   403   13 to 16 ms
+                            "target does not allow this service caller"
+internet -> billing   404
+internet -> reports   404`,
+      results: [
+        { label: 'First deploy of all three services', value: '46 seconds' },
+        { label: 'Private call, once both are awake', value: '9 to 25 ms' },
+        { label: 'A refused caller', value: '403 in 13 to 16 ms' },
+        { label: 'Two pull request previews of a two-service project', value: '24 and 33 seconds' },
+        { label: 'A new push shown in its preview', value: '35 seconds' },
+      ],
+      note: 'The wake times above come from an earlier run on December 17, 2026, three calls each way.',
+    },
     articleSlugs: [
-      'atomic-multi-service-releases',
+      'deploy-docker-compose-app-to-production',
       'private-microservice-networking-no-vpc',
-      'static-egress-ip-scale-to-zero',
-      'ssrf-protection-egress-denylist-paas',
-      'zero-secret-outbound-api-relay',
-      'edge-rules-rate-limiting-trace-testing',
-      'pull-queue-workers-workload-identity',
-      'autoscale-from-zero-kafka-lag-custom-metrics',
-      'durable-code-workflows-scale-to-zero',
-      'stored-workflow-recovery-missed-schedules',
+      'let-only-one-service-call-internal-api',
+      'docker-compose-pr-preview-environments',
+      'chained-cold-starts-wake-services-together',
       'microvm-isolation',
+      'ssrf-protection-egress-denylist-paas',
     ],
     docSlugs: [
-      { slug: 'project-releases', label: 'Atomic project releases' },
+      { slug: 'compose-deploy', label: 'Deploy a Compose file' },
+      { slug: 'compose-service-calls', label: 'Calls between Compose services' },
       { slug: 'internal-services', label: 'Internal services' },
-      { slug: 'static-egress-ip', label: 'Static egress IP' },
-      { slug: 'egress-denylist', label: 'Blocked outbound destinations' },
-      { slug: 'outbound-integrations', label: 'Outbound integrations' },
-      { slug: 'queue-pull-leases', label: 'Pull-queue workers' },
-      { slug: 'scaling-policy', label: 'Autoscaling policies' },
-      { slug: 'stored-workflows-recovery', label: 'Workflow recovery' },
+      { slug: 'internal-services-allowed-callers', label: 'Choose who may call a service' },
+      { slug: 'service-wake-ahead', label: 'Wake services together' },
+      { slug: 'egress-denylist', label: 'What apps can’t connect to' },
     ],
     faq: [
       {
-        question:
-          'Do I need to configure VPC subnets or security groups for private microservice calls?',
+        question: 'Do I need a VPC or a service mesh for this?',
         answer:
-          'No. Private `.internal` routing and `GREGALE_SERVICE_*_URL` injection work across your account on every plan without configuring VPCs, and target caller allowlists plus default-deny PR preview rules run in the proxy before waking target VMs.',
+          'No. Every service gets its private address when you deploy, and Gregale checks who is calling. You need a VPC when your services must reach a private database at another cloud, or when an auditor asks for flow logs.',
       },
       {
-        question:
-          'How does Gregale isolate untrusted workloads compared to shared container clouds?',
+        question: 'Does my code have to change?',
         answer:
-          'Every app runs in its own Firecracker microVM with an independent guest kernel, memory ceiling and jailed hypervisor boundary—never sharing a host kernel across tenants.',
+          'Not for the first deploy. The Compose address in your environment variables is replaced with the private one. For pull request previews, read `GREGALE_SERVICE_BILLING_URL` first, because it leads to the copy of the same pull request.',
       },
       {
-        question:
-          'Can workers authenticate to queues or call Stripe/OpenAI without storing long-lived keys?',
+        question: 'Can a preview call my production services?',
         answer:
-          'Yes. Workers with workload identity (preview) fetch short-lived `gregale:queues` tokens on loopback (and block staging/preview reads against production queues), while outbound integrations (beta) inject sealed `Authorization` headers outside the container at `$GREGALE_OUTBOUND_URL`.',
+          'Not unless you allow it. A preview calls the copies from its own pull request, and a call to a production service gets a 403 by default.',
+      },
+      {
+        question: 'Are the services isolated from each other?',
+        answer:
+          'Yes. Each one runs in its own virtual machine with its own kernel, memory limit and disk. A problem in one gives no access to the memory or files of another.',
+      },
+      {
+        question: 'Do I still have to check the user?',
+        answer:
+          'Yes. Gregale tells your service which service is calling. Whether this customer may see that invoice is still your code’s decision.',
       },
     ],
   },

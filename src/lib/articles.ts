@@ -12160,14 +12160,24 @@ export const ARTICLES: readonly Article[] = [
     slug: 'preview-environments',
     title: 'Preview environments for every pull request',
     summary:
-      'Gregale gives eligible pull requests their own live copy of the app, including same-repository PRs into an unbound feature branch. No CI workflow required.',
+      'Every pull request gets a running copy of your app, and on paid plans its own database copy. We deleted all products in one. Production kept them.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'Do I need a CI workflow for Gregale preview environments?',
         answer:
-          'No. Connect the repository through the Gregale GitHub App and eligible same-repository pull requests get a preview at `pr-<number>-<app>.gregale.app`, with a status comment and a `gregale-preview` check on the pull request.',
+          'No. Connect the repository through the Gregale GitHub App, and pull requests from the same repository get a preview, with a comment that has the address and a check called gregale-preview.',
+      },
+      {
+        question: 'Can every pull request have its own database?',
+        answer:
+          'Yes, on Hobby and higher. Run gregale postgres previews set shop-db copy once, and each preview gets a copy of production’s data that is deleted with it. The setting is in preview. Without it, a preview has no database.',
+      },
+      {
+        question: 'Do previews get production passwords and keys?',
+        answer:
+          'No. Set test values in the pr-preview scope, for example with gregale env set --app shop-api --env pr-preview STRIPE_KEY=sk_test_... Only previews see them. A copy that you make by hand with gregale environment branch does get the production keys.',
       },
       {
         question: 'Can Gregale preview a stacked pull request that targets another feature branch?',
@@ -12175,24 +12185,14 @@ export const ARTICLES: readonly Article[] = [
           'Yes. An eligible same-repository PR gets a preview using the target branch binding if one exists, or the production app binding otherwise. Check the reported commit again after a PR is retargeted.',
       },
       {
-        question: 'Do previews get production secrets or databases?',
-        answer:
-          "No. Production environment values are not copied into previews, and managed database and storage credentials are never given to them. Set test values in the production app's `pr-preview` scope instead.",
-      },
-      {
         question: 'Do previews work for pull requests from forks?',
         answer:
-          'No. Pull requests from forks are skipped for security, so untrusted code from a fork never reaches a Gregale build. The `gregale-preview` check says the preview was skipped.',
+          'No. Pull requests from forks are skipped, so the code of a stranger never runs on your account. The gregale-preview check says that the preview was skipped.',
       },
       {
         question: 'How long does a preview live?',
         answer:
-          'Until 24 hours after the pull request closes, or until its time to live runs out: 7 days by default, settable from 1 hour to 30 days. Reopening the pull request within those 24 hours brings it back.',
-      },
-      {
-        question: 'How can I get a separate database for every pull request?',
-        answer:
-          'Previews don’t get a database of their own automatically, and they never get production database credentials. Give previews a test database URL in the pr-preview scope. To test a migration against a copy of real data, branch the managed PostgreSQL database with a time limit, for example gregale postgres branch orders pr-42 --ttl 2h; the branch deletes itself when the time is up.',
+          'Until 24 hours after the pull request closes, or until its time runs out. That is 7 days from the last push by default.',
       },
     ],
   },
@@ -12702,39 +12702,39 @@ export const ARTICLES: readonly Article[] = [
     slug: BUDGET_SLUG,
     title: 'How to stop an AI coding agent from running up your cloud bill',
     summary:
-      'Each AI agent on Gregale has a monthly budget for the always-on capacity it adds. Gregale prices every change before it is made; a change past the budget waits for your approval, with its added monthly cost on the review page.',
+      'Give an AI agent a monthly budget. In our test, a $4.85 change went through and a $13.69 one waited for a person. The agent could not raise its own limit.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'How do I stop an AI agent from running up my cloud bill?',
         answer:
-          'Limit what its credentials can create, set a budget that acts at a threshold instead of only alerting (on AWS, a budget action can apply a deny IAM policy or SCP, or target EC2 and RDS instances), and review changes that add always-on cost before they run. On Gregale, each agent also has a monthly budget: changes that add always-on cost are priced first, and past the budget they wait for your approval.',
+          'Give it its own key and a monthly budget. On Gregale, each change that adds cost around the clock is priced before it is made. If it fits the budget it goes through, and if not, it waits until you approve it.',
       },
       {
         question: 'What does the agent budget count?',
         answer:
-          "The always-on cost the agent's changes keep running: warm instances, services and workers, more RAM on warm instances, and prewarming. Traffic-driven usage is not counted; your account's spend cap still bounds it.",
+          'Everything the agent keeps running all the time: copies of an app that never sleep, services and workers, and more memory for them. Usage from visitors isn’t counted. The spending cap of your account covers that.',
       },
       {
         question: 'What is the default budget?',
         answer:
-          "Half of your plan's default spend cap. You can set a budget per agent, make it unlimited, or go back to the default with `gregale mcp connection budget`.",
+          'Half of your plan’s normal spending cap: $5 on Hobby, $25 on Pro and $75 on Scale. You can set another amount for each agent.',
       },
       {
         question: 'Does the budget reset every month?',
         answer:
-          "No. It holds the total always-on cost the agent's changes keep running, so capacity it added last month still counts. Lowering cost never asks and gives the budget back.",
+          'No. It counts what the agent’s changes keep running, so a copy that it added last month still counts. Turning it off gives the money back to the budget.',
       },
       {
-        question: 'Can the agent check the cost before it asks?',
+        question: 'Can the agent raise its own budget?',
         answer:
-          'Yes. `gregale app <slug> scale --plan`, the MCP tool `gregale_plan_scale`, or the header `Gregale-Agent-Preview: budget` prices a change, shows the budget left and whether a person would be asked, and changes nothing.',
+          'No. In our test, the agent’s key was refused when it tried to set its budget to $500, and also when it tried to create another key.',
       },
       {
-        question: 'Can an organization cap every agent?',
+        question: 'Can a company limit all agents at once?',
         answer:
-          "Yes. `gregale org agent policy set --max-budget` sets a ceiling; the lower of the agent's budget and the ceiling applies.",
+          'Yes. gregale org agent policy set --max-budget sets a ceiling for all agents of the company. The lower number counts.',
       },
     ],
   },
@@ -12774,9 +12774,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DATABASE_ROLLBACK_SLUG,
     title: 'Database rollback: undo a migration in Rails, Django and 10 more tools',
     summary:
-      'Undo a migration in Rails, Django and 10 other tools. Compare app rollbacks and Postgres recovery on Gregale, Heroku, Railway and Render.',
+      'Undo a migration in Rails, Django and 10 other tools, and get deleted data back. We dropped a column in production and had the old data back in 20 seconds.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-15',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'How do I undo the last database migration?',
@@ -12791,32 +12791,32 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I roll back a bad database migration in production?',
         answer:
-          'If the previous release needs the old data, Gregale can switch the app to that release and a restored copy of one managed PostgreSQL database with `gregale rollback my-api --to v41 --restore-databases`. The restore point is the start of the earliest release command being undone.',
+          'If the migration only added something, go back to the earlier version of the app and leave the database alone. If it deleted data, restore the database to the second before the migration and connect the app to that copy. On Gregale, the copy of our small test database was ready after 20 seconds.',
       },
       {
         question: 'Can Heroku, Railway or Render restore Postgres with an app rollback?',
         answer:
-          'Their app rollback and database recovery procedures are separate. Restore an eligible database to a new copy, verify it and check the app’s connection. On Gregale, an explicit coordinated rollback can switch the app release and one managed migration database together if the restore point and database quota allow it.',
+          'Not in one step. On all three, going back to an earlier version of the app leaves the database as it is, and a restore makes a second database that you check and connect yourself. Gregale works the same way. It also refuses to go back past a migration without your OK, and prints the restore command with the right time.',
       },
       {
         question: 'Does rolling back a deploy roll back the database?',
         answer:
-          'A plain Gregale rollback leaves the database unchanged. Check whether the old code works with the new schema. To restore a managed PostgreSQL database attached for migrations alongside the code, use `--restore-databases`.',
+          'No. The older code runs against the database as it is now. Check that it still works with the new tables, or restore the data first.',
       },
       {
-        question: 'What happens to writes made after the migration?',
+        question: 'What happens to orders that come in after the migration?',
         answer:
-          'Later writes stay on the original database. In three local PostgreSQL 16.15 runs, the copy recovered the earlier order’s edited note, but the second order existed only on the original. Review later inserts and updates before reconciling the two databases.',
+          'They stay in the original database and are not in the restored copy. The original is not changed, so you can read the later orders there and add them to the copy. Match them by the payment ID, so that nothing is entered twice.',
       },
       {
-        question: 'Is the app down during the rollback?',
+        question: 'How do I drop a column without breaking the old version?',
         answer:
-          'Briefly. It keeps serving until the restored copy is ready and its credentials are verified, then stops while the app switches: usually under a minute, plus a cold start.',
+          'Use two deploys. First ship code that no longer uses the column, then ship the migration that drops it. When we did it in this order, all 79 requests during the second deploy worked, although 99% of visitors still had the earlier version.',
       },
       {
-        question: 'Which plans can do this?',
+        question: 'Which Gregale plans can restore a database?',
         answer:
-          'Hobby, Pro and Scale include a 7-day restore window. A coordinated rollback needs a free permanent slot within the plan limit of 1 on Hobby, 3 on Pro or 10 on Scale. Only a standalone restore can use the temporary extra slot.',
+          'Hobby, Pro and Scale, to any second of the last 7 days. The copy counts toward the plan’s databases: 1 on Hobby, 3 on Pro and 10 on Scale. At the limit, one restore may go one over for 7 days.',
       },
     ],
   },
@@ -14501,32 +14501,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: INBOUND_WEBHOOKS_SLUG,
-    title: 'Never miss a Stripe webhook while your server is down or scaled to zero',
+    title: 'Never miss a Stripe webhook while your server is down',
     summary:
-      'Gregale verifies Stripe and HMAC-SHA256 webhooks at the edge while your app is parked, persists them to a durable invocation queue, immediately responds `202 Accepted`, and delivers them with async retries and dead-letter replay on Hobby, Pro and Scale.',
+      'Accept Stripe webhooks while your app sleeps or restarts. We broke the receiver for 4 minutes and every event still arrived, once. Setup, retries and limits.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question:
-          'How do I make sure I never miss Stripe webhooks while my server is down or restarting?',
+        question: 'How do I make sure I never miss a Stripe webhook while my server is down?',
         answer:
-          'Put a durable receiver in front of your app. On Gregale (Hobby, Pro and Scale), the edge verifies the Stripe signature, stores the event and answers `202 Accepted` even while your app is parked or restarting, then wakes the app and delivers the event with retries. Deliveries that keep failing go to a dead-letter queue you can replay with `gregale dlq replay`.',
+          'Put a receiver in front of your app that is always awake. On Gregale (Hobby, Pro and Scale), it checks Stripe’s signature, stores the event, answers 202 and then delivers it to your app, with new tries if your code fails.',
       },
       {
-        question: 'How does Gregale handle Stripe webhooks when my backend is scaled to zero?',
+        question: 'Doesn’t Stripe try again by itself?',
         answer:
-          'On Hobby, Pro and Scale, Gregale verifies the Stripe signature at the edge before waking your app, records the durable receipt with event-ID deduplication, answers `202 Accepted` immediately, and then wakes the app to POST the payload to `delivery_path`.',
+          'Yes, for up to three days, so one short outage doesn’t lose events. The breaks between its tries get longer, though, and a slow server gets the same event again while the first run is still working. A receiver answers at once, drops the duplicates and tries again within seconds.',
       },
       {
-        question: 'Why does Gregale omit Stripe-Signature when delivering queued webhooks?',
+        question: 'How often does Gregale try to deliver an event?',
         answer:
-          'The original timestamp inside `Stripe-Signature` can expire during a cold start or async retry. Gregale verifies the provider signature before returning `202`, strips caller-supplied `X-Gregale-Webhook-*` and `X-Gregale-Event-*` headers on public routes, and sets `X-Faas-Invocation-Source: inbound_webhook`.',
+          '3 times on Hobby, 10 on Pro and 25 on Scale. By default the first three tries are over in about 5 seconds. Set base_seconds in the retry_policy of your gregale.yaml to spread them out. With 15 seconds, our tries came after 0, 15 and 46 seconds.',
       },
       {
-        question: 'What happens when a webhook handler fails or secrets rotate?',
+        question: 'Do I still check the Stripe signature in my code?',
         answer:
-          'Handler errors, `408` and `429` trigger async retries and dead-letter storage replayable with `gregale dlq replay`. Secret rotation keeps the old secret valid for 24 hours without changing the endpoint URL.',
+          'No. Gregale checks it before it accepts the event. Your code checks that the header x-faas-invocation-source says inbound_webhook. Nobody outside can set that header.',
       },
     ],
   },
@@ -15159,7 +15158,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Give each service a private name, decide who may call it, and let it sleep when nobody does. The setup, measured call times, and when you still need a VPC.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-22',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question:
@@ -15788,27 +15787,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'deploy-vibe-coded-app-to-production',
-    title: 'How to deploy a vibe-coded app (Claude Code, Cursor, Antigravity) to production safely',
+    title: 'Deploy a vibe-coded app to production without nasty surprises',
     summary:
-      'Ship AI-generated backends from localhost to production with hard default spend caps, scoped agent tokens, deploy secret/CVE scans, 1% canary rollbacks and DB-synced recovery.',
+      'We deployed an app that an AI wrote, with five common mistakes in it. What was caught before a visitor saw it, what wasn’t, and seven steps for your own app.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'How do I stop an AI coding agent from causing a runaway cloud bill?',
+        question: 'What usually breaks when an AI-written app goes online?',
         answer:
-          'Use a Free plan (stops at its monthly allowance) or a paid plan with default hard monthly spend caps (`$10`/`$50`/`$150`), and give the agent a scoped `--agent` key with per-agent budgets and `gregale scale --plan` cost previews.',
+          'In our test app it was five things: it only listened on the laptop’s own address, it had a payment key in the code, it had no start command, it used old packages with known security holes, and it saved its data in a file that is gone after a restart.',
       },
       {
-        question: 'What protects production if an agent pushes a bad migration or bug?',
+        question: 'Does Gregale find leaked keys in my code?',
         answer:
-          'Production releases roll out 1% → 10% → 50% → 100% with automatic 5xx rollback (beta), and `gregale mcp connection undo` puts back settings, variables, crons and domains an agent changed.',
+          'It refuses a deploy that has values that look like real keys. In our test that took 2.6 seconds and nothing went online. If a key was ever in your repository, replace it at the provider as well. Scans are in beta.',
       },
       {
-        question:
-          'Why aren’t prompt instructions in AGENTS.md or .cursorrules enough on their own?',
+        question: 'Can I keep my app’s data in a file or in SQLite?',
         answer:
-          'Agents can misread or ignore prompt text; Gregale enforces budgets, approval links, dry-run checks, CVE scans and canary rollbacks server-side in its API.',
+          'Not for anything you want to keep. An app gets a fresh disk when it restarts. In our test, the bookings were gone afterwards. Move the data to Postgres, which you can create together with the app on the Hobby plan and higher.',
+      },
+      {
+        question: 'Is a rule in AGENTS.md enough to keep an agent under control?',
+        answer:
+          'No. The file helps the agent do the right thing, and an agent can still ignore it. Give it its own key with gregale key create my-agent --agent. Gregale checks the key on every request and asks you before risky changes.',
       },
     ],
   },
@@ -15874,26 +15877,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: NEXTJS_POSTGRES_SLUG,
-    title: 'Host Next.js 16 and PostgreSQL outside Vercel without DevOps',
+    title: 'Host Next.js and Postgres together, outside Vercel',
     summary:
-      'Deploy Next.js 16 Server Components, Route Handlers and Server Actions with automatic standalone sizing (~40 MB), bundled managed PostgreSQL on Hobby ($10/mo), PR previews and 5xx canary rollbacks.',
+      'Next.js 16 and a new Postgres database, online in under two minutes with one command and no Dockerfile. A release that couldn’t start never reached a visitor.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'Does Next.js 16 fit inside Gregale Free with standalone builds?',
+        question: 'Do I need a Dockerfile to host Next.js on Gregale?',
         answer:
-          'Yes. When package.json uses a plain next start script, Gregale enables standalone output and ships only the standalone bundle (~40 MB instead of ~530 MB), fitting Free’s 256 MB app-layer limit.',
+          'No. Keep the normal next build and next start scripts. In our test, the Next.js 16 app, a new Postgres 17 database and its tables were online 1 minute and 47 seconds after one command.',
       },
       {
-        question: 'Do Server Components and Server Actions work without serverless adapters?',
+        question: 'Do Server Components and Server Actions work outside Vercel?',
         answer:
-          'Yes. Gregale runs Next.js as a full Node process inside an isolated Firecracker microVM, so Server Components, Route Handlers, Middleware and Postgres connection pools work out of the box.',
+          'Yes. Gregale runs next start as a normal Node.js server, so Server Components, Route Handlers, Server Actions and a shared pool of database connections work without an adapter.',
       },
       {
-        question: 'Can I bundle managed PostgreSQL with Next.js on Gregale?',
+        question: 'How long does a visitor wait when the app was asleep?',
         answer:
-          'Yes. Managed PostgreSQL is included on Hobby ($10 a month) and higher plans, wired automatically as DATABASE_URL with optional point-in-time rollback alongside app releases.',
+          'In our test a page took 0.9 seconds after sleep and 0.6 seconds with the app awake, measured from another continent. So sleep added about 0.3 seconds. You can keep one copy awake if that matters.',
+      },
+      {
+        question: 'Does Next.js fit on the Free plan?',
+        answer:
+          'Usually. When the app is over the size limit of the plan (256 MB on Free), Gregale ships the smaller standalone build by itself. Managed Postgres starts with the Hobby plan.',
       },
     ],
   },
@@ -16344,31 +16352,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DIRECT_UPLOADS_SLUG,
-    title: 'Direct browser uploads and resumable multipart storage without waking your backend',
+    title: 'Upload files straight to storage and resume after a lost connection',
     summary:
-      'Accept direct uploads on your domain without waking your app, issue short-lived S3 signed URLs, resume multipart uploads and set CORS presets.',
+      'Let apps send files straight to private storage with short-lived links. A broken 40 MB upload sent only its missing part again. What works from a web page, too.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'Do upload routes wake my app microVM?',
+        question: 'Can a web page upload files straight to Gregale storage?',
         answer:
-          'No. POST /uploads/{name} runs on Gregale’s edge gateway, checks the caller’s API key, size limit and MIME allowlist, and streams directly to your bucket without starting your app.',
+          'Not yet. A browser may send files to another address only if that address allows it, and this setting (CORS) is still in preview for Gregale buckets. Let the page send the file to your own app, which passes it on to storage while it arrives. Mobile apps, desktop apps and scripts can use signed links today.',
       },
       {
-        question: 'Why does image/* still block SVG uploads?',
+        question: 'How does an upload continue after the connection is lost?',
         answer:
-          'Wildcard allowlists never admit active content such as SVG, HTML, XML, XSL or JavaScript. You must list an active MIME type explicitly, and public bucket mounts refuse active types with HTTP 415.',
+          'Send big files in parts. Your app asks the storage which parts have arrived and makes links for the missing ones. In our test, a 40 MB upload stopped after 2 of 3 parts, and only the third part was sent again. An unfinished upload can be continued for 24 hours.',
       },
       {
-        question: 'How long can a resumable multipart upload stay open?',
+        question: 'Can somebody use a signed link for a different file?',
         answer:
-          'Unfinished multipart uploads remain resumable for 24 hours with up to 10,000 parts and 64 MiB per single request or part through s3.gregale.dev.',
+          'No. In our test, a file that was one byte bigger and a file under another name were both refused with HTTP 403. A link also ends by itself, after 15 minutes at most.',
       },
       {
-        question: 'Why do AWS SDK v3 presigned URLs need requestChecksumCalculation set?',
+        question: 'How big can a file be?',
         answer:
-          'Newer AWS SDKs otherwise sign an empty-body CRC32 checksum into presigned PUT URLs, causing real browser file uploads to fail checksum verification.',
+          'One request or one part can have up to 64 MiB, and an upload can have up to 10,000 parts. The space is limited by your plan: 1 GiB on Free, and up to 20 GiB on Hobby, 250 GiB on Pro and 1,000 GiB on Scale.',
       },
     ],
   },
@@ -18008,34 +18016,34 @@ export const ARTICLES: readonly Article[] = [
     slug: SAAS_DOMAINS_SLUG,
     title: 'Custom domains for SaaS customers: wildcards and tenant domains',
     summary:
-      'Give each SaaS customer a subdomain or their own domain on one Gregale app, with automatic HTTPS. Limits and costs vs Vercel, Cloudflare for SaaS and Render.',
+      'Give each SaaS customer a subdomain or their own domain on one app, with HTTPS included. The setup, the code that keeps customers apart, and what others charge.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'How do I give every SaaS customer a subdomain on Gregale?',
         answer:
-          "Add one wildcard domain to the app with gregale domain create --app my-saas --domain '*.yourapp.com', publish the TXT record at _faas-verify.yourapp.com and the wildcard CNAME it prints, and each subdomain gets its own certificate on its first HTTPS connection. Wildcard domains are on Pro and Scale.",
+          "Add one domain with a star to the app: gregale domain create --app my-saas --domain '*.yourapp.com'. Publish the two records it prints, and every name under it works. Each name gets its own certificate on the first visit. You need the Pro plan or higher.",
       },
       {
         question: 'How do customers bring their own domain?',
         answer:
-          'Your onboarding calls POST /v1/domains with the domain and your app id. The response lists a TXT record and a CNAME for the customer to publish; GET /v1/domains/{domain}/status reports ownership, routing and HTTPS until the status is ready. Custom domains work on every plan.',
+          'Your sign-up page calls POST /v1/domains with the domain and your app id, and shows the customer the two records from the answer. GET /v1/domains/{domain}/status says what is still missing until the status is ready. This works on every plan.',
       },
       {
         question: 'Does Gregale charge per custom domain?',
         answer:
-          'No. There is no per-domain or per-certificate fee. Only domains still waiting for verification are limited: 20 per app and 100 per account on Pro, 100 and 500 on Scale. Cloudflare for SaaS charges $0.10 a month per hostname past 100, and Render $0.25 a month per domain past the plan allowance.',
+          'No. Only domains that are still waiting for their proof are limited: 20 per app and 100 per account on Pro, 100 and 500 on Scale. Cloudflare for SaaS charges $0.10 a month for each one past 100, and Render $0.25 a month for each one past the plan’s number.',
       },
       {
         question: 'How many wildcard subdomains can get a certificate?',
         answer:
-          'At most 40 new subdomains per wildcard get a certificate in any 7 days, and subdomains that already have one keep it. gregale domain host set lists up to 100 names you serve, so random names can’t use that budget.',
+          'At most 40 new names in any 7 days. Names that have a certificate keep it. List the names you use with gregale domain host set, up to 100, so that random names can’t use them up.',
       },
       {
         question: 'How does my app know which customer a request is for?',
         answer:
-          'Gregale routes every hostname to the same app, and the app maps the Host header to a tenant. Refuse unknown hosts, keep session cookies host-only, and check that the signed-in user belongs to that tenant on every request.',
+          'Your code reads the Host header and looks up the customer. Refuse addresses you don’t know, and check on every request that the signed-in user belongs to that customer.',
       },
     ],
   },
@@ -18472,11 +18480,11 @@ const CURSOR_LINK = `[Let Cursor deploy to production safely](/articles/${CURSOR
 const CODEX_LINK = `[Let OpenAI Codex deploy to production safely](/articles/${CODEX_SLUG}) shows the sandbox, token and API guardrails for Codex. ${AGENT_SAFETY_LINK}`;
 const GEMINI_CLI_LINK = `[Let Gemini CLI deploy to production safely](/articles/${GEMINI_CLI_SLUG}) shows the settings, token and API guardrails for Gemini CLI. ${AGENT_SAFETY_LINK}`;
 
-const DATABASE_ROLLBACK_LINK = `[Roll back a bad migration: code and database together](/articles/${DATABASE_ROLLBACK_SLUG}) explains why a code rollback is not enough after a migration, and how other platforms handle it.`;
+const DATABASE_ROLLBACK_LINK = `[Undo a database migration, and get deleted data back](/articles/${DATABASE_ROLLBACK_SLUG}) has the undo command for 12 tools and a dropped column that we recovered in production in 20 seconds.`;
 const COLD_START_TIMES_LINK = `[How long is a cold start?](/articles/${COLD_START_TIMES_SLUG}) compares cold boots, restores and client response headers for Go, Node.js, Bun, FastAPI and Spring Boot, with CSV and JSON downloads.`;
 const COLD_START_LINK = `[The first HTTP request after an idle hour](/articles/${COLD_START_SLUG}) compares a Go app after 1, 10 and 60 minutes idle and explains how to repeat the test.`;
 const REALTIME_SCALE_ZERO_LINK = `[Host a WebSocket app that scales to zero](/articles/${REALTIME_SCALE_ZERO_SLUG}) shows how connections stay open while your app sleeps, with a tested example.`;
-const INBOUND_WEBHOOKS_LINK = `[Receive Stripe and signed webhooks while scaled to zero](/articles/${INBOUND_WEBHOOKS_SLUG}) explains edge signature verification, durable queuing, deduplication and dead-letter replay.`;
+const INBOUND_WEBHOOKS_LINK = `[Never miss a Stripe webhook while your server is down](/articles/${INBOUND_WEBHOOKS_SLUG}) shows the setup, what happened when we broke the receiver for 4 minutes, and how to space out the retries.`;
 const EDGE_CACHE_LINK = `[Cache API responses at the edge](/articles/${EDGE_CACHE_SLUG}) shows one route cached in production, how to clear one product, and what is never cached.`;
 const OUTBOUND_RELAY_LINK = `[Call Stripe, OpenAI and third-party APIs without API keys in your app](/articles/${OUTBOUND_RELAY_SLUG}) explains zero-secret credential injection, route allowlists and daily budgets.`;
 const OPENAPI_GATE_LINK = `[Block breaking OpenAPI changes and probe routes before traffic shifts](/articles/${OPENAPI_GATE_SLUG}) explains exit code \`2\`/\`3\` schema gates and \`x-gregale-hosting-check\` candidate probes.`;
@@ -18506,12 +18514,12 @@ const ANTIGRAVITY_LINK =
 const BOT_BILL_SHOCK_LINK =
   '[How to stop bot traffic cloud bill shock without taking your site down](/articles/stop-bot-traffic-cloud-bill-shock) compares spend caps that take apps offline against pre-wake OWASP WAF and browser challenges.';
 const VIBE_DEPLOY_LINK =
-  '[How to deploy a vibe-coded app (Claude Code, Cursor, Antigravity) to production safely](/articles/deploy-vibe-coded-app-to-production) shows default spend caps, scoped agent keys, deploy scans and atomic DB rollbacks.';
+  '[Deploy a vibe-coded app to production without nasty surprises](/articles/deploy-vibe-coded-app-to-production) deploys an app with five common mistakes and shows which ones were caught before a visitor saw them.';
 const PYTHON_FASTMCP_LINK =
   '[Where to host a Python FastMCP remote MCP server with auth and scale-to-zero](/articles/host-python-fastmcp-server) explains CPython 3.13 support, $0 idle parking and fail-closed tool allowlists.';
 const REMOTE_DEV_LINK =
   '[Remote cloud dev environments without Docker Desktop or local KVM](/articles/remote-dev-environment-without-docker-desktop) covers hot-reload remote microVMs, Postgres bindings and auto-expiring leases.';
-const NEXTJS_POSTGRES_LINK = `[Host Next.js 16 and managed PostgreSQL outside Vercel](/articles/${NEXTJS_POSTGRES_SLUG}) shows automatic standalone sizing, Server Actions parity, bundled Postgres and canary rollbacks.`;
+const NEXTJS_POSTGRES_LINK = `[Host Next.js and Postgres together, outside Vercel](/articles/${NEXTJS_POSTGRES_SLUG}) deploys Next.js 16 with a new database in one command and shows what happens to a release that can’t start.`;
 const BUN_HONO_LINK = `[Host a Bun and Hono API with managed Postgres and scale-to-zero](/articles/${BUN_HONO_SLUG}) explains bun.lock detection, ~95 MB Free-plan fit and ~1s idle pause billing.`;
 const DJANGO_POSTGRES_LINK = `[Roll back a Django migration](/articles/${DJANGO_POSTGRES_SLUG}) covers when to unapply one, why it fails or does nothing, how to do it in production and how to get deleted data back.`;
 const GO_API_LINK = `[Host Go APIs and Go MCP servers on scale-to-zero microVMs](/articles/${GO_API_SLUG}) covers zero-Dockerfile go.mod builds, small binaries and automatic 5xx canary rollbacks.`;
@@ -18532,7 +18540,7 @@ const SECURITY_HEADERS_LINK = `[Add security headers (HSTS, CSP) without changin
 const RATE_LIMIT_LINK = `[Rate-limit an API per IP without writing code](/articles/${RATE_LIMIT_SLUG}) shows a per-IP limit, log mode, failed-login limits and plan limits.`;
 const STATELESS_LINK = `[What breaks when your app scales to zero, and how to catch it](/articles/${STATELESS_SLUG}) lists what does not survive a park, what to use instead, and the checks that catch it.`;
 const REDEPLOY_DATA_LOSS_LINK = `[SQLite data or uploads lost after a redeploy on Railway, Render or Heroku](/articles/${REDEPLOY_DATA_LOSS_SLUG}) explains why, what each platform keeps, and how to keep the data next time.`;
-const DIRECT_UPLOADS_LINK = `[Direct browser uploads and resumable multipart storage without waking your backend](/articles/${DIRECT_UPLOADS_SLUG}) covers zero-wake edge upload routes, signed PUT URLs, 24-hour multipart uploads and CORS presets.`;
+const DIRECT_UPLOADS_LINK = `[Upload files straight to storage and resume after a lost connection](/articles/${DIRECT_UPLOADS_SLUG}) shows short-lived links, uploads in parts, and what works from a web page.`;
 const DELAYED_TASKS_LINK = `[Schedule delayed tasks up to a year ahead without Redis or BullMQ](/articles/${DELAYED_TASKS_SLUG}) shows one-off 365-day delayed callbacks, atomic cancel semantics and plan limits.`;
 const DEPLOY_DIFF_LINK = `[Preview deploy diffs, SBOM changes and environment drift in CI](/articles/${DEPLOY_DIFF_SLUG}) covers \`gregale deploy --diff\`, \`blocking\` CI checks, release SBOM diffs and hashed \`env-diff\` matrices.`;
 const ACCESS_CONTROL_LINK = `[Password-protect an app or limit it to your IPs, without code](/articles/${ACCESS_CONTROL_SLUG}) compares built-in basic auth and IP allowlists across platforms.`;
@@ -18856,7 +18864,7 @@ export const ARTICLE_TOPICS: readonly ArticleTopic[] = [
     id: 'networking-security',
     title: 'Networking, security & multi-service ops',
     description:
-      'Atomic release graphs, Firecracker microVM isolation, zero-VPC internal routing, static egress IPs, SSRF denylists, pull queues and durable workflows.',
+      'Private calls between services, a virtual machine for each app, rules at the edge, control over outgoing traffic, and work that spans several services.',
     solutionSlug: 'multi-service-networking',
     slugs: [
       ATOMIC_RELEASES_SLUG,
