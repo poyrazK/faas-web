@@ -31,3 +31,5 @@ Because external allowlists take time to propagate on partner systems, treat sta
 Allocating a static egress address on Gregale removes VPC subnets, NAT gateway maintenance, and idle NAT infrastructure sprawl when your goal is partner IP allowlisting. If you need custom private peering across your own AWS or GCP VPCs rather than allowlisted public endpoints, a hyperscaler VPC remains the more direct fit.
 
 See [Static egress IP](/docs/static-egress-ip), [Networking](/docs/networking), [Outbound integrations](/docs/outbound-integrations), [Call Stripe, OpenAI and third-party APIs without API keys in your app](/articles/zero-secret-outbound-api-relay), and [Gregale pricing](/pricing).
+
+For a database-specific example, see [Deploy Express with MongoDB Atlas](/articles/deploy-express-mongodb-atlas-static-ip).
