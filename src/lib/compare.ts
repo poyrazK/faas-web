@@ -39,6 +39,10 @@ export interface ComparisonRow {
 export interface Comparison {
   slug: string;
   competitor: string;
+  /** Set when `competitor` is a kind of product ("a VPS"), not a brand. */
+  generic?: true;
+  /** First publication, when the page is younger than the series. */
+  publishedOn?: string;
   checkedOn?: string;
   /** Meta description and the line under the heading. */
   summary: string;
@@ -1742,6 +1746,537 @@ export function comparisons(catalog: Catalog): Comparison[] {
         },
       ],
     },
+    {
+      slug: 'supabase',
+      competitor: 'Supabase',
+      publishedOn: '2026-12-26',
+      checkedOn: '2026-12-26',
+      summary:
+        'Gregale vs Supabase: a place to run your backend against a backend made of a database. What each one does, what it costs and when to use both.',
+      rows: [
+        {
+          topic: 'What it is',
+          gregale:
+            'A place to run your own backend, in any language, with managed PostgreSQL, storage and releases around it.',
+          them: 'A PostgreSQL database with sign-in, file storage, live updates and an automatic API. Your own code runs in short Edge Functions.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'Two projects with a 500 MB database each, 50,000 monthly users and 5 GB of traffic. A project is paused after one week without use.',
+        },
+        {
+          topic: 'Lowest paid plan',
+          gregale: g.rows.paid,
+          them: 'Pro starts at $25 a month with one project, 8 GB of disk, 100,000 monthly users and 250 GB of traffic. More projects start at $10 a month each.',
+        },
+        {
+          topic: 'How compute is billed',
+          gregale: g.rows.billing,
+          them: 'By the size of the database server, for every hour it exists. Pro includes $10 of compute, enough for one Micro server. Edge Functions are counted per call, with 2 million included.',
+        },
+        {
+          topic: 'Idle apps',
+          gregale: g.rows.idle,
+          them: 'Edge Functions run only when called. The database server of a paid project keeps running and is billed.',
+        },
+        {
+          topic: 'Your own code',
+          gregale:
+            'Any Node.js, Python or Go app or container, with the memory of your plan. A request can take minutes, and background work is tried again when it fails.',
+          them: 'Edge Functions in TypeScript with 256 MB of memory and 2 seconds of processor time. A worker lives for 150 seconds on Free and 400 seconds on paid plans.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'A deploy replaces the function for everybody. To go back, you deploy the earlier code again.',
+        },
+        {
+          topic: 'Postgres',
+          gregale: g.rows.postgres,
+          them: 'The center of the product, with a table editor in the browser, daily backups kept for 7 days on Pro, and restore to any moment as an add-on from $100 a month.',
+        },
+        {
+          topic: 'Preview environments',
+          gregale: g.rows.previews,
+          them: 'Branches on Pro and above, for $0.01344 an hour each at the smallest size. A new branch has no data by default.',
+        },
+        {
+          topic: 'Local disk',
+          gregale: g.rows.disk,
+          them: 'None for functions. Files go to Supabase Storage.',
+        },
+        {
+          topic: 'Regions',
+          gregale: g.rows.regions,
+          them: 'You choose one of 17 regions for each project, in the Americas, Europe and Asia-Pacific.',
+        },
+      ],
+      theyFit: [
+        'Your app is mostly a page that reads and writes a database, and you do not want to write a server.',
+        'You want sign-in, file storage and live updates ready on the first day, with a dashboard to edit tables.',
+        'You need a certain region, or a SOC 2 report today. Supabase has it from the Team plan on.',
+      ],
+      gregaleFits: [
+        'Your backend is a real program: Python, a container, a long import, an AI call that takes a minute.',
+        'You want a new version to meet 1% of your visitors first and go back by itself when it fails.',
+        'You want to keep keys and rules on a server instead of in rules for every table.',
+        'You already like Supabase for the database and only need a place for the rest. The two work well together.',
+      ],
+      migrateDoc: 'data-api',
+      migrateLabel: 'Move a Supabase database',
+      articles: [
+        'supabase-alternatives',
+        'supabase-edge-functions-limits-when-to-use-worker',
+        'railway-vs-supabase',
+        'supabase-pricing-production-staging-previews',
+        'host-python-fastapi-with-supabase',
+      ],
+      faq: [
+        {
+          question: 'How much does Gregale cost compared with Supabase?',
+          answer: costAnswer(
+            'Supabase Pro starts at $25 a month and includes one small database server that runs all the time. ' +
+              'If you use both, you pay for both, so compare the total with one platform that does all of it.'
+          ),
+        },
+        {
+          question: 'Can I use Gregale and Supabase together?',
+          answer:
+            'Yes. Keep sign-in and the database on Supabase and run your Python or Node.js server on Gregale. The server gets the connection string as a secret. Every query then travels between two companies, so put related queries in one call.',
+        },
+        {
+          question: 'Do I have to rewrite my app to leave Supabase?',
+          answer:
+            'Not all of it. The database is normal PostgreSQL and moves with a tool. Gregale can also put an API on it that understands the Supabase client, which is in beta. Sign-in, live updates and Edge Functions need work, so list what you use before you decide.',
+        },
+        {
+          question: 'What happens if a release breaks?',
+          answer:
+            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On Supabase, a new Edge Function serves everybody at once, and you deploy the earlier code to go back.',
+        },
+      ],
+      sources: [
+        { label: 'Supabase pricing', url: 'https://supabase.com/pricing' },
+        {
+          label: 'Edge Functions limits',
+          url: 'https://supabase.com/docs/guides/functions/limits',
+        },
+        {
+          label: 'Edge Functions deployment',
+          url: 'https://supabase.com/docs/guides/functions/deploy',
+        },
+        { label: 'Branching', url: 'https://supabase.com/docs/guides/deployment/branching' },
+        { label: 'Backups', url: 'https://supabase.com/docs/guides/platform/backups' },
+        { label: 'Regions', url: 'https://supabase.com/docs/guides/platform/regions' },
+      ],
+    },
+    {
+      slug: 'netlify',
+      competitor: 'Netlify',
+      publishedOn: '2026-12-26',
+      checkedOn: '2026-12-26',
+      summary:
+        'Gregale vs Netlify: a home for your backend against a home for your site. Credits, time limits, long-running servers and releases compared.',
+      rows: [
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: '300 credits a month. When they are used up, all projects of the team are paused until the next month.',
+        },
+        {
+          topic: 'Lowest paid plan',
+          gregale: g.rows.paid,
+          them: 'Personal costs $9 a month with 1,000 credits. Pro starts at $20 a month with 3,000 credits and any number of team members.',
+        },
+        {
+          topic: 'How compute is billed',
+          gregale: g.rows.billing,
+          them: 'In credits: 15 for each production deploy, 10 for each GB-hour of functions, 3 for each GB-hour of a server, 20 for each GB of traffic. More credits are bought only if you turn that on.',
+        },
+        {
+          topic: 'Idle apps',
+          gregale: g.rows.idle,
+          them: 'Functions run only when called. A Netlify Server stops after 5 minutes without requests and starts again with the next one.',
+        },
+        {
+          topic: 'Your own backend',
+          gregale:
+            'Any Node.js, Python or Go app or container. A request can take up to 15 minutes on Scale.',
+          them: 'Functions with a limit of 60 seconds, or 15 minutes in the background. Netlify Server keeps a Node.js server running between requests. It is in Early Access since December 2026.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'A new deploy replaces the old one at once for everybody, and you can publish an earlier deploy again in a moment. Splitting traffic is closed to new projects since August 26, 2026.',
+        },
+        {
+          topic: 'Postgres',
+          gregale: g.rows.postgres,
+          them: 'Netlify Database, a managed PostgreSQL. Its compute and traffic use credits. Storage costs nothing for now.',
+        },
+        {
+          topic: 'Preview environments',
+          gregale: g.rows.previews,
+          them: 'A deploy preview for each pull request, with a branch of the database that holds a copy of the production data.',
+        },
+        {
+          topic: 'Local disk',
+          gregale: g.rows.disk,
+          them: 'None that lasts. Files go to Netlify Blobs.',
+        },
+        {
+          topic: 'Regions',
+          gregale: g.rows.regions,
+          them: 'Pages are served from a worldwide network. Functions run in one of 12 regions, in Ohio unless you choose another.',
+        },
+      ],
+      theyFit: [
+        'You have a site: pages, a blog, a shop front. It should be fast everywhere in the world.',
+        'Your backend is a few short functions in TypeScript, next to the pages that call them.',
+        'Designers and editors publish without help, and they already like the previews.',
+      ],
+      gregaleFits: [
+        'The backend is the product: an API, a Python service, a worker that takes ten minutes.',
+        'You want a bad release to reach 1% of visitors, not all of them.',
+        'You want to know the price of a busy month before it happens. Usage has a limit you set, and deploys cost nothing.',
+        'You want to run a container as it is, without turning it into functions.',
+      ],
+      migrateDoc: 'deploy-from-source',
+      migrateLabel: 'Deploy your backend',
+      articles: [
+        'can-netlify-host-a-backend',
+        'move-netlify-site-api-background-jobs',
+        'render-vs-netlify-site-with-background-job',
+        'return-response-and-finish-work-in-background',
+      ],
+      faq: [
+        {
+          question: 'How much does Gregale cost compared with Netlify?',
+          answer: costAnswer(
+            'On Netlify Pro, $20 a month buys 3,000 credits. Ten production deploys use 150 of them, 50 GB of traffic use 1,000, and 100 GB-hours of functions use 1,000.'
+          ),
+        },
+        {
+          question: 'Can I keep my site on Netlify and move only the API?',
+          answer:
+            'Yes, and it is often the best first step. Deploy the API to Gregale, give it an address such as api.example.com, and change one setting in the site. The pages stay where they are, and you can go back by changing the setting again.',
+        },
+        {
+          question: 'Can Netlify run a server that stays on?',
+          answer:
+            'Since December 2026 there is Netlify Server for Node.js, in Early Access. It keeps connections open and runs up to three copies on Pro. For Python, Go or your own container you need another host.',
+        },
+        {
+          question: 'What happens if a release breaks?',
+          answer:
+            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On Netlify, everybody gets the new deploy at once. You notice the problem and publish the earlier deploy, which is quick.',
+        },
+      ],
+      sources: [
+        { label: 'Netlify pricing', url: 'https://www.netlify.com/pricing/' },
+        {
+          label: 'How credits work',
+          url: 'https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/how-credits-work/',
+        },
+        {
+          label: 'Functions configuration',
+          url: 'https://docs.netlify.com/build/functions/configuration/',
+        },
+        {
+          label: 'Netlify Server limits',
+          url: 'https://docs.netlify.com/build/server/limits/',
+        },
+        {
+          label: 'Manage deploys',
+          url: 'https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/',
+        },
+        {
+          label: 'Split Testing',
+          url: 'https://docs.netlify.com/manage/monitoring/split-testing/',
+        },
+        {
+          label: 'Netlify Database',
+          url: 'https://docs.netlify.com/build/data-and-storage/netlify-database/',
+        },
+      ],
+    },
+    {
+      slug: 'vps',
+      competitor: 'a VPS',
+      generic: true,
+      publishedOn: '2026-12-26',
+      checkedOn: '2026-12-26',
+      summary:
+        'Gregale vs a VPS: renting your own server against letting somebody run it. The price, the evenings it takes, and when the server is the better choice.',
+      rows: [
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'None. You rent the server from the first hour.',
+        },
+        {
+          topic: 'Lowest paid plan',
+          gregale: g.rows.paid,
+          them: 'At DigitalOcean, $4 a month for 512 MB, $6 for 1 GB and $24 for 4 GB. One server can hold several apps and the database.',
+        },
+        {
+          topic: 'How compute is billed',
+          gregale: g.rows.billing,
+          them: 'A fixed price for the whole machine. Hetzner, for example, bills it for as long as it exists, also when it is switched off.',
+        },
+        {
+          topic: 'Idle apps',
+          gregale: g.rows.idle,
+          them: 'The server costs the same at three in the morning as at noon.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'What you write yourself. Often that is a script that pulls the code and restarts the app, with a short gap and no way back built in.',
+        },
+        {
+          topic: 'Isolation',
+          gregale: g.rows.isolation,
+          them: 'The machine is yours. The apps on it share one system, so a leak in one can reach the others.',
+        },
+        {
+          topic: 'Updates',
+          gregale: 'We update the servers. You update the packages inside your app.',
+          them: 'Ubuntu installs security updates by itself and restarts only if you allow it. New versions of the system and everything in Docker are yours.',
+        },
+        {
+          topic: 'Postgres',
+          gregale: g.rows.postgres,
+          them: 'You install it, watch its disk, make the backups and test that they work. A backup of the whole server at Hetzner is daily and keeps seven days.',
+        },
+        {
+          topic: 'Preview environments',
+          gregale: g.rows.previews,
+          them: 'A second server, or a tool such as Coolify that makes them on yours.',
+        },
+        {
+          topic: 'Local disk',
+          gregale: g.rows.disk,
+          them: 'Yes, and it is fast and lasts. Watch it: Docker keeps logs without a limit by default, and a full disk stops everything.',
+        },
+        {
+          topic: 'Regions',
+          gregale: g.rows.regions,
+          them: 'Any city where a company rents servers.',
+        },
+      ],
+      theyFit: [
+        'You like running servers, and somebody else in the team can do it when you are on holiday.',
+        'Your apps are busy all day. Then a server gives you the most memory for the money.',
+        'You need a disk, a MySQL or MongoDB database next to the app, or full control of the system.',
+      ],
+      gregaleFits: [
+        'Nobody in the team wants to be the person who gets the call at night.',
+        'You want new versions to go out in steps and come back by themselves.',
+        'One app’s bad day must not take the others down with it.',
+        'Your apps are quiet for most of the day, and there are more of them every month.',
+      ],
+      migrateDoc: 'compose-deploy',
+      migrateLabel: 'Bring a Docker Compose file',
+      articles: [
+        'deploy-docker-compose-app-to-production',
+        'docker-compose-vs-kubernetes-single-host',
+        'prove-postgres-backup-restores',
+        'railway-vs-coolify-outgrowing-one-server',
+        'docker-volume-backup-restore',
+      ],
+      faq: [
+        {
+          question: 'How much does Gregale cost compared with a VPS?',
+          answer: costAnswer(
+            'A server with 1 GB costs $6 a month at DigitalOcean and can run that app all day. Looked at alone, the server costs less. Add your hours: two hours a month for updates, backups and a full disk are worth more than the difference for most teams.'
+          ),
+        },
+        {
+          question: 'Is a VPS less safe?',
+          answer:
+            'Not by itself. A server that somebody looks after is fine. The risk is the one nobody has touched for a year, with an open port, an old version of the database and a backup that was never tried.',
+        },
+        {
+          question: 'Can I move without rewriting the app?',
+          answer:
+            'Usually. If it runs in Docker, bring the Dockerfile or the Compose file. The database moves with a dump. Files that the app saves on its disk have to go to object storage, and that is most of the work.',
+        },
+        {
+          question: 'Can I use both?',
+          answer:
+            'Yes. Keep one busy service or a special database on the server and run the web apps on Gregale. An app here can connect to your server over the internet. A database port needs Pro or Scale, and the connection should have a password and TLS.',
+        },
+        {
+          question: 'What happens if a release breaks?',
+          answer:
+            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On your own server, everybody gets the broken version until you put the old one back by hand.',
+        },
+      ],
+      sources: [
+        {
+          label: 'DigitalOcean Droplet pricing',
+          url: 'https://www.digitalocean.com/pricing/droplets',
+        },
+        {
+          label: 'Hetzner billing questions',
+          url: 'https://docs.hetzner.com/cloud/billing/faq/',
+        },
+        {
+          label: 'Hetzner backups',
+          url: 'https://docs.hetzner.com/cloud/servers/backups-snapshots/overview/',
+        },
+        {
+          label: 'Ubuntu automatic updates',
+          url: 'https://documentation.ubuntu.com/server/how-to/software/automatic-updates/',
+        },
+        {
+          label: 'Docker logging',
+          url: 'https://docs.docker.com/engine/logging/configure/',
+        },
+      ],
+    },
+    {
+      slug: 'kubernetes',
+      competitor: 'Kubernetes',
+      publishedOn: '2026-12-26',
+      checkedOn: '2026-12-26',
+      summary:
+        'Gregale vs Kubernetes for a small team: what you get without a cluster, what a cluster costs before your first app, and when you do need one.',
+      rows: [
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'The software costs nothing. Google gives $74.40 of credit a month, enough for the fee of one small cluster. The machines are extra.',
+        },
+        {
+          topic: 'Lowest paid plan',
+          gregale: g.rows.paid,
+          them: 'At AWS and Google, $0.10 an hour for each cluster, about $73 a month, before the first machine. AWS asks $0.60 an hour when your version is too old.',
+        },
+        {
+          topic: 'How compute is billed',
+          gregale: g.rows.billing,
+          them: 'By the machines in the cluster, busy or not. You choose how many there are and how full they get.',
+        },
+        {
+          topic: 'Idle apps',
+          gregale: g.rows.idle,
+          them: 'An app keeps at least one copy running by default. Going down to zero is possible when you scale by a queue or another outside number, not by processor or memory use.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'Copies are replaced a few at a time, and only copies that report ready get traffic. Going back is a command. Sending 1% of visitors to a new version needs another tool.',
+        },
+        {
+          topic: 'Isolation',
+          gregale: g.rows.isolation,
+          them: 'Containers that share the kernel of their machine. By default every app in the cluster can connect to every other.',
+        },
+        {
+          topic: 'Updates',
+          gregale: 'We update the servers. You update the packages inside your app.',
+          them: 'Each version gets fixes for about 14 months. You plan the move to the next one, for the cluster and for everything you installed in it.',
+        },
+        {
+          topic: 'Secrets',
+          gregale: 'Sealed when they are saved, and never shown again.',
+          them: 'Stored without encryption unless you turn it on. Anybody with access to the API or its database can read them.',
+        },
+        {
+          topic: 'Postgres',
+          gregale: g.rows.postgres,
+          them: 'Not included. You install an operator, or use the database service of your cloud.',
+        },
+        {
+          topic: 'Preview environments',
+          gregale: g.rows.previews,
+          them: 'You build them, with a namespace for each pull request and a tool that cleans up.',
+        },
+        {
+          topic: 'Local disk',
+          gregale: g.rows.disk,
+          them: 'Persistent volumes, from your cloud or your own storage.',
+        },
+        {
+          topic: 'Regions',
+          gregale: g.rows.regions,
+          them: 'Everywhere, on any cloud or in your own building.',
+        },
+      ],
+      theyFit: [
+        'You have people whose job is the platform, and enough services to keep them busy.',
+        'You need GPUs, your own network, several clouds, or a cluster in the customer’s building.',
+        'You depend on software that is delivered as a Helm chart and runs only there.',
+      ],
+      gregaleFits: [
+        'You have five services and no platform team, and you want to spend the week on the product.',
+        'You want gradual releases, previews, logs and a database on the first day, without choosing a tool for each.',
+        'You do not want to pay for a cluster and its machines before the first customer arrives.',
+        'You want a real wall between apps, not a rule you have to remember to write.',
+      ],
+      migrateDoc: 'container-deploy-image',
+      migrateLabel: 'Deploy the image you already build',
+      articles: [
+        'managed-kubernetes-vs-self-managed-cluster',
+        'docker-compose-vs-kubernetes-single-host',
+        'sidecar-companions-without-kubernetes',
+        'digitalocean-app-platform-vs-kubernetes',
+        'docker-swarm-alternatives-without-kubernetes',
+      ],
+      faq: [
+        {
+          question: 'How much does Gregale cost compared with Kubernetes?',
+          answer: costAnswer(
+            'A cluster at AWS or Google costs about $73 a month before you add machines, a load balancer and storage. The larger cost is the person who looks after it.'
+          ),
+        },
+        {
+          question: 'Will we outgrow Gregale and need Kubernetes later?',
+          answer:
+            'Maybe, and that is fine. Your app stays a normal container that listens on a port, and your data stays in PostgreSQL. Both move to a cluster without a rewrite. Start the cluster on the day you can name what you need it for.',
+        },
+        {
+          question: 'Can I bring my YAML files?',
+          answer:
+            'No. Bring the image. A deployment, a service, an ingress and an autoscaler become one app here, and their settings are a few lines or nothing. Look at your resource limits and health checks before you move, because those numbers are still useful.',
+        },
+        {
+          question: 'What happens if a release breaks?',
+          answer:
+            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On Kubernetes, a rollout stops when new copies do not become ready. A version that starts well and then answers with errors goes to everybody, until you undo it.',
+        },
+      ],
+      sources: [
+        { label: 'Amazon EKS pricing', url: 'https://aws.amazon.com/eks/pricing/' },
+        {
+          label: 'Google Kubernetes Engine pricing',
+          url: 'https://cloud.google.com/kubernetes-engine/pricing',
+        },
+        {
+          label: 'Kubernetes Deployments',
+          url: 'https://kubernetes.io/docs/concepts/workloads/controllers/deployment/',
+        },
+        {
+          label: 'Horizontal Pod Autoscaling',
+          url: 'https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/',
+        },
+        {
+          label: 'Kubernetes Secrets',
+          url: 'https://kubernetes.io/docs/concepts/configuration/secret/',
+        },
+        {
+          label: 'Network Policies',
+          url: 'https://kubernetes.io/docs/concepts/services-networking/network-policies/',
+        },
+        {
+          label: 'Patch releases',
+          url: 'https://kubernetes.io/releases/patch-releases/',
+        },
+      ],
+    },
   ];
 }
 
@@ -1760,4 +2295,8 @@ export const COMPARISON_SLUGS = [
   'aws',
   'digitalocean',
   'replit',
+  'supabase',
+  'netlify',
+  'vps',
+  'kubernetes',
 ] as const;

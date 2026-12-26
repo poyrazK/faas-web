@@ -139,3 +139,4 @@ Gregale facts come from the run above and
 - [Call one serverless function from another](/articles/call-one-serverless-function-from-another)
 - [Offer a download when a background job is done](/articles/download-files-after-a-background-job-finishes)
 - [Long-running background jobs in Next.js](/articles/nextjs-background-jobs-long-running)
+- [Background work on Gregale, with a real run](/features/background-work)
