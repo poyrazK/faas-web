@@ -162,7 +162,7 @@ every night.
 Related: [undo a bad delete with point-in-time restore](/articles/undo-bad-delete-postgres-point-in-time-restore),
 [replication slot lag](/articles/postgres-replication-slot-lag),
 [table bloat](/articles/postgres-table-bloat) and
-[roll back code and database together](/articles/rollback-code-and-database).
+[go back after a bad migration](/articles/rollback-code-and-database).
 
 Sources: PostgreSQL's [pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html),
 [pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html) and

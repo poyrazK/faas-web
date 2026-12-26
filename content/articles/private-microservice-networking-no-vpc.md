@@ -113,7 +113,10 @@ like the one above.
 - While the internal service had no release online yet, the caller got a clear
   `503` within 27 to 118 ms and didn't hang.
 
-We didn't test refused callers or previews in this run.
+On December 26, 2026 we added a third service that wasn't on the list of callers. Its call
+got a `403` with "target does not allow this service caller" in 13 to 16 ms, while the
+allowed service got its answer in 9 to 25 ms. We tested previews separately, in
+[preview environments for a Docker Compose app](/articles/docker-compose-pr-preview-environments).
 
 ## When you do want a VPC
 
@@ -141,7 +144,7 @@ costs money.
 Gregale facts come from the runs above, [Internal
 services](/docs/internal-services),
 [Service wake-ahead](/docs/service-wake-ahead) and
-[Preview environments](/docs/preview-environments). Checked December 22, 2026.
+[Preview environments](/docs/preview-environments). Checked December 26, 2026.
 
 ## Related
 

@@ -51,7 +51,7 @@ old column. The sample contract SQL is not wired to the deployment.
 On a large table, plan the constraint validation and lock separately.
 
 If a breaking migration has already landed, see
-[recovering code and database together](/articles/rollback-code-and-database).
+[going back after a bad migration](/articles/rollback-code-and-database).
 A code rollback does not undo SQL or recover writes dropped by a
 schema change.
 

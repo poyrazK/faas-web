@@ -1,44 +1,140 @@
-**Gregale automatically creates preview environments for eligible pull requests.**
-Connect a GitHub repository and eligible pull requests get a live copy of the app
-at `https://pr-<number>-<app>.gregale.app`, rebuilt on eligible pushes and torn down
-after the pull request closes. There is no CI workflow to write and no DNS or
-certificate to set up. When the app depends on other services in the project,
-the preview runs the pull request's version of those too. Pull-request
-previews are generally available on every plan, including Free.
+**Gregale automatically creates preview environments for eligible pull requests.** Your team
+opens a link and tries the change in a running copy of the app, before anybody merges it. On
+paid plans the copy can have its own copy of the database too, so a new column or a deleted
+row never reaches your customers.
 
-Gregale skips bot-authored PRs by default. If a coding agent opens the PR,
-check its eligibility and compare the live build with the latest commit.
-[Keep previews automatic and require human approval for production](/articles/ai-agent-production-approval).
+We tested that on December 26, 2026, with a small shop and its Postgres database. The pull
+request added a sale price to the products:
 
-Hosting a Compose project? [Set up and test multi-service Docker Compose PR previews](/articles/docker-compose-pr-preview-environments).
+| What we did                             | The preview                      | Production                |
+| --------------------------------------- | -------------------------------- | ------------------------- |
+| Opened the pull request                 | Got its own address and database | No change                 |
+| Pushed a new sale price                 | Showed it after 18 seconds       | No sale price             |
+| Deleted all products in the preview     | An empty shop                    | Both products still there |
+| Asked which payment key the app uses    | The test key we had set          | The live key              |
+| Copied the database of production again | Fresh data after 7 seconds       | No change                 |
 
-## How it works
+It didn't work at first. Our first preview had no database, because we hadn't switched that on.
+The check on the pull request turned red and named the step that failed. The one command that
+was missing is in step 2.
 
-1. **Open a pull request.** The Gregale GitHub App builds the pull request's
-   head for the app the repository deploys, plus the services it declares it
-   depends on.
-2. **Get a URL and a status.** The preview answers at
-   `https://pr-<number>-<app>.gregale.app`. Gregale keeps one comment on the
-   pull request up to date with the URL, the commit and links to logs, reports
-   a `gregale-preview` check that stays in progress until every service is
-   live at that commit, and records each preview in GitHub's Deployments
-   timeline.
-3. **Push again.** The preview rebuilds at the new head when a push changes
-   files that affect the build. Changes only to paths you mark as ignored,
-   such as docs, skip the rebuild.
-4. **Close or merge.** The preview keeps serving for 24 hours so reviewers can
-   look one last time, then it is torn down. Previews also expire after a
-   time to live: 7 days by default, settable from 1 hour to 30 days.
+## Set it up
 
-A preview is an ordinary Gregale app: it wakes on its first request and
-pauses when nobody is using it. Your CI can wait for it to be live at the
-pull request's head and run tests against it. Exchange the job's GitHub OIDC
-token for a read-only preview token, so no key is stored where pull requests
-can read it:
+### 1. Connect the repository
 
 ```bash
-GREGALE_TOKEN=$BEARER gregale preview wait "pr-$PR_NUMBER-shop-api" --commit "$HEAD_SHA" --timeout 15m
+gregale github connect                          # install the Gregale GitHub App
+gregale github link shop-api --repo acme/shop-api
 ```
+
+That is all for the app itself. There is no CI file to write. Pushes to your main branch
+update production, and each pull request from the same repository gets a preview.
+
+### 2. Decide what happens to the data
+
+A preview gets no database unless you say so. This gives each one a copy of production's data,
+made when the preview is made:
+
+```bash
+gregale postgres previews set shop-db copy
+```
+
+The preview's own migrations run on that copy, so you also see how a migration behaves with
+real data. Think about who can open pull requests before you turn this on: their code can read
+the copy. The setting is in preview, and it needs the Hobby plan or higher.
+
+### 3. Set test keys
+
+Passwords and keys of production never go into a preview. Set test values, which only previews
+see:
+
+```bash
+gregale env set --app shop-api --env pr-preview STRIPE_KEY=sk_test_...
+```
+
+Forget this and the app may not start in the preview. That is the better mistake. A preview
+that charges a real card would be the worse one.
+
+## What happens on the pull request
+
+1. **Open it.** Gregale writes one comment with the address and adds a check called
+   `gregale-preview`. The check is green when the preview is ready. Go by the check: in our run
+   the comment still said "deploying" after that.
+2. **Push again.** The preview updates at the same address and keeps its data. Only the
+   services whose files changed are built again.
+3. **Start over** if a test left a mess:
+   `gregale environment branch my-shop pr-42 --reset` copies production once more.
+4. **Close or merge it.** The preview stays for 24 hours, for the colleague who looks later,
+   and is then deleted with its database.
+
+Nobody has to visit it for it to exist. A preview sleeps like any app on Gregale and wakes
+when somebody opens the link.
+
+## Two kinds of previews
+
+|                        | A copy of the environment         | A preview app                     |
+| ---------------------- | --------------------------------- | --------------------------------- |
+| Plans                  | Hobby, Pro and Scale (beta)       | All, including Free               |
+| Address                | `env-….gregale.app`               | `pr-<number>-<app>.gregale.app`   |
+| Settings of production | Copied, without keys              | Not copied. You set what it needs |
+| Database               | Its own copy, if you switch it on | Give it a test database yourself  |
+| Scheduled tasks        | Copied, but switched off          | None                              |
+
+New projects on a paid plan get the first kind. An older project changes over with
+`gregale github setup --preview-mode branch`.
+
+Both kinds have three rules in common. A pull request from a fork never runs on your account.
+Pull requests from bots are skipped until you allow them. And a preview calls the preview of
+another service, not the real one.
+
+More than one service? [Previews for a Docker Compose
+project](/articles/docker-compose-pr-preview-environments) runs two changed services together.
+
+## Test a copy without opening a PR
+
+Sometimes there is no pull request yet. This makes the same kind of copy by hand, and deletes
+it after two hours:
+
+```bash
+gregale environment branch my-shop try-it --ttl 2h
+```
+
+In our test it was ready after 10 seconds, with the database. Careful: a copy that you make
+yourself **does** get the real keys of production. For a copy that lasts only as long as one
+test, see [test a real deployed copy of your
+app](/articles/test-real-deployed-copy-with-own-database).
+
+## Preview a stacked pull request
+
+An eligible same-repository PR can get its own preview even when its target is another feature
+branch. With only `main` connected, opening `feature-b → feature-a` still builds the head of
+`feature-b`. You do not need to bind `feature-a` to production. After you change the target of
+a PR, or merge a lower one, check the preview's commit before you use its address again.
+
+## How many previews each plan includes
+
+Each open pull request uses one, no matter how many services run in it: Free includes 1,
+Hobby 2, Pro 5 and Scale 20. A closed pull request makes room at once, even while its preview
+is still there. While a preview is awake, it uses compute like any other app.
+
+## How other platforms compare
+
+| Platform    | Previews for pull requests                                                        | The database in a preview                                                             |
+| ----------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Gregale** | On every plan, after you connect the repository                                   | A copy of production's data, if you switch it on (Hobby and higher)                   |
+| **Heroku**  | Review apps, with a pipeline and the GitHub connection                            | A new one. Copying the whole database isn't supported, and Heroku advises against it  |
+| **Render**  | Preview environments, from the Pro workspace plan, described in `render.yaml`     | A new, empty one that you can fill with sample data                                   |
+| **Railway** | A temporary environment per pull request, once you turn it on                     | The docs say that services, variables and settings are copied, and don't mention data |
+| **Fly.io**  | You add a GitHub Actions file and a token, and it creates an app per pull request | Up to your own workflow                                                               |
+
+If your front end is on Vercel, keep its previews and [connect them to the
+backend's](/articles/connect-vercel-preview-to-backend-pr).
+
+Checked against each vendor's public documentation on December 26, 2026:
+[Heroku](https://devcenter.heroku.com/articles/github-integration-review-apps),
+[Render](https://render.com/docs/preview-environments),
+[Railway](https://docs.railway.com/environments),
+[Fly.io](https://fly.io/docs/blueprints/review-apps-guide/).
 
 ## How can a coding agent get a PR preview URL without production credentials?
 
@@ -47,6 +143,10 @@ Read the preview URL from the **Gregale GitHub App's comment on the pull request
 **Check the commit, not just the URL.** A PR preview URL stays the same when you push a new commit. Treat a successful [Gregale check](/docs/pr-preview-github-status) as a readiness signal, not proof of what the URL serves: a docs-only change on an [ignored path](/docs/pr-preview-settings#which-changes-rebuild-a-preview) can pass the new check without replacing the previous build. Even an HTTP 200 is not enough on its own.
 
 ### Verify what the preview is serving
+
+The example below is for a preview app, the kind with a `pr-<number>-…` address. In a copy of
+the environment, our app saw its commit (`FAAS_COMMIT_SHA`) but no pull request number. There,
+compare the commit with the one in the comment.
 
 Use this read-only example with a public, synthetic preview whose code you trust. First, add an app-owned GET route that returns only the PR number and the serving commit. For Express, register this before any catch-all route. Prefer the [serving deployment's FAAS_COMMIT_SHA](/docs/trace-propagation#deployment-identity) to the PR's moving head:
 
@@ -123,85 +223,13 @@ This is a point-in-time check, not a pin: the URL can move after another push. D
 
 If the check is missing, neutral, or failed, read the trusted PR check or comment for the reason. If the URL responds on a different SHA, call it stale and stop; never fall back to the production URL. For private previews, preserve their access gates. For [CI without a stored deployment key](/docs/pr-preview-ci#wait-in-github-actions-without-a-stored-key), GitHub OIDC can obtain a preview-read bearer for status. That bearer is not an application credential.
 
-## Test a copy without opening a PR
+## Next steps
 
-A preview lives as long as the pull request. For a test that needs a copy for a
-few minutes, with its own empty database, use a scenario: [test a real deployed
-copy of your app](/articles/test-real-deployed-copy-with-own-database).
-
-## Safe by default
-
-A preview runs code nobody has reviewed yet, so Gregale keeps it away from
-production:
-
-- **No production configuration.** Production environment values are not
-  copied into previews, and managed database and storage credentials are
-  never given to them. Give previews test values in the production app's
-  `pr-preview` scope:
-  `gregale env set --app shop-api --env pr-preview STRIPE_KEY=sk_test_…`.
-- **No calls into production.** A preview reaches the pull request's own
-  previews of other services. Calls to production services are refused unless
-  you opt in for services that are safe to call.
-- **Same front door as production.** Previews keep the production app's
-  access gates (password, API keys, IP allowlists and edge rules), so a
-  private API stays private.
-- **No untrusted pull requests.** Pull requests from forks are skipped, and so
-  are pull requests opened by bots such as Dependabot unless you turn them
-  on. Draft pull requests get previews by default.
-- **Not indexed.** Previews tell search engines not to index them.
-
-## How many previews each plan includes
-
-Each open pull request with a preview uses one PR preview environment,
-however many services it runs: Free includes 1, Hobby 2, Pro 5 and Scale 20.
-A closed pull request frees its environment straight away, even during its
-24-hour grace period.
-
-## How other platforms compare
-
-| Platform             | Previews built in                                                                                         | What a preview includes                                                              | What you set up                               |
-| -------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------- |
-| **Gregale**          | Yes, on every plan including Free                                                                         | The app and the services it declares it depends on, at the pull request's head       | Connect the repository                        |
-| **Heroku**           | Review apps, with Heroku Pipelines and the GitHub integration                                             | An app per pull request, billed like a normal app while it exists                    | A pipeline and the GitHub integration         |
-| **Render**           | Preview environments need a Render Pro workspace or higher; single-service previews are a separate option | A copy of the whole Blueprint, services and datastores                               | `previews.generation` in `render.yaml`        |
-| **Railway**          | PR environments: a temporary environment per pull request, deleted when it is merged or closed            | A temporary environment for the project; only pull requests from team members deploy | Turn them on in the project settings          |
-| **Fly.io**           | Not built in. Fly.io's GitHub Action creates a review app per pull request                                | An app at `pr-<number>-<owner>-<repo>.fly.dev`                                       | A workflow file and a Fly.io API token secret |
-| **Google Cloud Run** | Not built in. Revision tags give a deployed revision its own URL                                          | Whatever your pipeline deploys                                                       | A CI pipeline that builds, tags and cleans up |
-
-Checked against each vendor's own documentation on November 24, 2026:
-[Heroku review apps](https://devcenter.heroku.com/articles/github-integration-review-apps),
-[Render preview environments](https://render.com/docs/preview-environments),
-[Railway environments](https://docs.railway.com/environments),
-[Fly.io review apps guide](https://fly.io/docs/blueprints/review-apps-guide/),
-[Cloud Run traffic migration and tags](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration).
-
-## Set it up
-
-```bash
-gregale github connect                          # install the Gregale GitHub App
-gregale github link shop-api --repo acme/shop-api
-```
-
-Pushes to the production branch now deploy the app. Pull-request previews are
-on by default. The project's GitHub deployment policy
-sets how long previews live and which paths, such as `docs/**`, skip a
-rebuild. See [Deploy from GitHub](/docs/deploy-from-github) and
-[PR preview environments](/docs/preview-environments).
-
-## Preview a stacked pull request
-
-An eligible same-repository PR can get its own preview even when its target
-is another feature branch. For example, with only `main` bound, opening
-`feature-b → feature-a` uses the production app's binding and builds
-`feature-b`'s PR head. You do not need to bind `feature-a` to production. If
-the target already has its own binding, Gregale uses that one instead.
-
-This describes what happens when you open the PR. After retargeting a PR or
-merging a lower PR in a stack, check the preview's reported commit before
-reusing its URL. See [how Gregale picks the preview's parent app](/docs/preview-environments).
-
-For limits by plan and a pull request we tested, see [pull request previews on Gregale](/features/pull-request-previews).
-
-To click through each preview automatically, see [how to run Playwright on every pull request](/articles/run-playwright-on-every-pull-request-real-backend).
-
-For an open source project, you can also [add a deploy button to the README](/articles/add-deploy-button-to-github-readme).
+- [Click through every preview automatically](/articles/run-playwright-on-every-pull-request-real-backend)
+  with Playwright
+- [Let an agent open pull requests, and keep the last word
+  yourself](/articles/ai-agent-production-approval)
+- [Pull request previews on Gregale](/features/pull-request-previews), and [every
+  setting](/docs/preview-environments)
+- [Add a deploy button to your README](/articles/add-deploy-button-to-github-readme)
+- [What each plan includes](/pricing)
