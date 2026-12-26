@@ -1,1 +1,13 @@
-{}
+{
+  "ai-gateway-evaluation": "docs/ai-gateway-evaluation.md",
+  "ai-gateway-ci": "docs/ai-gateway-ci.md",
+  "project-environments": "docs/project-environments.md",
+  "sandbox-dev": "docs/sandbox-dev.md",
+  "sandbox-beta": "docs/sandbox-beta.md",
+  "sandbox-agent-frameworks": "docs/sandbox-agent-frameworks.md",
+  "broker-triggers": "docs/broker-triggers.md",
+  "dead-letters": "docs/dead-letters.md",
+  "add-agent-to-site": "docs/add-agent-to-site.md",
+  "events": "docs/events.md",
+  "workers": "docs/workers.md"
+}

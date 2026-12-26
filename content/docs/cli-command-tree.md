@@ -143,8 +143,11 @@ touch them. The tables below map each earlier name.
 | `gregale sandbox-browser` | `gregale sandbox browser` |
 | `gregale sandbox-checkpoints` | `gregale sandbox checkpoint` |
 | `gregale sandbox-desktop` | `gregale sandbox desktop` |
+| `gregale sandbox-dev` | `gregale sandbox dev` |
+| `gregale sandbox-egress-addresses` | `gregale sandbox egress address` |
 | `gregale sandbox-egress-policy` | `gregale sandbox egress policy` |
 | `gregale sandbox-jobs` | `gregale sandbox job` |
+| `gregale sandbox-preview-policy` | `gregale sandbox preview policy` |
 | `gregale sandbox-sdk` | `gregale sandbox sdk` |
 | `gregale sandbox-sessions` | `gregale sandbox session` |
 | `gregale sandbox-templates` | `gregale sandbox template` |
@@ -170,6 +173,7 @@ touch them. The tables below map each earlier name.
 | `gregale wake` | `gregale app wake` |
 | `gregale wake-ahead` | `gregale app wake-ahead` |
 | `gregale wake-timeline` | `gregale app wake-timeline` |
+| `gregale web-agents` | `gregale agent` |
 | `gregale webhooks` | `gregale webhook` |
 | `gregale workers` | `gregale worker` |
 | `gregale workflows` | `gregale workflow` |
@@ -194,27 +198,76 @@ touch them. The tables below map each earlier name.
 | `gregale agent-contexts package` | `gregale agent package` |
 | `gregale agent-contexts runs outcome` | `gregale agent context outcome set` |
 | `gregale agent-contexts versions` | `gregale agent context version list` |
+| `gregale agents adopt` | `gregale agent adopt` |
+| `gregale agents allowances create` | `gregale agent allowance create` |
+| `gregale agents allowances list` | `gregale agent allowance list` |
+| `gregale agents allowances revoke` | `gregale agent allowance revoke` |
+| `gregale agents allowances update` | `gregale agent allowance update` |
+| `gregale agents approvals approve` | `gregale agent approval approve` |
+| `gregale agents approvals deny` | `gregale agent approval deny` |
+| `gregale agents approvals list` | `gregale agent approval list` |
 | `gregale agents connections get` | `gregale agent connection get` |
 | `gregale agents connections list` | `gregale agent connection list` |
 | `gregale agents connections revoke` | `gregale agent connection revoke` |
 | `gregale agents connections start` | `gregale agent connection start` |
+| `gregale agents dev` | `gregale agent dev` |
+| `gregale agents directory get` | `gregale agent directory get` |
+| `gregale agents directory list` | `gregale agent directory list` |
 | `gregale agents inputs list` | `gregale agent input list` |
 | `gregale agents inputs respond` | `gregale agent input respond` |
+| `gregale agents listings accept` | `gregale agent listing accept` |
+| `gregale agents listings create` | `gregale agent listing create` |
+| `gregale agents listings list` | `gregale agent listing list` |
+| `gregale agents listings pending` | `gregale agent listing pending` |
+| `gregale agents listings reject` | `gregale agent listing reject` |
+| `gregale agents listings revoke` | `gregale agent listing revoke` |
 | `gregale agents mcp-generate` | `gregale agent mcp generate` |
+| `gregale agents missions budget` | `gregale agent mission budget` |
+| `gregale agents missions cancel` | `gregale agent mission cancel` |
+| `gregale agents missions events` | `gregale agent mission events` |
+| `gregale agents missions get` | `gregale agent mission get` |
+| `gregale agents missions list` | `gregale agent mission list` |
+| `gregale agents missions read` | `gregale agent mission read` |
 | `gregale agents oauth-clients create` | `gregale agent oauth client create` |
 | `gregale agents oauth-clients delete` | `gregale agent oauth client delete` |
 | `gregale agents oauth-clients list` | `gregale agent oauth client list` |
+| `gregale agents offers charge-waive` | `gregale agent offer charge waive` |
+| `gregale agents offers charges` | `gregale agent offer charge list` |
+| `gregale agents offers delete` | `gregale agent offer delete` |
+| `gregale agents offers get` | `gregale agent offer get` |
+| `gregale agents offers key-delete` | `gregale agent offer key delete` |
+| `gregale agents offers keys` | `gregale agent offer key list` |
+| `gregale agents offers limits-set` | `gregale agent offer limits set` |
+| `gregale agents offers limits` | `gregale agent offer limits get` |
+| `gregale agents offers link-create` | `gregale agent offer link create` |
+| `gregale agents offers link-revoke` | `gregale agent offer link revoke` |
+| `gregale agents offers list` | `gregale agent offer list` |
+| `gregale agents offers plan-delete` | `gregale agent offer plan delete` |
+| `gregale agents offers plan-set` | `gregale agent offer plan set` |
+| `gregale agents offers plans` | `gregale agent offer plan list` |
+| `gregale agents offers set` | `gregale agent offer set` |
+| `gregale agents pull` | `gregale agent pull` |
+| `gregale agents remotes create` | `gregale agent remote create` |
+| `gregale agents remotes list` | `gregale agent remote list` |
+| `gregale agents remotes revoke` | `gregale agent remote revoke` |
+| `gregale agents remotes update` | `gregale agent remote update` |
 | `gregale agents runs approvals` | `gregale agent run approval list` |
 | `gregale agents runs approve` | `gregale agent run approve` |
 | `gregale agents runs deny` | `gregale agent run deny` |
+| `gregale agents test` | `gregale agent test` |
+| `gregale agents tests` | `gregale agent tests` |
+| `gregale agents validate` | `gregale agent validate` |
 | `gregale ai app-limit` | `gregale ai app-limit get` |
 | `gregale ai app-limit` | `gregale ai app-limit set` |
 | `gregale ai content-policy` | `gregale ai content-policy get` |
 | `gregale ai content-policy` | `gregale ai content-policy set` |
+| `gregale ai credit` | `gregale ai credit buy` |
+| `gregale ai credit` | `gregale ai credit get` |
 | `gregale ai customer-limits` | `gregale ai customer-limit get` |
 | `gregale ai customer-limits` | `gregale ai customer-limit set` |
 | `gregale ai integrations` | `gregale ai integration delete` |
 | `gregale ai integrations` | `gregale ai integration list` |
+| `gregale ai models` | `gregale ai model list` |
 | `gregale ai quality-alerts` | `gregale ai quality-alert list` |
 | `gregale ai request-policy` | `gregale ai request-policy get` |
 | `gregale ai request-policy` | `gregale ai request-policy set` |
@@ -753,6 +806,7 @@ touch them. The tables below map each earlier name.
 | `gregale projects environments writer-evidence` | `gregale environment writer evidence` |
 | `gregale projects environments` | `gregale environment` |
 | `gregale projects preview-secrets` | `gregale project preview secret` |
+| `gregale queue dead-letter-replay` | `gregale queue dlq replay` |
 | `gregale queue dead-letter` | `gregale queue dlq list` |
 | `gregale queue tail` | `gregale queue watch` |
 | `gregale realtime drain-status` | `gregale realtime drain status` |
@@ -791,6 +845,7 @@ touch them. The tables below map each earlier name.
 | `gregale sandbox-jobs rerun` | `gregale sandbox job retry` |
 | `gregale sandbox-sessions checkout` | `gregale sandbox session repo import` |
 | `gregale sandbox-sessions network` | `gregale sandbox session network update` |
+| `gregale sandbox-sessions preview-token` | `gregale sandbox session token create` |
 | `gregale sandbox-sessions stack down` | `gregale sandbox session stack stop` |
 | `gregale sandbox-sessions stack up` | `gregale sandbox session stack start` |
 | `gregale sandbox-sessions workspace baseline` | `gregale sandbox session workspace capture` |
@@ -851,6 +906,9 @@ touch them. The tables below map each earlier name.
 | `gregale triggers dlq` | `gregale trigger dlq list` |
 | `gregale upload-cache cleanup` | `gregale config upload-cache prune` |
 | `gregale usage object-storage` | `gregale bucket usage` |
+| `gregale web-agents create` | `gregale agent create` |
+| `gregale web-agents knowledge` | `gregale agent knowledge` |
+| `gregale web-agents update` | `gregale agent update` |
 | `gregale webhooks account rotate-secret` | `gregale webhook account secret rotate` |
 | `gregale webhooks rotate-secret` | `gregale webhook secret rotate` |
 | `gregale workflows cancel-queued-preview` | `gregale workflow cancel --queued <QUEUED> --dry-run` |

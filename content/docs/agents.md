@@ -23,6 +23,10 @@ Web Watch or a signed webhook to a conversation thread. To run a check
 at a fixed interval, [schedule recurring wake-ups](agent-schedules.md). Use
 [agent handoffs](agent-handoffs.md) to pass a task to another hosted
 agent and receive the result on the original thread.
+To run several agents toward one goal with shared limits, a timeline and
+one cancel for all of it, [start a mission](agent-missions.md).
+To let agents find each other and hand work to a declared skill,
+[publish an agent card](agent-directory.md).
 To look up data on another service, [connect a hosted agent to a
 read-only MCP server](agent-mcp-connections.md).
 For writes, [connect OAuth and review each MCP action](agent-mcp-actions.md).
@@ -259,6 +263,10 @@ and Gemini CLI at the file. See
   `gregale_search_docs` and read a page or one section with
   `gregale_get_docs_page`, in the default `core` toolset. Results link to the
   page and heading on gregale.dev.
+- An agent that finds a page wrong or incomplete can
+  [report it](mcp.md#report-a-problem-with-the-docs) with
+  `gregale_report_docs_problem`, if its connection may make changes. An
+  account can send 20 reports in 24 hours.
 
 ## Run the MCP server locally
 
