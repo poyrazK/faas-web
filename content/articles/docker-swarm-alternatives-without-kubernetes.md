@@ -88,7 +88,7 @@ applies, ignores or warns about before anything is created. Persistent
 volumes aren't supported, so the volume step above isn't optional. Services
 count toward the plan's app limit: Hobby is $10 a month for 5, Pro $30 for 25.
 
-Related: [deploy a Docker Compose app to production](/articles/deploy-docker-compose-app-to-production),
+Related: [Gregale vs Kubernetes](/vs/kubernetes), [deploy a Docker Compose app to production](/articles/deploy-docker-compose-app-to-production),
 [Railway vs Coolify when one server is no longer enough](/articles/railway-vs-coolify-outgrowing-one-server) and
 [when a small ECS service should move off Fargate](/articles/move-off-aws-fargate-small-ecs-service).
 

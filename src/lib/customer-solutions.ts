@@ -429,4 +429,334 @@ gregale domain create --app shop --domain shop.example.com`,
       },
     ],
   },
+  {
+    slug: 'ai-built-apps',
+    kicker: 'For apps an AI built',
+    title: 'Give the app you built with Lovable, Bolt or Cursor a real backend',
+    summary:
+      'Your AI built the app in a weekend. Before customers put real data in it, move the keys, the rules and the slow work off the page and behind a server.',
+    problemStatement:
+      'The app looks finished. Twenty people use it and they like it. Then a friend who works in security opens the browser tools, changes a number in the address and reads somebody else’s booking. In 2026 the security company UpGuard found 16,326 databases of web apps that strangers could read, and more than half of them held personal information.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    painPoints: [
+      {
+        before:
+          'The key for payments or email is inside the page, where every visitor can copy it.',
+        withGregale:
+          'Keys are stored sealed and only your server can use them. When a deploy still has one in the code, it is refused before anything goes online.',
+      },
+      {
+        before:
+          'The page talks to the database directly, and one missing rule shows everyone’s data.',
+        withGregale:
+          'The page asks your server, and the server checks who is asking. The address and the password of the database never leave it.',
+      },
+      {
+        before: 'Two people book the same table in the same second, and both get a confirmation.',
+        withGregale:
+          'PostgreSQL decides. The second booking is refused by the database, even when fifty people press the button together.',
+      },
+      {
+        before:
+          'The AI repaired the calendar and broke the sign-up. You notice from an angry email.',
+        withGregale:
+          'A new version starts with 1% of visitors and goes back by itself when it fails. You can go back in one command too.',
+      },
+      {
+        before: 'The confirmation email fails at night, and nobody ever hears about it.',
+        withGregale:
+          'Slow work runs in the background and is tried again. What still fails waits on a list with its data, so you can run it again in the morning.',
+      },
+    ],
+    example: {
+      heading: 'From the repository to a real address',
+      intro:
+        'Send the code from your tool to a GitHub repository or download it. Then these commands do the rest, or you give this page to Claude Code or Cursor and let it run them. Ask it to put every read and write behind the server first.',
+      language: 'bash',
+      code: `# The keys go in a file that is not in the repository
+gregale deploy --name bookings --secrets-file .env.production
+
+# A database for it. The app finds the address in DATABASE_URL
+gregale add postgres --app bookings --with-migrations
+
+# From now on every push goes live by itself
+gregale github connect
+gregale github link bookings --repo you/bookings`,
+    },
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We deployed a small booking app with a server and a PostgreSQL database, and then tried five things that often go wrong in apps like this. Ana and Ben are test users.',
+      results: [
+        { label: 'A visitor asks for the bookings without signing in', value: 'Refused' },
+        { label: 'Ben opens Ana’s booking by changing the number', value: 'Not found' },
+        { label: 'Somebody invents a sign-in cookie for Ana', value: 'Refused' },
+        {
+          label: '50 people book the same table at the same moment',
+          value: '1 booking, 49 times “taken”',
+        },
+        { label: 'Keys or database addresses in the page', value: 'None' },
+      ],
+      note: 'These checks live in the code of the app and in its database. Gregale does not add them for you. The list is short, so ask your AI to run the same five tests on your app before you invite anybody. The number of open databases is from UpGuard’s study of Supabase apps, on upguard.com under Labs.',
+    },
+    articleSlugs: [
+      'deploy-vibe-coded-app-to-production',
+      'lovable-python-backend-fastapi',
+      'cursor-deploy-production-safely',
+      'postgres-rest-api-row-level-security',
+      'host-python-fastapi-with-supabase',
+    ],
+    docSlugs: [
+      { slug: 'deploy-from-source', label: 'Deploy a folder' },
+      { slug: 'github-connect-repository', label: 'Deploy from GitHub' },
+      { slug: 'secrets', label: 'Keep keys off the page' },
+      { slug: 'postgres', label: 'Managed PostgreSQL' },
+      { slug: 'deploy-scans', label: 'What a deploy is checked for' },
+      { slug: 'claude-code', label: 'Let Claude Code do it' },
+    ],
+    faq: [
+      {
+        question: 'Can I go on building in Lovable or Bolt?',
+        answer:
+          'Yes, if your tool sends its changes to a GitHub repository. Connect that repository, and what you build there goes live here. Changes on the server side are easier in Cursor or Claude Code.',
+      },
+      {
+        question: 'Do I have to leave Supabase?',
+        answer:
+          'No. Many teams keep the sign-in and the database there and run only the server on Gregale. If you want everything in one place later, there is a guide for moving the database.',
+      },
+      {
+        question: 'I am not a developer. Can I do this?',
+        answer:
+          'With a coding agent, mostly yes. It can run the commands and explain what they do. For an app with health data, money or children in it, pay a developer for a day to read the code first.',
+      },
+      {
+        question: 'Does Gregale check if my app is safe?',
+        answer:
+          'It checks for keys in the code, for packages with known holes and for a version that does not start. It cannot know that Ben may not see Ana’s booking. That rule is yours, and the test for it takes five minutes.',
+      },
+    ],
+  },
+  {
+    slug: 'security-questionnaire',
+    kicker: 'For your first big customer',
+    title: 'Answer the security questionnaire of your first big customer',
+    summary:
+      'Eighty questions about where data is, who can touch it and what happens after a mistake. Our answers, the proof you can show, and what is missing.',
+    problemStatement:
+      'The deal is almost done. Then their IT department sends a spreadsheet with eighty questions, and the call is on Thursday. You know your own code. You do not know which TLS versions your host accepts, if another company’s app can reach yours, or who at the host could look into your database.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    painPoints: [
+      {
+        before: '“How is our data separated from other companies?”',
+        withGregale:
+          'Every copy of your app runs in a virtual machine of its own, with its own network and user. It is not a container that shares a kernel with a stranger.',
+      },
+      {
+        before: '“Who can change the production system?”',
+        withGregale:
+          'Five roles, from owner to viewer. An owner can require two-factor sign-in from everybody, and you can print the list of members on the day they ask.',
+      },
+      {
+        before: '“Do you keep a record of changes?”',
+        withGregale:
+          'Yes, for 90 days: sign-ins, releases, secrets, domains and members, with the time. The record shows that a secret changed and never what it was.',
+      },
+      {
+        before: '“Which other companies process our data, and where?”',
+        withGregale:
+          'A public list names each of them, what it receives and in which country. Customers hear about a new one at least 30 days before.',
+      },
+      {
+        before: '“How fast do you tell us about a breach?”',
+        withGregale:
+          'Our data processing agreement says without undue delay and within 72 hours. It is part of the terms, so you do not have to negotiate it.',
+      },
+    ],
+    example: {
+      heading: 'Collect the proof in ten minutes',
+      intro:
+        'People who send questionnaires like documents more than promises. Each of these commands prints something you can attach.',
+      language: 'bash',
+      code: `# Who has access, and with which role
+gregale org members list acme
+
+# What changed in the last three days
+gregale audit list --since 72h
+
+# Which settings of the app are not as strict as they could be
+gregale app security shop --posture
+
+# The agreement about personal data
+gregale account dpa`,
+    },
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'Some of the questions can be tested, so we did. We opened a shell in an app of ours and tried to reach what it should not reach. Then we tried old encryption from outside, changed a secret and looked for it in the record.',
+      results: [
+        { label: 'From the app to private networks (10.x and 192.168.x)', value: 'No answer' },
+        { label: 'From the app to a mail server on port 25', value: 'Blocked' },
+        { label: 'The user the app runs as', value: 'A normal user, not root' },
+        { label: 'TLS 1.0 and 1.1 from outside', value: 'Refused' },
+        { label: 'TLS 1.2 and 1.3 from outside', value: 'Accepted' },
+        {
+          label: 'The changed secret in the record',
+          value: 'Its name, the app and the time, without the value',
+        },
+      ],
+    },
+    articleSlugs: [
+      'block-insecure-deploys-security-policy',
+      'password-protect-app-basic-auth-ip-allowlist',
+      'limit-failed-login-attempts',
+      'custom-domains-for-saas-customers',
+    ],
+    docSlugs: [
+      { slug: 'security', label: 'How apps are kept apart' },
+      { slug: 'egress-denylist', label: 'What an app cannot reach' },
+      { slug: 'compliance', label: 'Compliance documents' },
+      { slug: 'dpa', label: 'Data processing agreement' },
+      { slug: 'subprocessors', label: 'Companies that process data' },
+      { slug: 'audit-log', label: 'Record of changes' },
+      { slug: 'account-member-roles', label: 'Roles' },
+      { slug: 'account-sign-in-security', label: 'Two-factor sign-in' },
+      { slug: 'responsible-disclosure', label: 'Reporting a problem' },
+    ],
+    faq: [
+      {
+        question: 'Do you have SOC 2 or ISO 27001?',
+        answer:
+          'No, not today. SOC 2 is in progress and we do not promise a date. If the customer cannot sign without the report, you need a host that has it now. If they accept answers with proof, this page is for you.',
+      },
+      {
+        question: 'Where is the data stored?',
+        answer:
+          'Apps run on our servers in Beauharnois, Canada. Managed databases are in the United States, in Virginia or Ohio. You cannot choose another country today, so check this first when the contract names one.',
+      },
+      {
+        question: 'Can your staff read our data?',
+        answer:
+          'Support has no standing access to your apps. An owner or admin can allow it for a limited time, seven days at most, and can end it at any moment. It does not include your secrets.',
+      },
+      {
+        question: 'What about backups?',
+        answer:
+          'A managed database can go back to any moment inside its restore window, seven days for the database in our test. Do one restore before you answer this question, because “we tried it on Tuesday” is the best answer there is.',
+      },
+      {
+        question: 'Can we delete everything if the contract ends?',
+        answer:
+          'Yes. You can export the account and then delete it. The deletion runs after 30 days, and until then you can still change your mind.',
+      },
+    ],
+  },
+  {
+    slug: 'chat-bots',
+    kicker: 'For bots in chat apps',
+    title: 'Run a Slack, Discord, Telegram or WhatsApp bot that answers in time',
+    summary:
+      'Slack and Discord give a bot three seconds to answer. Yours can sleep all day and still make it, check that a message is real, and do the slow part after.',
+    problemStatement:
+      'The bot books meeting rooms. It gets forty messages a day and has run day and night for a year to catch them. When you moved it to a place where it can sleep, it woke too slowly, and Slack showed “the app did not respond” to the whole team.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    painPoints: [
+      {
+        before:
+          'Slack and Discord wait three seconds. A server that has to start first needs longer.',
+        withGregale:
+          'The bot is not started again. It continues from where it was, and in our test the whole answer took about 0.7 seconds.',
+      },
+      {
+        before: 'The address of the bot is public, so anybody can send it a message.',
+        withGregale:
+          'Each platform signs its messages. The bot checks that with a few lines of code and a secret that is stored outside the code.',
+      },
+      {
+        before: 'The answer comes from an AI model and needs ten seconds.',
+        withGregale:
+          'Say “one moment” at once and hand the question to the background. When the answer is ready, the same app sends it to the chat.',
+      },
+      {
+        before: 'A customer writes on WhatsApp during a release, and the message is lost.',
+        withGregale:
+          'The old version answers until the new one is ready. WhatsApp also sends a message again when it gets no answer.',
+      },
+    ],
+    example: {
+      heading: 'One app, four chats',
+      intro:
+        'All four send a normal web request to an address you choose, so one small app can serve them all. This is the check for Slack. The other three are in the guides below.',
+      language: 'javascript',
+      code: `import crypto from 'node:crypto';
+
+// Slack signs the time and the message. Old or changed ones are refused
+export function fromSlack(headers, body) {
+  const time = headers['x-slack-request-timestamp'];
+  if (Math.abs(Date.now() / 1000 - time) > 300) return false;
+  const mine = 'v0=' + crypto
+    .createHmac('sha256', process.env.SLACK_SIGNING_SECRET)
+    .update('v0:' + time + ':' + body)
+    .digest('hex');
+  const theirs = headers['x-slack-signature'] ?? '';
+  return mine.length === theirs.length &&
+    crypto.timingSafeEqual(Buffer.from(mine), Buffer.from(theirs));
+}
+
+// gregale deploy --name room-bot --secrets-file bot.env`,
+    },
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We built one bot for all four and put it fully to sleep before every message, twelve times. Then we sent messages with a wrong signature. We measured the whole way from a laptop in Turkey to the servers in Canada and back.',
+      results: [
+        { label: 'Slack command to a sleeping bot', value: '0.68 to 0.85 seconds' },
+        { label: 'Discord command to a sleeping bot', value: '0.66 to 0.70 seconds' },
+        { label: 'Telegram message to a sleeping bot', value: '0.67 to 0.69 seconds' },
+        { label: 'WhatsApp message to a sleeping bot', value: '0.67 to 0.70 seconds' },
+        { label: 'The same when the bot is awake', value: '0.51 to 0.53 seconds' },
+        { label: 'Messages with a wrong signature', value: 'Refused, 4 of 4' },
+      ],
+      note: 'We made and signed the messages ourselves with test keys, in the format each platform documents. They did not come from Slack, Discord, Telegram or WhatsApp.',
+    },
+    articleSlugs: [
+      'slack-bolt-http-mode-scale-to-zero',
+      'discord-bot-interactions-endpoint-serverless',
+      'telegram-bot-webhook-scale-to-zero',
+      'host-whatsapp-bot-cloud-api-webhook',
+      'return-response-and-finish-work-in-background',
+    ],
+    docSlugs: [
+      { slug: 'webhook-receiver-verification', label: 'Check a signature' },
+      { slug: 'inbound-webhooks', label: 'Receive and repeat messages' },
+      { slug: 'async-invocations', label: 'Do the slow part after' },
+      { slug: 'secrets-set', label: 'Store the bot’s keys' },
+      { slug: 'crons', label: 'Post something every morning' },
+    ],
+    faq: [
+      {
+        question: 'Does this work for every Discord bot?',
+        answer:
+          'For bots with slash commands and buttons, yes. A bot that reads every message in a channel, or that plays music, needs a connection that stays open all the time. It can run here too, with a setting that keeps one copy awake, and then it uses hours all day.',
+      },
+      {
+        question: 'What about Slack’s socket mode?',
+        answer:
+          'Use the HTTP mode of Slack’s Bolt library, where Slack calls your address. In socket mode the bot holds a connection open, and then it has to stay awake.',
+      },
+      {
+        question: 'Can a message arrive twice?',
+        answer:
+          'Yes. Telegram and WhatsApp send a message again when your answer was slow or lost, and Slack does the same with events. Every message has an ID. Save it, and ignore one you have already seen.',
+      },
+      {
+        question: 'Do I need a domain?',
+        answer:
+          'No. Every app gets a public HTTPS address, and all four platforms accept it. You can add your own domain later without changing the bot.',
+      },
+    ],
+  },
 ];

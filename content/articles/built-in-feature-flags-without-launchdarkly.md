@@ -108,5 +108,6 @@ Checked against each vendor's public documentation on December 25 and 26, 2026:
 **Choose one of them instead** if you have mobile apps or apps on several hosts that need the
 same flags. Gregale's flags are made for the app that runs on Gregale.
 
-See [the feature with a full test](/features/feature-flags), [the documentation](/docs/flags)
-and [every flag command](/docs/cli-command-tree).
+See [the feature with a full test](/features/feature-flags), [how to count what people do
+with each version](/features/product-analytics), [the documentation](/docs/flags) and
+[every flag command](/docs/cli-command-tree).

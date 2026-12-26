@@ -144,3 +144,4 @@ You can also give it a [monthly budget](/articles/ai-agent-hosting-budget).
 - [Run a backend without a DevOps engineer](/articles/backend-without-devops)
 - [How updates reach visitors step by step](/docs/releases)
 - [What each plan includes](/pricing)
+- [Give an app an AI built a real backend](/solutions/ai-built-apps)

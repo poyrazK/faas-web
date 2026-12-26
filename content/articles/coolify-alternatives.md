@@ -211,6 +211,7 @@ with Postgres and named volumes, because they don't move with your Dockerfile.
 ## Related pages
 
 - [Gregale vs Coolify](/vs/coolify)
+- [Gregale vs a VPS](/vs/vps)
 - [Coolify or Easypanel](/articles/coolify-vs-easypanel): licenses, backups and
   updates
 - [Dokploy alternatives](/articles/dokploy-alternatives)

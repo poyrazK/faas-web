@@ -168,4 +168,5 @@ Sources, checked 2026-11-27:
 A Bolt app in HTTP mode fits the Free plan: one app, 256 MB, and 20
 included GB-RAM-hours a month, billed only while it handles requests. See
 [Gregale pricing](/pricing) and
-[How scaling to zero works](/docs/scale-to-zero).
+[How scaling to zero works](/docs/scale-to-zero). To serve Discord, Telegram and
+WhatsApp from the same app, see [bots for chat apps](/solutions/chat-bots).

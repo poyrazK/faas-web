@@ -132,4 +132,5 @@ and Scale; the Free plan has no managed PostgreSQL. See
 [Gregale pricing](/pricing) and [Managed PostgreSQL](/docs/postgres). When a
 migration does reach production and goes wrong,
 [Go back after a bad migration](/articles/rollback-code-and-database)
-covers the way back.
+covers the way back. In [our run with 100,137 customers](/features/database-branches),
+a branch caught a cleanup that would have deleted all of them.

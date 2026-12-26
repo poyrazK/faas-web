@@ -113,4 +113,5 @@ Sources, checked 2026-11-27:
 Deploy scans are in beta, on every plan, and the abuse tooling scan runs on
 every build. See [Gregale pricing](/pricing), [Security](/docs/security) and
 [A microVM for every app](/articles/microvm-isolation) for what isolates the
-app once it runs.
+app once it runs. When a customer sends you their questions, use
+[our answers and the proof for them](/solutions/security-questionnaire).

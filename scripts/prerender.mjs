@@ -1173,7 +1173,7 @@ for (const route of ROUTES) {
           '@id': `${absolute(route)}#article`,
           headline: `Gregale vs ${comparison.competitor}`,
           description: description ?? comparison.summary,
-          datePublished: COMPARISONS_CHECKED,
+          datePublished: comparison.publishedOn ?? COMPARISONS_CHECKED,
           dateModified: comparison.checkedOn ?? COMPARISONS_CHECKED,
           mainEntityOfPage: absolute(route),
           ...(OG_IMAGE_URL ? { image: OG_IMAGE_URL } : {}),

@@ -121,7 +121,7 @@ We ran `supabase-js` against it in production and tried to read and forge
 another user's rows: [the setup and the
 results](/articles/postgres-rest-api-row-level-security).
 
-Related: [Neon alternatives](/articles/neon-alternatives),
+Related: [Gregale vs Supabase](/vs/supabase), [Neon alternatives](/articles/neon-alternatives),
 [when a team needs Supabase beyond Postgres](/articles/supabase-vs-postgres) and
 [Pusher and Ably alternatives](/articles/pusher-ably-alternatives-websockets-scale-to-zero).
 

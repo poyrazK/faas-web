@@ -88,6 +88,10 @@ export const COMPARE_LINKS: FooterLink[] = [
     compare: 'digitalocean',
   },
   { label: 'Gregale vs Replit', href: '/vs/replit', compare: 'replit' },
+  { label: 'Gregale vs Supabase', href: '/vs/supabase', compare: 'supabase' },
+  { label: 'Gregale vs Netlify', href: '/vs/netlify', compare: 'netlify' },
+  { label: 'Gregale vs a VPS', href: '/vs/vps', compare: 'vps' },
+  { label: 'Gregale vs Kubernetes', href: '/vs/kubernetes', compare: 'kubernetes' },
 ];
 
 /**

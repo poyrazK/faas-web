@@ -963,6 +963,11 @@ describeBuilt('prerendered pages', () => {
       'environments',
       'metrics-and-logs',
       'release-debugging',
+      'product-analytics',
+      'background-work',
+      'failed-work',
+      'database-branches',
+      'costs-by-app',
     ];
     expect([...slugs].sort()).toEqual(FEATURES.map((feature) => feature.slug).sort());
     const hub = readFileSync('dist/features/index.html', 'utf8');
@@ -2242,9 +2247,11 @@ describeBuilt('prerendered pages', () => {
   });
 
   it('marks each comparison page as a dated Article alongside its questions', () => {
+    const COMPARISONS_ADDED_2026_12_26 = ['supabase', 'netlify', 'vps', 'kubernetes'];
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     for (const slug of COMPARISON_SLUGS) {
-      const checked = '2026-12-25';
+      const added = COMPARISONS_ADDED_2026_12_26.includes(slug);
+      const checked = added ? '2026-12-26' : '2026-12-25';
       const html = readFileSync(`dist/vs/${slug}/index.html`, 'utf8');
       expect(readFileSync(`dist/vs/${slug}.md`, 'utf8')).toContain(`Checked ${checked}`);
       expect(sitemap).toContain(
@@ -2260,7 +2267,7 @@ describeBuilt('prerendered pages', () => {
       ]);
       expect(graph[0]).toMatchObject({
         '@id': `https://gregale.dev/vs/${slug}#article`,
-        datePublished: COMPARISONS_CHECKED,
+        datePublished: added ? checked : COMPARISONS_CHECKED,
         dateModified: checked,
       });
       expect(graph[0].headline).toMatch(/^Gregale vs /);
