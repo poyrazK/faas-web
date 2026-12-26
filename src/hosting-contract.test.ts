@@ -44,30 +44,36 @@ describe('public hosting contract', () => {
     }
   );
 
-  // apid believes the visitor address Vercel sends in X-Real-IP only when this
-  // header carries the shared secret, so a browser sign-up records the visitor
-  // instead of Vercel's egress (faas ADR-20261129074240). `set` replaces any
-  // value the visitor sends; the value comes from the project's environment.
-  const webProxySecret = {
-    type: 'request.headers',
-    op: 'set',
-    target: { key: 'x-gregale-web-proxy-secret' },
-    args: '$GREGALE_WEB_PROXY_SECRET',
-    env: ['GREGALE_WEB_PROXY_SECRET'],
-  };
-
-  it('marks every request it proxies to apid with the web proxy secret', () => {
+  // Cloudflare sets the visitor's address and a shared secret on gregale.dev
+  // requests bound for apid, which believes the address only next to the secret
+  // (faas ADR-20261129074240 amendment 2). Vercel must pass both on untouched:
+  // it also answers clients that skip Cloudflare, so adding the secret here
+  // would vouch for an address the client chose.
+  it('never adds or changes the visitor headers on requests it proxies to apid', () => {
     const proxied = config.routes.filter((route) =>
       route.dest?.startsWith('https://api.gregale.dev/')
     );
     expect(proxied.length).toBeGreaterThan(0);
     for (const route of proxied) {
-      expect(route.transforms, route.src).toEqual([webProxySecret]);
+      expect(route.transforms, route.src).toBeUndefined();
     }
-    for (const route of config.routes) {
-      if (!route.dest?.startsWith('https://api.gregale.dev/')) {
-        expect(route.transforms, route.src).toBeUndefined();
-      }
+    expect(JSON.stringify(config)).not.toContain('GREGALE_WEB_PROXY_SECRET');
+  });
+
+  it('removes the visitor headers from every request it proxies to anyone else', () => {
+    const external = config.routes.filter(
+      (route) =>
+        /^https?:/.test(route.dest ?? '') && !route.dest?.startsWith('https://api.gregale.dev/')
+    );
+    expect(external.length).toBeGreaterThan(0);
+    for (const route of external) {
+      expect(route.transforms, route.src).toEqual(
+        ['x-gregale-web-proxy-secret', 'x-gregale-visitor-ip'].map((key) => ({
+          type: 'request.headers',
+          op: 'delete',
+          target: { key },
+        }))
+      );
     }
   });
 
@@ -77,7 +83,7 @@ describe('public hosting contract', () => {
     ['POST', '/v1/auth/signup/magic-link'],
     ['GET', '/v1/auth/github/callback'],
     ['GET', '/v1/auth/google/callback'],
-  ])('sends the %s %s sign-up step to apid with the web proxy secret', (method, path) => {
+  ])('sends the %s %s sign-up step to apid', (method, path) => {
     const route = config.routes.find(
       (candidate) =>
         candidate.src &&
@@ -87,7 +93,7 @@ describe('public hosting contract', () => {
     );
 
     expect(route?.dest).toMatch(/^https:\/\/api\.gregale\.dev\//);
-    expect(route?.transforms).toEqual([webProxySecret]);
+    expect(route?.transforms).toBeUndefined();
   });
 
   it.each(['GET', 'POST'])('sends the MFA %s to apid before any app or 404 fallback', (method) => {
