@@ -55,8 +55,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'AWS App Runner closed to new customers. What to use instead: ECS Express Mode, Cloud Run, Render, Gregale and more, with monthly costs and steps to move.',
   '/articles/best-cloud-for-ai-coding-agents':
     'Which host to give Claude Code, Codex or Cursor: six clouds compared on previews, gradual releases, approvals, keys and spending limits.',
-  '/articles/canary-deploys':
-    'Bad deploy throwing errors? Gregale rolls it back by itself: every release starts at 1% of traffic and moves up only while it stays as healthy as the last one.',
   '/articles/claude-code-deploy-production-safely':
     'Permission rules for Claude Code, a reviewed production job and a key that asks a person before a deploy or delete. With config and what we tested.',
   '/articles/codex-deploy-production-safely':
@@ -85,8 +83,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'How to run a Node.js API and worker on one version with Compose on Gregale, and what two small always-on processes cost on six platforms.',
   '/articles/openapi-breaking-change-deploy-gate':
     'Catch breaking API changes before they deploy: Gregale diffs your OpenAPI spec, blocks promotion on a break and probes routes on the new version first.',
-  '/articles/pre-traffic-service-binding-verification':
-    'Check internal services, managed Postgres, object storage and queue consumers from the exact candidate release before it takes traffic, with gated promotion.',
   '/articles/promote-staging-to-production-without-rebuilding':
     'Ship exactly what you tested in staging to production without rebuilding: Gregale promotes the same build and non-secret config and keeps prod secrets.',
   '/articles/pull-queue-workers-workload-identity':

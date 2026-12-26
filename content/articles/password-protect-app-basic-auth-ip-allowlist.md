@@ -1,18 +1,26 @@
-**On Gregale you can put a password, an API key or an IP allowlist in front of
-any app with one command, and write no auth code.** `gregale app update my-api
---public-auth basic` (or `bearer`, or `ip_allowlist`) makes Gregale's edge
-check every request before it reaches your app. Refused requests never wake or
-reach the app, so a locked staging site costs nothing while strangers knock.
-App access control is generally available: API keys on Hobby and above, basic
-auth and IP allowlists on Pro and Scale.
+**You can put a password in front of any app with one command, and you don't touch its code.**
+On Gregale the check happens before a request reaches your app. Whoever doesn't know the
+password sees nothing of it, and a sleeping app stays asleep.
+
+We locked an app in production on December 26, 2026, and tried to get in:
+
+| What we tried                                | What came back                                    |
+| -------------------------------------------- | ------------------------------------------------- |
+| No password, a few seconds after the command | `401`                                             |
+| The right name and password                  | `200`                                             |
+| Ten wrong passwords in a row                 | `401` each time, then `429` for our whole network |
+| The right password during that block         | `429` too, until the minute was over              |
+| Only another network allowed                 | `403`                                             |
+| Only our own address allowed                 | `200`                                             |
+| 16 refused requests in 90 seconds            | The app fell asleep on time                       |
 
 ## Lock an app
 
 ```bash
-# A username and password (Pro, Scale)
+# A name and a password (Pro, Scale)
 gregale app update my-api --public-auth basic --basic-user team --basic-pass "$PASS"
 
-# Only your office or VPN egress addresses (Pro, Scale)
+# Only the addresses of your office or VPN (Pro, Scale)
 gregale app update my-api --public-auth ip_allowlist --ip-allowlist 203.0.113.0/24 --ip-allowlist 198.51.100.7/32
 
 # Only callers with an API key of your account (Hobby, Pro, Scale)
@@ -22,73 +30,86 @@ gregale app update my-api --public-auth bearer
 gregale app update my-api --public-auth open
 ```
 
-Each mode replaces the previous one. There is no proxy to deploy, no
-middleware to add, and nothing changes in your code or your Dockerfile.
+You don't deploy anything for this. Each command replaces the lock that was there before, so an
+app has one kind of lock at a time.
 
-## The modes
+A visitor with a browser gets the usual window that asks for a name and a password. A script
+sends them along:
 
-| Mode            | Who gets through                                                                                                    | Plans             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `open`          | Anyone.                                                                                                             | All               |
-| `bearer`        | Requests with `Authorization: Bearer KEY`, where KEY is an API key of the app's account with `apps:read` or `admin` | Hobby, Pro, Scale |
-| `basic`         | Requests with HTTP basic auth matching the username and password you set                                            | Pro, Scale        |
-| `ip_allowlist`  | Requests from the CIDR ranges you list. Others get `403`                                                            | Pro, Scale        |
-| `internal_only` | Only Gregale itself, for example to run the app's crons                                                             | All               |
+```bash
+curl -u "team:$PASS" https://my-api.gregale.app/
+```
 
-- **Basic auth:** the username is 1 to 128 bytes and the password 12 to 256
-  bytes. Gregale stores them encrypted. After 10 wrong passwords in a minute
-  from one network (an IPv4 /24 or IPv6 /64), that network gets `429` until
-  the minute is over.
-- **IP allowlist:** each entry is a CIDR such as `203.0.113.0/24`; a single
-  address is `/32` (IPv4) or `/128` (IPv6). A `/0` range is refused. Pro apps
-  can list 16 ranges and Scale apps 64. List your office or VPN's public egress
-  addresses, not private ones: the check uses the caller's address as
-  Gregale's edge sees it.
-- **On a plan without the mode**, the change fails with `403` and a stable code
-  such as `plan_public_auth_basic_not_allowed`, so a script or an AI agent
-  knows exactly why.
+## Which lock to choose
 
-Need something finer, such as blocking one path, one country or one header
-while the rest stays public? Use [edge rules](/docs/edge-rules) instead.
+| You want to                                        | Use             | Plans             |
+| -------------------------------------------------- | --------------- | ----------------- |
+| Show a test site to a client                       | `basic`         | Pro, Scale        |
+| Keep an admin tool inside the office               | `ip_allowlist`  | Pro, Scale        |
+| Let only your own scripts and services call an API | `bearer`        | Hobby, Pro, Scale |
+| Accept calls from one partner with fixed addresses | `ip_allowlist`  | Pro, Scale        |
+| Let nobody in but Gregale's own scheduled jobs     | `internal_only` | All               |
 
-## Common uses
+**A shared password is not a login.** Everybody uses the same one, and you can't see who did
+what. For accounts of your users, use a [sign-in in your app](/docs/auth). If only one path
+should be closed, or one country, use [edge rules](/docs/edge-rules). They work on parts of an
+app, and these locks work on all of it.
 
-- **A staging or demo site** that clients can open with a shared password,
-  and search engines and scanners can't.
-- **An internal admin tool or dashboard** reachable only from the office or
-  the company VPN.
-- **An API that only your own scripts and services call**, with the account's
-  API keys as the credential.
-- **A webhook receiver or partner integration** that accepts calls only from
-  the partner's published IP ranges.
+## How each lock works
 
-## How other platforms compare
+- **Password.** It must be 12 to 256 bytes long, and Gregale stores it encrypted. After 10 wrong passwords in a minute from one network (an IPv4 /24 or IPv6 /64), that network gets `429` until the minute is over. In an office, one person with an old password can block the others for that minute.
+- **Addresses.** Write a range such as `203.0.113.0/24`, or `/32` for a single address. Use the address that the internet sees, not one like `192.168.1.5`. A `/0` range is refused. Pro apps can list 16 ranges and Scale apps 64.
+- **API key.** Callers send `Authorization: Bearer KEY` with a key of your account that may read
+  apps. We checked that a call without a key gets a `401`. We did not repeat the test with a key
+  this time.
+- **Not in your plan?** The command fails with a clear code, such as
+  `plan_public_auth_basic_not_allowed`, and nothing changes.
 
-| Platform    | Password (basic auth) without code                                                         | IP allowlist in front of an app                                         |
-| ----------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| **Gregale** | Yes, one command (Pro, Scale)                                                              | Yes, one command (Pro, Scale)                                           |
-| **Railway** | No. Railway staff say basic auth is the app's job; a template runs an nginx proxy in front | No inbound IP allowlist, per Railway staff; put a CDN or proxy in front |
-| **Render**  | No                                                                                         | Inbound IP rules, on Scale or Enterprise workspaces for web services    |
-| **Fly.io**  | No built-in option; route traffic through your own proxy app                               | No built-in option                                                      |
-| **Heroku**  | No. Add a buildpack (such as an htpasswd buildpack) or middleware in the app               | Trusted IP ranges for Private Spaces only                               |
-| **Vercel**  | Password Protection, $20 per month per project on Pro (included on Enterprise)             | Trusted IPs, Enterprise only                                            |
+## Two things to think of
 
-Checked against each vendor's public documentation and staff answers on
-November 27, 2026:
-[Railway basic auth answer](https://station.railway.com/questions/http-basic-authentication-87aa0ba7),
-[Railway IP restrictions answer](https://station.railway.com/questions/railway-ip-address-restrictions-7ddb0025),
-[Railway basic auth proxy template](https://railway.com/deploy/basic-auth-proxy),
-[Render inbound IP rules](https://render.com/docs/inbound-ip-rules),
-[Fly.io community: protecting apps with basic auth](https://community.fly.io/t/protecting-review-apps-with-basic-auth/26830),
-[Heroku htpasswd buildpack](https://elements.heroku.com/buildpacks/makairaio/htpasswd-buildpack),
-[Heroku Private Spaces trusted IP ranges](https://devcenter.heroku.com/articles/private-spaces-trusted-ip-ranges),
-[Vercel Password Protection](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/password-protection),
-[Vercel deployment protection pricing](https://vercel.com/docs/deployment-protection/usage-and-pricing).
+**Webhooks and health checks from outside are locked out too.** If Stripe or an uptime service
+calls your app, it now gets a `401`. Put those pages into a small app of their own, or lock
+only the private paths with edge rules.
 
-## Pricing
+**An address list needs care.** Your home connection may get a new address tomorrow. Before you
+close the window, check that you can still get in. You can always open the app again from the
+command line, because the lock is only in front of the app and not in front of your account.
 
-Access control has no extra charge. API-key access comes with Hobby ($10 a
-month); basic auth and IP allowlists come with Pro ($30 a month) and Scale
-($99 a month). Requests that the edge refuses never reach your app, so they
-don't count as running time. See [Gregale pricing](/pricing) and
-[App access control](/docs/auth#app-access-control) for every rule.
+## How other platforms do it
+
+| Platform    | A password without code                                                             | Only some addresses                     |
+| ----------- | ----------------------------------------------------------------------------------- | --------------------------------------- |
+| **Gregale** | One command, on Pro and Scale                                                       | One command, on Pro and Scale           |
+| **Vercel**  | Password Protection, $20 a month for each protected project on Pro                  | Trusted IPs, on Enterprise              |
+| **Render**  | We found none in the documentation                                                  | For web services on Scale or Enterprise |
+| **Railway** | No. A Railway employee says that your app has to do it                              | We found none in the documentation      |
+| **Fly.io**  | "There isn't a built-in way," says an answer in the forum. You run a proxy yourself | We found none in the documentation      |
+| **Heroku**  | An add-on buildpack, or code in your app                                            | Trusted IP ranges, for Private Spaces   |
+
+Checked on December 26, 2026:
+[Vercel](https://vercel.com/docs/deployment-protection/usage-and-pricing),
+[Render](https://render.com/docs/inbound-ip-rules),
+[Railway](https://station.railway.com/questions/http-basic-authentication-87aa0ba7),
+[Fly.io](https://community.fly.io/t/protecting-review-apps-with-basic-auth/26830),
+[Heroku buildpack](https://elements.heroku.com/buildpacks/makairaio/htpasswd-buildpack),
+[Heroku address ranges](https://devcenter.heroku.com/articles/private-spaces-trusted-ip-ranges).
+
+## What it costs
+
+The locks have no price of their own. API keys start with Hobby ($10 a month). Passwords and
+address lists come with Pro ($30 a month) and Scale ($99 a month). Refused requests never reach
+the app, so they don't cost running time either. See [pricing](/pricing).
+
+## Test your own lock
+
+1. Set the password and open the app in a private window. It must ask you.
+2. Call it with `curl` and no password. You should see `401`.
+3. Try each page that a partner or a webhook uses.
+4. Write down who has the password, and change it when somebody leaves.
+
+## Related
+
+- [Every rule for locks](/docs/auth#app-access-control)
+- [Limit how often one visitor can call](/articles/rate-limit-api-per-ip-without-code)
+- [Send security headers without code](/articles/add-security-headers-hsts-csp-without-code)
+- [Keep a scheduled job private](/articles/private-cron-endpoint)

@@ -711,10 +711,10 @@ describe('articles', () => {
     expect(postgres).toContain('billed at $0.21 per GB-month for restore history');
     const flat = text.replace(/\s+/g, ' ');
     expect(flat).toContain('costs $0.21 per GB-month');
-    expect(flat).toContain('`restored 500 rows; now 1001`');
-    expect(flat).toContain('`{"orders":1001,"total_cents":4989111}`');
-    // 4,984,869 cents restored plus the 4,242-cent order placed after the mistake.
-    expect(4984869 + 4242).toBe(4989111);
+    expect(flat).toContain('`restored 500 rows; now 1002`');
+    expect(flat).toContain('`{"orders":1002,"total_cents":5396984}`');
+    // The 5,388,500 cents from before the mistake plus two later orders of 4,242 cents.
+    expect(5388500 + 2 * 4242).toBe(5396984);
     expect(flat).not.toContain('--switch');
   });
 

@@ -339,7 +339,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'canary-deploys',
         doc: 'rollouts',
         answer: 'every production release is a canary',
-        modified: '2026-12-22',
+        modified: '2026-12-26',
       },
       {
         slug: 'microvm-isolation',
@@ -514,8 +514,6 @@ describeBuilt('prerendered pages', () => {
     expect(html).toContain('keep-users-on-the-same-version-during-a-canary-deploy');
     expect(html).toContain('25% and 60%');
     expect(html).toContain('no sampled key switched at a fixed split');
-    expect(html).toContain('traffic-policy revision');
-    expect(html).toContain('saved workspace identity');
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
     expect(html).toContain(`href="${zip}"`);
     expect(readFileSync(`dist${zip}`)).toEqual(readFileSync(`public${zip}`));
@@ -1503,7 +1501,7 @@ describeBuilt('prerendered pages', () => {
         doc: 'code-workflows',
         modified: '2026-12-26',
       },
-      { slug: 'zero-restart-secret-rotation', doc: 'secrets', modified: '2026-12-22' },
+      { slug: 'zero-restart-secret-rotation', doc: 'secrets', modified: '2026-12-26' },
       {
         slug: 'private-microservice-networking-no-vpc',
         doc: 'internal-services',
@@ -1541,7 +1539,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'pre-traffic-service-binding-verification',
         doc: 'service-bindings',
-        modified: '2026-12-13',
+        modified: '2026-12-26',
       },
       {
         slug: 'deploy-freezes-release-approvals-schedules',
@@ -1549,7 +1547,7 @@ describeBuilt('prerendered pages', () => {
         modified: '2026-12-23',
       },
       { slug: 'edge-rules-rate-limiting-trace-testing', doc: 'edge-rules', modified: '2026-12-26' },
-      { slug: 'scale-to-zero-cron-jobs-event-triggers', doc: 'crons', modified: '2026-12-22' },
+      { slug: 'scale-to-zero-cron-jobs-event-triggers', doc: 'crons', modified: '2026-12-26' },
       {
         slug: 'private-object-storage-without-s3-iam',
         doc: 'object-storage',
@@ -1575,7 +1573,7 @@ describeBuilt('prerendered pages', () => {
       { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents', modified: '2026-12-26' },
       { slug: 'host-python-fastmcp-server', doc: 'mcp-hosting', modified: '2026-12-24' },
       { slug: 'remote-dev-environment-without-docker-desktop', doc: 'dev' },
-      { slug: 'password-protect-app-basic-auth-ip-allowlist', doc: 'auth', modified: '2026-11-27' },
+      { slug: 'password-protect-app-basic-auth-ip-allowlist', doc: 'auth', modified: '2026-12-26' },
       {
         slug: 'run-code-on-file-upload-bucket-trigger',
         doc: 'object-storage',
@@ -1622,7 +1620,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'deploy-docker-compose-app-to-production',
         doc: 'container-compatibility',
-        modified: '2026-12-23',
+        modified: '2026-12-26',
       },
       {
         slug: 'show-waking-up-page-during-cold-start',

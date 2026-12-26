@@ -468,24 +468,28 @@ export const ARTICLES: readonly Article[] = [
     slug: 'alert-on-application-error-logs',
     title: 'How to get alerted when your app starts logging errors',
     summary:
-      'Send a signed webhook when runtime error logs cross a threshold, even if the API still returns HTTP 200.',
+      'Your app can answer 200 and still fail at its real work. Get a message when error lines pile up in its log. Ours came after 48 seconds.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'How can I get an alert when an application logs errors?',
         answer:
-          'On Gregale, create an app-scoped log_error_lines rule and choose a count and time window. Point it at a signed webhook receiver or a supported notification channel.',
+          'On Gregale, make a rule with the metric log_error_lines, a number and a time window. It sends a signed webhook, an email, a Slack message or a PagerDuty alert. In our test the message came 48 seconds after the error lines.',
       },
       {
         question: 'Does a log alert require the API to return HTTP 500?',
         answer:
-          'No. Runtime error log counts and HTTP status codes are separate signals. A background task can log an error while the API continues to return HTTP 200.',
+          'No. Error lines and response codes are counted separately. In our test the page answered 200 the whole time while the work behind it failed.',
       },
       {
-        question: 'Does the word error in an info log count?',
+        question: 'Does the word error in a normal log line count?',
         answer:
-          'No. Use an error-level runtime record, such as JSON with level set to error. An info record mentioning an error and build logs do not count for this metric.',
+          'No. Gregale looks at the level of the line. A JSON line with level error counts, and so does a crash. A normal line that only mentions an error does not.',
+      },
+      {
+        question: 'Which plan do I need for alerts?',
+        answer: 'Hobby, Pro or Scale. Free has no alerts.',
       },
     ],
   },
@@ -12048,40 +12052,39 @@ export const ARTICLES: readonly Article[] = [
     slug: CANARY_SLUG,
     title: 'Canary deploys that roll back a bad release automatically',
     summary:
-      'Every production release on Gregale goes to 1% of traffic first, moves up in stages on clean evidence, and rolls back on its own on 5xx errors, crash loops or a latency regression.',
+      'Each new version starts with 1% of your visitors and goes back by itself if it fails. We broke a checkout on purpose: stopped after 59 seconds.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-22',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question:
-          'Is there a hosting platform that automatically rolls back a bad deploy when it starts throwing errors?',
+        question: 'Which hosting platform rolls back a bad deploy by itself?',
         answer:
-          'Yes. On Gregale every production release is a canary by default (progressive rollouts are in beta): it gets 1% of requests first, then 10%, 50% and 100%, and moves up only while it is as healthy as the version it replaces. If it returns more 5xx errors, crash-loops or gets slower, Gregale rolls it back on its own. Any HTTP app deployed with `gregale deploy` gets this with no code changes.',
+          'Gregale does. Every production release starts with 1% of the visitors, then 10%, 50% and 100%, and it moves on only while it works as well as the old version. If it returns more server errors, crashes or gets slower, everybody goes back to the old version. The feature is in beta and is on every plan.',
       },
       {
-        question: 'Do I need to change my app to get canary deploys on Gregale?',
+        question: 'Do I need to change my app for this?',
         answer:
-          'No. Any HTTP app deployed with `gregale deploy` gets them. For better signal on a quiet app, name up to three cheap, read-only probe paths that answer without a login.',
+          'No. Every web app that you deploy with `gregale deploy` gets it. For a quiet app, name up to three pages that are quick to open and need no login. Gregale tries those pages itself while the release is moving.',
       },
       {
-        question: 'What happens to users who hit the new version before a rollback?',
+        question: 'What do visitors see when a release is stopped?',
         answer:
-          'The new version keeps serving until the previous one is ready again, so there is no window with nothing serving. A Gregale-Version-Key keeps the user in a cohort at a fixed split. It does not keep an aborted candidate serving after rollback.',
+          'Those who had the new version go back to the old one, which kept running the whole time. In our test on December 26, 2026, all 200 requests to the broken page were answered by the old version.',
       },
       {
-        question: 'Can I turn it off for an urgent hotfix?',
+        question: 'Can I turn it off for an urgent fix?',
         answer:
-          'Yes: `gregale deploy --rollout immediate` for one deploy, or `gregale app my-api --release-policy immediate` for every deploy. `--rollback-on-5xx=false` turns off the automatic rollback.',
+          'Yes. `gregale deploy --rollout immediate` gives one release to everybody at once. Gregale still watches it and takes it back when it clearly fails, unless you add `--rollback-on-5xx=false`.',
       },
       {
-        question: 'What about database migrations?',
+        question: 'Does a rollback also undo a database migration?',
         answer:
-          'Rolling back code does not undo a migration. Rolling back to the release that was serving when the migration ran needs nothing extra. A rollback that would put older code on a newer schema is refused unless you acknowledge it, and automatic rollbacks never cross a migration: they keep the current release serving and tell you. On paid plans you can restore managed Postgres to a second before the migration, as a new database next to the live one.',
+          'No. The old code comes back, and the changed tables stay. Gregale doesn’t take a release back by itself if that would put older code on a newer database. It keeps the release online and tells you.',
       },
       {
-        question: 'Does it work with GitHub pushes and Terraform?',
+        question: 'Does it work with GitHub and Terraform?',
         answer:
-          'Yes. Production releases from the GitHub App, `gregale project apply`, the API and Terraform use the same safe rollout.',
+          'Yes. A push through the GitHub App, `gregale project apply`, the API and Terraform all use the same steps.',
       },
     ],
   },
@@ -15113,35 +15116,34 @@ export const ARTICLES: readonly Article[] = [
     slug: SECRET_ROTATION_SLUG,
     title: 'Rotate your database password and secrets without restarting your app',
     summary:
-      'New instances start with the new value before the old ones stop. In our test 0 of 90 requests failed. Includes database logins and leaked-key checks.',
+      'Change a key while people use your app. In our test the new value was in use after 1.8 seconds and 0 of 100 requests failed. With code for a live reload.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-22',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'How do I rotate my database password without restarting or taking down my app?',
+        question: 'How do I rotate a secret without downtime?',
         answer:
-          'Keep the old password valid until every instance has switched, then revoke it. For managed Postgres on Gregale, `gregale postgres bindings rotate BINDING_ID --wait` does exactly that: both logins work while the binding reports `rotation_pending`, and the old one is revoked only after the runtime refresh is confirmed. For other secrets, `gregale env rotate --restart` swaps instances with a draining rolling restart, and apps that handle a reload signal can pick up the new value in-process.',
+          'Start new copies of the app with the new value, move the visitors over, and stop the old copies last. On Gregale that is `gregale env rotate --app my-api --from-stdin --restart`. Delete the old key at the provider only after `gregale env list` shows `delivered`.',
       },
       {
-        question: 'Can a restored scale-to-zero snapshot serve an old secret after rotation?',
+        question: 'Can a sleeping app wake up with the old key?',
         answer:
-          'No. Rotating or deleting a secret immediately invalidates existing memory snapshots, forcing the next wake to cold-boot with the current secret versions before taking a fresh snapshot.',
+          'No. When a secret changes, Gregale throws away the saved copy of the app’s memory. In our test the first request after the change took 1.69 seconds and already used the new key.',
       },
       {
-        question: 'How does zero-restart secret reload verify my app updated its pools?',
+        question: 'Can an app take a new secret without restarting?',
         answer:
-          'Images with `com.gregale.secret-reload-signal` receive an atomic mode-`0400` snapshot file and process signal, and POST a generation-scoped self-attestation to `FAAS_SECRETS_RELOAD_ACK_ENDPOINT` checked by `--wait-for-ack`.',
+          'Yes, if it is written for it. Add the label `com.gregale.secret-reload-signal` to the image, read the new values when the signal comes, and report back. `--wait-for-ack` waits until every running copy has confirmed. In our test that took 7.2 seconds.',
       },
       {
-        question: 'What happens if my image does not handle reload signals?',
+        question: 'What happens if my app can’t reload secrets?',
         answer:
-          'Use `gregale env rotate --restart` for a draining rolling replacement. Commands with `--wait-for-ack` intentionally fail non-zero rather than pretending a non-reloading container rotated.',
+          'Use `--restart`. It works for every app and needs no code. A command with `--wait-for-ack` fails on purpose when a copy doesn’t confirm, so a script notices it.',
       },
       {
-        question:
-          'Does the old database password stop working as soon as I rotate a managed Postgres credential?',
+        question: 'Does the old database password stop working at once?',
         answer:
-          'No. `gregale postgres bindings rotate BINDING_ID --wait` keeps the previous login valid until Gregale confirms the rolling runtime refresh, then revokes it. The binding reports `rotation_pending` while both logins work, and the `rest-api-postgres` starters adopt the new credential by swapping their connection pool in-process.',
+          'No. `gregale postgres bindings rotate BINDING_ID --wait` keeps both logins valid while the list shows `rotation_pending`. Gregale removes the old one after your app has switched.',
       },
     ],
   },
@@ -15449,26 +15451,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: BINDING_VERIFICATION_SLUG,
-    title: 'Pre-traffic service binding verification for Postgres, S3 and queues',
+    title: 'Check a new version’s database and storage before it goes live',
     summary:
-      'Probe `.internal` service routes, managed PostgreSQL (`SELECT 1`), object storage (`ListObjectsV2`) and push-queue consumers on your exact candidate release with `gregale app binding verify` and enforce gates inside promotion transactions.',
+      'Put a new version online without visitors, test its database and bucket from there, and send people to it only when both work. With the commands we ran.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-13',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'What does gregale app binding verify test before production traffic shifts?',
+        question: 'How do I test database access before a deploy goes live?',
         answer:
-          'It tests private `.internal` service DNS and endpoint health (without waking idle targets), runs `SELECT 1` inside a bounded candidate task for managed Postgres, executes read-only `ListObjectsV2` (`MaxKeys=1`) for S3 buckets and checks push-queue consumer readiness.',
+          'Put the new version online without visitors (`gregale deploy --no-traffic`), then run `gregale app binding verify my-api --release RELEASE_ID --all --require-complete`. Gregale logs in to the database from that version and runs `SELECT 1`. Send visitors to it only when the check passes.',
       },
       {
-        question: 'How do I block deployment promotion unless candidate bindings pass?',
+        question: 'Why is a health check not enough?',
         answer:
-          'Pass `--require-bindings` to `gregale release traffic promote`, or store server-side enforcement via `gregale app binding release-policy set --require-verification --max-age 10m` so requests cannot waive the gate.',
+          'Most health checks only say that the program has started. They don’t touch the database or the bucket, so a wrong password shows up when the first customer needs it.',
       },
       {
-        question: 'What happens if a CI runner disconnects during multi-binding verification?',
+        question: 'Can I use the check in a script?',
         answer:
-          'Run `gregale app binding verify --release-policy --durable` to persist a resumable verification receipt (up to 128 steps, 10-minute lifetime, 1-8 concurrency) that you can inspect, resume or diagnose later.',
+          'Yes. The command ends with an error code when a connection fails, so you can put `&&` between it and `gregale release traffic promote`.',
+      },
+      {
+        question: 'Does the check prove that my new version works?',
+        answer:
+          'No. It proves that the version can reach and log in to what it is connected to. It doesn’t know whether your tables fit the new code. Open the pages that matter as well.',
       },
     ],
   },
@@ -15545,24 +15552,34 @@ export const ARTICLES: readonly Article[] = [
     slug: CRONS_EVENTS_SLUG,
     title: 'Cron jobs and delayed tasks without an always-on server',
     summary:
-      'Schedule a route in the app you already have, run a task once at a later time, and pass events between apps. A scheduled run took 50 ms in our test.',
+      'Give a schedule to a page of the app you already have. The app sleeps between runs. We also made jobs fail and run too long, and show what you see.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-22',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'How does Gregale bill scheduled cron jobs on a scale-to-zero app?',
+        question: 'How do I run a cron job without a server that is always on?',
         answer:
-          'Cron runs bill only for the seconds your app runs (including wake), then the app scales back to zero. Choosing 15-minute or hourly intervals instead of every-minute runs avoids keeping apps continuously warm.',
+          'Put the work behind a page of your app and give that page a schedule: `gregale cron create --app my-api --schedule "0 3 * * *" --path /jobs/nightly`. Gregale wakes the app for each run and lets it sleep again. In our test all four runs worked with the app asleep in between.',
       },
       {
-        question: 'How do I run one-off future tasks or service-to-service events without SQS?',
+        question: 'What does a scheduled job cost?',
         answer:
-          'Use `gregale delayed-task add` for scheduled one-shot calls up to 365 days out, or `gregale event send` to place CloudEvents messages directly on another app’s durable invocation queue.',
+          'There is no price per run. You pay for the time your app is awake. A job once a night is almost nothing. A job every minute keeps the app awake for most of the day.',
       },
       {
-        question: 'What happens when a scheduled cron or inbox message fails?',
+        question: 'What happens when a scheduled job fails?',
         answer:
-          'Failed and dead-lettered invocations stay inspectable and replayable in `gregale dlq list` for at least 30 days on every plan.',
+          'The run is marked as failed with your app’s own error text, and an alert can tell you. Gregale doesn’t repeat it. The next run starts at its normal time, unless you set up retries.',
+      },
+      {
+        question: 'How long may a scheduled job run?',
+        answer:
+          'The page has 30 seconds to answer. After that the run is marked as a timeout. For longer work, give the schedule to a job instead of a page.',
+      },
+      {
+        question: 'How do I run a task once at a later time?',
+        answer:
+          'With `gregale delayed-task add` and a delay or a date, up to 365 days ahead. It is in beta on the paid plans. Add an idempotency key, so that sending the same task twice runs it once.',
       },
     ],
   },
@@ -16467,34 +16484,34 @@ export const ARTICLES: readonly Article[] = [
     slug: ACCESS_CONTROL_SLUG,
     title: 'Password-protect an app or limit it to your IPs, without code',
     summary:
-      'Put HTTP basic auth, an API key or an IP allowlist in front of any app on Gregale with one command. Refused requests never reach or wake the app.',
+      'Put a password, an API key or a list of allowed addresses in front of an app with one command. We tried to get in, and show what came back.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'Do I need to change my app to password-protect it on Gregale?',
+        question: 'How do I put a password on a web app without changing its code?',
         answer:
-          'No. `gregale app update my-api --public-auth basic --basic-user team --basic-pass "$PASS"` makes the edge check every request. Your code and Dockerfile stay the same.',
+          'On Gregale, run `gregale app update my-api --public-auth basic --basic-user team --basic-pass "$PASS"`. The check happens before a request reaches the app. You don’t deploy anything, and it works a few seconds later.',
       },
       {
-        question: 'Which plans include basic auth and IP allowlists?',
+        question: 'Which plans include it?',
         answer:
-          'API-key access (`bearer`) is on Hobby, Pro and Scale. Basic auth and IP allowlists are on Pro and Scale. Pro apps can list 16 IP ranges and Scale apps 64.',
+          'API keys (`bearer`) are on Hobby, Pro and Scale. Passwords and address lists are on Pro and Scale. Pro apps can list 16 ranges and Scale apps 64.',
       },
       {
-        question: 'Do blocked requests cost anything?',
+        question: 'Do refused requests cost anything?',
         answer:
-          'No. The edge refuses them before any instance is picked or woken, so they never reach the app and add no running time.',
+          'No. They never reach the app and don’t wake it. In our test an app went to sleep on time while we sent it 16 requests without the password.',
       },
       {
         question: 'What stops someone from guessing the password?',
         answer:
-          'After 10 wrong passwords in a minute from one network (an IPv4 /24 or IPv6 /64), that network gets 429 until the minute is over. Passwords must be 12 to 256 bytes and are stored encrypted.',
+          'After 10 wrong passwords in a minute from one network, that network gets 429 until the minute is over. During that time the right password is refused too.',
       },
       {
         question: 'How do I open the app to everyone again?',
         answer:
-          '`gregale app update my-api --public-auth open`. Each mode replaces the previous one.',
+          '`gregale app update my-api --public-auth open`. Each command replaces the lock that was there before.',
       },
     ],
   },
@@ -16777,34 +16794,34 @@ export const ARTICLES: readonly Article[] = [
     slug: PG_UNDO_DELETE_SLUG,
     title: 'Undo a bad DELETE in Postgres without losing later writes',
     summary:
-      'Branch the database from before the mistake and copy the missing rows back while the app keeps serving. Tested on Gregale, with how other hosts restore.',
+      'Copy the database from before the mistake and put the missing rows back while the app stays online. We brought back 500 orders and kept two newer ones.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'How do I recover rows deleted by mistake in managed Postgres?',
         answer:
-          'Make a copy of the database as it was before the DELETE, then insert the rows the live database is missing. On Gregale: gregale postgres branch orders orders-before-delete --from <time> --ttl 2h, attach the branch to the app as RESTORED_DATABASE_URL, and run a script with gregale app exec that inserts each row with ON CONFLICT DO NOTHING.',
+          'Make a copy of the database from a moment before the DELETE, then insert the rows that the live database is missing. On Gregale that is gregale postgres branch with --from and --ttl, gregale postgres attach for the copy, and one script with gregale app exec.',
       },
       {
-        question: 'Why not just restore the whole database to before the mistake?',
+        question: 'Why not restore the whole database to before the mistake?',
         answer:
-          'Because everything written after that moment would disappear from what the app sees: new orders, sign-ups and job updates. Copying back only the missing rows keeps those writes. Restore the whole database when the mistake ruined everything after it, such as a migration that rewrote a table.',
+          'Because everything written after that moment would be missing: new orders, new accounts, changed addresses. Bring back only the deleted rows and you keep the rest. Restore the whole database when the mistake damaged everything after it.',
       },
       {
         question: 'How far back can Gregale restore a Postgres database?',
         answer:
-          'Any moment in the last 7 days, on Hobby, Pro and Scale. gregale postgres get shows the range you can restore from. Hobby includes 1 GiB of restore history, Pro 5 GiB and Scale 20 GiB; history grows with how much the database writes, not with its size.',
+          'To any moment in the last 7 days, on Hobby, Pro and Scale. Hobby includes 1 GiB of restore history, Pro 5 GiB and Scale 20 GiB. The history grows with how much your app writes, not with the size of the database.',
       },
       {
-        question: 'Does a Postgres branch count toward my database limit?',
+        question: 'Does the copy count as one of my databases?',
         answer:
-          'Not if its TTL is 7 days or less. Hobby can have 2 such branches at once, Pro 5 and Scale 20, and each is purged at its TTL with no undo. A branch with a longer TTL, or a gregale postgres restore, is an ordinary database and counts toward the limit.',
+          'Not if it lives for 7 days or less. Hobby can have 2 such copies at once, Pro 5 and Scale 20. Each one is deleted at its time limit and can’t come back.',
       },
       {
-        question: 'How long does a point-in-time restore take on Gregale?',
+        question: 'How long does it take?',
         answer:
-          'In a production run on December 5, 2026, the branch command returned in 3 seconds and its connection was ready within about 15 seconds; a restore to a new database was ready 15 seconds after the command started. Copying 1,000 rows back with gregale app exec took 3 seconds, VM start included.',
+          'In our production run on December 26, 2026, the copy was made in 3.5 seconds, the app could read it after 37 seconds, and putting 500 rows back took 1.7 seconds. The app stayed online.',
       },
     ],
   },
@@ -17599,34 +17616,34 @@ export const ARTICLES: readonly Article[] = [
     slug: AUTOSCALE_TARGETS_SLUG,
     title: 'Autoscale on requests per second, CPU or a schedule',
     summary:
-      'Declare per-instance targets for requests per second or CPU in gregale.yaml, add warm windows in your time zone, keep a minimum of zero. Tested in production.',
+      'Say how much one copy of your app should carry, and Gregale adds copies when it gets busy. From one to four in 2 seconds in our test. With one trap to avoid.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'How do I autoscale on requests per second on Gregale?',
+        question: 'How do I autoscale an app on Gregale?',
         answer:
-          'Add a scaling block to gregale.yaml with min_instances, max_instances and a target such as metric: rps, value: 20. Each target is the load one instance should carry, and Gregale adds instances up to the maximum when it is exceeded.',
+          'Add a scaling part to gregale.yaml with max_instances and a target, such as 20 requests at the same time for each copy. Then raise the app’s own limit with gregale app scale my-api --max-concurrency 4 and deploy.',
       },
       {
-        question: 'Can I combine CPU and request targets?',
+        question: 'Why does my app stay at one copy?',
         answer:
-          'Yes. List several targets and the app gets as many instances as the most demanding one needs. The targets are concurrent_requests, rps, cpu, queue_depth, queue_lag and custom.',
+          'Most likely its own limit is still 1. The max_instances value in gregale.yaml doesn’t raise it. Run gregale app scale with --max-concurrency. In our test three more copies started one second after we did that and sent load again.',
       },
       {
-        question: 'How do I keep instances warm during business hours?',
+        question: 'Which signal should I choose?',
         answer:
-          'Add a schedule with a cron time, a duration and a min_instances, in any IANA time zone. In a December 8, 2026 test, a 5-minute window started an instance at its first minute with no traffic, and the instance was gone 3 seconds after the window closed.',
+          'Start with concurrent_requests, the number of requests at the same time. Use cpu for work that computes, such as images. You can list several, and the most demanding one decides.',
       },
       {
-        question: 'Does an autoscaled app still scale to zero?',
+        question: 'How do I keep a copy ready during working hours?',
         answer:
-          'Yes, if min_instances is 0. Outside every schedule window the app falls back to its minimum and parks when idle. Scheduled instances are billed like any running instance, whether or not traffic arrives.',
+          'Add a schedule with a start time, a length and min_instances, in your own time zone. In a test on December 8, 2026, the copy started at the first second of the window and was gone 3 seconds after its end.',
       },
       {
-        question: 'How many instances can an app scale to?',
+        question: 'How many copies can one app have?',
         answer:
-          'Up to the plan’s instances per app: 1 on Free, 2 on Hobby, 5 on Pro and 20 on Scale. One instance takes up to 80 requests at once before Gregale starts another.',
+          'One on Free, 2 on Hobby, 5 on Pro and 20 on Scale. An app with min_instances 0 still sleeps when nobody uses it.',
       },
     ],
   },
@@ -17784,39 +17801,39 @@ export const ARTICLES: readonly Article[] = [
     slug: COMPOSE_SLUG,
     title: 'How to deploy a Docker Compose app to production',
     summary:
-      'Deploy a docker-compose.yml to production as it is, with database migrations that run before the app starts. Compared with Railway, Fly.io and Render.',
+      'Put a docker-compose.yml online with one command: a plan first, a managed Postgres, private services and migrations. With what went wrong in our test.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-23',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'Can I deploy a docker-compose.yml to production as it is?',
+        question: 'Can I deploy a docker-compose.yml to production without rewriting it?',
         answer:
-          'On Gregale, yes. Run gregale deploy in the folder with compose.yaml or docker-compose.yml: it shows every service it will create and asks before creating anything. Each service with build: or a stateless image: becomes its own app, and any key Gregale can’t apply is named in the plan with the reason.',
+          'On Gregale, mostly yes. Run gregale deploy in the folder with the file. It shows every service it will create and asks first. Each service becomes its own app. If your migration creates tables, give it a second database login with one extra command.',
       },
       {
         question: 'What happens to the postgres and redis services in my Compose file?',
         answer:
-          'They are not run as containers. A postgres service becomes a managed PostgreSQL database named after the project and service, such as shop-db, on Hobby and above. For redis, mysql and mongo, the plan lists each variable that needs a value from an external provider.',
+          'A postgres service becomes a managed database named after the project, such as shop-db, on Hobby and above. redis, mysql and mongo are not started. The plan lists the variables you have to fill in for them.',
       },
       {
         question: 'Do Compose volumes work on Gregale?',
         answer:
-          'No. volumes and tmpfs get a warning: there are no persistent volumes or bind mounts, and each start gets a fresh filesystem. Keep data in the managed database or in object storage.',
+          'No. You get a warning, and each start begins with a fresh disk. Keep data in the managed database or in a bucket.',
       },
       {
         question: 'Which hosts can run a docker-compose.yml online?',
         answer:
-          'A server with Docker runs any Compose file as it is, with volumes, and Coolify or Dokploy can manage it there. Among managed hosts, Gregale, Fly.io, Google Cloud Run and Azure Container Apps read a Compose file and support part of it. On Railway and Render you create each service yourself.',
+          'Your own server with Docker, Coolify or Dokploy runs any file, volumes included. Gregale, Fly.io, Google Cloud Run and Azure Container Apps read the file and support a part of it. On Railway and Render you create each service yourself.',
       },
       {
         question: 'How do I run database migrations with Docker Compose in production?',
         answer:
-          'Run the migration as its own Compose service that waits for the database with condition: service_healthy, and make the app wait for it with condition: service_completed_successfully. Compose then starts the app only if the migration exits with status 0. On Gregale that step runs as the waiting service’s release command, once before each release goes live, and a failed migration leaves the previous release serving.',
+          'Make the migration a service of its own. Let it wait for the database with service_healthy, and let the app wait for the migration with service_completed_successfully. On Gregale that step runs before each release, and if it fails, the old version stays online.',
       },
       {
         question: 'Which Gregale plan does a Compose project need?',
         answer:
-          'Each Compose service counts toward your plan’s app limit. Free supports a project with one service; two or more services need Hobby ($10 a month) or above.',
+          'Each service counts as one app. Free supports a project with one service. Two or more services, or a managed database, need Hobby ($10 a month) or higher.',
       },
     ],
   },
@@ -18089,29 +18106,34 @@ export const ARTICLES: readonly Article[] = [
     slug: ONE_OFF_SLUG,
     title: 'How to run a one-off command in production (a heroku run alternative)',
     summary:
-      'Run migrations and scripts against production in a fresh VM of the live deployment, with its env and secrets, exit codes and timeouts. Compared with heroku run.',
+      'Run a script against production in a fresh VM with the same code, keys and database. Done in 1.3 seconds in our test, and visitors don’t notice.',
     publishedOn: '2026-11-28',
-    updatedOn: '2026-11-28',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'What is the Gregale equivalent of heroku run?',
         answer:
-          'gregale app exec my-api -- <command>. It runs the command in a fresh VM built from the app’s live deployment, with its files, environment variables, secrets and bindings, streams the output back and exits with the command’s exit code.',
+          'gregale app exec my-api -- followed by your command. It runs in a fresh VM made from the live version, with the same code, variables, keys and database. You see the output, and the command’s exit code comes back.',
       },
       {
         question: 'Does a one-off command affect my running app?',
         answer:
-          'It runs in its own VM, which never serves traffic and is destroyed when the command ends, so a command that crashes takes no serving instance with it.',
+          'It runs in a VM of its own that never gets visitors and is gone at the end. In our test the app answered every request meanwhile. A script can of course still change your data, so try it on a copy of the database first.',
+      },
+      {
+        question: 'Can I run a script that isn’t deployed?',
+        answer:
+          'Yes. Send it along, for example with gregale app exec my-api -- node -e "$(cat fix.js)". It can use the packages that your app has.',
       },
       {
         question: 'How long can a one-off command run?',
         answer:
-          'An hour by default. Set --timeout-seconds to stop it sooner; a command stopped by its timeout exits with 124.',
+          'An hour, unless you set --timeout-seconds. A command that is stopped at its limit ends with 124. With --detach you don’t have to wait for it.',
       },
       {
         question: 'Is a one-off command billed?',
         answer:
-          'Yes, like a running instance: per second at the app’s memory, from the moment the command starts until it ends, under the app it belongs to.',
+          'Yes, like a running copy of your app: for each second until it ends, at the app’s memory size.',
       },
     ],
   },
@@ -18442,7 +18464,7 @@ export function plainFaq(entries: readonly FaqEntry[]): FaqEntry[] {
   return entries.map(({ question, answer }) => ({ question, answer: answer.replaceAll('`', '') }));
 }
 
-const CANARY_LINK = `[Canary deploys with automatic rollback](/articles/${CANARY_SLUG}) explains the default rollout and what rolls a release back, and compares it with other platforms.`;
+const CANARY_LINK = `[Canary deploys with automatic rollback](/articles/${CANARY_SLUG}) releases a good and a broken version under traffic, and explains what sends a release back.`;
 const MICROVM_LINK = `[A microVM for every app](/articles/${MICROVM_SLUG}) shows what happens to one app when another one runs out of memory, and compares platforms.`;
 
 const HEROKU_ALTERNATIVES_LINK =
@@ -18458,7 +18480,7 @@ const VERCEL_ALTERNATIVES_LINK =
 const CLOUD_RUN_ALTERNATIVES_LINK =
   '[Google Cloud Run alternatives in 2026](/articles/cloud-run-alternatives) compares the main platforms people move to from Cloud Run.';
 const KOYEB_MISTRAL_LINK = `[Koyeb after Mistral: no Starter plan for new users](/articles/${KOYEB_MISTRAL_SLUG}) explains what changed for new and existing Koyeb users and moves Koyeb's own FastAPI example to Gregale unchanged.`;
-const PG_UNDO_DELETE_LINK = `[Undo a bad DELETE in Postgres without losing later writes](/articles/${PG_UNDO_DELETE_SLUG}) branches the database from before the mistake and copies the missing rows back while the app keeps serving.`;
+const PG_UNDO_DELETE_LINK = `[Undo a bad DELETE in Postgres without losing later writes](/articles/${PG_UNDO_DELETE_SLUG}) copies the database from before the mistake and puts the missing rows back while the app stays online.`;
 const REDIS_CACHE_LINK = `[A Redis-compatible cache that scales to zero and keeps its keys](/articles/${REDIS_CACHE_SLUG}) adds a Valkey cache to an app with \`gregale add redis\`, then measures it parking and waking with its keys.`;
 const KOYEB_ALTERNATIVES_LINK =
   '[Koyeb alternatives in 2026](/articles/koyeb-alternatives) compares the main platforms people move to from Koyeb.';
@@ -18497,7 +18519,7 @@ const EDGE_CACHE_LINK = `[Cache API responses at the edge](/articles/${EDGE_CACH
 const OUTBOUND_RELAY_LINK = `[Call Stripe, OpenAI and third-party APIs without API keys in your app](/articles/${OUTBOUND_RELAY_SLUG}) explains zero-secret credential injection, route allowlists and daily budgets.`;
 const OPENAPI_GATE_LINK = `[Block breaking OpenAPI changes and probe routes before traffic shifts](/articles/${OPENAPI_GATE_SLUG}) explains exit code \`2\`/\`3\` schema gates and \`x-gregale-hosting-check\` candidate probes.`;
 const CODE_WORKFLOWS_LINK = `[Durable multi-step workflows without running Temporal](/articles/${CODE_WORKFLOWS_SLUG}) builds a refund that waits for a person, with retries and a tested run.`;
-const SECRET_ROTATION_LINK = `[Rotate and revoke secrets without restarting containers or leaking snapshots](/articles/${SECRET_ROTATION_SLUG}) explains snapshot invalidation, draining restarts, in-process hot reload and revocation proofs.`;
+const SECRET_ROTATION_LINK = `[Rotate your database password and secrets without restarting your app](/articles/${SECRET_ROTATION_SLUG}) changes a key under traffic in three ways, with the time each one took and the code for a live reload.`;
 const INTERNAL_SERVICES_LINK = `[Private service-to-service networking with caller allowlists and no VPC](/articles/${INTERNAL_SERVICES_SLUG}) explains zero-VPC discovery, caller scopes, private HTTPS and PR preview isolation.`;
 const COMPANIONS_LINK = `[Run OpenTelemetry, Datadog and proxy sidecars on a PaaS without Kubernetes](/articles/${COMPANIONS_SLUG}) explains presets, custom digest-pinned companions, probes and secret grants.`;
 const PULL_QUEUE_WORKERS_LINK = `[Run SQS-style pull queue workers with zero-secret workload identity](/articles/${PULL_QUEUE_WORKERS_SLUG}) explains pull leases, SDK heartbeating, scale-in safety and production isolation.`;
@@ -18508,10 +18530,10 @@ const ENV_PROMOTION_LINK = `[Promote tested staging artifacts to production with
 const SYNTHETIC_CHECKS_LINK = `[Synthetic uptime checks on scale-to-zero apps without accidental bills](/articles/${SYNTHETIC_CHECKS_SLUG}) explains external probe alerts, failure classes and exact per-plan wake costs.`;
 const STATIC_EGRESS_IP_LINK = `[Static egress IP on scale-to-zero without a NAT Gateway](/articles/${STATIC_EGRESS_IP_SLUG}) explains how to bind a dedicated outbound IP per app and region for partner allowlists.`;
 const ATOMIC_RELEASES_LINK = `[Stop microservice version drift with atomic project releases and release graphs](/articles/${ATOMIC_RELEASES_SLUG}) explains read-only CI project checks, release-set pinning and coordinated multi-service rollouts.`;
-const BINDING_VERIFICATION_LINK = `[Pre-traffic service binding verification for Postgres, S3 and queues](/articles/${BINDING_VERIFICATION_SLUG}) explains candidate-pinned connectivity canaries, transaction-locked promotions and durable CI runs.`;
+const BINDING_VERIFICATION_LINK = `[Check a new version’s database and storage before it goes live](/articles/${BINDING_VERIFICATION_SLUG}) stages a version without visitors, tests its connections, and sends people to it only when they work.`;
 const RELEASE_CONTROLS_LINK = `[Stop Friday-night outages with deploy freezes, approvals and scheduled rollouts](/articles/${RELEASE_CONTROLS_SLUG}) explains MFA human approvals, recurring/post-rollback freezes and scheduled deployments.`;
 const EDGE_RULES_TRACE_LINK = `[Block bad requests before they reach your app](/articles/${EDGE_RULES_TRACE_SLUG}) adds three rules, tests one exact request, and takes a mistake back.`;
-const CRONS_EVENTS_LINK = `[Cron jobs and delayed tasks without an always-on server](/articles/${CRONS_EVENTS_SLUG}) shows schedules, one-off tasks up to 365 days out, events between apps and failed-run recovery, with measured start times.`;
+const CRONS_EVENTS_LINK = `[Cron jobs and delayed tasks without an always-on server](/articles/${CRONS_EVENTS_SLUG}) gives a schedule to a page of your app, and shows what you see when a job fails or runs too long.`;
 const OBJECT_STORAGE_LINK = `[Private file storage without S3 IAM policies](/articles/${OBJECT_STORAGE_SLUG}) creates a bucket with your deploy, makes safe upload links, and reacts to new files.`;
 const EGRESS_DENYLIST_LINK = `[Default SSRF protection with platform egress denylists across every plan](/articles/${EGRESS_DENYLIST_SLUG}) explains blocked RFC1918/metadata/NAT64 ranges, closed ports and registry SSRF guards.`;
 const STORED_WORKFLOW_RECOVERY_LINK = `[Diagnose and recover failed stored workflows and missed schedules safely](/articles/${STORED_WORKFLOW_RECOVERY_SLUG}) explains recovery diagnostics, generation-fenced resumes, schedule catch-up and batch jobs.`;
@@ -18541,7 +18563,7 @@ const RAILWAY_CONFIG_LINK = `[railway.json (Config as Code) is deprecated](/arti
 const NIXPACKS_LINK = `[Nixpacks is deprecated: move nixpacks.toml to Railpack](/articles/${NIXPACKS_SLUG}) maps each nixpacks.toml setting to railpack.json and shows what Railpack silently drops.`;
 const RUST_AXUM_LINK = `[Host a Rust Axum API with PostgreSQL on scale-to-zero microVMs](/articles/${RUST_AXUM_SLUG}) shows the two-stage Dockerfile, sqlx migrations with their own credential and measured wake times.`;
 const TS_MCP_OAUTH_LINK = `[Host a TypeScript MCP server with OAuth 2.1](/articles/${TS_MCP_OAUTH_SLUG}) shows the protected resource metadata, audience checks and 401 and 403 answers the MCP spec asks for, tested on Gregale.`;
-const COMPOSE_LINK = `[How to deploy a Docker Compose app to production](/articles/${COMPOSE_SLUG}) shows how each Compose key maps, how migrations run, and how other platforms handle a Compose file.`;
+const COMPOSE_LINK = `[How to deploy a Docker Compose app to production](/articles/${COMPOSE_SLUG}) shows what happens to each part of the file, how migrations run, and how other platforms handle it.`;
 const WAKE_PAGE_LINK = `[Show a “waking up” page instead of a timeout during a cold start](/articles/${WAKE_PAGE_SLUG}) explains which requests get the page and how other platforms handle the first visit.`;
 const CORS_LINK = `[Fix CORS errors without changing your backend code](/articles/${CORS_SLUG}) maps common browser errors to the fix and compares other platforms.`;
 const SECURITY_HEADERS_LINK = `[Add security headers (HSTS, CSP) without changing your code](/articles/${SECURITY_HEADERS_SLUG}) shows the defaults, a safe CSP rollout and how other platforms compare.`;
@@ -18551,7 +18573,7 @@ const REDEPLOY_DATA_LOSS_LINK = `[SQLite data or uploads lost after a redeploy o
 const DIRECT_UPLOADS_LINK = `[Upload files straight to storage and resume after a lost connection](/articles/${DIRECT_UPLOADS_SLUG}) shows short-lived links, uploads in parts, and what works from a web page.`;
 const DELAYED_TASKS_LINK = `[Schedule delayed tasks up to a year ahead without Redis or BullMQ](/articles/${DELAYED_TASKS_SLUG}) shows one-off 365-day delayed callbacks, atomic cancel semantics and plan limits.`;
 const DEPLOY_DIFF_LINK = `[Preview deploy diffs, SBOM changes and environment drift in CI](/articles/${DEPLOY_DIFF_SLUG}) covers \`gregale deploy --diff\`, \`blocking\` CI checks, release SBOM diffs and hashed \`env-diff\` matrices.`;
-const ACCESS_CONTROL_LINK = `[Password-protect an app or limit it to your IPs, without code](/articles/${ACCESS_CONTROL_SLUG}) compares built-in basic auth and IP allowlists across platforms.`;
+const ACCESS_CONTROL_LINK = `[Password-protect an app or limit it to your IPs, without code](/articles/${ACCESS_CONTROL_SLUG}) shows what a visitor gets back from each kind of lock, and compares six platforms.`;
 const UPLOAD_TRIGGER_LINK = `[Run code when a file is uploaded, without Lambda](/articles/${UPLOAD_TRIGGER_SLUG}) shows a bucket trigger, its event body and retries, and how other platforms compare.`;
 const WAKE_AHEAD_LINK = `[Stop cold starts from stacking up across services](/articles/${WAKE_AHEAD_SLUG}) explains service wake-ahead, what it learns and what it costs.`;
 const CRASH_SNAPSHOTS_LINK = `[Find why a request failed in production, and prove the fix](/articles/${CRASH_SNAPSHOTS_SLUG}) goes from the failing route to saved evidence, a rollback or fix, and a check on real traffic. It also covers crash snapshots and profile comparison.`;
@@ -18561,7 +18583,7 @@ const SAAS_DOMAINS_LINK = `[Custom domains for SaaS customers](/articles/${SAAS_
 const ENV_UNDO_LINK = `[How to undo a bad environment variable change](/articles/${ENV_UNDO_SLUG}) shows the config guard restoring a breaking change, env history, and what env rollback can't restore.`;
 const BILL_DRIVER_LINK = `[Which app or endpoint is driving my cloud bill?](/articles/${BILL_DRIVER_SLUG}) shows how to rank apps by cost, split one by deployment and find the route behind memory peaks.`;
 const REQUEST_ANALYTICS_LINK = `[See which routes, countries and referrers send your app traffic](/articles/${REQUEST_ANALYTICS_SLUG}) breaks requests down by route, referrer, client type and status without a script.`;
-const ONE_OFF_LINK = `[Run a one-off command in production](/articles/${ONE_OFF_SLUG}) shows migrations and scripts in a fresh VM of the live deployment, exit codes and timeouts, compared with heroku run.`;
+const ONE_OFF_LINK = `[Run a one-off command in production](/articles/${ONE_OFF_SLUG}) runs scripts in a fresh VM of the live version, also ones you haven’t deployed, compared with heroku run.`;
 const CI_DEPLOY_LINK = `[Deploy from GitHub Actions without storing an API key](/articles/${CI_DEPLOY_SLUG}) shows the OIDC workflow, per-app deploy tokens for other CI, and what a token can't do.`;
 
 const S2Z_PRICING_LINK = `[Scale-to-zero pricing in 2026](/articles/${S2Z_PRICING_SLUG}) compares when Fly.io, Cloud Run, Railway, Koyeb, Render and Gregale stop billing an idle app, with three monthly bills worked out.`;
@@ -18654,7 +18676,7 @@ const MCP_CORS_LINK = `[Fix MCP Streamable HTTP CORS & 406 errors](/articles/${M
 const MCP_OAUTH_401_LINK = `[Fix MCP OAuth 401 & metadata errors](/articles/${MCP_OAUTH_401_SLUG}) fixes Bearer realm="apps", --resource URL mismatches, and 403 tool_access_denied.`;
 const MCP_TOOLS_TIMEOUT_LINK = `[Fix MCP tools/list timeouts & schema drift](/articles/${MCP_TOOLS_TIMEOUT_SLUG}) raises request_budget_exceeded ceilings and verifies catalogs with lock/watch/readiness alerts.`;
 const PG_FIRST_QUERY_LINK = `[Slow first query after Postgres scales to zero: what to do](/articles/${PG_FIRST_QUERY_SLUG}) measures the wait for a suspended database and shows the settings that trade first-query latency against compute cost.`;
-const AUTOSCALE_TARGETS_LINK = `[Autoscale on requests per second, CPU or a schedule](/articles/${AUTOSCALE_TARGETS_SLUG}) declares requests-per-second and CPU targets plus timezone-aware warm windows in gregale.yaml, with a production run of a scheduled window.`;
+const AUTOSCALE_TARGETS_LINK = `[Autoscale on requests per second, CPU or a schedule](/articles/${AUTOSCALE_TARGETS_SLUG}) shows how fast an app went from one copy to four, and the limit that keeps a new app at one.`;
 const DEPLOY_ALIAS_LINK = `[A stable URL for one exact deployment: deployment aliases](/articles/${DEPLOY_ALIAS_SLUG}) gives one deployment a named URL that keeps serving it after newer releases go live, for testing candidates and side-by-side checks.`;
 
 const NETLIFY_BACKEND_LINK =
