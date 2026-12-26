@@ -681,6 +681,9 @@ gregale edge rule rm RULE_ID`,
 gregale data-api history add api.orders --exclude card_last4 --keep 365d
 gregale data-api deploy shop-data
 
+# Once: choose the user these commands act as
+gregale data-api configure shop-data --mcp on --mcp-subject USER_ID
+
 # What happened to order 42?
 gregale data-api history show shop-data api.orders id=42
 
@@ -706,6 +709,14 @@ gregale data-api history restore shop-data --request REQUEST_ID --yes`,
           value: 'Refused, with the reason',
         },
         { label: 'Another user who tried to read or undo it', value: 'Could do neither' },
+        {
+          label: 'Undo of one request that cancelled 500 orders, on December 26',
+          value: 'All 500 back in 1.1 seconds',
+        },
+        {
+          label: 'The same undo when one order had a newer edit',
+          value: 'Refused, and none of the 500 changed',
+        },
       ],
     },
     highlights: [
@@ -758,6 +769,7 @@ gregale data-api history restore shop-data --request REQUEST_ID --yes`,
       'A change made with plain SQL is kept too, but with the name of the database login and not of a person.',
       'It takes space in your database. Use the keep option to delete old entries.',
       'The table needs a primary key.',
+      'The history commands act as one user that you choose, so they reach only the rows this user may see and change. The same setting lets agents you connected read those rows, and change them when a person approves.',
     ],
     elsewhere: [
       'Use PaperTrail or a similar library when all writes go through one Rails app and you want the history as objects in your code.',
