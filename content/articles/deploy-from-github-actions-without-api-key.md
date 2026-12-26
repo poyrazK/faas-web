@@ -109,5 +109,3 @@ extra on every plan: Free, Hobby ($10 a month), Pro ($30) and Scale ($99).
 See
 [Deploy from GitHub](/docs/deploy-from-github) and
 [Gregale pricing](/pricing).
-
-To let Gregale watch the repository instead of running a workflow, see [deployments on Gregale](/features/deployments).
