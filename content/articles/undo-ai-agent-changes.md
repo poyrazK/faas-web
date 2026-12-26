@@ -1,116 +1,144 @@
-**To undo what an AI coding agent changed in production, roll back the deploy, then put back everything the rollback doesn't cover: configuration, scaling, scheduled jobs, domains and the database.** A platform rollback mostly restores code. Heroku's `heroku rollback` copies the old release's slug and config vars, but not add-on provisioning or any data stored in add-ons; Vercel's Instant Rollback serves a previous build without the environment variable changes made since. A bad migration needs its own fix: a down migration or a point-in-time database restore. Gregale records every write an agent makes for 7 days and can reverse them with one command.
+**When an AI agent has changed things in production that it should have left alone, Gregale
+puts them back with one command.** It keeps a list of every change an agent makes for 7 days:
+settings, scaling, schedules, domains, databases and traffic. You see the list first. Nothing
+happens until you say yes.
 
-## Undo it by hand, on any stack
+We played this through on December 26, 2026. A test agent got its own key for a project with
+three services, and the job to "make checkout faster". Less than two minutes later it had
+changed four things:
 
-1. **List what the agent did.** Read the agent's session transcript, `git log`, and the platform's release or audit log. Write down every change outside the code: variables, scaling, crons, domains, and anything created or deleted.
-2. **Roll back the deploy.** `heroku rollback`, Vercel Instant Rollback (Hobby can go back one deployment; Pro and Enterprise to any eligible one), or redeploy the last good commit.
-3. **Put back what the rollback skipped.** On Heroku, add-ons stay as they are; on Vercel, the old build runs with the environment it was built with. Everything else on your list you change back by hand.
-4. **Reverse the database.** If the agent ran a migration, apply a down migration or restore the database to just before it ran. Prisma, for example, generates a down migration with `migrate diff` and applies it with `db execute`; that reverts the schema, not the data the migration changed.
+| What the agent did                                          | How it was put back                                          |
+| ----------------------------------------------------------- | ------------------------------------------------------------ |
+| Gave `billing` four times the memory, 512 MB                | `undo`: 128 MB again                                         |
+| Kept `auth` running all day, about 95 GB-hours a month      | `undo`: it sleeps again when nobody needs it                 |
+| Added a job that runs every 5 minutes                       | `undo`: gone                                                 |
+| Released its own version of `billing` with `gregale deploy` | **Not covered by `undo`.** `gregale rollback`, in 21 seconds |
 
-## Undo on Gregale
+One `undo` took 0.8 seconds for the first three. After the rollback we compared everything with
+our notes from before. It was the same.
 
-Gregale keeps every write an agent makes for 7 days, and
-`gregale mcp connection undo` lists the agent's changes newest first, says
-what undoing each will do, and reverses them once you confirm. That covers
-more than code: settings, scaling, variables, traffic splits, and the apps,
-crons, domains and databases the agent created or deleted.
+## Undo what the agent did
 
-```sh
-gregale mcp connection list                        # find the agent's id
-gregale mcp connection undo <id> --plan            # show what undo would do, change nothing
-gregale mcp connection undo <id>                   # the last 24 hours
-gregale mcp connection undo <id> --since 2h
-gregale mcp connection undo <id> --entry <activity-id>
+```bash
+gregale mcp connection list                 # find the agent's id
+gregale mcp connection undo AGENT_ID --plan # show the list, change nothing
+gregale mcp connection undo AGENT_ID        # put it back, after you confirm
 ```
 
-### What undo puts back
-
-- **Deploys and rollbacks.** A deployment the agent started is cancelled
-  while it builds; once it serves, the app goes back to the deployment that
-  served before it.
-- **Promotions and traffic changes.** Live deployments get back the exact
-  traffic split they had.
-- **App settings and scaling**, such as `min_instances`, `ram_mb`,
-  `idle_timeout_s`, egress and CORS settings.
-- **Variables** of the app and of its project's environments.
-- **Things the agent created**, such as apps, crons, domains and Postgres
-  databases, are removed. An app is parked and can be restored for 7 days; a
-  database can be undeleted for 7 days.
-- **Things the agent deleted come back**: an app or database within its
-  7-day restore window, a cron or custom domain created again as it was.
-
-Undo runs through the same API as any other change, with your access, so it
-is validated the same way.
-
-### What it can't undo
-
-The plan says so, and why, before anything changes: a secret the agent set or
-removed (Gregale keeps no copy of a replaced secret, so set it again), an
-app's first deploy, an individual canary step, a parked app, and a deleted bucket. If a
-person changed a resource after the agent did, undo leaves it alone unless
-you pass `--force`, so it never overwrites someone's later fix.
-
-Undo doesn't touch the rows in your database, and it doesn't reverse a schema
-migration. For that, make a copy of the database as it was one minute before
-the change, look at it, and copy back what is missing:
-
-```sh
-gregale postgres branch orders orders-before --from 2026-12-23T15:09:27Z --ttl 2h
-```
-
-The live database keeps running while you check.
-[The full steps, with the script we tested](/articles/undo-bad-delete-postgres-point-in-time-restore).
-
-### See what an agent did first
-
-```sh
-gregale mcp connection status              # every agent: pending approvals, cost, what undo can reverse
-gregale mcp connection activity <id>       # each write: when, method, path, status, approval, reason
-```
-
-The activity log keeps each write request for 7 days with the approval it
-went through and the reason the agent gave. Request bodies are never kept.
-
-### What we tested
-
-On December 23, 2026 an agent with its own key created a cron job on a small test
-app. The plan listed it as `will undo`. It listed a parked app and two source
-uploads as `cannot undo`. Then we undid the one entry:
+This is what our plan looked like:
 
 ```text
-  undone          2026-12-23T17:29:30Z  Created cron 3dd51bef-…
-Undid 1 change(s); 0 failed.
+will undo    Created cron b4f18ffe-…
+will undo    Changed settings of app auth: min_instances
+will undo    Changed settings of app billing: ram_mb
+cannot undo  POST /v1/uploads/612bc121…/commit
+             Gregale cannot undo this kind of change yet
 ```
 
-The cron job was gone, and a second plan said `already undone`. When the agent
-tried the same command, it was refused, because its key was limited to one
-project. In [another test](/articles/coding-agent-builds-and-ships-feature) we
-undid an agent's deploy in about a second.
+Without anything else it looks at the last 24 hours. `--since 2h` makes that shorter, and
+`--entry ID` picks a single change.
 
-## How the options compare
+## Check the release yourself
 
-| Option                            | Code                              | Variables and config                                          | Database                                                            | Other resources                                      |
-| --------------------------------- | --------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------- |
-| **Heroku rollback**               | The old slug or image             | Config vars roll back                                         | State in add-ons is not rolled back                                 | Add-on provisioning stays as it is                   |
-| **Vercel Instant Rollback**       | A previous build                  | Environment variable edits made since aren't applied          | Not touched                                                         | The target deployment's cron definitions come back   |
-| **Prisma down migration**         | Not touched                       | Not touched                                                   | Schema reverted; data changes stay                                  | Not touched                                          |
-| **Gregale `mcp connection undo`** | The deployment that served before | App and environment variables, settings, scaling; not secrets | Databases the agent created or deleted (7 days); not rows or schema | Apps, crons and domains the agent created or deleted |
+The last line of that list is the release. **A version that an agent uploads from a folder with
+`gregale deploy` isn't on the undo list yet.** It keeps serving until you go back:
 
-## Sources
+```bash
+gregale rollback billing
+```
 
-Vendor behavior checked against their documentation on December 1, 2026:
-[Heroku releases and rollback](https://devcenter.heroku.com/articles/releases),
+Look at the plan for lines with `cannot undo`, and do those by hand. It works better when the
+agent releases in two steps: `gregale deploy --no-traffic`, then
+`gregale release traffic promote`. The second step is on the undo list. On December 23 we
+[undid one of those](/articles/coding-agent-builds-and-ships-feature) in about a second. It's
+also the safer habit, because the agent can try the new version before customers get it.
+
+## What it puts back, and what it can't
+
+| Put back                                                          | Not put back                                                      |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Memory, scaling, sleep times and other app settings               | A release from a folder: use `gregale rollback`                   |
+| Readable variables                                                | A secret. Gregale keeps no copy of the old value, so set it again |
+| Which version gets how many visitors                              | The rows in your database                                         |
+| Apps, schedules, domains and databases the agent created: removed | A database migration                                              |
+| Apps, schedules, domains and databases the agent deleted: back    | A deleted bucket, and an app that the agent put to sleep          |
+
+If a person changed the same thing after the agent, `undo` leaves it alone. It never overwrites
+somebody's fix unless you add `--force`.
+
+For lost rows, make a copy of the database from one minute before and take back what is
+missing:
+
+```bash
+gregale postgres branch orders orders-before --from 2026-12-26T18:23:00Z --ttl 2h
+```
+
+[All the steps, with the script we tested](/articles/undo-bad-delete-postgres-point-in-time-restore).
+
+## Let the agent break less
+
+Our test agent also tried three things that its key didn't allow:
+
+| What it tried                     | What it got                                       |
+| --------------------------------- | ------------------------------------------------- |
+| Change a variable                 | Refused: the key has no right to change variables |
+| Change an app outside its project | "Not found", as if the app didn't exist           |
+| Delete `auth`                     | Refused: another service still depends on it      |
+
+You get the first two with one command:
+
+```bash
+gregale key create coding-agent --agent --projects shop
+```
+
+Add `--approvals delete,production`, and Gregale asks a person before the agent deletes
+something or touches a production app. When the work is done, take the key away with
+`gregale key delete KEY_ID`. If you forget, it stops working by itself after 90 days.
+
+Want to see what an agent did, without undoing it?
+
+```bash
+gregale mcp connection activity AGENT_ID
+```
+
+It lists every change with its time, its result and the reason the agent gave. The three
+refused tries are in there too.
+
+## Undo it by hand, on any platform
+
+1. **Write down what the agent did.** Read its session, `git log` and the platform's own log.
+   Look for changes outside the code: variables, scaling, schedules, domains.
+2. **Go back to the last good release.**
+3. **Put back what the rollback skipped.** On most platforms that is everything outside the
+   code.
+4. **Repair the database.** Run a down migration, or restore the data from just before.
+
+Here is what the usual tools cover:
+
+| Tool                              | Code                                                        | Variables and settings                             | Database                                                        | Everything else                                   |
+| --------------------------------- | ----------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------- |
+| **Gregale `mcp connection undo`** | A promoted release. For a folder release `gregale rollback` | Settings, scaling, readable variables; not secrets | Databases the agent created or deleted; not rows or a migration | Apps, schedules and domains it created or deleted |
+| **Heroku rollback**               | The old release                                             | Config vars go back                                | Data in add-ons stays as it is                                  | Add-ons stay as they are                          |
+| **Vercel Instant Rollback**       | An earlier build                                            | Later changes to variables don't apply             | Not touched                                                     | The schedules of that earlier version come back   |
+| **Prisma down migration**         | Not touched                                                 | Not touched                                        | The tables go back; changed data doesn't                        | Not touched                                       |
+
+Checked on December 26, 2026:
+[Heroku releases](https://devcenter.heroku.com/articles/releases),
 [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback),
-[Prisma down migrations](https://www.prisma.io/docs/orm/prisma-migrate/workflows/generating-down-migrations).
+[Prisma down migrations](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/generating-down-migrations).
+
+## What it costs
+
+Nothing extra. Agent keys, the list of changes and `undo` are part of every plan, Free included.
+They are in beta. See [pricing](/pricing).
 
 ## Related
 
-- [Get back rows after a bad delete, without a full restore](/articles/undo-bad-delete-postgres-point-in-time-restore)
-- [Find out who changed production: a person, a key or an agent](/articles/immutable-paas-audit-log-ai-coding-agents)
-- [Freeze deploys after a rollback](/articles/deploy-freezes-release-approvals-schedules)
-- [Require approval before an AI coding agent changes production](/articles/ai-agent-production-approval)
-- [Canary deploys that roll back a bad release automatically](/articles/canary-deploys)
-- [Roll back an agent's code, prompt and model together](/articles/roll-back-ai-agent-code-prompt-model)
-- [Hosting platforms with an MCP server that deploys, reads logs and rolls back](/articles/hosting-mcp-server-deploy-logs-rollback)
-- Reference: [Undo what an agent changed](/docs/agents#undo-what-an-agent-changed)
+- [Ask a person before an AI agent changes production](/articles/ai-agent-production-approval)
 - [A coding agent ships a feature, and we undo it](/articles/coding-agent-builds-and-ships-feature)
+- [Find out who changed production: a person, a key or an agent](/articles/immutable-paas-audit-log-ai-coding-agents)
+- [Get back rows after a bad delete](/articles/undo-bad-delete-postgres-point-in-time-restore)
+- [Releases that go back by themselves](/articles/canary-deploys)
+- [Roll back an agent's code, prompt and model together](/articles/roll-back-ai-agent-code-prompt-model)
+- Reference: [Undo changes made by an AI coding agent](/docs/agent-undo) and
+  [give a coding agent its own key](/docs/agent-api-key)

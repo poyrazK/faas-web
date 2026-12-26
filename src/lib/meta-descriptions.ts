@@ -43,18 +43,22 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Every release starts with 1% of requests and goes back by itself when errors rise. See a real bad version stopped, and one-command rollback.',
   '/solutions/scale-to-zero-apis':
     '20 calls in ten minutes counted as 32 seconds of compute. See how a sleeping API answers, what wakes it, and when an always-on server is the better choice.',
+  '/articles/add-security-headers-hsts-csp-without-code':
+    'Three security headers from the start, and one command for a Content-Security-Policy. In our production test it stopped an injected script in a second.',
   '/articles/ai-agent-production-approval':
     'Which AI platforms ask a person before deploying, how to add an approval step, on AWS too, and what one agent key could and could not do in our test.',
   '/articles/antigravity-ide-mcp-server-deploy':
     'Connect Google Antigravity IDE to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own MCP server at $0 idle.',
   '/articles/atomic-multi-service-releases':
-    'Preflight multi-service projects, pin compatible frontend, API, worker and queue versions together, and roll out whole-graph canaries on Gregale.',
+    'Release several services with one command, in the right order. A broken service holds back those that need it. Tested in production, with a rollback.',
   '/articles/autoscale-from-zero-kafka-lag-custom-metrics':
     'Scale workers on queue backlog without KEDA: Gregale scales apps up from zero on Kafka, NATS or SQS lag, custom metrics or schedules, with no Kubernetes.',
   '/articles/aws-app-runner-alternatives':
     'AWS App Runner closed to new customers. What to use instead: ECS Express Mode, Cloud Run, Render, Gregale and more, with monthly costs and steps to move.',
   '/articles/best-cloud-for-ai-coding-agents':
     'Which host to give Claude Code, Codex or Cursor: six clouds compared on previews, gradual releases, approvals, keys and spending limits.',
+  '/articles/chained-cold-starts-wake-services-together':
+    'When sleeping services call each other, Gregale wakes them together. Three slow services answered in about 5 seconds instead of 11 in our production test.',
   '/articles/claude-code-deploy-production-safely':
     'Permission rules for Claude Code, a reviewed production job and a key that asks a person before a deploy or delete. With config and what we tested.',
   '/articles/codex-deploy-production-safely':
@@ -63,6 +67,8 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Cursor, now Grok Build, can run deploys without asking. How to give it a key that asks a person first, which run modes to use and what we tested.',
   '/articles/deploy-freezes-release-approvals-schedules':
     'Freeze deploys for a weekend or after a rollback, require a person’s approval, or schedule a release for a quiet hour. Commands and test results.',
+  '/articles/deployment-health-checks':
+    'Name one address that says “ready”, and a broken version gets no visitors. In our test it was refused, and 100 of 100 visits got the old version.',
   '/articles/digitalocean-app-platform-alternatives':
     'Eight DigitalOcean App Platform alternatives compared for what it lacks: disks, scale to zero, larger databases and regions. With prices and a move checklist.',
   '/articles/fastapi-background-jobs-postgres':
@@ -80,21 +86,29 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/koyeb-alternatives':
     'New Koyeb accounts start at $29 a month. What one API and Postgres cost on Render, Fly.io, DigitalOcean, Railway and Gregale, and who has GPUs instead.',
   '/articles/nodejs-api-and-worker':
-    'How to run a Node.js API and worker on one version with Compose on Gregale, and what two small always-on processes cost on six platforms.',
+    'Run a Node.js API, a worker and a Postgres job queue from one Compose file. A worker crash left the API untouched in our test. With six platforms’ prices.',
   '/articles/openapi-breaking-change-deploy-gate':
     'Catch breaking API changes before they deploy: Gregale diffs your OpenAPI spec, blocks promotion on a break and probes routes on the new version first.',
   '/articles/promote-staging-to-production-without-rebuilding':
     'Ship exactly what you tested in staging to production without rebuilding: Gregale promotes the same build and non-secret config and keeps prod secrets.',
   '/articles/pull-queue-workers-workload-identity':
     'Run queue workers in production without managing RabbitMQ or SQS: Gregale workers lease and ack messages from a managed queue and autoscale on its depth.',
+  '/articles/rate-limit-api-per-ip-without-code':
+    'One command stops callers who send too many requests. In our test 71 of 100 rapid requests got a 429, and a sleeping app stayed asleep. No code needed.',
   '/articles/remote-dev-environment-without-docker-desktop':
     'Run gregale dev for an isolated, auto-expiring cloud dev environment with hot reload, managed Postgres and production routing. No local Docker needed.',
   '/articles/render-vs-railway-vs-flyio':
     'One API, Postgres and 100 GB of traffic: about $27 on Render, $13 on Railway, $10 on Fly.io. Regions, free plans and rollbacks compared, and which to pick.',
+  '/articles/restrict-outbound-traffic-egress-allowlist':
+    'Tell Gregale which addresses your app may talk to. A pretend bad package tried to send a card key to another server, and nothing arrived. How to set it up.',
+  '/articles/show-waking-up-page-during-cold-start':
+    'Visitors of a sleeping app that starts slowly see a waking page that turns into your app. You build nothing. Measured, and compared with three platforms.',
   '/articles/sidecar-companions-without-kubernetes':
     'Run OpenTelemetry, Sentry or Datadog sidecars, or your own pinned images, next to your app on Gregale, declared in gregale.yaml with no Kubernetes.',
   '/articles/ssrf-protection-egress-denylist-paas':
     'Every Gregale app blocks cloud metadata endpoints, private networks, NAT64 bypasses, SMTP spam ports, SSH/RDP and mining pools by default.',
+  '/articles/stable-url-for-one-deployment-alias':
+    'Call a version “candidate” or “previous” and open it at its own address, while customers keep the normal one. We tested how long such an address works.',
   '/articles/static-egress-ip-scale-to-zero':
     'Give an app a dedicated static outbound IP per region so banks, payment processors and database allowlists see one IP, even while it scales to zero.',
   '/articles/stop-bot-traffic-cloud-bill-shock':
@@ -106,7 +120,7 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
   '/articles/test-migration-postgres-branch-ttl':
     'Branch a managed Postgres database from any point in the 7-day restore window, test migrations on real rows, and let a TTL delete the branch.',
   '/articles/undo-ai-agent-changes':
-    'Undo what an AI agent changed in production: the deploy, config, crons and database. What Heroku, Vercel, Prisma and Gregale each put back.',
+    'Undo what an AI agent changed in production with one command: settings, scaling, schedules, domains and databases. Tested on Gregale, with what it can’t undo.',
   '/articles/vercel-alternatives':
     'Vercel alternatives for the frontend (Netlify, Cloudflare) and the backend (Render, Railway, Gregale), what each costs a team of five, and how to move.',
   '/articles/what-breaks-when-app-scales-to-zero':

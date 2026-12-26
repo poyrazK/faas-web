@@ -14,8 +14,6 @@
  * no entry here, and when an entry outlives its page.
  */
 export const PAGE_TITLES: Readonly<Record<string, string>> = {
-  '/articles/atomic-multi-service-releases':
-    'Stop microservice version drift with atomic project releases',
   '/articles/checkout-maintenance-without-taking-website-offline':
     'Put checkout in maintenance mode without taking your site offline',
   '/articles/cloudflare-workers-free-tier-limits':

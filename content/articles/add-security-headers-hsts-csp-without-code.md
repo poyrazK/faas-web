@@ -1,15 +1,21 @@
-**Gregale already sends `Strict-Transport-Security`, `X-Content-Type-Options:
-nosniff` and a `Referrer-Policy` for every app that doesn't set its own. One
-edge rule adds a `Content-Security-Policy`, `X-Frame-Options` or any other
-header to every response, without changing your code.** Your app's own values
-always win over the defaults. Security headers and edge rules are in beta on
-every plan, Free included.
+**On Gregale your app has the most important security headers from the first minute, and one
+command adds the rest.** You don't change your code, and you don't release anything. It also
+works for an app that somebody else wrote.
+
+A `Content-Security-Policy` is the header that matters most. It tells the browser which scripts
+may run on your page. We tried that on December 26, 2026. Our shop page had one script of its
+own, and a second one that we had put into the page like an attacker would:
+
+|                       | Without the rule           | With the rule                    |
+| --------------------- | -------------------------- | -------------------------------- |
+| The shop's own script | Ran                        | Ran                              |
+| The injected script   | **Ran**                    | Stopped by the browser           |
+| `X-Frame-Options`     | `SAMEORIGIN`, from the app | `DENY`, from the rule            |
+| Until it worked       |                            | About a second, without a deploy |
 
 ## What you get without doing anything
 
-When your app sets none of these headers, Gregale adds:
-
-| Header                      | On your app's own address             | On your custom domain             |
+| Header                      | On your app's own address             | On your own domain                |
 | --------------------------- | ------------------------------------- | --------------------------------- |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` | `max-age=31536000`                |
 | `X-Content-Type-Options`    | `nosniff`                             | `nosniff`                         |
@@ -17,79 +23,97 @@ When your app sets none of these headers, Gregale adds:
 | `X-Frame-Options`           | none                                  | none                              |
 | `Permissions-Policy`        | none                                  | none                              |
 
-When your app sets one of them itself, Gregale sends your value unchanged.
+The first one tells browsers to use only HTTPS for a year. If your app sends one of these
+headers itself, Gregale leaves your value alone.
 
-## Add a Content-Security-Policy and the rest
+## Add the rest
 
 ```bash
 gregale edge rule create --app my-app --kind headers --match-host @app --match-path '/**' \
   --headers-response-set "Content-Security-Policy:default-src 'self'; frame-ancestors 'none'" \
   --headers-response-set 'X-Frame-Options:DENY' \
-  --headers-response-set 'Permissions-Policy:camera=(), microphone=(), geolocation=()' \
-  --headers-response-remove Server
+  --headers-response-set 'Permissions-Policy:camera=(), microphone=(), geolocation=()'
 ```
 
-- **`--match-host @app`** covers every host the app serves, custom domains
-  included, even ones you add later.
-- **`--match-path '/**'`** covers every path. Without it, a rule matches only
-  the root path `/`.
-- **`set`** replaces the header, so the rule's value wins over one your app
-  sends; `--headers-response-add` appends a value and `--headers-response-remove`
-  deletes the header.
+In plain words: only scripts, styles and images from my own site, nobody may put my page into a
+frame, and no page may ask for the camera, the microphone or the location.
 
-Check the result:
+- **`'/**'` is important.** Without `--match-path`, a rule matches only the root path `/`.
+- **`@app`** covers every address of the app, and domains you add later.
+- **`set`** replaces what your app sends. `--headers-response-add` appends a value, and
+  `--headers-response-remove` takes a header away.
+
+Look at the result:
 
 ```bash
 curl -sI https://my-app.example.com/ | grep -i -E 'strict-transport|content-security|x-frame|permissions'
 ```
 
-## Roll out a CSP without breaking the site
+## Don't break your own page
 
-A strict policy can block your own scripts. Send it in report-only mode first:
-the browser reports violations in its console and blocks nothing.
+A strict policy also stops scripts that you want: a payment form, a chat window, your
+statistics. Ask the browser to only report at first:
 
 ```bash
 gregale edge rule create --app my-app --kind headers --match-host @app --match-path '/**' \
   --headers-response-set "Content-Security-Policy-Report-Only:default-src 'self'"
 ```
 
-When the console stays clean, switch the header name to
-`Content-Security-Policy`.
+Open your most important pages and look at the browser's console. Every line there is something
+that would be stopped. Add the good ones to the policy, for example
+`script-src 'self' https://js.stripe.com`. When the console stays empty, use the real name of the
+header.
 
-## HSTS on a custom domain
+Our injected script looked like this in the console:
 
-On a custom domain, the default HSTS header does not include subdomains,
-because Gregale does not serve your other subdomains. Once every subdomain
-serves HTTPS, add them yourself:
+```text
+Executing inline script violates the following Content Security Policy
+directive 'default-src 'self''. Either the 'unsafe-inline' keyword, a hash
+('sha256-…'), or a nonce ('nonce-…') is required to enable inline execution.
+```
+
+Many frameworks put small scripts into the page themselves. Then `'self'` alone is too strict.
+Those need a nonce or a hash, and your app has to set it, because it changes with the page.
+
+## HTTPS for all your subdomains
+
+On your own domain, the first header leaves the subdomains out, because Gregale does not serve
+your other subdomains. If all of them use HTTPS, add them:
 
 ```bash
 gregale edge rule create --app my-app --kind headers --match-host @app --match-path '/**' \
   --headers-response-set 'Strict-Transport-Security:max-age=63072000; includeSubDomains; preload'
 ```
 
-Browsers remember HSTS for the whole `max-age`, so add `preload` only when you
-are sure.
+Be sure before you add `preload`. Browsers remember this for two years, and you can't take it back
+quickly.
 
 ## How other platforms compare
 
-| Platform    | Security headers on a backend without changing its code                                                       |
-| ----------- | ------------------------------------------------------------------------------------------------------------- |
-| **Gregale** | HSTS, `nosniff` and `Referrer-Policy` by default; any other header with one edge rule, on every path and host |
-| **Vercel**  | A `headers` list in `vercel.json` sets response headers by path                                               |
-| **Render**  | Custom header rules are a static-site feature; a web service sets its own headers                             |
-| **Railway** | No header setting; a Railway moderator says you would code your application to send those headers             |
-| **Fly.io**  | `fly.toml` can add or remove fixed response headers                                                           |
+| Platform    | Security headers for a web app, without changing its code               |
+| ----------- | ----------------------------------------------------------------------- |
+| **Gregale** | Three of them from the start. Any other with one rule, without a deploy |
+| **Vercel**  | A `headers` list in `vercel.json`, by path                              |
+| **Render**  | A setting for static sites. A web service sends its own headers         |
+| **Railway** | No setting. A moderator in its forum says to send them from your code   |
+| **Fly.io**  | Fixed headers in `fly.toml`                                             |
 
-Checked against each vendor's public documentation and forum answers on
-November 27, 2026:
-[Vercel project configuration](https://vercel.com/docs/project-configuration/vercel-json),
-[Render static site headers](https://render.com/docs/static-site-headers),
-[Railway: adding custom HTTP headers](https://station.railway.com/questions/how-to-add-custom-http-headers-to-deploy-e284959e),
-[Fly.io response header modification](https://community.fly.io/t/new-feature-basic-http-response-header-modification/3594).
+Checked on December 26, 2026:
+[Vercel](https://vercel.com/docs/project-configuration/vercel-json),
+[Render](https://render.com/docs/static-site-headers),
+[Railway's forum](https://station.railway.com/questions/how-to-add-custom-http-headers-to-deploy-e284959e),
+[Fly.io's forum](https://community.fly.io/t/new-feature-basic-http-response-header-modification/3594).
 
-## Pricing
+## What it costs
 
-Security headers cost nothing extra. A `headers` rule counts toward your plan's
-edge rules per app: 5 on Free, 25 on Hobby ($10 a month), 100 on Pro ($30) and
-500 on Scale ($99). See [Security headers on your app](/docs/security#security-headers-on-your-app),
-[Edge rules](/docs/edge-rules#headers) and [Gregale pricing](/pricing).
+Nothing extra. Security headers and edge rules are in beta on every plan. A header rule counts
+toward the rules an app may have: 5 on Free, 25 on Hobby ($10 a month), 100 on Pro ($30) and 500
+on Scale ($99).
+
+## Related
+
+- [Stop attacks before they reach your app](/articles/add-owasp-waf-to-api-without-code)
+- [Limit how many requests one address may send](/articles/rate-limit-api-per-ip-without-code)
+- [Fix CORS errors without changing the backend](/articles/fix-cors-errors-without-changing-backend-code)
+- [Docs: security headers](/docs/security#security-headers-on-your-app),
+  [header rules](/docs/edge-rules#headers) and [pricing](/pricing)
