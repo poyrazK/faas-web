@@ -118,8 +118,8 @@ restore code, prompt and model in one step, so keep the release record and run
 them in the order above. Database changes aren't undone either.
 
 Related: [undo what an AI agent changed](/articles/undo-ai-agent-changes),
-[roll back code and database
-together](/articles/rollback-code-and-database) and [RAG evaluation as a
+[go back after a bad
+migration](/articles/rollback-code-and-database) and [RAG evaluation as a
 release gate](/articles/rag-evaluation-metrics-release-gate).
 
 Sources: our rehearsal; Gregale docs on [managed

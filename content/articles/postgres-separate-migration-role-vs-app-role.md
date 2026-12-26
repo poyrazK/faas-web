@@ -51,7 +51,7 @@ gregale postgres roles create my-db admin_worker --bypass-rls --member-of app_re
 ## Limits
 
 - **Paid plans required:** Managed PostgreSQL and custom roles are available on **Hobby (`$10`/mo)**, **Pro (`$30`/mo)**, and **Scale (`$99`/mo)**; Free includes no managed database. Custom PostgreSQL roles (`gregale postgres roles`) are in **Beta**.
-- **Row mutations still allowed on `read_write`:** Blocking `ALTER TABLE` / `DROP TABLE` does not block `DELETE` / `UPDATE` on rows that the `read_write` role can write; pair role separation with Row-Level Security (RLS) or `--access read_only` bindings for read replicas/dashboards, and use [coordinated code + Postgres PITR rollbacks](/articles/rollback-code-and-database) for logical recovery.
+- **Row mutations still allowed on `read_write`:** Blocking `ALTER TABLE` / `DROP TABLE` does not block `DELETE` / `UPDATE` on rows that the `read_write` role can write; pair role separation with Row-Level Security (RLS) or `--access read_only` bindings for read replicas/dashboards, and use [a point-in-time restore](/articles/rollback-code-and-database) for logical recovery.
 - **Manual `psql` from a laptop:** Direct laptop access via `gregale postgres connect --access migration` is blocked; schema migrations must run through the app's release command or release container.
 
 ## Sources

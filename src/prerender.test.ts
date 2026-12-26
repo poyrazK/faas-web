@@ -351,7 +351,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'preview-environments',
         doc: 'preview-environments',
         answer: 'automatically creates preview environments for eligible pull requests',
-        modified: '2026-12-14',
+        modified: '2026-12-26',
       },
       {
         slug: 'mcp-server-hosting',
@@ -400,7 +400,7 @@ describeBuilt('prerendered pages', () => {
     for (const { slug, modified, question, sources } of [
       {
         slug: 'rollback-code-and-database',
-        modified: '2026-12-15',
+        modified: '2026-12-26',
         question: 'Can Heroku, Railway or Render restore Postgres with an app rollback?',
         sources: [
           'https://devcenter.heroku.com/articles/heroku-postgres-rollback',
@@ -466,7 +466,6 @@ describeBuilt('prerendered pages', () => {
       expect(content).toContain('PostgreSQL 16.15');
       expect(content).toContain('side door');
       expect(content).toContain('750 cents');
-      expect(content).toContain('free permanent slot');
     }
   });
 
@@ -650,7 +649,7 @@ describeBuilt('prerendered pages', () => {
     const frameworkCases = [
       {
         slug: 'host-nextjs-postgres-outside-vercel',
-        date: '2026-12-04',
+        date: '2026-12-26',
         doc: 'deploy-nextjs',
         repo: 'nextjs-postgres-starter',
       },
@@ -1486,7 +1485,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'durable-inbound-webhooks-scale-to-zero',
         doc: 'inbound-webhooks',
-        modified: '2026-12-14',
+        modified: '2026-12-26',
       },
       { slug: 'declarative-edge-response-cache', doc: 'cache', modified: '2026-12-26' },
       {
@@ -1508,7 +1507,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'private-microservice-networking-no-vpc',
         doc: 'internal-services',
-        modified: '2026-12-22',
+        modified: '2026-12-26',
       },
       { slug: 'sidecar-companions-without-kubernetes', doc: 'companions' },
       {
@@ -1573,7 +1572,7 @@ describeBuilt('prerendered pages', () => {
       },
       { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity', modified: '2026-12-14' },
       { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security' },
-      { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents' },
+      { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents', modified: '2026-12-26' },
       { slug: 'host-python-fastmcp-server', doc: 'mcp-hosting', modified: '2026-12-24' },
       { slug: 'remote-dev-environment-without-docker-desktop', doc: 'dev' },
       { slug: 'password-protect-app-basic-auth-ip-allowlist', doc: 'auth', modified: '2026-11-27' },

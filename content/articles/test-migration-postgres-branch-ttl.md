@@ -131,5 +131,5 @@ Managed PostgreSQL, its 7-day restore window and branches are on Hobby, Pro
 and Scale; the Free plan has no managed PostgreSQL. See
 [Gregale pricing](/pricing) and [Managed PostgreSQL](/docs/postgres). When a
 migration does reach production and goes wrong,
-[Roll back a bad migration: code and database together](/articles/rollback-code-and-database)
+[Go back after a bad migration](/articles/rollback-code-and-database)
 covers the way back.
