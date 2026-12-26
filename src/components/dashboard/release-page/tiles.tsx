@@ -1,3 +1,4 @@
+import { requesterLabel } from '@/lib/api/release-requester';
 import { formatPercent } from '@/lib/usage-format';
 import { ApiError } from '@/lib/api/errors';
 import { isDeploymentTerminal } from '@/lib/deployment-status';
@@ -364,6 +365,18 @@ export const RELEASE_TILES: ReleaseTileSpec[] = [
     Tile: ActivityTile,
     Popup: ({ ctx }) => (
       <div className="flex flex-col gap-5">
+        {ctx.requestEvent && requesterLabel(ctx.requestEvent.actor) && (
+          <section aria-label="Original deployment request" className="space-y-1 text-sm">
+            <h2 className="font-semibold">Original deployment request</h2>
+            <p>
+              {requesterLabel(ctx.requestEvent.actor)} ·{' '}
+              <time dateTime={ctx.requestEvent.occurred_at}>
+                {relativeTime(ctx.requestEvent.occurred_at)}
+              </time>
+            </p>
+            <p className="text-xs text-muted-foreground">Activity event #{ctx.requestEvent.id}</p>
+          </section>
+        )}
         <ResourceActivityTimeline
           appId={ctx.deployment.app_id}
           appSlug={ctx.slug}
