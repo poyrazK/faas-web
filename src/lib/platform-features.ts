@@ -54,7 +54,7 @@ gregale postgres drill check shop-db --max-age 7d`,
         { label: 'A drill that looked for a table we never made', value: 'Failed, and said so' },
         { label: 'From start until the copy was deleted', value: '65 seconds' },
       ],
-      note: 'This database was small. A larger one can take longer, and your own drills tell you how long.',
+      note: 'This database was small. On December 26 we ran one more drill, on a database with 100,137 customers. The copy answered after 38 seconds, and the first and the newest customer were both there. A larger database can take longer, and your own drills tell you how long.',
     },
     highlights: [
       {
@@ -104,6 +104,7 @@ gregale postgres drill check shop-db --max-age 7d`,
       'Drills work for managed PostgreSQL on Hobby and higher. They do not test files in a bucket or a database that you run elsewhere.',
       'You can go back up to 7 days. A drill proves those days and not an archive from last year.',
       'Row checks run with a login that can only read. When every login of your database may write to a table, the check refuses to run and the drill fails, so take that right away first.',
+      'Run one drill at a time. When we started two at the same moment on one database, both waited for an hour and then failed.',
       'While a drill runs, its copy takes one of your short-lived branches: 2 on Hobby, 5 on Pro and 20 on Scale. The copy is billed like any branch for those minutes.',
     ],
     elsewhere: [
