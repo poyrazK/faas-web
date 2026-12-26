@@ -867,6 +867,7 @@ describe('articles', () => {
     const outboundDoc = sources['../../content/docs/outbound-integrations.md'];
     const outboundText = body('zero-secret-outbound-api-relay').replace(/\s+/g, ' ');
     // Open to every Hobby, Pro and Scale account since 2026-12-26, in beta.
+    expect(outboundDoc).toContain('**Beta.** Outbound integrations are in beta');
     expect(outboundText).toContain(
       '**Beta:** Outbound integrations are in beta on the Hobby, Pro and Scale plans'
     );
