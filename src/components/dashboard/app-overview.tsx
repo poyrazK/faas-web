@@ -32,6 +32,7 @@ import {
 } from './app-overview-words';
 import { HelpTip } from './kit/help-tip';
 import { InlinePhase } from '@/components/dashboard/primitives';
+import { AppResourceUsage } from './app-resource-usage';
 
 type Read<T> = { data?: T; isPending: boolean; error: unknown };
 type Destination = 'Metrics' | 'Deployments' | 'Logs' | 'Errors' | 'Runtime';
@@ -177,6 +178,8 @@ export function AppOverview({
           )}
         </section>
       </div>
+
+      <AppResourceUsage slug={slug} />
 
       <section
         aria-label="Traffic snapshot"

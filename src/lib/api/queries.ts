@@ -3715,12 +3715,21 @@ export function useThrottleSuggestions(slug: string, range: MetricsRange, enable
   });
 }
 
-/** Instances of one app — the archive reads a single instance's day. */
-export function useAppInstances(slug: string) {
+/** Instances of one app. Opt in to resource reads and polling on the overview. */
+export function useAppInstances(slug: string, { resources = false } = {}) {
   return useQuery({
-    queryKey: ['apps', slug, 'instances'],
-    queryFn: () => unwrap(api.GET('/v1/apps/{slug}/instances', { params: { path: { slug } } })),
+    queryKey: resources ? ['apps', slug, 'instances', 'resources'] : ['apps', slug, 'instances'],
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/v1/apps/{slug}/instances', {
+          params: { path: { slug }, query: resources ? { resources } : undefined },
+          signal,
+        })
+      ),
     enabled: Boolean(slug),
+    refetchInterval: resources ? 15_000 : undefined,
+    staleTime: resources ? 0 : undefined,
+    gcTime: resources ? 0 : undefined,
   });
 }
 
