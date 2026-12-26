@@ -77,6 +77,13 @@ vi.mock('@/lib/api/capabilities', () => ({
 // The usage panel and the conditions and connection planning sections have
 // their own tests; here they only need to be placed, or not.
 vi.mock('./postgres-usage', () => ({ PostgresUsage: () => <p>usage panel</p> }));
+vi.mock('./postgres-restore-drill', () => ({
+  PostgresRestoreDrill: ({ ready }: { ready: boolean }) => (
+    <button type="button" disabled={!ready}>
+      Rehearse a restore
+    </button>
+  ),
+}));
 vi.mock('./postgres-health', () => ({
   DatabaseConditions: () => <p>conditions section</p>,
   ConnectionBudget: () => <p>connection planning section</p>,
@@ -200,6 +207,11 @@ describe('explainPostgres', () => {
 });
 
 describe('PostgresDatabases', () => {
+  it('offers a restore drill from the ready database details', async () => {
+    render(<PostgresDatabases selected="db1" />);
+    expect(await screen.findByRole('button', { name: /Rehearse a restore/ })).toBeEnabled();
+  });
+
   it('opens with what the page is and one way to add a database', () => {
     render(<PostgresDatabases />);
     expect(screen.getByRole('heading', { name: 'Databases' })).toBeInTheDocument();
