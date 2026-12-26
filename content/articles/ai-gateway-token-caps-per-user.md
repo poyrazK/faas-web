@@ -147,6 +147,7 @@ Gregale facts come from the run above and the
 
 ## Related
 
+- [Gregale for products with AI in them](/solutions/ai-products)
 - [The Gregale AI gateway: limits, providers and plans](/features/ai-gateway)
 - [AI gateways with a spending limit per customer](/articles/vercel-ai-gateway-alternatives-customer-spend-limits)
 - [Build or buy an LLM router](/articles/build-vs-buy-llm-router)
