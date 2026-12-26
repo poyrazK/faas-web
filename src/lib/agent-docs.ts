@@ -200,13 +200,10 @@ export const TOOLS_TITLE = 'Free tools';
 /**
  * The free tools and the cron expression pages. They have no Markdown copy,
  * so they link to the page itself; an agent answering "what does this cron
- * expression mean" can still cite the page that explains it.
+ * expression mean" can still cite the page that explains it. `/llms.txt` has
+ * to stay short, so it leaves the cron expression pages to `/tools.md`.
  */
-/**
- * `shortCronPages` keeps only the first sentence for the cron schedule pages.
- * The rest is the same on each, and `/llms.txt` has to stay short.
- */
-function toolLinks(siteUrl: string, { shortCronPages = false } = {}): string {
+function toolLinks(siteUrl: string, { cronPages = true } = {}): string {
   return [
     `- [${CRON_TOOL_NAME}](${siteUrl}${CRON_TOOL_ROUTE}): ${CRON_TOOL_DESCRIPTION}`,
     `- [${WEBHOOK_TESTER_NAME}](${siteUrl}${WEBHOOK_TESTER_ROUTE}): ${WEBHOOK_TESTER_DESCRIPTION}`,
@@ -215,12 +212,9 @@ function toolLinks(siteUrl: string, { shortCronPages = false } = {}): string {
     ...CURL_LANGUAGE_PAGES.map(
       (page) => `- [${page.title}](${siteUrl}${curlLanguageRoute(page)}): ${page.description}`
     ),
-    ...CRON_PAGES.map(
+    ...(cronPages ? CRON_PAGES : []).map(
       (page) =>
-        `- [${cronPageTitle(page)}](${siteUrl}${cronPageRoute(page)}): ` +
-        (shortCronPages
-          ? cronPageDescription(page).split('. ')[0] + '.'
-          : cronPageDescription(page))
+        `- [${cronPageTitle(page)}](${siteUrl}${cronPageRoute(page)}): ${cronPageDescription(page)}`
     ),
   ].join('\n');
 }
@@ -299,7 +293,7 @@ export function llmsIndex(
     `## ${TEMPLATES_TITLE}\n\n- [All templates & starters](${siteUrl}/templates.md): ${TEMPLATES_DESCRIPTION}\n- [Community Q&A Discussions](https://github.com/gregale-dev/community/discussions): Public architecture guides, troubleshooting, and answered Q&A threads on GitHub.\n${templates.join('\n')}`
   );
   parts.push(
-    `## ${TOOLS_TITLE}\n\n- [All ${TOOLS_TITLE.toLowerCase()}](${siteUrl}/tools.md): Browser-based developer tools from Gregale.\n${toolLinks(siteUrl, { shortCronPages: true })}`
+    `## ${TOOLS_TITLE}\n\n- [All ${TOOLS_TITLE.toLowerCase()}](${siteUrl}/tools.md): Browser-based developer tools from Gregale, with ${CRON_PAGES.length} common cron expressions explained.\n${toolLinks(siteUrl, { cronPages: false })}`
   );
   const research = RESEARCH_PUBLICATIONS.map(
     (entry) => `- [${entry.title}](${siteUrl}/research/${entry.slug}.md) · ${entry.measuredOn}`

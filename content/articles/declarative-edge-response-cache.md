@@ -122,3 +122,5 @@ To see how long an app can sleep behind the cache, read
 Every option is in [cache responses](/docs/cache), next to the other
 [edge rules](/docs/edge-rules). [How sleeping works](/docs/scale-to-zero) and
 [what each plan costs](/pricing) explain the rest.
+
+For a short overview with a measured run, see [the response cache on Gregale](/features/response-cache).

@@ -89,3 +89,5 @@ The key check is the first request from the second user in tenant A. If each use
 We ran the starter against a disposable Gregale app with CLI `v0.1.18-rc.390` on December 4, 2026. Tenant A's first caller got two 200s and then an edge 429. A second tenant A caller got 429 on its very first request, and tenant B still got 200. The script then deleted the app and confirmed it was gone.
 
 For an existing API, use your real identity provider rather than the demo signer, match only the intended route, and start with a limit that reflects normal traffic. See [edge rules and throttle limits](/docs/edge-rules#throttle) and [limiting anonymous traffic per IP](/articles/rate-limit-api-per-ip-without-code).
+
+For domains, features and releases for each customer, see [Gregale for B2B SaaS](/solutions/b2b-saas).

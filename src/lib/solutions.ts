@@ -45,6 +45,7 @@ export interface Solution {
 }
 
 import { SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE } from './collection-meta.ts';
+import { CUSTOMER_SOLUTIONS } from './customer-solutions.ts';
 
 export { SOLUTIONS_DESCRIPTION, SOLUTIONS_TITLE };
 
@@ -578,6 +579,7 @@ Order 1: Coffee beans, $18.50`,
       },
     ],
   },
+  ...CUSTOMER_SOLUTIONS,
 ];
 
 export function findSolution(slug: string): Solution | undefined {

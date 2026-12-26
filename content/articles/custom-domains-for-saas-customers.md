@@ -157,3 +157,5 @@ domain limits in Gregale's plan limits. Other platforms, checked December 9,
 For the two DNS records and the limits by plan, see [custom domains on Gregale](/features/custom-domains).
 
 If each customer should have their own copy of the app, see [how to host small backends for many clients](/articles/host-client-backends-for-agency).
+
+For limits and releases for each customer, see [Gregale for B2B SaaS](/solutions/b2b-saas).

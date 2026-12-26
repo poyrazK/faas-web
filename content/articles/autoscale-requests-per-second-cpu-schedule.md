@@ -141,3 +141,5 @@ Gregale facts come from the production run above and the
 [Railway scaling](https://docs.railway.com/reference/scaling),
 [Heroku scaling](https://devcenter.heroku.com/articles/scaling),
 [Fly.io autoscale based on metrics](https://fly.io/docs/launch/autoscale-by-metric/).
+
+For what changes for your visitors, with a before and after run, see [autoscaling on Gregale](/features/autoscaling).

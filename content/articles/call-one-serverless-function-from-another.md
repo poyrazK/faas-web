@@ -142,6 +142,7 @@ December 23, 2026:
 
 ## Related
 
+- [Functions on Gregale: languages, limits and one address](/features/functions)
 - [Put several functions behind one URL](/articles/several-functions-behind-one-url)
 - [Answer at once and finish the work later](/articles/return-response-and-finish-work-in-background)
 - [Let only one service call your internal API](/articles/let-only-one-service-call-internal-api)

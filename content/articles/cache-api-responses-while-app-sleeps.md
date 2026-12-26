@@ -140,6 +140,7 @@ Others, checked December 22, 2026:
 
 ## Related
 
+- [The response cache on Gregale: what it saves and what it skips](/features/response-cache)
 - [Cache API responses at the edge](/articles/declarative-edge-response-cache)
 - [Check that a cache was cleared after a deploy](/articles/verify-cdn-cache-refresh-after-deploy)
 - [Scale to zero without slow first requests](/articles/scale-to-zero-without-cold-starts)
