@@ -26,18 +26,12 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Cache API responses at the edge without Cloudflare or Varnish',
   '/articles/deploy-nestjs-postgres':
     'Deploy NestJS 12 with PostgreSQL: ESM, start:prod and migrations',
-  '/articles/deploy-vibe-coded-app-to-production':
-    'How to deploy a vibe-coded app to production safely',
   '/articles/deployment-health-checks':
     'Deployment health checks: catch a broken release before traffic',
-  '/articles/direct-browser-uploads-resumable-multipart-storage':
-    'Direct browser uploads and resumable multipart storage',
   '/articles/does-render-free-tier-sleep':
     'Does Render sleep? Free-tier spin-down, wake time and fixes',
   '/articles/does-vercel-have-cold-starts':
     'Does Vercel have cold starts? When they happen and how to cut them',
-  '/articles/durable-inbound-webhooks-scale-to-zero':
-    'Never miss a Stripe webhook while your server is down',
   '/articles/free-backend-hosting-tiers-compared':
     'Free backend hosting in 2026: Cloud Run vs Lambda vs Render & more',
   '/articles/github-webhook-redelivery-idempotency':
@@ -92,8 +86,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Let Claude Code, Cursor, Codex and Gemini CLI deploy safely',
   '/solutions/backend-without-devops':
     'Run production APIs and Postgres without Kubernetes or DevOps',
-  '/solutions/multi-service-networking':
-    'Connect internal microservices and queues without AWS VPCs',
 };
 
 /** A page's search title: its entry above, else its own title. */

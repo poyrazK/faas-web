@@ -123,7 +123,7 @@ Related: [deploying from GitHub Actions without an API
 key](/articles/deploy-from-github-actions-without-api-key),
 [verifying a production deployment](/articles/verify-production-deployment),
 [canary vs blue-green vs rolling deploys](/articles/canary-vs-blue-green-vs-rolling-deployment)
-and [rolling back code and database together](/articles/rollback-code-and-database).
+and [going back after a bad migration](/articles/rollback-code-and-database).
 
 Sources: the GitHub, Kubernetes, Vercel and Render docs linked above, and
 [Gregale's rollback docs](/docs/rollback-to-revision), checked 20 December 2026. Smoke test results reproduced locally with curl 8.7.1 and Node 26.5.
