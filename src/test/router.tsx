@@ -31,6 +31,7 @@ export function withRouter(ui: ReactNode) {
       leaf('/dashboard/crons'),
       leaf('/dashboard/releases'),
       leaf('/dashboard/apps/new'),
+      leaf('/dashboard/projects/$projectSlug'),
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
