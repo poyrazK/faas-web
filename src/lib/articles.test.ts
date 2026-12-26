@@ -592,10 +592,10 @@ describe('articles', () => {
     expect(text).toContain(`Hobby costs ${formatPlanPrice(hobby.monthly)} a month`);
     expect(readFileSync('content/docs/dpa.md', 'utf8')).toContain('Customer request analytics');
     for (const step of [
-      '| `GET /api/orders/{id}` | 3 | 0 | 5 ms |',
-      '`news.ycombinator.com` 6, `www.google.com` 4 and `chatgpt.com` 3',
-      '`chrome` 14, `bot` 8',
-      'The test sent 21 requests',
+      '| `GET /api/orders/{id}` | 50 | 5 | 1 ms | 2 ms |',
+      '| `news.ycombinator.com` 40 |',
+      '| `bot` 12 |',
+      'We sent 190 visits',
     ]) {
       expect(text).toContain(step);
     }
