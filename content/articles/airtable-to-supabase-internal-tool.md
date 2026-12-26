@@ -118,3 +118,5 @@ Still deciding: [Supabase vs Postgres](/articles/supabase-vs-postgres).
 
 Sources: measurements with PostgreSQL 17.12 and psycopg 3.3 on one machine,
 20 December 2026; the Airtable and Supabase documentation linked above.
+
+If you host the tool yourself, see [how to close an internal tool without writing a login](/features/internal-tools).

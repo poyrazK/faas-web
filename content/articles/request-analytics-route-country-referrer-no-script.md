@@ -126,3 +126,5 @@ December 5, 2026:
 [Cloudflare Web Analytics dimensions](https://developers.cloudflare.com/web-analytics/data-metrics/dimensions),
 [Render service metrics](https://render.com/docs/service-metrics),
 [Railway RailQL](https://docs.railway.com/observability/railql).
+
+For response times and errors of each app, see [metrics and logs on Gregale](/features/metrics-and-logs).

@@ -1,0 +1,1127 @@
+import type { Feature } from './features.ts';
+
+/**
+ * Product pages about Gregale's hosting services, under `/features/<slug>`:
+ * deploys, functions, autoscaling, the response cache, access, environments,
+ * metrics and finding what a release broke. Same shape and rules as
+ * `product-features.ts`.
+ *
+ * Every number in `proof` comes from a run we made on the date in `ranOn`.
+ * Re-run it before changing a number.
+ *
+ * Loaded by `scripts/prerender.mjs` with plain Node: no JSX, no `?raw`.
+ */
+export const SERVICE_FEATURES: readonly Feature[] = [
+  {
+    slug: 'deployments',
+    group: 'product',
+    category: 'Deploys',
+    maturity: 'GA',
+    plans: 'Free, Hobby, Pro, Scale',
+    title: 'Deployments',
+    headline: 'Push to GitHub, and the new version is live a few minutes later',
+    summary:
+      'Connect a repository and every push goes live by itself, or deploy a folder with one command. A push that does not build never reaches your visitors.',
+    problem:
+      'The first deploy script is ten lines long. A year later it is two hundred, it lives in three repositories, and one person knows why the sleep 30 is there. When that person is on holiday, releases wait.',
+    overview:
+      'Gregale reads the project, finds the language and the start command, builds it, checks that it answers and moves visitors over. You can start with a folder on your laptop today and connect the repository when the team grows.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    codeTitle: 'From a folder first, from GitHub later',
+    codeLanguage: 'bash',
+    codeSnippet: `# Today: deploy the folder you are in
+gregale deploy --name shop
+
+# Later: connect the repository. Every push to main now goes live
+gregale github link shop --repo octo/shop --branch main
+
+# Push as usual, then watch that push until it is live and checked
+git push
+gregale release follow --app shop --verify`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We deployed a small Express shop from a folder, then connected it to a GitHub repository and pushed two commits. The second one asked for a package version that does not exist. A script called the live address three times a second during both pushes.',
+      results: [
+        { label: 'Folder to a checked, live address', value: '82 seconds' },
+        { label: 'Push to the first visitor on the new version', value: '1 minute 58 seconds' },
+        { label: 'Push to every visitor on the new version', value: '5 minutes 43 seconds' },
+        { label: 'Broken push reported as failed', value: 'After 12 seconds' },
+        { label: 'Requests that failed during both pushes', value: '0 of 1,385' },
+      ],
+      note: 'Visitors moved over in steps, which is the default. That is why the last one arrived almost four minutes after the first.',
+    },
+    highlights: [
+      {
+        title: 'No build file to write',
+        detail:
+          'Node.js, Python, Go and other common projects are recognized from their own files. If there is a Dockerfile, Gregale uses it.',
+      },
+      {
+        title: 'Your visitors never meet a failed build',
+        detail:
+          'The version that is live keeps answering until the new one is built and has passed its check. If that never happens, nothing changes for them.',
+      },
+      {
+        title: 'A preview for each pull request',
+        detail:
+          'With the repository connected, eligible pull requests get their own running copy and link, so the reviewer can click instead of imagine.',
+      },
+      {
+        title: 'No key in your repository settings',
+        detail:
+          'The connection uses a GitHub App. If you prefer GitHub Actions, the workflow proves who it is with a short-lived identity, so there is no secret to store.',
+      },
+      {
+        title: 'The same command in CI',
+        detail:
+          'What you run on your laptop also runs in any pipeline, waits for the result and fails the job when the release fails.',
+      },
+    ],
+    comparison: [
+      {
+        capability: 'First deploy',
+        typicalPaas: 'Connect a repository before you can try anything',
+        gregale: 'One command in the folder you already have',
+      },
+      {
+        capability: 'A commit that does not build',
+        typicalPaas: 'You find out in the build log',
+        gregale: 'Reported as failed, and the live version keeps answering',
+      },
+      {
+        capability: 'The moment of the switch',
+        typicalPaas: 'All visitors at once',
+        gregale: 'In steps, while errors are compared with the old version',
+      },
+    ],
+    limits: [
+      'Direct connections are for GitHub. For GitLab or Bitbucket, run the deploy command in their pipelines.',
+      'A repository of functions deploys from the command line or a pipeline today, not from a push.',
+      'An upload can be up to 100 MB, or 250 MB on Pro and Scale. Keep build results and data out of it.',
+      'Moving visitors in steps takes a few minutes. When you want it at once, add the option for an immediate release.',
+    ],
+    elsewhere: [
+      'Pick Vercel for a Next.js site that is mostly pages. The same company makes the framework.',
+      'Keep your own pipeline when a release must pass approvals and tools that already live there. It can still call Gregale at the end.',
+    ],
+    docSlugs: [
+      { slug: 'deploy-from-source', label: 'Deploy a folder' },
+      { slug: 'github-connect-repository', label: 'Connect a GitHub repository' },
+      { slug: 'github-follow-push', label: 'Follow a push to production' },
+      { slug: 'github-deploy-after-ci', label: 'Deploy after your tests pass' },
+      { slug: 'github-deploy-tokens', label: 'Deploy from GitHub Actions' },
+    ],
+    articleSlugs: [
+      'deploy-from-github-actions-without-api-key',
+      'canary-vs-blue-green-vs-rolling-deployment',
+      'preview-environments',
+    ],
+    faq: [
+      {
+        question: 'Do I need a Dockerfile?',
+        answer:
+          'No. Our test shop had a package.json and one JavaScript file. Add a Dockerfile when you need system packages or a build of your own, and Gregale will use it.',
+      },
+      {
+        question: 'Can it wait for my tests?',
+        answer:
+          'Yes. Turn on deploys after CI, and a push goes live only when the GitHub checks you named have passed.',
+      },
+      {
+        question: 'What happens if I push twice in a row?',
+        answer:
+          'Each push becomes its own release with its own number and log. You can see which commit is live, and go back to an earlier one with one command.',
+      },
+    ],
+  },
+  {
+    slug: 'functions',
+    group: 'product',
+    category: 'Compute',
+    maturity: 'GA',
+    plans: 'Free, Hobby, Pro, Scale',
+    title: 'Functions',
+    headline: 'Several small functions, in more than one language, behind one address',
+    summary:
+      'Write a handler in Node.js, Python or Go and deploy it. Functions sleep between calls, share one URL and can use the same database as your app.',
+    problem:
+      'One function is simple. Then there are six: a gateway in front, a role for each, a deploy for each, and the Python one is set up differently from the others. The code that does the work is still forty lines long.',
+    overview:
+      'List your functions in one file. One command deploys all of them, builds only the ones that changed and puts them behind one address. Each runs in its own virtual machine and stops when nobody calls it.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    codeTitle: 'Three functions, two languages, one URL',
+    codeLanguage: 'yaml',
+    codeSnippet: `# gregale.yaml, then run: gregale deploy
+functions:
+  - name: hello
+    root: functions/hello        # handler.js, answers at /
+    entry: true
+  - name: resize
+    root: functions/resize       # handler.js
+    routes: ["/resize", "/resize/*"]
+  - name: invoice
+    root: functions/invoice      # handler.py
+    routes: ["/invoice", "/invoice/*"]
+    runtime: python313`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We deployed exactly this project: two Node.js functions and one Python function. Then we changed one of them and deployed the whole project again. Response times were measured from Turkey, so they include the way to the server and back.',
+      results: [
+        { label: 'First deploy of all three', value: '2 minutes 25 seconds' },
+        { label: 'Second deploy, one function changed', value: '1 minute 38 seconds' },
+        { label: 'Functions built again', value: '1 of 3' },
+        { label: 'First call after 70 quiet seconds', value: '0.72 seconds' },
+        { label: 'Calls while awake', value: 'About 0.47 seconds' },
+      ],
+      note: 'About a quarter of a second is what the caller paid for the function being asleep.',
+    },
+    highlights: [
+      {
+        title: 'One address, no gateway to set up',
+        detail:
+          'The routes are part of the file. Gregale made the four routing rules in our run, and the browser saw one domain.',
+      },
+      {
+        title: 'Mix languages where it helps',
+        detail:
+          'Keep the web part in Node.js and the PDF part in Python. Both run on versions you choose. Anything that compiles to one Linux program works too.',
+      },
+      {
+        title: 'Long enough for real work',
+        detail:
+          'A call has 30 seconds by default. You can raise that to 1 minute on Hobby, 5 on Pro and 15 on Scale.',
+      },
+      {
+        title: 'Started by more than a request',
+        detail:
+          'The same function can run on a schedule or when Stripe, GitHub or Shopify sends an event. Gregale checks the signature first.',
+      },
+      {
+        title: 'The same database as your app',
+        detail:
+          'A function gets its connection and its secrets as environment variables, like any other app on Gregale. There is no second way of doing things.',
+      },
+    ],
+    comparison: [
+      {
+        capability: 'Several functions on one domain',
+        typicalPaas: 'A separate gateway, or a folder layout the platform decides',
+        gregale: 'Routes in the same file as the functions',
+      },
+      {
+        capability: 'After changing one of them',
+        typicalPaas: 'Everything is built again, or each has its own pipeline',
+        gregale: 'One command, and only the changed one is built',
+      },
+      {
+        capability: 'When the code outgrows a function',
+        typicalPaas: 'Move to another product',
+        gregale: 'Deploy it as an app next to the others, on the same plan',
+      },
+    ],
+    limits: [
+      'Each function counts as one app in your plan: 1 on Free, 5 on Hobby, 25 on Pro and 100 on Scale.',
+      'Go and ready-made programs are in beta. Node.js 22 and 24 and Python 3.12 and 3.13 are generally available.',
+      'Timers do not run between calls. Work that must finish after the answer belongs in a workflow or a background job.',
+      'A project of functions deploys from the command line or a pipeline, not from a GitHub push yet.',
+    ],
+    elsewhere: [
+      'Pick Cloudflare Workers for tiny functions that must answer close to users everywhere. Gregale runs in one region today.',
+      'Pick AWS Lambda when the trigger is another AWS service, such as a file in S3 or a row in DynamoDB.',
+    ],
+    docSlugs: [
+      { slug: 'functions', label: 'Functions and runtimes' },
+      { slug: 'functions-several-in-one-project', label: 'Several functions in one project' },
+      { slug: 'functions-one-address', label: 'Put them behind one address' },
+      { slug: 'functions-triggers', label: 'Schedules and webhooks' },
+      { slug: 'functions-config-in-code', label: 'Settings next to the code' },
+    ],
+    articleSlugs: [
+      'several-functions-behind-one-url',
+      'call-one-serverless-function-from-another',
+      'vercel-function-timeout-limit',
+    ],
+    faq: [
+      {
+        question: 'Should I write a function or an app?',
+        answer:
+          'Write a function when one file answers one kind of request. Use an app when you already have a framework such as Express, FastAPI or Next.js. Both sleep when idle and cost the same.',
+      },
+      {
+        question: 'How slow is the first call?',
+        answer:
+          'In our run, the first call after 70 quiet seconds took 0.72 seconds from Turkey, against 0.47 for the next ones. A function that loads a large library needs longer.',
+      },
+      {
+        question: 'Can one function call another?',
+        answer:
+          'Yes. The SDKs have a call for it, and a sleeping function is woken by the call. Another account cannot use that path.',
+      },
+    ],
+  },
+  {
+    slug: 'autoscaling',
+    group: 'running',
+    category: 'Scaling',
+    maturity: 'GA & Beta',
+    plans: 'Hobby, Pro, Scale',
+    title: 'Autoscaling',
+    headline: 'More copies of your app when a crowd arrives, none when it leaves',
+    summary:
+      'Say how many requests one copy should handle. Gregale starts more when traffic rises, stops them when it falls and never goes over the number you allow.',
+    problem:
+      'The newsletter goes out at nine and four thousand people click in ten minutes. The app that was fine at eight now takes twelve seconds to answer. You could keep six servers running all year for that morning, or sit there and press a button.',
+    overview:
+      'You set two numbers: the load one copy should carry and the most copies you want. The rest happens by itself. New copies start from a saved state of your running app, so they skip the slow part of starting.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    codeTitle: 'Two numbers, in the file or on the command line',
+    codeLanguage: 'bash',
+    codeSnippet: `# One copy for every 5 requests a second, six copies at most
+gregale app tickets scale --max-concurrency 6 --autoscale-target-rps 5
+
+# Watch the copies come and go
+gregale app instances tickets
+
+# Keep one copy awake all day, for an app that must never be cold
+gregale app tickets scale --min 1`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We built a ticket shop that is slow on purpose: buying takes a quarter of a second, and one copy can serve four buyers at a time. Then 24 buyers clicked without a break for 50 seconds, first against one copy and then with autoscaling on.',
+      results: [
+        { label: 'Tickets sold with one copy', value: '812' },
+        { label: 'Tickets sold with autoscaling', value: '2,832' },
+        { label: 'Typical wait with one copy', value: '1.5 seconds' },
+        { label: 'Typical wait with autoscaling', value: '0.41 seconds' },
+        { label: 'From one copy to six', value: 'About 1 second' },
+        { label: 'Requests that failed', value: 'None' },
+      ],
+    },
+    highlights: [
+      {
+        title: 'Copies start in about a second',
+        detail:
+          'In our run, five more copies were up within about a second. They are restored from a snapshot of the app after it has started, so your imports and setup do not run again.',
+      },
+      {
+        title: 'You choose what busy means',
+        detail:
+          'Requests per second suits most web apps. You can also push your own number, such as orders waiting in a table, and scale on that.',
+      },
+      {
+        title: 'There is always a ceiling',
+        detail:
+          'The highest number of copies is a setting, not a surprise. It protects your bill, and it protects a database that accepts only so many connections.',
+      },
+      {
+        title: 'Down to nothing',
+        detail:
+          'After the quiet time of your plan, the copies stop. With no minimum set, the last one stops too, and the next visitor wakes it.',
+      },
+      {
+        title: 'A spare for sudden bursts',
+        detail:
+          'On Pro and Scale you can keep one or more extra copies ready while the app is busy, so the first people in a burst do not wait for a start.',
+      },
+    ],
+    comparison: [
+      {
+        capability: 'What you set',
+        typicalPaas: 'CPU and memory percentages that you have to guess',
+        gregale: 'Requests per second for one copy, and the most copies',
+      },
+      {
+        capability: 'A quiet night',
+        typicalPaas: 'At least one server keeps running',
+        gregale: 'No copies, unless you ask for a minimum',
+      },
+      {
+        capability: 'A burst past your limit',
+        typicalPaas: 'Errors, or a bill',
+        gregale: 'Requests wait in a line for a moment, then are refused. The limit holds',
+      },
+    ],
+    limits: [
+      'One app can run up to 2 copies on Hobby, 5 on Pro and 20 on Scale. Free runs one.',
+      'Scaling targets in gregale.yaml and your own metrics are in beta.',
+      'Copies do not share memory. Keep sessions and counters in a database or a cache.',
+      'More copies do not help a slow database. If every request waits for the same query, fix the query first.',
+    ],
+    elsewhere: [
+      'Pick Google Cloud Run when you need hundreds of copies of one service or several regions.',
+      'Keep a plain server when the load is the same all day. Autoscaling has nothing to do there.',
+    ],
+    docSlugs: [
+      { slug: 'scaling-policy', label: 'Scaling settings' },
+      { slug: 'scale-to-zero', label: 'Scale to zero' },
+      { slug: 'plans', label: 'Copies on each plan' },
+    ],
+    articleSlugs: [
+      'autoscale-requests-per-second-cpu-schedule',
+      'autoscale-from-zero-kafka-lag-custom-metrics',
+    ],
+    faq: [
+      {
+        question: 'How do I pick the number of requests for one copy?',
+        answer:
+          'Send traffic to one copy until it gets slow, and use about two thirds of that number. Our ticket shop could serve 16 requests a second, and a target between 5 and 10 worked well.',
+      },
+      {
+        question: 'Do I pay for the extra copies?',
+        answer:
+          'Yes, for the seconds they run and the memory they have. When they stop, the counting stops. A spending limit on the account applies to them too.',
+      },
+      {
+        question: 'Can I be ready before the crowd comes?',
+        answer:
+          'Yes. Raise the minimum before the newsletter goes out and lower it later. If it happens every day at the same hour, a schedule can do it for you.',
+      },
+    ],
+  },
+  {
+    slug: 'response-cache',
+    group: 'product',
+    category: 'Speed',
+    maturity: 'Beta',
+    plans: 'Hobby, Pro, Scale',
+    title: 'Response cache',
+    headline: 'Answer the same question once, even while your app sleeps',
+    summary:
+      'Pick a public route and how long its answer stays good. Visitors get the saved copy from Gregale, and your app and database do the work once.',
+    problem:
+      'Two thousand people open the price list and your app asks the database for the same forty rows two thousand times. The page is slow, the database is busy, and nothing on it has changed since Tuesday.',
+    overview:
+      'One command saves the answers of a route for as long as you say. There is no Redis to run and no code to change. When the prices change, you clear the copy and the next visitor gets the new one.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    codeTitle: 'Save a route, then clear it when it changes',
+    codeLanguage: 'bash',
+    codeSnippet: `# Keep the catalog for a minute. For five minutes more, an old copy
+# is fine while the app sleeps
+gregale edge cache GET /catalog for 60s --app tickets \\
+  --stale-while-revalidate 5m \\
+  --stale-if-error 0s \\
+  --refresh-only-when-awake
+
+# The prices changed
+gregale edge cache purge tickets --path /catalog`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'Our test app needs 400 milliseconds to make its catalog, and it counts how often it does that. We added the rule above and asked for the catalog 40 times. Then we left the app alone until it was asleep and asked once more. Times are from Turkey, where the network alone takes about 0.45 seconds.',
+      results: [
+        { label: 'Without the cache', value: '0.87 seconds' },
+        { label: 'With the cache', value: '0.47 seconds' },
+        { label: 'Times the app made the catalog for 40 visitors', value: '1' },
+        { label: 'Answer while the app was asleep', value: '0.52 seconds, app stayed asleep' },
+        { label: 'First visitor after clearing the copy', value: 'Got a new catalog' },
+      ],
+    },
+    highlights: [
+      {
+        title: 'Works while the app is asleep',
+        detail:
+          'The copy lives at Gregale, not in your app. A price list can answer all night without waking anything.',
+      },
+      {
+        title: 'Private answers stay out',
+        detail:
+          'Requests with cookies or an Authorization header skip the cache. Nobody sees the page of the person before them.',
+      },
+      {
+        title: 'An old answer beats an error page',
+        detail:
+          'If you allow it, visitors keep getting the last good copy for a few minutes when the app returns errors.',
+      },
+      {
+        title: 'Clear one thing, not everything',
+        detail:
+          'Clear one path, a group of routes with a tag, or the whole app. You can do it from your pipeline after you publish.',
+      },
+      {
+        title: 'You can see what it did',
+        detail:
+          'Each answer says how old it is. The console shows how many came from the cache and why the others did not.',
+      },
+    ],
+    comparison: [
+      {
+        capability: 'What you change',
+        typicalPaas: 'Headers in your code, then a CDN in front with rules of its own',
+        gregale: 'One command for each route',
+      },
+      {
+        capability: 'A sleeping app',
+        typicalPaas: 'The visitor waits for it to start',
+        gregale: 'The copy answers and the app keeps sleeping',
+      },
+      {
+        capability: 'After a new release',
+        typicalPaas: 'Old copies can stay until somebody remembers them',
+        gregale: 'Copies are kept for each release, so a new version starts with its own',
+      },
+    ],
+    limits: [
+      'The response cache is in beta and needs Hobby or higher.',
+      'It is for public GET routes. Pages for signed-in people always go to your app.',
+      'The copies are kept in the region where your app runs. It makes your app faster, but it is not a worldwide CDN.',
+      'A copy can be as old as the time you allow. For stock levels or balances, choose a few seconds or leave the route out.',
+    ],
+    elsewhere: [
+      'Put Cloudflare in front when images and scripts must load fast on every continent.',
+      'Use a Redis-compatible cache for values inside your code, such as sessions or the result of one slow query.',
+    ],
+    docSlugs: [
+      { slug: 'cache', label: 'How the cache works' },
+      { slug: 'cache-create-rule', label: 'Save a route' },
+      { slug: 'cache-keep-app-parked', label: 'Answer without waking the app' },
+      { slug: 'cache-purge', label: 'Clear saved answers' },
+      { slug: 'cache-after-deploy', label: 'Refresh after a release' },
+    ],
+    articleSlugs: [
+      'cache-api-responses-while-app-sleeps',
+      'declarative-edge-response-cache',
+      'public-api-cache-origin-503',
+    ],
+    faq: [
+      {
+        question: 'Do I have to set headers in my app?',
+        answer:
+          'No. The rule decides. If your app says that an answer is private or must not be stored, Gregale respects that.',
+      },
+      {
+        question: 'Does a cached answer cost anything?',
+        answer:
+          'Your app does not run for it, so it uses no compute time. The data that is sent still counts toward the traffic in your plan.',
+      },
+      {
+        question: 'How do I know that a visitor got the copy?',
+        answer:
+          'Look at the age header in the response. It says how many seconds old the copy is. A fresh answer from the app has none.',
+      },
+    ],
+  },
+  {
+    slug: 'internal-tools',
+    group: 'running',
+    category: 'Access',
+    maturity: 'GA',
+    plans: 'API key from Hobby; password and IP allowlist on Pro and Scale',
+    pricingCta: 'See which plan has which lock',
+    title: 'Internal tools',
+    headline: 'Put a lock on the refund page without writing a login',
+    summary:
+      'Close an admin page with a password, your office network or an API key. Gregale checks it before the request reaches the app, so the code stays simple.',
+    problem:
+      'Someone made the refund page in an afternoon with a coding agent. It works, the whole support team uses it, and it is open to anyone who finds the address. In May 2026, security researchers reported about 5,000 AI-built apps open to anyone, many of them with company data inside.',
+    overview:
+      'The lock is a setting of the app, not a part of its code. You can add it to a tool that is already live, and change it later. Whoever does not pass is turned away at the gateway.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    codeTitle: 'Deploy the tool, then choose the lock',
+    codeLanguage: 'bash',
+    codeSnippet: `# The tool itself has no login code
+gregale deploy --name refund-desk
+
+# A user name and password for the team
+gregale app update refund-desk --public-auth basic \\
+  --basic-user support --basic-pass "$PASS"
+
+# Or: only from the office and the VPN
+gregale app update refund-desk --public-auth ip_allowlist \\
+  --ip-allowlist 203.0.113.0/24 --ip-allowlist 198.51.100.7/32`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We deployed a refund page with no login in it. The page counts every request that reaches it. Then we tried to get in with no password, with wrong passwords and from a network that was not on the list.',
+      results: [
+        { label: 'Right after the first deploy, no key', value: 'Refused' },
+        { label: 'No password, or a wrong one', value: 'Refused' },
+        {
+          label: 'After 10 wrong passwords in a minute',
+          value: 'That network has to wait, even with the right one',
+        },
+        { label: 'From a network that is not on the list', value: '30 of 30 refused' },
+        { label: 'Of those 30, how many reached the app', value: 'None' },
+      ],
+    },
+    highlights: [
+      {
+        title: 'Closed from the first minute',
+        detail:
+          'On a paid plan a new app starts private. Nobody can visit it until you open it, so there is no gap between the deploy and the lock.',
+      },
+      {
+        title: 'The app never sees the wrong people',
+        detail:
+          'A refused request stops at the gateway. It cannot find a bug in your page, because the page never sees it.',
+      },
+      {
+        title: 'Guessing gets slow',
+        detail:
+          'Ten wrong passwords in a minute and that network has to wait. You do not have to build that yourself.',
+      },
+      {
+        title: 'Closed to everyone',
+        detail:
+          'A tool that only runs on a schedule needs no visitors. Set it to internal, and only Gregale can call it, for example to start the nightly run.',
+      },
+      {
+        title: 'It sleeps between uses',
+        detail:
+          'A page that five people open twice a day should not run all day. It stops when nobody uses it and starts again on the next click.',
+      },
+    ],
+    comparison: [
+      {
+        capability: 'A new app on a paid plan',
+        typicalPaas: 'Public from the first deploy',
+        gregale: 'Private until you open it',
+      },
+      {
+        capability: 'Adding a lock to a tool that is live',
+        typicalPaas: 'A login library, or another service in front',
+        gregale: 'One command, no new deploy',
+      },
+      {
+        capability: 'Many wrong passwords',
+        typicalPaas: 'Your code has to count them',
+        gregale: 'Counted and slowed down at the gateway',
+      },
+    ],
+    limits: [
+      'The password is one for the whole team. There is no personal login, so you cannot see who made a refund.',
+      'When somebody leaves the team, change the password. Everyone else needs the new one.',
+      'The password and the network list need Pro or Scale. Free and Hobby do not have them.',
+      'The list has room for 16 network ranges on Pro and 64 on Scale. People at home with a changing address need a VPN.',
+    ],
+    elsewhere: [
+      'Put Cloudflare Access in front when each person should sign in with their own Google or Okta account.',
+      'Pick Retool when nobody on the team wants to own the code of the tool.',
+    ],
+    docSlugs: [
+      { slug: 'app-access-control', label: 'Make an app private' },
+      { slug: 'login-rate-limits', label: 'Slow down password guessing' },
+      { slug: 'internal-services', label: 'Services without a public address' },
+      { slug: 'custom-domains', label: 'Give the tool its own domain' },
+    ],
+    articleSlugs: ['host-client-backends-for-agency', 'backend-without-devops'],
+    faq: [
+      {
+        question: 'Is a shared password enough?',
+        answer:
+          'For a page with low risk and a small team, often yes. For salaries, health data or anything you have to audit by person, use personal logins. You can put them in the app or in front of it.',
+      },
+      {
+        question: 'Can I open one page and lock the rest?',
+        answer:
+          'The lock covers the whole app. Deploy the public page as a second app, or check access inside your code for the parts that need it.',
+      },
+      {
+        question: 'Does the app get the password?',
+        answer:
+          'Yes, a password that passed is handed on to the app with the request, as any server would do. An API key is removed before your code sees the request.',
+      },
+    ],
+  },
+  {
+    slug: 'gradual-releases',
+    group: 'running',
+    category: 'Releases',
+    maturity: 'Beta',
+    plans: 'Free, Hobby, Pro, Scale',
+    title: 'Gradual releases',
+    headline: 'Put a new version live with nobody on it, then decide how many people get it',
+    summary:
+      'Start a version beside the old one with no visitors, try it on its own link, then give it 5%, 20% or everyone. One command takes it all back.',
+    problem:
+      'You rewrote the checkout and the tests are green. It still feels wrong to give it to everybody at four on a Friday. What you want is to try it yourself on the real servers first, then with a few customers, then with the rest.',
+    overview:
+      'Gregale moves traffic in steps by itself after every deploy. This page is about doing it by hand, for the releases where you want to choose the moment. Both versions run at the same time, so moving people is a setting and not a new deploy.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    codeTitle: 'Nobody, some, everybody, and back',
+    codeLanguage: 'bash',
+    codeSnippet: `# Live, but with no visitors. Prints a link where you can try it
+gregale deploy --no-traffic
+
+# One visitor in five
+gregale release traffic set --app shop --release v6 --percent 20
+
+# Everybody
+gregale release traffic promote --app shop --release v6
+
+# Or take it back: all visitors return to the old version
+gregale release traffic rollback --app shop`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We released a new version of a small shop this way while a script called the live address five times a second. We also sent requests for 20 made-up customers, five each, to see whether anyone would meet both versions.',
+      results: [
+        { label: 'Visitors on the new version after the deploy', value: 'None' },
+        { label: 'After setting 20%', value: '20 of 100 visitors' },
+        { label: 'Customers who saw both versions', value: '0 of 20' },
+        { label: 'Last visitor on the old version after the promotion', value: 'About 1 second' },
+        { label: 'Requests that failed during the promotion', value: '0 of 149' },
+        { label: 'Taking a 30% release back', value: '0.8 seconds' },
+      ],
+    },
+    highlights: [
+      {
+        title: 'Try it where it will run',
+        detail:
+          'The version with no visitors has its own link. It uses the real database and the real secrets, so what you see there is what people will get.',
+      },
+      {
+        title: 'One customer, one version',
+        detail:
+          'Send a customer number with the request, or let Gregale set a cookie. Whoever has the new version keeps it while the share grows.',
+      },
+      {
+        title: 'Going back is not a deploy',
+        detail:
+          'While both versions run, going back only moves traffic. In our run everyone was on the old version again in less than a second.',
+      },
+      {
+        title: 'Two people cannot surprise each other',
+        detail:
+          'When you go from nobody straight to everybody, name the version you expect to replace. If a colleague released something in between, the promotion stops and tells you.',
+      },
+      {
+        title: 'Or let it run by itself',
+        detail:
+          'Without any option, a deploy goes to 1%, 10%, 50% and 100%, and stops when errors rise. You can also write your own steps.',
+      },
+    ],
+    comparison: [
+      {
+        capability: 'Trying a version on the real servers',
+        typicalPaas: 'A staging copy that is almost the same',
+        gregale: 'The same version, live, with no visitors',
+      },
+      {
+        capability: 'Giving it to some people',
+        typicalPaas: 'Not possible, or a paid extra',
+        gregale: 'Any whole percentage, on every plan',
+      },
+      {
+        capability: 'Taking it back',
+        typicalPaas: 'Deploy the old version again',
+        gregale: 'Move the traffic, in about a second',
+      },
+    ],
+    limits: [
+      'Gradual releases are in beta.',
+      'You choose how many people get the new version, not which ones. To turn something on for one named customer, use a feature flag.',
+      'Both versions use the same database. A change that the old version cannot read has to wait until the old version is gone.',
+      'While two versions share the traffic, both use memory and both count.',
+    ],
+    elsewhere: [
+      'Use a feature flag when the change is one button and not a whole version.',
+      'Skip all of this for a tool with ten users. Release it and tell them.',
+    ],
+    docSlugs: [
+      { slug: 'rollouts-dark-deploy', label: 'Release without visitors' },
+      { slug: 'rollouts-canary-ladders', label: 'Write your own steps' },
+      { slug: 'rollouts-sticky-revisions', label: 'Keep a customer on one version' },
+      { slug: 'rollouts', label: 'All release options' },
+    ],
+    articleSlugs: [
+      'keep-user-on-one-version-during-canary',
+      'canary-deploys',
+      'canary-vs-blue-green-vs-rolling-deployment',
+    ],
+    faq: [
+      {
+        question: 'How is this different from the automatic release?',
+        answer:
+          'The automatic one decides for you: it starts at 1% and moves on when errors stay low. Here you decide when and how far. You can use both in the same app, one release at a time.',
+      },
+      {
+        question: 'How long can two versions run side by side?',
+        answer:
+          'As long as you want. Most teams keep it to a few hours, because each day makes database changes harder and support questions more confusing.',
+      },
+      {
+        question: 'Does the version without visitors cost anything?',
+        answer:
+          'It sleeps like any other app. It uses memory while you try it and stops afterwards.',
+      },
+    ],
+  },
+  {
+    slug: 'environments',
+    group: 'running',
+    category: 'Releases',
+    maturity: 'Beta',
+    plans: 'Hobby, Pro, Scale; short-lived copies on Free',
+    title: 'Environments',
+    headline: 'A staging copy that starts as a copy of production',
+    summary:
+      'Make staging from production with one command. It has its own address, settings and releases, and it sleeps when nobody is testing.',
+    problem:
+      'Staging was set up two years ago and nobody has touched it since. It has the old Node version, half of the variables and test data from a person who left. So the team tests in production and calls it careful.',
+    overview:
+      'An environment is a second set of your services with its own web addresses. It starts with the settings production has today, and after that the two are separate. For a quick experiment, make a copy that removes itself.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    codeTitle: 'Staging that lasts, and a copy that does not',
+    codeLanguage: 'bash',
+    codeSnippet: `# Staging, with the settings production has now
+gregale environment create shop staging --from production
+
+# Stop staging from sending real emails, then release only there
+gregale environment env set shop staging MAIL_MODE=log-only --plain
+gregale deploy --project --env staging
+
+# A copy for one experiment. It removes itself after an hour
+gregale environment branch shop try-it --from staging --ttl 1h`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We made staging from a running project, changed two settings there and released a new version only to staging. Then we asked both addresses what they were running, and made a short-lived copy of staging.',
+      results: [
+        { label: 'Making staging from production', value: 'About 1 second' },
+        { label: 'First release to staging', value: '52 seconds' },
+        { label: 'Staging afterwards', value: 'New version, its own settings' },
+        { label: 'Production afterwards', value: 'Old version, unchanged' },
+        { label: 'First answer from the short-lived copy', value: '1.3 seconds after the command' },
+      ],
+      note: 'The copy was that quick because it reuses the build that staging already had.',
+    },
+    highlights: [
+      {
+        title: 'It starts from what is true today',
+        detail:
+          'Service settings, routes, variables and secrets come from production. There is no old document to follow and no box to forget.',
+      },
+      {
+        title: 'Changes stay where you make them',
+        detail:
+          'A variable you change in staging does not reach production, and the other way round. The same is true for releases.',
+      },
+      {
+        title: 'Copies that clean up after themselves',
+        detail:
+          'Give an experiment its own copy with an end time, from one hour to 30 days. When the time is over, Gregale removes it.',
+      },
+      {
+        title: 'Staging sleeps too',
+        detail:
+          'Nobody tests at three in the morning. The services stop when they are quiet and start at the next click.',
+      },
+      {
+        title: 'You see what differs',
+        detail:
+          'One command compares two environments and lists what is different, before that difference becomes a bug.',
+      },
+    ],
+    comparison: [
+      {
+        capability: 'Setting up staging',
+        typicalPaas: 'Create each service again and copy the variables by hand',
+        gregale: 'One command that copies the project',
+      },
+      {
+        capability: 'A place for one experiment',
+        typicalPaas: 'Shared staging, and a message in the chat',
+        gregale: 'Your own copy that ends by itself',
+      },
+      {
+        capability: 'Staging at night',
+        typicalPaas: 'Runs, or needs a script that stops it',
+        gregale: 'Sleeps until somebody opens it',
+      },
+    ],
+    limits: [
+      'Environments are in beta. The Free plan has one short-lived copy at a time, for at most 24 hours, and no lasting staging.',
+      'Secrets are copied from production. Replace the payment key and the mail key before you test, or your test will send real emails.',
+      'Schedules, alerts and custom domains are not copied. Staging gets its own addresses.',
+      'A copy of a database counts toward the number of databases in your plan. Hobby includes one, so staging cannot have its own there.',
+    ],
+    elsewhere: [
+      'Use a pull request preview when you want to look at one change. It is made and removed for you.',
+      'Use a separate account when testers must not be able to see anything about production.',
+    ],
+    docSlugs: [
+      { slug: 'environment-branches', label: 'Short-lived copies' },
+      { slug: 'multi-service', label: 'Projects and named environments' },
+      { slug: 'env', label: 'Variables for each environment' },
+      { slug: 'preview-environments', label: 'Pull request previews' },
+    ],
+    articleSlugs: ['staging-shutdown-schedule-vs-auto-sleep', 'preview-environments'],
+    faq: [
+      {
+        question: 'Do staging services count toward my number of apps?',
+        answer:
+          'A service that exists in production and staging is one app with two environments. A service that exists only in staging takes a place of its own.',
+      },
+      {
+        question: 'Does staging cost extra?',
+        answer:
+          'Only while it runs. It uses the compute time of the same plan, and it stops when nobody uses it.',
+      },
+      {
+        question: 'What is the difference between staging and a branch?',
+        answer:
+          'Staging stays until you delete it and gets its own releases. A branch is a copy of an environment with an end date. Use it to try a risky change, then throw it away.',
+      },
+    ],
+  },
+  {
+    slug: 'metrics-and-logs',
+    group: 'running',
+    category: 'Observability',
+    maturity: 'GA & Beta',
+    plans: 'Logs on all plans; metrics and forwarding from Hobby',
+    title: 'Metrics and logs',
+    headline: 'See how fast your app is before you install anything',
+    summary:
+      'Requests, response times and errors for every app from the first deploy, without an agent. Logs in the terminal, or sent on to the tool you already use.',
+    problem:
+      'A customer writes that the site is slow. Slow for whom, since when? The monitoring tool is still on the list for next month, so you open the site, it loads fine on your laptop, and you answer that you cannot see a problem.',
+    overview:
+      'All traffic passes through Gregale on its way to your app, so Gregale can count and time it. There is no library to add. What your app prints becomes its log, and each line knows which release wrote it.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    codeTitle: 'Look at the numbers, follow the log, send it on',
+    codeLanguage: 'bash',
+    codeSnippet: `gregale metrics shop --range 15m
+# Requests:   2223
+# Latency:    p50=6.0ms p95=372.3ms p99=474.5ms
+# Error rate: 2.36%
+
+# Follow what the app prints
+gregale logs shop --follow
+
+# Send every line to your logging tool as well
+LOG_TOKEN='Bearer ...' gregale logs drain create --app shop \\
+  --url https://logs.example.com/ingest --auth-header-env LOG_TOKEN`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'The numbers above are from a test shop with no monitoring code in it, a few minutes after we released a bad version on purpose. For the log, we sent 200 requests to a second app that prints one line for each, and counted the lines that arrived at the other end.',
+      results: [
+        { label: 'Packages we installed for this', value: 'None' },
+        { label: 'Requests counted in 15 minutes', value: '2,223' },
+        { label: 'Slowest 5% of requests', value: 'Over 372 ms, against a typical 6 ms' },
+        { label: 'Log lines sent on', value: '200 of 200' },
+        { label: 'Time until the last line had arrived', value: 'Under 2 seconds' },
+      ],
+      note: 'A typical time of 6 ms next to a slow 5% at 372 ms is what one bad route looks like. The average would have hidden it.',
+    },
+    highlights: [
+      {
+        title: 'Typical and slow, side by side',
+        detail:
+          'You see the time for a normal request and for the slowest 5% and 1%. That is where the customer who wrote to you is.',
+      },
+      {
+        title: 'Every line knows its release',
+        detail:
+          'A forwarded log line carries the app, the release, the commit and the copy that wrote it. You can filter by release without changing a print statement.',
+      },
+      {
+        title: 'Keep the tool you have',
+        detail:
+          'Lines leave as JSON or as OpenTelemetry over HTTPS, which most logging services accept. Gregale tells you how many were delivered or dropped.',
+      },
+      {
+        title: 'Your own numbers too',
+        detail:
+          'Push a value such as orders waiting in a table, and let the number of copies follow it.',
+      },
+      {
+        title: 'All apps in one list',
+        detail:
+          'One command shows requests, times and errors for every app of the account. The one that is in trouble stands out.',
+      },
+    ],
+    comparison: [
+      {
+        capability: 'Before you see the first number',
+        typicalPaas: 'Install an agent or a library, then deploy',
+        gregale: 'Deploy',
+      },
+      {
+        capability: 'A log line in another tool',
+        typicalPaas: 'Text, and you add the release yourself',
+        gregale: 'JSON with the app, release and commit',
+      },
+      {
+        capability: 'An app that sleeps',
+        typicalPaas: 'The agent sleeps too, so there are gaps',
+        gregale: 'Counted at the gateway, so the first request is in it',
+      },
+    ],
+    limits: [
+      'Metrics need Hobby or higher. Forwarding logs and your own numbers are in beta.',
+      'Logs are kept for 1 day on Free, 7 on Hobby, 30 on Pro and 90 on Scale. Forward them if you need them for longer.',
+      'The numbers describe requests. They do not show which function in your code is slow. For that, use a profiler or a tracing tool.',
+      'Forwarded lines count toward the traffic in your plan.',
+    ],
+    elsewhere: [
+      'Pick Datadog or Grafana when you watch many systems and want them on one screen. Forward the logs there.',
+      'Pick Sentry when you need the full error with the values of the variables, or errors from the browser.',
+    ],
+    docSlugs: [
+      { slug: 'logs', label: 'Read and follow logs' },
+      { slug: 'logs-drains', label: 'Send logs to another tool' },
+      { slug: 'debug-status', label: 'Is my app OK?' },
+      { slug: 'alerts', label: 'Get told when a number is wrong' },
+    ],
+    articleSlugs: [
+      'log-drains-forward-app-logs',
+      'request-analytics-route-country-referrer-no-script',
+      'error-tracking-without-sdk-grouped-issues',
+    ],
+    faq: [
+      {
+        question: 'Does measuring slow my app down?',
+        answer:
+          'No. The gateway that passes the request on also notes how long it took. Nothing runs inside your app for it.',
+      },
+      {
+        question: 'Which tools can receive the logs?',
+        answer:
+          'Any service that takes JSON or OpenTelemetry over HTTP. You give the address and the token, and the token is stored encrypted.',
+      },
+      {
+        question: 'Can I get a message when something is wrong?',
+        answer:
+          'Yes. Alerts watch errors, response times and more, and write to Slack, PagerDuty or email. They are in beta and need Hobby or higher.',
+      },
+    ],
+  },
+  {
+    slug: 'release-debugging',
+    group: 'running',
+    category: 'Observability',
+    maturity: 'Beta',
+    plans: 'Hobby, Pro, Scale',
+    title: 'Debugging a release',
+    headline: 'Which route got slower, and which release did it',
+    summary:
+      'After each release Gregale compares every route with the version before it. You get the route, the old and new numbers, and a way back.',
+    problem:
+      'Tuesday’s release had fourteen commits. On Wednesday somebody says the orders page feels slow. Now three people read diffs, one opens the database, and nobody can say whether it was slow on Monday.',
+    overview:
+      'Monday’s numbers are already there. Gregale keeps the response times and errors of each route for each release and compares them after every deploy. When a route gets clearly worse, it goes on a list with both numbers next to each other.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    codeTitle: 'From “it feels slow” to one line',
+    codeLanguage: 'bash',
+    codeSnippet: `gregale debug regressions shop
+# ROUTE             KIND                FACTOR  P95_MS  P95_BASE_MS  ERRORS  AFFECTED
+# GET /orders/{id}  latency_and_errors  31.00   310     10           0→20%   260
+
+# The error behind it, with the file and the line
+gregale debug issue list shop
+
+# Back to the version that was fine
+gregale rollback shop --to v4`,
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We released a version of a shop in which one route waits 300 milliseconds and fails for every fifth order. We released it to everybody at once, so nothing would stop it. Then we sent 320 requests to two routes. The app has no monitoring library.',
+      output: `Error: orders: customer is undefined
+  Events:      40, 0 regressions
+  Latest event (deployment e9eba060)
+    at file:///app/server.js:12:97`,
+      results: [
+        { label: 'Listed, counted from the first request', value: '95 seconds' },
+        { label: 'Route it named', value: 'GET /orders/{id}, 10 ms before and 310 ms after' },
+        { label: 'The route that was fine', value: 'Not on the list' },
+        { label: 'Place of the error', value: 'server.js, line 12' },
+        { label: 'Going back', value: '16.2 seconds' },
+      ],
+    },
+    highlights: [
+      {
+        title: 'Compared with your own app',
+        detail:
+          'There is no limit to guess. The new version is measured against the one before it, route by route, so a route that was always slow does not raise its hand.',
+      },
+      {
+        title: 'Slower counts, not only broken',
+        detail:
+          'A route that still answers with 200 but takes three times as long is on the list. Most error trackers would say nothing.',
+      },
+      {
+        title: 'Addresses are grouped',
+        detail:
+          'Orders 17 and 4,211 are the same route. You see one line for the route, with the number of requests it touched.',
+      },
+      {
+        title: 'The error next to it',
+        detail:
+          'Failures become one issue with the message, the file and the release. Forty failed orders were one entry in our run.',
+      },
+      {
+        title: 'Back first, reason later',
+        detail:
+          'Go back to the version that was fine in seconds, then read the code with nobody waiting. The list stays for you.',
+      },
+    ],
+    comparison: [
+      {
+        capability: 'What was normal before',
+        typicalPaas: 'A graph, if you remember where to look',
+        gregale: 'Kept for each route and each release',
+      },
+      {
+        capability: 'Finding the slow route',
+        typicalPaas: 'Add tracing, deploy, wait for it to happen again',
+        gregale: 'On the list a few minutes after the release',
+      },
+      {
+        capability: 'What you do next',
+        typicalPaas: 'Find the right commit and deploy it again',
+        gregale: 'One command with the number of the old release',
+      },
+    ],
+    limits: [
+      'Comparing releases and grouping errors are in beta and need Hobby or higher.',
+      'It needs traffic to be sure: about 100 slower requests, or 10 failures among at least 50 requests, on a route that also had visitors before.',
+      'The check runs every five minutes. An automatic gradual release stops a version with many errors earlier than that.',
+      'It tells you where and since when. The reason is still in your code, or in a query.',
+    ],
+    elsewhere: [
+      'Add Sentry when you need the values of variables at the moment of the error, or errors from phones and browsers.',
+      'Add a tracing tool such as Honeycomb when one request passes through many services and you need to see each step.',
+    ],
+    docSlugs: [
+      { slug: 'debug-regressions', label: 'Routes that got worse' },
+      { slug: 'debug-status', label: 'Is my app OK?' },
+      { slug: 'rollback-to-revision', label: 'Go back to a release' },
+      { slug: 'route-regression-webhooks', label: 'Send it to your own tool' },
+    ],
+    articleSlugs: [
+      'which-routes-got-slower-after-deploy',
+      'error-tracking-without-sdk-grouped-issues',
+      'canary-deploys',
+    ],
+    faq: [
+      {
+        question: 'Do I have to add anything to my code?',
+        answer:
+          'No. Our test app had no library for this. The gateway times each request, and the file and line came from the error that Express printed. If your app hides its errors, you see the route and the status only.',
+      },
+      {
+        question: 'Will it wake me up for a small change?',
+        answer:
+          'A route has to be at least 1.2 times slower over at least 100 requests. For failures, the share has to double and rise by five points. You choose whether it sends you a message.',
+      },
+      {
+        question: 'What if the release was fine and the database is slow?',
+        answer:
+          'Then many routes get worse at the same time, usually without a new release. The list shows that too, and it is a good sign that going back will not help.',
+      },
+    ],
+  },
+];

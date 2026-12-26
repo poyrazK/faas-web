@@ -143,3 +143,5 @@ checked December 8, 2026:
 [Railway logs](https://docs.railway.com/guides/logs).
 
 To make the lines useful, [write a request ID into each one](/articles/find-logs-for-one-failed-request).
+
+For request counts and response times without an agent, see [metrics and logs on Gregale](/features/metrics-and-logs).

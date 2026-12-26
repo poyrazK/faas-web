@@ -161,6 +161,7 @@ Others, checked December 23, 2026:
 
 ## Related
 
+- [Functions on Gregale: languages, limits and one address](/features/functions)
 - [Move a memory-heavy route to its own app](/articles/move-memory-heavy-route-to-own-app)
 - [Serve React and FastAPI from one domain](/articles/deploy-react-fastapi-same-domain)
 - [AWS Lambda alternatives for event-driven work](/articles/aws-lambda-alternatives-event-driven)

@@ -32,6 +32,7 @@ const GROUPS: { title: string; features: Feature[] }[] = [
         diagram: 'deploy',
         caption: 'An illustrated path from commit to running app.',
         doc: 'deploy-from-github',
+        page: 'deployments',
       },
       {
         id: 'compute',
@@ -50,6 +51,7 @@ const GROUPS: { title: string; features: Feature[] }[] = [
         diagram: 'scale',
         caption: 'Idle → wake → serve → park',
         doc: 'scale-to-zero',
+        page: 'autoscaling',
       },
       {
         id: 'domains',
@@ -69,7 +71,7 @@ const GROUPS: { title: string; features: Feature[] }[] = [
         diagram: 'logs',
         caption: 'Every line your app writes, live or later.',
         doc: 'logs',
-        page: 'error-tracking-and-logs',
+        page: 'metrics-and-logs',
       },
       {
         id: 'secrets',

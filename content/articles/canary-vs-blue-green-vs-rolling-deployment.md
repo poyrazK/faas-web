@@ -119,3 +119,5 @@ linked above, and [Gregale's rollout docs](/docs/rollouts), checked 20
 December 2026. Simulation run locally with Node 26.5.
 
 With a canary, one person can see both versions. See [how to keep each user on one version](/articles/keep-user-on-one-version-during-canary).
+
+To move visitors by hand, see [gradual releases on Gregale](/features/gradual-releases).
