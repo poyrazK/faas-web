@@ -533,4 +533,5 @@ export const SECTION_LABELS: Record<string, string> = {
   keys: 'API keys',
   account: 'Account',
   security: 'Security',
+  'sandbox-jobs': 'Sandbox jobs',
 };
