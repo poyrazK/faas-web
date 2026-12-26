@@ -1880,6 +1880,27 @@ export const DOC_SECTIONS: DocSection[] = [
           'Check webhook signatures with the Go, Node.js and Python SDKs, rotate secrets and deduplicate deliveries.',
       },
       {
+        slug: 'events',
+        source: 'docs/events.md',
+        title: 'Events and subscriptions',
+        summary:
+          'Publish events, check them against a schema, subscribe apps and workflows, and replay past events (beta).',
+      },
+      {
+        slug: 'broker-triggers',
+        source: 'docs/broker-triggers.md',
+        title: 'Consume Kafka, NATS or Redis Streams (broker triggers)',
+        summary:
+          'Run your app on records from a broker you run: delivery guarantees, retries, ordering and scaling (beta).',
+      },
+      {
+        slug: 'dead-letters',
+        source: 'docs/dead-letters.md',
+        title: 'Inspect and replay dead letters',
+        summary:
+          'Find work that failed on every attempt, fix the cause, then replay or purge it (beta).',
+      },
+      {
         slug: 'inbound-webhooks',
         source: 'docs/inbound-webhooks.md',
         title: 'Receive webhooks',
