@@ -70,6 +70,8 @@ const FEATURE_DATA = [
   'src/lib/service-feature-vendors.ts',
   'src/lib/work-features.ts',
   'src/lib/work-feature-vendors.ts',
+  'src/lib/platform-features.ts',
+  'src/lib/platform-feature-vendors.ts',
 ];
 
 /** The live pages a set of changed repository files can have changed. */

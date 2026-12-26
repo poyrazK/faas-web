@@ -64,6 +64,7 @@ import { FEATURES_DESCRIPTION, FEATURES_TITLE } from './collection-meta.ts';
 import { OVERVIEW_FEATURES, PRODUCT_FEATURES } from './product-features.ts';
 import { RUNNING_FEATURES } from './running-features.ts';
 import { SERVICE_FEATURES } from './service-features.ts';
+import { PLATFORM_FEATURES } from './platform-features.ts';
 import { WORK_FEATURES } from './work-features.ts';
 
 export { FEATURES_DESCRIPTION, FEATURES_TITLE };
@@ -74,6 +75,7 @@ export const FEATURES: readonly Feature[] = [
   ...RUNNING_FEATURES,
   ...SERVICE_FEATURES,
   ...WORK_FEATURES,
+  ...PLATFORM_FEATURES,
   {
     slug: 'database-rollbacks',
     category: 'Releases & recovery',

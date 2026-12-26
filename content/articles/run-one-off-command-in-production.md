@@ -130,6 +130,7 @@ the command ends. The time counts toward what your plan includes. That holds for
 
 ## Related
 
+- [One-off commands, tested during an import of 200,000 rows](/features/one-off-commands)
 - [Run a container image once, without an app](/articles/run-container-image-once)
 - [All options for one-off commands](/docs/apps#open-a-shell-in-a-fresh-app-vm)
 - [How running time is counted](/docs/billing)

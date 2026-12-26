@@ -759,4 +759,321 @@ export function fromSlack(headers, body) {
       },
     ],
   },
+  {
+    slug: 'launch-day',
+    kicker: 'For the day everyone comes at once',
+    title: 'Launch day: stay online when the whole audience arrives in ten minutes',
+    summary:
+      'Send the newsletter without fear: the page is answered before your app, and the form keeps every address. More copies start when they are needed.',
+    problemStatement:
+      'For months the site has forty visitors a day. Then the newsletter goes out, a big account shares the link, and four thousand people arrive in ten minutes. This is what the site was built for, and it is the hour when it shows an error. In July 2026 the WooCommerce team wrote about just that: their own newsletter took their site down three minutes after the send.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    painPoints: [
+      {
+        before: 'Everyone opens the same page, and your app builds it again for each of them.',
+        withGregale:
+          'One rule keeps the finished page for a minute at the front door. Thousands of people get it, and your app builds it once.',
+      },
+      {
+        before: 'The sign-up form fails for ten minutes, and nobody knows how many people left.',
+        withGregale:
+          'The form goes to your app and the database, with room, because the page views do not arrive there.',
+      },
+      {
+        before: 'You rent a large server for one day, and forget to give it back.',
+        withGregale:
+          'More copies of the app start when requests wait, and stop when they are gone. The next day the app sleeps between visitors.',
+      },
+      {
+        before: 'Success could cost more than it brings in.',
+        withGregale:
+          'You set the most you want to pay in a month. It is a stop and not only an email.',
+      },
+      {
+        before: 'There is a typo in the price, and everyone is looking.',
+        withGregale:
+          'A new version goes to a few visitors first and then to all. When it is worse, you go back with one command.',
+      },
+    ],
+    example: {
+      heading: 'Three commands on the evening before',
+      intro:
+        'The first keeps the landing page for a minute, and one minute longer while a new copy is fetched. The second lets the app grow to ten copies, which needs the Scale plan; Pro allows five. The third sets the most you pay on top of your plan.',
+      language: 'bash',
+      code: `# Answer the landing page before the app
+gregale edge rule create --app launch --kind cache \\
+  --match-host @app --match-path / \\
+  --cache-max-age-seconds 60 --cache-stale-while-revalidate-seconds 60
+
+# Up to ten copies when requests wait
+gregale app update launch --max-concurrency 10
+
+# At most $50 on top of the plan each month. The amount is in cents
+gregale billing spend-cap 5000`,
+    },
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We built a small landing page with a sign-up form and a Postgres table, put it on production and played the newsletter. Sixty visitors at once opened the page 6,000 times and sent the form 600 times, as fast as the answers came.',
+      results: [
+        { label: 'All of it was done in', value: '20 seconds' },
+        { label: 'Answered without an error', value: '6,600 of 6,600' },
+        { label: 'Page views answered at the front door', value: '6,000 of 6,000' },
+        { label: 'Sign-ups in the database', value: '600 of 600' },
+        { label: 'A sign-up, measured from Turkey', value: '0.18 seconds' },
+        { label: 'Copies of the app that were needed', value: '1' },
+      ],
+      note: 'This was a test from one computer and not from thousands of phones. Test your own page before the day, above all the parts that are different for each visitor.',
+    },
+    articleSlugs: [
+      'build-launch-day-waitlist',
+      'stop-bot-traffic-cloud-bill-shock',
+      'scale-to-zero-without-cold-starts',
+      '301-redirects-without-redeploying',
+      'checkout-maintenance-without-taking-website-offline',
+    ],
+    docSlugs: [
+      { slug: 'cache-create-rule', label: 'Response cache' },
+      { slug: 'scaling-policy', label: 'How many copies may start' },
+      { slug: 'cost-controls', label: 'The most you want to pay' },
+      { slug: 'edge-rate-limits', label: 'Stop a script that fills the form' },
+      { slug: 'custom-domains', label: 'Your own domain' },
+      { slug: 'postgres', label: 'Where the sign-ups go' },
+    ],
+    faq: [
+      {
+        question: 'Do I need to tell you before a launch?',
+        answer:
+          'No. Set the rule for the page and the number of copies, and send the newsletter. If you expect far more people than in our test, try it with your own number a few days before.',
+      },
+      {
+        question: 'What if my page is different for each visitor?',
+        answer:
+          'Then do not keep it at the front door. Keep the parts that are equal for all, such as the page itself, and load the rest with a second request. A page behind a login must never be kept.',
+      },
+      {
+        question: 'Can bots fill my waitlist?',
+        answer:
+          'They try. Limit how often one address may send the form, and accept each email once. Both are in the guide on this page.',
+      },
+      {
+        question: 'Do you promise an uptime?',
+        answer:
+          'We do not have an uptime agreement yet. It is in progress, without a date. If your launch needs one in a contract, pick a host that has it.',
+      },
+    ],
+  },
+  {
+    slug: 'shopify-apps',
+    kicker: 'For people who build Shopify apps',
+    title: 'Host a Shopify app that does not lose an order',
+    summary:
+      'Shopify wants an answer in five seconds and gives up after eight tries. Gregale takes the webhook at once and keeps it until your code has done the work.',
+    problemStatement:
+      'A merchant has a sale, and your app gets four hundred orders in a minute. Shopify waits five seconds for each answer. Your code is still talking to the warehouse, so Shopify counts a failure and sends the order again. After eight failed tries in four hours it removes the subscription. The orders stop, and the first to notice is the merchant.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    painPoints: [
+      {
+        before: 'The work takes longer than the five seconds that Shopify waits.',
+        withGregale:
+          'The platform answers for you in well under a second. Your function does the work after that and may take its time.',
+      },
+      {
+        before: 'You release a bug at noon, and all orders until one o’clock are gone.',
+        withGregale:
+          'The orders wait and are tried again. What still fails goes to a list, and you send it once more after the repair.',
+      },
+      {
+        before: 'The check of the signature is ten lines that everyone copies and few people test.',
+        withGregale:
+          'You save the secret of your app. A webhook with a wrong signature is refused and never starts your code.',
+      },
+      {
+        before: 'Shopify sends the same order twice, and the customer gets two parcels.',
+        withGregale:
+          'An order that arrives again with the same ID is noticed and not given to your code a second time.',
+      },
+      {
+        before: 'A new app has three merchants and a server that runs all night.',
+        withGregale: 'The function sleeps between orders. A webhook wakes it.',
+      },
+    ],
+    example: {
+      heading: 'From an empty folder to the first order',
+      intro:
+        'The first command writes the function with the Shopify settings. The second puts it live and shows the address that you give to Shopify. Keep the secret in your shell or your CI and not in the code.',
+      language: 'bash',
+      code: `# Writes the function and its webhook settings
+gregale add function orders --trigger webhook --provider shopify
+
+# Puts it live and prints the address for Shopify, once
+SHOPIFY_WEBHOOK_SECRET=... gregale deploy --name shopify-orders
+
+# In your code
+#   topic:  x-gregale-webhook-shopify-topic      orders/create
+#   store:  x-gregale-webhook-shopify-shop-domain  acme.myshopify.com
+
+# Orders that failed every time: see them, then send them again
+gregale dlq list shopify-orders`,
+    },
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We made that function, put it on production and sent orders with a real Shopify signature from a script. Then we released a version with a bug on purpose, sent four more orders and repaired it.',
+      results: [
+        { label: 'Answer to Shopify', value: '0.31 to 0.35 seconds' },
+        { label: 'Five orders, all handled', value: 'In under a second' },
+        { label: 'An order with a wrong signature', value: 'Refused with 400' },
+        { label: 'The same order sent twice', value: 'Handled once' },
+        { label: 'Four orders while the code was broken', value: 'Accepted, tried again' },
+        { label: 'The four orders after the repair', value: 'All handled about 3 seconds later' },
+      ],
+      note: 'The orders came from our own script and not from a real store. The signature was made the way Shopify describes it.',
+    },
+    articleSlugs: [
+      'what-is-a-webhook',
+      'durable-inbound-webhooks-scale-to-zero',
+      'github-webhook-redelivery-idempotency',
+      'api-idempotency-key',
+      'postgres-schema-per-tenant',
+    ],
+    docSlugs: [
+      { slug: 'inbound-webhooks', label: 'Shopify webhook' },
+      { slug: 'functions-triggers', label: 'What can start a function' },
+      { slug: 'functions', label: 'Functions' },
+      { slug: 'secrets', label: 'Where the secret goes' },
+      { slug: 'crons', label: 'Compare orders every night' },
+      { slug: 'postgres', label: 'A database for your merchants' },
+    ],
+    faq: [
+      {
+        question: 'Can the whole app run here, with its admin pages?',
+        answer:
+          'Yes. The pages inside the Shopify admin are a normal web app. Deploy it next to the function and give both the same database.',
+      },
+      {
+        question: 'Is a webhook enough to never miss an order?',
+        answer:
+          'No. Shopify itself says that a webhook may not arrive, and tells developers to compare the data from time to time. Ask the Shopify API every night for the orders of the day and add what is missing. A scheduled task does that.',
+      },
+      {
+        question: 'What about the privacy webhooks that Shopify asks for?',
+        answer:
+          'Every app in the Shopify App Store must answer three of them, about the data of a customer and of a shop. They arrive in the same way. You still have to write the code that finds and deletes the data.',
+      },
+      {
+        question: 'Where do the merchants’ tokens go?',
+        answer:
+          'In your database, encrypted by your app, because there is one for each merchant. The secret of the app itself belongs in the settings of the app at Gregale.',
+      },
+    ],
+  },
+  {
+    slug: 'data-dashboards',
+    kicker: 'For teams with a Streamlit or Gradio app',
+    title: 'Show your Streamlit dashboard to the team, and only to the team',
+    summary:
+      'Put the dashboard from your laptop on an address with a password. It sleeps when nobody looks, wakes in under a second and reads your own database.',
+    problemStatement:
+      'The dashboard on your laptop answers the question the whole company asks. So you send screenshots. The free host of Streamlit has room for one private app and puts it to sleep after twelve hours without a visit. The server you were offered needs a Dockerfile, a certificate and a login page, and you only wanted to share a chart.',
+    publishedOn: '2026-12-26',
+    updatedOn: '2026-12-26',
+    painPoints: [
+      {
+        before: 'The numbers are private, and a link is enough to see them.',
+        withGregale:
+          'Set a password, or allow only the addresses of your office. Whoever is not allowed never reaches your code.',
+      },
+      {
+        before: 'Your boss opens the link and reads that the app has gone to sleep.',
+        withGregale:
+          'It sleeps here too, but the visit wakes it. The page opened in 0.6 seconds instead of 0.5.',
+      },
+      {
+        before:
+          'The dashboard reads a CSV from last Tuesday, because the database is not reachable.',
+        withGregale:
+          'Connect the managed Postgres, or your own database with a secret. The password is not in the code.',
+      },
+      {
+        before: 'Somebody has to write a Dockerfile, and you write Python.',
+        withGregale: 'One line says how the app starts. The packages come from requirements.txt.',
+      },
+      {
+        before: 'It works on your laptop with 32 GB and dies on the small free server.',
+        withGregale: 'Choose the memory: up to 512 MB on Hobby, 1 GB on Pro and 2 GB on Scale.',
+      },
+    ],
+    example: {
+      heading: 'One line, then a password',
+      intro:
+        'The Procfile says how Streamlit starts. For Gradio, start your Python file and let it listen on the port in the PORT variable. The password works on Pro and Scale and needs at least twelve characters.',
+      language: 'bash',
+      code: `# Procfile
+#   web: streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+
+# gregale.yaml
+#   hosting:
+#     health: /_stcore/health
+
+gregale deploy --name team-dash
+
+# One name and password for the team
+gregale app update team-dash --public-auth basic \\
+  --basic-user team --basic-pass "$PASS"`,
+    },
+    proof: {
+      ranOn: '2026-12-26',
+      intro:
+        'We made a Streamlit dashboard over a table with 100,137 customers in a managed Postgres, put it on production with a password and opened it in a real browser. Then we left it alone until it slept, and opened it again.',
+      results: [
+        { label: 'The image was built in', value: '84 seconds' },
+        { label: 'Chart and table in the browser', value: 'Worked, with live numbers' },
+        { label: 'Without the password, or with a wrong one', value: 'Refused with 401' },
+        { label: 'First open after it slept', value: '0.63 seconds' },
+        { label: 'Open while it is awake', value: '0.47 seconds' },
+        { label: 'Memory of the app', value: '512 MB' },
+      ],
+      note: 'The times are for the page from Turkey. The first visit after a change of the settings took 2.2 seconds, because the app started from zero.',
+    },
+    articleSlugs: [
+      'host-streamlit-app-without-sleeping',
+      'host-gradio-demo-scale-to-zero',
+      'postgres-row-history-who-changed-what',
+      'embedding-models-for-rag-switch',
+      'run-one-off-command-in-production',
+    ],
+    docSlugs: [
+      { slug: 'app-access-control', label: 'Access control' },
+      { slug: 'postgres-connect-app', label: 'Connect a database' },
+      { slug: 'secrets-set', label: 'The password of your own database' },
+      { slug: 'scale-to-zero-idle-timeout', label: 'When the app sleeps' },
+      { slug: 'custom-domains', label: 'dash.yourcompany.com' },
+      { slug: 'crons', label: 'Get new data every night' },
+    ],
+    faq: [
+      {
+        question: 'Can each person have their own login?',
+        answer:
+          'The password is one for the team. When people need their own login, use the login that comes with Streamlit, with Google or Microsoft, or put the dashboard behind the login of your main app.',
+      },
+      {
+        question: 'Does an open dashboard keep the app awake?',
+        answer:
+          'Yes. Streamlit keeps a connection to each open tab, so a forgotten tab counts as use. Close it, and the app sleeps a few minutes later at the most.',
+      },
+      {
+        question: 'Can I run a large model in it?',
+        answer:
+          'There are no GPUs. A small model on the processor works when it fits in 2 GB. For a large one, call a service that has it and show the result here.',
+      },
+      {
+        question: 'Do files that people upload stay?',
+        answer:
+          'Not on the disk of the app. Save them in a bucket or in the database, and the dashboard finds them again after it slept.',
+      },
+    ],
+  },
 ];

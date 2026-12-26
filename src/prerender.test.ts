@@ -968,6 +968,14 @@ describeBuilt('prerendered pages', () => {
       'failed-work',
       'database-branches',
       'costs-by-app',
+      'tested-backups',
+      'private-services',
+      'docker-images',
+      'events',
+      'front-door-rules',
+      'row-history',
+      'vector-search',
+      'one-off-commands',
     ];
     expect([...slugs].sort()).toEqual(FEATURES.map((feature) => feature.slug).sort());
     const hub = readFileSync('dist/features/index.html', 'utf8');
@@ -2243,7 +2251,16 @@ describeBuilt('prerendered pages', () => {
   });
 
   it('marks each comparison page as a dated Article alongside its questions', () => {
-    const COMPARISONS_ADDED_2026_12_26 = ['supabase', 'netlify', 'vps', 'kubernetes'];
+    const COMPARISONS_ADDED_2026_12_26 = [
+      'supabase',
+      'netlify',
+      'vps',
+      'kubernetes',
+      'firebase',
+      'aws-lambda',
+      'deno-deploy',
+      'laravel-cloud',
+    ];
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     for (const slug of COMPARISON_SLUGS) {
       const added = COMPARISONS_ADDED_2026_12_26.includes(slug);

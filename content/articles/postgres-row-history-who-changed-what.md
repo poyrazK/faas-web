@@ -155,6 +155,7 @@ Gregale facts come from the run above and the
 
 ## Related
 
+- [Row history on Gregale](/features/row-history)
 - [Undo a bad DELETE with a point-in-time restore](/articles/undo-bad-delete-postgres-point-in-time-restore)
 - [Firestore rules to Postgres row-level security](/articles/firestore-rules-to-postgres-row-level-security)
 - [See who started a deployment](/articles/who-triggered-my-deployment)
