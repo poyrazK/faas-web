@@ -448,9 +448,9 @@ gregale bucket sign my-api BUCKET_ID invoices/1042.pdf --expires 15m`,
           'Nobody can read a new bucket without a signature or credentials. If you want public files, such as images for a site, you create a public bucket on purpose.',
       },
       {
-        title: 'Upload straight from the browser',
+        title: 'Uploads that skip your app',
         detail:
-          'Your app creates a link for one file with a fixed size and type. The browser uploads to storage directly, so large files never pass through your app.',
+          'Your app creates a link for one file with a fixed size and type, and a mobile app, a server or a script sends the file straight to storage. Web pages on your own domain send files to your app for now: browser access rules (CORS) are in preview.',
       },
       {
         title: 'An upload link writes once',

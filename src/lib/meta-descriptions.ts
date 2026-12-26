@@ -59,8 +59,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Scale workers on queue backlog without KEDA: Gregale scales apps up from zero on Kafka, NATS or SQS lag, custom metrics or schedules, with no Kubernetes.',
   '/articles/aws-app-runner-alternatives':
     'AWS App Runner closed to new customers. What to use instead: ECS Express Mode, Cloud Run, Render, Gregale and more, with monthly costs and steps to move.',
-  '/articles/backend-without-devops':
-    'What an ops person does (builds, releases, backups, TLS, scaling, alerts, cost limits), how Gregale covers it for a small team, and what you still own.',
   '/articles/best-cloud-for-ai-coding-agents':
     'Which host to give Claude Code, Codex or Cursor: six clouds compared on previews, gradual releases, approvals, keys and spending limits.',
   '/articles/canary-deploys':
@@ -71,26 +69,18 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'A Codex rule that asks before the deploy command, and a key on your host that asks before the change. Config to copy, limits and what we tested.',
   '/articles/cursor-deploy-production-safely':
     'Cursor, now Grok Build, can run deploys without asking. How to give it a key that asks a person first, which run modes to use and what we tested.',
-  '/articles/declarative-edge-response-cache':
-    'Cache API responses at the edge without running Cloudflare or Varnish: Gregale’s gateway serves fresh hits without waking your app and purges by tag.',
   '/articles/deploy-freezes-release-approvals-schedules':
     'Freeze deploys for a weekend or after a rollback, require a person’s approval, or schedule a release for a quiet hour. Commands and test results.',
   '/articles/deploy-vibe-coded-app-to-production':
     'Take an AI-built backend from localhost to production with default spend caps, scoped agent tokens, secret and CVE scans, and 1% canary rollbacks.',
   '/articles/digitalocean-app-platform-alternatives':
     'Eight DigitalOcean App Platform alternatives compared for what it lacks: disks, scale to zero, larger databases and regions. With prices and a move checklist.',
-  '/articles/durable-code-workflows-scale-to-zero':
-    'Multi-step workflows with retries, simpler than Temporal: write them as plain async functions in Node, Python or Go that use no running VM while they wait.',
   '/articles/durable-inbound-webhooks-scale-to-zero':
     'Never miss Stripe webhooks while your server is down or asleep: Gregale verifies and stores them at the edge, answers 202, then delivers them with retries.',
-  '/articles/edge-rules-rate-limiting-trace-testing':
-    'Block scrapers, rate-limit routes, verify JWTs and validate request schemas at Gregale’s gateway without waking idle apps, then test rules with traces.',
   '/articles/fastapi-background-jobs-postgres':
     'Where FastAPI background work belongs (BackgroundTasks, crons, jobs or a worker) and a Compose setup running the API, worker and Postgres on Gregale.',
   '/articles/gemini-cli-deploy-production-safely':
     'A policy rule that makes Gemini CLI ask before a deploy, and a key on your host that asks before the change. Works in CI too. With config to copy.',
-  '/articles/hard-cloud-spend-caps':
-    'AWS Budgets and Vercel alert unless you set up a stop; Fly.io and Render document no spend cap. Gregale stops compute at a hard overage cap with HTTP 402.',
   '/articles/heroku-alternatives':
     'The best Heroku alternative by need, and what a web process, a worker and Postgres cost on Render, Railway, Fly.io, DigitalOcean, Gregale and Heroku itself.',
   '/articles/host-go-api-scale-to-zero':
@@ -103,16 +93,12 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'See what an AI agent changed in production and why, tell its changes from yours, and compare audit logs on GitHub, Railway, Render and Vercel.',
   '/articles/koyeb-alternatives':
     'New Koyeb accounts start at $29 a month. What one API and Postgres cost on Render, Fly.io, DigitalOcean, Railway and Gregale, and who has GPUs instead.',
-  '/articles/microvm-isolation':
-    'Gregale runs every app instance in its own Firecracker microVM with its own kernel, network namespace and memory limit. Your Dockerfile works unchanged.',
   '/articles/nodejs-api-and-worker':
     'How to run a Node.js API and worker on one version with Compose on Gregale, and what two small always-on processes cost on six platforms.',
   '/articles/openapi-breaking-change-deploy-gate':
     'Catch breaking API changes before they deploy: Gregale diffs your OpenAPI spec, blocks promotion on a break and probes routes on the new version first.',
   '/articles/pre-traffic-service-binding-verification':
     'Check internal services, managed Postgres, object storage and queue consumers from the exact candidate release before it takes traffic, with gated promotion.',
-  '/articles/private-object-storage-without-s3-iam':
-    'Create private S3-compatible buckets on Gregale with one command, sealed credentials in env vars, $0.03/GiB-month overage and direct uploads.',
   '/articles/promote-staging-to-production-without-rebuilding':
     'Ship exactly what you tested in staging to production without rebuilding: Gregale promotes the same build and non-secret config and keeps prod secrets.',
   '/articles/pull-queue-workers-workload-identity':
@@ -139,8 +125,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Undo what an AI agent changed in production: the deploy, config, crons and database. What Heroku, Vercel, Prisma and Gregale each put back.',
   '/articles/vercel-alternatives':
     'Vercel alternatives for the frontend (Netlify, Cloudflare) and the backend (Render, Railway, Gregale), what each costs a team of five, and how to move.',
-  '/articles/websockets-sse-scale-to-zero':
-    'Host a WebSocket or SSE app that scales to zero without dropping clients: Gregale holds connections at the edge and wakes your app only for messages.',
   '/articles/what-breaks-when-app-scales-to-zero':
     'Local files, /tmp, in-memory sessions, timers and startup connections don’t survive a park. Gregale refuses stateful images and flags writes that will be lost.',
   '/articles/zero-code-otel-sql-regression-tracing':

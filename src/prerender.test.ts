@@ -341,7 +341,12 @@ describeBuilt('prerendered pages', () => {
         answer: 'every production release is a canary',
         modified: '2026-12-22',
       },
-      { slug: 'microvm-isolation', doc: 'security', answer: 'in its own Firecracker microVM' },
+      {
+        slug: 'microvm-isolation',
+        doc: 'security',
+        answer: 'in its own Firecracker microVM',
+        modified: '2026-12-26',
+      },
       {
         slug: 'preview-environments',
         doc: 'preview-environments',
@@ -358,7 +363,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'backend-without-devops',
         doc: 'getting-started',
         answer: 'A startup without a DevOps engineer should host its backend',
-        modified: '2026-11-26',
+        modified: '2026-12-26',
       },
     ];
     for (const { slug, doc, answer, modified } of cases) {
@@ -1468,13 +1473,13 @@ describeBuilt('prerendered pages', () => {
 
   it('publishes each niche capability article with schema, feeds and doc cross-links', () => {
     const cases = [
-      { slug: 'websockets-sse-scale-to-zero', doc: 'realtime', modified: '2026-12-01' },
+      { slug: 'websockets-sse-scale-to-zero', doc: 'realtime', modified: '2026-12-26' },
       {
         slug: 'durable-inbound-webhooks-scale-to-zero',
         doc: 'inbound-webhooks',
         modified: '2026-12-14',
       },
-      { slug: 'declarative-edge-response-cache', doc: 'cache', modified: '2026-12-01' },
+      { slug: 'declarative-edge-response-cache', doc: 'cache', modified: '2026-12-26' },
       {
         slug: 'zero-secret-outbound-api-relay',
         doc: 'outbound-integrations',
@@ -1488,7 +1493,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'durable-code-workflows-scale-to-zero',
         doc: 'code-workflows',
-        modified: '2026-12-01',
+        modified: '2026-12-26',
       },
       { slug: 'zero-restart-secret-rotation', doc: 'secrets', modified: '2026-12-22' },
       {
@@ -1502,7 +1507,7 @@ describeBuilt('prerendered pages', () => {
         doc: 'queue-pull-leases',
         modified: '2026-12-01',
       },
-      { slug: 'hard-cloud-spend-caps', doc: 'cost-controls', modified: '2026-12-01' },
+      { slug: 'hard-cloud-spend-caps', doc: 'cost-controls', modified: '2026-12-26' },
       { slug: 'zero-code-otel-sql-regression-tracing', doc: 'tracing', modified: '2026-12-01' },
       {
         slug: 'autoscale-from-zero-kafka-lag-custom-metrics',
@@ -1535,9 +1540,13 @@ describeBuilt('prerendered pages', () => {
         doc: 'release-controls',
         modified: '2026-12-23',
       },
-      { slug: 'edge-rules-rate-limiting-trace-testing', doc: 'edge-rules' },
+      { slug: 'edge-rules-rate-limiting-trace-testing', doc: 'edge-rules', modified: '2026-12-26' },
       { slug: 'scale-to-zero-cron-jobs-event-triggers', doc: 'crons', modified: '2026-12-22' },
-      { slug: 'private-object-storage-without-s3-iam', doc: 'object-storage' },
+      {
+        slug: 'private-object-storage-without-s3-iam',
+        doc: 'object-storage',
+        modified: '2026-12-26',
+      },
       {
         slug: 'ssrf-protection-egress-denylist-paas',
         doc: 'egress-denylist',

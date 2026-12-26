@@ -38,8 +38,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Does Vercel have cold starts? When they happen and how to cut them',
   '/articles/durable-inbound-webhooks-scale-to-zero':
     'Never miss a Stripe webhook while your server is down',
-  '/articles/edge-rules-rate-limiting-trace-testing':
-    'Programmable edge rules with replayable trace tests, no Nginx',
   '/articles/free-backend-hosting-tiers-compared':
     'Free backend hosting in 2026: Cloud Run vs Lambda vs Render & more',
   '/articles/github-webhook-redelivery-idempotency':
@@ -56,8 +54,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Migrate a Val Town MCP server without breaking existing clients',
   '/articles/private-microservice-networking-no-vpc':
     'Private service-to-service networking without a VPC or Kubernetes',
-  '/articles/private-object-storage-without-s3-iam':
-    'Private object storage and browser uploads without S3 IAM',
   '/articles/promote-staging-to-production-without-rebuilding':
     'Promote staging to production without rebuilding the image',
   '/articles/pythonanywhere-free-tier-fastapi-always-on':
@@ -80,8 +76,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Recover failed stored workflows and missed schedules safely',
   '/articles/websockets-scale-to-zero-platforms-compared':
     'Where to host a WebSocket server in 2026, and what idle costs',
-  '/articles/websockets-sse-scale-to-zero':
-    'WebSocket and SSE apps that scale to zero without dropped connections',
   '/articles/where-to-host-spring-boot':
     'Where to host a Spring Boot app in 2026, and its cold start time',
   '/articles/which-hosting-platforms-scale-to-zero':

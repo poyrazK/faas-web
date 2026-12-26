@@ -1,91 +1,115 @@
-**A startup without a DevOps engineer should host its backend on a managed
-platform that does the operations work itself: builds, safe releases and
-rollbacks, database backups, TLS, scaling, isolation, alerts and cost limits.
-Then the team only ships code.** Gregale lets a small team
-[run a backend without managing infrastructure](/solutions/backend-without-devops).
-Run `gregale deploy` or push to GitHub, and every production release
-reaches 1% of traffic first, moves up only while it is healthy, and rolls back
-on its own if it starts failing. APIs, background jobs, crons, workflows,
-managed PostgreSQL and object storage live on the same platform, and each app
-runs in its own Firecracker microVM.
+**A startup without a DevOps engineer should host its backend on a managed platform that
+does that work itself: builds, safe releases, database backups, certificates, scaling,
+separation between apps, alerts and a limit on the bill.** On Gregale (we make it) all of
+that comes with `gregale deploy`. Before you choose a platform, ask what happens when a
+release goes wrong and nobody is watching.
 
-## What an ops person usually does, and what Gregale does instead
+So we tried that on December 26, 2026. We released a version of a small shop whose checkout
+failed every time, and then we did nothing:
 
-| Job                           | On Gregale                                                                                                                                                            |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build and deploy              | `gregale deploy` or a push to GitHub. Gregale builds your Dockerfile, or Node, Python and Go source without one, in an isolated builder microVM                       |
-| Release without breaking      | Each production release goes to 1%, 10%, 50% and then 100% of traffic and rolls back on its own on 5xx errors, crash loops or a latency regression (beta, every plan) |
-| Undo a bad release            | `gregale rollback` to any earlier revision; on paid plans a rollback can also restore the managed database to that release's point in time                            |
-| Databases and backups         | Managed PostgreSQL with point-in-time restore, from Hobby                                                                                                             |
-| Files                         | S3-compatible object storage                                                                                                                                          |
-| Domains and TLS               | Custom domains with managed certificates, on every plan                                                                                                               |
-| Secrets                       | Sealed secrets, reloaded without a restart                                                                                                                            |
-| Scaling                       | Idle apps pause about a second after their last request and wake in milliseconds; minimum instances and concurrency targets from Hobby                                |
-| Background and scheduled work | One hourly cron on Free, more from Hobby; jobs and workflows with retries (beta, from Hobby)                                                                          |
-| Isolation and security        | A Firecracker microVM per instance, filtered outbound traffic, and deploy scans for known vulnerabilities and leaked secrets (beta)                                   |
-| Watching production           | Logs on every plan; metrics from Hobby; alerts to Slack, PagerDuty, email or webhooks (beta, from Hobby)                                                              |
-| Reviewing changes             | A preview environment for every pull request, on every plan                                                                                                           |
-| Keeping the bill in check     | Budgets with alerts on every plan, and a hard spend cap on paid plans                                                                                                 |
+| Time             | What happened                                                            |
+| ---------------- | ------------------------------------------------------------------------ |
+| Start            | The broken version went live for 1% of visitors                          |
+| 93 seconds later | It was gone. Everyone was back on the old version, and nobody touched it |
+| In between       | 7 of 1,472 requests failed                                               |
 
-The same jobs from the terminal:
+A health check would not have caught this, because the app itself was running fine. On a
+platform that moves everyone to the new version at once, every checkout would have failed
+until a person noticed.
+
+## The jobs, and who does them
+
+| Job                      | On Gregale                                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Build and deploy         | One command, or a push to GitHub. A Dockerfile works, and so does plain Node.js, Python or Go code          |
+| Release safely           | Each release goes to 1%, 10%, 50% and then everyone, and goes back by itself if it fails (beta, every plan) |
+| Undo                     | `gregale rollback` brings back any earlier version                                                          |
+| Database and backups     | Managed Postgres that can be restored to an earlier point in time, from Hobby                               |
+| Files                    | Private storage that works with S3 tools                                                                    |
+| Domains and certificates | Your own domain with a certificate that renews itself, on every plan                                        |
+| Passwords and keys       | Stored encrypted, and changed without a new deploy                                                          |
+| Busy and quiet hours     | More copies start when traffic grows, from Hobby. Quiet apps sleep and wake for the next request            |
+| Work on a schedule       | Cron jobs on every plan. Longer processes with retries are in beta, from Hobby                              |
+| Security                 | A separate virtual machine for each app, and a check of every deploy for known holes and leaked keys (beta) |
+| Watching it              | Logs on every plan. Alerts to Slack, PagerDuty or email are in beta, from Hobby                             |
+| Reviewing changes        | A working copy of the app for each pull request, on every plan                                              |
+| The bill                 | A hard spend cap on every paid plan                                                                         |
+
+## How long the setup takes
+
+We timed each step on production between December 22 and 26, 2026:
+
+| Step                                      | Time       |
+| ----------------------------------------- | ---------- |
+| A new app, from source code to a live URL | 33 seconds |
+| A Postgres database, connected to the app | 22 seconds |
+| A private bucket for files                | 5 seconds  |
 
 ```bash
-gregale deploy --name my-api                          # build and deploy
-gregale add postgres --app my-api --region <region>   # managed PostgreSQL, from Hobby
-gregale logs my-api
-gregale app health my-api --errors
-gregale rollback my-api                               # back to the previous release
+gregale deploy --name my-api
+gregale add postgres --app my-api
+gregale add bucket uploads --app my-api
 ```
 
-## What your team still owns
+After that, a normal week needs three commands: one to deploy, one to read the logs, and one
+to go back.
 
-A platform takes the infrastructure off your plate, not the product:
+```bash
+gregale deploy
+gregale logs my-api
+gregale rollback my-api
+```
 
-- **Your code and its authorization.** Who may read which records is
-  application logic.
-- **Your data model and migrations.** Gregale runs your release command
-  before a new version takes traffic and can restore a database, but the
-  schema is yours.
-- **Dependencies.** Deploy scans flag known vulnerabilities; upgrading them is
-  your call.
-- **Responding to alerts.** Automatic rollback handles a bad release. A bug
-  that has been live for a week, or a slow query, still needs someone on the
-  team to look.
+## What your team still does
 
-## Other ways to run a backend without an ops team
+A platform takes away the servers. It doesn't take away the product:
 
-- **Other managed platforms** such as Render, Railway, Heroku and Fly.io also
-  build your code, terminate TLS and offer managed databases. Their releases
-  switch all traffic to the new version once it is healthy, and rolling back
-  is a manual step. See [Railway alternatives](/articles/railway-alternatives)
-  and [Heroku alternatives](/articles/heroku-alternatives) for a side-by-side
-  comparison.
-- **A cloud provider's building blocks**, such as Google Cloud Run or AWS
-  container services, give you more control. You assemble the database,
-  networking, permissions, CI pipeline and monitoring yourself, and that
-  assembly is the operations work a DevOps engineer would otherwise do.
-- **A server or Kubernetes cluster of your own** has the cheapest raw compute,
-  and makes your team responsible for patching, backups, certificate renewal,
-  deploys and being on call for the machine itself.
+- **Who may see what.** Permissions are part of your code.
+- **Your tables.** Gregale can run your migration before a release takes traffic. Writing one
+  that works with both the old and the new version is your job.
+- **Updates to the packages you use.** The deploy check tells you which ones have known
+  holes. Someone has to upgrade them.
+- **Slow problems.** A bad release goes back by itself. A bug that has been there for a week
+  needs a person, so decide who gets the alert.
 
-## When Gregale is not the right fit
+One person can do this next to building the product. If a platform needs a second person to
+keep it running, look for another one.
 
-- You need several regions today: Gregale runs in one region.
-- Your app needs a durable local disk: Gregale instances have none, so state
-  belongs in managed PostgreSQL or object storage.
-- Your service is busy around the clock: a fixed-price, always-on instance
-  elsewhere can cost less than paying by the hour.
-- You need privileged containers, Docker-in-Docker or host networking, which
-  Gregale does not support.
+## The other ways
 
-## Pricing
+| Way                                    | What you get                                      | What stays with you                                                                                   |
+| -------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Render, Railway, Heroku**            | Builds, certificates and databases, as here       | Watching each release. All traffic moves to the new version together, and going back is a manual step |
+| **Fly.io**                             | The same, closer to the machines, in many regions | Choosing a release strategy. Its canary checks one machine before it updates the rest                 |
+| **Google Cloud Run or AWS containers** | Full control                                      | Putting together the database, network, permissions, pipeline and alerts                              |
+| **Your own server or Kubernetes**      | The lowest price for raw computing power          | Everything: updates, backups, certificates, and the phone at night                                    |
 
-Gregale's plans are Free, Hobby, Pro and Scale. Compute is billed by memory
-and time, with CPU included, and only while an app is running; a paid plan
-includes an allowance and stops at a spend cap you set. See
-[Gregale pricing](/pricing), [Get started](/docs/quickstart), and
-[Canary deploys with automatic rollback](/articles/canary-deploys) for how a
-release is protected. [How Gregale works](/features/how-gregale-works) follows
-one deploy from the source code to a live URL.
+Release behavior checked against each vendor's public documentation on December 26, 2026:
+[Render](https://render.com/docs/deploys),
+[Railway](https://docs.railway.com/reference/deployments),
+[Heroku](https://devcenter.heroku.com/articles/preboot),
+[Fly.io](https://docs.fly.io/launch/deploy).
 
-If you are weighing a cluster instead, [managed or self-managed Kubernetes](/articles/managed-kubernetes-vs-self-managed-cluster) lists what each leaves with you.
+For a full comparison, see [Railway alternatives](/articles/railway-alternatives) and
+[Heroku alternatives](/articles/heroku-alternatives). If someone suggests a cluster,
+[managed or self-managed Kubernetes](/articles/managed-kubernetes-vs-self-managed-cluster)
+shows how much work each one leaves you.
+
+## When Gregale is the wrong choice
+
+- **You need several regions today.** Gregale runs in one.
+- **Your app must keep files on its own disk.** Here they belong in Postgres or in a bucket.
+- **You need Docker inside Docker** or special access to the machine.
+- **You must have a team on the phone all night.** Ask any small platform, including us, what
+  its support covers before you sign.
+
+## Start small
+
+Move one service first, such as an internal API, and break it on purpose. Release a version
+that fails and see what happens. It is the best ten minutes you can spend on choosing a host.
+
+[Get started](/docs/quickstart) takes you to the first deploy, and
+[how Gregale works](/features/how-gregale-works) follows one from the source code to a live
+URL. [Canary deploys](/articles/canary-deploys) explains the gradual releases, and
+[a backend without DevOps](/solutions/backend-without-devops) and [pricing](/pricing) cover
+the rest.

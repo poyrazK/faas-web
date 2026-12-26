@@ -885,7 +885,8 @@ describe('articles', () => {
     const workflowsDoc = sources['../../content/docs/code-workflows.md'].replace(/\s+/g, ' ');
     const workflowsText = body('durable-code-workflows-scale-to-zero').replace(/\s+/g, ' ');
     expect(workflowsDoc).toContain('preview feature on Hobby and higher plans');
-    expect(workflowsText).toContain('**Preview:** Workflow execution is a preview capability');
+    // The capability catalog lists workflows as beta; the docs page still says preview.
+    expect(workflowsText).toContain('are in beta from the Hobby plan');
     expect(workflowsDoc).toContain('30 days on Hobby, 90 on Pro, 365 on Scale');
     expect(workflowsText).toContain('30 days on Hobby, 90 on Pro, 365 on Scale');
     for (const limit of ['1,000', '1.5 MiB', '960 KiB']) {
@@ -2324,9 +2325,8 @@ describe('articles', () => {
 
     const flags = body('built-in-feature-flags-without-launchdarkly');
     expect(openapi).toContain('/v1/projects/{slug}/environments/{environment}/flags:');
-    expect(openapi).toContain('FAAS_FLAGS_ENABLED');
     expect(sdksDoc).toContain('published on npm, PyPI and the Go module proxy');
-    expect(flags).toContain('FAAS_FLAGS_ENABLED');
+    expect(flags).toContain("An app deployed alone can't read flags");
     expect(flags).toContain('expected_version');
     expect(flags).toContain('SDKs are on npm, PyPI and the Go module proxy');
 

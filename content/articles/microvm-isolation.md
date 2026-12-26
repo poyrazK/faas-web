@@ -1,86 +1,119 @@
-**Gregale runs every app instance in its own Firecracker microVM.** Each one
-has its own Linux kernel, its own network, its own memory limit and its own
-jailed process on the host, so one app can't read another's memory, exhaust
-its resources, or reach it through a shared kernel. Firecracker is the
-open-source virtual machine monitor AWS built to run Lambda and Fargate. On
-Gregale you get that isolation by default, for every API, worker, job and MCP
-server, without managing VMs: deploy a Dockerfile or a source repo with
-`gregale deploy`.
+**Gregale runs every app instance in its own Firecracker microVM.** Each app gets its
+own Linux kernel, its own memory and its own network, so a crash, a memory leak or a
+break-in in one app stays inside that app. There is nothing to set up. You deploy a
+Dockerfile or your source code, and it starts in a VM of its own, on every plan.
+
+To see what that means in practice, we deployed the same small Node.js app twice on
+December 26, 2026. Then we made one copy run out of memory while we kept calling the
+other one.
+
+| What we did                                     | What happened                                                                       |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Read the kernel's ID in both apps               | Two different kernels                                                               |
+| Told app A to fill all of its memory            | One request got a `503`. About two seconds later it was answering again in a new VM |
+| Called app B the whole time                     | 76 of 76 requests answered, from the same VM as before                              |
+| Tried to reach private network addresses from A | No answer                                                                           |
+| Tried to send mail from A on port 25            | No connection                                                                       |
+| Asked for cloud login keys at the usual address | `404`. There are none to find                                                       |
+
+## What it protects you from
+
+- **A bad release.** A memory leak or a runaway loop uses up its own VM. Your other
+  services don't slow down and don't restart.
+- **A hole in the kernel.** Containers on one server share that server's kernel, so a
+  bug in it can be a way from one container into the next. Here each app has its own
+  kernel, and the processor keeps the VMs apart.
+- **Code you didn't write.** A plugin, a customer's script or a new npm package runs
+  behind the same wall as everything else.
+- **Surprises during a build.** Each build runs in a separate VM that is thrown away
+  afterwards. [Why every build gets its own VM](/articles/why-every-build-gets-its-own-vm)
+  tells how we got there.
+
+It also gives you a short answer when a customer sends a security questionnaire: every
+app runs in its own VM, with its own kernel and filtered outbound traffic. The formal
+version is in our [data processing agreement](/docs/dpa),
+[security documentation](/docs/security) and [compliance page](/docs/compliance).
 
 ## What each app gets
 
-| Boundary     | What Gregale does                                                                                                                                                          |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kernel       | Every instance boots its own guest Linux kernel inside a Firecracker microVM. Apps never share a host kernel with each other.                                              |
-| Host process | Each microVM is started by Firecracker's jailer under a unique user and group ID, inside a chroot, with a default-deny seccomp filter.                                     |
-| Memory       | Each microVM runs in its own cgroups v2 scope, capped at your plan's RAM plus 8 MB. One app can't take memory from another.                                                |
-| Network      | Each instance gets its own network namespace. Outbound mail ports (25, 465, 587), private address ranges, link-local and cloud metadata addresses are blocked.             |
-| Files        | No host directories are shared with guests. Only block devices cross the boundary: a read-only base image and your app's own layer.                                        |
-| Randomness   | A virtual hardware random number generator is attached to every guest, and the kernel is reseeded every time an instance wakes, so two instances never share random state. |
-| Secrets      | Environment secrets are sealed at rest, so plaintext values are never stored in the database.                                                                              |
-| Builds       | Each build runs in its own short-lived microVM (2 vCPU, 2048 MB), so `npm install` or `pip install` of a fresh dependency never runs on a shared host.                     |
+| Part    | What you get                                                                                                                                          |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kernel  | A Linux kernel that no other app uses                                                                                                                 |
+| Memory  | The amount you choose. If the app needs more, only that app restarts                                                                                  |
+| Network | A private network. Private address ranges and mail port 25 are closed. Ports 465 and 587 open only to the mail servers you put on the app's allowlist |
+| Files   | A disk of its own. Nothing is shared with the server or with other apps, and files are temporary                                                      |
+| Secrets | Stored encrypted, and given only to the app they belong to                                                                                            |
+| Builds  | A separate VM for each build                                                                                                                          |
 
-These controls are listed in Gregale's [Data Processing Agreement](/docs/dpa)
-as its technical and organisational measures under GDPR Art. 32. See also
-[Security](/docs/security) and [Compliance](/docs/compliance).
+On the server itself, each VM runs as a different user with a small list of allowed
+system calls. That is a second wall behind the first one.
 
-## Why a VM per app matters
+## Check it yourself
 
-- **A bad deploy stays in its own box.** A memory leak, a fork bomb or a
-  runaway process hits its own VM's limits, not your other services.
-- **A kernel bug isn't a way out.** Containers on one host share that host's
-  kernel, so a kernel exploit in one container can reach the others. A
-  microVM puts a separate kernel and a hardware virtualization boundary in
-  between.
-- **Safer for code you didn't write.** AI agents running tools, customer
-  scripts, plugins and fresh dependencies all run behind the same boundary as
-  the rest of your backend.
-- **Easier security reviews.** "Every tenant workload runs in its own
-  Firecracker microVM, jailed, with egress filtering" answers a common
-  question in customer security questionnaires.
+Linux gives every running kernel a random ID. Add this route to any two apps:
 
-## Your Dockerfile works as is
+```js
+import { readFileSync } from 'node:fs';
 
-You don't write VM configuration. Gregale takes a Dockerfile, an OCI image or
-a source repo and runs it in a microVM. What it needs: Linux/amd64, an HTTP
-server listening on `0.0.0.0`, and a process that honours `PORT` (default
-`8080`). Docker settings that only make sense on a shared host, such as
-`privileged`, `cap_add` and `devices`, are ignored with a warning, because
-each service already has its own machine. The root filesystem is ephemeral;
-keep durable state in managed Postgres or object storage. See
-[Container compatibility](/docs/container-compatibility).
-
-```bash
-gregale deploy            # from a directory with a Dockerfile or source code
+app.get('/kernel', (_req, res) => {
+  res.send(readFileSync('/proc/sys/kernel/random/boot_id', 'utf8'));
+});
 ```
 
-An idle app [wakes from a Firecracker snapshot](/features/firecracker-scale-to-zero)
-of its running process. The measurements are in
-[Firecracker snapshot restore on SSD](/research/firecracker-snapshot-restore-ssd-2026-09-09).
+```bash
+gregale deploy --name app-a
+gregale deploy --name app-b
+curl https://app-a.gregale.app/kernel
+curl https://app-b.gregale.app/kernel
+```
 
-## How other platforms isolate apps
+Two containers on the same server print the same ID, because they share one kernel. Our
+two apps printed different ones.
 
-| Platform                 | What each app runs in                                              | Notes                                                                                                                                     |
-| ------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale**              | Firecracker microVM per app instance, by default                   | Managed backend platform: APIs, workers, jobs, workflows, cron, MCP servers, Postgres, object storage, safe releases                      |
-| **Fly.io**               | Firecracker microVM per Machine                                    | Lower-level: you choose and manage Machines, regions and volumes                                                                          |
-| **AWS Lambda / Fargate** | Firecracker microVMs                                               | You assemble the rest from AWS services (API Gateway, IAM, queues, CodeDeploy)                                                            |
-| **Google Cloud Run**     | 2nd gen: microVM with a full Linux kernel; 1st gen: gVisor sandbox | Jobs and worker pools use 2nd gen only                                                                                                    |
-| **Heroku**               | Containers (dynos)                                                 | Eco dynos sleep when idle; larger dynos run all the time                                                                                  |
-| **Render**               | Containers                                                         | Render's own writing describes services as containers, not built for untrusted user code; a separate sandboxes product is in early access |
-| **Railway**              | Containers                                                         | No per-service VM isolation documented; Railway Sandboxes (beta) are VMs                                                                  |
+Inside, both apps saw the same network address, `10.0.0.2`. That looks like a mistake,
+but it is on purpose: [every VM has the same IP address](/articles/why-every-vm-has-the-same-ip).
 
-Checked against each vendor's public documentation on November 24, 2026:
+## Your Dockerfile works as it is
+
+You don't write any VM settings. The app needs to run on Linux/amd64, listen on
+`0.0.0.0`, and use the port in `PORT` (8080 if you don't set one). Node.js, Python and Go
+projects don't even need a Dockerfile. [Container compatibility](/docs/container-compatibility)
+has the full list.
+
+A VM per app doesn't make starts slow either. An idle app
+[wakes from a saved copy of its memory](/features/firecracker-scale-to-zero) instead of
+starting again, and we published
+[the measurements](/research/firecracker-snapshot-restore-ssd-2026-09-09).
+
+## What it doesn't do
+
+- **It doesn't replace your own checks.** Who may read which order is still your code's
+  job, and so are updates to the packages you use.
+- **No privileged containers.** Docker-in-Docker, host networking and access to devices
+  don't work.
+- **Files don't last.** Keep data in managed Postgres or object storage.
+- **It isn't a dedicated server.** Many VMs share one machine. If a contract asks for
+  hardware of your own, this is not that.
+
+## How other platforms separate apps
+
+| Platform             | What your app runs in                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------- |
+| **Gregale**          | A Firecracker microVM for each app instance, on every plan                                         |
+| **Fly.io**           | A Firecracker microVM for each Machine. You choose and manage the Machines yourself                |
+| **AWS Lambda**       | Firecracker microVMs. AWS built Firecracker, and you put the rest together from other AWS services |
+| **Google Cloud Run** | A microVM in the second-generation environment, a gVisor sandbox in the first                      |
+| **Heroku**           | Linux containers, called dynos                                                                     |
+| **Render**           | Containers                                                                                         |
+| **Railway**          | Its sandboxes are Linux VMs. The documentation doesn't say how normal services are separated       |
+
+Checked against each vendor's public documentation on December 26, 2026:
+[Fly.io architecture](https://docs.fly.io/reference/architecture),
 [Firecracker](https://firecracker-microvm.github.io/),
-[Fly Machines](https://fly.io/docs/machines/),
 [Cloud Run execution environments](https://docs.cloud.google.com/run/docs/about-execution-environments),
 [Heroku dynos](https://devcenter.heroku.com/articles/dynos),
 [Render on sandboxes](https://render.com/articles/what-are-sandboxes-and-why-your-agents-should-use-them),
-[Railway Sandboxes](https://docs.railway.com/sandboxes).
+[Railway sandboxes](https://docs.railway.com/sandboxes).
 
-## Pricing
-
-MicroVM isolation is how every Gregale app runs, on every plan, including
-Free; there is no isolation add-on. See [Gregale pricing](/pricing).
-
-Two stories from building our own platform: [why every VM has the same IP address](/articles/why-every-vm-has-the-same-ip) and [why every build gets its own VM](/articles/why-every-build-gets-its-own-vm).
+There is no extra charge for a VM per app, and no setting to turn on. It is how
+[every plan](/pricing) works.
