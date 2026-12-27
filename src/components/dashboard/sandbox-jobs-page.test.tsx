@@ -97,7 +97,7 @@ describe('the sandbox jobs page', () => {
         return {
           repository: 'acme/web',
           skip_pull_requests: true,
-          schedule: { cron: '0 3 * * *', branch: 'main', last_error: 'the branch does not exist' },
+          schedule: { cron: '0 3 * * *', branch: 'main', last_error: 'branch_deleted' },
         };
       },
     });

@@ -29,6 +29,15 @@ const STATES = [
   { key: 'cancelled', label: 'Cancelled' },
 ];
 
+/** Why a due run did not start, in the words of the failure email (faas `job_failure_email.go`). */
+const SCHEDULE_ERRORS: Record<string, string> = {
+  branch_deleted: 'the branch does not exist',
+  github_unavailable: 'Gregale could not read the branch from GitHub',
+  missed: 'Gregale missed the scheduled time',
+  account_inactive: 'the account cannot start jobs at the moment',
+  SandboxJobPullRequestRunsWaitingMax: 'too many runs were waiting to start',
+};
+
 function branches(names: string[]): string {
   return names.length > 3 ? `${names.length} branches` : names.join(', ');
 }
@@ -86,7 +95,8 @@ function Trigger({ name }: { name: string }) {
       )}
       {trigger.schedule?.last_error && (
         <p style={{ color: 'var(--status-critical)' }}>
-          The last scheduled run did not start: {trigger.schedule.last_error}
+          The last scheduled run did not start:{' '}
+          {SCHEDULE_ERRORS[trigger.schedule.last_error] ?? trigger.schedule.last_error}
         </p>
       )}
     </div>
