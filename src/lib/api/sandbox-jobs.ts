@@ -152,21 +152,22 @@ export function useSavedSandboxJobs() {
   });
 }
 
-/** What starts one saved job, or null when only the CLI and the API do. */
+async function readTrigger(name: string): Promise<SandboxJobTrigger | null> {
+  try {
+    return await get<SandboxJobTrigger>('/v1/sandbox-job-definitions/{name}/trigger', {
+      params: { path: { name } },
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'sandbox_job_trigger_not_found') return null;
+    throw error;
+  }
+}
+
+/** What starts one saved job, or null when nothing on GitHub does. */
 export function useSandboxJobTrigger(name: string) {
   return useQuery({
     queryKey: ['sandbox-job-definitions', name, 'trigger'],
-    queryFn: async () => {
-      try {
-        return await get<SandboxJobTrigger>('/v1/sandbox-job-definitions/{name}/trigger', {
-          params: { path: { name } },
-        });
-      } catch (error) {
-        if (error instanceof ApiError && error.code === 'sandbox_job_trigger_not_found')
-          return null;
-        throw error;
-      }
-    },
+    queryFn: () => readTrigger(name),
     retry: retryPolicy,
   });
 }
@@ -247,18 +248,31 @@ export function useCancelSandboxJob(id: string) {
   });
 }
 
-/** Sets what starts a saved job, or removes it with null. */
-export function useSetSandboxJobTrigger(name: string) {
+/**
+ * Sets what starts a saved job, or removes it with null. PUT replaces the whole
+ * trigger without a version check, so this reads it again first and refuses
+ * when `unchanged` says that somebody else changed it.
+ */
+export function useSetSandboxJobTrigger(
+  name: string,
+  unchanged: (stored: SandboxJobTrigger | null) => boolean
+) {
   const client = useQueryClient();
   return useMutation({
     retry: false,
     mutationFn: async (trigger: SandboxJobTrigger | null) => {
       const path = '/v1/sandbox-job-definitions/{name}/trigger';
       const params = { path: { name } };
+      if (!unchanged(await readTrigger(name))) {
+        throw new Error(
+          'Someone changed these settings after you opened them. Close this and open it again.'
+        );
+      }
       if (trigger) await call('PUT', path, { params, body: trigger });
       else await call('DELETE', path, { params });
     },
-    onSuccess: () =>
+    // Also after a refusal, so the dialog opens with the new settings.
+    onSettled: () =>
       client.invalidateQueries({ queryKey: ['sandbox-job-definitions', name, 'trigger'] }),
   });
 }

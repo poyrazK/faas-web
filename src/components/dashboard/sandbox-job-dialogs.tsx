@@ -17,8 +17,10 @@ import { TimezoneField } from './cron-fields';
 import { RepoPicker } from './repo-picker';
 import {
   draftOfTrigger,
+  manualRunNote,
   otherSettings,
   repositoryName,
+  sameTrigger,
   triggerErrors,
   triggerOfDraft,
   type TriggerDraft,
@@ -77,6 +79,7 @@ export function RunSandboxJobDialog({
   const setRepository = useRepositoryField((repository, installationId) =>
     setSource({ repository, installationId })
   );
+  const note = manualRunNote(trigger);
   const error = repositoryName(source.repository) ? undefined : 'Enter a repository as owner/name.';
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -130,6 +133,7 @@ export function RunSandboxJobDialog({
             />
           )}
         </FormField>
+        {note && <p className="text-sm text-muted-foreground">{note}</p>}
         {run.error && <Alert>{errorMessage(run.error)}</Alert>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" disabled={run.isPending} onClick={onClose}>
@@ -176,14 +180,17 @@ function Choice({
 /** Sets what starts a saved job: pull requests, pushes and a schedule. */
 export function SandboxJobTriggerDialog({
   name,
-  trigger,
+  trigger: current,
   onClose,
 }: {
   name: string;
   trigger: SandboxJobTrigger | null;
   onClose: () => void;
 }) {
-  const save = useSetSandboxJobTrigger(name);
+  // The page reads the trigger again while the dialog is open. Saving starts
+  // from what the person saw.
+  const [trigger] = useState(current);
+  const save = useSetSandboxJobTrigger(name, (stored) => sameTrigger(stored, trigger));
   const confirm = useConfirm();
   const { toast } = useToast();
   const validation = useFormValidation<TriggerField>();

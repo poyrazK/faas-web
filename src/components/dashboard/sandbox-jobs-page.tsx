@@ -74,7 +74,7 @@ function Trigger({ name }: { name: string }) {
       <InlinePhase
         phase={phase}
         error={query.error}
-        emptyMessage="Starts only from the CLI or the API."
+        emptyMessage="Starts only when you run it."
         onRetry={() => void query.refetch()}
       />
     );

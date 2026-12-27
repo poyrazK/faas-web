@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { SandboxJobTrigger } from '@/lib/api/sandbox-jobs';
-import { draftOfTrigger, triggerErrors, triggerOfDraft } from './sandbox-job-trigger';
+import {
+  draftOfTrigger,
+  manualRunNote,
+  sameTrigger,
+  triggerErrors,
+  triggerOfDraft,
+} from './sandbox-job-trigger';
 
 const FULL: SandboxJobTrigger = {
   repository: 'acme/api',
@@ -47,6 +53,20 @@ describe('a trigger through the dialog', () => {
       changes: FULL.changes,
       merge_result: true,
     });
+  });
+
+  it('compares settings, not what the server reports', () => {
+    const later = { ...FULL, schedule: { ...FULL.schedule!, next_run_at: 'x' } };
+    expect(sameTrigger(FULL, later)).toBe(true);
+    expect(sameTrigger(FULL, { ...FULL, matrix: { NODE: ['24'] } })).toBe(false);
+    expect(sameTrigger(null, FULL)).toBe(false);
+    expect(sameTrigger(null, null)).toBe(true);
+  });
+
+  it('says what a run by hand leaves out', () => {
+    expect(manualRunNote(null)).toBeUndefined();
+    expect(manualRunNote({ repository: 'acme/api' })).toBeUndefined();
+    expect(manualRunNote({ repository: 'acme/api', workflow: 'ship' })).toMatch(/pipeline ship/);
   });
 
   it('says what is wrong before the server does', () => {

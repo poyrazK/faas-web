@@ -113,7 +113,7 @@ describe('the sandbox jobs page', () => {
     expect(await within(ci).findByText('Every pull request')).toBeInTheDocument();
     expect(ci).toHaveTextContent('Runs the pipeline release');
     expect(ci).toHaveTextContent('4 jobs for each commit');
-    expect(await within(fresh).findByText(/Starts only from the CLI/)).toBeInTheDocument();
+    expect(await within(fresh).findByText(/Starts only when you run it/)).toBeInTheDocument();
     expect(
       await within(nightly).findByText(/did not start: the branch does not exist/)
     ).toBeInTheDocument();
@@ -198,6 +198,41 @@ describe('the sandbox jobs page', () => {
     const confirm = await screen.findByRole('dialog', { name: 'Stop starting ci from GitHub?' });
     await userEvent.click(within(confirm).getByRole('button', { name: 'Stop' }));
     expect(await screen.findByRole('button', { name: 'Add triggers: ci' })).toBeInTheDocument();
+  });
+
+  it('does not overwrite a trigger that changed meanwhile', async () => {
+    let trigger: object = { repository: 'acme/api', base_branches: ['main'] };
+    const spies = open({
+      'GET /v1/sandbox-job-definitions': () => ({ items: [{ name: 'ci', revision: 3 }] }),
+      'GET /v1/sandbox-job-definitions/{name}/trigger': () => trigger,
+      'PUT /v1/sandbox-job-definitions/{name}/trigger': ({ body }) => body,
+    }).spies;
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit triggers: ci' }));
+    let dialog = await screen.findByRole('dialog', { name: 'What starts ci' });
+    trigger = { repository: 'acme/api', base_branches: ['next'] };
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByText(/Someone changed these settings/)).toBeInTheDocument();
+    expect(spies.PUT).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Close' })[0]);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit triggers: ci' }));
+    dialog = await screen.findByRole('dialog', { name: 'What starts ci' });
+    expect(within(dialog).getByLabelText('Only into these branches')).toHaveValue('next');
+  });
+
+  it('says that a run by hand has no matrix values', async () => {
+    open({
+      'GET /v1/sandbox-job-definitions': () => ({ items: [{ name: 'ci', revision: 3 }] }),
+      'GET /v1/sandbox-job-definitions/{name}/trigger': () => ({
+        repository: 'acme/api',
+        matrix: { NODE: ['20', '22'] },
+      }),
+    });
+    const button = await screen.findByRole('button', { name: 'Run: ci' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    expect(await screen.findByRole('dialog', { name: 'Run ci' })).toHaveTextContent(
+      'without a value for NODE'
+    );
   });
 
   it('asks the server for the chosen job and result', async () => {

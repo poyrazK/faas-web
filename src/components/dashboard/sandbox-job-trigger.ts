@@ -72,6 +72,23 @@ export function triggerOfDraft(
   return next;
 }
 
+/** Whether two reads of a trigger hold the same settings. */
+export function sameTrigger(a: SandboxJobTrigger | null, b: SandboxJobTrigger | null): boolean {
+  const settings = (trigger: SandboxJobTrigger | null) =>
+    trigger && JSON.stringify(triggerOfDraft(trigger, draftOfTrigger(trigger)));
+  return settings(a) === settings(b);
+}
+
+/** What a run by hand does not do, or undefined when it does the same. */
+export function manualRunNote(trigger: SandboxJobTrigger | null): string | undefined {
+  if (trigger?.workflow) {
+    return `This runs only this job, not the pipeline ${trigger.workflow} that GitHub starts.`;
+  }
+  const names = Object.keys(trigger?.matrix ?? {});
+  if (names.length === 0) return undefined;
+  return `This runs the job once, without a value for ${names.join(', ')}. Only runs that GitHub or the schedule starts set the matrix.`;
+}
+
 /** Settings only the CLI and the API change, in words. */
 export function otherSettings(trigger: SandboxJobTrigger): string[] {
   return [
