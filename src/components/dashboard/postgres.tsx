@@ -61,6 +61,7 @@ import {
 } from './postgres-words';
 import { PostgresUsage } from './postgres-usage';
 import { LiveQueries } from './postgres-live-queries';
+import { PostgresRestoreDrill } from './postgres-restore-drill';
 
 export { explainPostgres } from './postgres-shared';
 
@@ -461,7 +462,7 @@ function DatabaseDetail({
 }) {
   const { toast } = useToast();
   const confirm = useConfirm();
-  const { org, label } = useWorkspaceTarget();
+  const { org, label, ready: workspaceReady } = useWorkspaceTarget();
   const whose = org ? `${label}'s` : 'Your';
   const scheduled = scheduledDelete(database);
   const remove = useDeletePostgresDatabase();
@@ -683,6 +684,15 @@ function DatabaseDetail({
               <Undo className="h-3.5 w-3.5" />
               Restore a copy…
             </Button>
+            {database.state === 'ready' && (
+              <PostgresRestoreDrill
+                key={`${org ?? 'personal'}:${database.id}`}
+                id={database.id}
+                name={database.name}
+                org={org}
+                ready={workspaceReady}
+              />
+            )}
           </div>
           <Bindings
             database={database}
