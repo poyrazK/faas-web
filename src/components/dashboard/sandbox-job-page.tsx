@@ -1,9 +1,16 @@
 import { useState } from 'react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/confirm';
 import { CopyableId } from '@/components/ui/copyable-id';
 import { Timestamp } from '@/components/ui/timestamp';
+import { useToast } from '@/components/ui/toast';
+import { errorMessage } from '@/lib/api/errors';
 import {
   logText,
   sandboxJobDone,
+  useCancelSandboxJob,
+  useRerunSandboxJob,
   useSandboxJob,
   useSandboxJobLog,
   type SandboxJob,
@@ -33,6 +40,9 @@ function ending(result: { exit_code?: number; signal?: number }): string | undef
 
 /** What happened to the job, in one sentence. */
 export function jobAnswer(job: SandboxJob): { tone: AgentTone; text: string } {
+  if (job.cancel_requested && !sandboxJobDone(job)) {
+    return { tone: 'warning', text: 'The job is stopping.' };
+  }
   switch (job.state) {
     case 'succeeded':
       return { tone: 'good', text: 'The job passed.' };
@@ -153,6 +163,68 @@ function StepRow({ jobId, step, start }: { jobId: string; step: SandboxJobStep; 
   );
 }
 
+/** Stop while it runs, run again after. */
+function JobActions({ job }: { job: SandboxJob }) {
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const { toast } = useToast();
+  const cancel = useCancelSandboxJob(job.id);
+  const rerun = useRerunSandboxJob(job.id);
+  // One key for the page, so a second press after a lost answer finds the same job.
+  const [key] = useState(() => crypto.randomUUID());
+
+  if (sandboxJobDone(job)) {
+    const again = async () => {
+      try {
+        const next = await rerun.mutateAsync(key);
+        void navigate({ to: '/dashboard/sandbox-jobs/$jobId', params: { jobId: next.id } });
+      } catch (error) {
+        toast({
+          kind: 'error',
+          title: 'Could not run the job again',
+          description: errorMessage(error),
+          error,
+        });
+      }
+    };
+    return (
+      <Button size="sm" variant="outline" busy={rerun.isPending} onClick={() => void again()}>
+        Run again
+      </Button>
+    );
+  }
+  const stop = async () => {
+    const ok = await confirm({
+      title: 'Stop this job?',
+      description: 'Its command ends, and the steps that are left do not run.',
+      confirmLabel: 'Stop job',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await cancel.mutateAsync();
+    } catch (error) {
+      toast({
+        kind: 'error',
+        title: 'Could not stop the job',
+        description: errorMessage(error),
+        error,
+      });
+    }
+  };
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      busy={cancel.isPending}
+      disabled={job.cancel_requested}
+      onClick={() => void stop()}
+    >
+      Stop job
+    </Button>
+  );
+}
+
 function Commit({ job }: { job: SandboxJob }) {
   const sha = job.checkout?.commit_sha;
   if (!job.repository || !sha) return null;
@@ -207,6 +279,7 @@ export function SandboxJobPage({ jobId }: { jobId: string }) {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={title}
+        actions={<JobActions job={job} />}
         meta={
           matrix.length > 0 && (
             <span className="font-mono text-xs text-muted-foreground">
@@ -220,6 +293,19 @@ export function SandboxJobPage({ jobId }: { jobId: string }) {
           {answer.text}
         </Answer>
         <Commit job={job} />
+        {job.rerun_of && (
+          <p className="text-sm text-muted-foreground">
+            Runs{' '}
+            <Link
+              to="/dashboard/sandbox-jobs/$jobId"
+              params={{ jobId: job.rerun_of }}
+              className="text-brand underline underline-offset-4"
+            >
+              an earlier job
+            </Link>{' '}
+            again. Its result does not change a GitHub Check.
+          </p>
+        )}
         {job.state === 'failed' && job.failure?.next_action && (
           <p className="text-sm text-muted-foreground">{job.failure.next_action}</p>
         )}

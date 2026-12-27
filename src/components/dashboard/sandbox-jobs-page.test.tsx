@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SandboxJob } from '@/lib/api/sandbox-jobs';
 import { problem, renderWithProviders, routeApi, type Handlers } from '@/test/monetization';
 
+const navigate = vi.fn();
+vi.mock('@/lib/auth', () => ({ useAuth: () => ({ account: { id: 'acct-1' } }) }));
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
   Link: ({ children, params }: { children: ReactNode; params: { jobId: string } }) => (
     <a href={`/dashboard/sandbox-jobs/${params.jobId}`}>{children}</a>
   ),
@@ -35,7 +38,10 @@ function open(handlers: Handlers = {}, filter = {}) {
   return { onFilter, spies };
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  navigate.mockReset();
+});
 
 describe('the sandbox jobs page', () => {
   it('lists jobs with their result and reads older ones on request', async () => {
@@ -113,8 +119,85 @@ describe('the sandbox jobs page', () => {
     ).toBeInTheDocument();
     expect(nightly).not.toHaveTextContent('pull request');
 
-    await userEvent.click(within(nightly).getByRole('button', { name: 'Show runs of nightly' }));
+    await userEvent.click(within(nightly).getByRole('button', { name: 'Show runs: nightly' }));
     expect(onFilter).toHaveBeenCalledWith({ definition: 'nightly' });
+  });
+
+  it('runs a draft by its number on the chosen source', async () => {
+    const bodies: unknown[] = [];
+    open({
+      'GET /v1/sandbox-job-definitions': () => ({
+        items: null,
+        drafts: [{ name: 'new', revision: 2 }],
+      }),
+      'GET /v1/sandbox-job-definitions/{name}/trigger': () =>
+        problem(404, 'sandbox_job_trigger_not_found'),
+      'POST /v1/sandbox-job-definitions/{name}/run': ({ body }) => {
+        bodies.push(body);
+        return job(9);
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Run: new' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Run new' });
+    // A draft has nothing a trigger could start.
+    expect(screen.queryByRole('button', { name: 'Add triggers: new' })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Run job' }));
+    expect(
+      await within(dialog).findByText('Enter a repository as owner/name.')
+    ).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText('Repository'), 'acme/api');
+    await userEvent.type(within(dialog).getByLabelText('Branch, tag or commit'), 'next');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Run job' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(bodies).toEqual([{ repository: 'acme/api', ref: 'next', revision: 2 }]);
+  });
+
+  it('edits a trigger without losing what the dialog does not show', async () => {
+    const stored: unknown[] = [];
+    let trigger: unknown = {
+      repository: 'acme/api',
+      installation_id: 7,
+      matrix: { NODE: ['20', '22'] },
+      merge_result: true,
+    };
+    open({
+      'GET /v1/sandbox-job-definitions': () => ({ items: [{ name: 'ci', revision: 3 }] }),
+      'GET /v1/sandbox-job-definitions/{name}/trigger': () =>
+        trigger ?? problem(404, 'sandbox_job_trigger_not_found'),
+      'PUT /v1/sandbox-job-definitions/{name}/trigger': ({ body }) => {
+        stored.push(body);
+        return (trigger = body);
+      },
+      'DELETE /v1/sandbox-job-definitions/{name}/trigger': () => {
+        trigger = null;
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit triggers: ci' }));
+    let dialog = await screen.findByRole('dialog', { name: 'What starts ci' });
+    expect(dialog).toHaveTextContent('Kept as it is: matrix, merge result.');
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Pushes' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByText('Enter at least one branch.')).toBeInTheDocument();
+    expect(stored).toEqual([]);
+    await userEvent.type(within(dialog).getByLabelText('Branches'), 'main, release');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Pushes to main, release')).toBeInTheDocument();
+    expect(stored).toEqual([
+      {
+        repository: 'acme/api',
+        installation_id: 7,
+        matrix: { NODE: ['20', '22'] },
+        merge_result: true,
+        push_branches: ['main', 'release'],
+      },
+    ]);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit triggers: ci' }));
+    dialog = await screen.findByRole('dialog', { name: 'What starts ci' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Stop starting ci from GitHub?' });
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Stop' }));
+    expect(await screen.findByRole('button', { name: 'Add triggers: ci' })).toBeInTheDocument();
   });
 
   it('asks the server for the chosen job and result', async () => {
