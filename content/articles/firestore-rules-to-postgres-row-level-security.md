@@ -126,7 +126,7 @@ Firestore, a [REST API on Postgres with row-level
 security](/articles/postgres-rest-api-row-level-security) does that without a
 backend. It's in beta.
 
-Related: [Postgres replica lag and read-after-write](/articles/postgres-replica-lag-read-after-write),
+Related: [Gregale vs Firebase](/vs/firebase), [Postgres replica lag and read-after-write](/articles/postgres-replica-lag-read-after-write),
 [MongoDB to Postgres: JSONB or tables](/articles/mongodb-to-postgres-jsonb-or-tables) and
 [host Python FastAPI with Supabase](/articles/host-python-fastapi-with-supabase).
 

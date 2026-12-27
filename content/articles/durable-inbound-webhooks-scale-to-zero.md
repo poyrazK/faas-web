@@ -141,6 +141,7 @@ Checked against each vendor's public documentation on December 26, 2026:
 ## Next steps
 
 - [Start from our Stripe example](https://github.com/gregale-dev/durable-stripe-webhooks).
+- [Host a Shopify app that does not lose an order](/solutions/shopify-apps).
 - [Send webhooks to your own customers](/articles/send-signed-deployment-webhooks-with-retries).
 - [Run code when a row in Postgres changes](/articles/run-code-when-postgres-row-changes).
 - [Webhooks and workflows on Gregale](/features/durable-webhooks-and-workflows), and

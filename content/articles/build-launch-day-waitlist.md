@@ -141,6 +141,7 @@ Gregale facts come from the runs above, [edge rules](/docs/edge-rules), the
 
 ## Related
 
+- [Launch day: stay online when everyone comes at once](/solutions/launch-day)
 - [Rate limits for each tenant without Redis](/articles/per-tenant-api-rate-limiting-without-redis)
 - [Host a frontend and an API on one domain](/articles/host-frontend-and-api-on-same-domain)
 - [Build a paid product's backend](/articles/build-paid-saas-backend-stripe-postgres)

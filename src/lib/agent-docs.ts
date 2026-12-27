@@ -259,6 +259,10 @@ export function comparisonPage(comparison: Comparison, checkedOn: string, siteUr
   );
 }
 
+function firstSentence(summary: string): string {
+  return summary.split(/(?<=[.!?]”?)\s+(?=[A-Z“])/)[0];
+}
+
 export function llmsIndex(
   intro: string,
   siteUrl: string,
@@ -279,14 +283,21 @@ export function llmsIndex(
   parts.push(
     `## Integrations\n\n- [All integrations](${siteUrl}/integrations.md)\n${integrations.join('\n')}`
   );
+  // One sentence each keeps the file short; the index pages have the full summaries.
   const features = FEATURES.map(
-    (entry) => `- [${entry.title}](${siteUrl}/features/${entry.slug}.md): ${entry.summary}`
+    (entry) =>
+      `- [${entry.title}](${siteUrl}/features/${entry.slug}.md): ${firstSentence(entry.summary)}`
   );
-  parts.push(`## ${FEATURES_TITLE}\n\n${features.join('\n')}`);
+  parts.push(
+    `## ${FEATURES_TITLE}\n\n- [All features, with full summaries](${siteUrl}/features.md)\n${features.join('\n')}`
+  );
   const solutions = SOLUTIONS.map(
-    (entry) => `- [${entry.title}](${siteUrl}/solutions/${entry.slug}.md): ${entry.summary}`
+    (entry) =>
+      `- [${entry.title}](${siteUrl}/solutions/${entry.slug}.md): ${firstSentence(entry.summary)}`
   );
-  parts.push(`## ${SOLUTIONS_TITLE}\n\n${solutions.join('\n')}`);
+  parts.push(
+    `## ${SOLUTIONS_TITLE}\n\n- [All solutions, with full summaries](${siteUrl}/solutions.md)\n${solutions.join('\n')}`
+  );
   const templates = PUBLIC_TEMPLATES.map(
     (entry) => `- [${entry.title}](${entry.repoUrl}) (${entry.runtime}): ${entry.summary}`
   );

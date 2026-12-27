@@ -360,6 +360,7 @@ Checked on December 1, 2026:
 [Gregale crons](/docs/crons) and
 [Deploy a Laravel app on Gregale](/docs/deploy-laravel).
 
+[Gregale vs Laravel Cloud](/vs/laravel-cloud) compares the two topic by topic.
 Pricing a managed option first? [Laravel Cloud or AWS for one Laravel app](/articles/laravel-cloud-vs-aws-pricing) prices both at low and steady load.
 
 Thinking about a bigger server? [Laravel Octane vs

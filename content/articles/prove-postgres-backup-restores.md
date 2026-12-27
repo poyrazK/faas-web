@@ -146,6 +146,7 @@ Gregale facts come from the run above and the
 
 ## Related
 
+- [Tested backups on Gregale](/features/tested-backups)
 - [Undo a bad DELETE with a point-in-time restore](/articles/undo-bad-delete-postgres-point-in-time-restore)
 - [Restore one table with pg_restore](/articles/pg-restore-single-table)
 - [Test a migration on a copy of your data](/articles/test-migration-postgres-branch-ttl)

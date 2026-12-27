@@ -154,6 +154,7 @@ checked December 23, 2026:
 
 ## Related
 
+- [Private services on Gregale](/features/private-services)
 - [Timeouts and retries without charging twice](/articles/timeouts-retries-between-services-without-charging-twice)
 - [Private networking between services without a VPC](/articles/private-microservice-networking-no-vpc)
 - [Move a memory-heavy route to its own app](/articles/move-memory-heavy-route-to-own-app)

@@ -1,3 +1,4 @@
+import { PLATFORM_FEATURE_VENDORS } from './platform-feature-vendors.ts';
 import { PRODUCT_FEATURE_VENDORS } from './product-feature-vendors.ts';
 import { RUNNING_FEATURE_VENDORS } from './running-feature-vendors.ts';
 import { SERVICE_FEATURE_VENDORS } from './service-feature-vendors.ts';
@@ -34,6 +35,7 @@ export const FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> = {
   ...RUNNING_FEATURE_VENDORS,
   ...SERVICE_FEATURE_VENDORS,
   ...WORK_FEATURE_VENDORS,
+  ...PLATFORM_FEATURE_VENDORS,
   'database-rollbacks': {
     heading: 'How Heroku, Render, Railway, Fly.io and Vercel handle a bad release',
     checkedOn: '2026-12-25',

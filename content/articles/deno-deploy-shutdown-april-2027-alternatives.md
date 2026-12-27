@@ -33,6 +33,8 @@ Read [Container compatibility](/docs/container-compatibility) before putting a D
 - **Always use Web Crypto (`crypto.randomUUID()` / `crypto.getRandomValues()`), never `Math.random()`:** Per Gregale's container-compatibility docs, **Deno and Bun do not load Gregale's Node `Math.random` PRNG reseed after snapshot restore**—meaning `Math.random()` across snapshot wakes is unsafe for tokens or IDs.
 - **No Deno KV drop-in:** State belongs in Managed PostgreSQL (`$10`/mo Hobby+) or S3-compatible object storage.
 
+We ran a small `Deno.serve()` app on Gregale from a six-line Dockerfile on December 26, 2026: it was live 58 seconds after the command. [Gregale vs Deno Deploy](/vs/deno-deploy) lists what moves and what you have to replace.
+
 See [Cloudflare Workers alternatives](/articles/cloudflare-workers-alternatives) and [Container compatibility](/docs/container-compatibility).
 
 ## Sources

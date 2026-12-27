@@ -2277,6 +2277,510 @@ export function comparisons(catalog: Catalog): Comparison[] {
         },
       ],
     },
+    {
+      slug: 'firebase',
+      competitor: 'Firebase',
+      publishedOn: '2026-12-26',
+      checkedOn: '2026-12-26',
+      summary:
+        'Gregale vs Firebase: a place to run your own backend against a backend you call from the app. Data, limits on cost, releases and leaving compared.',
+      rows: [
+        {
+          topic: 'What it is',
+          gregale:
+            'A place to run your own backend, in any language, with managed PostgreSQL, storage and releases around it.',
+          them: 'A set of Google services that a mobile or web app calls directly: a document database, sign-in, files, push messages and functions.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'Spark has daily amounts for each product, such as 50,000 reads and 20,000 writes in Firestore. A product that is used up is off until the next period. Functions and App Hosting are not part of it.',
+        },
+        {
+          topic: 'Lowest paid plan',
+          gregale: g.rows.paid,
+          them: 'Blaze has no monthly price. You pay for what each product uses beyond the free amounts, on a Google Cloud bill.',
+        },
+        {
+          topic: 'How compute is billed',
+          gregale: g.rows.billing,
+          them: 'By calls, memory and processor time for functions, with 2 million calls a month included and $0.40 for each million after that. Firestore counts each document that is read or written.',
+        },
+        {
+          topic: 'A limit on the bill',
+          gregale:
+            'A paid plan always has a cap on what you pay beyond it. When it is reached, the apps stop.',
+          them: 'Budgets send a message. For Functions, App Hosting, AI Logic and Extensions a budget can also pause the service. For Firestore, Hosting and the others there is no such stop.',
+        },
+        {
+          topic: 'Idle apps',
+          gregale: g.rows.idle,
+          them: 'Functions run only when called. To avoid a slow first call you can keep a minimum of copies ready, and you pay for them.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'App Hosting and Hosting can go back to an earlier version at once. A deploy of a function updates the one that is live.',
+        },
+        {
+          topic: 'Postgres',
+          gregale: g.rows.postgres,
+          them: 'SQL Connect puts an API on a Cloud SQL database. After a trial of 3 months, the database starts at $9.37 a month. Firestore, the usual choice, is not SQL.',
+        },
+        {
+          topic: 'Preview environments',
+          gregale: g.rows.previews,
+          them: 'Hosting has preview channels for the pages of a site. The backend behind them is the same project unless you make a second one.',
+        },
+        {
+          topic: 'Regions',
+          gregale: g.rows.regions,
+          them: 'You choose a region for each function and database, in many parts of the world.',
+        },
+      ],
+      theyFit: [
+        'You build a mobile app that must work without a connection and catch up later. Firestore does this on the phone, and Gregale has nothing like it.',
+        'You want sign-in, push messages and crash reports for iOS and Android from one company.',
+        'You do not want a server at all, and your data fits into documents.',
+      ],
+      gregaleFits: [
+        'Your data has relations, and you want normal SQL instead of copies of the same document in three places.',
+        'You are afraid of a night with ten million reads. Here the bill has a cap, and the app stops at it.',
+        'Your backend is a real program with its own packages: Python, Go, a container.',
+        'You want to be able to leave. Your code is a normal web server and your data is a normal PostgreSQL database.',
+      ],
+      migrateDoc: 'deploy-from-source',
+      migrateLabel: 'Deploy your own backend',
+      articles: [
+        'supabase-vs-firebase-offline-mobile',
+        'firestore-rules-to-postgres-row-level-security',
+        'stop-bot-traffic-cloud-bill-shock',
+      ],
+      faq: [
+        {
+          question: 'How much does Gregale cost compared with Firebase?',
+          answer: costAnswer(
+            'Firebase has no fixed price: a small app can cost nothing and a busy one depends on how many documents each screen reads. ' +
+              'Count the reads of one screen, multiply them by your visits, and compare that number.'
+          ),
+        },
+        {
+          question: 'Can I keep Firebase sign-in and move the rest?',
+          answer:
+            'Yes, and it is a good first step. Your app sends the Firebase token with each request, and your server on Gregale checks it with the Firebase library. Users notice nothing.',
+        },
+        {
+          question: 'How do I move my Firestore data to PostgreSQL?',
+          answer:
+            'There is no button for it. You design tables, write a script that reads the collections and inserts rows, and run both for a while. The rules that you wrote for Firestore become checks in your server or rules in the database. Plan days and not an hour.',
+        },
+        {
+          question: 'What happens if a release breaks?',
+          answer:
+            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On Firebase, you go back to an earlier version of a site yourself, and a function is repaired with another deploy.',
+        },
+      ],
+      sources: [
+        { label: 'Firebase pricing', url: 'https://firebase.google.com/pricing' },
+        {
+          label: 'Firebase plans',
+          url: 'https://firebase.google.com/docs/projects/billing/firebase-pricing-plans',
+        },
+        {
+          label: 'Avoid surprise bills',
+          url: 'https://firebase.google.com/docs/projects/billing/avoid-surprise-bills',
+        },
+        {
+          label: 'Functions quotas',
+          url: 'https://firebase.google.com/docs/functions/quotas',
+        },
+        {
+          label: 'App Hosting rollouts',
+          url: 'https://firebase.google.com/docs/app-hosting/rollouts',
+        },
+        { label: 'SQL Connect', url: 'https://firebase.google.com/docs/sql-connect' },
+        {
+          label: 'Hosting channels and releases',
+          url: 'https://firebase.google.com/docs/hosting/manage-hosting-resources',
+        },
+      ],
+    },
+    {
+      slug: 'aws-lambda',
+      competitor: 'AWS Lambda',
+      publishedOn: '2026-12-26',
+      checkedOn: '2026-12-26',
+      summary:
+        'Gregale vs AWS Lambda: one platform for a web backend against the function service of AWS. Time limits, the first call, releases, cost and setup.',
+      rows: [
+        {
+          topic: 'What it is',
+          gregale:
+            'A platform for web apps, functions and containers. The address, the database, logs and safe releases are part of it.',
+          them: 'A service that runs your code when something happens in AWS. You connect it with other services for the database, the logs and the rest.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: '1 million requests and 400,000 GB-seconds a month at no charge. The services around it have their own prices.',
+        },
+        {
+          topic: 'Lowest paid plan',
+          gregale: g.rows.paid,
+          them: 'There is no plan. You pay $0.20 for each million requests and for the memory and time of each run.',
+        },
+        {
+          topic: 'How compute is billed',
+          gregale: g.rows.billing,
+          them: 'By memory and time, in milliseconds. A classic function handles one request at a time, so a slow database call is paid for each request. The new Web Functions handle several and bill the time the processor works.',
+        },
+        {
+          topic: 'Idle apps',
+          gregale: g.rows.idle,
+          them: 'Nothing runs between calls. The next call after a pause starts a new copy. SnapStart makes that faster for Java, Python and .NET, and you can pay to keep copies ready.',
+        },
+        {
+          topic: 'How long a request may run',
+          gregale:
+            'From 30 seconds on Free to 15 minutes on Scale. Split longer work into the steps of a workflow.',
+          them: 'A function may run for 30 minutes. Behind an API Gateway HTTP API, the answer must come within 30 seconds.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'An update takes over at once. For a gradual release you make versions and an alias with weights, and set the alarms that take it back.',
+        },
+        {
+          topic: 'Postgres',
+          gregale: g.rows.postgres,
+          them: 'Not part of Lambda. Teams add RDS or Aurora, a private network, and often a proxy so that many copies do not use up the connections.',
+        },
+        {
+          topic: 'Preview environments',
+          gregale: g.rows.previews,
+          them: 'Not built in. You describe the whole setup as code and create it once more for each branch.',
+        },
+        {
+          topic: 'Local disk',
+          gregale: g.rows.disk,
+          them: 'A folder for temporary files, from 512 MB to 10 GB.',
+        },
+        {
+          topic: 'Regions',
+          gregale: g.rows.regions,
+          them: 'AWS has 40 regions around the world.',
+        },
+      ],
+      theyFit: [
+        'The work starts in AWS: a file in S3, a row in DynamoDB, a message in SQS.',
+        'You need a certain region, a compliance report today, or a contract with an uptime number.',
+        'Your company already has people, rules and tools for AWS.',
+      ],
+      gregaleFits: [
+        'You have a web app or an API and want one command instead of ten services.',
+        'You want to deploy a normal server, in Express, FastAPI or a container, and not a handler for each route.',
+        'You want gradual releases that go back by themselves, without building them from alarms and aliases.',
+        'You want to know the most you can pay in a month before the month starts.',
+      ],
+      migrateDoc: 'functions',
+      migrateLabel: 'Write a function on Gregale',
+      articles: [
+        'aws-lambda-timeout-limit',
+        'lambda-provisioned-concurrency-cost',
+        'call-one-serverless-function-from-another',
+        'api-gateway-vs-alb-cost',
+        'sqs-vs-eventbridge',
+      ],
+      faq: [
+        {
+          question: 'How much does Gregale cost compared with AWS Lambda?',
+          answer: costAnswer(
+            'For a few thousand calls a month, Lambda itself costs nothing. The bill comes from what stands around it: the database that runs all day, the gateway, the logs and the network. ' +
+              'Compare the whole list and not only the functions.'
+          ),
+        },
+        {
+          question: 'Can I move a Lambda function without rewriting it?',
+          answer:
+            'The code that does the work moves as it is. The outer part changes, because a Lambda handler gets an AWS event and a function here gets a web request. If your function already contains Express or FastAPI, deploy that app directly and delete the adapter.',
+        },
+        {
+          question: 'Can an app on Gregale use S3 or DynamoDB?',
+          answer:
+            'Yes, over the internet with an AWS key that you save as a secret. There is no private connection to your AWS network, and AWS bills the data that leaves it.',
+        },
+        {
+          question: 'What happens if a release breaks?',
+          answer:
+            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On Lambda, the new code serves everybody at once unless you set up an alias with weights and alarms.',
+        },
+      ],
+      sources: [
+        { label: 'Lambda pricing', url: 'https://aws.amazon.com/lambda/pricing/' },
+        {
+          label: 'Lambda quotas',
+          url: 'https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html',
+        },
+        {
+          label: 'Weighted alias',
+          url: 'https://docs.aws.amazon.com/lambda/latest/dg/configuring-alias-routing.html',
+        },
+        {
+          label: 'Web Functions',
+          url: 'https://docs.aws.amazon.com/lambda/latest/dg/web-functions.html',
+        },
+        {
+          label: 'SnapStart',
+          url: 'https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html',
+        },
+        {
+          label: 'HTTP API quotas',
+          url: 'https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-quotas.html',
+        },
+        {
+          label: 'AWS regions',
+          url: 'https://aws.amazon.com/about-aws/global-infrastructure/regions_az/',
+        },
+      ],
+    },
+    {
+      slug: 'deno-deploy',
+      competitor: 'Deno Deploy',
+      publishedOn: '2026-12-26',
+      checkedOn: '2026-12-26',
+      summary:
+        'Gregale vs Deno Deploy: Deno Deploy closes in April 2027. What it offers until then, what moves without changes and what you have to replace.',
+      rows: [
+        {
+          topic: 'The next months',
+          gregale: 'Open for new apps.',
+          them: 'Deno said on October 9, 2026 that its team joins Cloudflare. Deno Deploy runs for about six more months and ends in April 2027. Paying customers get help with a move to Cloudflare Workers.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: '1 million requests, 10 hours of processor time, 150 GiB-hours of memory and 20 GiB of traffic a month, for 10 apps.',
+        },
+        {
+          topic: 'Lowest paid plan',
+          gregale: g.rows.paid,
+          them: 'Pro costs $20 a month with 5 million requests, 50 hours of processor time, 750 GiB-hours of memory, 200 GiB of traffic and 50 apps.',
+        },
+        {
+          topic: 'How compute is billed',
+          gregale: g.rows.billing,
+          them: 'By requests, processor time, memory and traffic. Beyond the Pro plan, $2 for each million requests and $0.10 for each hour of processor time.',
+        },
+        {
+          topic: 'Idle apps',
+          gregale: g.rows.idle,
+          them: 'An app stops between 5 seconds and 10 minutes after its last request. The next one starts it from zero.',
+        },
+        {
+          topic: 'How Deno code runs',
+          gregale:
+            'In a container with the official Deno image. You add a Dockerfile of a few lines. There is no build made for Deno.',
+          them: 'Directly from your repository, without a Dockerfile.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'A new revision takes over the production timeline. You can make an earlier revision active again.',
+        },
+        {
+          topic: 'Postgres',
+          gregale: g.rows.postgres,
+          them: 'You link a PostgreSQL database from another company, or create one from Prisma. Deno KV is built in.',
+        },
+        {
+          topic: 'Preview environments',
+          gregale: g.rows.previews,
+          them: 'Each branch gets its own address.',
+        },
+        {
+          topic: 'Local disk',
+          gregale: g.rows.disk,
+          them: 'Each copy of an app has its own files. They are not shared.',
+        },
+      ],
+      theyFit: [
+        'Your app has to live only until spring, for a course or an event.',
+        'You plan to go to Cloudflare Workers anyway. Then stay, and use the help that Deno offers for that move.',
+        'Your app must answer from many places in the world. In that case look at Cloudflare Workers, not at us.',
+      ],
+      gregaleFits: [
+        'You want to keep Deno.serve and your packages as they are, and not rewrite the app for Workers.',
+        'Your app talks to PostgreSQL, and you want both in one place.',
+        'Your work takes longer or needs more memory than a small web handler.',
+        'You want to move once and early, and test it for some weeks before April.',
+      ],
+      migrateDoc: 'container-compatibility',
+      migrateLabel: 'What a container needs',
+      articles: [
+        'deno-deploy-shutdown-april-2027-alternatives',
+        'deploy-docker-container-scale-to-zero-no-rewrite',
+        'test-docker-image-boots-before-deploy',
+      ],
+      faq: [
+        {
+          question: 'How much does Gregale cost compared with Deno Deploy?',
+          answer: costAnswer(
+            'Deno Deploy Pro costs $20 a month until it closes. A small app fits into its free plan today, so for a hobby project the move is about time and not about money.'
+          ),
+        },
+        {
+          question: 'Does my Deno code run on Gregale without changes?',
+          answer:
+            'A normal web server does. We deployed a small Deno.serve app with a Dockerfile of six lines on December 26, 2026, and it answered 58 seconds after the command. What does not come along is Deno KV and the schedules in Deno.cron. Use PostgreSQL and a scheduled task for those.',
+        },
+        {
+          question: 'Is there anything to watch for with Deno?',
+          answer:
+            'Yes, one thing. A copy of your app can start from a saved state, and Math.random in Deno then may give the same numbers in two copies. Use crypto.randomUUID or crypto.getRandomValues for tokens and IDs, as you should anyway.',
+        },
+        {
+          question: 'What happens if a release breaks?',
+          answer:
+            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On Deno Deploy, a new revision serves everybody, and you make the earlier one active again yourself.',
+        },
+      ],
+      sources: [
+        { label: 'Deno joins Cloudflare', url: 'https://deno.com/blog/cloudflare' },
+        { label: 'Deno Deploy pricing', url: 'https://deno.com/deploy/pricing' },
+        { label: 'Deno Deploy docs', url: 'https://docs.deno.com/deploy/' },
+        {
+          label: 'Timelines and rollback',
+          url: 'https://docs.deno.com/deploy/reference/timelines/',
+        },
+        {
+          label: 'Databases',
+          url: 'https://docs.deno.com/deploy/reference/databases/',
+        },
+        { label: 'Runtime', url: 'https://docs.deno.com/deploy/reference/runtime/' },
+      ],
+    },
+    {
+      slug: 'laravel-cloud',
+      competitor: 'Laravel Cloud',
+      publishedOn: '2026-12-26',
+      checkedOn: '2026-12-26',
+      summary:
+        'Gregale vs Laravel Cloud: a platform for any language against one made by the Laravel team. Queues, sleep, releases, databases and price compared.',
+      rows: [
+        {
+          topic: 'What it is',
+          gregale:
+            'A platform for apps in any language. Laravel runs in a container that Gregale builds from your repository.',
+          them: 'A platform made by the Laravel team. It knows queues, the scheduler and Octane, and also runs Symfony, Node.js, Python, Rails, Go and Rust apps.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'None. The first month of Starter is free.',
+        },
+        {
+          topic: 'Lowest paid plan',
+          gregale: g.rows.paid,
+          them: 'Starter costs $5 a month plus use, with $5 of credit. Growth costs $20 a month plus use and adds autoscaling and unlimited previews.',
+        },
+        {
+          topic: 'How compute is billed',
+          gregale: g.rows.billing,
+          them: 'By the size of the app and the time it is awake. Databases, caches and queues are billed on their own.',
+        },
+        {
+          topic: 'Idle apps',
+          gregale: g.rows.idle,
+          them: 'Flex sizes can sleep after a time you choose. The new ones wake in under half a second. A job in the queue of a sleeping app waits until the app is awake, unless you use managed queues.',
+        },
+        {
+          topic: 'Queues and the scheduler',
+          gregale:
+            'No worker that runs all day. A scheduled task wakes the app and works through the queue, for example every minute.',
+          them: 'Built in. You add a managed queue or a worker in the dashboard, and scheduled tasks run without a server of your own.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'A new version replaces the old one without a break. You can go back one step, to the version that was live before.',
+        },
+        {
+          topic: 'Postgres',
+          gregale: g.rows.postgres,
+          them: 'Serverless Postgres that can sleep and go back in time, and MySQL. You attach them in the dashboard.',
+        },
+        {
+          topic: 'Preview environments',
+          gregale: g.rows.previews,
+          them: 'For one app on Starter, without a limit from Growth on.',
+        },
+        {
+          topic: 'A limit on the bill',
+          gregale:
+            'A paid plan always has a cap on what you pay beyond it. When it is reached, the apps stop.',
+          them: 'You can set a limit that sends a message or stops all compute.',
+        },
+        {
+          topic: 'Regions',
+          gregale: g.rows.regions,
+          them: 'Nine, in North America, Europe and Asia-Pacific.',
+        },
+      ],
+      theyFit: [
+        'Your product is a Laravel app and will stay one. The people who write the framework also run the platform.',
+        'You depend on queues that work all day, on Horizon or on websockets with Reverb.',
+        'You need MySQL as a managed database, or a region close to your users.',
+      ],
+      gregaleFits: [
+        'Laravel is one part, and next to it you have a Python service, a Node.js worker or a container.',
+        'You want a new version to meet 1% of your visitors first and go back by itself.',
+        'You have several small apps that sleep most of the day. Hobby holds five of them.',
+        'You want to go back further than one version.',
+      ],
+      migrateDoc: 'deploy-laravel',
+      migrateLabel: 'Deploy a Laravel app',
+      articles: [
+        'host-laravel-app-queue-worker-database',
+        'laravel-cloud-vs-aws-pricing',
+        'laravel-horizon-restart-without-losing-jobs',
+        'laravel-octane-vs-php-fpm',
+      ],
+      faq: [
+        {
+          question: 'How much does Gregale cost compared with Laravel Cloud?',
+          answer: costAnswer(
+            'Laravel Cloud starts at $5 a month plus use, so one small app can cost less there. ' +
+              'With a database, a cache and several apps, add up each line, because they are billed on their own.'
+          ),
+        },
+        {
+          question: 'Do Laravel queues work on Gregale?',
+          answer:
+            'Yes, in another way. There is no worker that waits all day. A scheduled task opens a route in your app every minute, and the app works until the queue is empty. For emails and small jobs that is enough. If a job must start in the same second, Laravel Cloud fits better.',
+        },
+        {
+          question: 'Do I have to write a Dockerfile for Laravel?',
+          answer:
+            'You need one, and our guide has it ready to copy. It installs the PHP extensions, builds the front end and runs the migrations before each release.',
+        },
+        {
+          question: 'What happens if a release breaks?',
+          answer:
+            'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On Laravel Cloud, everybody gets the new version at once, and you can go back to the one before it.',
+        },
+      ],
+      sources: [
+        { label: 'Laravel Cloud pricing and regions', url: 'https://laravel.com/cloud/pricing' },
+        { label: 'Compute', url: 'https://laravel.com/cloud/docs/compute' },
+        { label: 'Queues', url: 'https://laravel.com/cloud/docs/queues' },
+        { label: 'Deployments', url: 'https://laravel.com/cloud/docs/deployments' },
+        { label: 'Spending limits', url: 'https://laravel.com/cloud/docs/spending-limits' },
+        {
+          label: 'Serverless Postgres',
+          url: 'https://laravel.com/cloud/docs/resources/databases/postgres',
+        },
+      ],
+    },
   ];
 }
 
@@ -2299,4 +2803,8 @@ export const COMPARISON_SLUGS = [
   'netlify',
   'vps',
   'kubernetes',
+  'firebase',
+  'aws-lambda',
+  'deno-deploy',
+  'laravel-cloud',
 ] as const;
