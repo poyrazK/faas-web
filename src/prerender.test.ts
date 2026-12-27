@@ -1547,7 +1547,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'atomic-multi-service-releases',
         doc: 'project-releases',
-        modified: '2026-12-04',
+        modified: '2026-12-26',
       },
       {
         slug: 'pre-traffic-service-binding-verification',
@@ -1569,7 +1569,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'ssrf-protection-egress-denylist-paas',
         doc: 'egress-denylist',
-        modified: '2026-12-04',
+        modified: '2026-12-26',
       },
       {
         slug: 'stored-workflow-recovery-missed-schedules',
@@ -1582,7 +1582,7 @@ describeBuilt('prerendered pages', () => {
         modified: '2026-12-23',
       },
       { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity', modified: '2026-12-14' },
-      { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security' },
+      { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security', modified: '2026-12-26' },
       { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents', modified: '2026-12-26' },
       { slug: 'host-python-fastmcp-server', doc: 'mcp-hosting', modified: '2026-12-24' },
       { slug: 'remote-dev-environment-without-docker-desktop', doc: 'dev' },
@@ -1590,12 +1590,12 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'run-code-on-file-upload-bucket-trigger',
         doc: 'object-storage',
-        modified: '2026-12-22',
+        modified: '2026-12-26',
       },
       {
         slug: 'chained-cold-starts-wake-services-together',
         doc: 'multi-service',
-        modified: '2026-12-13',
+        modified: '2026-12-26',
       },
     ];
     const articlesIndex = readFileSync('dist/articles/index.html', 'utf8');
@@ -1638,11 +1638,15 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'show-waking-up-page-during-cold-start',
         doc: 'scale-to-zero',
-        modified: '2026-12-11',
+        modified: '2026-12-26',
       },
       { slug: 'fix-cors-errors-without-changing-backend-code', doc: 'edge-rules' },
-      { slug: 'add-security-headers-hsts-csp-without-code', doc: 'security' },
-      { slug: 'rate-limit-api-per-ip-without-code', doc: 'edge-rules' },
+      {
+        slug: 'add-security-headers-hsts-csp-without-code',
+        doc: 'security',
+        modified: '2026-12-26',
+      },
+      { slug: 'rate-limit-api-per-ip-without-code', doc: 'edge-rules', modified: '2026-12-26' },
     ];
     const articlesIndex = readFileSync('dist/articles/index.html', 'utf8');
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');

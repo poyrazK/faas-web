@@ -602,10 +602,10 @@ describe('articles', () => {
     expect(text).toContain(`Hobby costs ${formatPlanPrice(hobby.monthly)} a month`);
     expect(readFileSync('content/docs/dpa.md', 'utf8')).toContain('Customer request analytics');
     for (const step of [
-      '| `GET /api/orders/{id}` | 3 | 0 | 5 ms |',
-      '`news.ycombinator.com` 6, `www.google.com` 4 and `chatgpt.com` 3',
-      '`chrome` 14, `bot` 8',
-      'The test sent 21 requests',
+      '| `GET /api/orders/{id}` | 50 | 5 | 1 ms | 2 ms |',
+      '| `news.ycombinator.com` 40 |',
+      '| `bot` 12 |',
+      'We sent 190 visits',
     ]) {
       expect(text).toContain(step);
     }
@@ -1001,11 +1001,17 @@ describe('articles', () => {
     expect(egressDoc).toContain('gregale app APP_ID static-egress-ip set');
     expect(egressText).toContain('gregale app APP_ID static-egress-ip set');
 
-    const projectDoc = sources['../../content/docs/project-releases.md'].replace(/\s+/g, ' ');
+    const rollbackDoc = sources['../../content/docs/compose-rollback.md'].replace(/\s+/g, ' ');
     const graphDoc = sources['../../content/docs/service-release-graphs.md'].replace(/\s+/g, ' ');
     const atomicText = body('atomic-multi-service-releases').replace(/\s+/g, ' ');
-    expect(projectDoc).toContain('gregale deploy check --project');
-    expect(atomicText).toContain('gregale deploy check --project');
+    for (const snippet of [
+      'gregale project rollback shop --dry-run',
+      'gregale project rollback shop --yes',
+      '--acknowledge-releases',
+    ]) {
+      expect(rollbackDoc).toContain(snippet);
+      expect(atomicText).toContain(snippet);
+    }
     expect(graphDoc).toContain('X-Gregale-Release');
     expect(atomicText).toContain('X-Gregale-Release');
     expect(graphDoc).toContain('__Host-gregale_release');
@@ -1566,15 +1572,12 @@ describe('articles', () => {
     expect(storage).toContain('| Scale | 200 GiB | 1,000 GiB |');
 
     const wake = text('chained-cold-starts-wake-services-together');
-    expect(doc('cli-command-tree')).toContain(
-      '| `gregale wake-ahead` | `gregale app wake-ahead` |'
-    );
     expect(withGuides('multi-service').replace(/\s+/g, ' ')).toContain(
       'It is on by default for services under the `project` policy'
     );
     for (const snippet of [
-      'gregale wake-ahead public-api on',
-      'gregale wake-ahead public-api off',
+      'gregale app wake-ahead api on',
+      'gregale app wake-ahead api off',
       'PUT /v1/apps/{slug}/service-wake-ahead',
       'Until the app has woken 20 times',
       'At most three services per wake',

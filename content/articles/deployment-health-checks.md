@@ -1,10 +1,90 @@
-**A deployment health check asks whether the new revision is ready to serve requests before users reach it.** On Gregale, set the check to an application endpoint such as `GET /readyz`. A build can succeed and still fail this check. If you stage a replacement at 0% traffic, the release that was already serving stays in place while you investigate.
+**A health check keeps a broken release away from your visitors.** You give Gregale one address
+in your app that says "I'm ready". A new version gets no visitors until that address answers
+with `200`. Until then, the old version keeps working.
 
-[Download the FastAPI starter](/examples/deployment-health-checks.zip) and follow along with the [Gregale CLI](/docs/install), `jq`, `curl` (7.82+) and `openssl`. Use a **new disposable app** with no production secrets or resources. The demo returns only synthetic data; the public test URL is intentional.
+We released a broken version of a small shop on December 26, 2026, and a script visited the shop
+the whole time:
 
-## 1. Give the app a readiness endpoint
+| Release                                      | What happened                                                                                                         | What visitors got                  |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| A version that can't reach its database      | Refused after 61 seconds: "your app didn't become ready in time"                                                      | 100 of 100 visits, old version     |
+| The fixed version                            | Ready, and online after 25 seconds                                                                                    | The new version, step by step      |
+| Another broken app, with **no** check set up | It started, so it went on to its first 1% of the visits. Its own check said `503`, but nobody had told Gregale to ask | Some would have met the broken one |
 
-The starter points Gregale at an app-owned endpoint and listens on the port supplied by the platform:
+The last row is why this page exists. All three builds were fine.
+
+## Set it up
+
+Add an address to your app that answers `200` when it can work, and `503` when it can't. Then
+name it in `gregale.yaml`:
+
+```yaml
+hosting:
+  health: /readyz
+```
+
+That's all. The next `gregale deploy` uses it. For one release you can also write
+`gregale deploy --healthcheck-path /readyz`.
+
+If you name nothing, Gregale only checks that your app accepts connections. An app that starts
+but can't do its work passes that.
+
+## What belongs in the check
+
+| Good                                                | Better left out                                                  |
+| --------------------------------------------------- | ---------------------------------------------------------------- |
+| "Can I reach the database?" with a short time limit | Calls to other companies. Their bad day would block your release |
+| "Are the settings I need there?"                    | Slow work, such as a big query                                   |
+| A plain `200` or `503`                              | A login, a redirect or a password                                |
+|                                                     | Error details. The address is public                             |
+
+Don't use `/` for it. While your app sleeps, Gregale answers the check itself, so your visitors
+would never see your start page.
+
+**A green check doesn't prove that the app is right.** It says "ready", and nothing about your
+prices. A checkout page that is broken passes it. For that, Gregale compares the errors of the
+new version with the old one while it gets its first visitors:
+[releases that go back by themselves](/articles/canary-deploys).
+
+## If your app is slow to start
+
+By default an app has 30 seconds to get ready, and 15 on Free. A big framework or a model may
+need more:
+
+```yaml
+lifecycle:
+  startup_deadline_s: 60
+```
+
+| Plan  | Without a setting | The most you can set |
+| ----- | ----------------: | -------------------: |
+| Free  |              15 s |                 30 s |
+| Hobby |              30 s |                 30 s |
+| Pro   |              30 s |                 60 s |
+| Scale |              30 s |                120 s |
+
+## While the app runs
+
+The first check happens once, at the start. Two more look after the running app:
+
+- **Can it take work right now?** Set `hosting.readiness_probe.path`. A copy of your app that
+  fails three times in a row gets no more visitors until it answers again. It isn't restarted.
+- **Is it still alive?** This one is always on for web apps. If the app doesn't answer three
+  times in a row, Gregale throws that copy away and starts a fresh one for the next visitor.
+
+[All settings](/docs/health-checks).
+
+## Try it yourself
+
+This is a complete drill with a small FastAPI app. It releases a good version, a broken one and
+a fixed one, and proves after each step which version is online.
+[Download the example](/examples/deployment-health-checks.zip). You need the
+[Gregale CLI](/docs/install), `jq`, `curl` (7.82 or newer) and `openssl`. It creates a **new app**
+and deletes it at the end. The app's address is public and shows only made-up data.
+
+### 1. Look at the ready address
+
+The example names its own address and listens on the port that Gregale gives it:
 
 ```yaml
 hosting:
@@ -12,11 +92,9 @@ hosting:
   health: /readyz
 ```
 
-Return `200` when the app can serve and `503` while it cannot. Make this route lightweight and keep it outside login redirects. Return only a readiness signal, not dependency credentials or error details. In the demo, the file `release.txt` picks which revision the app returns and whether its readiness route fails.
+The file `release.txt` decides which version the app shows, and whether its check fails.
 
-For a remote MCP server, a healthy HTTP endpoint can still hide a broken tool catalog. In our [failed MCP release test](/articles/mcp-server-hosting#what-happens-if-a-new-release-cannot-list-its-tools), the candidate passed its health check but failed `tools/list`. The `gregale mcp server deploy` command checked discovery before moving traffic, so the previous version kept answering.
-
-## 2. Deploy a known good revision
+### 2. Release a good version
 
 Run these blocks in the same Bash session from the extracted starter directory. Export a Gregale API key with permission to create, deploy and delete a test app as `GREGALE_TOKEN`. Use a test workspace, not a shared production workspace. The create request must return HTTP 201 for a fresh app; a name conflict stops the drill.
 
@@ -57,7 +135,7 @@ curl -fsS "$URL/version" | jq -e '.release == "v1"'
 
 The create response supplies the new app ID. The later identity checks stop the demo if the slug no longer points to that app. Keep the deployment ID and the stable URL. The `/version` response is the proof that the application answered. A generic health URL or a build-success message alone cannot tell you which revision actually ran.
 
-## 3. Reject a broken candidate
+### 3. Release a broken version
 
 The deliberately broken revision builds normally, starts Uvicorn, and answers `GET /readyz` with HTTP 503. Stage it without shifting traffic.
 
@@ -87,7 +165,7 @@ curl -fsS "$URL/version" | jq -e '.release == "v1"'
 
 In the hosted demo, Gregale reported `app_startup_timeout` and recorded `/readyz` and `last status 503` in the deployment error. Read the full error: the timeout code alone does not tell you whether the app answered at all.
 
-## 4. Verify the fixed revision before promoting
+### 4. Check the fixed version, then switch
 
 ```bash
 same_app
@@ -118,24 +196,36 @@ On a real app, keep application-level checks and traffic verification separate. 
 
 ## How other platforms compare
 
-| Platform             | Holding a new deploy until it reports ready                                                                                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale**          | A health check on an app endpoint such as `GET /readyz` decides whether a new revision is ready; a candidate staged at 0% that fails it never takes traffic, and the serving release stays in place |
-| **Render**           | A health check path must answer 2xx or 3xx within 5 seconds; a new deploy that doesn't pass within 15 minutes is canceled, and traffic stays on the existing instances                              |
-| **Railway**          | With a healthcheck path set, a new deployment goes active only after the endpoint returns 2xx, within 300 seconds by default; Railway stops checking once the deployment is live                    |
-| **Fly.io**           | Rolling, canary and blue-green deploys wait for health checks, and machine checks run a command in a temporary Machine during the deploy and stop it if they fail                                   |
-| **Heroku**           | Preboot (Standard and Performance dynos) starts new web dynos and moves traffic about 3 minutes after the deploy; the Preboot docs describe no health check that gates the switch                   |
-| **Vercel**           | Deployment Checks hold a production deployment until its checks pass; the native checks are lint, typecheck and build-output checks, and integrations can add their own                             |
-| **Google Cloud Run** | A startup probe (HTTP, TCP or gRPC) decides when a new container is ready to receive traffic                                                                                                        |
+| Platform             | What a new version must pass before it gets visitors                                                                                                 |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**          | Your address answers 2xx within the start limit. Otherwise the release fails and the old version stays. After that it gets visitors in steps         |
+| **Render**           | Your address answers 2xx or 3xx within 5 seconds. If that doesn't happen within 15 minutes, the release is canceled and the old version stays        |
+| **Railway**          | Your address answers 2xx within 300 seconds, unless you set another limit. Railway now keeps checking after the release too                          |
+| **Fly.io**           | Rolling, canary and blue-green releases wait for the checks you set up                                                                               |
+| **Heroku**           | With Preboot (Standard and Performance dynos), visitors move about 3 minutes after the release. The Preboot page describes no check that can stop it |
+| **Vercel**           | Deployment Checks hold a production release until they pass                                                                                          |
+| **Google Cloud Run** | A startup probe (HTTP, TCP or gRPC) decides when a new container is ready                                                                            |
 
-Checked against each vendor's public documentation on December 6, 2026:
-[Render health checks](https://render.com/docs/health-checks),
-[Railway healthchecks](https://docs.railway.com/deployments/healthchecks),
-[Fly.io deploy strategies](https://fly.io/docs/reference/configuration/),
-[Fly.io health checks](https://fly.io/docs/reference/health-checks/),
+Checked on December 26, 2026:
+[Render](https://render.com/docs/health-checks),
+[Railway](https://docs.railway.com/deployments/healthchecks),
+[Fly.io deploy strategies](https://docs.fly.io/reference/configuration) and
+[health checks](https://docs.fly.io/reference/health-checks),
 [Heroku Preboot](https://devcenter.heroku.com/articles/preboot),
-[Vercel Deployment Checks](https://vercel.com/docs/deployment-checks),
-[Cloud Run health checks](https://cloud.google.com/run/docs/configuring/healthchecks).
-Gregale: [Deploy troubleshooting](/docs/troubleshooting).
+[Vercel](https://vercel.com/docs/deployment-checks),
+[Cloud Run](https://docs.cloud.google.com/run/docs/configuring/healthchecks).
 
-For a crash and a broken release under live traffic, with the limits of the platform, see [how Gregale stays up](/features/reliability). Also see [FastAPI deployment](/docs/deploy-fastapi), [deploy troubleshooting](/docs/troubleshooting), and [how to verify which version is running in production](/articles/verify-production-deployment).
+## What it costs
+
+Nothing. Health checks are part of every plan, Free included. See [pricing](/pricing).
+
+## Related
+
+- [Releases that go back by themselves](/articles/canary-deploys)
+- [Test a new version in production before users get it](/articles/test-new-version-in-production-before-users)
+- [Find out which version is online](/articles/verify-production-deployment)
+- [A release that broke its MCP tools passed the health check](/articles/mcp-server-hosting#what-happens-if-a-new-release-cannot-list-its-tools)
+- [How Gregale stays up](/features/reliability)
+- [Docs: health checks and restarts](/docs/health-checks),
+  [when a deploy fails](/docs/troubleshooting) and
+  [FastAPI on Gregale](/docs/deploy-fastapi)

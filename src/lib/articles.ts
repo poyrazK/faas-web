@@ -326,16 +326,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'public-api-cache-origin-503',
-    title: 'What happens to a cached API response when the origin returns 503?',
+    title: 'Keep your pages up when the database is down or the app answers 503',
     summary:
-      'Test when a public API cache can return an older response, when the app’s 503 reaches clients, and how to verify recovery.',
+      'Gregale can show the last good copy of a page while your app can’t make a new one. In a 77-second outage, all 38 visits got the page.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'Does stale-if-error replace every application 503?',
+        question: 'Can visitors still see my page when the database is down?',
         answer:
-          'No. An application returning an HTTP 503 is different from a gateway being unable to wake it. Verify the actual cache decision and keep a separate uncached control.',
+          'Yes, if the page has a saved copy. With stale-while-revalidate, Gregale keeps showing the last good copy for up to five minutes after its time ran out, and asks your app for a new one in the background.',
+      },
+      {
+        question: 'Does stale-if-error replace every 503?',
+        answer:
+          'No. On Gregale it helps only when the app can’t be started. A running app that answers 503 is different: use stale-while-revalidate for that case.',
+      },
+      {
+        question: 'Can another customer’s page be shown by mistake?',
+        answer:
+          'No. Requests with a cookie or an Authorization header always go to the app, and answers with Set-Cookie or Cache-Control: private aren’t saved.',
+      },
+      {
+        question: 'How do I show a new price at once?',
+        answer:
+          'Run gregale edge cache purge with the app and the path. The next visitor gets a new page from your app.',
       },
     ],
   },
@@ -343,14 +358,23 @@ export const ARTICLES: readonly Article[] = [
     slug: 'validate-jwt-at-the-edge',
     title: 'Validate JWTs at the edge without changing your API',
     summary:
-      'Protect one API route by verifying a bearer access token’s signature, issuer, audience and expiry before it reaches the app.',
+      'Requests without a good sign-in token get 401 before they reach your app. We tried six kinds of bad tokens, and a sleeping app stayed asleep.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'Does edge JWT verification replace backend authorization?',
+        question: 'Do I still need checks in my app?',
+        answer: 'Yes. The rule says who is calling. Your app decides what this person may see.',
+      },
+      {
+        question: 'How does my app know who is calling?',
         answer:
-          'No. The edge verifies the token. Keep tenant, record and action authorization in your application.',
+          'Gregale puts the checked name into the header x-faas-edge-jwt-subject. If a caller sends this header, Gregale throws it away.',
+      },
+      {
+        question: 'Do refused requests start my app?',
+        answer:
+          'No. They are answered in front of it. In our test, 30 requests without a token didn’t wake a sleeping app.',
       },
     ],
   },
@@ -572,24 +596,24 @@ export const ARTICLES: readonly Article[] = [
     slug: 'send-signed-deployment-webhooks-with-retries',
     title: 'Send signed deployment webhooks with automatic retries',
     summary:
-      'Subscribe to a Gregale deployment event, verify its signature, and follow a failed attempt and successful retry under the same delivery ID.',
+      'Get a signed message about a second after a release goes live, or when it fails. If your side is down, Gregale tries again by itself.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'How do I tell whether an outbound webhook was delivered?',
+        question: 'How do I know that a webhook is really from Gregale?',
         answer:
-          'Use the webhook delivery ID and attempt history to check what the receiver returned. An event entering the delivery queue is not a receiver acknowledgement.',
+          'Check the signature. It covers the time, the delivery ID and the exact body, with a key that only you and Gregale have. Refuse messages that are older than a few minutes.',
       },
       {
-        question: 'What should a webhook receiver verify?',
+        question: 'What happens when my receiver is down?',
         answer:
-          'Verify the signed timestamp, delivery ID, and raw request body together with the configured signing secret. Reject stale signatures before applying effects.',
+          'Gregale tries up to seven times over several hours. After that you can send the message again with gregale webhook retry.',
       },
       {
-        question: 'Do automatic retries deliver a webhook exactly once?',
+        question: 'Can the same webhook arrive twice?',
         answer:
-          'No. Outbound deliveries are at least once. Keep a durable record keyed by the delivery ID and make business effects idempotent.',
+          'Yes. Delivery is at least once. Save the delivery ID with your work, and answer 200 when the ID comes back.',
       },
     ],
   },
@@ -648,24 +672,24 @@ export const ARTICLES: readonly Article[] = [
     slug: 'host-frontend-and-api-on-same-domain',
     title: 'Host your frontend and API on the same domain without Nginx',
     summary:
-      'Use one hostname and route /api to a separate Gregale app. Deploy a new API version without redeploying the frontend.',
+      'Send /api to a second app with one rule, and release both on their own. 100 of 100 API requests worked while we released a new version.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'Can a frontend and backend use the same domain?',
+        question: 'Can a website and an API share one domain?',
         answer:
-          'Yes. Serve the frontend at / and configure a path rule so requests under /api are served by a separately deployed backend.',
+          'Yes. The website answers at /, and one rule sends everything under /api/ to a second app. The browser sees one website, so you need no CORS settings.',
       },
       {
-        question: 'Does routing /api remove the prefix?',
+        question: 'Does the API see the /api part of the address?',
         answer:
-          'No. A Gregale route rule selects the app and preserves the request path. Use a separate rewrite if the backend expects a different path.',
+          'Yes. The path stays as it is. Add a rewrite rule if your API expects a different path.',
       },
       {
-        question: 'Does a same-domain route make the API private?',
+        question: 'Is the API private then?',
         answer:
-          'No. Use access controls on the target app or intended hostname and verify the backend’s direct URL separately.',
+          'No. It keeps its own address. Add a password, a token check or an address list to the API if only your website may call it.',
       },
     ],
   },
@@ -673,24 +697,24 @@ export const ARTICLES: readonly Article[] = [
     slug: 'deployment-health-checks',
     title: 'Deployment health checks: catch a broken release before it gets traffic',
     summary:
-      'Deploy a FastAPI app on Gregale, reject a revision that returns 503 on readiness, and verify a fixed candidate before it gets traffic.',
+      'Give Gregale one address that says “ready”, and a broken version gets no visitors. We released a broken shop in production: it was refused after 61 seconds, and all 100 visits got the old version.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'What does a deployment health check do?',
         answer:
-          'It checks whether a new revision is ready to serve before it receives traffic. It is separate from building the artifact or checking whether a running process is still alive.',
+          'It asks a new version whether it is ready before any visitor gets it. If the answer isn’t yes in time, the release fails and the old version keeps working. A build can be fine and still fail this check.',
       },
       {
         question: 'What should a readiness endpoint return?',
         answer:
-          'Return HTTP 200 when the app is ready to serve and 503 when it is not. Keep the endpoint lightweight, avoid authentication redirects, and do not include secrets.',
+          '200 when the app can work, for example because it reaches its database, and 503 when it can’t. Keep it quick, ask for no login, and show no error details, because the address is public.',
       },
       {
         question: 'How can I check a fixed release without sending users to it?',
         answer:
-          'Stage it at 0% traffic, then run gregale release verify on the exact deployment ID and an application-owned route. Check the normal app URL separately before promoting.',
+          'Release it with gregale deploy --no-traffic, then run gregale release verify on that version and one of your own pages. Nobody else gets it until you promote it.',
       },
     ],
   },
@@ -12541,26 +12565,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: NODE_WORKER_SLUG,
-    title: 'Running a Node.js API and a worker together',
+    title: 'Run a Node.js API and a worker from one Compose file',
     summary:
-      'What makes an API and worker setup reliable, a Compose setup for Gregale that keeps both on one version, and what two small always-on processes cost on Fly.io, Railway, Gregale, DigitalOcean, Render and Heroku.',
+      'Put a Node.js API, its worker and a Postgres job queue online with one command. We let a job eat all the worker’s memory in production, and the API answered every request. With prices of six platforms.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'What is the cheapest reliable way to run a Node.js API and a worker?',
+        question: 'How do I run a Node.js API and a worker together?',
         answer:
-          'Two small processes from one repository, a queue in a managed database, and releases that keep both on the same version. On raw machine price Fly.io is cheapest, at $2.19 a month per 256 MB Machine. Gregale Hobby is $10 a month for both plus a managed PostgreSQL database, with the API unbilled while idle and automatic rollback (in beta).',
+          'Put both into one Compose file, from the same code, with a job queue in Postgres. On Gregale, `gregale deploy --project` puts them online as two separate machines with a managed database. The API gets a public address, and the worker stays private.',
+      },
+      {
+        question: 'What happens to the API when the worker crashes?',
+        answer:
+          "Nothing. Each service runs in a machine of its own. In our test on December 26, 2026 a job used up all of the worker's memory. The worker stopped, a fresh one started with the next job, and the API answered 35 of 35 requests in that time.",
       },
       {
         question: 'Do I need Redis for a Node.js job queue?',
         answer:
-          'Only for Redis-based queues such as BullMQ. pg-boss and Graphile Worker keep jobs in Postgres, so the database you already have, and its backups, cover the queue too.',
+          'Only for queues that are built on it, such as BullMQ. pg-boss, Graphile Worker and our example keep the jobs in Postgres, so they are in the backups of the database you already have.',
       },
       {
-        question: 'Can the API and the worker deploy together on Gregale?',
+        question: 'What does it cost to run an API and a worker?',
         answer:
-          "Yes. Describe both in a Compose file and deploy them as one project on Hobby or higher. With `depends_on` and `condition: service_healthy`, the worker's new release waits for the API's and fails with it, so the two never run mixed versions.",
+          'At the smallest sizes that are always on, checked on December 26, 2026: $4.38 a month on Fly.io, $10 on DigitalOcean, $14 on Render and Heroku. Gregale Hobby is $10 a month for up to 5 apps with a managed PostgreSQL database, and what sleeps uses no running time.',
       },
     ],
   },
@@ -12663,40 +12692,39 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: UNDO_SLUG,
-    title: 'Undo an AI agent’s bad production deploy, migration and config changes',
+    title: 'Undo what an AI agent changed in production, with one command',
     summary:
-      'Gregale keeps a 7-day log of every change an AI agent makes and can reverse them with one command: deploys and rollbacks, traffic splits, settings, scaling, variables, and the apps, crons, domains and databases it created or deleted.',
+      'Gregale keeps a list of every change an AI agent makes for 7 days and puts settings, scaling, schedules, domains and databases back with one command. We let a test agent loose in production and undid it in under a second.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-23',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question:
-          'An AI agent messed up my production deploy. How do I undo everything it changed?',
+        question: 'An AI agent messed up my production app. How do I undo everything it changed?',
         answer:
-          'Roll back the deploy, then reverse the rest from the agent’s activity: variables, scaling, crons, domains, and any migration, with a down migration or a database restore. Most platform rollbacks restore only code and part of the configuration. On Gregale, `gregale mcp connection undo` lists what an agent changed (writes are kept for 7 days) and reverses it after you confirm. For lost rows, open a copy of the database from before the change and copy them back.',
+          "On Gregale, `gregale mcp connection undo` lists what the agent changed in the last 24 hours and puts it back after you confirm: settings, scaling, variables, schedules, domains, databases and traffic. A version that it uploaded from a folder with `gregale deploy` isn't on that list yet, so go back with `gregale rollback`. For lost rows, open a copy of the database from before the change.",
       },
       {
         question: 'Is undo the same as rolling back a deploy?',
         answer:
-          'No. A rollback restores code. Undo also puts back the settings, scaling, variables, traffic split, crons, domains and databases the agent changed, created or deleted, newest first.',
+          'No. A rollback brings back an earlier version of your code. Undo puts back what is around it: settings, scaling, variables, traffic, schedules, domains and databases that the agent changed, created or deleted.',
       },
       {
-        question: "What can't undo reverse?",
+        question: "What can't undo put back?",
         answer:
-          "A secret the agent set or removed (Gregale keeps no copy of a replaced secret), an app's first deploy, an individual canary step, parking an app and a deleted bucket. The plan lists anything it cannot reverse and why before you confirm.",
+          'A version uploaded from a folder with `gregale deploy`, a secret (Gregale keeps no copy of the old value), rows in your database, a migration, an app the agent put to sleep and a deleted bucket. The plan says so for each change before you confirm.',
       },
       {
-        question: 'What if someone changed the same thing after the agent did?',
+        question: 'What if a person changed the same thing after the agent did?',
         answer:
-          "Undo leaves that resource as it is, so it never overwrites a person's later change. Pass `--force` to undo it anyway.",
+          "Undo leaves it alone, so it never overwrites somebody's fix. Add `--force` to undo it anyway.",
       },
       {
-        question: 'Can the agent undo its own mistakes?',
+        question: 'Can the agent undo its own changes?',
         answer:
-          "It can plan an undo of its own changes, never another key's, with the MCP tools `gregale_plan_undo` and `gregale_apply_undo`. Applying always waits for your approval.",
+          'It can plan an undo of its own changes, never those of another key. A person has to approve it, unless you connected the agent with deploy access.',
       },
       {
-        question: 'How long are changes kept?',
+        question: 'How long are the changes kept?',
         answer: 'Seven days. Each change can be undone once.',
       },
     ],
@@ -13482,24 +13510,24 @@ export const ARTICLES: readonly Article[] = [
     slug: 'checkout-maintenance-without-taking-website-offline',
     title: 'How to put checkout in maintenance mode without taking your website offline',
     summary:
-      'Pause a single checkout route with 503 and Retry-After, keep pricing and robots.txt online, and reopen without redeploying.',
+      'One command closes the checkout in under a second and leaves the rest of the shop open. No code change and no deploy.',
     publishedOn: '2026-12-01',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'Can I enable maintenance mode for just one website route?',
+        question: 'Can I close just one part of my website?',
         answer:
-          'Yes. Scope a maintenance edge rule to the exact hostname and path you need to pause. Gregale sends HTTP 503 with Retry-After for matching requests while other routes continue normally.',
+          'Yes. A maintenance rule closes one path, such as /checkout and everything below it. Visitors there get 503 with your message, and the rest of the site works as before.',
       },
       {
-        question: 'Does Retry-After determine when checkout reopens?',
+        question: 'Does Retry-After decide when the checkout opens again?',
         answer:
-          'No. Retry-After advises clients when to retry. Rule expiration or removing the rule controls when requests reach checkout again.',
+          'No. It only tells browsers and search engines when to come back. The checkout opens when you delete the rule or when its end time is reached.',
       },
       {
-        question: 'Does pausing the checkout page stop orders already in progress?',
+        question: 'What happens to payments that are already running?',
         answer:
-          'No. The rule applies to new matching HTTP requests. Order APIs, queued work and payments already in progress need their own safeguards.',
+          'They go on. The rule stops new requests only. Background jobs and your payment company aren’t affected either.',
       },
     ],
   },
@@ -15425,27 +15453,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: ATOMIC_RELEASES_SLUG,
-    title: 'Stop microservice version drift with atomic project releases and release graphs',
+    title: 'Release several services together, in the right order',
     summary:
-      'Preflight multi-service projects with `gregale deploy check --project`, pin compatible frontend, API, worker and queue versions with `X-Gregale-Release` and `__Host-gregale_release`, and opt into progressive whole-graph canaries.',
+      'Release a project with several services with one command. If one of them is broken, the services that need it keep their old version. We tested a broken service, a good release and a rollback in production, with visitors on the site.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'How does Gregale stop API and client versions from drifting during deploys?',
+        question: 'How do I deploy several services together?',
         answer:
-          'A project release graph pins which deployment of each service a caller reaches using `X-Gregale-Release` headers and host-only `__Host-gregale_release` cookies across HTTP, WebSockets, internal calls and durable queues.',
+          "Describe them in one Compose file with depends_on and condition: service_healthy, and run `gregale deploy --project`. Each service waits until the ones it needs are online. A service whose code hasn't changed is left alone.",
       },
       {
-        question: 'What does gregale deploy check --project check in CI?',
+        question: 'What happens if one service fails?',
         answer:
-          'It runs a read-only readiness check before uploading source or starting builds—reporting missing keys, invalid dependencies and policy blockers, and exiting `0` for ready, `1` for blocked or `2` for unknown.',
+          "The services that depend on it aren't released either, and keep their old version. Services that it calls may already be new. In our test on December 26, 2026 a broken service was refused after 49 seconds, and 89 of 89 visits were answered.",
       },
       {
-        question:
-          'Are progressive multi-service canaries and worker cutovers available to every account?',
+        question: 'How do I roll back several services at once?',
         answer:
-          'Progressive whole-graph canaries (`--progressive`, 5%/25%/100% stages), atomic worker cutovers (`--workers --worker-health`), schema cleanup contracts and release secret snapshots are opt-in capabilities not yet enabled on every account.',
+          '`gregale project rollback shop --yes` takes back all services that the last release changed, callers first. In our test it took 32 seconds for three services, and all 54 visits were answered.',
+      },
+      {
+        question: 'Do all services switch in the same moment?',
+        answer:
+          "No, one after the other. For a few seconds an old service can talk to a new one, so make each change fit the version before it. A release with one single switch exists as a preview and isn't open to every account yet.",
       },
     ],
   },
@@ -15620,26 +15652,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: EGRESS_DENYLIST_SLUG,
-    title: 'Default SSRF protection with platform egress denylists across every plan',
+    title: 'SSRF protection that is on for every app from the first deploy',
     summary:
-      'Block `169.254.169.254` cloud metadata, RFC1918 private networks, IPv6 NAT64 bypasses, SMTP spam ports, SSH/RDP and mining pools automatically on every Gregale app without extra configuration.',
+      'Private networks, spam ports and mining pools are closed for every Gregale app. See what we tried from inside an app, and what you still have to check yourself.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'Can an app allowlist bypass Gregale’s SSRF and metadata IP denylist?',
+        question: 'Do I have to turn SSRF protection on?',
         answer:
-          'No. The blocked IPv4, IPv6 and port rules apply to every app on every plan, and egress allowlist entries or `gregale app egress-ports add` cannot open them.',
+          'No. The blocked addresses and ports are the same for every app on every plan, and an allowlist entry can’t open them.',
       },
       {
-        question: 'Why does Gregale block ports 25 and 2525 outbound?',
+        question: 'Is a check in my own code still needed?',
         answer:
-          'Closing raw SMTP ports 25 and 2525 stops abuse and spam relays by default. Apps send mail over HTTPS provider APIs or via allowlisted mail submission ports 465 and 587.',
+          'Yes, one. An app can always reach itself, at 127.0.0.1. If your app opens addresses for visitors, refuse local addresses in your code, and check again after each redirect.',
       },
       {
-        question: 'Does Gregale also protect against SSRF during container image pulls?',
+        question: 'How do I see what was blocked?',
         answer:
-          'Yes. Container image pulls refuse any registry resolving to loopback (`127.0.0.0/8`), `0.0.0.0/8`, `192.0.0.0/24`, benchmarking (`198.18.0.0/15`), or reserved (`240.0.0.0/4`) IP ranges.',
+          'Run gregale app network blocked with the name of your app. It lists each attempt with the reason and, where there is one, the command that allows it.',
+      },
+      {
+        question: 'Can my app send email?',
+        answer:
+          'Yes, through your mail provider’s HTTPS API, or on ports 465 and 587 to a provider that you allow. Ports 25 and 2525 are always closed.',
       },
     ],
   },
@@ -15772,26 +15809,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'stop-bot-traffic-cloud-bill-shock',
-    title: 'How to stop bot traffic cloud bill shock without taking your site down',
+    title: 'How to stop bots from running up your hosting bill',
     summary:
-      'Hard spend caps alone convert DDoS and scraper bursts into outages; block hostile requests at the edge with OWASP WAF and proof-of-work challenges before waking compute.',
+      'Refuse scanners, scrapers and fake crawlers before they start your app. We sent 330 requests to a sleeping app, and it didn’t wake up.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'Why does a spend cap alone fail during a bot or scraper spike?',
+        question: 'Do refused bots cost money on Gregale?',
         answer:
-          'On platforms that only pause workloads at a billing ceiling, bots keep hitting your containers until they exhaust your spend limit, knocking real users offline.',
+          'No. A request that a rule refuses is answered in front of your app. It doesn’t start the app and adds nothing to your bill. In our test, 330 requests to a sleeping app didn’t wake it.',
       },
       {
-        question: 'Do requests blocked by Gregale WAF or browser challenges cost money?',
+        question: 'Will this block Google?',
         answer:
-          'No. Requests refused at the edge with WAF `block`, proof-of-work challenges, rate limits, or access controls never wake parked microVMs and add $0 to compute bills.',
+          'No. The bot recipe checks where a request comes from. The real Googlebot gets in, and a visitor who only claims to be Googlebot gets 403. AI crawlers can be refused, so look at the counts in log mode first.',
       },
       {
-        question: 'Will browser challenges break legitimate API clients or mobile apps?',
+        question: 'Why isn’t a spend cap enough?',
         answer:
-          'No. Requests carrying a verified API key, consumer key, or JWT bypass the browser challenge automatically.',
+          'A cap limits the bill, but bots can use up the money that your visitors need. Refuse the bots first, and keep the cap as a safety net. Every paid plan starts with a hard cap.',
+      },
+      {
+        question: 'Which plan do I need?',
+        answer:
+          'Rate limits work on every plan. The bot recipes and saved pages need Hobby, $10 a month. The firewall needs Pro, $30 a month.',
       },
     ],
   },
@@ -16639,9 +16681,9 @@ export const ARTICLES: readonly Article[] = [
     slug: UPLOAD_TRIGGER_SLUG,
     title: 'Run code when a file is uploaded, without Lambda',
     summary:
-      'Add triggers to a bucket in gregale.yaml and every upload calls your app with an S3-style event. No Lambda, queue or IAM policy; the app sleeps between uploads.',
+      'A few lines in gregale.yaml call your app for each new file in a bucket. Tested with ten files at once, a broken file and an app that was asleep.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-22',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'What does my app receive when a file is uploaded?',
@@ -16679,29 +16721,34 @@ export const ARTICLES: readonly Article[] = [
     slug: WAKE_AHEAD_SLUG,
     title: 'Stop cold starts from stacking up across services',
     summary:
-      'When parked services call each other, each wakes in turn. Gregale wakes the services an app usually calls while the app wakes, so the waits overlap.',
+      'When sleeping services call each other, Gregale wakes them at the same time. Three slow services answered in about 5 seconds instead of 11 in our production test. Where it helps, and where it makes no difference.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-13',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'Is service wake-ahead on by default?',
+        question: 'Do I have to switch this on?',
         answer:
-          'Yes for services in a project under the `project` service policy, the default for new project services. It is off for other apps and for pull-request previews. `gregale wake-ahead my-api off` turns it off.',
+          'Not for services of one project: there it is on from the start. It is off for single apps and for previews of pull requests. `gregale app wake-ahead my-api on` and `off` change it.',
+      },
+      {
+        question: 'How much time does it save?',
+        answer:
+          'It depends on how slowly your services wake. In our test on December 26, 2026 three services that need 3 seconds each answered in 4.5 to 6 seconds instead of 11. With small services that wake from saved memory there was almost no difference.',
       },
       {
         question: 'How does Gregale know which services to wake?',
         answer:
-          'Until an app has woken 20 times it wakes the services listed in `depends_on`. From then on it wakes only services the app called after at least half of its wakes and found parked on at least half of those calls.',
+          'Until an app has woken 20 times, it wakes the services listed under `depends_on`. After that it wakes only those that the app really called after at least half of its wakes and found asleep at least half of the time.',
       },
       {
-        question: 'Does wake-ahead cost extra?',
+        question: 'Does it cost extra?',
         answer:
-          'A service woken ahead is billed like any running instance from the moment it wakes, and parks again after its idle timeout if nothing calls it. There is no separate fee.',
+          'There is no fee. A service that is woken early counts as running from that moment, and goes back to sleep after its idle time if nobody calls it.',
       },
       {
-        question: 'Can wake-ahead wake my whole system at once?',
+        question: 'Can it wake my whole system at once?',
         answer:
-          'No. It wakes at most three services per wake, two levels deep, within your plan concurrency limit, and skips while the platform uses 60% or more of its RAM ceiling.',
+          'No. At most three services per wake, two levels deep, and never while the platform is busy.',
       },
     ],
   },
@@ -16864,69 +16911,67 @@ export const ARTICLES: readonly Article[] = [
     slug: LOG_DRAINS_SLUG,
     title: 'Log drains: forward app logs over HTTPS or OpenTelemetry',
     summary:
-      'Send every line a Gregale app writes to your logging service, as JSON over HTTPS or as OTLP. Tested in production, compared with Render, Vercel and Railway.',
+      'Send every line that your app writes to your own log service. We switched that service off for a while: the lines waited, and all of them arrived.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'What is a log drain?',
         answer:
-          'A setting that forwards the lines your app writes to stdout and stderr to a logging service of your own as they are written. On Gregale, gregale logs drain create points an app at a public HTTPS URL, as one JSON object per line or as OTLP/HTTP log records.',
+          'A setting that sends each line your app writes to a log service of your own, a moment after it’s written. On Gregale, gregale logs drain create sends JSON or OpenTelemetry to a public HTTPS address.',
       },
       {
-        question: 'Which Gregale plans include log drains?',
+        question: 'What happens if my log service is down?',
         answer:
-          'Hobby and above: 3 drains per app and 10 per account on Hobby, 10 and 30 on Pro, 25 and 100 on Scale. Free has none. Drains have no separate charge; the bytes they deliver count toward the app’s monthly egress.',
+          'Gregale keeps the lines and tries again. In our test the service refused nine times in 26 seconds, and then all 15 waiting lines arrived in order. The app wasn’t slowed down.',
       },
       {
-        question: 'How fast are logs delivered?',
-        answer:
-          'In a production run on December 8, 2026, three lines arrived at the destination 5.2 seconds after the app wrote them, one POST per line, each with the Authorization header the drain was created with.',
+        question: 'How fast do the lines arrive?',
+        answer: 'In our production run on December 26, 2026, in well under a second.',
       },
       {
-        question: 'What happens if my logging service is down?',
+        question: 'Which plans have log drains?',
         answer:
-          'Lines the destination keeps refusing are retried and then dead-lettered, so a broken drain never holds up the app. gregale logs drain health shows the queue, the delivered, failed and dropped counts and the last error.',
+          'Hobby and up: 3 per app and 10 per account on Hobby, 10 and 30 on Pro, 25 and 100 on Scale. Drains have no price of their own. What they send counts as outgoing traffic of the app.',
       },
       {
         question: 'Can I send logs to an OpenTelemetry collector?',
         answer:
-          'Yes. --kind otlp sends OTLP/HTTP log records in batches of up to 100 lines, with the request’s trace id as traceId, the level as severityText and the app’s slug as service.name.',
+          'Yes. --kind otlp sends OpenTelemetry records over HTTPS, up to 100 lines at a time, with the trace ID of the request.',
       },
     ],
   },
   {
     slug: EGRESS_ALLOWLIST_SLUG,
-    title: 'Restrict an app’s outbound traffic with an egress allowlist',
+    title: 'Restrict an app’s outbound traffic, so a bad package can’t leak data',
     summary:
-      'Let an app connect only to the address ranges you list, and see each blocked attempt with the command that would allow it. Tested on Gregale, with other hosts.',
+      'Tell Gregale which addresses your app may talk to. In our production test a pretend bad package sent a card key to another server, and with the list in place nothing arrived. Compared with Vercel, Render and Fly.io.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'What is an egress allowlist?',
         answer:
-          'A per-app list of address ranges the app may connect to. With one set, every other destination is refused, hostnames included, so a compromised dependency cannot send your data anywhere else.',
+          "A list of the addresses that your app may connect to. Everything else is refused, so a bad package in your app can't send your data to a server of its own.",
       },
       {
-        question: 'Can I allowlist a domain name instead of an IP range?',
+        question: 'Can I put a domain name on the list?',
         answer:
-          'No. Entries are CIDR ranges, so list every range a service publishes, such as GitHub’s at api.github.com/meta. A service behind a CDN with changing addresses is hard to pin this way.',
+          'No, only address ranges. Many services publish theirs, such as GitHub at api.github.com/meta. A service that changes its addresses often is hard to list this way.',
       },
       {
-        question: 'How do I see what my app was blocked from reaching?',
+        question: 'How do I see what was refused?',
         answer:
-          'gregale app my-api network blocked lists each refused destination with the reason, such as outside_allowlist, and the command that would allow it. In a December 8, 2026 test it showed the attempts about 20 seconds after they happened.',
+          'gregale app my-api network blocked shows each address, the reason and the command that would allow it. Check who an address belongs to before you allow it.',
       },
       {
-        question: 'Which Gregale plans include an egress allowlist?',
-        answer:
-          'Hobby (8 entries per app), Pro (16) and Scale (64). Without one, an app can reach public hosts on ports 80 and 443 by hostname, on every plan.',
+        question: 'Which Gregale plans include it?',
+        answer: 'Hobby (8 entries per app), Pro (16) and Scale (64). The feature is in beta.',
       },
       {
-        question: 'Does an allowlist entry open private networks or port 25?',
+        question: 'Does an entry open private networks or port 25?',
         answer:
-          'No. Private ranges, link-local and cloud metadata addresses, port 25 and the other ports closed on every plan stay refused even when an entry covers them.',
+          'No. Private networks, the cloud metadata address, port 25 and a few other ports stay closed, even if an entry covers them.',
       },
     ],
   },
@@ -17649,36 +17694,41 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DEPLOY_ALIAS_SLUG,
-    title: 'A stable URL for one exact deployment: deployment aliases',
+    title: 'Give one version of your app a fixed address of its own',
     summary:
-      'Name a deployment and get a URL that keeps serving it after newer releases go live. Tested on Gregale, compared with Cloud Run revision tags and Vercel URLs.',
+      'Call a version “candidate” or “previous” and open it at an address of its own, while customers keep the normal one. We tested how long such an address works. Compared with Cloud Run and Vercel.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'What is a deployment alias?',
         answer:
-          'A name you give one deployment, with a URL of its own that keeps serving that deployment after newer ones go live. gregale release alias set --app my-api --name candidate --release v44 creates it.',
+          "A name for one version of your app, with an address of its own. gregale release alias set --app my-api --name candidate --release v4 creates it. The normal address of the app doesn't change, and neither does what your customers get.",
       },
       {
-        question: 'Can I point an alias at an old deployment?',
+        question: 'Can I move the address to another version?',
         answer:
-          'Only at a live or in-progress one: a superseded deployment is refused, so roll back to it or redeploy it first. Once set, the alias keeps its deployment’s build, so it keeps working after newer releases.',
+          'Yes. Run the same command with the same name and the next version. The address stays the same, so bookmarks and test scripts keep working.',
       },
       {
-        question: 'Does an alias change where production traffic goes?',
+        question: 'How long does the address of a version work?',
         answer:
-          'No. It adds a URL and moves none of the main URL’s traffic. To split traffic between two deployments, use a canary deploy.',
+          'Until a normal release replaces that version. Then the address answers 409. If you release with --no-traffic and promote, the older versions stay ready and keep their addresses.',
       },
       {
-        question: 'How many aliases can an app have?',
+        question: 'Is the address public?',
         answer:
-          '5 on Free, 10 on Hobby, 25 on Pro and 50 on Scale. Above the limit, a new alias fails with 403 plan_limit_deployment_aliases; moving an existing alias always works.',
+          'It has the same lock as your app. If the app asks for a password or a key, the address does too. If your app is open, everybody who has the link can open it.',
       },
       {
-        question: 'How is this different from Vercel’s deployment URLs?',
+        question: 'How many addresses can an app have?',
         answer:
-          'Vercel gives every deployment a unique generated URL, kept as long as its retention policy allows. A Gregale alias is a name you choose and can move to another deployment, like a Cloud Run revision tag.',
+          '5 on Free, 10 on Hobby, 25 on Pro and 50 on Scale. You can always move an existing one to another version.',
+      },
+      {
+        question: "How is this different from Vercel's deployment URLs?",
+        answer:
+          'Vercel gives every version an address by itself and keeps it as long as the version is kept, 30 days by default on Hobby and Pro. On Gregale you choose the name, and it works until a normal release replaces the version.',
       },
     ],
   },
@@ -17841,29 +17891,29 @@ export const ARTICLES: readonly Article[] = [
     slug: WAKE_PAGE_SLUG,
     title: 'How to show a “waking up” page instead of a timeout during a cold start',
     summary:
-      'Show visitors a waking-up page instead of a blank wait or a 502 while a scaled-to-zero app starts, with no code. How Gregale, Render, Railway and Fly compare.',
+      'When a sleeping app takes a while to start, visitors see a short waking page that turns into your app by itself. You build nothing. Measured in production, and compared with Render, Railway and Fly.io.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-11',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'How do I show a loading page while my app cold-starts?',
         answer:
-          'On Gregale there is nothing to build. When a browser page load waits more than 1.5 seconds for a waking app, Gregale’s edge sends a “Waking up your app…” page that checks again every 750 milliseconds and loads the app as soon as it is ready.',
+          "On Gregale you don't build one. If an app takes longer than 1.5 seconds to wake, a browser gets a “Waking up your app…” page. It looks again about every second and turns into your app as soon as it answers.",
       },
       {
         question: 'Will my API clients get an HTML page instead of JSON?',
         answer:
-          'No. Only browser page loads, GET or HEAD requests that ask for text/html, get the page. fetch() and XHR calls, API clients, curl, webhooks and POST requests wait for the app instead.',
+          'No. Only a browser that opens a page gets it. fetch() calls, API clients, curl, webhooks and POST requests wait for the real answer.',
       },
       {
         question: 'How often do visitors see the waking page?',
         answer:
-          'Rarely. Most wakes restore a memory snapshot within a fraction of a second, well under the 1.5-second threshold. The page appears mostly when an app boots fresh, such as the first start after a deploy, and starts slowly.',
+          'Rarely. A sleeping app usually continues from a saved copy of its memory. In our test on December 26, 2026 that took 0.6 to 0.8 seconds, so no page was shown. The page appeared when the app had to start from the beginning.',
       },
       {
-        question: 'How do I make sure no visitor ever waits?',
+        question: 'How do I make sure that nobody ever waits?',
         answer:
-          'Keep an instance running on any paid plan with gregale app my-app --min 1. The app then never parks, and it is billed like any running instance.',
+          'Keep one copy awake on any paid plan with gregale app my-app --min 1. It costs the same as any other running time.',
       },
     ],
   },
@@ -17901,29 +17951,34 @@ export const ARTICLES: readonly Article[] = [
     slug: SECURITY_HEADERS_SLUG,
     title: 'How to add security headers (HSTS, CSP) without changing your code',
     summary:
-      'Add a Content-Security-Policy, X-Frame-Options or any other security header to every response with one edge rule, on top of HSTS defaults. Compared across PaaS.',
+      'Three security headers are there from the start, and one command adds a Content-Security-Policy and the rest. In our production test it stopped an injected script about a second later, without a deploy.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'Which security headers does Gregale add by default?',
         answer:
-          'When your app sets none of them: Strict-Transport-Security, X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin. X-Frame-Options and Permissions-Policy are not added by default.',
+          'Strict-Transport-Security, X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin, unless your app sends its own. X-Frame-Options and Permissions-Policy are yours to add.',
       },
       {
         question: 'How do I add a Content-Security-Policy without changing my code?',
         answer:
-          'Create a headers edge rule: gregale edge rule create --app my-app --kind headers --match-host @app --match-path /** --headers-response-set "Content-Security-Policy:default-src \'self\'". It applies to every response on every host the app serves.',
+          "Create a headers edge rule: gregale edge rule create --app my-app --kind headers --match-host @app --match-path '/**' --headers-response-set \"Content-Security-Policy:default-src 'self'\". It works about a second later, on every page and every address of the app.",
       },
       {
-        question: 'Why does my header rule apply only to the home page?',
+        question: 'Can a Content-Security-Policy break my site?',
         answer:
-          'A rule created without --match-path matches only the root path /. Use --match-path /** to cover every path.',
+          'Yes, if it stops a script that you want. Send Content-Security-Policy-Report-Only first: the browser lists in its console what it would stop, and stops nothing.',
       },
       {
-        question: 'Does my app’s own header win over Gregale’s?',
+        question: 'Why does my header show up only on the home page?',
         answer:
-          'Over the defaults, yes: when your app sets one of those headers, Gregale sends your value unchanged. A headers rule that sets a header replaces it, so the rule’s value wins over your app’s.',
+          "A rule without --match-path matches only the root path. Use --match-path '/**' for every page.",
+      },
+      {
+        question: "Does my app's own header win over Gregale's?",
+        answer:
+          'Over the three defaults, yes. A rule that sets a header replaces the one your app sends.',
       },
     ],
   },
@@ -17931,34 +17986,33 @@ export const ARTICLES: readonly Article[] = [
     slug: RATE_LIMIT_SLUG,
     title: 'How to rate-limit an API per IP without writing code',
     summary:
-      'Rate-limit an API per IP, API key or JWT subject with one edge rule; callers over the limit get 429 before your app wakes. Compared with Vercel and Cloud Run.',
+      'One command stops callers who send too many requests, before they reach your app. In our production test 71 of 100 rapid requests got a 429, and a sleeping app stayed asleep. Compared with Vercel, Cloud Run, Render, Railway and Fly.io.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-26',
     faq: [
       {
         question: 'How do I rate-limit an API per IP without code?',
         answer:
-          'On Gregale, create a throttle edge rule keyed by IP: gregale edge rule create --app my-api --kind throttle --match-host @app --match-path /api/** --throttle-key-by ip --throttle-requests-per-second 5 --throttle-burst 20. Callers over the limit get 429 rate_limited from the edge.',
+          "On Gregale, create a throttle edge rule keyed by IP: gregale edge rule create --app my-api --kind throttle --match-host @app --match-path '/api/**' --throttle-key-by ip --throttle-requests-per-second 5 --throttle-burst 20. Whoever sends more gets a 429 with the code rate_limited.",
       },
       {
-        question: 'Do rate-limited requests wake my app or cost money?',
+        question: 'Do refused requests wake my app or cost money?',
         answer:
-          'No. A refused request is answered at Gregale’s edge, so the app never wakes for it and it adds no running time.',
+          'No. Gregale answers them before they reach your app. In our test a sleeping app stayed asleep while five requests over the limit came in, so they used no running time.',
       },
       {
-        question: 'Is the rate limit per server or for the whole app?',
-        answer:
-          'For the whole app. Buckets are counted across every gateway that serves it, not per gateway.',
+        question: 'Does the limit count per server or for the whole app?',
+        answer: 'For the whole app. It is counted across every gateway that serves it.',
       },
       {
         question: 'Can I limit only failed logins?',
         answer:
-          'Yes. With count_statuses set to [401], every request is admitted while the bucket has a token, but only 401 responses use one, so failed sign-ins are limited and successful ones are not.',
+          'Yes. With count_statuses set to [401], only wrong passwords count. People who type theirs correctly are never slowed down.',
       },
       {
-        question: 'What are the rate limit plan limits?',
+        question: 'How many rules can I have?',
         answer:
-          'Throttle rules per app: 1 on Free, 5 on Hobby, 25 on Pro and 100 on Scale. A rule’s rate can be at most 5, 20, 100 and 500 requests a second, and its burst 20, 100, 500 and 2,000.',
+          'Throttle rules per app: 1 on Free, 5 on Hobby, 25 on Pro and 100 on Scale. The highest rate is 5, 20, 100 and 500 requests a second, with a burst of 20, 100, 500 and 2,000.',
       },
     ],
   },
@@ -18424,36 +18478,29 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: REQUEST_ANALYTICS_SLUG,
-    title: 'See which routes, countries and referrers send your traffic',
+    title: 'See where your visitors come from, without a script on your pages',
     summary:
-      'gregale metric requests breaks traffic down by route, country, referrer, client type or status, with errors and p95 per group, counted at the gateway. Tested.',
+      'See pages, websites, countries, bots and errors, counted in front of your app. We sent 190 known visits, and every number was right.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-26',
     faq: [
       {
-        question: 'How do I see which pages or API routes get the most traffic on Gregale?',
+        question: 'How do I see which pages get the most visits?',
         answer:
-          'Run gregale metric requests APP --since 24h --by route. The gateway counts every request that reaches the app through its public URL, so there is nothing to add to your code or pages, and IDs are folded into route templates such as GET /api/orders/{id}.',
+          'Run gregale metric requests with the name of your app and --by route. Similar addresses become one line, such as GET /api/orders/{id}.',
       },
       {
-        question: 'Can I see where my traffic comes from without Google Analytics?',
+        question: 'Can I see where my visitors come from without Google Analytics?',
         answer:
-          'Yes. gregale metric requests APP --by referrer_host groups requests by the host of the Referer header, such as news.ycombinator.com or chatgpt.com, and --by country groups them by country. No script, cookie or IP address is involved.',
+          'Yes. --by referrer_host shows the website, such as news.ycombinator.com or chatgpt.com, and --by country shows the country. No script, cookie or saved IP address is involved.',
       },
       {
-        question: 'Does it separate bots from people?',
-        answer:
-          'Yes. --by ua_family groups requests into kinds of client such as chrome, safari, curl and bot. In the production run, 8 crawler requests were counted as bot, apart from the 16 browser requests.',
+        question: 'Are bots counted as people?',
+        answer: 'No. --by ua_family shows browsers, bots and scripts apart from each other.',
       },
       {
-        question: 'How long does Gregale keep request analytics?',
-        answer:
-          '3 days on Hobby, 7 on Pro and 14 on Scale. The Free plan keeps none. For months of history or visitor counts, use a script-based analytics tool alongside it.',
-      },
-      {
-        question: 'What does each breakdown show?',
-        answer:
-          'For each route, country, referrer, client type or status: the number of requests, the errors (status 400 and above) and the p50, p95 and p99 latency, plus the cold starts and latency of the whole window.',
+        question: 'How long are the numbers kept?',
+        answer: '3 days on Hobby, 7 on Pro and 14 on Scale. The Free plan keeps none.',
       },
     ],
   },
@@ -18501,7 +18548,7 @@ const NO_DEVOPS_LINK =
   '[Hosting a startup backend without a DevOps engineer](/articles/backend-without-devops) lists the operations work Gregale does and what your team still owns.';
 
 const FASTAPI_JOBS_LINK = `[Where to host a FastAPI app with background jobs and Postgres](/articles/${FASTAPI_JOBS_SLUG}) explains where each kind of background work belongs, and compares the options.`;
-const NODE_WORKER_LINK = `[Running a Node.js API and a worker together](/articles/${NODE_WORKER_SLUG}) shows how to keep an API and its worker on one version, and what the setup costs on each platform.`;
+const NODE_WORKER_LINK = `[Run a Node.js API and a worker from one Compose file](/articles/${NODE_WORKER_SLUG}) shows the setup, what happens when the worker crashes, and what it costs on each platform.`;
 
 const PREVIEW_REVIEW_LINK = `[Coding agent previews with human approval for production](/articles/${APPROVAL_SLUG})`;
 const AGENT_SAFETY_LINK = `[Best cloud platform for AI coding agents in 2026](/articles/${BEST_CLOUD_AGENTS_SLUG}), [Human approval before an AI agent changes production](/articles/${APPROVAL_SLUG}), [Undo what an AI agent changed in production](/articles/${UNDO_SLUG}), [Cap what an AI agent adds to your hosting bill](/articles/${BUDGET_SLUG}) and [Hosting platforms with an MCP server that deploys, reads logs and rolls back](/articles/${MCP_OPERATIONS_SLUG}) compare platforms and explain the limits Gregale puts on coding agents.`;
@@ -18529,20 +18576,20 @@ const AUTOSCALE_LAG_LINK = `[Autoscale containers from zero on Kafka lag, custom
 const ENV_PROMOTION_LINK = `[Promote tested staging artifacts to production without rebuilding](/articles/${ENV_PROMOTION_SLUG}) explains immutable artifact promotion, secret isolation and verified dark cutovers.`;
 const SYNTHETIC_CHECKS_LINK = `[Synthetic uptime checks on scale-to-zero apps without accidental bills](/articles/${SYNTHETIC_CHECKS_SLUG}) explains external probe alerts, failure classes and exact per-plan wake costs.`;
 const STATIC_EGRESS_IP_LINK = `[Static egress IP on scale-to-zero without a NAT Gateway](/articles/${STATIC_EGRESS_IP_SLUG}) explains how to bind a dedicated outbound IP per app and region for partner allowlists.`;
-const ATOMIC_RELEASES_LINK = `[Stop microservice version drift with atomic project releases and release graphs](/articles/${ATOMIC_RELEASES_SLUG}) explains read-only CI project checks, release-set pinning and coordinated multi-service rollouts.`;
+const ATOMIC_RELEASES_LINK = `[Release several services together, in the right order](/articles/${ATOMIC_RELEASES_SLUG}) shows what happens when one of them is broken, and how to take the whole release back.`;
 const BINDING_VERIFICATION_LINK = `[Check a new version’s database and storage before it goes live](/articles/${BINDING_VERIFICATION_SLUG}) stages a version without visitors, tests its connections, and sends people to it only when they work.`;
 const RELEASE_CONTROLS_LINK = `[Stop Friday-night outages with deploy freezes, approvals and scheduled rollouts](/articles/${RELEASE_CONTROLS_SLUG}) explains MFA human approvals, recurring/post-rollback freezes and scheduled deployments.`;
 const EDGE_RULES_TRACE_LINK = `[Block bad requests before they reach your app](/articles/${EDGE_RULES_TRACE_SLUG}) adds three rules, tests one exact request, and takes a mistake back.`;
 const CRONS_EVENTS_LINK = `[Cron jobs and delayed tasks without an always-on server](/articles/${CRONS_EVENTS_SLUG}) gives a schedule to a page of your app, and shows what you see when a job fails or runs too long.`;
 const OBJECT_STORAGE_LINK = `[Private file storage without S3 IAM policies](/articles/${OBJECT_STORAGE_SLUG}) creates a bucket with your deploy, makes safe upload links, and reacts to new files.`;
-const EGRESS_DENYLIST_LINK = `[Default SSRF protection with platform egress denylists across every plan](/articles/${EGRESS_DENYLIST_SLUG}) explains blocked RFC1918/metadata/NAT64 ranges, closed ports and registry SSRF guards.`;
+const EGRESS_DENYLIST_LINK = `[SSRF protection that is on for every app from the first deploy](/articles/${EGRESS_DENYLIST_SLUG}) tries private networks, the metadata address and spam ports from inside an app.`;
 const STORED_WORKFLOW_RECOVERY_LINK = `[Diagnose and recover failed stored workflows and missed schedules safely](/articles/${STORED_WORKFLOW_RECOVERY_SLUG}) explains recovery diagnostics, generation-fenced resumes, schedule catch-up and batch jobs.`;
 const CONTAINER_COMPAT_LINK = `[Docker hosting compared by price, storage and idle time](/articles/${CONTAINER_COMPAT_SLUG}) covers nine hosts, what happens to files inside a container, and a tested deploy.`;
 const PRIVATE_REGISTRY_LINK = `[Deploy a private Docker image from GHCR, ECR or Docker Hub](/articles/${PRIVATE_REGISTRY_SLUG}) stores one read-only credential per app, reuses docker login, and exchanges ECR access keys at pull time.`;
 const ANTIGRAVITY_LINK =
   '[Connect Antigravity IDE to an MCP server and deploy backends safely](/articles/antigravity-ide-mcp-server-deploy) covers browser OAuth MCP setup, `AGENTS.md`, scoped CI keys and hosting custom Streamable HTTP MCP servers.';
 const BOT_BILL_SHOCK_LINK =
-  '[How to stop bot traffic cloud bill shock without taking your site down](/articles/stop-bot-traffic-cloud-bill-shock) compares spend caps that take apps offline against pre-wake OWASP WAF and browser challenges.';
+  '[How to stop bots from running up your hosting bill](/articles/stop-bot-traffic-cloud-bill-shock) sends 330 bad and saved requests to a sleeping app that stays asleep.';
 const VIBE_DEPLOY_LINK =
   '[Deploy a vibe-coded app to production without nasty surprises](/articles/deploy-vibe-coded-app-to-production) deploys an app with five common mistakes and shows which ones were caught before a visitor saw them.';
 const PYTHON_FASTMCP_LINK =
@@ -18564,10 +18611,10 @@ const NIXPACKS_LINK = `[Nixpacks is deprecated: move nixpacks.toml to Railpack](
 const RUST_AXUM_LINK = `[Host a Rust Axum API with PostgreSQL on scale-to-zero microVMs](/articles/${RUST_AXUM_SLUG}) shows the two-stage Dockerfile, sqlx migrations with their own credential and measured wake times.`;
 const TS_MCP_OAUTH_LINK = `[Host a TypeScript MCP server with OAuth 2.1](/articles/${TS_MCP_OAUTH_SLUG}) shows the protected resource metadata, audience checks and 401 and 403 answers the MCP spec asks for, tested on Gregale.`;
 const COMPOSE_LINK = `[How to deploy a Docker Compose app to production](/articles/${COMPOSE_SLUG}) shows what happens to each part of the file, how migrations run, and how other platforms handle it.`;
-const WAKE_PAGE_LINK = `[Show a “waking up” page instead of a timeout during a cold start](/articles/${WAKE_PAGE_SLUG}) explains which requests get the page and how other platforms handle the first visit.`;
+const WAKE_PAGE_LINK = `[Show a “waking up” page instead of a timeout during a cold start](/articles/${WAKE_PAGE_SLUG}) shows who gets the page, when, and how other platforms handle the first visit.`;
 const CORS_LINK = `[Fix CORS errors without changing your backend code](/articles/${CORS_SLUG}) maps common browser errors to the fix and compares other platforms.`;
-const SECURITY_HEADERS_LINK = `[Add security headers (HSTS, CSP) without changing your code](/articles/${SECURITY_HEADERS_SLUG}) shows the defaults, a safe CSP rollout and how other platforms compare.`;
-const RATE_LIMIT_LINK = `[Rate-limit an API per IP without writing code](/articles/${RATE_LIMIT_SLUG}) shows a per-IP limit, log mode, failed-login limits and plan limits.`;
+const SECURITY_HEADERS_LINK = `[Add security headers (HSTS, CSP) without changing your code](/articles/${SECURITY_HEADERS_SLUG}) shows what is there from the start, and how a policy stops an injected script.`;
+const RATE_LIMIT_LINK = `[Rate-limit an API per IP without writing code](/articles/${RATE_LIMIT_SLUG}) shows the command, what a caller sees, and that a sleeping app stays asleep.`;
 const STATELESS_LINK = `[What breaks when your app scales to zero, and how to catch it](/articles/${STATELESS_SLUG}) lists what does not survive a park, what to use instead, and the checks that catch it.`;
 const REDEPLOY_DATA_LOSS_LINK = `[SQLite data or uploads lost after a redeploy on Railway, Render or Heroku](/articles/${REDEPLOY_DATA_LOSS_SLUG}) explains why, what each platform keeps, and how to keep the data next time.`;
 const DIRECT_UPLOADS_LINK = `[Upload files straight to storage and resume after a lost connection](/articles/${DIRECT_UPLOADS_SLUG}) shows short-lived links, uploads in parts, and what works from a web page.`;
@@ -18575,14 +18622,14 @@ const DELAYED_TASKS_LINK = `[Schedule delayed tasks up to a year ahead without R
 const DEPLOY_DIFF_LINK = `[Preview deploy diffs, SBOM changes and environment drift in CI](/articles/${DEPLOY_DIFF_SLUG}) covers \`gregale deploy --diff\`, \`blocking\` CI checks, release SBOM diffs and hashed \`env-diff\` matrices.`;
 const ACCESS_CONTROL_LINK = `[Password-protect an app or limit it to your IPs, without code](/articles/${ACCESS_CONTROL_SLUG}) shows what a visitor gets back from each kind of lock, and compares six platforms.`;
 const UPLOAD_TRIGGER_LINK = `[Run code when a file is uploaded, without Lambda](/articles/${UPLOAD_TRIGGER_SLUG}) shows a bucket trigger, its event body and retries, and how other platforms compare.`;
-const WAKE_AHEAD_LINK = `[Stop cold starts from stacking up across services](/articles/${WAKE_AHEAD_SLUG}) explains service wake-ahead, what it learns and what it costs.`;
+const WAKE_AHEAD_LINK = `[Stop cold starts from stacking up across services](/articles/${WAKE_AHEAD_SLUG}) shows how much time it saves, and when it makes no difference.`;
 const CRASH_SNAPSHOTS_LINK = `[Find why a request failed in production, and prove the fix](/articles/${CRASH_SNAPSHOTS_SLUG}) goes from the failing route to saved evidence, a rollback or fix, and a check on real traffic. It also covers crash snapshots and profile comparison.`;
 const NOT_SCALING_LINK = `[Why isn't my app scaling to zero?](/articles/${NOT_SCALING_SLUG}) maps each reason the debugger reports to its fix, with what kept a test app running.`;
 const DOMAIN_PENDING_LINK = `[Custom domain stuck on pending DNS or SSL](/articles/${DOMAIN_PENDING_SLUG}) maps each domain doctor check to the record to fix and compares other platforms.`;
 const SAAS_DOMAINS_LINK = `[Custom domains for SaaS customers](/articles/${SAAS_DOMAINS_SLUG}) gives each customer a wildcard subdomain or their own domain on one app, with per-hostname HTTPS and no per-domain fee.`;
 const ENV_UNDO_LINK = `[How to undo a bad environment variable change](/articles/${ENV_UNDO_SLUG}) shows the config guard restoring a breaking change, env history, and what env rollback can't restore.`;
 const BILL_DRIVER_LINK = `[Which app or endpoint is driving my cloud bill?](/articles/${BILL_DRIVER_SLUG}) shows how to rank apps by cost, split one by deployment and find the route behind memory peaks.`;
-const REQUEST_ANALYTICS_LINK = `[See which routes, countries and referrers send your app traffic](/articles/${REQUEST_ANALYTICS_SLUG}) breaks requests down by route, referrer, client type and status without a script.`;
+const REQUEST_ANALYTICS_LINK = `[See where your visitors come from, without a script on your pages](/articles/${REQUEST_ANALYTICS_SLUG}) checks 190 known visits against the counts for pages, websites, bots and errors.`;
 const ONE_OFF_LINK = `[Run a one-off command in production](/articles/${ONE_OFF_SLUG}) runs scripts in a fresh VM of the live version, also ones you haven’t deployed, compared with heroku run.`;
 const CI_DEPLOY_LINK = `[Deploy from GitHub Actions without storing an API key](/articles/${CI_DEPLOY_SLUG}) shows the OIDC workflow, per-app deploy tokens for other CI, and what a token can't do.`;
 
@@ -18653,8 +18700,8 @@ const FASTAPI_POOL_LINK = `[How to fix too many connections in FastAPI and Postg
 const FASTAPI_WS_RESUME_LINK = `[FastAPI WebSockets that recover after a restart](/articles/fastapi-websocket-reconnect-after-redeploy) saves progress in PostgreSQL and replays the events a client missed during a redeploy.`;
 const SPRING_MEMORY_LINK = `[Spring Boot Docker memory: 256 MB vs 512 MB](/articles/spring-boot-docker-memory) runs the same Java 21 image at both sizes with a bounded heap and Actuator readiness.`;
 const GITHUB_REDELIVERY_LINK = `[Handle GitHub webhook redeliveries without running a job twice](/articles/github-webhook-redelivery-idempotency) verifies the signature, saves a receipt before responding and deduplicates jobs.`;
-const LOG_DRAINS_LINK = `[Log drains: forward app logs over HTTPS or OpenTelemetry](/articles/${LOG_DRAINS_SLUG}) forwards an app's output to your own logging service as JSON over HTTPS or as OTLP, with a production run and how other hosts do it.`;
-const EGRESS_ALLOWLIST_LINK = `[Restrict an app’s outbound traffic with an egress allowlist](/articles/${EGRESS_ALLOWLIST_SLUG}) limits an app to the address ranges you list and shows every blocked attempt, tested with GitHub's API as the only allowed destination.`;
+const LOG_DRAINS_LINK = `[Log drains: forward app logs over HTTPS or OpenTelemetry](/articles/${LOG_DRAINS_SLUG}) sends each line to your own log service, and keeps the lines while that service is down.`;
+const EGRESS_ALLOWLIST_LINK = `[Restrict an app’s outbound traffic, so a bad package can’t leak data](/articles/${EGRESS_ALLOWLIST_SLUG}) limits an app to the addresses you list, tested with a pretend bad package.`;
 const BLOCK_COUNTRIES_LINK = `[Block countries and IP ranges at the edge, without code](/articles/${BLOCK_COUNTRIES_SLUG}) refuses chosen countries or IP ranges at the gateway, before the app wakes, and keeps them in lists many rules share.`;
 const OWASP_WAF_LINK = `[Add an OWASP Core Rule Set WAF to your API without code](/articles/${OWASP_WAF_SLUG}) blocks SQL injection, XSS and path traversal at the gateway, after an observe period to find false positives.`;
 const BROWSER_CHALLENGE_LINK = `[Block scrapers without a CAPTCHA](/articles/${BROWSER_CHALLENGE_SLUG}) makes browsers solve a short proof of work at the gateway and refuses scripts with 403, while API keys and verified crawlers pass.`;
@@ -18677,7 +18724,7 @@ const MCP_OAUTH_401_LINK = `[Fix MCP OAuth 401 & metadata errors](/articles/${MC
 const MCP_TOOLS_TIMEOUT_LINK = `[Fix MCP tools/list timeouts & schema drift](/articles/${MCP_TOOLS_TIMEOUT_SLUG}) raises request_budget_exceeded ceilings and verifies catalogs with lock/watch/readiness alerts.`;
 const PG_FIRST_QUERY_LINK = `[Slow first query after Postgres scales to zero: what to do](/articles/${PG_FIRST_QUERY_SLUG}) measures the wait for a suspended database and shows the settings that trade first-query latency against compute cost.`;
 const AUTOSCALE_TARGETS_LINK = `[Autoscale on requests per second, CPU or a schedule](/articles/${AUTOSCALE_TARGETS_SLUG}) shows how fast an app went from one copy to four, and the limit that keeps a new app at one.`;
-const DEPLOY_ALIAS_LINK = `[A stable URL for one exact deployment: deployment aliases](/articles/${DEPLOY_ALIAS_SLUG}) gives one deployment a named URL that keeps serving it after newer releases go live, for testing candidates and side-by-side checks.`;
+const DEPLOY_ALIAS_LINK = `[Give one version of your app a fixed address of its own](/articles/${DEPLOY_ALIAS_SLUG}) shows how to name a version, move the name, and how long the address works.`;
 
 const NETLIFY_BACKEND_LINK =
   '[Can Netlify host a backend?](/articles/can-netlify-host-a-backend) covers what Netlify Functions run, and where a Python or PHP backend goes instead.';
@@ -18686,7 +18733,7 @@ const WHATSAPP_BOT_LINK =
 const CDN_REFRESH_LINK =
   '[Verify your CDN is serving the new version after a deploy](/articles/verify-cdn-cache-refresh-after-deploy) checks version headers on a group of public pages and the cache receipt.';
 const ORIGIN_503_LINK =
-  '[What happens to a cached API response when the origin returns 503?](/articles/public-api-cache-origin-503) tests when the cache serves an older response and how to verify recovery.';
+  '[Keep your pages up when the database is down](/articles/public-api-cache-origin-503) shows the last good copy during a 77-second outage.';
 const CORS_ALLOWLIST_LINK =
   '[Manage CORS for multiple APIs from one allowlist](/articles/shared-cors-allowlist-multiple-apis) changes an allowed origin for two APIs without redeploying either.';
 const JWT_EDGE_LINK =

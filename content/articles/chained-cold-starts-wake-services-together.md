@@ -1,91 +1,101 @@
-**When several services scale to zero, a request that crosses them pays one
-cold start per service, one after another. Gregale's service wake-ahead
-removes the stacking: as soon as one service starts waking, Gregale starts
-waking the services it usually calls too, so the restores overlap.** It is on
-by default for services in a Gregale project and learns from your real
-traffic which services to wake. Service wake-ahead is generally available.
+**When one sleeping service calls another sleeping service, your visitor waits for both. Gregale
+wakes them at the same time, so the visitor waits only once.** For services of one project this
+is already on. You don't set it up.
 
-## The problem: cold starts add up
+We measured it on December 26, 2026 with three services that call each other: `api` calls `auth`,
+and `auth` calls `billing`. Each one needs 3 seconds to start, like a bigger framework does. All
+three had to start from the beginning:
 
-Take `public-api → auth → billing`, all parked. Without wake-ahead:
+|                                  | First try | Second |  Third |
+| -------------------------------- | --------: | -----: | -----: |
+| **Woken together** (the default) |     5.5 s |  4.5 s |  6.0 s |
+| **One after the other**          |    11.1 s | 11.2 s | 11.1 s |
 
-1. A request arrives; `public-api` restores.
-2. `public-api` calls `auth`, which is parked, so the call waits while `auth`
-   restores.
-3. `auth` calls `billing`, which waits while `billing` restores.
+That is about half the wait, for a visitor who comes right after a change.
 
-The user waits for three restores in a row. With wake-ahead, all three start
-restoring while `public-api` is still waking, so the waits overlap instead of
-adding up.
+## When it makes no difference
 
-## Turn it on or off
+Usually a service doesn't start from the beginning. It continues from a saved copy of its memory,
+and that takes about a tenth of a second. We measured that too, six times each, with all three
+asleep:
+
+|                         | Time until the answer |
+| ----------------------- | --------------------- |
+| **Woken together**      | 0.72 to 1.14 seconds  |
+| **One after the other** | 0.96 to 1.15 seconds  |
+
+With small services like these there is little left to save. So this helps you when a service is
+slow to wake, when a chain is long, or when a saved copy isn't there, for example right after you
+have changed a variable.
+
+## See it, and switch it
 
 ```bash
-gregale wake-ahead public-api        # show the setting and what was measured
-gregale wake-ahead public-api on
-gregale wake-ahead public-api off
+gregale app wake-ahead api        # is it on, and what did it learn?
+gregale app wake-ahead api off
+gregale app wake-ahead api on
 ```
 
-The API is `GET` and `PUT /v1/apps/{slug}/service-wake-ahead` with
-`{"enabled": true}`. Changes take effect within 30 seconds.
+A change works after 30 seconds at most. By API it is `PUT /v1/apps/{slug}/service-wake-ahead`
+with `{"enabled": true}`.
 
-It is **on by default** for services in a project under the `project` service
-policy, the default for new project services. It is off by default for other
-apps and for pull-request previews. Your own choice always wins.
+It is on for services of a project with the `project` service policy, which new projects have. It
+is off for single apps and for previews of pull requests. What you choose always wins.
 
-## What gets woken
+## How Gregale knows whom to wake
 
-Gregale wakes the services your app declares until it has measured which
-ones your app really calls, and from then on only those:
+- **At first it asks your Compose file.** Until the app has woken 20 times, it wakes the services
+  that you listed under `depends_on`.
+- **Then it goes by what really happens.** From the 20th time on, a service is woken only if the
+  app called it after at least half of its wakes, and found it asleep at least half of the time.
+  A service that you listed but hardly ever call is left alone.
+- **It has limits.** At most three services per wake, and two levels deep. So `api` wakes `auth`,
+  and `auth` wakes `billing`.
 
-- **Calls between services count.** After each cold wake of the app, the calls
-  it makes to other services over `<slug>.svc.gregale`, and the private TCP
-  connections it opens (to a database or a queue it runs as a service), in the
-  next 10 seconds are recorded.
-- **Until the app has woken 20 times**, the services it lists in `depends_on`
-  are woken ahead, in the order they are declared.
-- **From the 20th wake**, a service is woken ahead only if the app called it
-  after at least half of those wakes and found it parked on at least half of
-  those calls, whether it is declared or not. A declared service the app rarely
-  calls stops being woken ahead.
-- **At most three services per wake**, and only ones that are not already
-  running. A service woken ahead can wake its own services, two levels deep, if
-  it has wake-ahead on too.
-
-`gregale wake-ahead my-api` shows what was measured: each service your app
-calls after a cold wake, how often it was parked, and over the last 24 hours
-how many wake-aheads were started, used, unused or failed. Restores started by
-wake-ahead show the trigger `service.wake_ahead` in `gregale wake-timeline`.
+`gregale app wake-ahead api` shows what was measured: who gets called, and how many services were
+woken for nothing. `gregale app wake-timeline auth` shows `service.wake_ahead` as the reason when
+this feature woke it.
 
 ## What it costs
 
-A service woken ahead runs, and is billed like any running instance, from the
-moment it wakes. If your app doesn't call it, it parks again after its idle
-timeout. Wake-ahead goes through the same admission as any wake: your plan's
-concurrency limit and the platform's RAM ceiling apply. Gregale skips
-wake-ahead while the platform is busy (60% or more of its RAM ceiling in use)
-and never stops another app to make room.
+There is no fee for it. A service that is woken early counts as running from that moment. If
+nobody calls it, it goes back to sleep after its idle time, so a wrong guess costs you a few
+minutes at most. Gregale leaves it out while the platform is busy (60% or more of its RAM ceiling in use),
+and it never stops another app to make room.
 
-Wake-ahead matters once you run two or more services, which takes Hobby
-($10 a month) or above; Free runs one app.
+You need two services for this, and that takes Hobby ($10 a month) or higher.
+
+## Other ways to shorten the wait
+
+- **Start faster.** The time a service needs to start counts more than anything else here.
+- **Call in parallel.** If `api` needs both `auth` and `billing`, let it ask both at once.
+- **Keep the first one awake** during busy hours: `gregale app api --min 1`. It costs running
+  time.
+
+If a wake takes longer than 1.5 seconds, a visitor with a browser sees a
+[waking page](/articles/show-waking-up-page-during-cold-start) instead of an empty window.
 
 ## How other platforms compare
 
-| Platform             | When a sleeping service calls another sleeping service                                                                                       |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale**          | The services it usually calls start waking with it, learned from traffic (up to three per wake, two levels deep)                             |
-| **Railway**          | A sleeping service wakes when private-network traffic reaches it, so each hop waits for its own wake; users report refused first connections |
-| **Fly.io**           | Fly Proxy starts a stopped Machine when a request reaches it (private apps through Flycast), one hop at a time                               |
-| **Google Cloud Run** | Each service scales from zero on its own requests; keep minimum instances warm to avoid it, billed while idle                                |
-| **Render**           | Free web services spin down when idle and each spins up on its own incoming request                                                          |
+| Platform             | A sleeping service calls another sleeping service                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**          | Those it usually calls are woken with it                                                                                      |
+| **Railway**          | Traffic on the private network wakes the next one, one after the other. Users report that the first connection can be refused |
+| **Fly.io**           | Fly Proxy starts a stopped machine when a request reaches it. For private apps you need Flycast. One after the other          |
+| **Google Cloud Run** | Each service starts for its own requests. You can pay for a minimum number of instances that stay ready                       |
+| **Render**           | Only free web services sleep, and each one wakes for its own request                                                          |
 
-Checked against each vendor's public documentation on November 27, 2026:
-[Railway serverless](https://docs.railway.com/deployments/serverless),
-[Railway: connection refused while a service wakes](https://station.railway.com/feedback/connection-refused-when-service-sends-re-a0a97135),
-[Fly.io autostart for internal apps](https://fly.io/docs/blueprints/autostart-internal-apps/),
-[Cloud Run minimum instances](https://docs.cloud.google.com/run/docs/configuring/min-instances),
-[Render free instances](https://render.com/docs/free).
+Checked on December 26, 2026:
+[Railway](https://docs.railway.com/deployments/serverless) and
+[a report in its forum](https://station.railway.com/feedback/connection-refused-when-service-sends-re-a0a97135),
+[Fly.io](https://docs.fly.io/blueprints/autostart-internal-apps),
+[Cloud Run](https://docs.cloud.google.com/run/docs/configuring/min-instances),
+[Render](https://render.com/docs/free).
 
-See [Multi-service apps](/docs/multi-service#cold-starts-and-tracing),
-[Call a service that has scaled to zero](/docs/internal-services-parked-targets)
-and [Gregale pricing](/pricing).
+## Related
+
+- [Let an app sleep without slow first visits](/articles/scale-to-zero-without-cold-starts)
+- [Release several services together](/articles/atomic-multi-service-releases)
+- [Run a Node.js API and a worker](/articles/nodejs-api-and-worker)
+- [Docs: wake the services an app calls](/docs/service-wake-ahead),
+  [apps with several services](/docs/multi-service#cold-starts-and-tracing) and [pricing](/pricing)
