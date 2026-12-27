@@ -135,3 +135,4 @@ December 23, 2026:
 - [Which app or endpoint drives the bill](/articles/find-which-app-endpoint-drives-cloud-bill)
 - [Hosting cost for a small team](/articles/team-hosting-cost-api-worker-postgres)
 - [Why we bill plan memory and not measured memory](/articles/why-we-bill-plan-memory-not-measured-memory)
+- [Costs by app and by person on Gregale](/features/costs-by-app)

@@ -234,6 +234,7 @@ run, move that file to a database or a bucket, or choose a host with volumes.
 - [Free Docker hosting on 9 platforms](/articles/free-docker-container-hosting)
 - [What a container costs, by how long it's awake](/articles/docker-container-hosting-cost-duty-cycle)
 - [Check that an image starts before you deploy it](/articles/test-docker-image-boots-before-deploy)
+- [Docker images on Gregale, with a real run](/features/docker-images)
 - [Run an image once, without deploying it](/articles/run-container-image-once)
 - [Docker Compose or Kubernetes on one server](/articles/docker-compose-vs-kubernetes-single-host)
 - [Will your repository run on Gregale?](/will-it-run)

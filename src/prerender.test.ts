@@ -339,7 +339,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'canary-deploys',
         doc: 'rollouts',
         answer: 'every production release is a canary',
-        modified: '2026-12-22',
+        modified: '2026-12-26',
       },
       {
         slug: 'microvm-isolation',
@@ -351,7 +351,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'preview-environments',
         doc: 'preview-environments',
         answer: 'automatically creates preview environments for eligible pull requests',
-        modified: '2026-12-14',
+        modified: '2026-12-26',
       },
       {
         slug: 'mcp-server-hosting',
@@ -400,7 +400,7 @@ describeBuilt('prerendered pages', () => {
     for (const { slug, modified, question, sources } of [
       {
         slug: 'rollback-code-and-database',
-        modified: '2026-12-15',
+        modified: '2026-12-26',
         question: 'Can Heroku, Railway or Render restore Postgres with an app rollback?',
         sources: [
           'https://devcenter.heroku.com/articles/heroku-postgres-rollback',
@@ -466,7 +466,6 @@ describeBuilt('prerendered pages', () => {
       expect(content).toContain('PostgreSQL 16.15');
       expect(content).toContain('side door');
       expect(content).toContain('750 cents');
-      expect(content).toContain('free permanent slot');
     }
   });
 
@@ -515,8 +514,6 @@ describeBuilt('prerendered pages', () => {
     expect(html).toContain('keep-users-on-the-same-version-during-a-canary-deploy');
     expect(html).toContain('25% and 60%');
     expect(html).toContain('no sampled key switched at a fixed split');
-    expect(html).toContain('traffic-policy revision');
-    expect(html).toContain('saved workspace identity');
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
     expect(html).toContain(`href="${zip}"`);
     expect(readFileSync(`dist${zip}`)).toEqual(readFileSync(`public${zip}`));
@@ -650,7 +647,7 @@ describeBuilt('prerendered pages', () => {
     const frameworkCases = [
       {
         slug: 'host-nextjs-postgres-outside-vercel',
-        date: '2026-12-04',
+        date: '2026-12-26',
         doc: 'deploy-nextjs',
         repo: 'nextjs-postgres-starter',
       },
@@ -957,6 +954,28 @@ describeBuilt('prerendered pages', () => {
       'docker-compose-projects',
       'durable-workflows',
       'scheduled-tasks',
+      'deployments',
+      'functions',
+      'autoscaling',
+      'response-cache',
+      'internal-tools',
+      'gradual-releases',
+      'environments',
+      'metrics-and-logs',
+      'release-debugging',
+      'product-analytics',
+      'background-work',
+      'failed-work',
+      'database-branches',
+      'costs-by-app',
+      'tested-backups',
+      'private-services',
+      'docker-images',
+      'events',
+      'front-door-rules',
+      'row-history',
+      'vector-search',
+      'one-off-commands',
     ];
     expect([...slugs].sort()).toEqual(FEATURES.map((feature) => feature.slug).sort());
     const hub = readFileSync('dist/features/index.html', 'utf8');
@@ -1477,13 +1496,13 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'durable-inbound-webhooks-scale-to-zero',
         doc: 'inbound-webhooks',
-        modified: '2026-12-14',
+        modified: '2026-12-26',
       },
       { slug: 'declarative-edge-response-cache', doc: 'cache', modified: '2026-12-26' },
       {
         slug: 'zero-secret-outbound-api-relay',
         doc: 'outbound-integrations',
-        modified: '2026-12-06',
+        modified: '2026-12-26',
       },
       {
         slug: 'openapi-breaking-change-deploy-gate',
@@ -1495,11 +1514,11 @@ describeBuilt('prerendered pages', () => {
         doc: 'code-workflows',
         modified: '2026-12-26',
       },
-      { slug: 'zero-restart-secret-rotation', doc: 'secrets', modified: '2026-12-22' },
+      { slug: 'zero-restart-secret-rotation', doc: 'secrets', modified: '2026-12-26' },
       {
         slug: 'private-microservice-networking-no-vpc',
         doc: 'internal-services',
-        modified: '2026-12-22',
+        modified: '2026-12-26',
       },
       { slug: 'sidecar-companions-without-kubernetes', doc: 'companions' },
       {
@@ -1528,12 +1547,12 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'atomic-multi-service-releases',
         doc: 'project-releases',
-        modified: '2026-12-04',
+        modified: '2026-12-26',
       },
       {
         slug: 'pre-traffic-service-binding-verification',
         doc: 'service-bindings',
-        modified: '2026-12-13',
+        modified: '2026-12-26',
       },
       {
         slug: 'deploy-freezes-release-approvals-schedules',
@@ -1541,7 +1560,7 @@ describeBuilt('prerendered pages', () => {
         modified: '2026-12-23',
       },
       { slug: 'edge-rules-rate-limiting-trace-testing', doc: 'edge-rules', modified: '2026-12-26' },
-      { slug: 'scale-to-zero-cron-jobs-event-triggers', doc: 'crons', modified: '2026-12-22' },
+      { slug: 'scale-to-zero-cron-jobs-event-triggers', doc: 'crons', modified: '2026-12-26' },
       {
         slug: 'private-object-storage-without-s3-iam',
         doc: 'object-storage',
@@ -1550,7 +1569,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'ssrf-protection-egress-denylist-paas',
         doc: 'egress-denylist',
-        modified: '2026-12-04',
+        modified: '2026-12-26',
       },
       {
         slug: 'stored-workflow-recovery-missed-schedules',
@@ -1563,20 +1582,20 @@ describeBuilt('prerendered pages', () => {
         modified: '2026-12-23',
       },
       { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity', modified: '2026-12-14' },
-      { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security' },
-      { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents' },
+      { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security', modified: '2026-12-26' },
+      { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents', modified: '2026-12-26' },
       { slug: 'host-python-fastmcp-server', doc: 'mcp-hosting', modified: '2026-12-24' },
       { slug: 'remote-dev-environment-without-docker-desktop', doc: 'dev' },
-      { slug: 'password-protect-app-basic-auth-ip-allowlist', doc: 'auth', modified: '2026-11-27' },
+      { slug: 'password-protect-app-basic-auth-ip-allowlist', doc: 'auth', modified: '2026-12-26' },
       {
         slug: 'run-code-on-file-upload-bucket-trigger',
         doc: 'object-storage',
-        modified: '2026-12-22',
+        modified: '2026-12-26',
       },
       {
         slug: 'chained-cold-starts-wake-services-together',
         doc: 'multi-service',
-        modified: '2026-12-13',
+        modified: '2026-12-26',
       },
     ];
     const articlesIndex = readFileSync('dist/articles/index.html', 'utf8');
@@ -1614,16 +1633,20 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'deploy-docker-compose-app-to-production',
         doc: 'container-compatibility',
-        modified: '2026-12-23',
+        modified: '2026-12-26',
       },
       {
         slug: 'show-waking-up-page-during-cold-start',
         doc: 'scale-to-zero',
-        modified: '2026-12-11',
+        modified: '2026-12-26',
       },
       { slug: 'fix-cors-errors-without-changing-backend-code', doc: 'edge-rules' },
-      { slug: 'add-security-headers-hsts-csp-without-code', doc: 'security' },
-      { slug: 'rate-limit-api-per-ip-without-code', doc: 'edge-rules' },
+      {
+        slug: 'add-security-headers-hsts-csp-without-code',
+        doc: 'security',
+        modified: '2026-12-26',
+      },
+      { slug: 'rate-limit-api-per-ip-without-code', doc: 'edge-rules', modified: '2026-12-26' },
     ];
     const articlesIndex = readFileSync('dist/articles/index.html', 'utf8');
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
@@ -2022,7 +2045,7 @@ describeBuilt('prerendered pages', () => {
       /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1]
     )['@graph'];
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
-    expect(graph[0].dateModified).toBe('2026-12-15');
+    expect(graph[0].dateModified).toBe('2026-12-26');
     type Trial = {
       group: string;
       site: string;
@@ -2232,9 +2255,20 @@ describeBuilt('prerendered pages', () => {
   });
 
   it('marks each comparison page as a dated Article alongside its questions', () => {
+    const COMPARISONS_ADDED_2026_12_26 = [
+      'supabase',
+      'netlify',
+      'vps',
+      'kubernetes',
+      'firebase',
+      'aws-lambda',
+      'deno-deploy',
+      'laravel-cloud',
+    ];
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     for (const slug of COMPARISON_SLUGS) {
-      const checked = '2026-12-25';
+      const added = COMPARISONS_ADDED_2026_12_26.includes(slug);
+      const checked = added ? '2026-12-26' : '2026-12-25';
       const html = readFileSync(`dist/vs/${slug}/index.html`, 'utf8');
       expect(readFileSync(`dist/vs/${slug}.md`, 'utf8')).toContain(`Checked ${checked}`);
       expect(sitemap).toContain(
@@ -2250,7 +2284,7 @@ describeBuilt('prerendered pages', () => {
       ]);
       expect(graph[0]).toMatchObject({
         '@id': `https://gregale.dev/vs/${slug}#article`,
-        datePublished: COMPARISONS_CHECKED,
+        datePublished: added ? checked : COMPARISONS_CHECKED,
         dateModified: checked,
       });
       expect(graph[0].headline).toMatch(/^Gregale vs /);

@@ -158,7 +158,7 @@ Gregale runs in one region, near Montreal, so each API call from a faraway visit
 makes that trip.
 
 If your backend is Node.js, try Netlify first. One platform and one bill is simpler than
-two.
+two. [Gregale vs Netlify](/vs/netlify) compares them topic by topic.
 
 ## Sources
 

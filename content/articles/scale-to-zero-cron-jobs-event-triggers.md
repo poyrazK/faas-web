@@ -1,36 +1,20 @@
-**You can run a cron job without a server that waits for it: the platform
-keeps the schedule, wakes your app when the job is due and lets it sleep again
-afterward.** On Gregale (we run it) a schedule is one command and calls a route
-in the app you already have. The same system runs a one-off task at a later
-time and passes events between apps, so a small product needs no Redis or
-separate queue for them. In our test a scheduled run took 50 ms, and a delayed task
-that we created twice by mistake ran once.
+**You can run a job every hour or every night without a server that waits for it.** On Gregale
+you give a schedule to a page of the app you already have. When the time comes, Gregale wakes
+the app, calls the page, and lets the app sleep again.
 
-| You want to                              | Use                    | Plans                      |
-| ---------------------------------------- | ---------------------- | -------------------------- |
-| Run a route every hour, night or month   | `gregale cron create`  | All; Free gets one, hourly |
-| Run something once, 30 minutes from now  | `gregale delayed-task` | Paid plans, in beta        |
-| Tell another app that something happened | `gregale event send`   | Paid plans                 |
-| Run a command that needs no web route    | `--command` on a cron  | Paid plans, in preview     |
+We ran several jobs in production on December 26, 2026, and made some of them fail on purpose:
+
+| Job                                    | What happened                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| Every 4 minutes, app asleep in between | 4 of 4 runs worked. The app slept again after each one                         |
+| Every minute                           | Started one second after the minute and took 43 to 100 ms                      |
+| A job that always fails                | Each run was marked as failed, with the app's own error text. An alert arrived |
+| A job that takes 90 seconds            | Stopped after 30 seconds and marked as a timeout                               |
+| A visitor who called the job's page    | Got a `404`, also with a faked header                                          |
 
 ## Schedule a job
 
-Put the work behind a route, then schedule the route:
-
-```sh
-gregale cron create --app my-api --schedule "0 3 * * *" \
-  --path /jobs/nightly --timezone Europe/Istanbul
-gregale cron next --app my-api
-gregale cron run CRON_ID --wait
-```
-
-`next` prints the coming run times, so you can check the expression before the
-night it matters. `run` starts the job now, through the same path as the
-schedule.
-
-Gregale sends a `POST` with `X-Faas-Invocation-Source: cron`. Visitors can't
-fake that header: the platform removes it from outside requests. Check it, so
-the route does nothing for anyone else:
+Put the work behind a page of your app:
 
 ```js
 app.post('/jobs/nightly', async (req, res) => {
@@ -40,8 +24,23 @@ app.post('/jobs/nightly', async (req, res) => {
 });
 ```
 
-You can keep the schedule in your repository instead. `gregale deploy` then
-makes the app's crons match the file:
+Then give it a time:
+
+```sh
+gregale cron create --app my-api --schedule "0 3 * * *" \
+  --path /jobs/nightly --timezone Europe/Istanbul
+gregale cron next --app my-api
+gregale cron run CRON_ID --wait
+```
+
+`next` shows the coming runs, so you see a wrong schedule before the night it matters. `run`
+starts the job now.
+
+The first line in the code keeps other people out. Gregale sets that header itself and removes
+it from every request that comes from outside. We sent a request with the header by hand, and
+the app still saw nothing of it.
+
+You can also keep the schedule in your repository. Then a deploy sets it:
 
 ```yaml
 triggers:
@@ -53,103 +52,98 @@ triggers:
     skip_if_running: true
 ```
 
-Three details save trouble later:
+## When a job fails
 
-- **Daylight saving.** With `--timezone`, a job at 02:30 still runs once on the
-  night that hour is skipped, and once on the night it happens twice.
-- **Overlaps.** `skip_if_running` stops a slow run and the next one from
-  working at the same time.
-- **Time limit.** The route must answer within the app's request time limit.
-  Move longer work to a [job](/docs/jobs).
+A job that nobody watches is the one that stops for three weeks. Look at the past runs:
+
+```sh
+gregale cron runs CRON_ID
+```
+
+Ours showed `failed` and the text `mail server refused the login`, which is what our app had
+answered. Gregale does not repeat a failed run. The next one starts at its normal time. If a
+job must succeed, let it pick up the work that the last run left, or
+[add your own retries](/articles/retry-failed-cron-jobs).
+
+So that you hear about it, add an alert:
+
+```sh
+printf '%s\n' "$ALERT_SECRET" | gregale alert create --app my-api --name "nightly report failed" \
+  --metric failed_invocations --failure-source cron --cron CRON_ID \
+  --comparison gte --threshold 1 --window-spec 5m \
+  --webhook-url https://example.com/hooks/gregale --webhook-secret-stdin
+```
+
+Our job had already failed four times when we made the rule. The message came 15 seconds later.
+Email and Slack work too. A job that never starts sends no error, so for the important ones
+also [set an alert for silence](/articles/alert-when-cron-job-stops-running).
+
+## Slow jobs
+
+A page has 30 seconds to answer. Ours needed 90, so Gregale ended the run and marked it as a
+timeout. The code in your app may still be running at that moment. With `skip_if_running` a new
+run doesn't start while the last one is busy: our slow job then ran every second minute instead
+of every minute.
+
+For work that takes minutes or hours, use a [job](/docs/jobs). The schedule stays the same, and
+the 30 seconds don't apply.
 
 ## Run something once, later
 
-A reminder 30 minutes after sign-up isn't a schedule. It's one task with a due
-time:
+"Send a reminder 30 minutes after sign-up" is not a schedule. It is one task with a time. This
+is in beta, on the paid plans:
 
 ```sh
-gregale delayed-task add --app billing --delay 30m \
+gregale delayed-task add --app my-api --delay 30m \
   --path /internal/send-reminder \
   --payload '{"invoice_id":"inv_123"}' \
   --idempotency-key reminder-inv-123
 ```
 
-The idempotency key matters when your own code retries. Two calls with the same
-key create one task. The due time can be up to 365 days away, and the app
-sleeps in between.
+The last line protects you when your own code sends the same thing twice. On December 22 we sent
+one task twice with the same key, and the app got one call. The time can be up to 365 days away.
 
-## Pass an event to another app
-
-```sh
-gregale event send billing --type invoice.created \
-  --data '{"invoice_id":"inv_123"}'
-```
-
-The event waits in the other app's inbox until that app answers with success,
-so the sender doesn't care whether the receiver is awake. Delivery is at least
-once: the same event can arrive again after a failure. Store the event ID and
-skip the ones you've handled.
-
-Runs that keep failing go to a dead-letter list, kept for at least 30 days on
-every plan. `gregale dlq list my-api` shows them.
-
-## Verified on Gregale, December 22, 2026
-
-Two small Node.js 24 apps in production, with a cron set to every minute.
-
-- **Started by hand.** `gregale cron run --wait` returned a finished run that
-  took 73 ms.
-- **On schedule.** The run due at 14:14:00 UTC started at 14:14:01 and took
-  50 ms.
-- **Delayed task.** One due at 14:23:37 reached the app within that second.
-  We had sent the same command twice with one key. Both calls returned the same
-  task ID, and the app received one request.
-
-We didn't test missed schedules, failures or daylight saving in this run.
+One app can also tell another one that something happened, with `gregale event send`. The
+message waits until the other app has accepted it. [Event-driven apps](/docs/event-driven)
+explains both.
 
 ## What it costs
 
-There's no charge per run. You pay for the time your app is awake, and Hobby
-($10 a month) includes 200 GB-RAM-hours. A nightly job that takes a minute uses
-almost nothing. A job every minute keeps the app awake for much of the day, so
-choose the longest interval that works for you.
+There is no price per run. You pay for the time your app is awake, and a nightly job that takes
+a minute is almost nothing. A job every minute keeps the app awake for most of the day, so
+choose the longest pause that works for you.
 
-| Plan  | Crons per app | Crons per account | Shortest interval |
-| ----- | ------------: | ----------------: | ----------------- |
-| Free  |             1 |                 1 | One hour          |
-| Hobby |             5 |                10 | One minute        |
-| Pro   |            20 |                50 | One minute        |
-| Scale |           100 |               500 | One minute        |
+| Plan  | Jobs per app | Jobs per account | Shortest pause |
+| ----- | -----------: | ---------------: | -------------- |
+| Free  |            1 |                1 | One hour       |
+| Hobby |            5 |               10 | One minute     |
+| Pro   |           20 |               50 | One minute     |
+| Scale |          100 |              500 | One minute     |
 
-## When something else fits better
+Hobby is $10 a month, Pro $30 and Scale $99. See [pricing](/pricing).
 
-- **You need more often than once a minute.** Run a loop in a worker that
-  stays on.
-- **Many programs read the same stream of events, or replay last week's.**
-  Use Kafka or a similar broker.
-- **The work belongs to a database.** Cleaning up old rows is often simplest
-  with `pg_cron`, next to the data.
+## How other platforms run a schedule
 
-For how eight hosts handle schedules, see [cron job hosting
-compared](/articles/run-script-on-schedule-cron-hosting-compared).
+| Platform    | How it works                                                                                                            |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Gregale** | Calls a page of your app, or runs a command (in preview). Any time zone, once a minute at most                          |
+| **Render**  | A cron job is a service of its own. $1 a month at least for each one, and a run may take 12 hours                       |
+| **Railway** | Starts a service that has to end by itself. Times are in UTC, at least 5 minutes apart. Skips a run while one is active |
 
-## Check your own job
+Checked on December 26, 2026: [Render](https://render.com/docs/cronjobs),
+[Railway](https://docs.railway.com/cron-jobs). We compared more of them in
+[cron job hosting](/articles/run-script-on-schedule-cron-hosting-compared).
 
-1. Create the cron and read `gregale cron next`.
-2. Run it once with `gregale cron run CRON_ID --wait`.
-3. Make the route fail on purpose and find the run in `gregale cron runs`.
-4. Set an alert for the job that would hurt most if it stopped.
-
-## Sources
-
-Gregale facts come from the run above, [Crons](/docs/crons),
-[Event-driven workloads](/docs/event-driven) and [pricing](/pricing). Checked
-December 22, 2026.
+Choose something else if you need a job more often than once a minute. A worker with a loop does
+that. If the job only cleans up old rows, the database can do it alone with `pg_cron`.
 
 ## Related
 
 - [Run code when a file is uploaded](/articles/run-code-on-file-upload-bucket-trigger)
-- [FastAPI background jobs with Postgres](/articles/fastapi-background-jobs-postgres)
-- [Scale to zero on Kafka lag](/articles/autoscale-from-zero-kafka-lag-custom-metrics)
-- [Turn uploaded PDF invoices into database rows](/articles/build-pdf-intake-extract-data-llm)
-- [Why a Postgres never scales to zero](/articles/why-postgres-never-scales-to-zero)
+- [Why a cron job did not run](/articles/why-cron-job-did-not-run)
+- [Stop two runs from overlapping](/articles/prevent-overlapping-cron-jobs)
+- [Background jobs in FastAPI with Postgres](/articles/fastapi-background-jobs-postgres)
+- [Scale on a Kafka backlog](/articles/autoscale-from-zero-kafka-lag-custom-metrics)
+- [Turn uploaded PDF invoices into rows](/articles/build-pdf-intake-extract-data-llm)
+- [Why a Postgres never sleeps](/articles/why-postgres-never-scales-to-zero)
+- [Every cron setting](/docs/crons)

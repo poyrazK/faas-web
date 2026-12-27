@@ -15,13 +15,13 @@ import {
 import { RESEARCH_PUBLICATIONS } from './research';
 
 describe('features catalog', () => {
-  it('defines all 30 feature pages with unique slugs and required fields', () => {
-    expect(FEATURES).toHaveLength(30);
+  it('defines all 52 feature pages with unique slugs and required fields', () => {
+    expect(FEATURES).toHaveLength(52);
     expect(FEATURES_TITLE).toBe('Features');
     expect(FEATURES_DESCRIPTION.length).toBeGreaterThan(20);
 
     const slugs = new Set(FEATURES.map((feature) => feature.slug));
-    expect(slugs.size).toBe(30);
+    expect(slugs.size).toBe(52);
 
     const articleSlugs = new Set(ARTICLES.map((article) => article.slug));
     const researchSlugs = new Set(RESEARCH_PUBLICATIONS.map((pub) => pub.slug));
@@ -65,7 +65,7 @@ describe('features catalog', () => {
 
   it('gives every product and overview page a problem, a dated run, limits and alternatives', () => {
     const pages = FEATURES.filter((feature) => feature.group);
-    expect(pages).toHaveLength(22);
+    expect(pages).toHaveLength(44);
     for (const feature of pages) {
       expect(feature.problem?.length, feature.slug).toBeGreaterThan(80);
       expect(feature.limits?.length, feature.slug).toBeGreaterThanOrEqual(3);
@@ -91,6 +91,18 @@ describe('features catalog', () => {
       'teams',
       'alerts',
       'durable-workflows',
+      'autoscaling',
+      'response-cache',
+      'gradual-releases',
+      'environments',
+      'metrics-and-logs',
+      'release-debugging',
+      'product-analytics',
+      'background-work',
+      'failed-work',
+      'events',
+      'front-door-rules',
+      'row-history',
     ]) {
       const feature = findFeature(slug)!;
       expect(feature.maturity, slug).toContain('Beta');

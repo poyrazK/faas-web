@@ -1,80 +1,142 @@
-**Schedule one-off future HTTP callbacks and delayed background jobs up to a year ahead—and cancel them atomically by ID—without provisioning Redis, BullMQ, or EventBridge rules.** On Gregale, `POST /v1/apps/{slug}/delayed-tasks` (or `gregale cron create --at`) stores future tasks durably for scale-to-zero apps and wakes your handler only when the timestamp arrives. Delayed execution is in beta on the Hobby, Pro, and Scale plans.
+**"Send a reminder in three days" doesn't need Redis, a queue or a worker.** On Gregale you
+schedule one request to your own app. Gregale keeps it, wakes the app when the time comes,
+tries again if it fails, and lets you cancel it. You can schedule up to a year ahead.
 
-## Why teams deploy Redis just for delayed jobs
+We tested it in production on December 26, 2026, with a small Node.js app:
 
-Many applications need one-off delayed execution more than high-throughput queue streaming: trial-ending reminders in 14 days, webhook grace periods, invoice follow-ups, or unverified-account cleanups.
+| What we did                                         | What happened                                                        |
+| --------------------------------------------------- | -------------------------------------------------------------------- |
+| Scheduled a reminder one minute ahead               | It arrived 0.4 s after the chosen second                             |
+| Scheduled one, then put the app to sleep            | The app was started for it. It arrived 0.7 s after the chosen second |
+| Deployed a new version while a reminder was waiting | It arrived 1.5 s late, at the new version                            |
+| Made the handler fail                               | Three tries in five seconds, then it was set aside                   |
+| Fixed the handler and sent it again                 | It worked, with the original data                                    |
+| Cancelled one before its time                       | It never ran                                                         |
+| Sent the same request twice with one key            | One reminder, not two                                                |
 
-On typical clouds, each common approach comes with awkward limits:
+## What people use it for
 
-- **AWS SQS `DelaySeconds`** caps queue delays at **15 minutes** (`900` seconds), forcing teams into AWS EventBridge Scheduler or DynamoDB TTL polling loops for multi-hour or multi-day delays.
-- **BullMQ / Celery on Render or Railway** requires running and paying for an always-on Redis instance plus an always-on background worker container, even when zero jobs run overnight.
-- **In-process timers (`setTimeout`, `BackgroundTasks`)** vanish silently whenever an app scales to zero, restarts, or deploys a new revision.
+- Remind somebody that a trial ends in two days.
+- Cancel an order that wasn't paid within 30 minutes.
+- Ask for a review a week after delivery.
+- Delete an account that was never confirmed.
 
-## Schedule, inspect, and cancel delayed tasks
+A timer inside your app can't do this. It is gone after the next deploy, or when the app
+goes to sleep. A cron job that looks for due work every minute does the job, but it wakes
+your app 1,440 times a day, mostly for nothing.
 
-Schedule a delayed task from the API by passing either a relative `delay_seconds` offset or an exact `scheduled_at` RFC 3339 timestamp (**supply exactly one**, bounded up to **one year** ahead):
+## Schedule one
 
-```http
-POST /v1/apps/my-api/delayed-tasks
-Idempotency-Key: trial-reminder-user-42
+From your code, with one HTTP request:
 
-{"delay_seconds": 1209600, "path": "/internal/trial-reminder", "payload": {"user_id": "42"}}
+```js
+await fetch('https://api.gregale.dev/v1/apps/my-shop/delayed-tasks', {
+  method: 'POST',
+  headers: {
+    authorization: `Bearer ${process.env.GREGALE_TOKEN}`,
+    'content-type': 'application/json',
+    'idempotency-key': `trial-reminder-${user.id}`,
+  },
+  body: JSON.stringify({
+    scheduled_at: '2027-01-09T09:00:00Z', // or delay_seconds: 1209600
+    path: '/reminders',
+    payload: { user: user.id, kind: 'trial-ends' },
+  }),
+});
 ```
 
-From the CLI, use `gregale cron create --at` (or the `gregale delayed-task add` alias), and pin a deployment with `Gregale-Revision` or `Gregale-Release` headers when needed:
+The key in `idempotency-key` protects you from a double click. For 24 hours, a second
+request with the same key returns the first reminder. It doesn't create another.
 
-```sh
-gregale cron create --app my-api --at 2026-12-11T09:00:00Z --path /internal/trial-reminder
-gregale cron list --app my-api --one-off
-gregale cron get --one-off TASK_ID
-gregale cron cancel --app my-api TASK_ID
+You can give the app a [key of its own](/docs/api-keys) that may only create and cancel these tasks
+(`delayed_tasks:write`).
+
+The same from a terminal, which is what we used in the test:
+
+```bash
+gregale delayed-task add --app my-shop --delay 20s --path /reminders \
+  --payload '{"user":"42"}' --idempotency-key reminder-42
+gregale delayed-task list --app my-shop
+gregale delayed-task cancel TASK_ID
 ```
 
-Test delayed task handlers locally before deploying with `gregale dev`:
+## Receive it
 
-```sh
-gregale dev trigger delayed-task --delay 5m --path /reminders
+The reminder arrives as a normal `POST` request at the path you chose:
+
+```js
+app.post('/reminders', async (req, res) => {
+  if (req.get('x-faas-invocation-source') !== 'delayed_task') return res.sendStatus(403);
+  const id = req.get('x-faas-invocation-id');
+  if (await alreadyDone(id)) return res.sendStatus(200);
+  await sendMail(req.body);
+  await markDone(id);
+  res.sendStatus(200);
+});
 ```
 
-## Idempotent cancellation and at-least-once delivery
+**Save the id of what you have done.** After a network problem a reminder can come twice. The
+id stays the same, so you can skip the second one.
 
-- **At-least-once execution:** Gregale delivers each delayed task to your app at least once. Use the delivered invocation ID as your idempotency key inside handlers that send emails or mutate state.
-- **Honest atomic cancellation:** Calling `DELETE /v1/delayed-tasks/{id}` (or `gregale cron cancel`) atomically cancels a `pending` task and is safe to retry. If the task is already dispatching or finished, Gregale leaves it untouched and returns its actual state—never falsely claiming completed work was stopped.
+## When it fails
 
-## Plan limits and maturity
+If your app answers with a server error, Gregale tries again. By default that is 3 tries on
+Hobby, 10 on Pro and 25 on Scale. The first ones come quickly. In our test, all three were
+over in five seconds, which is shorter than most outages. To give yourself more time, set
+the waiting time when you schedule:
 
-Delayed execution (`delayed-execution`) is in **beta** on paid plans (**not available on Free**):
+```bash
+gregale delayed-task add --app my-shop --delay 1h --path /reminders \
+  --max-attempts 3 --retry-base-seconds 60 --retry-max-seconds 600
+```
 
-| Plan  | Pending delayed tasks per app (`MaxDelayedTasksPerApp`) | Max schedule horizon |
-| ----- | ------------------------------------------------------: | -------------------: |
-| Free  |                                                       — |                    — |
-| Hobby |                                                       5 |               1 year |
-| Pro   |                                                      50 |               1 year |
-| Scale |                                               1,000,000 |               1 year |
+After the last try, the reminder is not lost. It waits in a list of failed work. Fix your
+code, deploy, and send it again:
 
-Accepted delayed tasks are grandfathered if your plan later changes.
+```bash
+gregale dlq list my-shop
+gregale dlq replay my-shop EVENT_ID
+```
 
-## How other platforms compare
+We did exactly that. The replayed reminder reached the fixed version half a second later.
 
-| Approach                          | Max delay horizon         | Always-on Redis / worker required?  | Built-in atomic cancel by ID             | Scale-to-zero target |
-| --------------------------------- | ------------------------- | ----------------------------------- | ---------------------------------------- | -------------------- |
-| **Gregale delayed tasks**         | Up to **1 year**          | **No**                              | Yes (`DELETE /v1/delayed-tasks/{id}`)    | Native microVM wake  |
-| AWS SQS `DelaySeconds`            | **15 minutes** (`900`s)   | Consumer or Lambda trigger          | No (cannot cancel individual queued msg) | Lambda               |
-| AWS EventBridge Scheduler         | One-time future timestamp | No (IAM + target config required)   | Delete schedule by name                  | Lambda / ECS / API   |
-| Render / Railway + Redis + BullMQ | Unlimited                 | **Yes** (managed Redis + worker)    | Via Redis job ID                         | No (worker stays up) |
-| Fly.io + BullMQ / cron            | Unlimited                 | **Yes** (Redis volume + process)    | Via Redis job ID                         | Worker kept active   |
-| Upstash QStash                    | Plan-dependent HTTP delay | External service + signature verify | Yes (`DELETE /v2/messages/{id}`)         | Any HTTP endpoint    |
+## Limits
 
-QStash counts every delivery attempt as a message. [QStash pricing for 100,000
-events](/articles/upstash-qstash-pricing) shows what retries add.
+Delayed tasks are in beta, from the Hobby plan up. Free doesn't have them.
 
-Sources, checked 2026-11-27:
-[AWS SQS Delay Queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-delay-queues.html),
-[Amazon EventBridge Scheduler](https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html),
-[Render Background Workers](https://render.com/docs/background-workers),
-[Fly.io Background Job Queues](https://fly.io/docs/app-guides/background-jobs-celery-bullmq/),
-[Upstash QStash Delay](https://upstash.com/docs/qstash/features/delay).
+|                              | Hobby  | Pro     | Scale     |
+| ---------------------------- | ------ | ------- | --------- |
+| Waiting tasks per app        | 100    | 1,000   | 1,000,000 |
+| Data you can send with one   | 64 KiB | 256 KiB | 1 MiB     |
+| Result kept after it is done | 7 days | 30 days | 90 days   |
 
-## Pricing and docs
+The longest wait is 365 days. We asked for a date in 2028 and got a clear refusal. A task
+that has already started can't be cancelled, and Gregale says so when you try.
 
-Delayed tasks are included on Hobby, Pro, and Scale plans with zero idle compute billed while tasks wait. See [Gregale pricing](/pricing), [Scheduled tasks (crons)](/docs/crons), [Local development (`gregale dev`)](/docs/dev), and [Delayed tasks API](/docs/api/delayed-tasks).
+A waiting task costs nothing. You pay for the seconds your app runs when it arrives.
+
+**Need more than one step?** "Wait three days, check the delivery, then ask for a review" is
+easier as a [workflow](/articles/durable-code-workflows-scale-to-zero). For work that repeats,
+use a [cron schedule](/articles/scale-to-zero-cron-jobs-event-triggers).
+
+## Compared with other ways
+
+| Tool                      | Longest wait                                 | What you run or connect                                 |
+| ------------------------- | -------------------------------------------- | ------------------------------------------------------- |
+| **Gregale**               | 1 year                                       | Only your app                                           |
+| **Amazon SQS**            | 15 minutes                                   | A queue, and something that reads it                    |
+| **EventBridge Scheduler** | A one-time schedule at a later date          | An AWS account, a target and permissions                |
+| **Google Cloud Tasks**    | 30 days                                      | A queue, and an address it can call                     |
+| **Upstash QStash**        | 7 days free, 1 year when you pay per message | A second service that calls your address                |
+| **BullMQ or Celery**      | No fixed limit                               | Redis or a similar store, and a worker that always runs |
+
+Checked against each vendor's public documentation on December 26, 2026:
+[SQS](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-delay-queues.html),
+[EventBridge Scheduler](https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html),
+[Cloud Tasks](https://docs.cloud.google.com/tasks/docs/quotas),
+[QStash](https://upstash.com/docs/qstash/features/delay). QStash counts each try as a
+message; see [what retries add to the bill](/articles/upstash-qstash-pricing).
+
+All options, including retries and webhooks when a task ends, are in the
+[delayed task documentation](/docs/delayed-tasks). Plans start at $10 a month: see
+[pricing](/pricing).

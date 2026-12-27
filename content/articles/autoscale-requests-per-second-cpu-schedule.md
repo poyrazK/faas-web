@@ -1,143 +1,128 @@
-**Gregale scales an app between a minimum and a maximum number of instances
-on the targets you declare: requests per second, CPU, in-flight requests or
-queue backlog per instance.** A schedule raises the minimum during the hours
-you know are busy, in your own time zone, so the first request of the
-morning does not wait for a wake. Everything goes in a `scaling` block in
-`gregale.yaml`, and the minimum can be 0, so the app still parks when it is
-quiet. Autoscaling targets are in beta. This page shows the setup, what a
-production run showed, and how Render, Koyeb, Railway, Heroku and Fly.io
-compare.
+**Autoscaling starts more copies of your app when it gets busy and stops them when it is quiet.**
+On Gregale you say how much work one copy should do, for example 20 requests a second, and how
+many copies there may be. Gregale does the rest. If you allow it, the app goes down to zero at
+night. The feature is in beta.
 
-## Declare the policy
+We put load on an app in production on December 26, 2026:
+
+| What one copy should carry  | What we sent                       | What Gregale did                        | Answers                            |
+| --------------------------- | ---------------------------------- | --------------------------------------- | ---------------------------------- |
+| 5 requests a second         | 16 requests a second               | Started copies 3 and 4 after one second | 640 of 640, half of them in 0.36 s |
+| 50% CPU                     | Heavy work, app asleep before      | Four copies within 3 seconds            | 400 of 400, half of them in 0.30 s |
+| 4 requests at the same time | 24 people clicking without a pause | From 1 to 4 copies in 2 seconds         | 1,761 in 30 seconds, no errors     |
+
+Two minutes after the last request, three copies were gone and the fourth was asleep.
+
+## Set it up
+
+There are two steps, and the second one is easy to miss. First, describe what you want in
+`gregale.yaml`:
 
 ```yaml
-# gregale.yaml
 scaling:
   min_instances: 0
-  max_instances: 3
+  max_instances: 4
   targets:
-    - metric: rps
+    - metric: concurrent_requests
       value: 20
     - metric: cpu
       value: 70
-  timezone: Europe/Istanbul
-  schedules:
-    - cron: '0 8 * * 1-5'
-      duration: 12h
-      min_instances: 1
 ```
 
-Each target says how much load **one instance** should carry: here, 20
-requests a second or 70% CPU, whichever needs more instances. There is no
-rule to write and no stabilization window to choose; you declare the
-signals and Gregale combines them.
+Second, raise the app's own limit, and deploy:
 
-| Target                | Means, per instance        | Good for                                           |
-| --------------------- | -------------------------- | -------------------------------------------------- |
-| `concurrent_requests` | Requests in flight         | Most request apps                                  |
-| `rps`                 | Requests per second        | Steady traffic with a predictable cost per request |
-| `cpu`                 | Highest CPU percent        | CPU-bound work                                     |
-| `queue_depth`         | Backlog in Gregale's queue | Job and worker apps                                |
-| `queue_lag`           | Backlog still on a broker  | Kafka, NATS, Redis Streams and SQS consumers       |
-| `custom`              | A number your app pushes   | Backlogs only your app can see                     |
-
-Scaling on broker lag and pushed metrics has its own page:
-[scale workers on queue backlog or Kafka lag](/articles/autoscale-from-zero-kafka-lag-custom-metrics).
-
-The schedule reads: from 08:00 on weekdays, keep 1 instance warm for 12
-hours. Outside the window the app falls back to `min_instances`, here 0, so
-it parks overnight and at the weekend.
-
-- A window is a cron time plus a duration (1 minute to 7 days), so one that
-  crosses midnight needs nothing special.
-- The cron runs in `timezone`, any IANA zone, so 08:00 stays 08:00 across
-  daylight saving.
-- Schedules only raise the floor. Overlapping windows take the highest
-  `min_instances`, and the targets still scale above it on a busy day.
-- A scheduled instance is billed like any running instance, whether or not
-  traffic arrives.
-
-`gregale deploy --dry-run` shows the policy that will be applied, with the
-defaults filled in. The server checks it against your plan and applies all
-of it at once.
-
-## Verified on Gregale, December 8, 2026
-
-The test used a Node.js function with the policy above, but with a 5-minute
-window starting at 12:44 Istanbul time.
-
-- **Dry run.** The plan showed the policy with the defaults Gregale adds: a
-  scale-out cooldown of 5 seconds and a scale-in cooldown of 60 seconds.
-
-```text
-scaling_policy {} → {"max_instances":3,"targets":[…],"scale_out_cooldown_s":5,
-  "scale_in_cooldown_s":60,"timezone":"Europe/Istanbul",
-  "schedules":[{"cron":"44 12 * * *","duration_s":300,"min_instances":1}]}
+```bash
+gregale app scale my-api --max-concurrency 4
+gregale deploy
 ```
 
-- **Warm window.** At 12:46, `gregale app instances` showed an instance
-  that had started at 12:44:00 exactly, with no request: the schedule
-  started it.
-- **End of the window.** Checking every 10 seconds, the scheduled instance
-  was gone at 12:49:03, three seconds after the window closed.
-- **Where to read it.** `gregale app <app> --json` shows the policy under
-  `scaling_policy`. The plain `gregale app` view still prints an older
-  per-app field, `autoscale target rps: disabled`, which does not reflect
-  the policy.
+**A new app may run one copy at a time until you raise that limit.** The number in the file
+doesn't change it, and the deploy doesn't warn you. We tried it on a fresh app with only the
+file: it stayed at one copy, whatever we sent. One second after we raised the limit and sent
+the load again, three more copies started.
 
-The test did not send enough traffic to scale out on `rps` or `cpu`. For a
-load test, see how the targets behave with your own traffic before you rely
-on a maximum.
+## Which signal to choose
 
-## When it scales back down
+| Signal                | It means, for one copy    | Good for                                         |
+| --------------------- | ------------------------- | ------------------------------------------------ |
+| `concurrent_requests` | Requests at the same time | Most websites and APIs. Start with this one      |
+| `rps`                 | Requests per second       | Many short requests that all cost about the same |
+| `cpu`                 | Percent of its CPU        | Work that computes, such as images or PDFs       |
 
-By default Gregale waits at least 5 seconds between scale-out steps and 60
-seconds between scale-in steps, and scale-down is deliberately slower still: an app that scales on `concurrent_requests`, `cpu` or a queue
-signal parks an instance only when that instance has been idle for the
-plan's idle timeout. Holding an instance a little too long costs money;
-parking a busy one costs requests.
+You can list several. The app then gets as many copies as the most demanding one asks for. For
+workers that read from Kafka or another broker, see
+[scaling on a backlog](/articles/autoscale-from-zero-kafka-lag-custom-metrics).
 
-## How other hosts autoscale
+To find your number, send some load to one copy and watch the response time. Take the load at
+which it is still good, and subtract a third.
 
-Checked on each host's own pages on December 8, 2026:
+## Be ready before the rush
 
-| Host    | Autoscaling signals                                                                                | Availability                                                     |
-| ------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Gregale | Requests per second, CPU, in-flight requests, queue backlog, broker lag, custom metrics; schedules | Up to the plan's instances per app (1 on Free); minimum can be 0 |
-| Render  | Target CPU and/or memory utilization                                                               | Professional workspaces and higher; not on free instances        |
-| Koyeb   | CPU (averaged over 5 minutes), memory, requests per second, concurrent connections                 | Per service                                                      |
-| Railway | Vertical autoscaling up to the service's limits; horizontal replicas are set by hand               | Vertical scaling is on by default                                |
-| Heroku  | Manual dyno formation; autoscaling                                                                 | Autoscaling "for some dyno tiers"                                |
-| Fly.io  | `fly-autoscaler`, an app you deploy, scales Machines on Prometheus metrics or Temporal workflows   | You run and pay for the autoscaler app                           |
+If you know when people come, start a copy a little earlier. Add this to the `scaling` part:
 
-None of these scaling pages describe a scheduled minimum like Gregale's
-warm windows.
+```yaml
+timezone: Europe/Istanbul
+schedules:
+  - cron: '0 8 * * 1-5'
+    duration: 12h
+    min_instances: 1
+```
 
-## Limits
+On working days one copy runs from 08:00 to 20:00, even with no visitors, so nobody waits for a
+wake-up. At night and at the weekend the app sleeps. The time follows your time zone, also when
+the clocks change. In a test on December 8 the copy started at the first second of the window,
+and it was gone 3 seconds after the end. You pay for that copy like for any other.
 
-| Plan  | Instances per app | Idle timeout |
-| ----- | ----------------: | -----------: |
-| Free  |                 1 |     1 minute |
-| Hobby |                 2 |     1 minute |
-| Pro   |                 5 |    5 minutes |
-| Scale |                20 |   10 minutes |
+## When it goes down again
 
-- `max_instances` cannot exceed the plan's instances per app, and a
-  schedule's `min_instances` counts toward the plan's minimum-instance
-  entitlement.
-- One instance takes up to 80 requests at once before Gregale starts
-  another; past the maximum, requests wait in a short queue or get 429,
-  as the policy's `concurrency_overflow` says.
-- `p99_latency_ms` targets are refused with a 422 that points at
-  `concurrent_requests`.
+New copies start quickly, and extra ones stop slowly, on purpose. A copy that stays too long
+costs a little money. A copy that is missing costs you visitors. Gregale waits at least 60
+seconds between two steps down. A copy also has to be idle first: for one minute on Free and
+Hobby, five minutes on Pro and ten on Scale. You can choose a shorter time.
 
-## Sources
+If all copies are busy and the limit is reached, new requests wait in a short queue. When that
+is full, they get a `429`. So look at the limit before a big day, and not only at the signal.
 
-Gregale facts come from the production run above and the
-[scaling policy docs](/docs/scaling-policy). Other hosts, checked December 8,
-2026:
-[Render scaling](https://render.com/docs/scaling),
-[Koyeb autoscaling](https://www.koyeb.com/docs/run-and-scale/autoscaling),
-[Railway scaling](https://docs.railway.com/reference/scaling),
-[Heroku scaling](https://devcenter.heroku.com/articles/scaling),
-[Fly.io autoscale based on metrics](https://fly.io/docs/launch/autoscale-by-metric/).
+## How many copies you can have
+
+| Plan  |       Price | Copies of one app |
+| ----- | ----------: | ----------------: |
+| Free  |          $0 |                 1 |
+| Hobby | $10 a month |                 2 |
+| Pro   | $30 a month |                 5 |
+| Scale | $99 a month |                20 |
+
+You pay for the time that copies run, for each second. [Pricing](/pricing) has the amounts, and
+a [spend cap](/articles/hard-cloud-spend-caps) sets the most a month can cost.
+
+One thing to check in your app: every copy opens its own database connections. Four copies with
+ten each are forty. [Connection limits in Postgres](/articles/fix-fastapi-postgres-too-many-connections)
+shows how to keep that number low.
+
+## How other hosts scale
+
+| Host        | What it can react to                                                                    | Who can use it                  |
+| ----------- | --------------------------------------------------------------------------------------- | ------------------------------- |
+| **Gregale** | Requests at the same time, requests per second, CPU, a schedule. Down to zero           | Paid plans                      |
+| **Render**  | CPU and memory                                                                          | Pro workspace or higher         |
+| **Koyeb**   | CPU, memory, requests per second, open connections and more                             | Per service                     |
+| **Railway** | One copy grows up to your plan's limits. You set the number of copies by hand           | Every plan                      |
+| **Heroku**  | Has autoscaling for some dyno types                                                     | Performance, Private and Shield |
+| **Fly.io**  | Starts and stops Machines with the traffic. For other signals you run a scaler yourself | Everybody                       |
+
+Checked on each host's own pages on December 26, 2026:
+[Render](https://render.com/docs/scaling),
+[Koyeb](https://www.koyeb.com/docs/run-and-scale/autoscaling),
+[Railway](https://docs.railway.com/reference/scaling),
+[Heroku](https://devcenter.heroku.com/articles/scaling),
+[Fly.io](https://fly.io/docs/launch/autoscale-by-metric/).
+
+## Test your own app
+
+1. Write the `scaling` part, raise the limit and deploy.
+2. Send load to a page that does real work. Keep it short.
+3. Run `gregale app instances my-api` in a second window and count the copies.
+4. Stop the load and check that they go away.
+
+For what your visitors notice, see [autoscaling on Gregale](/features/autoscaling). Every
+setting is in the [scaling policy docs](/docs/scaling-policy).

@@ -1,54 +1,129 @@
-**Subscribe to `deployment.live` to send a signed webhook when an app goes live.** Gregale signs the request, retries temporary failures, and records the outcome of each attempt. An event can enter the delivery queue without reaching the receiver. Look up its delivery ID to tell those apart.
+**Gregale can tell your own systems when a release goes live, and when one fails.** It sends a
+signed message to an address of yours about a second later. If your side is down, Gregale tries
+again by itself, up to seven times over several hours.
 
-This is the sending side of webhooks. If you're trying to receive events from Stripe or another provider, use the [inbound webhook guide](/articles/durable-inbound-webhooks-scale-to-zero) instead. For the basics of signing, retries and duplicate events, see [what is a webhook?](/articles/what-is-a-webhook)
+Use it to post in a team chat, to start tests after a release, or to keep a list of releases for
+an audit.
 
-## 1. Register a receiver and choose an event
+We tried it on December 26, 2026, with a receiver of our own:
 
-Register the HTTPS URL without credentials in the URL, then subscribe that destination to `deployment.live` for the source app. Give each receiver a dedicated signing secret, store it in the receiver's secret manager, and don't log it. This starter asks for the CloudEvents envelope and uses the default retry policy.
+| What happened                                     | What we got                                                                  |
+| ------------------------------------------------- | ---------------------------------------------------------------------------- |
+| A release went live                               | `deployment.live` after 1.1 seconds, with a correct signature                |
+| Our receiver answered `503`                       | A second try by itself, 26 seconds later. It worked                          |
+| Our receiver had the wrong key and answered `401` | Gregale stopped at once. After we fixed the key, one command sent it again   |
+| A release crashed at the start                    | `deployment.failed` with the reason and a hint. The old version kept running |
 
-The next live deployment on the source app creates an outbound delivery automatically. This example uses that lifecycle event; it doesn't depend on the custom-event outbox endpoint.
-
-## 2. Verify the signature on the exact bytes received
-
-The receiver reads `X-Faas-Webhook-Timestamp`, `X-Faas-Delivery-Id`, and `X-Faas-Webhook-Signature`. Verify HMAC-SHA256 over:
-
-```text
-<unix-timestamp>.<delivery-id>.<raw-body>
-```
-
-Compare against the hex signature after the `sha256=` prefix using a constant-time comparison. Reject timestamps outside a window you choose, and verify before decoding the JSON. Re-serializing the body can change the signed bytes. The timestamp is for the **attempt**; the delivery ID stays the same across retries. Neither receiving a valid signature nor receiving an HTTP retry makes processing exactly once.
-
-## 3. Watch one temporary failure recover
-
-[Download the stateless Python starter](/examples/signed-outbound-webhooks.zip). Run it only in a disposable Gregale workspace. It creates a public **synthetic** receiver and a separate disposable source app. It registers the receiver's generated HTTPS URL, subscribes the source to `deployment.live`, and deploys the source to trigger the event. It does not contact a customer's endpoint or need a database. Use the [Gregale CLI](/docs/install), Bash, curl, jq, OpenSSL and Python 3. Export a test `GREGALE_TOKEN` that can manage the temporary app, its secrets and its webhooks, then run:
+## Set it up
 
 ```bash
-bash run-demo.sh
+gregale webhook create --app my-api \
+  --target-url https://hooks.example.com/gregale \
+  --event deployment.live --event deployment.failed
 ```
 
-The fixture checks that an unsigned control request is refused. For the signed event, the receiver verifies the signature on both attempts, deliberately answers 503 the first time, and returns 200 on the automatic retry. Inspect the same delivery's `attempts` endpoint in the [webhooks API](/docs/api/webhooks) to see both outcomes; the ledger does not keep request or response bodies. The fixture uses the attempt header only to trigger the synthetic failure, not as an authentication or deduplication signal. Cleanup removes only the two test apps it created.
+The command prints a signing key **once**. Save it in the secrets of your receiver. The key is how
+you know that a message is really from Gregale.
 
-## Make production retries safe
+Do you want the news of all your apps in one place, also of apps that you make later? Then use
+[one webhook for the whole account](/docs/account-release-webhooks).
 
-Deliveries are at least once: a receiver can commit a write successfully even if the sender never gets its response. After verifying the signature, record the delivery ID durably and apply the side effect in the same transaction where possible. Return a 2xx for a verified duplicate you've already processed. For side effects outside that transaction, use a durable business idempotency key or an outbox of your own. The starter intentionally performs no business writes and does not demonstrate durable deduplication.
+## Check the signature
+
+Three headers belong together: `X-Faas-Webhook-Timestamp`, `X-Faas-Delivery-Id` and
+`X-Faas-Webhook-Signature`. This is the check that our receiver used:
+
+```js
+import crypto from 'node:crypto';
+
+function verify(rawBody, headers, secret) {
+  const ts = headers['x-faas-webhook-timestamp'];
+  const id = headers['x-faas-delivery-id'];
+  const want = crypto
+    .createHmac('sha256', secret)
+    .update(`${ts}.${id}.`)
+    .update(rawBody)
+    .digest('hex');
+  const got = String(headers['x-faas-webhook-signature'] || '').replace(/^sha256=/, '');
+  const fresh = Math.abs(Date.now() / 1000 - Number(ts)) < 300; // not older than 5 minutes
+  return (
+    fresh &&
+    got.length === want.length &&
+    crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))
+  );
+}
+```
+
+- **Use the body exactly as it arrived.** If you read the JSON and write it again, the bytes
+  change and the check fails.
+- **Refuse old messages.** Otherwise somebody could record one and send it again.
+- The Go, Node.js and Python SDKs
+  [have this check built in](/docs/webhook-receiver-verification).
+
+## What your answer means
+
+| You answer                             | Gregale                                                          |
+| -------------------------------------- | ---------------------------------------------------------------- |
+| `2xx` within 10 seconds                | Is happy                                                         |
+| `408`, `429`, `5xx`, or nothing at all | Tries again after about 30 s, 2 min, 10 min, 20 min, 1 h and 6 h |
+| Any other `4xx`, or a redirect         | Stops, and keeps the message as `dead`                           |
+
+Look at what was sent, and send a dead message again:
+
+```bash
+gregale webhook deliveries --app my-api WEBHOOK_ID
+gregale webhook retry --app my-api WEBHOOK_ID DELIVERY_ID
+```
+
+Finished messages stay in the list for 90 days.
+
+## The same message can come twice
+
+Delivery is at least once. Your receiver may save something and then lose the connection before it
+can answer. Gregale can't know that, and sends the message again. Every try has the same
+`X-Faas-Delivery-Id`. Save that ID together with what you do, and when an ID comes back, just
+answer `200`.
+
+## Try it on a sample
+
+[Download the example](/examples/signed-outbound-webhooks.zip). It makes a receiver and a small
+app, answers the first message with `503`, and shows how the second try arrives. It stores
+nothing, so it does not demonstrate durable deduplication. For a quick look without any code, send
+the messages to our free [webhook tester](/tools/webhook-tester).
 
 ## How other platforms compare
 
-| Platform    | Deployment webhooks: signing and retries                                                                                                                                                 |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale** | `deployment.live` deliveries are signed with HMAC-SHA256 over the timestamp, delivery ID and raw body, retried on temporary failures, and each attempt is recorded under one delivery ID |
-| **Vercel**  | Each request carries `x-vercel-signature`, an HMAC-SHA1 of the body; a delivery without a 2xx is retried with exponential backoff for up to 24 hours                                     |
-| **Render**  | Webhooks need a Pro plan or higher; each notification carries a `webhook-signature` (Standard Webhooks) and is tried up to 8 times if the endpoint doesn't answer 2xx within 15 seconds  |
-| **Heroku**  | App webhooks for `api:release` are signed in `Heroku-Webhook-Hmac-SHA256`; `sync` subscriptions are retried until they succeed or reach a limit, `notify` ones aren't retried            |
-| **Railway** | Deployment status webhooks aren't cryptographically signed, so you add a secret header yourself; a failed delivery is retried up to 3 times                                              |
+| Platform    | Signature                                             | If your side is down                                    |
+| ----------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| **Gregale** | Yes, over the time, the ID and the body               | Up to 7 tries. You can send a dead one again            |
+| **Vercel**  | Yes, HMAC-SHA1 over the body                          | Tries for up to 24 hours, then the message is gone      |
+| **Render**  | Yes, HMAC-SHA256                                      | Up to 8 tries                                           |
+| **Heroku**  | Yes, HMAC-SHA256                                      | Tries for up to 72 hours, if you chose the `sync` level |
+| **Netlify** | Optional, as a signed web token                       | We didn't find it in the docs                           |
+| **Railway** | No signature. You can add a secret header of your own | Up to 3 more tries                                      |
 
-Checked against each vendor's public documentation on December 6, 2026:
+Checked on December 26, 2026:
 [Vercel webhooks](https://vercel.com/docs/webhooks/webhooks-api),
 [Render webhooks](https://render.com/docs/webhooks),
 [Heroku app webhooks](https://devcenter.heroku.com/articles/app-webhooks),
+[Netlify deploy notifications](https://docs.netlify.com/deploy/deploy-notifications/),
 [Railway webhooks](https://docs.railway.com/observability/webhooks).
-Gregale: [Application outbox](/docs/event-driven#application-outbox).
 
-See the [application outbox](/docs/event-driven#application-outbox) for retry behavior and limits.
+## What it costs
 
-Building webhooks for your own customers? Compare [Cloud Tasks and Pub/Sub](/articles/cloud-tasks-vs-pubsub-webhooks) for one slow and one failing customer, or see [what QStash charges for retries](/articles/upstash-qstash-pricing).
+There is no price per message. Outbound webhooks are in beta on the paid plans:
+
+| Plan  | Monthly | Webhooks per app | Webhooks per account |
+| ----- | ------: | ---------------: | -------------------: |
+| Hobby |     $10 |                3 |                   10 |
+| Pro   |     $30 |               10 |                   30 |
+| Scale |     $99 |               25 |                  100 |
+
+See [pricing](/pricing).
+
+## Related
+
+- [Receive webhooks from Stripe or GitHub](/articles/durable-inbound-webhooks-scale-to-zero)
+- [What is a webhook?](/articles/what-is-a-webhook)
+- [Refuse a broken release before customers see it](/articles/deployment-health-checks)
+- [Docs: outbound webhooks](/docs/webhooks)

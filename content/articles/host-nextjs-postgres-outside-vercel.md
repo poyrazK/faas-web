@@ -1,83 +1,153 @@
-**Host Next.js 16 with managed PostgreSQL outside Vercel on a platform that runs
-your app as a real Node server inside an isolated Firecracker microVM and bundles
-managed Postgres in the same plan.** On Gregale, `gregale deploy` automatically
-builds plain `next start` apps with `output: "standalone"`, shrinks a ~530 MB
-Next.js tree down to roughly 40 MB so it fits Free and Hobby, injects managed
-PostgreSQL as `DATABASE_URL` on Hobby ($10 a month), pauses compute ~1 second
-after idle requests, and rolls back 5xx releases automatically.
+**Gregale runs your Next.js app as a normal Node.js server and creates the Postgres database
+with the first deploy.** There is no Dockerfile, no adapter and no second provider. Server
+Components, Route Handlers and Server Actions work because it is the same server you run with
+`next start`.
 
-## Why run Next.js as a Node server with bundled Postgres
+We deployed our [Next.js 16 and Postgres
+starter](https://github.com/gregale-dev/nextjs-postgres-starter) on December 26, 2026, without
+its Dockerfile, and then tried to break it:
 
-Serverless function hosts give you edge caching and zero-config Next.js builds,
-but Server Components, Route Handlers, background work and database connections
-often force extra adapters:
+| Step                                                         | Result                                                     |
+| ------------------------------------------------------------ | ---------------------------------------------------------- |
+| First deploy, with a new Postgres 17 database and its tables | Online after 1 min 47 s                                    |
+| Saved a note through a Route Handler                         | A Server Component showed it on the next load              |
+| Shipped a new version                                        | 1 min 15 s. 1% of visitors got it first                    |
+| Shipped a version that needs a setting we "forgot"           | It didn't start. All visitors stayed on the version before |
+| Opened the page after the app was asleep, four times         | 0.9 s. With the app awake it took 0.6 s                    |
 
-- **Full Next.js runtime parity.** Gregale runs `next build` and `next start`
-  in a real Linux microVM, so Server Components, Route Handlers, Server Actions,
-  Middleware and long-lived connections work without serverless wrappers.
-- **Automatic standalone sizing.** When `package.json` uses a plain `next start`
-  command, Gregale builds with `output: "standalone"` (`Applying modifyConfig
-from gregale-standalone`) and ships `.next/standalone` with `.next/static` and
-  `public` (~40 MB instead of ~530 MB with full `node_modules`). That keeps builds
-  well under Free's 256 MB app-layer cap.
-- **Bundled Postgres without add-on sprawl.** On Hobby ($10 a month for up to 5
-  apps with 512 MB RAM and 200 GB-RAM-hours included), `gregale add postgres`
-  provisions managed PostgreSQL in one network namespace and binds `DATABASE_URL`
-  directly.
+We measured the last row from another continent, so most of the 0.6 seconds is distance. Sleep
+adds about 0.3 seconds.
 
-## Quick start and health checks
+## 1. Two files
 
-Keep the standard `create-next-app` scripts in `package.json`:
+Keep the scripts from `create-next-app`: `next build` and `next start`. Add a page that says
+the server is up, without asking the database:
 
-```json
-{
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
-  }
-}
-```
-
-Add a lightweight health route and register it in `gregale.yaml`:
-
-```ts
-// app/healthz/route.ts
+```js
+// app/healthz/route.js
 export function GET() {
   return Response.json({ ok: true });
 }
 ```
 
+And tell Gregale what the app needs:
+
 ```yaml
 # gregale.yaml
+access: public
 hosting:
   health: /healthz
+release:
+  command: node scripts/migrate.mjs
+databases:
+  - database: shop-db
+    env: DATABASE_URL
+    access: read_write
+    create:
+      postgres_major: 17
+  - database: shop-db
+    env: MIGRATION_DATABASE_URL
+    access: migration
 ```
 
-Then deploy directly or test our reference Next.js 16 + Postgres starter in one click:
+The database is there twice on purpose. The website gets a login that can read and write
+rows, but can't change tables. Only the migration step gets the one that can. If somebody
+finds a hole in your page, they can't drop your tables through it.
 
-- [Deploy nextjs-postgres-starter on Gregale](/deploy?repo=https://github.com/gregale-dev/nextjs-postgres-starter)
-- CLI deploy from your own checkout:
+## 2. Deploy
 
 ```bash
-gregale deploy --dry-run
-gregale deploy --name my-next-app
-gregale add postgres --app my-next-app
+gregale deploy --dry-run            # shows the plan, changes nothing
+gregale deploy --name my-shop
 ```
 
-## How alternatives compare for Next.js + Postgres
+The migration runs before the new version gets its first visitor. If it fails, the old version
+stays online.
 
-| Platform    | Free backend / Next server         | Cheapest paid + Postgres   | Idle billing behavior                           | Releases & rollbacks                            |
-| ----------- | ---------------------------------- | -------------------------- | ----------------------------------------------- | ----------------------------------------------- |
-| **Gregale** | Free: 1 app, 256 MB, 20 GB-RAM-hrs | Hobby $10/mo + PG included | Pauses ~1s after last request                   | Default 1%→10%→50%→100% 5xx canary + DB PITR    |
-| **Vercel**  | Hobby: non-commercial only         | Pro $20/seat/mo + PG addon | Fluid Compute scales functions between requests | Rolling releases & instant rollback (code only) |
-| **Render**  | 750 hrs (spins down 15m idle)      | Starter $7/mo + PG $6/mo   | Paid web services bill continuously             | Cached-build rollback + manual DB restore       |
-| **Railway** | $5 monthly usage credit            | Hobby $5/mo + metered DB   | Serverless sleeps after idle timeout            | Deployment rollback + sibling DB restore        |
-| **Fly.io**  | $5/mo allowance (up to 3 VMs)      | ~$2.19/mo VM + Managed PG  | Machines auto-stop/start on traffic             | Image redeploy + separate DB cluster restore    |
+Managed Postgres starts with the Hobby plan. On Free you can run the app and use a database
+from somewhere else.
 
-Stay on **Vercel** when your workload is primarily static/ISR pages backed by
-global edge middleware across 300+ PoPs. Move to **Gregale** when you run full-stack Next.js APIs and Server Actions closely coupled to PostgreSQL and want
-predictable spend caps, free PR preview environments and automatic 5xx canary
-rollbacks. See [Gregale vs Vercel](/vs/vercel),
-[Deploy a Next.js app](/docs/deploy-nextjs), and
-[starter templates](/templates).
+## 3. Read from the database in a page
+
+This is ordinary Next.js. A page that shows fresh data needs one line, or Next.js builds it
+once and keeps it:
+
+```jsx
+import { getNotesStore } from '../lib/store.mjs';
+
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  const notes = await getNotesStore().list();
+  return (
+    <main>
+      <h1>Team notes</h1>
+      <NotesClient initialNotes={notes} />
+    </main>
+  );
+}
+```
+
+Create the connection pool once, outside the page function. The server keeps running between
+visits, so all of them share it.
+
+## 4. Fail early when a setting is missing
+
+This was our broken version. It checks at the start that everything is there:
+
+```js
+// instrumentation.js
+export function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs' && !process.env.MAIL_API_KEY) {
+    throw new Error('MAIL_API_KEY is not set');
+  }
+}
+```
+
+Without this file the version would have gone online, and the first customer who asked for a
+receipt would have found the mistake. With it, the deploy stopped, the log said
+`MAIL_API_KEY is not set`, and visitors noticed nothing. Set the value and deploy again:
+
+```bash
+gregale env set --app my-shop MAIL_API_KEY=...
+```
+
+## Things to know
+
+- **Size.** Our image was 383 MB with all packages. Gregale can ship the small standalone
+  build instead, and does so by itself when the app is over the limit of your plan (256 MB on
+  Free, 512 MB on Hobby).
+- **Sleep.** The app stops when nobody visits and wakes for the next visitor. If 0.3 seconds
+  matter on your home page, keep one copy awake.
+- **Update steps.** The step from 1% to everybody is in beta. With few visitors, use
+  `gregale deploy --rollout immediate`.
+- **Pull requests.** Each one can get its own running copy, and on paid plans its own copy of
+  the database. [How previews work](/articles/preview-environments).
+
+## Gregale or another host
+
+| Host        | How your Next.js app runs                   | Postgres                                      | How a new version reaches visitors                        |
+| ----------- | ------------------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
+| **Gregale** | A Node.js server in its own virtual machine | Built in, created by the deploy               | 1% first, then more, on every plan (beta)                 |
+| **Vercel**  | Functions and a worldwide network for pages | From a partner in its marketplace             | All at once. In steps on Pro (one project) and Enterprise |
+| **Railway** | A Node.js server in a container             | A second service in the same project          | The new version takes over when it is healthy             |
+| **Render**  | A Node.js web service                       | A managed database you create next to the app | The new version takes over when it is up, without a break |
+
+Stay on Vercel if most of your site is static pages that should load fast on every continent,
+or if you depend on its image and edge features. That is what it is best at. Look at Gregale
+when the app is mostly a backend with pages: a database, scheduled tasks, files, webhooks and
+more than one service, and you want them in one place with one bill.
+
+Checked against each vendor's public documentation on December 26, 2026:
+[Vercel storage](https://vercel.com/docs/storage),
+[Vercel rolling releases](https://vercel.com/docs/rolling-releases),
+[Railway](https://docs.railway.com/guides/nextjs),
+[Render](https://render.com/docs/deploy-nextjs-app).
+
+## Next steps
+
+- [Deploy the starter in your browser](/deploy?repo=https://github.com/gregale-dev/nextjs-postgres-starter)
+- [Deploy a Next.js app](/docs/deploy-nextjs), with all settings
+- [Move an app from Vercel](/vs/vercel), compared feature by feature
+- [Go back after a bad migration](/articles/rollback-code-and-database)
+- [What each plan includes](/pricing)

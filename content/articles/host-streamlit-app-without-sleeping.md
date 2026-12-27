@@ -245,6 +245,8 @@ The November run also covered what happens inside the app:
 We tested from about 160 ms away from the app's region. That distance added
 about half a second to every page, awake or not.
 
+For a dashboard that only your team may open, see
+[Streamlit with a password and your own database](/solutions/data-dashboards).
 For a Gradio demo, [where to host a Gradio demo so it wakes fast](/articles/host-gradio-demo-scale-to-zero)
 runs the same comparison without Community Cloud.
 

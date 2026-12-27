@@ -137,11 +137,23 @@ describe('articles', () => {
     for (const article of ARTICLES) expect(body(article.slug), article.slug).toBeTruthy();
   });
 
-  it('has one alternatives roundup per comparison page, and keeps them out of the answer list', () => {
-    for (const slug of COMPARISON_SLUGS) expect(alternativesArticle(slug), slug).toBeDefined();
-    expect(ROUNDUPS.map((article) => article.alternativesTo).sort()).toEqual(
-      [...COMPARISON_SLUGS].sort()
-    );
+  it('has at most one alternatives roundup per comparison page, and keeps them out of the answer list', () => {
+    // A VPS and Kubernetes are not one vendor. Netlify, Firebase, AWS Lambda,
+    // Deno Deploy and Laravel Cloud have no roundup yet, and
+    // the Supabase one is a guide per service that the /vs page links as an answer.
+    const withoutRoundup = [
+      'supabase',
+      'netlify',
+      'vps',
+      'kubernetes',
+      'firebase',
+      'aws-lambda',
+      'deno-deploy',
+      'laravel-cloud',
+    ];
+    const expected = COMPARISON_SLUGS.filter((slug) => !withoutRoundup.includes(slug));
+    for (const slug of expected) expect(alternativesArticle(slug), slug).toBeDefined();
+    expect(ROUNDUPS.map((article) => article.alternativesTo).sort()).toEqual([...expected].sort());
     expect(ANSWER_ARTICLES.some((article) => article.alternativesTo)).toBe(false);
   });
 
@@ -590,10 +602,10 @@ describe('articles', () => {
     expect(text).toContain(`Hobby costs ${formatPlanPrice(hobby.monthly)} a month`);
     expect(readFileSync('content/docs/dpa.md', 'utf8')).toContain('Customer request analytics');
     for (const step of [
-      '| `GET /api/orders/{id}` | 3 | 0 | 5 ms |',
-      '`news.ycombinator.com` 6, `www.google.com` 4 and `chatgpt.com` 3',
-      '`chrome` 14, `bot` 8',
-      'The test sent 21 requests',
+      '| `GET /api/orders/{id}` | 50 | 5 | 1 ms | 2 ms |',
+      '| `news.ycombinator.com` 40 |',
+      '| `bot` 12 |',
+      'We sent 190 visits',
     ]) {
       expect(text).toContain(step);
     }
@@ -711,10 +723,10 @@ describe('articles', () => {
     expect(postgres).toContain('billed at $0.21 per GB-month for restore history');
     const flat = text.replace(/\s+/g, ' ');
     expect(flat).toContain('costs $0.21 per GB-month');
-    expect(flat).toContain('`restored 500 rows; now 1001`');
-    expect(flat).toContain('`{"orders":1001,"total_cents":4989111}`');
-    // 4,984,869 cents restored plus the 4,242-cent order placed after the mistake.
-    expect(4984869 + 4242).toBe(4989111);
+    expect(flat).toContain('`restored 500 rows; now 1002`');
+    expect(flat).toContain('`{"orders":1002,"total_cents":5396984}`');
+    // The 5,388,500 cents from before the mistake plus two later orders of 4,242 cents.
+    expect(5388500 + 2 * 4242).toBe(5396984);
     expect(flat).not.toContain('--switch');
   });
 
@@ -772,12 +784,9 @@ describe('articles', () => {
     expect(text).toContain(
       'Billed: 208 MB VM while running (about 154 GB-h a month if it never parks)'
     );
-    expect(text).toContain(
-      'redis: redis-cache-test-redis as REDIS_URL (created at 128 MB if missing)'
-    );
     expect(text).toContain('gregale add redis --app my-api');
-    expect(text).toContain('retry=Retry(ExponentialBackoff(), 3)');
-    expect(text).toContain('`x-faas-wake: restored`');
+    expect(text).toContain('reconnectStrategy: (n) => Math.min(n * 100, 2000)');
+    expect(text).toContain('The counter went on from 12 to 13');
   });
 
   it('ties the Nixpacks article to the Railway migration doc and its own dry run', () => {
@@ -869,8 +878,11 @@ describe('articles', () => {
 
     const outboundDoc = sources['../../content/docs/outbound-integrations.md'];
     const outboundText = body('zero-secret-outbound-api-relay').replace(/\s+/g, ' ');
-    expect(outboundDoc).toContain('**Preview.** Outbound integrations are a preview capability');
-    expect(outboundText).toContain('**Preview:** Outbound integrations are a preview capability');
+    // Open to every Hobby, Pro and Scale account since 2026-12-26, in beta.
+    expect(outboundDoc).toContain('**Beta.** Outbound integrations are in beta');
+    expect(outboundText).toContain(
+      '**Beta:** Outbound integrations are in beta on the Hobby, Pro and Scale plans'
+    );
     for (const [plan, daily] of [
       ['Hobby', '1,000,000'],
       ['Pro', '10,000,000'],
@@ -989,11 +1001,17 @@ describe('articles', () => {
     expect(egressDoc).toContain('gregale app APP_ID static-egress-ip set');
     expect(egressText).toContain('gregale app APP_ID static-egress-ip set');
 
-    const projectDoc = sources['../../content/docs/project-releases.md'].replace(/\s+/g, ' ');
+    const rollbackDoc = sources['../../content/docs/compose-rollback.md'].replace(/\s+/g, ' ');
     const graphDoc = sources['../../content/docs/service-release-graphs.md'].replace(/\s+/g, ' ');
     const atomicText = body('atomic-multi-service-releases').replace(/\s+/g, ' ');
-    expect(projectDoc).toContain('gregale deploy check --project');
-    expect(atomicText).toContain('gregale deploy check --project');
+    for (const snippet of [
+      'gregale project rollback shop --dry-run',
+      'gregale project rollback shop --yes',
+      '--acknowledge-releases',
+    ]) {
+      expect(rollbackDoc).toContain(snippet);
+      expect(atomicText).toContain(snippet);
+    }
     expect(graphDoc).toContain('X-Gregale-Release');
     expect(atomicText).toContain('X-Gregale-Release');
     expect(graphDoc).toContain('__Host-gregale_release');
@@ -1476,15 +1494,13 @@ describe('articles', () => {
       expect(storageDoc).toContain(snippet);
       expect(uploads).toContain(snippet);
     }
-    expect(openapi).toContain('cors_wildcard_with_credentials');
-    expect(uploads).toContain('cors_wildcard_with_credentials');
 
     const delayed = text('delayed-tasks-without-redis-scale-to-zero');
-    expect(openapi).toContain('MaxDelayedTasksPerApp (Hobby 5, Pro 50, Scale 1_000_000)');
-    expect(delayed).toContain('`MaxDelayedTasksPerApp`');
-    expect(delayed).toContain('| Hobby | 5 |');
-    expect(delayed).toContain('| Pro | 50 |');
-    expect(delayed).toContain('| Scale | 1,000,000 |');
+    const delayedDoc = readFileSync('content/docs/delayed-tasks.md', 'utf8');
+    expect(delayedDoc).toContain('| Pending tasks per app | 100 | 1,000 | 1,000,000 |');
+    expect(delayed).toContain('| Waiting tasks per app | 100 | 1,000 | 1,000,000 |');
+    expect(delayedDoc).toContain('| Payload size | 64 KiB | 256 KiB | 1 MiB |');
+    expect(delayed).toContain('| Data you can send with one | 64 KiB | 256 KiB | 1 MiB |');
 
     const deployDiff = text('preview-deploy-diff-and-environment-drift');
     expect(openapi).toContain('/v1/apps/{slug}/diff:');
@@ -1556,15 +1572,12 @@ describe('articles', () => {
     expect(storage).toContain('| Scale | 200 GiB | 1,000 GiB |');
 
     const wake = text('chained-cold-starts-wake-services-together');
-    expect(doc('cli-command-tree')).toContain(
-      '| `gregale wake-ahead` | `gregale app wake-ahead` |'
-    );
     expect(withGuides('multi-service').replace(/\s+/g, ' ')).toContain(
       'It is on by default for services under the `project` policy'
     );
     for (const snippet of [
-      'gregale wake-ahead public-api on',
-      'gregale wake-ahead public-api off',
+      'gregale app wake-ahead api on',
+      'gregale app wake-ahead api off',
       'PUT /v1/apps/{slug}/service-wake-ahead',
       'Until the app has woken 20 times',
       'At most three services per wake',

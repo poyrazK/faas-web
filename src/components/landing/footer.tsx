@@ -88,6 +88,14 @@ export const COMPARE_LINKS: FooterLink[] = [
     compare: 'digitalocean',
   },
   { label: 'Gregale vs Replit', href: '/vs/replit', compare: 'replit' },
+  { label: 'Gregale vs Supabase', href: '/vs/supabase', compare: 'supabase' },
+  { label: 'Gregale vs Netlify', href: '/vs/netlify', compare: 'netlify' },
+  { label: 'Gregale vs a VPS', href: '/vs/vps', compare: 'vps' },
+  { label: 'Gregale vs Kubernetes', href: '/vs/kubernetes', compare: 'kubernetes' },
+  { label: 'Gregale vs Firebase', href: '/vs/firebase', compare: 'firebase' },
+  { label: 'Gregale vs AWS Lambda', href: '/vs/aws-lambda', compare: 'aws-lambda' },
+  { label: 'Gregale vs Deno Deploy', href: '/vs/deno-deploy', compare: 'deno-deploy' },
+  { label: 'Gregale vs Laravel Cloud', href: '/vs/laravel-cloud', compare: 'laravel-cloud' },
 ];
 
 /**

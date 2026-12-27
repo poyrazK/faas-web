@@ -49,4 +49,4 @@ Up to `8` active promotions and `32` queued requests (`15`-minute queue wait; `4
 - Pull/job workers, companions/sidecars, combined `--migrate --workers` in one promotion, promoting multiple workers concurrently from scratch, and staging destination secret rotations (`--release-secrets-file`) are outside verified promotion today.
 - Because rollback restores code and config rather than undoing committed SQL schema edits, keep `--migrate` release commands backward-compatible with both the old and candidate codebases.
 
-See [Environment promotion](/docs/environment-promotion), [Atomic project releases](/docs/project-releases), [Release safely](/docs/releases), [Canary deploys with automatic rollback](/articles/canary-deploys), and [Roll back a bad migration: code and database together](/articles/rollback-code-and-database).
+See [Environment promotion](/docs/environment-promotion), [Atomic project releases](/docs/project-releases), [Release safely](/docs/releases), [Canary deploys with automatic rollback](/articles/canary-deploys), and [Go back after a bad migration](/articles/rollback-code-and-database).

@@ -66,6 +66,12 @@ const FEATURE_DATA = [
   'src/lib/product-feature-vendors.ts',
   'src/lib/running-features.ts',
   'src/lib/running-feature-vendors.ts',
+  'src/lib/service-features.ts',
+  'src/lib/service-feature-vendors.ts',
+  'src/lib/work-features.ts',
+  'src/lib/work-feature-vendors.ts',
+  'src/lib/platform-features.ts',
+  'src/lib/platform-feature-vendors.ts',
 ];
 
 /** The live pages a set of changed repository files can have changed. */
@@ -79,7 +85,8 @@ export function changedPaths(files, livePaths) {
         (file) =>
           file === `src/lib/${collection}.ts` ||
           file.startsWith(`src/routes/${collection}.`) ||
-          (collection === 'features' && FEATURE_DATA.includes(file))
+          (collection === 'features' && FEATURE_DATA.includes(file)) ||
+          (collection === 'solutions' && file === 'src/lib/customer-solutions.ts')
       )
     ) {
       add(under(`/${collection}`, livePaths));

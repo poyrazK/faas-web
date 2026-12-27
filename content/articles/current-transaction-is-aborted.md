@@ -148,7 +148,7 @@ the oldest idle-in-transaction age. See
 Related: [Postgres idle in transaction](/articles/postgres-idle-in-transaction),
 [prepared statement already exists](/articles/prepared-statement-already-exists),
 [test a migration on a Postgres branch](/articles/test-migration-postgres-branch-ttl) and
-[roll back code and database together](/articles/rollback-code-and-database).
+[go back after a bad migration](/articles/rollback-code-and-database).
 
 Sources: PostgreSQL's [error codes](https://www.postgresql.org/docs/current/errcodes-appendix.html),
 [`pg_stat_activity` states](https://www.postgresql.org/docs/current/monitoring-stats.html),

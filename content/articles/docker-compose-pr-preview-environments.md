@@ -83,13 +83,13 @@ a preview shows the production price, stop and look at `depends_on` and the vari
 
 ## What a preview gets, and what it doesn't
 
-| Part                          | In the preview                                                   |
-| ----------------------------- | ---------------------------------------------------------------- |
-| All services of the project   | Yes. Only the ones you changed are built again                   |
-| Normal settings of production | Yes, copied                                                      |
-| Passwords and keys            | **No.** You set test values, and only previews see them          |
-| Managed Postgres              | A copy of its own, from Hobby. What a preview writes stays there |
-| Scheduled jobs                | Copied, but switched off                                         |
+| Part                          | In the preview                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| All services of the project   | Yes. Only the ones you changed are built again                                        |
+| Normal settings of production | Yes, copied                                                                           |
+| Passwords and keys            | **No.** You set test values, and only previews see them                               |
+| Managed Postgres              | Its own copy, from Hobby, after you run `gregale postgres previews set DATABASE copy` |
+| Scheduled jobs                | Copied, but switched off                                                              |
 
 Set the test values like this:
 

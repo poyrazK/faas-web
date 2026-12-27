@@ -93,3 +93,4 @@ Gregale: [Versions and rollback](/docs/edge-rules#versions-and-rollback).
 
 If you're setting a redirect for the first time, see
 [add a 301 without redeploying](/articles/301-redirects-without-redeploying).
+For closing one page at a time, see [redirects and maintenance pages](/features/front-door-rules).

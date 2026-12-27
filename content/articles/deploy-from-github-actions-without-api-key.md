@@ -1,111 +1,131 @@
-**On Gregale, a GitHub Actions workflow can deploy without any Gregale
-secret in the repository: `gregale deploy --github` prints a workflow that
-signs in with GitHub's own short-lived OIDC token.** `gregale github setup`
-writes that workflow for you and can wait for your tests to pass first. For
-GitLab, CircleCI or any other CI, a deploy token deploys one app and nothing
-else. Both are on every plan, Free included.
+**You can deploy from GitHub Actions without giving GitHub a key.** On Gregale the workflow
+proves who it is with a short-lived token that GitHub makes for each run. There is nothing
+to store, nothing to renew, and nothing that somebody could copy out of your repository.
 
-## GitHub Actions: no stored key
+We set it up on a private repository on December 26, 2026:
+
+| What we pushed                       | What happened                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| The app and the workflow             | The tests passed, and the app was deployed. GitHub still marked the run as failed. [Two edits](#set-it-up) fix that |
+| A price change that made a test fail | The test run went red. The deploy was skipped, and the live price stayed                                            |
+| A new price, with the two edits      | The tests passed. The deploy took 39 seconds, and the run was green                                                 |
+| An older push that finished late     | Skipped, because a newer one was already there                                                                      |
+
+No key was stored in the repository at any point.
+
+## Why the usual way is risky
+
+Most guides tell you to create an API key and paste it into the repository's secrets. It
+works on the first day. After that, the key sits there for years. Everybody who may change a
+workflow can print it, and so can an action that you installed from somebody else. It also
+works from any computer, not only from GitHub.
+
+GitHub can do better. It gives every run a signed note that says "this is the repository
+acme/my-api, on the branch main, at this commit". Gregale checks the signature, looks up
+which app belongs to that repository, and gives the run a permission that ends after a few
+minutes. A workflow in another repository gets nothing.
+
+## Set it up
+
+Connect GitHub once. This opens the browser, where you choose the repositories that Gregale
+may see:
 
 ```bash
-# Print a starter workflow for the app
-gregale deploy --github
+gregale github connect
+```
 
-# Or bind the repository, write the workflow and let it own production deploys
-gregale github setup my-api --repo acme/my-api
+Then, in your repository, write the workflow. `CI` is the name of your test workflow:
 
-# Deploy only commits your CI workflow passed
+```bash
 gregale github setup my-api --repo acme/my-api --wait-for CI
 ```
 
-The workflow asks GitHub for an OIDC token and trades it for a short-lived
-Gregale credential at deploy time:
+It creates `.github/workflows/gregale.yml`. This is the part that matters:
 
 ```yaml
-permissions:
-  contents: read
-  checks: write # publish the deployment link in GitHub Checks
-  id-token: write # short-lived Gregale deploy bearer
-steps:
-  - uses: poyrazK/faas/.github/actions/deploy@<commit-sha> # v0
-    with:
-      api-base: 'https://api.gregale.dev'
-      app: 'my-api'
-      repo: '${{ github.repository }}'
-      ref: '${{ github.sha }}'
-      wait: 'true'
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+    branches: ['main']
+
+jobs:
+  deploy:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      checks: write # shows the result next to the commit
+      id-token: write # lets GitHub make the short-lived token
+    steps:
+      - uses: gregale-dev/deploy-gregale@v1
+        with:
+          app: my-api
+          ref: ${{ github.event.workflow_run.head_sha }}
 ```
 
-The Action is pinned to a commit, and Dependabot can update it from the
-`# v0` comment. Writing the workflow by hand? The same Action is on GitHub
-Marketplace as [Deploy to Gregale](https://github.com/marketplace/actions/deploy-to-gregale):
-`uses: gregale-dev/deploy-gregale@v1`. Gregale accepts the token only from the repository you
-connected through the Gregale GitHub App, so a workflow in another
-repository can't deploy with it. With `--wait-for CI`, a push deploys once your `CI`
-workflow passes for that commit; a failed run, a pull request run or a run
-from a fork deploys nothing.
+**Change two things in the file before you commit.** We ran into both in our test:
 
-## Other CI: a token for one app
+- The `uses:` line. The command currently writes an older version of our action there. It
+  deploys your app, but then marks the run as failed. Put `gregale-dev/deploy-gregale@v1`
+  there, as above, which is the version from the
+  [GitHub Marketplace](https://github.com/marketplace/actions/deploy-to-gregale).
+- The two lines with `env:` and `GREGALE_TRACK_CI_GATE`. Delete them. With them, the deploy
+  from our private repository was refused.
+
+Commit the file and push. From then on, a push to `main` is deployed after its tests have
+passed.
+
+## What gets deployed, and what doesn't
+
+| Event                                    | Deployed?                                                  |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| Push to `main`, tests pass               | Yes                                                        |
+| Push to `main`, a test fails             | No. The live version stays                                 |
+| Pull request, also from a fork           | No. It can get a [preview](/articles/preview-environments) |
+| Two pushes, and the older one ends later | The older one is skipped                                   |
+| A version tag, or a run that you start   | Yes, at once                                               |
+
+The new version doesn't get all visitors immediately. It starts with 1% of requests and goes
+up while it stays healthy, as after [every deploy on Gregale](/articles/canary-deploys). Your
+tests catch the mistakes you thought of, and the slow start catches some of the others.
+
+## GitLab, CircleCI and others
+
+These sign in with a token that you store. It belongs to one app:
 
 ```bash
-gregale app deploy-token create --app my-api --label gitlab   # shown once; expires in 90 days
-gregale app deploy-token list --app my-api
-gregale app deploy-token rotate <token-id> --app my-api       # the old token stops working
-gregale app deploy-token delete <token-id> --app my-api
+gregale app deploy-token create --app my-api --label gitlab
 ```
 
-Store it as `GREGALE_TOKEN` in your CI's secret store; then
-`gregale deploy --name my-api --wait` deploys and follows the deployment to
-the end. `GREGALE_TOKEN` takes precedence over any credential saved by
-`gregale login`.
+You see it once. Save it as `GREGALE_TOKEN` in your CI and run
+`gregale deploy --name my-api --wait`. It ends after 90 days by default.
 
-| A deploy token can                                                 | A deploy token can't                                   |
-| ------------------------------------------------------------------ | ------------------------------------------------------ |
-| Deploy its app and apply the settings the deploy carries           | See or deploy any other app                            |
-| Set its app's crons, routes and edge rules for the app's own hosts | Delete or rename the app                               |
-| Read its app's deployments and preview status                      | Add log drains, mirrors or outbound webhooks           |
-|                                                                    | Mint credentials or read debug requests and crash data |
+We tested on November 28 what such a token can do. It deployed its own app in 43 seconds. It
+could not see another app, list your apps or delete its own. After we deleted the token, the
+next deploy was refused.
 
-If a token leaks, rotate it: the old one stops working at once.
+## Compared with other hosts
 
-## What we measured
+| Host                 | Deploying from GitHub Actions                                                           |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| **Gregale**          | No stored key. GitHub's own token, only from the connected repository                   |
+| **Google Cloud Run** | No stored key with Workload Identity Federation, which Google recommends over key files |
+| **Fly.io**           | A stored token. Valid for 20 years unless you choose a shorter time                     |
+| **Railway**          | A stored project token, limited to one environment                                      |
+| **Render**           | A secret address. Whoever knows it can start a deploy                                   |
+| **Vercel**           | A stored access token, for deploys from your own workflow                               |
 
-We minted a deploy token on a test app on 2026-11-28 and ran the CLI with
-only `GREGALE_TOKEN` set, no saved login:
-
-- **Its own app:** `gregale deploy --wait` built and deployed it in 43 s.
-- **Another app:** the deploy answered "no such app": the token can't see it.
-- **Listing apps:** refused, naming the only routes the token may use.
-- **Deleting its own app:** refused with "Deploy token scope is app-bound".
-- **After `deploy-token delete`:** the next deploy was refused with "this
-  deploy token has been revoked", and the error says to update the CI
-  secret.
-
-We generated the GitHub Actions workflow above; this test didn't run it on
-GitHub.
-
-## How other platforms compare
-
-| Platform      | Deploying from CI                                                                                                          |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale**   | GitHub Actions signs in with OIDC, no stored secret; other CI uses a deploy token bound to one app, 90 days by default     |
-| **Fly.io**    | `fly tokens create deploy` makes a token limited to one app; it is valid for 20 years unless you set `--expiry`            |
-| **Railway**   | A project token, read from `RAILWAY_TOKEN`, is scoped to one environment of one project                                    |
-| **Render**    | Each service has a secret deploy hook URL; a request to it deploys, so it must be kept like a password                     |
-| **Vercel**    | Its GitHub Actions guide deploys with the Vercel CLI and a `VERCEL_TOKEN` secret                                           |
-| **Cloud Run** | The `google-github-actions/auth` Action recommends Workload Identity Federation with GitHub OIDC over service account keys |
-
-Checked against each vendor's public documentation on November 28, 2026:
-[Fly.io access tokens](https://fly.io/docs/security/tokens/),
-[Railway public API tokens](https://docs.railway.com/guides/public-api),
+Checked against each vendor's public documentation on December 26, 2026:
+[Google's action](https://github.com/google-github-actions/auth),
+[Fly.io tokens](https://fly.io/docs/security/tokens/),
+[Railway API tokens](https://docs.railway.com/integrations/api),
 [Render deploy hooks](https://render.com/docs/deploy-hooks),
-[Vercel: GitHub Actions](https://vercel.com/kb/guide/how-can-i-use-github-actions-with-vercel),
-[google-github-actions/auth](https://github.com/google-github-actions/auth).
+[Vercel with GitHub Actions](https://vercel.com/kb/guide/how-can-i-use-github-actions-with-vercel).
+Railway, Render and Vercel can also deploy each push by themselves, without a workflow, and
+so can Gregale.
 
-## Pricing
-
-Deploy tokens, the GitHub Actions workflow and GitHub deploys cost nothing
-extra on every plan: Free, Hobby ($10 a month), Pro ($30) and Scale ($99).
-See
-[Deploy from GitHub](/docs/deploy-from-github) and
-[Gregale pricing](/pricing).
+It costs nothing extra on any plan: Free, Hobby ($10 a month), Pro ($30) or Scale ($99). More
+options, such as branches for staging
+and required checks, are in [Deploy after CI](/docs/github-deploy-after-ci). To see how a bad
+version is stopped after it is live, read
+[rolling back after a failed test](/articles/github-actions-rollback-after-failed-smoke-test).
