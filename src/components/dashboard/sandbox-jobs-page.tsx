@@ -14,6 +14,7 @@ import {
 import { describeCron, parseCron } from '@/lib/cron-explain';
 import { ToneLabel } from './agents/agent-bits';
 import { CliCommand } from './cli-command';
+import { RunSandboxJobDialog, SandboxJobTriggerDialog } from './sandbox-job-dialogs';
 import { InlinePhase, PageHeader, Panel, queryPhase } from './primitives';
 import { jobAnswer } from './sandbox-job-page';
 import { SegmentedControl } from './tabs';
@@ -73,7 +74,7 @@ function Trigger({ name }: { name: string }) {
       <InlinePhase
         phase={phase}
         error={query.error}
-        emptyMessage="Starts only from the CLI or the API."
+        emptyMessage="Starts only when you run it."
         onRetry={() => void query.refetch()}
       />
     );
@@ -105,12 +106,60 @@ function Trigger({ name }: { name: string }) {
 
 /** One row per name. A job can have an active revision, a draft or both. */
 function savedRows(items: SavedSandboxJob[], drafts: SavedSandboxJob[]) {
-  const rows = new Map<string, { name: string; active?: number; draft?: number }>();
+  const rows = new Map<string, SavedRow>();
   for (const { name, revision } of items) rows.set(name, { name, active: revision });
   for (const { name, revision } of drafts) {
     rows.set(name, { ...rows.get(name), name, draft: revision });
   }
   return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+interface SavedRow {
+  name: string;
+  active?: number;
+  draft?: number;
+}
+
+/** What a person can do with one saved job. */
+function SavedJobActions({ row, onPick }: { row: SavedRow; onPick: (name: string) => void }) {
+  const trigger = useSandboxJobTrigger(row.name);
+  const [open, setOpen] = useState<'run' | 'trigger'>();
+  // Saving replaces the whole trigger, so the dialog needs the current one.
+  const known = trigger.data !== undefined;
+  const action = (label: string, onClick: () => void, ready = true) => (
+    <Button
+      size="sm"
+      variant="outline"
+      aria-label={`${label}: ${row.name}`}
+      disabled={!ready}
+      onClick={onClick}
+    >
+      {label}
+    </Button>
+  );
+  return (
+    <div className="flex shrink-0 flex-wrap gap-2 self-start">
+      {action('Run', () => setOpen('run'), !trigger.isPending)}
+      {row.active !== undefined &&
+        action(trigger.data ? 'Edit triggers' : 'Add triggers', () => setOpen('trigger'), known)}
+      {action('Show runs', () => onPick(row.name))}
+      {open === 'run' && (
+        <RunSandboxJobDialog
+          name={row.name}
+          draft={row.active === undefined ? row.draft : undefined}
+          trigger={trigger.data ?? null}
+          onClose={() => setOpen(undefined)}
+        />
+      )}
+      {open === 'trigger' && known && (
+        <SandboxJobTriggerDialog
+          name={row.name}
+          trigger={trigger.data ?? null}
+          onClose={() => setOpen(undefined)}
+        />
+      )}
+    </div>
+  );
 }
 
 function SavedJobs({ onPick }: { onPick: (name: string) => void }) {
@@ -167,15 +216,7 @@ function SavedJobs({ onPick }: { onPick: (name: string) => void }) {
             <div className="min-w-0 flex-1">
               <Trigger name={row.name} />
             </div>
-            <Button
-              size="sm"
-              variant="outline"
-              className="shrink-0 self-start"
-              aria-label={`Show runs of ${row.name}`}
-              onClick={() => onPick(row.name)}
-            >
-              Show runs
-            </Button>
+            <SavedJobActions row={row} onPick={onPick} />
           </li>
         ))}
       </ul>

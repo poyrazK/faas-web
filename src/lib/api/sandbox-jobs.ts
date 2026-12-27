@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, unwrap } from './client';
 import { retryPolicy } from './queries';
 
@@ -6,7 +6,7 @@ import { retryPolicy } from './queries';
  * One sandbox job and its output (faas `pkg/api/client_sandbox_jobs.go`).
  *
  * Sandboxes are not in `api/openapi.yaml` yet, so the typed client does not
- * know these reads. The types below hold only what the pages show;
+ * know these calls. The types below hold only what the pages show;
  * replace them with `components['schemas']` when the contract has them.
  */
 export interface SandboxJobStep {
@@ -29,6 +29,9 @@ export interface SandboxJob {
   definition?: SavedSandboxJob;
   /** The stage, when a pipeline started the job. */
   workflow_step?: string;
+  /** The job this one repeats. */
+  rerun_of?: string;
+  cancel_requested?: boolean;
   matrix?: Record<string, string>;
   repository?: string;
   checkout?: { commit_sha: string; ref: string };
@@ -57,19 +60,21 @@ export interface SandboxJobLog {
   done: boolean;
 }
 
-interface ReadInit {
+interface CallInit {
   params: { path?: Record<string, string>; query?: Record<string, string | number> };
+  headers?: Record<string, string>;
+  body?: unknown;
 }
 
-function get<T>(path: string, init: ReadInit) {
-  const untyped = api as unknown as {
-    GET: (
-      path: string,
-      init: ReadInit
-    ) => Promise<{ data?: T; error?: unknown; response: Response }>;
-  };
-  return unwrap(untyped.GET(path, init));
+function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, init: CallInit) {
+  const untyped = api as unknown as Record<
+    typeof method,
+    (path: string, init: CallInit) => Promise<{ data?: T; error?: unknown; response: Response }>
+  >;
+  return unwrap(untyped[method](path, init));
 }
+
+const get = <T>(path: string, init: CallInit) => call<T>('GET', path, init);
 
 interface SandboxJobPage {
   items: SandboxJob[];
@@ -79,6 +84,7 @@ interface SandboxJobPage {
 /** What starts a saved job on GitHub (faas `pkg/api/client_sandbox_job_trigger.go`). */
 export interface SandboxJobTrigger {
   repository: string;
+  installation_id?: number;
   base_branches?: string[];
   push_branches?: string[];
   schedule?: {
@@ -91,6 +97,11 @@ export interface SandboxJobTrigger {
   matrix?: Record<string, string[]>;
   /** The pipeline it runs instead of the job alone. */
   workflow?: string;
+  /** Only a commit that changes matching files runs the job. */
+  changes?: { include?: string[]; exclude?: string[] };
+  /** Pull requests are tested as merged into their base branch. */
+  merge_result?: boolean;
+  skip_failure_email?: boolean;
   skip_pull_requests?: boolean;
 }
 
@@ -141,21 +152,22 @@ export function useSavedSandboxJobs() {
   });
 }
 
-/** What starts one saved job, or null when only the CLI and the API do. */
+async function readTrigger(name: string): Promise<SandboxJobTrigger | null> {
+  try {
+    return await get<SandboxJobTrigger>('/v1/sandbox-job-definitions/{name}/trigger', {
+      params: { path: { name } },
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'sandbox_job_trigger_not_found') return null;
+    throw error;
+  }
+}
+
+/** What starts one saved job, or null when nothing on GitHub does. */
 export function useSandboxJobTrigger(name: string) {
   return useQuery({
     queryKey: ['sandbox-job-definitions', name, 'trigger'],
-    queryFn: async () => {
-      try {
-        return await get<SandboxJobTrigger>('/v1/sandbox-job-definitions/{name}/trigger', {
-          params: { path: { name } },
-        });
-      } catch (error) {
-        if (error instanceof ApiError && error.code === 'sandbox_job_trigger_not_found')
-          return null;
-        throw error;
-      }
-    },
+    queryFn: () => readTrigger(name),
     retry: retryPolicy,
   });
 }
@@ -175,6 +187,93 @@ export function useSandboxJob(id: string) {
     retry: retryPolicy,
     refetchInterval: (query) =>
       query.state.data && !sandboxJobDone(query.state.data) ? POLL_MS : false,
+  });
+}
+
+/** Forget what the pages read, so a write shows at once. */
+function useJobsChanged() {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: ['sandbox-jobs'] });
+}
+
+export interface SandboxJobRun {
+  name: string;
+  repository: string;
+  ref?: string;
+  installation_id?: number;
+  /** A draft runs only by its number. */
+  revision?: number;
+}
+
+/** Starts a saved job. The same key never starts it twice. */
+export function useRunSavedSandboxJob() {
+  const changed = useJobsChanged();
+  return useMutation({
+    retry: false,
+    mutationFn: ({ key, run: { name, ...body } }: { key: string; run: SandboxJobRun }) =>
+      call<SandboxJob>('POST', '/v1/sandbox-job-definitions/{name}/run', {
+        params: { path: { name } },
+        headers: { 'Idempotency-Key': key },
+        body,
+      }),
+    onSuccess: changed,
+  });
+}
+
+/** Starts a new job on the same commit. */
+export function useRerunSandboxJob(id: string) {
+  const changed = useJobsChanged();
+  return useMutation({
+    retry: false,
+    mutationFn: (key: string) =>
+      call<SandboxJob>('POST', '/v1/sandbox-jobs/{id}/rerun', {
+        params: { path: { id } },
+        headers: { 'Idempotency-Key': key },
+      }),
+    onSuccess: changed,
+  });
+}
+
+export function useCancelSandboxJob(id: string) {
+  const client = useQueryClient();
+  const changed = useJobsChanged();
+  return useMutation({
+    retry: false,
+    mutationFn: () =>
+      call<SandboxJob>('POST', '/v1/sandbox-jobs/{id}/cancel', { params: { path: { id } } }),
+    onSuccess: (job) => {
+      client.setQueryData(['sandbox-job', id], job);
+      return changed();
+    },
+  });
+}
+
+/**
+ * Sets what starts a saved job, or removes it with null. PUT replaces the whole
+ * trigger without a version check, so this reads it again first and refuses
+ * when `unchanged` says that somebody else changed it.
+ */
+export function useSetSandboxJobTrigger(
+  name: string,
+  unchanged: (stored: SandboxJobTrigger | null) => boolean
+) {
+  const client = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: async (trigger: SandboxJobTrigger | null) => {
+      const path = '/v1/sandbox-job-definitions/{name}/trigger';
+      const params = { path: { name } };
+      if (!unchanged(await readTrigger(name))) {
+        throw new Error(
+          'Someone changed these settings after you opened them. Close this and open it again.'
+        );
+      }
+      if (trigger) await call('PUT', path, { params, body: trigger });
+      else await call('DELETE', path, { params });
+    },
+    // Also after a refusal, so the dialog opens with the new settings.
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: ['sandbox-job-definitions', name, 'trigger'] }),
   });
 }
 

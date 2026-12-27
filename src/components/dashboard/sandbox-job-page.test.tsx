@@ -1,9 +1,19 @@
+import type { ReactNode } from 'react';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SandboxJob } from '@/lib/api/sandbox-jobs';
 import { problem, renderWithProviders, routeApi, type Handlers } from '@/test/monetization';
-import { jobAnswer, SandboxJobPage } from './sandbox-job-page';
+
+const navigate = vi.fn();
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
+  Link: ({ children, params }: { children: ReactNode; params: { jobId: string } }) => (
+    <a href={`/dashboard/sandbox-jobs/${params.jobId}`}>{children}</a>
+  ),
+}));
+
+const { jobAnswer, SandboxJobPage } = await import('./sandbox-job-page');
 
 const JOB: SandboxJob = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -32,16 +42,24 @@ const page = (over: object) => ({
   ...over,
 });
 
-function open(job: SandboxJob, logs: Handlers[string & keyof Handlers] = () => page({})) {
+function open(
+  job: SandboxJob,
+  logs: Handlers[string & keyof Handlers] = () => page({}),
+  writes: Handlers = {}
+) {
   const spies = routeApi({
     'GET /v1/sandbox-jobs/{id}': () => job,
     'GET /v1/sandbox-jobs/{id}/logs': logs,
+    ...writes,
   });
   renderWithProviders(<SandboxJobPage jobId={job.id} />);
   return spies;
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  navigate.mockReset();
+});
 
 describe('the sandbox job page', () => {
   it('leads with the failed step and opens its log, page after page', async () => {
@@ -109,5 +127,60 @@ describe('the sandbox job page', () => {
     [{ steps: undefined }, 'a command failed'],
   ])('says what happened: %o', (over, text) => {
     expect(jobAnswer({ ...JOB, ...over }).text).toBe(text);
+  });
+});
+
+describe('what a person can do with a job', () => {
+  it('runs a finished job again with one key, and opens the new job', async () => {
+    let lost = true;
+    const spies = open(JOB, undefined, {
+      'POST /v1/sandbox-jobs/{id}/rerun': () => {
+        if (lost) {
+          lost = false;
+          return problem(503, 'capacity', 'Try again.');
+        }
+        return { ...JOB, id: 'next', state: 'queued', rerun_of: JOB.id };
+      },
+    });
+    const again = await screen.findByRole('button', { name: 'Run again' });
+    await userEvent.click(again);
+    expect(await screen.findByText('Could not run the job again')).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+    await userEvent.click(again);
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({
+        to: '/dashboard/sandbox-jobs/$jobId',
+        params: { jobId: 'next' },
+      })
+    );
+    const keys = spies.POST.mock.calls.map(
+      ([, init]) => (init as { headers: Record<string, string> }).headers['Idempotency-Key']
+    );
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('stops a running job after a confirmation', async () => {
+    const running: SandboxJob = { ...JOB, state: 'running', steps: [], failure: undefined };
+    const spies = open(running, undefined, {
+      'POST /v1/sandbox-jobs/{id}/cancel': () => ({ ...running, cancel_requested: true }),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop job' }));
+    expect(spies.POST).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog', { name: 'Stop this job?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop job' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Job result' })).toHaveTextContent('is stopping')
+    );
+    expect(screen.queryByRole('button', { name: 'Run again' })).not.toBeInTheDocument();
+  });
+
+  it('links a repeated job to the earlier one', async () => {
+    open({ ...JOB, rerun_of: 'first' });
+    expect(await screen.findByRole('link', { name: 'an earlier job' })).toHaveAttribute(
+      'href',
+      '/dashboard/sandbox-jobs/first'
+    );
   });
 });
