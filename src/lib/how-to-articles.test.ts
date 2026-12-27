@@ -574,8 +574,8 @@ describe('how-to guides', () => {
       'validate-jwt-at-the-edge',
     ]) {
       expect(body(slug)).toContain('/examples/api-edge-scenarios.zip');
-      expect(body(slug)).toContain('What we verified on Gregale');
     }
+    expect(body('shared-cors-allowlist-multiple-apis')).toContain('What we verified on Gregale');
     for (const slug of [
       'async-api-202-accepted-status-polling',
       'rotate-customer-api-keys-without-downtime',
@@ -583,11 +583,12 @@ describe('how-to guides', () => {
       expect(ARTICLES.some((article) => article.slug === slug)).toBe(false);
       expect(bodies[`../../content/articles/${slug}.md`]).toBeUndefined();
     }
-    expect(body('public-api-cache-origin-503')).toContain(
-      'did not exercise a gateway wake failure'
-    );
+    const outage = body('public-api-cache-origin-503').replace(/\s+/g, ' ');
+    expect(outage).toContain("`--stale-if-error` alone doesn't replace an answer of a running app");
     expect(body('shared-cors-allowlist-multiple-apis')).toContain('hosted HTTP preflight');
-    expect(body('validate-jwt-at-the-edge')).toContain('throwaway signing keys');
+    expect(body('validate-jwt-at-the-edge').replace(/\s+/g, ' ')).toContain(
+      'throwaway signing keys'
+    );
   });
 
   it('looks up the exact requester separately from traffic actions', () => {
@@ -827,12 +828,12 @@ describe('how-to guides', () => {
 describe('checkout maintenance guide', () => {
   it('scopes an expiring maintenance rule, leaves other paths reachable and verifies reopening', () => {
     const guide = body('checkout-maintenance-without-taking-website-offline');
-    expect(guide).toContain('--match-path /checkout');
+    expect(guide).toContain("--match-path '/checkout/**'");
     expect(guide).toContain('--expires-in 10m');
-    expect(guide).toContain('Retry-After: 120');
+    expect(guide).toContain('retry-after: 120');
     expect(guide).toContain('/robots.txt');
     expect(guide).toContain('edge rule delete RULE_ID');
-    expect(guide).toContain('serving deployment UUID');
+    expect(guide).toContain('What is already running goes on');
     expect(guide).not.toContain('HOSTED_CHECKOUT_PROOF');
   });
 });
@@ -842,8 +843,8 @@ describe('same-origin API routing', () => {
     const page = body('host-frontend-and-api-on-same-domain');
     expect(page).toContain('/examples/same-origin-frontend-api.zip');
     expect(page).toContain('target_app_slug');
-    expect(page).toContain("doesn't strip the prefix");
-    expect(page).toContain("target app's");
+    expect(page).toContain('The API gets `/api/status`, not `/status`');
+    expect(page).toContain('The API keeps its own address');
     expect(body(CORS)).toContain('/articles/host-frontend-and-api-on-same-domain');
   });
 });
@@ -876,7 +877,7 @@ describe('outbound webhook retry guide', () => {
     expect(page).toContain('X-Faas-Delivery-Id');
     expect(page).toContain('deployment.live');
     expect(page).toContain('at least once');
-    expect(page).toContain('does not demonstrate durable deduplication');
+    expect(page.replace(/\s+/g, ' ')).toContain('does not demonstrate durable deduplication');
   });
 });
 

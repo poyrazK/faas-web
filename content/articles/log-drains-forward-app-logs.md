@@ -1,147 +1,129 @@
-**A log drain sends every line your app writes to your own logging service,
-as it is written.** On Gregale, `gregale logs drain create` points an app's
-output at any public HTTPS URL, as one JSON object per line or as
-OpenTelemetry (OTLP/HTTP) log records. Drains are in beta on Hobby and above:
-3 per app on Hobby, 10 on Pro and 25 on Scale, with no separate charge. This
-page shows the setup, a production run, and how Render, Vercel, Heroku,
-Fly.io and Railway handle the same job.
+**A log drain sends every line that your app writes to your own log service, a moment after it's
+written.** On Gregale you set it up with one command. If the log service is down for a while,
+your app doesn't notice, and the lines arrive later, in order.
 
-## Add a drain
+We tried it on December 26, 2026, with a log service of our own:
 
-```sh
+| What we did                                              | What happened                                                  |
+| -------------------------------------------------------- | -------------------------------------------------------------- |
+| The app wrote an info, a warning and an error line       | All three arrived in well under a second, with the right level |
+| Our log service answered `503`, nine times in 26 seconds | Gregale kept the lines and tried again                         |
+| The log service came back                                | All 15 waiting lines arrived together, in order. None was lost |
+| Meanwhile, the app                                       | Answered its visitors as fast as before                        |
+
+## Set it up
+
+```bash
 LOG_TOKEN='Bearer …' gregale logs drain create --app my-api \
   --url https://logs.example.com/ingest --auth-header-env LOG_TOKEN
-gregale logs drain list --app my-api
-gregale logs drain health my-api <drain-id>
 ```
 
-- `--auth-header-env` names an environment variable that holds the
-  `Authorization` value (`Bearer …`), or one `Name: value` header for a
-  service that takes its key in a header of its own. The value is stored
-  encrypted and shown masked.
-- `--kind http_json`, the default, posts each line as one JSON object.
-  `--kind otlp` sends OTLP/HTTP log records in batches of up to 100 lines,
-  with the request's trace id as `traceId`, the line's level as
-  `severityText` and the app's slug as `service.name`, so an OpenTelemetry
-  backend can link lines to traces without custom mapping.
-- The URL must be public: private, loopback and link-local addresses are
-  refused, including ones a hostname resolves to later.
-- `gregale logs drain update` changes the URL or the credential, or pauses
-  and resumes a drain; `delete` removes it.
+- **The key stays secret.** `--auth-header-env` names a variable that holds the value for the
+  `Authorization` header. Does your service want its key in another header? Put the whole header
+  into the variable, as `Name: value`. Gregale stores it encrypted and never shows it again.
+- **The address must be public.** Private and local addresses are refused.
+- **You choose the form.** `--kind http_json`, the default, sends each line as one JSON object.
+  `--kind otlp` sends OpenTelemetry records, up to 100 lines at a time, with the trace ID of the
+  request.
 
-## Verified on Gregale, December 8, 2026
+Does it work? Ask:
 
-The test app was a Node.js function whose `/log` route writes three JSON
-lines: an info, a warn and an error. The drain pointed at a bin on
-Gregale's free [webhook tester](/tools/webhook-tester), with a bearer token
-in `--auth-header-env`.
-
-- **Create.** The CLI printed `Kind: http_json`, `Enabled: true` and
-  `Auth: ***`.
-- **Delivery.** One request to `/log` produced three POSTs, one per line,
-  each with `User-Agent: gregale-log-drain/1`,
-  `Content-Type: application/json` and the `Authorization` header. They
-  arrived 5.2 seconds after the lines were written.
-- **Level.** The three bodies carried `"level": "info"`, `"warn"` and
-  `"error"`, read from each line's own JSON `level` field. The original
-  line is in `line`, unchanged.
-- **Health.** `gregale logs drain health` printed:
+```bash
+gregale logs drain list --app my-api
+gregale logs drain health my-api DRAIN_ID
+```
 
 ```text
-Status: healthy (active=true)
-Queue: 0/0 records, 0/67108864 bytes pending
-Delivered: 3 failed: 0 dropped: 0 retries: 0 dead-lettered: 0
+Status:     healthy (active=true)
+Queue:      0/0 records, 0/67108864 bytes pending
+Delivered:  59  failed: 0  dropped: 0  retries: 17  dead-lettered: 0
 ```
 
-The body of the warn line, with ids shortened:
+This is our drain after the test. The 17 retries are from the time when the log service was down.
+
+## What arrives
+
+Your line stays as it is, in `line`. Around it, Gregale says where it comes from (shortened):
 
 ```json
 {
   "app_id": "ac0c5751-…",
-  "account_id": "…",
-  "tenant_id": "…",
   "deployment_id": "2c549208-…",
   "instance_id": "079d52cb-…",
-  "node_id": "a3c159fd-…",
-  "deployment_created_at": "2026-12-08T09:36:52.158212Z",
-  "sequence": 3,
   "stream": "stdout",
   "level": "warn",
-  "line": "{\"level\":\"warn\",\"msg\":\"payment provider slow\",\"ms\":2300}",
-  "written_at": "2026-12-08T09:39:37.106746531Z"
+  "line": "{\"level\":\"warn\",\"msg\":\"payment provider slow\"}",
+  "written_at": "2026-12-26T19:46:57.607Z"
 }
 ```
 
-`deployment_id` and `instance_id` tell you which release and which
-instance wrote a line, so an error that starts after a deploy points at
-the deploy. The level also comes from markers such as `[error]` or
-`level=warn`, and from crash lines such as `Traceback` or `panic:`, the
-same detection as `gregale logs --level`.
+- **`deployment_id`** is the release that wrote the line. Did an error start after a release? Then
+  you see which one.
+- **`level`** is read from your line: from its JSON, from marks such as `[error]` or
+  `level=warn`, and from crashes such as `Traceback` or `panic:`.
 
-## When the destination is down
+## When the log service is down
 
-- Lines a destination keeps refusing are retried, then dead-lettered, so a
-  broken drain never holds up your app. `health` shows the queue, the
-  delivered and failed counts and the last error.
-- A drain picks up where it left off after a restart or a change. Lines
-  that were no longer available are counted as gaps in `health`.
-- A drain delivers at most 1 MiB of lines a second, with bursts to 4 MiB.
-  Lines past that are dropped and counted.
-- If you move to a plan with fewer drains, the oldest enabled drains keep
-  delivering and the rest pause as `inactive` until you upgrade or delete
-  some.
+Gregale waits a little longer after each try, up to 30 seconds in our test. Lines that the service
+refuses again and again are set aside and counted, so a broken log service can't stop your app.
+`gregale logs drain health` shows what is waiting, what arrived, what was lost, and the last error.
 
-## How other hosts forward logs
+A drain sends at most 1 MiB of lines a second, and 4 MiB for a short time. Lines above that are
+dropped, and counted too.
 
-Checked on each host's own pages on December 8, 2026:
+## Do you need one?
 
-| Host    | How                                                                                                                                                | Plans                                                                             |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Gregale | Per-app drains: JSON per line over HTTPS, or OTLP/HTTP                                                                                             | Hobby ($10 a month) and above; no separate charge                                 |
-| Render  | Log streams over syslog (TLS) or HTTPS to one default destination for the workspace                                                                | Omitting a service needs Pro; a per-service destination needs Scale or Enterprise |
-| Vercel  | Drains                                                                                                                                             | Pro and Enterprise; $0.50 per GB                                                  |
-| Heroku  | Syslog and HTTPS drains on Cedar-generation apps; Telemetry (OpenTelemetry) drains on Fir                                                          | Depends on the generation                                                         |
-| Fly.io  | No drain setting: run the Fly Log Shipper, a Vector-based app, to ship logs to Datadog, S3, Logtail and others                                     | Billed as the app it runs in                                                      |
-| Railway | No drain setting: forward stdout with a log forwarder such as Vector or Fluent Bit, or send logs from your code with a vendor SDK or OpenTelemetry | Billed as the service it runs in                                                  |
+You can read logs on Gregale without a drain:
 
-**Choose another host when:**
+```bash
+gregale logs my-api --since 30m
+gregale logs my-api --level error
+```
 
-- **Your log service only takes syslog.** Gregale drains speak HTTP only;
-  Render and Heroku's Cedar apps also send syslog.
-- **You want one destination for every service without setting it per
-  app.** Render's log stream has a workspace default; on Gregale each app
-  gets its own drain, within the per-account limit.
+A drain is for keeping logs longer, for searching many apps in one place, or for a rule in your
+company that says where logs must be. If you only want to hear about errors, look at
+[error tracking without an SDK](/articles/error-tracking-without-sdk-grouped-issues) first.
 
-If you forward logs mainly to hear about errors, you may not need to: failed
-requests are already grouped into issues. See [error tracking without an
-SDK](/articles/error-tracking-without-sdk-grouped-issues).
+## How other platforms compare
 
-## Limits
+| Platform                      | Sending logs to your own service                                                                 | Plans                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| **Gregale**                   | A drain for each app: JSON or OpenTelemetry, over HTTPS                                          | From Hobby, $10 a month. No price per GB |
+| **Render**                    | Log streams for the whole workspace, over syslog or HTTPS. You can set another one for a service | Depends on the plan                      |
+| **Vercel**                    | Drains to an HTTPS address, to Amazon S3 or to partner services                                  | Pro and Enterprise, $0.50 per GB         |
+| **Heroku**                    | Drains over syslog or HTTPS. Its newer Fir generation sends OpenTelemetry                        | We found no price for it                 |
+| **DigitalOcean App Platform** | Forwards to a few services, such as Papertrail, Datadog and OpenSearch                           | We found no price for it                 |
+| **Fly.io**                    | You run its log shipper as an app of your own                                                    | You pay for that app                     |
+| **Railway**                   | No setting for it. Its docs suggest a log forwarder, or sending logs from your code              | You pay for what you run                 |
 
-| Plan  | Drains per app | Drains per account | Log output per instance per UTC hour |
-| ----- | -------------: | -----------------: | -----------------------------------: |
-| Free  |              — |                  — |                               16 MiB |
-| Hobby |              3 |                 10 |                               64 MiB |
-| Pro   |             10 |                 30 |                              256 MiB |
-| Scale |             25 |                100 |                                1 GiB |
+Does your service only take syslog? Then Render or Heroku fits better. Gregale sends over HTTPS
+only.
 
-- A line is at most 1 MiB.
-- Past the hourly output limit, Gregale writes one line saying so and drops
-  the rest of that hour's output.
-- Bytes a drain delivers count toward the app's monthly egress, like its
-  own traffic.
-
-## Sources
-
-Gregale facts come from the production run above, `gregale logs drain` help
-in CLI rc.398 and the [logs docs](/docs/logs#log-drains). Other hosts,
-checked December 8, 2026:
+Checked on December 26, 2026:
 [Render log streams](https://render.com/docs/log-streams),
-[Vercel Drains](https://vercel.com/docs/drains),
+[Vercel drains](https://vercel.com/docs/drains),
 [Heroku log drains](https://devcenter.heroku.com/articles/log-drains),
-[Fly.io export logs](https://fly.io/docs/monitoring/exporting-logs/),
-[Railway logs](https://docs.railway.com/guides/logs).
+[Heroku telemetry](https://devcenter.heroku.com/articles/heroku-telemetry),
+[DigitalOcean log forwarding](https://docs.digitalocean.com/products/app-platform/how-to/forward-logs/),
+[Fly.io log export](https://docs.fly.io/monitoring/exporting-logs),
+[Railway logs](https://docs.railway.com/observability/logs).
 
-To make the lines useful, [write a request ID into each one](/articles/find-logs-for-one-failed-request).
+## What it costs
 
-For request counts and response times without an agent, see [metrics and logs on Gregale](/features/metrics-and-logs).
+Log drains are in beta. They have no price of their own. What a drain sends counts as outgoing
+traffic of your app.
+
+| Plan  | Monthly | Drains per app | Drains per account | Log lines per instance and hour |
+| ----- | ------: | -------------: | -----------------: | ------------------------------: |
+| Hobby |     $10 |              3 |                 10 |                          64 MiB |
+| Pro   |     $30 |             10 |                 30 |                         256 MiB |
+| Scale |     $99 |             25 |                100 |                           1 GiB |
+
+See [pricing](/pricing).
+
+## Related
+
+- [Find all log lines of one failed request](/articles/find-logs-for-one-failed-request)
+- [Get told about errors without an SDK](/articles/error-tracking-without-sdk-grouped-issues)
+- [See which pages and routes get your traffic](/articles/request-analytics-route-country-referrer-no-script)
+- [Docs: log drains](/docs/logs#log-drains)

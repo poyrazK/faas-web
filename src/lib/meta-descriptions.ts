@@ -105,14 +105,10 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Visitors of a sleeping app that starts slowly see a waking page that turns into your app. You build nothing. Measured, and compared with three platforms.',
   '/articles/sidecar-companions-without-kubernetes':
     'Run OpenTelemetry, Sentry or Datadog sidecars, or your own pinned images, next to your app on Gregale, declared in gregale.yaml with no Kubernetes.',
-  '/articles/ssrf-protection-egress-denylist-paas':
-    'Every Gregale app blocks cloud metadata endpoints, private networks, NAT64 bypasses, SMTP spam ports, SSH/RDP and mining pools by default.',
   '/articles/stable-url-for-one-deployment-alias':
     'Call a version “candidate” or “previous” and open it at its own address, while customers keep the normal one. We tested how long such an address works.',
   '/articles/static-egress-ip-scale-to-zero':
     'Give an app a dedicated static outbound IP per region so banks, payment processors and database allowlists see one IP, even while it scales to zero.',
-  '/articles/stop-bot-traffic-cloud-bill-shock':
-    'Spend caps alone turn bot floods into outages. Block hostile requests at the edge with an OWASP WAF and proof-of-work challenges before they wake compute.',
   '/articles/stored-workflow-recovery-missed-schedules':
     'Diagnose failed workflow steps, resume a run while keeping completed steps, catch up on missed schedules and run rate-limited recovery batches on Gregale.',
   '/articles/synthetic-uptime-checks-scale-to-zero':

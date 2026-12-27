@@ -1,89 +1,103 @@
-To put only checkout in maintenance mode, return **HTTP 503 with `Retry-After`** on the checkout route and leave the rest of the website online. On Gregale, a hostname-and-path edge rule can do that without a code change or a redeploy. Your customers can still browse pricing and docs while you work on checkout.
+**You can close only the checkout of your shop, and leave the rest open.** On Gregale one command
+closes a part of your site in under a second, and one command opens it again. You don't change
+your code and you don't deploy. People can still look around and compare prices while you
+repair the payment.
 
-[Download the runnable example](/examples/checkout-maintenance-without-taking-website-offline.zip)
+We tried it on December 26, 2026, with visitors on the site the whole time:
 
-## 1. Decide what needs to pause
+| Part of the shop                    | While the checkout was closed       |
+| ----------------------------------- | ----------------------------------- |
+| Home page                           | 90 of 90 visits worked              |
+| `/checkout`                         | 37 visits got `503` and our message |
+| `/checkout/pay`, the call that pays | Closed too                          |
+| `/robots.txt`, for search engines   | Worked                              |
+| Time to close, and to open again    | Under one second each               |
 
-Start with the smallest scope. This demo pauses exactly `/checkout` while `/pricing` and `/robots.txt` keep serving. It uses no payment provider and does not process orders.
-
-On a real app, the checkout page, order submission API, and any background jobs may be separate. Inventory every entry point that must stop accepting new orders, and test its path and method. A browser page alone might not block a client calling the API directly. An edge rule does not stop work already in flight, cancel a worker, or prevent an external service from charging a customer. Handle those separately if your maintenance needs it.
-
-Google recommends limiting functionality instead of taking the entire site down for a temporary interruption. Keep normal pages and `robots.txt` reachable rather than replacing them with a maintenance response, a 404, or a `noindex` tag. See [Google Search Central’s temporary-closure guidance](https://developers.google.com/search/docs/crawling-indexing/pause-online-business).
-
-## 2. Add an expiring edge rule
-
-From the example directory, deploy once with the [Gregale CLI](/docs/install). Use a fresh test app.
-
-```bash
-APP='replace-with-a-new-demo-app'
-gregale deploy --name "$APP" --source=worktree
-HOST='replace-with-the-host-printed-by-deploy'
-gregale --json release traffic status "$APP"
-```
-
-Record the serving deployment UUID. Before changing anything, make sure `/checkout`, `/pricing`, and `/robots.txt` all return 200. Then add the [maintenance edge rule](/docs/edge-rules#maintenance):
+## Close it
 
 ```bash
-gregale edge rule create --app "$APP" --kind maintenance \
-  --match-host "$HOST" --match-path /checkout \
+gregale edge rule create --app my-shop --kind maintenance \
+  --match-host @app --match-path '/checkout/**' \
   --maintenance-retry-after-seconds 120 \
-  --maintenance-message 'Checkout is briefly paused. Please try again in 2 minutes.' \
+  --maintenance-message 'Checkout is closed for ten minutes. Your cart is safe.' \
   --expires-in 10m
 ```
 
-Save the returned rule ID. The rule matches the named hostname. If the same checkout is reachable through a second hostname or another route, plan for that address explicitly. `Retry-After: 120` is a hint to retry in 120 seconds, not the timespan of the rule or a promise that checkout is back at that time. The expiration is a separate backstop; choose it deliberately, especially if reopening early would be unsafe.
+- **`'/checkout/**'`** closes `/checkout` and everything below it, also for scripts and phone apps
+  that call it directly.
+- **`@app`** covers every address of your shop.
+- **`--maintenance-retry-after-seconds 120`** tells browsers, apps and search engines when to come
+  back.
+- **`--expires-in 10m`** is your safety net: the rule ends by itself if you forget it. We tried it
+  with one minute, and the checkout was open again after 65 seconds. Leave it out if an early
+  opening would be dangerous.
 
-## 3. Verify the pause, then reopen checkout
+A visitor gets a short answer with your message, as JSON. It isn't a designed page. If your shop
+page calls the checkout with a script, let the script show the message nicely.
 
-Request all three paths. Use the application's usual request authorization if the test app is private.
-
-```bash
-curl -sS -D - -o /dev/null "https://$HOST/checkout"
-curl -sS -D - -o /dev/null "https://$HOST/pricing"
-curl -sS -D - -o /dev/null "https://$HOST/robots.txt"
-```
-
-Checkout should return **503** with **`Retry-After: 120`**. The other two should still return **200**. This edge rule sends a problem response with the configured message; it does not replace your page with a styled HTML screen. If your store needs one, build that experience separately and keep the temporary HTTP status correct.
-
-When it's safe to reopen, remove only the rule you created:
+## Look at it
 
 ```bash
-gregale edge rule delete RULE_ID --app "$APP"
-curl -sS -D - -o /dev/null "https://$HOST/checkout"
-gregale --json release traffic status "$APP"
+curl -si https://my-shop.example.com/checkout | grep -i -E '^HTTP|retry-after|closed'
+curl -s -o /dev/null -w '%{http_code}\n' https://my-shop.example.com/
 ```
 
-Confirm checkout is back to 200, the other paths still work, and the serving deployment UUID hasn't changed.
+The first one says `503` and `retry-after: 120`. The second one says `200`.
+
+## Open it again
+
+```bash
+gregale edge rule list --app my-shop
+gregale edge rule delete RULE_ID --app my-shop
+```
+
+## Before you close a checkout
+
+- **What is already running goes on.** The rule stops new requests. A payment that started a
+  second earlier still finishes, and so do your background jobs.
+- **Your payment company doesn't know about it.** It keeps sending its messages. Don't close the
+  address that receives them, or check afterwards that nothing is missing.
+- **Close all doors.** Can people also order through an app or a second address? Then close that
+  path too.
+
+## Why `503`, and why not the whole site
+
+`503` with `Retry-After` means "back soon", also to search engines. Google itself
+[recommends](https://developers.google.com/search/docs/crawling-indexing/pause-online-business)
+to limit what a shop can do instead of taking the whole site down. Leave `robots.txt` open, and
+don't answer with `404`.
 
 ## How other platforms compare
 
-| Platform                          | Pausing one route with a maintenance response                                                                                                                                             |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale**                       | A `maintenance` edge rule on a hostname and path answers `503` with `Retry-After` and your message, and can expire on its own; other paths keep serving, with no code change or redeploy  |
-| **Heroku**                        | Maintenance mode serves a static maintenance page to every visitor of the app, not to one route, and is not yet available for Fir-generation apps                                         |
-| **Render**                        | Maintenance mode, for paid web services only, answers every request to the service with `503` and your maintenance page                                                                   |
-| **Cloudflare**                    | A WAF custom rule can match a path and block it; on Pro plans and above the block can carry a custom HTML, text, JSON or XML response with a status code from 400 to 499 (403 by default) |
-| **Vercel**                        | WAF custom rules, on all plans, can match a request path and deny it; a rule takes effect immediately and doesn't need a redeploy                                                         |
-| **AWS Application Load Balancer** | A listener rule's fixed-response action returns a 2XX, 4XX or 5XX status code and an optional message instead of forwarding the request to a target                                       |
+| Platform              | Closing one part of a site                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Gregale**           | One rule for one path: `503`, your message, a time to come back, and an end time                                  |
+| **Heroku**            | Maintenance mode shows one page to all visitors of the whole app. It isn't there yet for the newer Fir generation |
+| **Render**            | Maintenance mode is for a whole web service, on paid services                                                     |
+| **Vercel**            | A firewall rule can refuse a path. The visitor gets `403 Forbidden`                                               |
+| **Cloudflare**        | A firewall rule can refuse a path. Your own answer needs Pro or higher                                            |
+| **AWS load balancer** | A rule can send a fixed answer, also `503`, for a path                                                            |
 
-Checked against each vendor's public documentation on December 4, 2026:
+Checked on December 26, 2026:
 [Heroku maintenance mode](https://devcenter.heroku.com/articles/maintenance-mode),
 [Render maintenance mode](https://render.com/docs/maintenance-mode),
-[Cloudflare WAF custom rules](https://developers.cloudflare.com/waf/custom-rules/create-dashboard/),
-[Vercel WAF custom rules](https://vercel.com/docs/vercel-firewall/vercel-waf/custom-rules),
-[AWS listener rule actions](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-action-types.html).
-Gregale: [Maintenance rules](/docs/edge-rules#maintenance).
+[Vercel custom rules](https://vercel.com/docs/vercel-firewall/vercel-waf/custom-rules),
+[Cloudflare custom rules](https://developers.cloudflare.com/waf/custom-rules/create-dashboard/),
+[AWS rule actions](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-action-types.html).
 
-## Hosted test results
+## Try it on a sample
 
-On one disposable private Gregale app on Scale, authenticated GETs returned:
+[Download the example](/examples/checkout-maintenance-without-taking-website-offline.zip), a tiny
+shop with a home page, a price page and a checkout. It uses no payment company.
 
-| Path          | Before | During maintenance      | After removing the rule |
-| ------------- | ------ | ----------------------- | ----------------------- |
-| `/checkout`   | 200    | 503, `Retry-After: 120` | 200                     |
-| `/pricing`    | 200    | 200, unchanged body     | 200, unchanged body     |
-| `/robots.txt` | 200    | 200, unchanged body     | 200, unchanged body     |
+## What it costs
 
-The same deployment UUID stayed at 100% traffic throughout. We removed the rule deliberately and verified checkout recovered. We did not test expiration by waiting, a payment workflow, anonymous ingress, or indexing.
+Nothing extra. Maintenance rules are in beta on every plan, Free included. Refused visits don't
+start your app. See [pricing](/pricing).
 
-For deployment-related changes rather than a short operational pause, see [how to verify the release serving production](/articles/verify-production-deployment).
+## Related
+
+- [Refuse a broken release before customers see it](/articles/deployment-health-checks)
+- [Keep pages up while the database is down](/articles/public-api-cache-origin-503)
+- [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying)
+- [Docs: maintenance rules](/docs/edge-rules#maintenance)

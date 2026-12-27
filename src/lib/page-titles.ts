@@ -62,8 +62,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Run OpenTelemetry, Datadog and proxy sidecars without Kubernetes',
   '/articles/sqlite-data-lost-after-redeploy':
     'SQLite data lost after a redeploy on Railway, Render or Heroku',
-  '/articles/ssrf-protection-egress-denylist-paas':
-    'Default SSRF protection with platform egress denylists',
   '/articles/stored-workflow-recovery-missed-schedules':
     'Recover failed stored workflows and missed schedules safely',
   '/articles/websockets-scale-to-zero-platforms-compared':

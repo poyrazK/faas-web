@@ -1,40 +1,92 @@
-**You can serve a frontend at `/` and route `/api/**` to a separately deployed backend on the same hostname.** A Gregale edge route sends the request to the API app without redirecting the browser. The frontend uses relative URLs, so this browser-to-API call is same-origin and doesn't depend on a CORS allowlist.
+**Your website and your API can share one address, and still be two apps that you release on their
+own.** Visitors open `my-shop.com`. Everything under `my-shop.com/api/` goes to the API app. On
+Gregale that's one rule: no Nginx, no proxy to run, and no CORS errors in the browser.
 
-Use this when a frontend and API have separate deployment cycles but belong to one site. It isn't how you make a backend private: the direct API hostname and the routed path are separate access points.
+We tried it on December 26, 2026. We released a new version of the API while people used the site:
 
-## Put the API behind the frontend hostname
+| During the release of the API | Requests | Worked | What changed                               |
+| ----------------------------- | -------: | -----: | ------------------------------------------ |
+| `/api/status`, the API        |      100 |    100 | From version 1 to version 2, in 48 seconds |
+| `/`, the website              |      100 |    100 | Nothing. It got no new release             |
 
-Deploy the two apps in the same Gregale workspace and ownership scope. Add a `route` rule to the frontend host that selects only the API prefix:
+## Set it up
 
-```json
-{
-  "kind": "route",
-  "match_host": "frontend.example.com",
-  "match_path": "/api/**",
-  "action": { "target_app_slug": "my-api" }
-}
-```
-
-With this rule, a request for `https://frontend.example.com/api/status` is served by `my-api` with the path `/api/status` intact. The browser never has to call the API's own hostname. If the backend already serves `/status` instead, use a deliberate [rewrite rule](/docs/edge-rules#rewrite) and verify the received path. A route rule by itself doesn't strip the prefix.
-
-Use an account API key with access to both apps to write the cross-app rule. An app-scoped deploy token cannot route to another app. If you already have broader routing rules, review precedence before adding one and check paths just outside the prefix.
-
-## Try a separate API release
-
-[Download the two-app Python starter](/examples/same-origin-frontend-api.zip). Run it in a disposable workspace with the [Gregale CLI](/docs/install), Bash, curl, jq, OpenSSL and Python 3. Set `GREGALE_TOKEN` to an account key authorized to create, deploy, route and delete test apps. The fixture contains no secrets or real data and deliberately creates two public app URLs using generated Gregale hostnames. It doesn't touch DNS or existing apps.
+You have two apps, `my-shop` and `my-api`. Tell the shop where `/api/` goes:
 
 ```bash
-bash run-demo.sh
+gregale edge rule create --app my-shop --kind route \
+  --match-host @app --match-path '/api/**' --route-target-slug my-api
 ```
 
-The frontend calls `fetch('/api/status')`. The script checks that the frontend returned 404 on that path before routing, adds the edge rule, then verifies that the same URL returns the API's v1 JSON. It deploys only the API with a v2 marker and verifies the new JSON through the frontend hostname. The frontend HTML and its serving deployment ID must stay unchanged. A separate check confirms that `/apiary` still returns 404 at the shared hostname. Cleanup deletes only the two apps the script can identify from their create receipts.
+It worked after half a second in our test, without a release of either app. Check it:
 
-## Keep auth on the path that actually serves the request
+```bash
+curl https://my-shop.example.com/api/status   # the API answers
+curl https://my-shop.example.com/apiary       # still the shop
+```
 
-For routed requests, Gregale applies the **target app's** `@app` rules, not the source app's `@app` rules. Host-specific rules still apply to that host. Put a protection on the intended host path or on the target app as appropriate, then verify both the frontend URL and the API's direct URL using the access policy you intend. Same-origin routing does not verify a user's identity, prevent cross-site request forgery, or make the API's direct hostname private.
+In your website, use short addresses:
 
-This example uses two releases, not one coordinated rollout. Keep API changes compatible with the frontend that is already live. If the two versions must change together, see [atomic project releases](/docs/project-releases).
+```js
+const status = await fetch('/api/status').then((r) => r.json());
+```
 
-For a React and FastAPI walkthrough with a Vite dev proxy, see [deploy React and FastAPI on one domain without CORS](/articles/deploy-react-fastapi-same-domain).
+The browser only sees one website, so it doesn't ask for permission first. That's why there are no
+CORS settings, and why cookies of the site also reach the API.
 
-See [edge routing](/docs/edge-rules#route), [CORS for APIs that intentionally use separate origins](/articles/fix-cors-errors-without-changing-backend-code), and [how to verify the exact serving deployment](/articles/verify-production-deployment).
+## Things to know
+
+- **The path stays as it is.** The API gets `/api/status`, not `/status`. If your API doesn't know
+  the `/api` in front, add a [rewrite rule](/docs/edge-rules#rewrite).
+- **The API keeps its own address.** The rule doesn't hide it. If only the shop may call the API,
+  [protect the API](/articles/password-protect-app-basic-auth-ip-allowlist) too.
+- **The rules of the API count for `/api/`.** A limit or a sign-in check with `@app` on the shop
+  doesn't cover the part that goes to the API. Put it on the API, or on the host name itself.
+- **Both apps must be yours,** or belong to the same organization. A key for only one app can't
+  make this rule.
+- **Release in the right order.** Two apps mean two releases. Teach the API the new thing first,
+  and then the website. If both must change together, see
+  [release several services in order](/articles/atomic-multi-service-releases).
+
+With an API key you can also send the rule as JSON to `POST /v1/apps/my-shop/edge-rules`. The part
+that names the target is `"action": { "target_app_slug": "my-api" }`.
+
+## When one app is enough
+
+If one person works on a small site, put both into one app. You have one release and nothing to
+connect. Two apps are better when the API changes more often than the site, when both use
+different languages, or when the API needs more memory.
+
+## How other platforms compare
+
+| Platform       | A website and a separate API on one address                                                |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| **Gregale**    | One rule, by path. It's outside of both apps and works without a release                   |
+| **Vercel**     | A rewrite in `vercel.json` can send `/api/` to another address. The browser doesn't see it |
+| **Netlify**    | A line in `_redirects` with the status `200` sends `/api/*` to another address             |
+| **CloudFront** | You add the API as a second origin, and a path pattern that leads to it                    |
+| **Fly.io**     | Your app answers with a `fly-replay` header that names the other app                       |
+
+Checked on December 26, 2026:
+[Vercel rewrites](https://vercel.com/docs/routing/rewrites),
+[Netlify rewrites and proxies](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/),
+[CloudFront cache behaviors](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html),
+[Fly.io request routing](https://docs.fly.io/networking/dynamic-request-routing).
+
+## Try it on a sample
+
+[Download two small Python apps](/examples/same-origin-frontend-api.zip) with a script that makes
+both, adds the rule, releases a new API and cleans up again.
+
+## What it costs
+
+Nothing extra. Route rules are in beta on every plan, Free included. You pay for the running time
+of both apps, and each one sleeps on its own. Hobby is $10 a month, Pro $30 and Scale $99. See
+[pricing](/pricing).
+
+## Related
+
+- [Put React and FastAPI on one address](/articles/deploy-react-fastapi-same-domain)
+- [Fix CORS errors when you need two addresses](/articles/fix-cors-errors-without-changing-backend-code)
+- [Wake two sleeping services together](/articles/chained-cold-starts-wake-services-together)
+- [Docs: route rules](/docs/edge-rules#route)

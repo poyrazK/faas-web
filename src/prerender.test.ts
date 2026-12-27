@@ -1561,7 +1561,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'ssrf-protection-egress-denylist-paas',
         doc: 'egress-denylist',
-        modified: '2026-12-04',
+        modified: '2026-12-26',
       },
       {
         slug: 'stored-workflow-recovery-missed-schedules',
@@ -1574,7 +1574,7 @@ describeBuilt('prerendered pages', () => {
         modified: '2026-12-23',
       },
       { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity', modified: '2026-12-14' },
-      { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security' },
+      { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security', modified: '2026-12-26' },
       { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents', modified: '2026-12-26' },
       { slug: 'host-python-fastmcp-server', doc: 'mcp-hosting', modified: '2026-12-24' },
       { slug: 'remote-dev-environment-without-docker-desktop', doc: 'dev' },
@@ -1582,7 +1582,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'run-code-on-file-upload-bucket-trigger',
         doc: 'object-storage',
-        modified: '2026-12-22',
+        modified: '2026-12-26',
       },
       {
         slug: 'chained-cold-starts-wake-services-together',
