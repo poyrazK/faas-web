@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FEATURED_ARTICLE_SLUGS, LLMS_INDEX_MAX_BYTES } from './lib/agent-docs';
 import { ARTICLES, ARTICLES_TITLE, latestArticles } from './lib/articles';
+import { GOOGLE_HIDDEN_ARTICLES } from './lib/google-hidden-articles';
 import { COMPARISON_SLUGS, COMPARISONS_CHECKED, comparisons } from './lib/compare';
 import { CRON_PAGES } from './lib/cron-pages';
 import { CURL_LANGUAGE_PAGES } from './lib/curl-converter';
@@ -2206,6 +2207,28 @@ describeBuilt('prerendered pages', () => {
       ...SOLUTIONS.map(({ slug }) => `/solutions/${slug}`),
     ];
     expect([...linked].sort()).toEqual(expected.sort());
+  });
+
+  it('keeps the listed guides out of Google only', () => {
+    const hidden = new Set(GOOGLE_HIDDEN_ARTICLES);
+    const published = new Set(ARTICLES.map(({ slug }) => slug));
+    expect(hidden.size).toBe(GOOGLE_HIDDEN_ARTICLES.length);
+    expect(GOOGLE_HIDDEN_ARTICLES.filter((slug) => !published.has(slug))).toEqual([]);
+
+    const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+    const tag = '<meta name="googlebot" content="noindex" />';
+    for (const slug of published) {
+      const html = readFileSync(`dist/articles/${slug}/index.html`, 'utf8');
+      const head = html.slice(0, html.indexOf('</head>'));
+      expect(head.split(tag).length - 1, slug).toBe(hidden.has(slug) ? 1 : 0);
+      // Bing, Brave and AI crawlers read the general tag, and find pages in the sitemap.
+      expect(head, slug).not.toContain('name="robots"');
+      expect(sitemap, slug).toContain(`<loc>https://gregale.dev/articles/${slug}</loc>`);
+    }
+    for (const file of ['index.html', 'articles/index.html', 'docs/index.html']) {
+      expect(readFileSync(`dist/${file}`, 'utf8'), file).not.toContain('name="googlebot"');
+    }
+    expect(readFileSync('dist/robots.txt', 'utf8')).not.toContain('Disallow: /articles');
   });
 
   it('links every indexable page from at least two other pages', () => {

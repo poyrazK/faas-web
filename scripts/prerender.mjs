@@ -51,6 +51,7 @@ const {
 } = await import('../src/lib/research.ts');
 const { ARTICLES, ARTICLES_DESCRIPTION, ARTICLES_TITLE, plainFaq } =
   await import('../src/lib/articles.ts');
+const { GOOGLE_HIDDEN_ARTICLES } = await import('../src/lib/google-hidden-articles.ts');
 const { ABOUT_DESCRIPTION, ABOUT_ROUTE, ABOUT_TITLE, founderPersons, founderRefs } =
   await import('../src/lib/founders.ts');
 const { FEATURES, FEATURES_DESCRIPTION, FEATURES_TITLE, featureMarkdown } =
@@ -91,6 +92,7 @@ const RESEARCH_ROUTES = ['/research', ...RESEARCH_BY_ROUTE.keys()];
 const ARTICLE_BY_SLUG = new Map(ARTICLES.map((article) => [article.slug, article]));
 const ARTICLE_BY_ROUTE = new Map(ARTICLES.map((article) => [`/articles/${article.slug}`, article]));
 const ARTICLE_ROUTES = ['/articles', ...ARTICLE_BY_ROUTE.keys()];
+const GOOGLE_HIDDEN_ROUTES = new Set(GOOGLE_HIDDEN_ARTICLES.map((slug) => `/articles/${slug}`));
 const FEATURE_BY_ROUTE = new Map(FEATURES.map((feature) => [`/features/${feature.slug}`, feature]));
 const FEATURE_ROUTES = ['/features', ...FEATURE_BY_ROUTE.keys()];
 const { INTEGRATIONS } = await import('../src/lib/integrations.ts');
@@ -1063,6 +1065,10 @@ for (const route of ROUTES) {
   // unfurler, which ignores robots meta.
   if (!INDEXABLE.includes(route)) {
     perRoute.push('<meta name="robots" content="noindex, follow" />');
+  }
+  // Only Google reads this name, so every other crawler still indexes the page.
+  if (GOOGLE_HIDDEN_ROUTES.has(route)) {
+    perRoute.push('<meta name="googlebot" content="noindex" />');
   }
 
   // The About page: the founders as Person nodes, so the article bylines and
