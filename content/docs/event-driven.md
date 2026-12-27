@@ -5,7 +5,9 @@ Use asynchronous invokes, jobs, webhooks, and scheduled triggers when work does 
 Internal events (publishing, schemas, `event_triggers` subscriptions and
 replays) are in beta on Hobby, Pro and Scale; see
 [events and subscriptions](events.md). Acknowledgments and delivery controls
-are still a preview.
+are still a preview. To run your app on records from your own Kafka, NATS or
+Redis Streams, see [broker triggers](broker-triggers.md), in beta on Pro and
+Scale.
 
 ## Guides
 
@@ -13,6 +15,7 @@ are still a preview.
 - [Run a request later (delayed tasks)](delayed-tasks.md)
 - [Send app events to your own URL (outbound webhooks)](webhooks.md)
 - [Account release webhooks](account-release-webhooks.md)
+- [Inspect and replay failed work (dead letters)](dead-letters.md)
 
 ## Start a workflow on a schedule
 

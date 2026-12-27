@@ -389,6 +389,7 @@ gregale dlq replay shop --all`,
       'Pick a tool such as Hookdeck when you only need this for webhooks and your app stays on another host.',
     ],
     docSlugs: [
+      { slug: 'dead-letters', label: 'Failed work' },
       { slug: 'async-invocations', label: 'Tries and timeouts' },
       { slug: 'delayed-tasks', label: 'Planned tasks' },
       { slug: 'inbound-webhooks', label: 'Incoming webhooks' },
