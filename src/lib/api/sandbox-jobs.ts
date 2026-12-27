@@ -1,12 +1,12 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, unwrap } from './client';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError, unwrap } from './client';
 import { retryPolicy } from './queries';
 
 /**
  * One sandbox job and its output (faas `pkg/api/client_sandbox_jobs.go`).
  *
  * Sandboxes are not in `api/openapi.yaml` yet, so the typed client does not
- * know these two reads. The types below hold only what the job page shows;
+ * know these reads. The types below hold only what the pages show;
  * replace them with `components['schemas']` when the contract has them.
  */
 export interface SandboxJobStep {
@@ -18,10 +18,17 @@ export interface SandboxJobStep {
   signal?: number;
 }
 
+export interface SavedSandboxJob {
+  name: string;
+  revision: number;
+}
+
 export interface SandboxJob {
   id: string;
   state: string;
-  definition?: { name: string; revision: number };
+  definition?: SavedSandboxJob;
+  /** The stage, when a pipeline started the job. */
+  workflow_step?: string;
   matrix?: Record<string, string>;
   repository?: string;
   checkout?: { commit_sha: string; ref: string };
@@ -51,7 +58,7 @@ export interface SandboxJobLog {
 }
 
 interface ReadInit {
-  params: { path: { id: string }; query?: Record<string, string | number> };
+  params: { path?: Record<string, string>; query?: Record<string, string | number> };
 }
 
 function get<T>(path: string, init: ReadInit) {
@@ -62,6 +69,95 @@ function get<T>(path: string, init: ReadInit) {
     ) => Promise<{ data?: T; error?: unknown; response: Response }>;
   };
   return unwrap(untyped.GET(path, init));
+}
+
+interface SandboxJobPage {
+  items: SandboxJob[];
+  next_before?: string;
+}
+
+/** What starts a saved job on GitHub (faas `pkg/api/client_sandbox_job_trigger.go`). */
+export interface SandboxJobTrigger {
+  repository: string;
+  base_branches?: string[];
+  push_branches?: string[];
+  schedule?: {
+    cron: string;
+    timezone?: string;
+    branch: string;
+    next_run_at?: string;
+    last_error?: string;
+  };
+  matrix?: Record<string, string[]>;
+  /** The pipeline it runs instead of the job alone. */
+  workflow?: string;
+  skip_pull_requests?: boolean;
+}
+
+export interface SandboxJobFilter {
+  definition?: string;
+  state?: string;
+}
+
+const PAGE = 25;
+/** A list costs more to read than one job, so it follows more slowly. */
+const LIST_POLL_MS = 15_000;
+
+/** The account's jobs, newest first. */
+export function useSandboxJobs(filter: SandboxJobFilter) {
+  return useInfiniteQuery({
+    queryKey: ['sandbox-jobs', filter.definition ?? '', filter.state ?? ''],
+    initialPageParam: '',
+    queryFn: ({ pageParam }) =>
+      get<SandboxJobPage>('/v1/sandbox-jobs', {
+        params: {
+          query: {
+            limit: PAGE,
+            ...(filter.definition && { definition: filter.definition }),
+            ...(filter.state && { state: filter.state }),
+            ...(pageParam && { before: pageParam }),
+          },
+        },
+      }),
+    getNextPageParam: (last) => last.next_before || undefined,
+    retry: retryPolicy,
+    refetchInterval: (query) =>
+      query.state.data?.pages.some((page) => page.items.some((job) => !sandboxJobDone(job)))
+        ? LIST_POLL_MS
+        : false,
+  });
+}
+
+/** Saved jobs. A draft is a revision that waits for its activation. */
+export function useSavedSandboxJobs() {
+  return useQuery({
+    queryKey: ['sandbox-job-definitions'],
+    queryFn: () =>
+      get<{ items: SavedSandboxJob[] | null; drafts?: SavedSandboxJob[] }>(
+        '/v1/sandbox-job-definitions',
+        { params: {} }
+      ),
+    retry: retryPolicy,
+  });
+}
+
+/** What starts one saved job, or null when only the CLI and the API do. */
+export function useSandboxJobTrigger(name: string) {
+  return useQuery({
+    queryKey: ['sandbox-job-definitions', name, 'trigger'],
+    queryFn: async () => {
+      try {
+        return await get<SandboxJobTrigger>('/v1/sandbox-job-definitions/{name}/trigger', {
+          params: { path: { name } },
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'sandbox_job_trigger_not_found')
+          return null;
+        throw error;
+      }
+    },
+    retry: retryPolicy,
+  });
 }
 
 const POLL_MS = 3_000;

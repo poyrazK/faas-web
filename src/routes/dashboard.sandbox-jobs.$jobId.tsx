@@ -3,8 +3,8 @@ import { SandboxJobPage } from '@/components/dashboard/sandbox-job-page';
 import { consoleHead } from '@/lib/seo';
 
 /**
- * Where a sandbox job's GitHub Check links to. It has no list and no sidebar
- * row while sandboxes are not open to every account.
+ * Where a sandbox job's GitHub Check links to. Unlike the list it has no
+ * capability gate, because a Check can bring anyone here.
  */
 export const Route = createFileRoute('/dashboard/sandbox-jobs/$jobId')({
   component: Page,
