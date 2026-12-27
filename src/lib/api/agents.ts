@@ -146,6 +146,25 @@ export function useSetAgentBudget(id: string) {
   });
 }
 
+export interface AgentAccessReductionRequest {
+  inspect_only?: boolean;
+  keep_projects?: string[];
+}
+
+export function useReduceAgentAccess(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AgentAccessReductionRequest) =>
+      unwrap(
+        api.PATCH('/v1/agent-connections/{id}/access', {
+          params: { path: { id } },
+          body,
+        })
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: agentKeys.connections(null) }),
+  });
+}
+
 export function useAgentActivity(org: AgentWorkspace, id: string, enabled = true) {
   return useInfiniteQuery({
     queryKey: agentKeys.activity(org, id),
