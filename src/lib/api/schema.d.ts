@@ -76091,6 +76091,7 @@ export interface components {
             host_ip?: string | null;
             /** @example 256 */
             ram_mb: number;
+            resources?: components["schemas"]["AppInstanceResources"];
             /** @description True when this instance currently holds host memory. Historical parked, stopped, and failed rows report false. */
             resident: boolean;
             wake_id?: string;
@@ -76113,6 +76114,17 @@ export interface components {
              * @enum {string|null}
              */
             lifecycle_failure_reason?: "startup_fail" | "readiness_fail" | "liveness_fail" | "crash_loop" | "oom" | "clean_exit" | "error_exit" | null;
+        };
+        /** @description Recent app cgroup resource usage. Omitted on instances without a fresh sample. */
+        AppInstanceResources: {
+            /** Format: date-time */
+            sampled_at: string;
+            /** @description App cgroup or estimated guest memory use in MiB. */
+            memory_mb: number;
+            /** @description Memory limit in MiB for the same scope as memory_mb. */
+            memory_limit_mb?: number;
+            /** @description Recent peak app cgroup CPU usage in cores. */
+            cpu_peak_cores?: number;
         };
         /** @description Bounded /healthz response from one exact replica with identity stamped by the platform. */
         MCPInstanceHealthProbeResponse: {
@@ -141612,6 +141624,8 @@ export interface operations {
             query?: {
                 /** @description When true, include the newest 100 retained lifecycle rows; PARKED rows expire after 30 days by default. */
                 history?: boolean;
+                /** @description Include recent workload resource samples on active instances when available. */
+                resources?: boolean;
             };
             header?: never;
             path: {

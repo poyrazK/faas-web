@@ -7495,11 +7495,27 @@ route('POST', '/v1/apps/{slug}/queues/dead_letter/{id}/replay', ({ params }) => 
 
 // --- Logs (SSE) ---------------------------------------------------------------
 
-route('GET', '/v1/apps/{slug}/instances', ({ params }) => {
+route('GET', '/v1/apps/{slug}/instances', ({ params, query }) => {
   const a = app(params.slug);
   // The warm pool's paused rows; a $0 cap counts as reached at once.
   const pool = warmPoolRows(a, process.env.MOCK_PLAN ?? db.account.plan, overageCapCents === 0);
-  return [...db.instances.filter((i) => i.app_id === a.id), ...pool];
+  const instances = db.instances.filter((i) => i.app_id === a.id);
+  if (query.get('resources') !== 'true') return [...instances, ...pool];
+  const sampled_at = new Date().toISOString();
+  const sampled = instances.map((i) =>
+    i.state === 'running'
+      ? {
+          ...i,
+          resources: {
+            sampled_at,
+            memory_mb: Math.round(i.ram_mb * 0.76),
+            memory_limit_mb: i.ram_mb,
+            cpu_peak_cores: 0.42,
+          },
+        }
+      : i
+  );
+  return [...sampled, ...pool];
 });
 
 route('GET', '/v1/apps/{slug}/logs', ({ params, query, req, res }) => {

@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Route as AppRoute } from './dashboard.apps.$appSlug';
 import { toWorkflow } from '@/lib/api/adapters';
 import type { App, AppMetrics, Deployment } from '@/lib/api/queries';
+import type { components } from '@/lib/api/schema';
 
 const fixtures = vi.hoisted(() => ({
   plan: 'free',
@@ -30,6 +31,7 @@ const fixtures = vi.hoisted(() => ({
   retry: vi.fn(),
   buildIds: [] as string[],
   stream: vi.fn(),
+  instances: [] as Pick<components['schemas']['InstanceResponse'], 'id' | 'state' | 'resources'>[],
 }));
 
 const deployment = (over: Partial<Deployment> = {}): Deployment => ({
@@ -109,7 +111,7 @@ vi.mock('@/components/dashboard/stateless-contract', () => ({
 }));
 vi.mock('@/lib/api/queries', async (original) => ({
   ...(await original<object>()),
-  useAppInstances: () => ({ data: [{ id: 'c'.repeat(32), state: 'running' }] }),
+  useAppInstances: () => ({ data: fixtures.instances }),
   useAppDeployments: () => ({
     data: fixtures.deploymentLoading ? undefined : { pages: [{ items: fixtures.deployments }] },
     isPending: fixtures.deploymentLoading,
@@ -209,10 +211,48 @@ beforeEach(() => {
   fixtures.retry.mockReset();
   fixtures.buildIds = [];
   fixtures.stream.mockClear();
+  fixtures.instances = [{ id: 'c'.repeat(32), state: 'running' }];
 });
 afterEach(cleanup);
 
 describe('App Overview', () => {
+  it('leads with the replica closest to its memory limit and shows sample coverage', async () => {
+    const sampled_at = new Date().toISOString();
+    fixtures.instances = [
+      {
+        id: 'large',
+        state: 'running',
+        resources: { sampled_at, memory_mb: 700, memory_limit_mb: 1024, cpu_peak_cores: 1 },
+      },
+      {
+        id: 'busy',
+        state: 'running',
+        resources: { sampled_at, memory_mb: 390, memory_limit_mb: 512, cpu_peak_cores: 0 },
+      },
+      { id: 'unsampled', state: 'running' },
+      {
+        id: 'parked',
+        state: 'parked',
+        resources: { sampled_at, memory_mb: 512, memory_limit_mb: 512, cpu_peak_cores: 1 },
+      },
+    ];
+    await mount();
+    const usage = screen.getByRole('region', { name: 'Resource usage' });
+    expect(usage).toHaveTextContent('2 of 3 reporting');
+    expect(usage).toHaveTextContent('0 cores');
+    expect(within(usage).getByRole('meter')).toHaveAttribute(
+      'aria-valuetext',
+      '390 of 512 MiB used, 76%'
+    );
+  });
+
+  it('shows when running replicas have no recent samples', async () => {
+    await mount();
+    const usage = screen.getByRole('region', { name: 'Resource usage' });
+    expect(usage).toHaveTextContent('No recent samples from running replicas.');
+    expect(within(usage).queryByRole('meter')).not.toBeInTheDocument();
+  });
+
   it('opens a useful overview for Free accounts without fetching per-release builds', async () => {
     fixtures.deployments = [deployment({ revision: 43, commit_sha: 'f'.repeat(40) })];
     await mount();
