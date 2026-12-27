@@ -87,6 +87,8 @@
 /dashboard/workers    /index.html   200
 /dashboard/workflows    /index.html   200
 /dashboard/projects    /index.html   200
+/dashboard/sandbox-jobs    /index.html   200
+/dashboard/sandbox-jobs/:jobId    /index.html   200
 /dashboard/projects/:projectSlug    /index.html   200
 /dashboard/apps/:appSlug    /index.html   200
 /dashboard/apps/:appSlug/releases/:deploymentId    /index.html   200

@@ -111,6 +111,7 @@ import { Route as DashboardAppsNewRouteImport } from './routes/dashboard.apps.ne
 import { Route as DashboardProjectsIndexRouteImport } from './routes/dashboard.projects.index'
 import { Route as DashboardProjectsProjectSlugRouteImport } from './routes/dashboard.projects.$projectSlug'
 import { Route as DashboardReleasesDeploymentIdRouteImport } from './routes/dashboard.releases_.$deploymentId'
+import { Route as DashboardSandboxJobsIndexRouteImport } from './routes/dashboard.sandbox-jobs.index'
 import { Route as DashboardSandboxJobsJobIdRouteImport } from './routes/dashboard.sandbox-jobs.$jobId'
 import { Route as DashboardSupportIndexRouteImport } from './routes/dashboard.support.index'
 import { Route as DashboardSupportTicketRouteImport } from './routes/dashboard.support.$ticket'
@@ -642,6 +643,12 @@ const DashboardReleasesDeploymentIdRoute =
     path: '/releases/$deploymentId',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardSandboxJobsIndexRoute =
+  DashboardSandboxJobsIndexRouteImport.update({
+    id: '/sandbox-jobs/',
+    path: '/sandbox-jobs/',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const DashboardSandboxJobsJobIdRoute =
   DashboardSandboxJobsJobIdRouteImport.update({
     id: '/sandbox-jobs/$jobId',
@@ -852,6 +859,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/agents/': typeof DashboardAgentsIndexRoute
   '/dashboard/apps/': typeof DashboardAppsIndexRoute
   '/dashboard/projects/': typeof DashboardProjectsIndexRoute
+  '/dashboard/sandbox-jobs/': typeof DashboardSandboxJobsIndexRoute
   '/dashboard/support/': typeof DashboardSupportIndexRoute
   '/dashboard/workflows/': typeof DashboardWorkflowsIndexRoute
   '/docs/api/': typeof DocsApiIndexRoute
@@ -962,6 +970,7 @@ export interface FileRoutesByTo {
   '/dashboard/agents': typeof DashboardAgentsIndexRoute
   '/dashboard/apps': typeof DashboardAppsIndexRoute
   '/dashboard/projects': typeof DashboardProjectsIndexRoute
+  '/dashboard/sandbox-jobs': typeof DashboardSandboxJobsIndexRoute
   '/dashboard/support': typeof DashboardSupportIndexRoute
   '/dashboard/workflows': typeof DashboardWorkflowsIndexRoute
   '/docs/api': typeof DocsApiIndexRoute
@@ -1085,6 +1094,7 @@ export interface FileRoutesById {
   '/dashboard/agents/': typeof DashboardAgentsIndexRoute
   '/dashboard/apps/': typeof DashboardAppsIndexRoute
   '/dashboard/projects/': typeof DashboardProjectsIndexRoute
+  '/dashboard/sandbox-jobs/': typeof DashboardSandboxJobsIndexRoute
   '/dashboard/support/': typeof DashboardSupportIndexRoute
   '/dashboard/workflows/': typeof DashboardWorkflowsIndexRoute
   '/docs/api/': typeof DocsApiIndexRoute
@@ -1209,6 +1219,7 @@ export interface FileRouteTypes {
     | '/dashboard/agents/'
     | '/dashboard/apps/'
     | '/dashboard/projects/'
+    | '/dashboard/sandbox-jobs/'
     | '/dashboard/support/'
     | '/dashboard/workflows/'
     | '/docs/api/'
@@ -1319,6 +1330,7 @@ export interface FileRouteTypes {
     | '/dashboard/agents'
     | '/dashboard/apps'
     | '/dashboard/projects'
+    | '/dashboard/sandbox-jobs'
     | '/dashboard/support'
     | '/dashboard/workflows'
     | '/docs/api'
@@ -1441,6 +1453,7 @@ export interface FileRouteTypes {
     | '/dashboard/agents/'
     | '/dashboard/apps/'
     | '/dashboard/projects/'
+    | '/dashboard/sandbox-jobs/'
     | '/dashboard/support/'
     | '/dashboard/workflows/'
     | '/docs/api/'
@@ -2196,6 +2209,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardReleasesDeploymentIdRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/sandbox-jobs/': {
+      id: '/dashboard/sandbox-jobs/'
+      path: '/sandbox-jobs'
+      fullPath: '/dashboard/sandbox-jobs/'
+      preLoaderRoute: typeof DashboardSandboxJobsIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/sandbox-jobs/$jobId': {
       id: '/dashboard/sandbox-jobs/$jobId'
       path: '/sandbox-jobs/$jobId'
@@ -2425,6 +2445,7 @@ interface DashboardRouteChildren {
   DashboardWorkflowsSplatRoute: typeof DashboardWorkflowsSplatRoute
   DashboardAgentsIndexRoute: typeof DashboardAgentsIndexRoute
   DashboardAppsIndexRoute: typeof DashboardAppsIndexRoute
+  DashboardSandboxJobsIndexRoute: typeof DashboardSandboxJobsIndexRoute
   DashboardSupportIndexRoute: typeof DashboardSupportIndexRoute
   DashboardWorkflowsIndexRoute: typeof DashboardWorkflowsIndexRoute
   DashboardReleasesDeploymentIdApprovalRoute: typeof DashboardReleasesDeploymentIdApprovalRoute
@@ -2493,6 +2514,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardWorkflowsSplatRoute: DashboardWorkflowsSplatRoute,
   DashboardAgentsIndexRoute: DashboardAgentsIndexRoute,
   DashboardAppsIndexRoute: DashboardAppsIndexRoute,
+  DashboardSandboxJobsIndexRoute: DashboardSandboxJobsIndexRoute,
   DashboardSupportIndexRoute: DashboardSupportIndexRoute,
   DashboardWorkflowsIndexRoute: DashboardWorkflowsIndexRoute,
   DashboardReleasesDeploymentIdApprovalRoute:

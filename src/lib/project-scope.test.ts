@@ -32,6 +32,7 @@ describe('project scope', () => {
       '/dashboard/usage',
       '/dashboard/settings',
       '/dashboard/support',
+      '/dashboard/sandbox-jobs',
       '/dashboard/support/ticket',
       '/dashboard/orgs/acme-corp/support',
       '/dashboard/orgs/acme-corp/support/ticket',
