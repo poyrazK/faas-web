@@ -13,7 +13,7 @@ our own, from five test apps on Gregale on December 1, 2026, described below._
 [Download the medians as CSV](/examples/runtime-latency.csv) or
 [JSON with timing definitions](/examples/runtime-latency.json).
 For a separate 256 MB experiment, see [the first request after 1, 10 and 60
-minutes idle](/articles/scale-to-zero-without-cold-starts#what-happened-after-1-10-and-60-minutes-idle).
+minutes idle](/articles/scale-to-zero-without-cold-starts#a-whole-idle-hour).
 
 | Runtime and framework       | Cold boot, no snapshot | Restore from snapshot | First answer after a restore | First answer while running |
 | --------------------------- | ---------------------: | --------------------: | ---------------------------: | -------------------------: |
@@ -78,7 +78,7 @@ already started, so a restore took about as long for Spring Boot as for Go.
 
 A suspended Fly Machine can resume where it stopped. Lambda SnapStart
 restores the state saved when a version was published. Gregale can restore
-an app snapshot captured after readiness. See [what each host saves and when](/articles/scale-to-zero-without-cold-starts#which-hosts-can-resume-an-idle-app-or-restore-a-snapshot).
+an app snapshot captured after readiness. See [what each host saves and when](/articles/scale-to-zero-without-cold-starts#other-hosts).
 
 ## How to shorten cold starts on any platform
 

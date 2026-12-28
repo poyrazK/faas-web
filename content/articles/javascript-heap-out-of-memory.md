@@ -36,6 +36,29 @@ Node.js 26.5 on a Mac with 36 GB of memory printed `4192 MB`, with no option set
 If you already run on such a machine, `--max-old-space-size=4096` changes
 nothing: you need a higher number, such as 8192.
 
+### The default in a small container
+
+Small servers get a much lower limit than a laptop. On December 28, 2026 we ran
+the same Node.js 24.24 app on Gregale, our hosting platform, with four memory
+sizes and no option set:
+
+| Memory of the app | What Node.js saw | Default heap limit | What happens first when memory grows           |
+| ----------------- | ---------------: | -----------------: | ---------------------------------------------- |
+| 256 MB            |           229 MB |             259 MB | The kernel kills the process, with no V8 error |
+| 512 MB            |           481 MB |             259 MB | `Reached heap limit`, with memory left over    |
+| 1024 MB           |           984 MB |             540 MB | `Reached heap limit`, with memory left over    |
+| 2048 MB           |          1991 MB |            1092 MB | `Reached heap limit`, with memory left over    |
+
+We filled the first two until they died. For the other two it follows from the
+numbers, as long as the memory goes to JavaScript objects.
+
+- **From 512 MB up, Node.js used about half of the memory.** Doubling the
+  server's memory from 256 to 512 MB didn't raise the heap limit at all. If you pay for a
+  bigger instance, set the option too.
+- **At 256 MB the limit was higher than the memory.** V8 never got the chance to
+  complain. With `--max-old-space-size=128` the same app stopped with a readable
+  `Reached heap limit` error instead of a silent kill.
+
 ## Raise the heap limit
 
 The option takes a size in MiB. For tools started by npm scripts, pass it
@@ -99,6 +122,25 @@ docker run --memory=2g -e NODE_OPTIONS=--max-old-space-size=1536 my-app
 
 ## Servers that run out
 
+### What visitors see
+
+We filled the 512 MB app above until it died, once with JavaScript objects and
+once with buffers:
+
+| What grew                         | Died when                 | Last line in the log                                |
+| --------------------------------- | ------------------------- | --------------------------------------------------- |
+| JavaScript objects, 50 MB a time  | 216 MB used, limit 259 MB | `FATAL ERROR: Reached heap limit Allocation failed` |
+| Buffers, 100 MB a time            | About 420 MB of buffers   | `Out of memory: Killed process 594 (MainThread)`    |
+| JavaScript objects, app at 256 MB | 170 MB used, limit 259 MB | `Out of memory: Killed process 584 (MainThread)`    |
+
+Each time the requests in progress got a 502 and the platform started the app
+again about a second later. Everything it kept in memory was gone. With
+`NODE_OPTIONS=--max-old-space-size=384` the 512 MB app reported a limit of
+387 MB, about 130 MB more room for objects. It does nothing for the buffers,
+because they aren't part of the heap.
+
+### Find the leak
+
 A server that crashes after hours or days, with memory climbing steadily, has
 a leak. Common sources:
 
@@ -151,22 +193,34 @@ new Worker('./report.js', { resourceLimits: { maxOldGenerationSizeMb: 512 } });
 
 ## Running the app on Gregale
 
-Builds on Gregale run in their own microVM with 2048 MB. A build that runs out
-of memory fails as a resource failure: set
-`NODE_OPTIONS=--max-old-space-size=1536` or use fewer bundler workers. See
-[build memory](/docs/build#memory).
+**Builds** run in their own microVM with 2048 MB, where Node.js 24 picked a limit
+of 1092 MB. A build script that needed 1,250 MB failed there with exit code 134.
+The same build passed after we set the option in the build script:
 
-At runtime, the instance's memory is the app's RAM setting, up to the plan's
-ceiling (256 MB on Free, 512 MB on Hobby, 1024 MB on Pro, 2048 MB on Scale).
-Set the heap below it, about three quarters, so the rest of the process fits:
-
-```sh
-gregale env set --app my-api NODE_OPTIONS=--max-old-space-size=384   # for a 512 MB app
+```json
+"build": "NODE_OPTIONS=--max-old-space-size=1536 node build.js"
 ```
 
-If the process goes past the instance's RAM anyway, it's killed, and
-`gregale debug status APP` lists the out-of-memory kill with the memory peak.
-Raise the RAM with `gregale app update APP --ram MB`.
+See [build memory](/docs/build#memory) for builds that need more than that.
+
+**A running app** has the memory you set, up to the plan's ceiling (256 MB on
+Free, 512 MB on Hobby, 1024 MB on Pro, 2048 MB on Scale). Set the heap to about
+three quarters of it, or half on 256 MB, so the rest of the process fits. Then
+restart so that it applies:
+
+```sh
+gregale env set --app my-api --plain NODE_OPTIONS=--max-old-space-size=384   # for a 512 MB app
+gregale app restart my-api --fresh --wait
+```
+
+**After a crash,** `gregale logs my-api --since 1h` shows which of the two it was,
+and `gregale app health my-api` counts the kills:
+
+```text
+2 out-of-memory kills in the last 24 hours; the newest reached 200 MB on a 256 MB limit
+```
+
+Raise the memory with `gregale app update my-api --ram MB`.
 
 If only one route needs the extra RAM, such as a report or an export, [move that
 route to its own app](/articles/move-memory-heavy-route-to-own-app) and keep the
@@ -181,5 +235,6 @@ Sources: Node.js [command-line options](https://nodejs.org/api/cli.html) and
 the [signal manual page](https://man7.org/linux/man-pages/man7/signal.7.html),
 [Next.js memory usage](https://nextjs.org/docs/app/guides/memory-usage) and
 [Jest's configuration](https://jestjs.io/docs/configuration#workeridlememorylimit-numberstring),
-checked on 25 December 2026. The numbers are from our own tests with Node.js
-26.5 the same day.
+checked on 25 December 2026. The snapshot and buffer sizes are from our own tests
+with Node.js 26.5 the same day. The limits by memory size, the crashes and the
+build ran with Node.js 24.24 on Gregale's production servers on 28 December 2026.

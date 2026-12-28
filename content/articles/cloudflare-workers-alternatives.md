@@ -40,6 +40,37 @@ Workers. [Cloudflare Workers vs Containers for native
 packages](/articles/cloudflare-workers-vs-containers-native-dependencies) has the numbers, and
 [the free plan's limits](/articles/cloudflare-workers-free-tier-limits) are in a separate guide.
 
+## What broke when we moved a Worker to a container
+
+"Just move it to a normal server" sounds simple, so we tried it. On December 28, 2026 we took
+a small Worker written with Hono, put [the server file below](#how-to-move-a-worker-to-a-normal-server)
+around it, and ran it on Gregale, our own container platform. We didn't change a line of the
+Worker:
+
+| Part of the Worker                     | Result in the container                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Routes, a JSON `POST`, Web Crypto      | Worked. The first deploy took 23 seconds to build                                             |
+| Variables from `env`                   | Worked, as environment variables                                                              |
+| `env.DB`, a D1 database                | Status 500. A binding exists only on Cloudflare                                               |
+| `waitUntil`, for work after the answer | **Stopped halfway.** A 3-second task finished 17 seconds later, when the next request came in |
+| `sharp`, which doesn't run in a Worker | Worked: it shrank a 12-megapixel, 7.5 MB JPEG                                                 |
+
+The image shows why people hit the limits. One resize took 193 to 200 ms of CPU, about 20 times
+what the free Workers plan allows for a request, and the process grew from 98 to 229 MB, past the
+128 MB that every Worker gets. No setting on Workers fixes the second one.
+
+`waitUntil` is the part to plan for. A host that pauses or stops idle apps does it while your
+background task is still running. On Gregale these two lines in `gregale.yaml` keep the app
+running after a request, and then the same task finished after 3 seconds, on time:
+
+```yaml
+lifecycle:
+  pause: when_idle
+```
+
+You pay for that extra time, until the app's idle timeout. Finishing the work before you answer
+costs less, and it works on every host.
+
 ## Compare the alternatives
 
 ### Edge functions, the same kind of tool
@@ -196,7 +227,10 @@ Node.js with `npm install @hono/node-server`:
 import { serve } from '@hono/node-server';
 import worker from './worker.js';
 
-const ctx = { waitUntil() {}, passThroughOnException() {} };
+const ctx = {
+  waitUntil: (promise) => promise.catch(console.error), // log it, don't crash
+  passThroughOnException() {},
+};
 
 serve({
   fetch: (request) => worker.fetch(request, process.env, ctx),
@@ -204,18 +238,19 @@ serve({
 });
 ```
 
-We ran it with Node.js 26: `GET`, a JSON `POST`, headers and variables from `env` worked. Bindings
-such as `env.DB` don't exist there. Replace them one at a time:
+The `catch` matters: without it, one failed background task stops the whole Node.js process.
+Bindings such as `env.DB` don't exist outside
+Cloudflare. Replace them one at a time:
 
-| On Workers          | Elsewhere                                                                         |
-| ------------------- | --------------------------------------------------------------------------------- |
-| **Secrets, vars**   | Environment variables                                                             |
-| **R2**              | Keep it. R2 has an S3 API, so any S3 client can read it from outside              |
-| **D1**              | Postgres. D1 is SQLite, so check types and dates                                  |
-| **KV**              | Redis, or a Postgres table with an expiry column                                  |
-| **Cron Triggers**   | The new host's cron, or a scheduled request                                       |
-| **`waitUntil`**     | Finish the work before you answer. Hosts that pause idle apps can stop it halfway |
-| **Durable Objects** | The hardest part. Use database rows with locks, and plan this first               |
+| On Workers          | Elsewhere                                                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Secrets, vars**   | Environment variables                                                                                           |
+| **R2**              | Keep it. R2 has an S3 API, so any S3 client can read it from outside                                            |
+| **D1**              | Postgres. D1 is SQLite, so check types and dates                                                                |
+| **KV**              | Redis, or a Postgres table with an expiry column                                                                |
+| **Cron Triggers**   | The new host's cron, or a scheduled request                                                                     |
+| **`waitUntil`**     | Finish the work before you answer, or [keep the app running](#what-broke-when-we-moved-a-worker-to-a-container) |
+| **Durable Objects** | The hardest part. Use database rows with locks, and plan this first                                             |
 
 Then try it on the new host before you change DNS. On Gregale:
 
@@ -258,5 +293,6 @@ Cloudflare's [Workers pricing](https://developers.cloudflare.com/workers/platfor
 [Render pricing](https://render.com/pricing),
 [Deno is joining Cloudflare](https://deno.com/blog/cloudflare) and
 [Gregale pricing](/pricing).
-The cost table uses a 720-hour month for Cloudflare Containers, US prices and each vendor's
+The Worker was moved and measured on Gregale's production servers on December 28, 2026, with
+Node.js 24. The cost table uses a 720-hour month for Cloudflare Containers, US prices and each vendor's
 monthly free amounts. It leaves out the database, traffic out and an API Gateway for Lambda.

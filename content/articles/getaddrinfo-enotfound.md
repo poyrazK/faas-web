@@ -27,6 +27,33 @@ We made each of these fail in Node.js 26 on December 24, 2026.
 With `fetch`, the message is only `TypeError: fetch failed`. The name is in
 `err.cause.message`.
 
+### The same mistake can print a different error on your host
+
+A laptop asks an ordinary DNS server. Many hosts and clusters run their own,
+so a wrong name can get a different answer there. On December 28, 2026 we ran
+the same lookups with Node.js on a Mac and inside an app deployed on Gregale, our
+hosting platform:
+
+| Name the app looked up                    | On our laptop | In the deployed app                        |
+| ----------------------------------------- | ------------- | ------------------------------------------ |
+| `undefined`, `db`, `postgres`, `app`      | ENOTFOUND     | An internal address, then **ECONNREFUSED** |
+| `localhost:3000`, `example.com/api`       | ENOTFOUND     | ENOTFOUND                                  |
+| `"example.com"`, with the quotes          | ENOTFOUND     | ENOTFOUND                                  |
+| `host.docker.internal`                    | ENOTFOUND     | ENOTFOUND                                  |
+| `api.default.svc.cluster.local`           | ENOTFOUND     | **EAI_AGAIN**                              |
+| `api.internal.example.com`, never created | ENOTFOUND     | ENOTFOUND, after 69 ms                     |
+
+The first row is the surprise. A missing `DATABASE_URL` that says
+`getaddrinfo ENOTFOUND undefined` on your laptop said
+`connect ECONNREFUSED 10.100.0.1:5432` once deployed, because the platform's own
+name server answers short names. If a deployed app is refused by an address
+starting with `10.` that you never wrote, print the hostname before you look at
+the database.
+
+The Kubernetes name failed there with EAI_AGAIN, which looks like a passing
+network problem. It isn't one, and a retry won't help: the name exists only
+inside a cluster.
+
 ## Test the name
 
 Run these on the machine or in the container where the error happens:
@@ -67,6 +94,22 @@ await checkHost('DATABASE_URL');
 It prints `DATABASE_URL: localhost -> ::1`, or stops with
 `DATABASE_URL is not set`. In GitHub Actions, remember that pull requests from
 forks don't get your secrets, so the variable is empty there.
+
+#### What this check does to a bad release
+
+Stopping at startup sounds risky for a live app. We tried it on December 28,
+2026: an app with this check was serving on Gregale, and we gave it a
+`DATABASE_URL` with a hostname that doesn't exist, in two ways.
+
+| How the wrong value arrived       | What happened to the new copy                                                              | What visitors got                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------ |
+| We changed it and restarted       | It crashed at every start with `getaddrinfo ENOTFOUND db.internal.example.com` in the logs | 200 on all 8 requests, old version   |
+| We deployed a new version with it | The deploy failed before it got any traffic and printed the same line                      | The old version kept 100% of traffic |
+
+Without the check, an app like this starts, passes its health check and fails on
+the first request that needs the database. The check moves the error
+from your users to your deploy log. It only helps on a host that keeps the old
+version until the new one answers, so confirm that yours does.
 
 ### 2. The password breaks the URL
 
@@ -156,14 +199,20 @@ for a [refused connection](/articles/econnrefused), so check the name first.
 
 ## Running the app on Gregale
 
-On Gregale (we make it), your services call each other at
-`http://<name>.svc.gregale:10081`. In a Compose project, each `depends_on` entry
-also gives you a `GREGALE_SERVICE_<NAME>_URL` variable, so replace names such as
-`http://api:3000` with it. See
-[private networking without a VPC](/articles/private-microservice-networking-no-vpc).
+- **Between your services:** `http://<name>.svc.gregale:10081` works for every
+  service. In our test the Compose style worked too, with the short name and the
+  port the service listens on, such as `http://api:8080`. A name with no service behind it resolves
+  and is then refused, so check the spelling with `gregale app list`.
+  [Private networking without a VPC](/articles/private-microservice-networking-no-vpc)
+  has the details.
+- **Before you deploy,** `gregale deploy` warns about variables that your code
+  reads and the app doesn't have.
+- **The database:** `gregale add postgres --app my-api` sets `DATABASE_URL` for
+  you, and `gregale env push` uploads the variables from
+  [a `.env` file](/articles/env-file).
+- **After you fix a value,** run `gregale app restart my-api --fresh --wait`.
+  Running copies keep the old value until they start again.
 
-`gregale add postgres --app my-api` sets `DATABASE_URL` for you, and
-`gregale env push` uploads the variables from [a `.env` file](/articles/env-file).
 Names that exist only on your company network don't resolve there.
 
 Sources, checked on December 24, 2026: Node.js
@@ -174,4 +223,5 @@ Docker's [Compose networking](https://docs.docker.com/compose/how-tos/networking
 and [`host.docker.internal`](https://docs.docker.com/desktop/features/networking/networking-how-tos/),
 Postman's [monitor FAQ](https://learning.postman.com/docs/monitoring-your-api/faqs-monitors/)
 and GitHub on [secrets in workflows](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
-We didn't run Postman, Bruno or Docker for this page.
+We ran the names in the first table on a Mac and the deployed app on Gregale's
+production servers. We didn't run Postman, Bruno or Docker for this page.

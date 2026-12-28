@@ -41,6 +41,35 @@ instead, the architecture is fine. The script's first line names a program that
 isn't there, often because the file has Windows line endings and the kernel
 looks for `/bin/sh^M`. Convert it with `dos2unix` or `sed -i 's/\r$//' script.sh`.
 
+## Three broken images on a live server
+
+The three common mistakes look alike, and none of them fails while the image is
+built. On December 28, 2026 we deployed each one to Gregale, our hosting
+platform, which runs `linux/amd64`:
+
+| What was in the image                                  | Build               | When it started                                      |
+| ------------------------------------------------------ | ------------------- | ---------------------------------------------------- |
+| A Go program built for `arm64`, copied by a Dockerfile | Succeeded in 12.8 s | `fork/exec /server: exec format error`               |
+| `start.sh` without a `#!` line                         | Succeeded           | `fork/exec /app/start.sh: exec format error`         |
+| `start.sh` with `#!/bin/sh` and Windows line endings   | Succeeded           | `fork/exec /app/start.sh: no such file or directory` |
+
+- **The base image was right in all three.** An `amd64` image with an `arm64`
+  file in it passes every check that reads only the image's label, including
+  `docker image inspect`. Run `file` on the program itself.
+- **The first two messages are the same.** The path tells them apart: if it ends
+  in `.sh`, read the script's first line before you rebuild anything.
+- **The third one isn't about a missing file.** `/app/start.sh` was there. The
+  kernel looked for `/bin/sh` followed by an invisible carriage return.
+- **A restart can't help.** Each app was started again three times and failed the
+  same way within the same second.
+
+To catch all three before you push, start the image once for the server's
+platform. A build alone won't show them:
+
+```sh
+docker run --rm --platform linux/amd64 IMAGE
+```
+
 ## Causes
 
 | Cause                                              | How to tell                                                                                  |
@@ -165,20 +194,32 @@ it, and check the published checksum before you run the file.
 ## Running the image on Gregale
 
 Gregale runs Linux/amd64. When a tag points to a multi-platform index, it
-picks the `linux/amd64` image. An image with no `amd64` variant is
-rejected before it deploys rather than failing at start-up. Check an image
-first:
+picks the `linux/amd64` image. An image with no `amd64` variant is refused
+before it deploys. We checked `arm64v8/nginx:alpine` on December 28, 2026:
 
 ```sh
-gregale doctor --image ghcr.io/acme/api:1.2
-gregale deploy check --image ghcr.io/acme/api:1.2 --boot
+gregale doctor --image arm64v8/nginx:alpine
 ```
 
-`--boot` runs it with your local Docker as `linux/amd64`, the way Gregale
-starts it; on an Apple silicon Mac that's under emulation. When an uploaded
-binary is for another architecture, the deploy fails with
-`422 app_arch_mismatch`, and the CLI suggests the cross-compile command for
-your language.
+```text
+registry-metadata — image_manifest_invalid
+hint: oci: cannot select linux/amd64 image: no compatible image manifest …
+      available platforms: ["linux/arm64/v8" "unknown/unknown"]
+```
+
+That check reads the image's manifest. It can't see an `arm64` program inside
+an `amd64` image, so the three images above were built and then failed at
+their first start. The version that was live before keeps serving in that case.
+The deploy says that the app crashed before it became ready, and the reason is
+in the app's log:
+
+```sh
+gregale logs my-api --since 30m
+```
+
+To find it earlier, `gregale deploy check --image IMAGE --boot` runs the image
+with your local Docker as `linux/amd64`, the way Gregale starts it. On an Apple
+silicon Mac that's under emulation.
 
 You can also skip the question. Apps that Gregale builds from source are built on
 amd64, so an Apple silicon Mac never has to cross-build, and native dependencies
@@ -194,4 +235,5 @@ and the Compose [`platform`](https://github.com/compose-spec/compose-spec/blob/m
 AWS's [Lambda container images](https://docs.aws.amazon.com/lambda/latest/dg/images-create.html)
 and Kubernetes' [node labels](https://kubernetes.io/docs/reference/labels-annotations-taints/#kubernetes-io-arch),
 checked on 25 December 2026. The zsh, Python, Node.js and shebang results are
-from our own test on macOS the same day.
+from our own test on macOS the same day, and the three broken images ran on
+Gregale's production servers on 28 December 2026.

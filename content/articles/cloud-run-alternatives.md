@@ -61,6 +61,38 @@ that scale to zero, which most hosts here don't have.
 - **Releases need another product.** Cloud Run can split traffic between revisions by
   hand. Phased releases need Cloud Deploy, set up on its own.
 
+## We ran Google's own Cloud Run image somewhere else
+
+Every guide says that a Cloud Run container is portable. On December 28, 2026 we checked it with
+the image that Google uses in its own quickstart, `us-docker.pkg.dev/cloudrun/container/hello`.
+We deployed it to Gregale, our own platform, without changing or rebuilding it:
+
+| Step                                  | Result                                                                      |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| Deploy with the image name alone      | Refused: "Image digest required". The message has the command that finds it |
+| Deploy with `@sha256:…` added         | Live in 20.5 seconds. It found port 8080 by itself                          |
+| Open the page                         | 200, and the page said that it doesn't seem to be running on Cloud Run      |
+| First request after it slept, 5 times | 0.59 to 0.62 s, against 0.46 to 0.48 s when it was awake                    |
+
+- **The container is the easy part, and it does move.** It listens on `PORT` and keeps nothing on
+  disk, which is what Cloud Run asks of every image.
+- **What it knew about Google was gone.** The page noticed at once. In your app that is the
+  service account, the Cloud SQL socket and the `K_SERVICE` variable. The
+  [list below](#what-changes-when-you-move-a-cloud-run-service) has all six.
+- **Sleeping cost 0.13 seconds here,** because the app is restored from a memory snapshot and
+  doesn't start again. The restore itself took 38 ms on the server. We measured from Turkey, and
+  0.3 seconds of every request was opening the connection to Canada.
+- **This image starts in a moment on any host.** Do the same test with your own image, because an
+  app that needs ten seconds to start is where hosts differ.
+
+To repeat it, first ask for the digest, then use it in the deploy:
+
+```bash
+docker buildx imagetools inspect us-docker.pkg.dev/cloudrun/container/hello
+gregale deploy --name hello --image us-docker.pkg.dev/cloudrun/container/hello@sha256:<digest>
+gregale app hello --no-require-authn   # let everyone open it
+```
+
 ## The same container on AWS or Azure
 
 If the cloud is the reason, look for the service that does the same job:
@@ -205,7 +237,8 @@ The image runs almost anywhere. These are the parts that don't come along:
 6. **Cloud Scheduler and Pub/Sub push.** They call a URL, so they keep working. Update the
    address, and check how the new host verifies the caller.
 
-Then run both side by side: deploy, send a copy of real requests to the new address, and
+In [our test](#we-ran-googles-own-cloud-run-image-somewhere-else) the first point needed no work
+and the fourth was visible at once. Then run both side by side: deploy, send a copy of real requests to the new address, and
 switch the DNS record when the answers match.
 
 ## Leaving Azure Container Apps
@@ -277,3 +310,4 @@ Checked against each vendor's own pages on December 25, 2026:
 [Northflank pricing](https://northflank.com/pricing),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
 [Gregale pricing](/pricing).
+The hello image ran on Gregale's production servers on December 28, 2026.
