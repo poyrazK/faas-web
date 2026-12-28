@@ -139,10 +139,13 @@ describe('articles', () => {
 
   it('has at most one alternatives roundup per comparison page, and keeps them out of the answer list', () => {
     // A VPS and Kubernetes are not one vendor. Netlify, Firebase, AWS Lambda,
-    // Deno Deploy and Laravel Cloud have no roundup yet, and
+    // Deno Deploy, Laravel Cloud, Koyeb, DigitalOcean and Replit have no roundup, and
     // the Supabase one is a guide per service that the /vs page links as an answer.
     const withoutRoundup = [
       'supabase',
+      'koyeb',
+      'digitalocean',
+      'replit',
       'netlify',
       'vps',
       'kubernetes',
@@ -221,22 +224,17 @@ describe('articles', () => {
     expect(docs).toContain('30 days on Hobby, 90 on Pro, 365 on Scale');
     const slugs = [
       'temporal-alternatives',
-      'inngest-alternatives',
       'trigger-dev-alternatives',
-      'workflow-sleep-3-days-cost-compared',
       'workflow-human-approval-step',
       'retry-failed-workflow-step',
       'workflow-sleep-days-without-idle-server',
       'durable-workflows-python-fastapi',
       'durable-workflows-go',
-      'scheduled-workflow-retries-overlap',
       'durable-workflows-nodejs',
-      'ai-agent-workflow-human-approval',
       'workflow-wait-for-webhook',
       'poll-api-until-job-done-workflow',
       'vercel-workflow-cloudflare-workflows-alternatives',
       'change-workflow-code-while-runs-in-flight',
-      'celery-bullmq-to-durable-workflows',
     ];
     // Gregale plans are written as "Hobby ($10 a month)"; vendor plans never in parentheses.
     const prices = { Hobby: hobby.monthly, Pro: pro.monthly, Scale: scale.monthly };
@@ -255,59 +253,39 @@ describe('articles', () => {
     }
   });
 
-  it('works out the Gregale bills in the scale-to-zero pricing comparison from the plan catalog', () => {
+  it('works out the Gregale bills in the scale-to-zero comparison from the plan catalog', () => {
     // If a plan's memory or allowance changes, these worked examples go stale.
     const [free, hobby] = PLAN_CATALOG.plans;
-    const text = body('scale-to-zero-pricing-compared').replace(/\s+/g, ' ');
+    const text = body('which-hosting-platforms-scale-to-zero').replace(/\s+/g, ' ');
     const gbHours = (hours: number, ramMb: number) => (hours * (ramMb + 8)) / 1024;
     // Workload A: one request a minute for 30 days, 1.75 billed seconds each.
     const trickle = (30 * 1440 * 1.75) / 3600;
-    expect(text).toContain(`${trickle} hours in the month`);
     expect(text).toContain(
-      `${gbHours(trickle, free.ramMb).toFixed(2)} of Gregale Free's ${free.includedGbHours} GB-RAM-hours`
+      `${trickle} hours in the month. That is ${gbHours(trickle, free.ramMb).toFixed(2)} of Free's ${free.includedGbHours} GB-RAM-hours`
     );
     // Workload B: busy for 3 hours a day, so 90 billed hours.
     const busyFree = gbHours(90, free.ramMb);
     expect(busyFree).toBeGreaterThan(free.includedGbHours);
-    expect(text).toContain(`${busyFree.toFixed(1)} GB-RAM-hours on Free`);
-    expect(text).toContain(`about day ${Math.round((30 * free.includedGbHours) / busyFree)}`);
-    expect(text).toContain(
-      `using ${gbHours(90, hobby.ramMb).toFixed(1)} of its ${hobby.includedGbHours}`
-    );
+    expect(text).toContain(`on about day ${Math.round((30 * free.includedGbHours) / busyFree)}`);
     // Workload C: five apps like A.
     expect(text).toContain(
-      `${(5 * gbHours(trickle, hobby.ramMb)).toFixed(1)} of its ${hobby.includedGbHours}`
-    );
-    expect(text).toContain(
-      `Gregale Hobby: ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps`
-    );
-    expect(text).toContain(
-      `Gregale Free is ${formatPlanPrice(free.monthly)} for 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
+      `covers all five apps with ${(5 * gbHours(trickle, hobby.ramMb)).toFixed(1)} of its ${hobby.includedGbHours} GB-RAM-hours`
     );
   });
 
-  it('states Gregale Free in the free backend hosting comparison as the plan catalog does', () => {
-    // If Free's memory, allowance or limits change, this page goes stale.
-    const [free, hobby] = PLAN_CATALOG.plans;
-    const text = body('free-backend-hosting-tiers-compared').replace(/\s+/g, ' ');
-    const billedHours = (free.includedGbHours * 1024) / (free.ramMb + 8);
-    // 1.75 billed seconds for each isolated request, rounded to the nearest 10,000.
-    const requests = Math.round((billedHours * 3600) / 1.75 / 10_000) * 10_000;
+  it('works out how many requests fit Gregale Free from the plan catalog', () => {
+    // If Free's memory or allowance changes, this section goes stale.
+    const [free] = PLAN_CATALOG.plans;
+    const text = body('free-docker-container-hosting').replace(/\s+/g, ' ');
+    // 1.75 billed seconds for each isolated request, over 30 days.
+    const usage = (daily: number) => (((30 * daily * 1.75) / 3600) * (free.ramMb + 8)) / 1024;
     expect(text).toContain(
-      `At ${free.ramMb + 8} MB, Gregale Free's ${free.includedGbHours} GB-RAM-hours are about ${billedHours.toFixed(1)} billed hours, or about ${requests.toLocaleString('en-US')} well-spaced requests`
+      `**1,000 a day** use ${usage(1000).toFixed(2)} of the ${free.includedGbHours} GB-RAM-hours`
     );
-    expect(text).toContain(
-      `| 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours, ${free.appEgressGib} GiB of egress |`
-    );
-    expect(free.deployedApps).toBe(1);
-    expect(free.previewEnvironments).toBe(1);
-    expect(free.maxRequestTimeout).toBe('30s');
-    expect(text).toContain(
-      `Gregale Free is ${formatPlanPrice(free.monthly)} for 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, plus ${free.appEgressGib} GiB of egress, 1 GiB of object storage, one preview environment and a request timeout of up to 30 seconds.`
-    );
-    expect(text).toContain(
-      `Gregale Hobby: ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps, with one managed database`
-    );
+    expect(text).toContain(`is ${usage(5400).toFixed(2)}, just over`);
+    expect(text).toContain(`**6,000 a day** use ${usage(6000).toFixed(2)}`);
+    const most = Math.floor(free.includedGbHours / usage(1));
+    expect(text).toContain(`The most that fits is ${most.toLocaleString('en-US')} a day`);
   });
 
   it('keeps the app and database bills consistent with plan allowances', () => {
@@ -560,9 +538,6 @@ describe('articles', () => {
       'ai-agent-production-approval',
       'best-cloud-for-ai-coding-agents',
       'claude-code-deploy-production-safely',
-      'cursor-deploy-production-safely',
-      'codex-deploy-production-safely',
-      'gemini-cli-deploy-production-safely',
       'hosting-mcp-server-deploy-logs-rollback',
       'antigravity-ide-mcp-server-deploy',
     ]) {
@@ -615,27 +590,22 @@ describe('articles', () => {
     const [, hobby] = PLAN_CATALOG.plans;
     const usd = formatPlanPrice;
     const hobbyRow = `Gregale Hobby: ${usd(hobby.monthly)} a month for ${hobby.deployedApps} apps`;
-    const hobbyPlan =
-      `Hobby is ${usd(hobby.monthly)} a month for ${hobby.deployedApps} apps with ` +
-      `${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`;
     const fastapiPlan =
       `Hobby is ${usd(hobby.monthly)} a month for up to ${hobby.deployedApps} apps with ` +
       `${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`;
     const overage = `$${PLAN_CATALOG.overagePerGbHour.toFixed(2)} per GB-RAM-hour`;
     const text = (slug: string) => body(slug).replace(/\s+/g, ' ');
 
-    expect(text('render-vs-railway-vs-flyio')).toContain(hobbyRow);
-    expect(text('render-vs-railway-vs-flyio')).toContain(hobbyPlan);
+    expect(text('flyio-alternatives')).toContain(hobbyRow);
+    expect(text('flyio-alternatives')).toContain(
+      `Hobby covers ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
+    );
     expect(text('nodejs-api-and-worker')).toContain(hobbyRow);
     expect(text('nodejs-api-and-worker')).toContain(
       `Hobby includes ${hobby.includedGbHours} GB-RAM-hours a month`
     );
     expect(text('fastapi-background-jobs-postgres')).toContain(fastapiPlan);
-    for (const slug of [
-      'render-vs-railway-vs-flyio',
-      'nodejs-api-and-worker',
-      'fastapi-background-jobs-postgres',
-    ])
+    for (const slug of ['nodejs-api-and-worker', 'fastapi-background-jobs-postgres'])
       expect(text(slug), slug).toContain(overage);
   });
 
@@ -789,20 +759,10 @@ describe('articles', () => {
     expect(text).toContain('The counter went on from 12 to 13');
   });
 
-  it('ties the Nixpacks article to the Railway migration doc and its own dry run', () => {
-    const text = body('nixpacks-deprecated-move-to-railpack').replace(/\s+/g, ' ');
-    const railwayDoc = sources['../../content/docs/migrate-from-railway.md'].replace(/\s+/g, ' ');
-    for (const claim of [
-      "`deploy.startCommand` becomes the app's start command",
-      '`packages` pin',
-    ]) {
-      expect(railwayDoc, claim).toContain(claim);
-    }
-    expect(text).toContain("`deploy.startCommand` becomes the app's start command");
-    expect(text).toContain('`packages` pins the Node and Python versions');
-    expect(text).toContain('gregale deploy --dry-run --name nixpacks-move-demo');
-    expect(text).toContain('"startCommand": "node src/server.js --from=railpack"');
-    expect(text).toContain('{"ok":true,"node":"v22.23.5","started_by":"railpack"}');
+  it('names what Railpack does not carry over from a Nixpacks setup', () => {
+    const text = body('railway-json-config-as-code-deprecated').replace(/\s+/g, ' ');
+    expect(text).toContain("Railpack doesn't read `nixpacks.toml` or `NIXPACKS_*` variables");
+    expect(text).toContain('start command existed only in `nixpacks.toml`. The deploy failed');
   });
 
   it('matches each runtime chart value to the published table and keeps CLI elapsed time separate', () => {
@@ -1074,7 +1034,10 @@ describe('articles', () => {
     expect(cronsText).toContain('gregale delayed-task add');
 
     const storageDoc = sources['../../content/docs/object-storage.md'].replace(/\s+/g, ' ');
-    const storageText = body('private-object-storage-without-s3-iam').replace(/\s+/g, ' ');
+    const storageText = body('direct-browser-uploads-resumable-multipart-storage').replace(
+      /\s+/g,
+      ' '
+    );
     for (const [plan, inc, ceil] of [
       ['Free', '1 GiB', '1 GiB'],
       ['Hobby', '10 GiB', '20 GiB'],
@@ -1310,14 +1273,6 @@ describe('articles', () => {
     expect(koyebMistral).toContain(
       `Hobby is ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each, ${hobby.includedGbHours} GB-RAM-hours`
     );
-    const nixpacks = text('nixpacks-deprecated-move-to-railpack');
-    expect(nixpacks).toContain(
-      `Gregale Free covers ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
-    );
-    expect(nixpacks).toContain(
-      `Hobby costs ${formatPlanPrice(hobby.monthly)} a month for ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
-    );
-    expect(nixpacks).toContain('includes one managed PostgreSQL database');
     const railwayConfig = text('railway-json-config-as-code-deprecated');
     expect(railwayConfig).toContain(
       `Gregale Free covers ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
@@ -1817,7 +1772,7 @@ describe('articles', () => {
     );
   });
 
-  it('quotes Gregale plans and restore times in the Vercel runtimes and Netlify backend pages as published', () => {
+  it('quotes Gregale plans and restore times in the Vercel runtimes page as published', () => {
     const [free, hobby] = PLAN_CATALOG.plans;
     const spell = (limit: string) => {
       const match = /^(\d+)(s|m)$/.exec(limit);
@@ -1863,20 +1818,10 @@ describe('articles', () => {
     expect(vercel).toContain(`Gregale Free runs ${freePlan}`);
     expect(vercel).toContain(`needs more than ${hobby.ramMb} MB`);
     expect(vercel).toContain('Gregale pauses the app about a second later');
-
-    const netlify = body('can-netlify-host-a-backend').replace(/\s+/g, ' ');
-    expect(netlify).toContain(`The Free plan runs ${freePlan}`);
-    expect(netlify).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
-    expect(netlify).toContain(`restores it from a snapshot in ${restoreRange}`);
-    expect(netlify).toContain(
-      `Hobby, at ${formatPlanPrice(hobby.monthly)} a month, adds WebSockets, per-minute crons and a managed ` +
-        `Postgres database, with ${hobby.deployedApps} apps of ${hobby.ramMb} MB each and ` +
-        `${hobby.includedGbHours} GB-RAM-hours`
-    );
   });
 
   it('quotes Gregale plans, restore times and bot measurements in the Telegram and WhatsApp hosting pages as published', () => {
-    const [free, hobby] = PLAN_CATALOG.plans;
+    const [free] = PLAN_CATALOG.plans;
     const spell = (limit: string) => {
       const match = /^(\d+)(s|m)$/.exec(limit);
       if (!match) throw new Error(`unexpected limit ${limit}`);
@@ -1910,26 +1855,13 @@ describe('articles', () => {
       `1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, ` +
       `and requests can take up to ${spell(free.maxRequestTimeout)}`;
     const freeHours = free.includedGbHours / (free.ramMb / 1024);
-    const workerMonth = (free.ramMb / 1024) * 24 * 30;
-    expect(workerMonth).toBeLessThan(hobby.includedGbHours);
 
-    const telegram = body('free-telegram-bot-hosting-24-7').replace(/\s+/g, ' ');
-    expect(telegram).toContain(`Yes: a parked bot restores in ${restoreRange}`);
+    const telegram = body('telegram-bot-webhook-scale-to-zero').replace(/\s+/g, ' ');
     expect(telegram).toContain(
-      `No: ${free.includedGbHours} GB-RAM-hours run a ${free.ramMb} MB process for about ${freeHours} hours`
+      `The Free plan runs one app with ${free.ramMb} MB and includes ${free.includedGbHours} GB-RAM-hours a month, ` +
+        `about ${freeHours} hours of a ${free.ramMb} MB instance`
     );
-    expect(telegram).toContain(
-      `1 app with ${free.ramMb} MB, HTTP only, requests up to ${spell(free.maxRequestTimeout)}`
-    );
-    expect(telegram).toContain(`A webhook bot fits the Free plan: ${freePlan}`);
-    expect(telegram).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
-    expect(telegram).toContain(`restores it from a snapshot in ${restoreRange}`);
-    expect(telegram).toContain('used 75 MB and sent the first byte of its reply 166 ms');
-    expect(telegram).toContain(
-      `A ${free.ramMb} MB worker running a 30-day month uses about ${workerMonth} GB-RAM-hours, ` +
-        `inside the ${hobby.includedGbHours} that Hobby includes for ` +
-        `${formatPlanPrice(hobby.monthly)} a month`
-    );
+    expect(telegram).toContain('Restored from the snapshot: 166 ms in our test');
 
     const whatsapp = body('host-whatsapp-bot-cloud-api-webhook').replace(/\s+/g, ' ');
     expect(whatsapp).toContain(`The Free plan runs ${freePlan}`);
@@ -1939,7 +1871,7 @@ describe('articles', () => {
   });
 
   it('links the Telegram and WhatsApp bot pages to their example repositories', () => {
-    expect(body('free-telegram-bot-hosting-24-7')).toContain(
+    expect(body('telegram-bot-webhook-scale-to-zero')).toContain(
       '(https://github.com/gregale-dev/telegram-bot-webhook)'
     );
     const whatsapp = body('host-whatsapp-bot-cloud-api-webhook');
@@ -2026,35 +1958,9 @@ describe('articles', () => {
     expect(page).toContain('(https://github.com/gregale-dev/spring-boot-postgres)');
   });
 
-  it('quotes Gregale plans and the measured Flask wakes in the free Flask hosting page as published', () => {
-    const [free, hobby] = PLAN_CATALOG.plans;
-    const spell = (limit: string) => {
-      const match = /^(\d+)(s|m)$/.exec(limit);
-      if (!match) throw new Error(`unexpected limit ${limit}`);
-      const n = Number(match[1]);
-      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
-    };
-    const page = body('free-flask-hosting').replace(/\s+/g, ' ');
-    expect(page).toContain(
-      `| **Gregale Free** | 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month, ` +
-        `requests up to ${spell(free.maxRequestTimeout)} |`
-    );
-    expect(page).toContain(
-      `The Free plan gives you 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours ` +
-        `a month, and requests can take up to ${spell(free.maxRequestTimeout)}`
-    );
-    expect(page).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
-    expect(page).toContain(
-      `Hobby, at ${formatPlanPrice(hobby.monthly)} a month, adds ${hobby.deployedApps} apps with ` +
-        `${hobby.ramMb} MB each, crons, WebSockets, a managed Postgres database and requests up to ` +
-        spell(hobby.maxRequestTimeout)
-    );
-    // The table and the measurement list quote the same wakes.
-    expect(page).toContain('our parked Flask app sent its first byte in 450 to 510 ms');
-    expect(page).toContain(
-      'the first byte of the response left 450 to 510 ms after the request reached Gregale'
-    );
-    expect(page).toContain('(https://github.com/gregale-dev/flask-postgres)');
+  it('covers Flask in the free FastAPI hosting page with its own measurement', () => {
+    const page = body('free-fastapi-hosting').replace(/\s+/g, ' ');
+    expect(page).toContain('Flask app with gunicorn sent its first byte in 450 to 510 ms');
     expect(page).toContain('(/docs/deploy-flask)');
   });
 
@@ -2100,108 +2006,31 @@ describe('articles', () => {
     expect(page).toContain('(/docs/container-compatibility)');
   });
 
-  it('quotes Gregale plans and the measured FastAPI wakes in the PythonAnywhere page as published', () => {
-    const [free, hobby, pro] = PLAN_CATALOG.plans;
-    const spell = (limit: string) => {
-      const match = /^(\d+)(s|m)$/.exec(limit);
-      if (!match) throw new Error(`unexpected limit ${limit}`);
-      const n = Number(match[1]);
-      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
-    };
-    const page = body('pythonanywhere-free-tier-fastapi-always-on').replace(/\s+/g, ' ');
-    expect(page).toContain(
-      `Free plan gives you 1 app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours ` +
-        `a month, and requests can take up to ${spell(free.maxRequestTimeout)}`
-    );
-    expect(page).toContain(`An app parks after ${spell(free.idleTimeout)} idle`);
-    expect(page).toContain(
-      `Gregale’s Hobby plan costs ${formatPlanPrice(hobby.monthly)} a month for ` +
-        `${hobby.deployedApps} apps with ${hobby.ramMb} MB each`
-    );
-    expect(page).toContain(
-      `requests up to ${spell(hobby.maxRequestTimeout)}. Pro allows ${spell(pro.maxRequestTimeout)}.`
-    );
-    expect(page).toContain(
-      'the first byte of the response left 184 to 210 ms after the request reached Gregale'
-    );
-
-    // The FAQ answer repeats the plan and the measurement from the page.
-    const faq = ARTICLES.find((a) => a.slug === 'pythonanywhere-free-tier-fastapi-always-on')!.faq;
-    const alternative = faq.find((f) => f.question.includes('alternative'))!.answer;
-    expect(alternative).toContain(
-      `with ${free.ramMb} MB, ${free.includedGbHours} GB-RAM-hours a month and requests up to ` +
-        spell(free.maxRequestTimeout)
-    );
-    expect(alternative).toContain('first byte 184 to 210 ms after a request reached it');
-
-    // Web apps don't spend PythonAnywhere's CPU-seconds, so the bot pages name the expiry instead.
-    for (const slug of ['free-telegram-bot-hosting-24-7', 'free-discord-bot-hosting-24-7']) {
-      const text = body(slug).replace(/\s+/g, ' ');
-      expect(text).toContain('The web app expires after 1 month');
-      expect(text).not.toContain('100 CPU-seconds');
-    }
+  it('says that a free PythonAnywhere app expires and what its CPU-seconds are for', () => {
+    // Web apps don't spend PythonAnywhere's CPU-seconds.
+    const page = body('free-fastapi-hosting').replace(/\s+/g, ' ');
+    expect(page).toContain('expires after a month');
+    expect(page).toContain('100 CPU-seconds a day for consoles and tasks');
   });
 
   it('quotes Gregale plans and the measured wakes in the Discord hosting page as published', () => {
     const [free, hobby] = PLAN_CATALOG.plans;
-    const spell = (limit: string) => {
-      const match = /^(\d+)(s|m)$/.exec(limit);
-      if (!match) throw new Error(`unexpected limit ${limit}`);
-      const n = Number(match[1]);
-      return `${n} ${match[2] === 's' ? 'second' : 'minute'}${n === 1 ? '' : 's'}`;
-    };
-    const page = body('free-discord-bot-hosting-24-7').replace(/\s+/g, ' ');
-    const command = estimateHosting(presets.Webhook)!;
+    const page = body('discord-bot-interactions-endpoint-serverless').replace(/\s+/g, ' ');
     const worker = estimateHosting(presets['Always-on bot'])!;
-    const larger = estimateHosting({ ...presets['Always-on bot'], memory: hobby.ramMb })!;
-    expect(command.plan).toBe(free);
+    expect(estimateHosting(presets.Webhook)!.plan).toBe(free);
     expect(worker.plan).toBe(hobby);
-    expect(page).toContain(`${Number(presets.Webhook.daily)} slash commands a day`);
-    expect(page).toContain(`${command.usage.toFixed(2)} GB-RAM-hours`);
-    expect(page).toContain(`${worker.usage.toFixed(2)} GB-RAM-hours`);
-    expect(page).toContain(
-      `${larger.usage.toFixed(2)} GB-RAM-hours, or about ${formatPlanPrice(larger.total)}`
-    );
-    const freeRow = body('free-discord-bot-hosting-24-7')
-      .split('\n')
-      .find((line) => line.startsWith('| **Gregale Free**'));
-    expect(freeRow).toContain('Test the first response after idle');
-    expect(freeRow).not.toContain('164 to 197');
-    expect(page).toContain(
-      `1 app with ${free.ramMb} MB, HTTP only, requests up to ${spell(free.maxRequestTimeout)}`
-    );
-    expect(page).toContain(
-      `Gregale Free includes ${free.deployedApps} app with ${free.ramMb} MB and ${free.includedGbHours} GB-RAM-hours a month`
-    );
-    expect(page).toContain(`The default idle timeout is ${spell(free.idleTimeout)} on Free`);
-    expect(page).toContain(
-      `The host allows a request to take up to ${spell(free.maxRequestTimeout)}`
-    );
-    expect(page).toContain(
-      `A single ${free.ramMb} MB worker fits the ${hobby.includedGbHours} GB-RAM-hours included on Hobby at ${formatPlanPrice(hobby.monthly)} a month`
-    );
-    const tutorial = body('discord-bot-interactions-endpoint-serverless').replace(/\s+/g, ' ');
-    for (const guide of [page, tutorial]) {
-      expect(guide).toContain(`720 × (${free.ramMb} + 8) ÷ 1,024 = ${worker.usage}`);
-      expect(guide).toContain('/examples/discord-interactions-timings.json');
-      expect(guide).toContain('161 ms');
-      expect(guide).toContain('1.3 seconds');
-      expect(guide).toContain('11 minutes idle');
-      expect(guide).toContain('512 MB');
-    }
-    expect(freeRow).not.toContain('161 ms');
-    expect(page).toContain('What we measured on 256 MB');
-    expect(page).toContain('does not identify the account plan');
-    expect(page).toContain('What we measured on 512 MB');
-    expect(page).toContain('0.62 to 0.74 seconds end to end');
-    expect(page).toContain(
-      'the first byte of the `pong` 164 to 197 ms after the command reached Gregale'
-    );
-    // The memory figure is quoted from the endpoint guide.
-    expect(body('discord-bot-interactions-endpoint-serverless')).toContain(
-      '**Memory:** 68 MB while serving'
-    );
-    expect(page).toContain('The same bot used 68 MB of memory');
+    expect(page).toContain(`720 × (${free.ramMb} + 8) ÷ 1,024 = ${worker.usage}`);
+    expect(page).toContain(`inside the ${hobby.includedGbHours} that the Hobby plan includes`);
+    expect(page).toContain(`the Free plan's ${free.ramMb} MB memory limit`);
+    expect(page).toContain(`${free.includedGbHours} included GB-RAM-hours a month`);
+    expect(page).toContain('/examples/discord-interactions-timings.json');
+    expect(page).toContain('161 ms');
+    expect(page).toContain('1.3 seconds');
+    expect(page).toContain('11 minutes idle');
+    expect(page).toContain('does not identify the billing plan');
+    expect(page).toContain('sent the first byte 164 to 197 ms after the command reached Gregale');
+    expect(page).toContain('0.62 to 0.74 seconds');
+    expect(page).toContain('**Memory:** 68 MB while serving');
     expect(page).toContain('(https://github.com/gregale-dev/discord-bot-interactions)');
   });
 
@@ -2292,41 +2121,24 @@ describe('articles', () => {
     const fastapiStudy = JSON.parse(
       sources['../../public/research/intermittent-fastapi-cost-2026-11-24/summary.json']
     ) as { burst_compute_reduction_percent: number };
-    const costModel = JSON.parse(
-      sources['../../public/research/paas-intermittent-api-cost-model-2026-11-25/summary.json']
-    ) as {
-      scenarios: {
-        id: string;
-        offers: Record<string, { billed_hours_per_app: string; gb_ram_hours: string }>;
-      }[];
-    };
-
-    const ws = body('websocket-hibernation-fastly-fanout-pushpin-alternatives');
+    const ws = body('websockets-scale-to-zero-platforms-compared');
     expect(realtimeDoc).toContain('**Beta:**');
-    expect(ws).toContain('Beta');
-    expect(ws).toContain('`200`');
-    expect(ws).toContain('`1,000`');
-    expect(ws).toContain('`5,000`');
+    expect(ws).toContain('beta');
+    for (const limit of ['200', '1,000', '5,000']) expect(ws).toContain(limit);
 
-    const anubis = body('anubis-alternative-managed-proof-of-work-scale-to-zero');
+    const anubis = body('block-scrapers-without-captcha-proof-of-work');
     expect(anubis).toContain('403 challenge_required');
     expect(anubis).toContain('422 edge_feature_unavailable');
     expect(anubis).toContain('--challenge-difficulty');
 
-    const timing = body('microvm-suspend-vs-pause-in-ram-fly-koyeb-unikraft');
-    expect(fastapiStudy.burst_compute_reduction_percent.toFixed(2)).toBe('42.86');
-    expect(timing).toContain('42.86%');
-    const s24x7 = costModel.scenarios.find((s) => s.id === 'evenly_spaced_24x7_single_with_db')!;
-    expect(timing).toContain(s24x7.offers.gregale_hobby.billed_hours_per_app);
-    expect(timing).toContain(s24x7.offers.gregale_hobby.gb_ram_hours);
+    const timing = body('which-hosting-platforms-scale-to-zero');
+    expect(timing).toContain(
+      `cost ${Math.round(fastapiStudy.burst_compute_reduction_percent)}% less`
+    );
 
-    const pgRole = body('postgres-separate-migration-role-vs-app-role');
     expect(roleDoc).toContain('MIGRATION_DATABASE_URL');
     expect(roleDoc).toContain('42501');
     expect(customRolesDoc).toContain('postgres_bypass_rls_conflict');
-    expect(pgRole).toContain('SQLSTATE 42501');
-    expect(pgRole).toContain('MIGRATION_DATABASE_URL');
-    expect(pgRole).toContain('postgres_bypass_rls_conflict');
 
     const excl = body('distributed-lock-without-redis-exclusive-operations');
     expect(openapi).toContain('/v1/account/operation-policies:');
@@ -2387,17 +2199,17 @@ describe('articles', () => {
     expect(pusher).toContain('1,000');
     expect(pusher).toContain('5,000');
 
-    const dokploy = body('dokploy-alternatives');
+    const dokploy = body('coolify-alternatives');
     expect(dokploy).toContain('$4.50');
 
     const modal = body('modal-alternatives');
     expect(modal).toContain('$30');
     expect(modal).toContain('No GPUs');
 
-    const aca = body('azure-container-apps-alternatives');
+    const aca = body('cloud-run-alternatives');
     expect(aca).toContain('180,000');
     expect(aca).toContain('360,000');
-    expect(aca).toContain('minReplicas: 0');
+    expect(aca).toContain('minReplicas');
 
     const deno = body('deno-deploy-shutdown-april-2027-alternatives');
     expect(compatDoc).toContain('Bun and Deno');
@@ -2405,18 +2217,18 @@ describe('articles', () => {
     expect(deno).toContain('crypto.randomUUID');
     expect(deno).toContain('no native Deno buildpack');
 
-    const cors = body('mcp-streamable-http-cors-session-id-error');
+    const cors = body('host-typescript-mcp-server-oauth-scale-to-zero');
     expect(mcpDoc).toContain('allowed_origins');
     expect(cors).toContain('allowed_origins');
     expect(cors).toContain('Mcp-Session-Id');
 
-    const oauth = body('mcp-oauth-401-unauthorized-protected-resource-metadata');
+    const oauth = body('host-typescript-mcp-server-oauth-scale-to-zero');
     expect(mcpDoc).toContain('Bearer realm="apps"');
     expect(mcpDoc).toContain('403 tool_access_denied');
     expect(oauth).toContain('Bearer realm="apps"');
     expect(oauth).toContain('403 tool_access_denied');
 
-    const timeout = body('mcp-tools-list-timeout-schema-drift-deploy');
+    const timeout = body('monitor-mcp-server-readiness-tool-drift');
     expect(mcpDoc).toContain('request_budget_exceeded');
     expect(mcpDoc).toContain('gregale mcp server lock');
     expect(mcpDoc).toContain('mcp_readiness_unhealthy');

@@ -126,7 +126,7 @@ browser after each one for the same reason.
 - **You can make it need less.** Read the data in parts and write the file while
   you read. That is better than any split, but more work.
 - **It takes minutes, not seconds.** Then it should be a
-  [background job](/articles/download-files-after-a-background-job-finishes), not a request.
+  [background job](/articles/batch-jobs-fan-out-retry-failed-inputs#download-the-files-after-the-job-is-done), not a request.
 
 ## What we tested
 

@@ -312,7 +312,7 @@ differ in everything around the request:
 - **Price:** Laravel Cloud Starter is $5 a month with $5 of usage included.
   Vercel bills active CPU, provisioned memory and invocations, and Pro adds
   $20 a month per developer seat (see
-  [per-seat pricing compared](/articles/hosting-per-seat-pricing-compared)).
+  [per-seat pricing compared](/articles/team-hosting-cost-api-worker-postgres#what-the-seats-alone-cost)).
 
 Pick Laravel Cloud for a Laravel app with queues and a scheduler. Pick
 Vercel when the frontend already lives there and background work can be

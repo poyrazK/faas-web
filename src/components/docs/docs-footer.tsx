@@ -31,13 +31,13 @@ export const DOCS_FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
     links: [
       {
         label: 'Scale-to-zero pricing',
-        href: '/articles/scale-to-zero-pricing-compared',
-        article: 'scale-to-zero-pricing-compared',
+        href: '/articles/which-hosting-platforms-scale-to-zero',
+        article: 'which-hosting-platforms-scale-to-zero',
       },
       {
-        label: 'Free backend hosting tiers',
-        href: '/articles/free-backend-hosting-tiers-compared',
-        article: 'free-backend-hosting-tiers-compared',
+        label: 'Free container hosting',
+        href: '/articles/free-docker-container-hosting',
+        article: 'free-docker-container-hosting',
       },
       {
         label: 'Managed Postgres pricing',
@@ -50,9 +50,9 @@ export const DOCS_FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
         article: 'websockets-scale-to-zero-platforms-compared',
       },
       {
-        label: 'Render vs Railway vs Fly.io',
-        href: '/articles/render-vs-railway-vs-flyio',
-        article: 'render-vs-railway-vs-flyio',
+        label: 'Fly.io alternatives',
+        href: '/articles/flyio-alternatives',
+        article: 'flyio-alternatives',
       },
     ],
   },

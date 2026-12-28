@@ -122,6 +122,39 @@ For this example, look for HTTP 200 and the greeting JSON, then HTTP 404 and `40
 
 Change webhook destinations at the provider and send a synthetic event, since some senders do not follow redirects. A redirect you set before December 10 is permanent now, and you can't add a new one, so update every link and client that still uses the old URL. For an owned domain, follow the new host’s domain verification instructions and test HTTPS before changing live callers.
 
+## Moving an MCP server
+
+A tool endpoint needs one more check than an HTTP route: the clients must see the same tools. This
+covers a public, stateless server over Streamable HTTP. MCP hosting needs Hobby or higher.
+
+1. **Write down the contract.** For each tool your callers use, save its name, input schema, output
+   schema and one exact result. Choose a harmless tool with made-up input.
+2. **Copy the tools into the [Node starter](https://github.com/gregale-dev/mcp-server-node),** and
+   keep `legacy: true` in `gregale-mcp.json` if some clients still use the 2025 protocol.
+3. **Deploy it under a new name,** and leave the val running:
+
+```sh
+gregale mcp server deploy --path . --name my-mcp-migration --size small
+```
+
+4. **Compare both addresses** with our [compatibility
+   checks](https://github.com/gregale-dev/val-town-mcp-migration)
+   ([ZIP](/examples/val-town-mcp-migration.zip)). They call the tool with a current and an older SDK
+   client and stop if the schema or the result differs:
+
+```sh
+npm run --silent check -- "https://YOUR-OLD-SERVER.val.run/mcp" > old.json &&
+npm run --silent check -- "https://YOUR-NEW-SERVER.gregale.app/mcp" > new.json &&
+npm run --silent compare -- old.json new.json
+```
+
+5. **Switch one client,** repeat its real work, then switch the rest.
+
+Don't count on a redirect. It keeps the path, so an old `/rpc` doesn't become `/mcp`, and some clients
+refuse to follow one to another host. On December 4, 2026 we deployed the starter to a test app on
+Gregale. Both SDK clients got the same schema and result from it as from a local copy. We did
+not move a hosted val.
+
 ## Frequently asked questions
 
 **Can I keep my paths?** Yes, if the Bun app registers the same routes and the caller uses the new host. Check both one valid path and one error case.
@@ -129,5 +162,3 @@ Change webhook destinations at the provider and send a synthetic event, since so
 **Does this migrate SQLite and cron jobs?** No. Export those separately, choose replacement services, and verify each workflow. Instance disk is not a durable replacement for Val Town SQLite.
 
 **Is this a free deployment?** The example needs one web app and no managed database. Check the current plan limits and your app’s measured resource needs. A test on a paid account does not establish the Free onboarding path.
-
-Moving a tool endpoint instead of a plain HTTP route? See [how to migrate a Val Town MCP server without breaking existing clients](/articles/migrate-val-town-mcp-server-to-gregale).

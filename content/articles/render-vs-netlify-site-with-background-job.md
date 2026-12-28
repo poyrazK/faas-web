@@ -106,7 +106,7 @@ to zero afterwards. The request time limit is 1 minute on Hobby and 5 on
 Pro, so a 4-second export fits either. Hobby is $10 a month for 5 apps,
 with 100 GiB of egress and 10 GiB of object storage for the export files.
 
-Related: [can Netlify host a backend](/articles/can-netlify-host-a-backend),
+Related: [can Netlify host a backend](/vs/netlify),
 [move a Netlify site with an API and background jobs](/articles/move-netlify-site-api-background-jobs) and
 [Render vs Vercel for a Next.js app with a worker](/articles/render-vs-vercel-nextjs-background-worker).
 

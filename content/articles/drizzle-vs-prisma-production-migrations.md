@@ -175,7 +175,7 @@ Billing follows app RAM while an instance runs, so the image size matters
 less than the start time when a parked app wakes; bundle a Drizzle service
 if you care about those 400 ms.
 
-Related: [Prisma migrate deploy before traffic](/articles/prisma-migrate-deploy-before-traffic), [separate migration and app roles](/articles/postgres-separate-migration-role-vs-app-role), [renaming a column during a rolling deploy](/articles/rename-postgres-column-rolling-deploy) and [Liquibase vs Flyway](/articles/liquibase-vs-flyway).
+Related: [Prisma migrate deploy before traffic](/articles/prisma-migrate-deploy-before-traffic), [separate migration and app roles](/docs/postgres-migration-role-vs-app-role), [renaming a column during a rolling deploy](/articles/rename-postgres-column-rolling-deploy) and [Liquibase vs Flyway](/articles/liquibase-vs-flyway).
 
 Sources: the Prisma and Drizzle docs linked above, and Prisma's [upgrade guides](https://www.prisma.io/docs/guides/upgrade-prisma-orm) and [CLI reference](https://www.prisma.io/docs/orm/v7/reference/prisma-cli-reference), checked December 25, 2026. We ran the Prisma 8.0.1 and Drizzle 1.0.0-rc.6 migration commands that day on PostgreSQL 17.12, but didn't repeat the size and speed table with them. Those results come from a local test on December 20, 2026 with Prisma 7.10.1, Drizzle ORM 0.45.4,
 drizzle-kit 0.31.11, Node 26.5 and PostgreSQL 16.15.

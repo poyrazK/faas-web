@@ -30,6 +30,24 @@ gregale cron occurrences "$COMMAND_CRON_ID" --limit 10
 
 A `skipped_overlap` row explains why the scheduled time did not start another task. Its `blocking_occurrence_id` points to the earlier occurrence. Inspect that occurrence for the task ID. The script checks that the skipped row has no app-task ID, then disables the temporary command schedule. A failed app execution looks different: it has a run with an outcome and an error, as in the HTTP example below.
 
+## The cron runs, but the app answers 404
+
+This happens after a rollback. Gregale rolls back the code, not the cron, so a
+schedule can still call a route that only the newer release had. `gregale cron runs
+CRON_ID` then shows `application returned HTTP 404`.
+
+If the older release has a route that does the same work, point the same cron at it:
+
+```bash
+gregale cron update "$CRON_ID" --path /jobs/v1
+gregale cron occurrences "$CRON_ID"
+```
+
+Wait for the next scheduled time and check that it completes. If the older release
+can't do the work, pause the cron. A retry doesn't help, because the route is still
+missing. You can replay the case with [this drill](/examples/cron-rollback-404.zip): one
+app, two releases and one cron.
+
 ## Make a job fail, then verify the fix
 
 [Download the stateless Python starter](/examples/cron-run-history.zip). The same files are on GitHub as [gregale-dev/cron-job-not-running](https://github.com/gregale-dev/cron-job-not-running). It has no database, credentials, or external dependencies at runtime. Use the [Gregale CLI](/docs/install), Bash, `jq`, `curl`, and `openssl`. Export a test-workspace `GREGALE_TOKEN` that can create, deploy, inspect, and delete a disposable app and its schedules. From the extracted folder:
@@ -41,6 +59,37 @@ bash run-demo.sh
 The script creates a new private app with a randomized name, deploys the starter, and creates a cron pointed at `POST /jobs/fail`. The route deliberately returns HTTP 500 only for cron invocations. A manual run with `--wait` reports the failure; `cron runs` records what the app returned. The script then points the same cron to `/jobs/ok` and verifies that a second manual run succeeds. The job isn't made safe by retrying: the same request now goes to a healthy handler.
 
 A manual run is useful for testing a fix, but treat it as a real invocation. A timed-out CLI wait does not tell you the job never ran. Check run history before retrying a job that emails customers, imports data, or charges a card. Give the job a durable business key for the period or batch it processes so that backfills don't repeat work.
+
+## Retry only what can succeed
+
+An outage may clear, but a broken record stays broken. A handler can tell the scheduler
+which one it was. Return `X-Gregale-Outcome-Code: upstream_unavailable` or
+`X-Gregale-Outcome-Code: invalid_record`, and give the cron rules for both in
+`failure-rules.json`:
+
+```json
+{
+  "version": 1,
+  "rules": [
+    { "outcome_codes": ["upstream_unavailable"], "action": "retry" },
+    { "outcome_codes": ["invalid_record"], "action": "fail_partition" }
+  ],
+  "unmatched_failure": "fail_partition",
+  "uncertain_outcome": "hold"
+}
+```
+
+```bash
+gregale cron create --app my-importer --schedule '0 2 * * *' --timezone UTC \
+  --path /imports/nightly \
+  --schedule-policy '{"version":1,"overlap":"skip","missed_runs":"skip"}' \
+  --failure-rules "$(cat failure-rules.json)"
+```
+
+A retry keeps the same invocation ID, so count attempts there and not the rows in the
+history. If a write may have gone through before the reply was lost, check it before you
+repeat it. [Download the example](/examples/cron-outcome-retry.zip) to see both outcomes.
+When every try has failed, [find the failed work and run it again](/features/failed-work).
 
 ## How other platforms compare
 

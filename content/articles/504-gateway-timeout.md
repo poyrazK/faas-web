@@ -145,6 +145,27 @@ slow on purpose in a test copy](/articles/test-app-when-dependency-fails). In
 our test, one version of a shop kept them waiting for 20 seconds, and the other
 answered in 1.2.
 
+## Give each route its own limit
+
+A search should fail fast, and a report may take a minute. One limit for the whole app can't do
+both. On Gregale, two rules at the edge do, without a new deployment:
+
+```sh
+gregale edge rule create --app my-api --kind budget --match-host @app \
+  --match-path /search --match-method GET --budget-ms 1000
+gregale edge rule create --app my-api --kind budget --match-host @app \
+  --match-path /report --match-method GET --budget-ms 4000
+```
+
+In our test, both routes did two seconds of work. Search answered `503 request_budget_exceeded`, and
+report returned its JSON. After `gregale edge rule update` raised the search budget to 4,000 ms, both
+returned 200 from the same deployment. The [runnable test](/examples/route-request-budgets.zip) is
+also on [GitHub](https://github.com/gregale-dev/per-route-request-timeout).
+
+On Vercel, `maxDuration` does this per function. On nginx, set `proxy_read_timeout` in one `location`.
+Heroku and Netlify have one fixed limit. Either way, the server may go on working after the
+caller got the error, so don't repeat a request that writes data without an idempotency key.
+
 ## How Gregale reports timeouts
 
 Gregale doesn't send its own timeouts as 504. When a request runs past its
@@ -152,10 +173,8 @@ budget before the app sends response headers, the caller gets 503 with the
 code `request_budget_exceeded` and an `X-Faas-Error-Code` header, so you can
 tell a Gregale timeout from a 504 your app or another proxy returned. The
 default budget for apps is 30 seconds. A budget edge rule sets a longer or
-shorter one per route, up to the plan's maximum. See
-[per-route request timeouts](/articles/per-route-request-timeout) for a
-runnable example, and [Gregale's error reference](/docs/errors) for the other
-codes.
+shorter one [per route](#give-each-route-its-own-limit), up to the plan's maximum.
+[Gregale's error reference](/docs/errors) has the other codes.
 
 For every status code and when to send it, see the
 [HTTP status codes reference](/articles/http-status-codes).

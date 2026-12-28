@@ -63,7 +63,7 @@ gregale cron runs CRON_ID
 Ours showed `failed` and the text `mail server refused the login`, which is what our app had
 answered. Gregale does not repeat a failed run. The next one starts at its normal time. If a
 job must succeed, let it pick up the work that the last run left, or
-[add your own retries](/articles/retry-failed-cron-jobs).
+[add your own retries](/articles/why-cron-job-did-not-run#retry-only-what-can-succeed).
 
 So that you hear about it, add an alert:
 

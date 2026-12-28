@@ -126,7 +126,7 @@ client is subscribed.
 Related: [Django Channels across multiple replicas](/articles/django-channels-redis-multiple-replicas),
 [Socket.IO across multiple nodes with Redis](/articles/socket-io-redis-adapter-multiple-nodes),
 [Redis Streams vs pub/sub](/articles/redis-streams-vs-pub-sub)
-and [streaming SSE from FastAPI](/articles/deploy-fastapi-sse-streaming).
+and [streaming SSE from FastAPI](/articles/websockets-sse-scale-to-zero#streaming-a-short-answer-from-fastapi).
 
 Sources: GraphQL Yoga's [subscriptions docs](https://the-guild.dev/graphql/yoga-server/docs/features/subscriptions)
 and Apollo Server's [subscriptions docs](https://www.apollographql.com/docs/apollo-server/data/subscriptions),

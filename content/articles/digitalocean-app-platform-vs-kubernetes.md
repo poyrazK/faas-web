@@ -100,7 +100,7 @@ automatic rollback, and Hobby includes a managed Postgres database. There
 are no nodes, no persistent volumes and one region (Beauharnois, Canada),
 so the Kubernetes-only cases above don't fit it either.
 
-Related: [DigitalOcean App Platform alternatives](/articles/digitalocean-app-platform-alternatives),
+Related: [Gregale vs DigitalOcean App Platform](/vs/digitalocean),
 [Docker Compose or Kubernetes on one host](/articles/docker-compose-vs-kubernetes-single-host) and
 [managed or self-managed Kubernetes](/articles/managed-kubernetes-vs-self-managed-cluster).
 

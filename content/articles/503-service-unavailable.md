@@ -137,7 +137,7 @@ Gregale uses 503 rather than 502 or 504 because Cloudflare replaces 502 and
 504 bodies with its own page, while 503 bodies pass through with the code and
 request ID. A request to a parked app normally isn't a 503: Gregale holds it
 while the app wakes and answers it then. See [Gregale's error reference](/docs/errors) for
-every code, and [per-route request timeouts](/articles/per-route-request-timeout)
+every code, and [per-route request timeouts](/articles/504-gateway-timeout#give-each-route-its-own-limit)
 to change the budget for one route.
 
 For every status code and when to send it, see the

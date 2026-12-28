@@ -35,7 +35,7 @@ monthly usage. Hours alone won’t tell you the cost because CPU and memory
 usage vary. [Railway Hobby](https://docs.railway.com/pricing/plans) costs
 $5 a month and includes $5 of usage. If your resources cost $8, the total
 is $8. For a comparison based on request frequency, see
-[three monthly bills for the same API](/articles/scale-to-zero-pricing-compared#three-monthly-bills-worked-out).
+[three monthly bills for the same API](/articles/which-hosting-platforms-scale-to-zero#three-monthly-bills-worked-out).
 
 If your container runs all month instead, the lowest paid prices we found on
 December 23, 2026 for 512 MB were $3.69 on Fly.io, $4 for a small DigitalOcean
@@ -79,6 +79,30 @@ dyno, Eco, costs $5 a month and sleeps after 30 minutes.
 - **Several containers from a `docker-compose.yml`.** Most free plans run
   one service. Our [Docker Compose deploy guide](/articles/deploy-docker-compose-app-to-production)
   covers moving a Compose app to production.
+
+## What happens when the free part runs out
+
+- **Some bill you.** Cloud Run, Azure Container Apps and AWS Lambda give an allowance and
+  charge the card past it. Fly.io bills the whole month from the first cent once you pass $5.
+- **Some stop.** Railway Free, Cloudflare Workers Free and Gregale Free stop the app until the
+  next period. Render without a card on file suspends the free services.
+- **Free databases are separate.** Neon Free has 1 GB per project and sleeps after five idle
+  minutes. Render's free Postgres is deleted 14 days after it expires on day 30. Gregale has no
+  managed Postgres on Free.
+
+## Will my API stay within Gregale Free?
+
+**A 256 MB API fits at 1,000 requests a day and exceeds Free at 5,400.** The plan limits running
+time and memory, not requests. Take evenly spaced requests at 1.75 billed seconds each, as in our
+[FastAPI test](/research/intermittent-fastapi-cost-2026-11-24), with 8 MB of overhead:
+
+- **1,000 a day** use 3.76 of the 20 GB-RAM-hours in 30 days.
+- **5,400 a day** run for 78.75 hours. That times 264 and divided by 1,024 is 20.30, just over.
+- **6,000 a day** use 22.56.
+
+The most that fits is 5,319 a day. Requests that arrive together share the same running time, so
+bursts cost less. Leave room for slow requests and background work. The
+[pricing page](/pricing#free-api-compute) shows the same sums.
 
 ## Where Gregale fits
 
@@ -144,8 +168,8 @@ checked on their own pages on December 4, 2026:
 [Docker Spaces](https://huggingface.co/docs/hub/spaces-sdks-docker).
 Vercel’s Container runtime comes from our
 [Vercel page](/articles/can-vercel-run-python-go-docker) (December 3), and
-Oracle’s Always Free VMs and Hugging Face’s PRO price from our pages on
-[free backend tiers](/articles/free-backend-hosting-tiers-compared) and
-[Gradio hosting](/articles/host-gradio-demo-scale-to-zero). Gregale’s come
+Hugging Face’s PRO price from our page on
+[Gradio hosting](/articles/host-gradio-demo-scale-to-zero). Oracle’s Always
+Free VMs were checked on Oracle’s own pages on November 28. Gregale’s come
 from its [plans page](/docs/plans), and its numbers from a test we ran on
 December 4._

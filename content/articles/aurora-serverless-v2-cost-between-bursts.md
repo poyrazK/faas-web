@@ -90,7 +90,7 @@ your app wakes, so the first request doesn't wait for both. Gregale runs a
 database in one zone with no standby; if you need Aurora's replicas and
 failover, the quiet-hours settings above are the lever on AWS.
 
-Related: [Neon pricing for a bursty app](/articles/neon-postgres-pricing-bursty-workload),
+Related: [Neon pricing for a bursty app](/articles/neon-alternatives#what-a-busy-by-day-app-costs-on-neon),
 [Postgres failover and retries](/articles/postgres-failover-retries-lost-writes) and
 [find which endpoint drives your bill](/articles/find-which-app-endpoint-drives-cloud-bill).
 

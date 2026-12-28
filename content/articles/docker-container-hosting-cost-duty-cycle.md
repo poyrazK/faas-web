@@ -103,7 +103,7 @@ most 10 ms of CPU and sends at most 512 bytes in that second. Paused time
 isn't billed. Hobby is $10 a month for 5 apps with 512 MB each and 200
 GB-RAM-hours; extra hours are $0.05 per GB-hour.
 
-Related: [scale-to-zero pricing compared](/articles/scale-to-zero-pricing-compared),
+Related: [scale-to-zero pricing compared](/articles/which-hosting-platforms-scale-to-zero#three-monthly-bills-worked-out),
 [Docker hosting compared by price and storage](/articles/deploy-docker-container-scale-to-zero-no-rewrite) and
 [what a queue worker costs when no jobs arrive](/articles/queue-worker-cost-when-idle).
 

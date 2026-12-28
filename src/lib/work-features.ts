@@ -396,7 +396,7 @@ gregale dlq replay shop --all`,
       { slug: 'alerts', label: 'Get a message when errors rise' },
     ],
     articleSlugs: [
-      'retry-failed-cron-jobs',
+      'why-cron-job-did-not-run',
       'batch-jobs-fan-out-retry-failed-inputs',
       'api-idempotency-key',
     ],

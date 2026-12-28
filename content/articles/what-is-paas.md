@@ -62,7 +62,7 @@ so an app is billed like a function and deployed like a PaaS app.
 | **Gregale**               | Each app in its own microVM that pauses when idle, with Postgres, crons and gradual releases |
 
 [Heroku alternatives](/articles/heroku-alternatives) compares the hosted
-ones in detail, and [Render vs Railway vs Fly.io](/articles/render-vs-railway-vs-flyio)
+ones in detail, and [Render vs Railway vs Fly.io](/articles/flyio-alternatives#render-railway-or-flyio)
 puts three of them side by side.
 
 ## Pros and cons of PaaS
@@ -86,7 +86,7 @@ puts three of them side by side.
   Apps that build from a standard `Dockerfile` move more easily.
 - **Cost at scale.** You pay for the convenience. Instances billed by the
   month cost the same whether they serve traffic or sit idle, which is why
-  [scale-to-zero pricing](/articles/scale-to-zero-pricing-compared) matters
+  [scale-to-zero pricing](/articles/which-hosting-platforms-scale-to-zero#three-monthly-bills-worked-out) matters
   for apps with quiet hours.
 
 ## When a PaaS is the right choice

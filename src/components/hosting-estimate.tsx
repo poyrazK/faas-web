@@ -34,7 +34,9 @@ export function HostingEstimate({ discord }: { discord: boolean }) {
 }
 
 function Calculator({ initial, discord }: { initial: Workload; discord: boolean }) {
-  const slug = discord ? 'free-discord-bot-hosting-24-7' : 'free-backend-hosting-tiers-compared';
+  const slug = discord
+    ? 'discord-bot-interactions-endpoint-serverless'
+    : 'free-docker-container-hosting';
   // A shared worker link omits HTTP fields. Seed them for the first switch to slash commands.
   const [input, setInput] = useState(() =>
     discord && initial.worker
@@ -231,7 +233,7 @@ function Calculator({ initial, discord }: { initial: Workload; discord: boolean 
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
             <a
               href={
-                discord ? '#how-much-compute-does-a-discord-bot-use' : '/pricing#free-api-compute'
+                discord && input.worker ? '#if-you-need-the-gateway' : '/pricing#free-api-compute'
               }
               className={link}
             >

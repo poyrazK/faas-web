@@ -138,7 +138,7 @@ Related: [handling refusals and cut-off structured
 outputs](/articles/openai-structured-outputs-incomplete-refusal), [LangGraph
 streaming with FastAPI and
 reconnects](/articles/langgraph-streaming-fastapi-reconnect) and [FastAPI SSE
-streaming](/articles/deploy-fastapi-sse-streaming).
+streaming](/articles/websockets-sse-scale-to-zero#streaming-a-short-answer-from-fastapi).
 
 Sources: our measurements; OpenAI [function
 calling](https://developers.openai.com/api/docs/guides/function-calling) and

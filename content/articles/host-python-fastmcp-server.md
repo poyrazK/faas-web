@@ -244,7 +244,7 @@ We ran this check on our computer with test keys and four callers:
 `JWTVerifier` checks tokens but doesn't tell clients where to sign in. For
 Claude and other clients that open a browser for you, use one of FastMCP's
 OAuth providers. If a client still gets 401, see
-[how to fix the MCP protected resource error](/articles/mcp-oauth-401-unauthorized-protected-resource-metadata).
+[how to fix the MCP protected resource error](/articles/host-typescript-mcp-server-oauth-scale-to-zero#when-a-client-gets-a-401-403-or-406).
 
 ## Tools that take minutes
 

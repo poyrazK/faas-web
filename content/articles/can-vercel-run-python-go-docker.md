@@ -136,7 +136,7 @@ minutes, Vercel’s limits are higher on the lower plans. If you want a commerci
 app with its database on one $10 bill, or a container without beta limits,
 Gregale fits better. It has one region, in Canada, so for users far away Vercel
 is closer. See [Vercel alternatives](/articles/vercel-alternatives),
-[a FastAPI backend for a Next.js app on Vercel](/articles/deploy-fastapi-backend-nextjs-vercel)
+[a FastAPI backend for a Next.js app on Vercel](/articles/connect-vercel-preview-to-backend-pr#production-one-fixed-address)
 or [Does Vercel have cold starts?](/articles/does-vercel-have-cold-starts)
 
 ## Check that your backend fits

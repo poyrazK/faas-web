@@ -174,7 +174,7 @@ Others, checked December 22, 2026:
 ## Related
 
 - [Scenario tests on Gregale: what they can break](/features/scenario-tests)
-- [Set a time limit for each route](/articles/per-route-request-timeout)
+- [Set a time limit for each route](/articles/504-gateway-timeout#give-each-route-its-own-limit)
 - [What a 503 answer means](/articles/503-service-unavailable)
 - [What a 504 answer means](/articles/504-gateway-timeout)
 - [Six bugs we found by following our own guides](/articles/bugs-we-found-writing-our-own-guides)

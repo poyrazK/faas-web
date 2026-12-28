@@ -53,7 +53,7 @@ This is the usual first step, because pages, previews and domains stay as they a
 1. **Pick one route that hurts:** the slow export, the upload or the AI call. Move that
    one first.
 2. **Run it as a normal server** on the new host, with its database next to it. For
-   Python, [FastAPI next to a Next.js site on Vercel](/articles/deploy-fastapi-backend-nextjs-vercel)
+   Python, [FastAPI next to a Next.js site on Vercel](/articles/connect-vercel-preview-to-backend-pr#production-one-fixed-address)
    has the full example.
 3. **Send the traffic there.** A rewrite in `next.config.js` keeps the address the browser
    sees, so cookies and CORS don't change:
@@ -121,7 +121,7 @@ stops at 300 credits and pauses the project until the next month.
 
 - **Better than Vercel when:** several people deploy, or the site isn't Next.js.
 - **Watch out for:** functions end after 60 seconds, background functions after 15
-  minutes. [Can Netlify host a backend?](/articles/can-netlify-host-a-backend) covers its
+  minutes. [Can Netlify host a backend?](/vs/netlify) covers its
   new Server runtime. The Next.js docs list Netlify's integration as unverified for now.
 
 ### Cloudflare Workers

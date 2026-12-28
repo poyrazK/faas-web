@@ -49,7 +49,7 @@ There are two logins on purpose. The app's own can read and write rows but
 can't change tables. The migration login can, and only the release command
 receives it. If someone finds an injection bug in your app, they still can't
 drop a table. [Why two roles, and how to set them
-up](/articles/postgres-separate-migration-role-vs-app-role) explains it for
+up](/docs/postgres-migration-role-vs-app-role) explains it for
 any host.
 
 ## Verified on Gregale, December 22, 2026

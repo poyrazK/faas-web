@@ -5,13 +5,13 @@ or Enterprise. Its [pricing page](https://www.koyeb.com/pricing) now starts at
 Pro, $29 a month plus compute. Organizations already on Starter keep it, and
 Koyeb expects the platform to become a core component of Mistral Compute.
 
-| You are                                            | What to do                                                                                                                  |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| On Koyeb Starter today                             | Nothing. There's no deadline. [Keep a way out](#already-on-starter-four-things-to-do-now)                                   |
-| New to Koyeb, with a small app                     | [Compare the $29 entry price](#what-a-small-app-costs-a-new-koyeb-user) with the alternatives                               |
-| On Pro, but only using it because Starter was gone | Ask Koyeb whether you can switch; its [docs disagree](#can-you-still-get-the-starter-plan)                                  |
-| Using Koyeb for GPUs or sandboxes                  | [Stay](#who-should-stay-on-koyeb). That's the part Koyeb is investing in                                                    |
-| Leaving                                            | [Move one service](#move-a-koyeb-service-to-gregale) with a dry run first, or [compare hosts](/articles/koyeb-alternatives) |
+| You are                                            | What to do                                                                                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| On Koyeb Starter today                             | Nothing. There's no deadline. [Keep a way out](#already-on-starter-four-things-to-do-now)                                                   |
+| New to Koyeb, with a small app                     | [Compare the $29 entry price](#what-a-small-app-costs-a-new-koyeb-user) with the alternatives                                               |
+| On Pro, but only using it because Starter was gone | Ask Koyeb whether you can switch; its [docs disagree](#can-you-still-get-the-starter-plan)                                                  |
+| Using Koyeb for GPUs or sandboxes                  | [Stay](#who-should-stay-on-koyeb). That's the part Koyeb is investing in                                                                    |
+| Leaving                                            | [Move one service](#move-a-koyeb-service-to-gregale) with a dry run first, or [compare hosts](#what-one-api-and-postgres-cost-on-each-host) |
 
 _Gregale publishes this page and competes with Koyeb. We checked every Koyeb
 statement on Koyeb's own pages on December 25, 2026._
@@ -98,8 +98,44 @@ at a limit you set instead of growing the bill.
 | **Fly.io**  | Machines billed per second, in many regions; [Gregale vs Fly.io](/vs/fly)                               |
 | **Gregale** | $10 a month for 5 apps that sleep when idle, with Postgres included, in one region                      |
 
-[Koyeb alternatives](/articles/koyeb-alternatives) goes through more of them, with
-prices for the same small app.
+GPUs and volumes narrow the list fast: DigitalOcean App Platform and Gregale have no volumes,
+and only Northflank and Google Cloud Run also list GPUs.
+
+## What one API and Postgres cost on each host
+
+One service with 512 MB that runs all month, and the smallest paid Postgres:
+
+| Host                      | How it adds up                                                                    |                       A month |
+| ------------------------- | --------------------------------------------------------------------------------- | ----------------------------: |
+| Fly.io                    | Machine at $3.69, Managed Postgres Developer at $4                                |                         $7.69 |
+| DigitalOcean App Platform | Service at $5, development database at $7                                         |                           $12 |
+| Render                    | Service at $7, Postgres at $6                                                     |               $13 and storage |
+| Gregale                   | Hobby at $10 with Postgres included; $18.54 if the app is awake all month         |                 $10 to $18.54 |
+| Railway                   | Hobby at $5 with $5 of usage, which 512 MB all month uses up                      |            $5 and the overage |
+| Koyeb                     | Pro at $29, which covers the service; Postgres Small is $29.76 if it never sleeps | $29 to about $59, and storage |
+
+Koyeb's compute is one of the lowest here: 1 GB of memory with half a CPU is $5.36 a month on an
+eco instance. The plan fee and the database make the difference.
+
+### Northflank or Koyeb?
+
+Both run containers, databases and GPUs. Northflank fits if you want jobs, preview environments
+and MySQL, MongoDB or Redis in one place, or if the work has to run in your own AWS, Google Cloud
+or Azure account. It has no monthly plan fee. Koyeb fits if you want a GPU or a service that goes
+to zero with almost no setup, and $29 a month is fine.
+
+## How to move a service off Koyeb
+
+1. **Write down its settings:** port, health check path, instance size, regions and scaling. The
+   latest deployment holds them all: `koyeb deployment get DEPLOYMENT_ID -o json`.
+2. **Collect the secret values** from where you first got them. They aren't in that output.
+3. **Deploy the same image or repository** on the new host, on its test address.
+4. **Copy the database** with `pg_dump`, and compare the row counts of your biggest tables. Stop
+   writes for the final copy.
+5. **Replace `.koyeb.internal` addresses** with the new host's private names.
+6. **Move DNS** and watch errors for a day. Pause the Koyeb service, and delete it a week later.
+
+[Migrate from Koyeb](/docs/migrate-from-koyeb) has the commands for Gregale.
 
 ## Who should stay on Koyeb
 

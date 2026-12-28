@@ -116,7 +116,7 @@ Related: [search by meaning, tested on 60 help articles](/features/vector-search
 [pgvector IVFFlat vs HNSW](/articles/pgvector-ivfflat-vs-hnsw),
 [changing the embedding model](/articles/embedding-models-for-rag-switch),
 [GIN jsonb_path_ops vs jsonb_ops](/articles/postgres-gin-jsonb-path-ops),
-[scale-to-zero pricing compared](/articles/scale-to-zero-pricing-compared)
+[scale-to-zero pricing compared](/articles/which-hosting-platforms-scale-to-zero#three-monthly-bills-worked-out)
 and [restoring a single table with pg_restore](/articles/pg-restore-single-table).
 
 Sources: the host pages linked above and the [pgvector

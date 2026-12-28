@@ -133,7 +133,7 @@ Details in the [inbound webhooks docs](/docs/inbound-webhooks).
 Related: [fulfilling a Stripe Checkout order once](/articles/stripe-checkout-session-completed-fulfill-once),
 [GitHub webhook redelivery and idempotency](/articles/github-webhook-redelivery-idempotency),
 [API idempotency keys](/articles/api-idempotency-key)
-and [retrying failed cron jobs](/articles/retry-failed-cron-jobs).
+and [retrying failed cron jobs](/articles/why-cron-job-did-not-run#retry-only-what-can-succeed).
 
 Sources: Stripe's [subscription webhooks docs](https://docs.stripe.com/billing/subscriptions/webhooks)
 and [webhooks docs](https://docs.stripe.com/webhooks), checked 20 December 2026. Results from a local replay of synthetic events; the upsert was run

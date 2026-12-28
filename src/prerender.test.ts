@@ -340,7 +340,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'canary-deploys',
         doc: 'rollouts',
         answer: 'every production release is a canary',
-        modified: '2026-12-26',
+        modified: '2026-12-28',
       },
       {
         slug: 'microvm-isolation',
@@ -401,7 +401,7 @@ describeBuilt('prerendered pages', () => {
     for (const { slug, modified, question, sources } of [
       {
         slug: 'rollback-code-and-database',
-        modified: '2026-12-26',
+        modified: '2026-12-28',
         question: 'Can Heroku, Railway or Render restore Postgres with an app rollback?',
         sources: [
           'https://devcenter.heroku.com/articles/heroku-postgres-rollback',
@@ -484,10 +484,7 @@ describeBuilt('prerendered pages', () => {
       expect(html).toContain('id="' + anchor + '"');
       expect(html).toContain('href="#' + anchor + '"');
     }
-    for (const source of [
-      'deployment-health-checks',
-      'mcp-tools-list-timeout-schema-drift-deploy',
-    ]) {
+    for (const source of ['deployment-health-checks', 'monitor-mcp-server-readiness-tool-drift']) {
       expect(readFileSync('dist/articles/' + source + '/index.html', 'utf8')).toContain(
         'href="' + route + '#what-happens-if-a-new-release-cannot-list-its-tools"'
       );
@@ -644,31 +641,13 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
   });
 
-  it('publishes the 4 framework + Postgres answer articles with doc cross-links and /deploy links', () => {
+  it('publishes the framework + Postgres answer article with doc cross-links and /deploy links', () => {
     const frameworkCases = [
       {
         slug: 'host-nextjs-postgres-outside-vercel',
         date: '2026-12-26',
         doc: 'deploy-nextjs',
         repo: 'nextjs-postgres-starter',
-      },
-      {
-        slug: 'host-bun-hono-postgres-api',
-        date: '2026-12-04',
-        doc: 'deploy-bun',
-        repo: 'bun-hono-postgres-starter',
-      },
-      {
-        slug: 'host-django-postgres-migrations-rollback',
-        date: '2026-12-25',
-        doc: 'deploy-django',
-        repo: 'django-postgres',
-      },
-      {
-        slug: 'host-go-api-scale-to-zero',
-        date: '2026-12-14',
-        doc: 'deploy-go',
-        repo: 'mcp-server-go',
       },
     ];
     for (const { slug, doc, repo, date } of frameworkCases) {
@@ -1092,15 +1071,14 @@ describeBuilt('prerendered pages', () => {
         doc: 'migrate-from-render',
         date: '2026-12-24',
       },
-      { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-12-24' },
+      { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-12-28' },
       {
         slug: 'cloud-run-alternatives',
         vs: 'cloud-run',
         doc: 'migrate-from-cloud-run',
-        date: '2026-12-25',
+        date: '2026-12-28',
       },
       { slug: 'vercel-alternatives', vs: 'vercel', doc: 'migrate-from-vercel', date: '2026-12-25' },
-      { slug: 'koyeb-alternatives', vs: 'koyeb', doc: 'migrate-from-koyeb', date: '2026-12-25' },
       {
         slug: 'northflank-alternatives',
         vs: 'northflank',
@@ -1111,7 +1089,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'coolify-alternatives',
         vs: 'coolify',
         doc: 'migrate-from-coolify',
-        date: '2026-12-24',
+        date: '2026-12-28',
       },
       {
         slug: 'cloudflare-workers-alternatives',
@@ -1123,19 +1101,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'aws-app-runner-alternatives',
         vs: 'aws',
         doc: null,
-        date: '2026-12-24',
-      },
-      {
-        slug: 'digitalocean-app-platform-alternatives',
-        vs: 'digitalocean',
-        doc: 'migrate-from-digitalocean',
-        date: '2026-12-24',
-      },
-      {
-        slug: 'replit-alternatives',
-        vs: 'replit',
-        doc: 'migrate-from-replit',
-        date: '2026-12-25',
+        date: '2026-12-28',
       },
     ];
     for (const { slug, vs, doc, date } of cases) {
@@ -1189,12 +1155,6 @@ describeBuilt('prerendered pages', () => {
     expect(vsAws).toContain('Can new customers still use AWS App Runner?');
 
     const scaleToZero = 'https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/';
-    const doAlternatives = readFileSync(
-      'dist/articles/digitalocean-app-platform-alternatives/index.html',
-      'utf8'
-    );
-    expect(doAlternatives).toContain('Scale to Zero is only in private preview');
-    expect(doAlternatives).toContain(scaleToZero);
     const vsDo = readFileSync('dist/vs/digitalocean/index.html', 'utf8');
     expect(vsDo).toContain('is in private preview, on request');
     expect(vsDo).toContain(scaleToZero);
@@ -1472,28 +1432,19 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/docs/agents.md', 'utf8')).toContain(`https://gregale.dev${route}`);
     expect(readFileSync('dist/llms.txt', 'utf8')).toContain(`https://gregale.dev${route}.md`);
 
-    for (const [slug, doc] of [
-      ['cursor-deploy-production-safely', 'cursor'],
-      ['codex-deploy-production-safely', 'codex'],
-      ['gemini-cli-deploy-production-safely', 'gemini-cli'],
-    ]) {
-      const agentRoute = `/articles/${slug}`;
-      const agentHtml = readFileSync(`dist${agentRoute}/index.html`, 'utf8');
-      const agentJson = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(
-        agentHtml
-      )?.[1];
-      const agentGraph = JSON.parse(agentJson!)['@graph'];
-      expect(agentGraph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-23' });
-      expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8')).toContain(`href="${agentRoute}"`);
-      expect(readFileSync('dist/articles.md', 'utf8')).toContain(
-        `https://gregale.dev${agentRoute}.md`
-      );
+    // One guide holds the setup of every coding CLI.
+    const setup =
+      '/articles/claude-code-deploy-production-safely#the-same-setup-for-codex-cursor-and-gemini-cli';
+    const [guide, anchor] = setup.split('#');
+    expect(readFileSync(`dist${guide}/index.html`, 'utf8')).toContain(`id="${anchor}"`);
+    for (const doc of ['cursor', 'codex', 'gemini-cli']) {
+      expect(readFileSync(`dist/docs/${doc}/index.html`, 'utf8'), doc).toContain(`href="${setup}"`);
     }
   });
 
   it('publishes each niche capability article with schema, feeds and doc cross-links', () => {
     const cases = [
-      { slug: 'websockets-sse-scale-to-zero', doc: 'realtime', modified: '2026-12-26' },
+      { slug: 'websockets-sse-scale-to-zero', doc: 'realtime', modified: '2026-12-28' },
       {
         slug: 'durable-inbound-webhooks-scale-to-zero',
         doc: 'inbound-webhooks',
@@ -1563,11 +1514,6 @@ describeBuilt('prerendered pages', () => {
       { slug: 'edge-rules-rate-limiting-trace-testing', doc: 'edge-rules', modified: '2026-12-26' },
       { slug: 'scale-to-zero-cron-jobs-event-triggers', doc: 'crons', modified: '2026-12-26' },
       {
-        slug: 'private-object-storage-without-s3-iam',
-        doc: 'object-storage',
-        modified: '2026-12-26',
-      },
-      {
         slug: 'ssrf-protection-egress-denylist-paas',
         doc: 'egress-denylist',
         modified: '2026-12-26',
@@ -1575,7 +1521,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'stored-workflow-recovery-missed-schedules',
         doc: 'stored-workflows-recovery',
-        modified: '2026-12-06',
+        modified: '2026-12-28',
       },
       {
         slug: 'deploy-docker-container-scale-to-zero-no-rewrite',
@@ -1641,7 +1587,11 @@ describeBuilt('prerendered pages', () => {
         doc: 'scale-to-zero',
         modified: '2026-12-26',
       },
-      { slug: 'fix-cors-errors-without-changing-backend-code', doc: 'edge-rules' },
+      {
+        slug: 'fix-cors-errors-without-changing-backend-code',
+        doc: 'edge-rules',
+        modified: '2026-12-28',
+      },
       {
         slug: 'add-security-headers-hsts-csp-without-code',
         doc: 'security',
@@ -1681,16 +1631,16 @@ describeBuilt('prerendered pages', () => {
     }
   });
 
-  it('publishes the scale-to-zero pricing comparison and links it from each vendor page and doc', () => {
-    const route = '/articles/scale-to-zero-pricing-compared';
+  it('publishes the scale-to-zero platform comparison and links it from each vendor page and doc', () => {
+    const route = '/articles/which-hosting-platforms-scale-to-zero';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
     const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
     const graph = JSON.parse(json!)['@graph'];
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-25' });
-    expect(faq.mainEntity.length).toBe(3);
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-28' });
+    expect(faq.mainEntity.length).toBe(7);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
@@ -1735,22 +1685,21 @@ describeBuilt('prerendered pages', () => {
   });
 
   it('publishes both Discord hosting modes and distinguishes the different timing samples', () => {
-    const guide = '/articles/free-discord-bot-hosting-24-7';
-    const tutorial = '/articles/discord-bot-interactions-endpoint-serverless';
+    const guide = '/articles/discord-bot-interactions-endpoint-serverless';
     const timing = '/examples/discord-interactions-timings.json';
     const html = readFileSync(`dist${guide}/index.html`, 'utf8');
     for (const id of [
       'hosting-cost',
-      'how-much-compute-does-a-discord-bot-use',
-      'what-we-measured-on-256-mb',
-      'what-we-measured-on-512-mb',
+      'if-you-need-the-gateway',
+      'what-we-measured',
+      'did-we-measure-a-256-mb-endpoint',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
     expect(html).toContain('Slash commands');
     expect(html).toContain('Gateway bot');
     expect(html).toContain('0.38');
-    for (const route of [guide, tutorial]) {
+    for (const route of [guide]) {
       const article = readFileSync(`dist${route}/index.html`, 'utf8');
       const markdown = readFileSync(`dist${route}.md`, 'utf8');
       expect(article).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
@@ -1766,7 +1715,7 @@ describeBuilt('prerendered pages', () => {
       const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(article)?.[1];
       const graph = JSON.parse(json!)['@graph'];
       const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
-      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-14' });
+      expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-28' });
       expect(faq.mainEntity).toContainEqual(
         expect.objectContaining({
           acceptedAnswer: expect.objectContaining({
@@ -1788,16 +1737,16 @@ describeBuilt('prerendered pages', () => {
     ]);
   });
 
-  it('publishes the free backend hosting comparison and links it from each vendor page and the plans doc', () => {
-    const route = '/articles/free-backend-hosting-tiers-compared';
+  it('publishes the free container hosting comparison and links it from each vendor page and the plans doc', () => {
+    const route = '/articles/free-docker-container-hosting';
     const html = readFileSync(`dist${route}/index.html`, 'utf8');
     const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
     const graph = JSON.parse(json!)['@graph'];
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-14' });
-    expect(faq.mainEntity.length).toBe(4);
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-28' });
+    expect(faq.mainEntity.length).toBe(7);
     expect(html).toContain('id="hosting-cost"');
     expect(html).toContain('3.76');
     expect(existsSync(`dist${route}.md`)).toBe(true);
@@ -1902,8 +1851,8 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-24' });
-    expect(faq.mainEntity.length).toBe(5);
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-28' });
+    expect(faq.mainEntity.length).toBe(6);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
@@ -2118,19 +2067,15 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-25' });
-    expect(faq.mainEntity.length).toBe(4);
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-28' });
+    expect(faq.mainEntity.length).toBe(5);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`
     );
     expect(readFileSync('dist/feed.xml', 'utf8')).toContain(`<id>https://gregale.dev${route}</id>`);
     expect(readFileSync('dist/articles.md', 'utf8')).toContain(`https://gregale.dev${route}.md`);
-    for (const page of [
-      'docs/crons',
-      'articles/scale-to-zero-cron-jobs-event-triggers',
-      'articles/run-python-script-on-schedule-without-server',
-    ]) {
+    for (const page of ['docs/crons', 'articles/scale-to-zero-cron-jobs-event-triggers']) {
       expect(readFileSync(`dist/${page}/index.html`, 'utf8'), page).toContain(`href="${route}"`);
     }
   });
@@ -2997,11 +2942,11 @@ describeBuilt('prerendered pages', () => {
     // The docs are the most crawled pages; these links are how crawlers reach
     // the product and comparison pages from them.
     const articles = [
-      '/articles/scale-to-zero-pricing-compared',
-      '/articles/free-backend-hosting-tiers-compared',
+      '/articles/which-hosting-platforms-scale-to-zero',
+      '/articles/free-docker-container-hosting',
       '/articles/managed-postgres-pricing-compared',
       '/articles/websockets-scale-to-zero-platforms-compared',
-      '/articles/render-vs-railway-vs-flyio',
+      '/articles/flyio-alternatives',
     ];
     const targets = [
       '/pricing',
@@ -3074,7 +3019,7 @@ describeBuilt('prerendered pages', () => {
   it('publishes the same Free estimates in the visible page, API guide, Markdown and JSON', () => {
     const html = readFileSync('dist/pricing/index.html', 'utf8');
     const md = readFileSync('dist/pricing.md', 'utf8');
-    const guide = 'dist/articles/free-backend-hosting-tiers-compared';
+    const guide = 'dist/articles/free-docker-container-hosting';
     const { computeEstimate: model } = JSON.parse(readFileSync('dist/pricing.json', 'utf8'));
     const section = html.split('id="free-api-compute"')[1].split('</section>')[0];
     const faq = JSON.parse(

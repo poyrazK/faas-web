@@ -131,7 +131,7 @@ memory while its sockets stay open, and Cloudflare charges no duration for that 
 - **Watch out for:** you build rooms, history and reconnects yourself. Hibernation covers
   WebSockets, not server-sent events.
 
-[WebSocket and SSE offload compared](/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives)
+[WebSocket and SSE offload compared](/articles/websockets-scale-to-zero-platforms-compared#services-that-hold-the-sockets-for-you)
 covers Fastly Fanout and Pushpin, which keep connections in front of a normal backend.
 
 ### Gregale managed realtime

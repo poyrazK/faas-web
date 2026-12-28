@@ -135,6 +135,36 @@ may write to storage. Gregale checks the size and the type and stores the file, 
 stays asleep. Never put such a key in a web page or a phone app. We didn't test this route
 today. It comes from [the storage documentation](/docs/object-storage).
 
+## 5. Do something when a file arrives
+
+Add a trigger to the bucket, and Gregale calls your app after each new file. A sleeping app wakes up for
+the call and goes back to sleep:
+
+```yaml
+buckets:
+  - bucket: shop-files
+    permission: read_write
+    prefix: GREGALE_S3_FILES
+    create: true
+    triggers:
+      - id: new-photo
+        prefix: incoming/
+```
+
+```js
+app.post('/', async (req, res) => {
+  for (const record of req.body.Records ?? []) {
+    const key = decodeURIComponent(record.s3.object.key.replace(/\+/g, ' '));
+    await checkPhoto(key); // resize it, scan it, read a CSV
+  }
+  res.json({ ok: true });
+});
+```
+
+In our test on December 26, 2026, a photo was checked within 3 seconds of its upload. Read the file from
+the bucket before you act on the call, because anyone can send a `POST` to a public app. And make the
+work safe to repeat, because one file can be reported twice. Triggers need a paid plan.
+
 ## Limits
 
 - **One request or one part:** 64 MiB. An upload can have up to 10,000 parts.
@@ -148,6 +178,30 @@ today. It comes from [the storage documentation](/docs/object-storage).
 | Hobby |   10 GiB |             20 GiB |
 | Pro   |   50 GiB |            250 GiB |
 | Scale |  200 GiB |          1,000 GiB |
+
+On paid plans, more space costs $0.03 per GiB a month and counts toward your [spend
+cap](/articles/hard-cloud-spend-caps). Downloads and requests are never billed, but the bucket stops
+answering when the month's limit is used up: 10 GiB of downloads on Free, 100 GiB on Hobby, 500 GiB on Pro
+and 2,000 GiB on Scale.
+
+There is one region and no copy in a second one. Old versions of a file aren't kept yet, so keep your own copy
+of anything you can't create again.
+
+## Do other hosts give you storage without an AWS account?
+
+| Platform    | What you get                                                                                               |
+| ----------- | ---------------------------------------------------------------------------------------------------------- |
+| **Gregale** | Private S3-compatible buckets on every plan, created by your deploy. One region                            |
+| **Railway** | Private S3-compatible buckets with signed links. Public buckets are not supported                          |
+| **Fly.io**  | One command creates a bucket at Tigris, a partner. Files are spread around the world                       |
+| **Vercel**  | Vercel Blob, private or public. You choose when you create the store and can't change it later             |
+| **Heroku**  | The guide uses your own Amazon S3 account and IAM user. An add-on, Bucketeer, works without an AWS account |
+| **Render**  | The documentation lists disks and no bucket product                                                        |
+
+Checked in each vendor's documentation on December 25, 2026:
+[Railway](https://docs.railway.com/storage-buckets), [Fly.io](https://docs.fly.io/tigris),
+[Vercel](https://vercel.com/docs/vercel-blob), [Heroku](https://devcenter.heroku.com/articles/s3),
+[Render](https://render.com/docs/disks).
 
 ## When S3 or R2 fits better
 
@@ -165,6 +219,5 @@ Checked on December 26, 2026:
 
 - [Run code when a file arrives](/articles/run-code-on-file-upload-bucket-trigger), for
   example to make a small version of a photo.
-- [Keep customer files private without S3 permissions](/articles/private-object-storage-without-s3-iam).
 - See [object storage on Gregale](/features/object-storage) and [what each plan
   includes](/pricing).

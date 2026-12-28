@@ -131,7 +131,7 @@ gregale workflow events RUN_ID trial_extended --payload '{"days":14}'
 gregale workflow steps RUN_ID
 ```
 
-A run can also start from a [schedule](/articles/scheduled-workflow-retries-overlap)
+A run can also start from a [schedule](/articles/stored-workflow-recovery-missed-schedules#stop-a-slow-run-from-overlapping-the-next-one)
 or an event trigger instead of `manual`.
 
 ## Tested on Gregale, December 6, 2026
@@ -207,14 +207,46 @@ A step or wait inside a loop can reuse its name: Gregale records `check`,
 `check#2`, `check#3`, as in [polling an API until a job is
 done](/articles/poll-api-until-job-done-workflow).
 
+## Moving a BullMQ flow over
+
+A flow with a parent and children becomes one function. The children turn into
+`Promise.all` over steps, `getChildrenValues()` becomes the array it returns,
+`attempts` and `backoff` move to the step, and a job with a `delay` becomes a
+sleep:
+
+```js
+export const orderReceipt = defineWorkflow('order_receipt', async (order, wf) => {
+  const data = await wf.step('fetch_order', () => shop.fetchOrder(order), {
+    retry: { maxAttempts: 5, backoff: 'exponential' },
+  });
+  const [receipt, crmRecord] = await Promise.all([
+    wf.step('render_receipt', () => shop.renderReceipt(data)),
+    wf.step('update_crm', ({ idempotencyKey }) => crm.update(data, idempotencyKey)),
+  ]);
+  await wf.step('email_receipt', ({ idempotencyKey }) =>
+    mail.send(order.email, 'receipt', idempotencyKey)
+  );
+  await wf.sleep('review_delay', '3d');
+  await wf.step('review_request', ({ idempotencyKey }) =>
+    mail.send(order.email, 'review', idempotencyKey)
+  );
+  return { receipt: receipt.url, crm: crmRecord.id };
+});
+```
+
+We ran this port with Hono on Gregale on December 6, 2026, with a one-minute
+delay. The shop API answered 503 twice and the step succeeded on its third
+attempt. Start new jobs as runs, let the old queue drain, then remove the
+workers and Redis.
+
 ## Compared with BullMQ, Inngest and Vercel Workflow
 
 - **BullMQ** gives you queues and delayed jobs on Redis. A flow with several
   waits becomes a chain of jobs that pass state along, and you run Redis and a
   worker process.
 - **Inngest** and **Trigger.dev** are separate workflow services that call or
-  run your code; see [Inngest alternatives](/articles/inngest-alternatives) and
-  [Trigger.dev alternatives](/articles/trigger-dev-alternatives).
+  run your code; see
+  [Trigger.dev and Inngest alternatives](/articles/trigger-dev-alternatives).
 - **Vercel Workflow** and **Cloudflare Workflows** run the workflow on their
   own platform; see
   [Vercel Workflow and Cloudflare Workflows alternatives](/articles/vercel-workflow-cloudflare-workflows-alternatives).

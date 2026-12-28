@@ -124,7 +124,7 @@ VPC, so apps that read a private RDS database stay on AWS until it moves.
 
 Related: [migrate an AWS App Runner service](/articles/migrate-aws-app-runner-service),
 [AWS Lambda alternatives for an event-driven backend](/articles/aws-lambda-alternatives-event-driven) and
-[canary vs blue-green vs rolling deployment](/articles/canary-vs-blue-green-vs-rolling-deployment).
+[canary vs blue-green vs rolling deployment](/articles/canary-deploys#canary-blue-green-or-rolling).
 
 Sources: AWS Elastic Beanstalk pricing, worker environments, deployment
 policies, blue/green deployments, platform hooks and saved configuration

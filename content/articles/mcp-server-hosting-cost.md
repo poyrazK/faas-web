@@ -255,6 +255,6 @@ Read on December 24, 2026:
 ## Related
 
 - [MCP server hosting compared](/articles/mcp-server-hosting): 15 providers, per-tool permissions and release checks
-- [Scale-to-zero pricing in 2026](/articles/scale-to-zero-pricing-compared): when Fly.io, Cloud Run, Railway, Koyeb, Render and Gregale stop billing an idle app
+- [Scale-to-zero pricing in 2026](/articles/which-hosting-platforms-scale-to-zero#three-monthly-bills-worked-out): when Fly.io, Cloud Run, Railway, Koyeb, Render and Gregale stop billing an idle app
 - [Host a Python FastMCP server](/articles/host-python-fastmcp-server)
 - Reference: [Host an MCP server](/docs/mcp-hosting), [Scale to zero](/docs/scale-to-zero), [Plans](/docs/plans)

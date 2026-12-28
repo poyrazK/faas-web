@@ -113,7 +113,7 @@ That doesn’t beat a warm Vercel instance, and on a busy Pro project most
 requests find one. It matters for a backend that’s quiet most of the day, or
 one whose startup takes seconds. See
 [migrating from Vercel](/docs/migrate-from-vercel) and
-[a FastAPI backend for a Next.js app on Vercel](/articles/deploy-fastapi-backend-nextjs-vercel).
+[a FastAPI backend for a Next.js app on Vercel](/articles/connect-vercel-preview-to-backend-pr#production-one-fixed-address).
 
 ## What we verified
 

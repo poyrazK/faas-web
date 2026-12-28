@@ -35,7 +35,7 @@ it('opens a shared estimate and copies only the public page and bounded inputs',
     expect(screen.getByText('Free plan')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Copy estimate link'));
     expect(writeText).toHaveBeenCalledWith(
-      'https://gregale.dev/articles/free-discord-bot-hosting-24-7?estimate=http-1000-1.75-256-app#hosting-cost'
+      'https://gregale.dev/articles/discord-bot-interactions-endpoint-serverless?estimate=http-1000-1.75-256-app#hosting-cost'
     );
     await screen.findByText('Copied');
   } finally {
@@ -69,13 +69,17 @@ it('compares Discord delivery modes without losing the edited workload', () => {
   expect(screen.getByText('FastAPI test')).toBeInTheDocument();
   expect(screen.getByText('See the calculation')).toHaveAttribute(
     'href',
-    '#how-much-compute-does-a-discord-bot-use'
+    '/pricing#free-api-compute'
   );
   fireEvent.change(screen.getByLabelText('Interactions per day'), { target: { value: '450' } });
   fireEvent.click(gateway);
   expect(gateway).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByText('Hobby plan')).toBeInTheDocument();
   expect(screen.getByText(/185.63 of 200/)).toBeInTheDocument();
+  expect(screen.getByText('See the calculation')).toHaveAttribute(
+    'href',
+    '#if-you-need-the-gateway'
+  );
   expect(screen.queryByLabelText('Interactions per day')).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Instance RAM'), { target: { value: '512' } });
   expect(screen.getByText('$18.28')).toBeInTheDocument();

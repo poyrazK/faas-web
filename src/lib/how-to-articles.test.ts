@@ -89,24 +89,20 @@ const DEPLOYMENT_GUIDES = [
   'deploy-only-changed-monorepo-services',
   'alert-on-application-error-logs',
   'prevent-overlapping-cron-jobs',
-  'spring-boot-docker-memory',
   'fastapi-websocket-reconnect-after-redeploy',
   'vercel-cron-timeout-background-export',
   'github-webhook-redelivery-idempotency',
   'fix-fastapi-postgres-too-many-connections',
   'deployment-health-checks',
-  'per-route-request-timeout',
   'cancel-stuck-deployment',
   'resume-deployment-after-cli-timeout',
   'deploy-specific-git-commit',
   'verify-production-deployment',
   '301-redirects-without-redeploying',
-  'undo-bad-redirect-without-redeploying',
   'prisma-migrate-deploy-before-traffic',
   'deploy-aspnet-core-docker',
   'rename-postgres-column-rolling-deploy',
   'verify-container-image-before-rollback',
-  'deploy-fastapi-backend-nextjs-vercel',
   'connect-vercel-preview-to-backend-pr',
   'vite-failed-to-fetch-dynamically-imported-module-after-deploy',
   'fix-vercel-function-payload-too-large',
@@ -237,7 +233,6 @@ const DEPLOYMENT_GUIDES = [
   'cache-api-responses-while-app-sleeps',
   'run-container-image-once',
   'readable-stack-traces-minified-node',
-  'canary-vs-blue-green-vs-rolling-deployment',
   'github-actions-rollback-after-failed-smoke-test',
   'block-breaking-schema-change-before-merge',
   'rds-proxy-vs-pgbouncer',
@@ -297,7 +292,6 @@ const DEPLOYMENT_GUIDES = [
   'railway-vs-supabase',
   'supabase-realtime-pricing-chat-room',
   'lambda-provisioned-concurrency-cost',
-  'aws-app-runner-pricing-quiet-hours',
   'nextjs-background-jobs-long-running',
   'nightly-batch-cloud-run-jobs-railway-render',
   'solid-queue-vs-sidekiq',
@@ -378,7 +372,6 @@ const DEPLOYMENT_GUIDES = [
   'mongodb-to-postgres-jsonb-or-tables',
   'firestore-rules-to-postgres-row-level-security',
   'prisma-accelerate-pricing-retirement',
-  'neon-postgres-pricing-bursty-workload',
   'aurora-serverless-v2-cost-between-bursts',
   'supabase-pricing-production-staging-previews',
   'supabase-egress-which-downloads-drive-bill',
@@ -444,20 +437,13 @@ const DEPLOYMENT_GUIDES = [
   '415-unsupported-media-type',
   '421-misdirected-request',
   'migrate-val-town-http-to-gregale',
-  'migrate-val-town-mcp-server-to-gregale',
   'migrate-aws-app-runner-service',
   'n8n-cloud-python-libraries-fastapi',
   'fix-n8n-cloud-webhook-timeout-524',
   'host-python-fastapi-with-supabase',
   'verify-cdn-cache-refresh-after-deploy',
   'per-route-upload-size-limits',
-  'cron-404-after-rollback',
-  'retry-failed-cron-jobs',
   'private-cron-endpoint',
-  'deploy-fastapi-sse-streaming',
-  'deploy-react-fastapi-same-domain',
-  'fastapi-pr-preview-supabase-branch',
-  'lovable-python-backend-fastapi',
   'cloudflare-worker-proxy-fastapi',
   'checkout-maintenance-without-taking-website-offline',
   'docker-compose-pr-preview-environments',
@@ -511,14 +497,13 @@ describe('production deployment verification guide', () => {
 
 describe('React and FastAPI on one domain', () => {
   it('preserves the API prefix and checks backend and frontend 404s separately', () => {
-    const guide = body('deploy-react-fastapi-same-domain');
+    const guide = body('host-frontend-and-api-on-same-domain');
     expect(guide).toContain('server.proxy');
-    expect(guide).toContain('--match-host "$HOST"');
     expect(guide).toContain("--match-path '/api/**'");
-    expect(guide).toContain('--route-target-slug "$API"');
+    expect(guide).toContain('--route-target-slug my-api');
     expect(guide).toContain('/api/absent');
     expect(guide).toContain('/assets/absent.js');
-    expect(guide).toContain('without redirecting the browser');
+    expect(guide).toContain('without a redirect');
     expect(guide).toContain('/examples/react-fastapi-same-domain.zip');
   });
 });
@@ -557,25 +542,19 @@ describe('how-to guides', () => {
         'mock-api-in-pr-preview',
         'host-frontend-and-api-on-same-domain',
         'find-which-deployment-caused-a-500',
-        'who-triggered-my-deployment',
         'validate-api-requests-with-json-schema-at-the-edge',
         'send-signed-deployment-webhooks-with-retries',
         'public-api-cache-origin-503',
-        'shared-cors-allowlist-multiple-apis',
         'validate-jwt-at-the-edge',
       ].sort()
     );
   });
 
   it('publishes only the three hosted API edge scenarios', () => {
-    for (const slug of [
-      'public-api-cache-origin-503',
-      'shared-cors-allowlist-multiple-apis',
-      'validate-jwt-at-the-edge',
-    ]) {
+    for (const slug of ['public-api-cache-origin-503', 'validate-jwt-at-the-edge']) {
       expect(body(slug)).toContain('/examples/api-edge-scenarios.zip');
     }
-    expect(body('shared-cors-allowlist-multiple-apis')).toContain('What we verified on Gregale');
+    expect(body('fix-cors-errors-without-changing-backend-code')).toContain('/v1/cors-presets');
     for (const slug of [
       'async-api-202-accepted-status-polling',
       'rotate-customer-api-keys-without-downtime',
@@ -585,16 +564,15 @@ describe('how-to guides', () => {
     }
     const outage = body('public-api-cache-origin-503').replace(/\s+/g, ' ');
     expect(outage).toContain("`--stale-if-error` alone doesn't replace an answer of a running app");
-    expect(body('shared-cors-allowlist-multiple-apis')).toContain('hosted HTTP preflight');
     expect(body('validate-jwt-at-the-edge').replace(/\s+/g, ' ')).toContain(
       'throwaway signing keys'
     );
   });
 
   it('looks up the exact requester separately from traffic actions', () => {
-    const guide = body('who-triggered-my-deployment');
+    const guide = body('immutable-paas-audit-log-ai-coding-agents');
     expect(guide).toContain('deploy.requested');
-    expect(guide).toContain('Match both the app ID and the deployment ID');
+    expect(guide).toContain('match both the app ID and the deployment ID');
     expect(guide).toContain('/v1/deployments/{id}/audit');
     expect(guide).toContain('/examples/deployment-requester.zip');
     expect(guide).not.toContain('**Requested by**');
@@ -883,30 +861,28 @@ describe('outbound webhook retry guide', () => {
 
 describe('FastAPI SSE timing guide', () => {
   it('tests complete events before response completion over the hosted route', () => {
-    const guide = body('deploy-fastapi-sse-streaming');
+    const guide = body('websockets-sse-scale-to-zero');
     expect(guide).toContain('/examples/fastapi-sse-demo.zip');
     expect(guide).toContain('--streaming-enabled');
-    expect(guide).toContain("client's monotonic clock");
-    expect(guide).toContain('first event is less than 1.25 seconds ahead of completion');
-    expect(guide).toContain('does not change what the server, a CDN or a proxy sends');
+    expect(guide).toContain("doesn't prove that it streams");
   });
 });
 
 describe('edge redirect rollback guide', () => {
   it('checks the redirect, whole rule set and deployed app independently', () => {
-    const guide = body('undo-bad-redirect-without-redeploying');
+    const guide = body('301-redirects-without-redeploying');
     expect(guide).toContain('/examples/edge-rule-rollback.zip');
     expect(guide).toContain('whole rule set');
-    expect(guide).toContain('still serves 100% of traffic');
-    expect(guide).toContain('does not erase a previously cached 301 or 308');
+    expect(guide).toContain('still serves all traffic');
+    expect(guide).toContain('can keep it after your fix');
   });
 });
 
 describe('per-route request timeout guide', () => {
   it('distinguishes the edge budget from a generic proxy timeout and background work', () => {
-    const guide = body('per-route-request-timeout');
+    const guide = body('504-gateway-timeout');
     expect(guide).toContain('request_budget_exceeded');
-    expect(guide).toContain('HTTP 503');
+    expect(guide).toContain('`503 request_budget_exceeded`');
     expect(guide).toContain('--budget-ms 1000');
     expect(guide).toContain('--budget-ms 4000');
     expect(guide).toContain('/examples/route-request-budgets.zip');
@@ -915,11 +891,10 @@ describe('per-route request timeout guide', () => {
 
 describe('cron 404 after rollback', () => {
   it('checks a fresh scheduler run and fixes the same cron without redeploying', () => {
-    const guide = body('cron-404-after-rollback');
+    const guide = body('why-cron-job-did-not-run');
     expect(guide).toContain('/examples/cron-rollback-404.zip');
-    expect(guide).toContain('scheduled after the rollback took effect');
-    expect(guide).toContain('cron update CRON_ID --path /jobs/v1');
-    expect(guide).toContain('no manual run and no');
+    expect(guide).toContain('Wait for the next scheduled time');
+    expect(guide).toContain('cron update "$CRON_ID" --path /jobs/v1');
   });
 });
 
@@ -936,12 +911,11 @@ describe('per-route upload size limits', () => {
 
 describe('cron outcome retry guide', () => {
   it('distinguishes a retry from a new occurrence and keeps the hold case explicit', () => {
-    const guide = body('retry-failed-cron-jobs');
+    const guide = body('why-cron-job-did-not-run');
     expect(guide).toContain('/examples/cron-outcome-retry.zip');
     expect(guide).toContain('X-Gregale-Outcome-Code: upstream_unavailable');
     expect(guide).toContain('"uncertain_outcome": "hold"');
     expect(guide).toContain('same invocation ID');
-    expect(guide).toContain('does not simulate a missing receipt');
   });
 });
 
@@ -994,16 +968,14 @@ describe('per-tenant rate-limit walkthrough', () => {
 
 describe('completed Job outputs guide', () => {
   it('distinguishes verified bucket downloads from native artifact downloads and disk recovery', () => {
-    const slug = 'download-files-after-a-background-job-finishes';
+    const slug = 'batch-jobs-fan-out-retry-failed-inputs';
     const guide = body(slug);
     expect(ARTICLES.some((article) => article.slug === slug)).toBe(true);
     expect(guide).toContain('GREGALE_OUTPUT_MANIFEST_PATH');
     expect(guide).toContain('gregale bucket download');
-    expect(guide).toContain('object_storage_unsupported');
-    expect(guide).toContain('not disk recovery');
-    expect(guide).toContain('exactly one run after collection');
+    expect(guide).toContain('has no disk to look at');
+    expect(guide.replace(/\s+/g, ' ')).toContain("the job hadn't run again");
     expect(guide).toContain('/examples/completed-job-outputs.zip');
-    expect(body('batch-jobs-fan-out-retry-failed-inputs')).toContain('/articles/' + slug);
   });
 });
 

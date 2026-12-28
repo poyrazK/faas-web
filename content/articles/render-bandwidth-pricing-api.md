@@ -101,7 +101,7 @@ own allowances.
 
 Related: [Render alternatives](/articles/render-alternatives),
 [what a six-person team pays for an API, a worker and Postgres](/articles/team-hosting-cost-api-worker-postgres) and
-[Render vs Railway vs Fly.io](/articles/render-vs-railway-vs-flyio).
+[Render vs Railway vs Fly.io](/articles/flyio-alternatives#render-railway-or-flyio).
 
 Sources: Render's [pricing page](https://render.com/pricing) and bandwidth
 documentation, Railway's [plans](https://docs.railway.com/reference/pricing/plans),

@@ -121,7 +121,7 @@ largest parts; in our test, `--prod` was the difference between 11 MB and
 Related: [deploying only the changed monorepo services](/articles/deploy-only-changed-monorepo-services),
 [npm ERR! code ELIFECYCLE](/articles/npm-err-code-elifecycle),
 [testing that a Docker image boots before deploy](/articles/test-docker-image-boots-before-deploy)
-and [hosting a Bun and Hono API with Postgres](/articles/host-bun-hono-postgres-api).
+and [deploying a Bun and Hono API](/docs/deploy-bun).
 
 Sources: the pnpm and Turborepo docs linked above, checked 20 December 2026. Results reproduced locally with pnpm 12.30.1 and Node 26.5.
 

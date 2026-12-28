@@ -112,8 +112,8 @@ the default `allkeys-lru` can evict queue keys when it fills.
 
 Related: [Celery vs Dramatiq](/articles/celery-vs-dramatiq),
 [one Celery Beat scheduler](/articles/celery-beat-single-scheduler),
-[rolling back a Django migration](/articles/host-django-postgres-migrations-rollback)
-and [moving from Celery to durable workflows](/articles/celery-bullmq-to-durable-workflows).
+[rolling back a Django migration](/articles/rollback-code-and-database#django-when-the-rollback-fails-or-does-nothing)
+and [moving from Celery to durable workflows](/articles/durable-workflows-python-fastapi#moving-a-celery-chain-over).
 
 Sources: [RQ docs](https://python-rq.org/docs/),
 [django-rq](https://github.com/rq/django-rq) and Celery's

@@ -54,6 +54,46 @@ Commands checked against each tool's documentation on December 6, 2026.
 - **The code.** The release that expects the new schema keeps running until
   you roll it back too, and the order matters, as the next section shows.
 
+## Django: when the rollback fails or does nothing
+
+Look at the plan before you run it. It marks a step that can't be undone:
+
+```bash
+python manage.py migrate shop 0002 --plan
+python manage.py sqlmigrate shop 0003 --backwards   # the SQL that undoes 0003
+```
+
+We ran each of these with Django 5.2 against PostgreSQL:
+
+| What you see                                    | Why, and what to do                                                                                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `No migrations to apply.` and nothing changed   | You ran it from the old code, which doesn't have the newer files. Run it from the release that does                                               |
+| `IrreversibleError` for `RunPython` or `RunSQL` | The step has no reverse. Pass a second function, or `migrations.RunPython.noop` when there is nothing to undo                                     |
+| `column "price" … contains null values`         | Bringing back a removed field adds a `NOT NULL` column to a table with rows. Make the field nullable in an earlier migration before you remove it |
+| It stops halfway                                | Each migration has its own transaction. Run `showmigrations`, fix the cause and run it again                                                      |
+
+Often you don't have to undo anything. Old code ignores a new table or a new nullable column, so
+rolling back the code is enough. A new `NOT NULL` column is different: Django drops the
+default from the database after it fills the rows, and the old code can't insert any more. Use
+`db_default=` (Django 5.0 and later), which stays in the database. With it, the same insert
+worked in our test.
+
+When the old code doesn't fit the new schema, it takes two releases. First release the new code
+once more with the undo as its release command, then release the old code:
+
+```text
+# Procfile, for this one release
+web: gunicorn mysite.wsgi:application --bind 0.0.0.0:$PORT --workers 2
+release: python manage.py migrate shop 0002 --noinput
+```
+
+```bash
+gregale deploy --name my-django-app --rollout immediate --wait
+```
+
+Between the two, the running version meets a schema it doesn't expect. Pick a quiet hour or show a
+maintenance page.
+
 ## What happens to orders after a PostgreSQL restore?
 
 **You get back everything up to the moment you choose. Orders that came in later are only in
@@ -173,7 +213,7 @@ Checked against each vendor's public documentation on December 26, 2026.
 ## Next steps
 
 - [Copy lost rows back into a live database](/articles/undo-bad-delete-postgres-point-in-time-restore)
-- [Give the migration its own database login](/articles/postgres-separate-migration-role-vs-app-role),
+- [Give the migration its own database login](/docs/postgres-migration-role-vs-app-role),
   so the website can never change a table
 - [Safe releases on Gregale](/features/database-rollbacks), and
   [how updates and migrations run](/docs/releases)

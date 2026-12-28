@@ -117,7 +117,7 @@ The separate server and the API can be two apps in one account, and the
 MCP server can call the API by name over the private network; see
 [internal services](/docs/internal-services).
 
-Related: [hosting a Python FastMCP server](/articles/host-python-fastmcp-server), [MCP tool schema drift on deploy](/articles/mcp-tools-list-timeout-schema-drift-deploy), [what an MCP server is](/articles/what-is-an-mcp-server), [MCP OAuth 401 errors](/articles/mcp-oauth-401-unauthorized-protected-resource-metadata) and [one MCP server per customer or a shared one](/articles/mcp-server-per-customer-vs-multi-tenant).
+Related: [hosting a Python FastMCP server](/articles/host-python-fastmcp-server), [MCP tool schema drift on deploy](/articles/monitor-mcp-server-readiness-tool-drift#when-a-tool-call-is-cut-off), [what an MCP server is](/articles/what-is-an-mcp-server), [MCP OAuth 401 errors](/articles/host-typescript-mcp-server-oauth-scale-to-zero#when-a-client-gets-a-401-403-or-406) and [one MCP server per customer or a shared one](/articles/mcp-server-per-customer-vs-multi-tenant).
 
 Sources: the FastMCP and FastAPI docs linked above and the FastMCP 4.2.10
 source, checked 20 December 2026. Results reproduced locally with FastMCP

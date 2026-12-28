@@ -65,7 +65,7 @@ Many older lists still name hosts that have closed or changed.
   identity shut down on October 31, 2026. It continues as a public registry,
   and its old proxy URLs no longer work.
 - **Val Town closes on January 10, 2027.** If your server runs there, use our
-  [migration guide with a tool-by-tool comparison](/articles/migrate-val-town-mcp-server-to-gregale).
+  [migration guide with a tool-by-tool comparison](/articles/migrate-val-town-http-to-gregale#moving-an-mcp-server).
 - **Prefect Horizon is now FastMCP Gateway,** and MintMCP is now Mintive,
   which sells a gateway by quote.
 - **The protocol lost its sessions.** The
@@ -267,9 +267,9 @@ curl -sS https://mcp-server-node.gregale.app/mcp \
 
 Send it again with `-H 'Origin: https://example.org'`. A server that follows
 the specification answers 403, unless it allows that origin. If you get another
-error, see the guides to [CORS and 406 errors](/articles/mcp-streamable-http-cors-session-id-error),
-[OAuth 401 errors](/articles/mcp-oauth-401-unauthorized-protected-resource-metadata)
-and [`tools/list` timeouts](/articles/mcp-tools-list-timeout-schema-drift-deploy).
+error, see the guides to [CORS and 406 errors](/articles/host-typescript-mcp-server-oauth-scale-to-zero#it-works-in-claude-code-and-fails-in-the-browser),
+[OAuth 401 errors](/articles/host-typescript-mcp-server-oauth-scale-to-zero#when-a-client-gets-a-401-403-or-406)
+and [`tools/list` timeouts](/articles/monitor-mcp-server-readiness-tool-drift#when-a-tool-call-is-cut-off).
 
 ## Sources
 

@@ -42,6 +42,27 @@ The FastAPI handler checks `GREGALE_PREVIEW=1`, `GREGALE_PR_NUMBER` and the inst
 
 The pairing check is **not authentication**. For a real app, protect the preview frontend and require authorized access at the backend. Use a separate datastore with least-privilege test credentials and synthetic fixtures; keep production database credentials, payment secrets and webhook targets out of both preview environments. A separate URL does not isolate data, and [Gregale doesn't automatically provision a database or bucket per PR](/docs/preview-environments#internal-service-calls-from-a-preview).
 
+### Production: one fixed address
+
+For the live site you don't need the pairing. Deploy the backend once, and give Vercel its
+address as `NEXT_PUBLIC_API_BASE_URL`, scoped to **Production**. Next.js builds that value
+into the browser code, so redeploy the site after you change it, and never put a key in it.
+
+If the browser calls the API directly, FastAPI has to allow the site's exact origin:
+
+```python
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://your-frontend.vercel.app"],
+    allow_methods=["GET"],
+)
+```
+
+When `curl` works and the browser doesn't, compare the request's `Origin` header with that
+list. Don't allow all of `*.vercel.app`: anybody can deploy there. CORS also isn't a login,
+so check permissions in the API. [This example](https://github.com/gregale-dev/nextjs-vercel-fastapi-gregale)
+has both parts.
+
 ## 3. Verify a match and a failure
 
 1. Open the Vercel deployment URL for the PR commit and click **Run synthetic write**. The receipt must show the PR number, the full SHA from the GitHub PR, `synthetic-memory` and `preview-demo`.
@@ -50,6 +71,6 @@ The pairing check is **not authentication**. For a real app, protect the preview
 
 If frontend-only or ignored-path changes skip the Gregale rebuild, the exact-match recipe intentionally refuses to pair the two deployments. Include a backend source change in the demo's verification push. If you use separate repos, their SHAs will legitimately differ; use an explicit, reviewed mapping from the frontend deployment to the intended backend commit instead of comparing unrelated SHAs.
 
-For a single dedicated staging URL rather than a backend per PR, see [Deploy FastAPI with Next.js on Vercel](/articles/deploy-fastapi-backend-nextjs-vercel). If each backend preview also needs its own database, see [connect a FastAPI preview to its own Supabase branch](/articles/fastapi-pr-preview-supabase-branch).
+For one fixed backend address rather than a backend per PR, use [the production setup above](#production-one-fixed-address). If each backend preview also needs its own database, see [connect a FastAPI preview to its own Supabase branch](/articles/host-python-fastapi-with-supabase#give-each-pull-request-its-own-supabase-branch).
 
 For a browser test that runs on each preview, see [how to run Playwright on every pull request](/articles/run-playwright-on-every-pull-request-real-backend).

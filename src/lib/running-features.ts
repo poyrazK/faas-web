@@ -1083,7 +1083,6 @@ gregale alert preset enable cron_missed --app my-api --channel CHANNEL_ID`,
     articleSlugs: [
       'alert-when-cron-job-stops-running',
       'why-cron-job-did-not-run',
-      'retry-failed-cron-jobs',
       'prevent-overlapping-cron-jobs',
       'private-cron-endpoint',
     ],

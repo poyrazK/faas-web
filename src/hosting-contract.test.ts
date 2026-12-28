@@ -1,7 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { buildApiReference } from '@/lib/api-reference/build';
+import { ARTICLES } from '@/lib/articles';
+import { COMPARISON_SLUGS } from '@/lib/compare';
+import { slugifyHeading } from '@/lib/doc-markdown';
 import { securityHeaders } from '@/lib/security-headers';
 
 interface Route {
@@ -24,6 +27,65 @@ interface Route {
 const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
   routes: Route[];
 };
+
+// Guides whose content moved into another page.
+const MERGED_GUIDES = [
+  'ai-agent-workflow-human-approval',
+  'anubis-alternative-managed-proof-of-work-scale-to-zero',
+  'aws-app-runner-pricing-quiet-hours',
+  'azure-container-apps-alternatives',
+  'can-netlify-host-a-backend',
+  'canary-vs-blue-green-vs-rolling-deployment',
+  'celery-bullmq-to-durable-workflows',
+  'codex-deploy-production-safely',
+  'cron-404-after-rollback',
+  'cursor-deploy-production-safely',
+  'deploy-fastapi-backend-nextjs-vercel',
+  'deploy-fastapi-sse-streaming',
+  'deploy-react-fastapi-same-domain',
+  'digitalocean-app-platform-alternatives',
+  'dokploy-alternatives',
+  'download-files-after-a-background-job-finishes',
+  'fastapi-pr-preview-supabase-branch',
+  'free-backend-hosting-tiers-compared',
+  'free-discord-bot-hosting-24-7',
+  'free-flask-hosting',
+  'free-telegram-bot-hosting-24-7',
+  'gemini-cli-deploy-production-safely',
+  'host-bun-hono-postgres-api',
+  'host-django-postgres-migrations-rollback',
+  'host-go-api-scale-to-zero',
+  'hosting-per-seat-pricing-compared',
+  'inngest-alternatives',
+  'koyeb-alternatives',
+  'lovable-python-backend-fastapi',
+  'mcp-oauth-401-unauthorized-protected-resource-metadata',
+  'mcp-streamable-http-cors-session-id-error',
+  'mcp-tools-list-timeout-schema-drift-deploy',
+  'microvm-suspend-vs-pause-in-ram-fly-koyeb-unikraft',
+  'migrate-val-town-mcp-server-to-gregale',
+  'neon-postgres-pricing-bursty-workload',
+  'nixpacks-deprecated-move-to-railpack',
+  'per-route-request-timeout',
+  'postgres-separate-migration-role-vs-app-role',
+  'private-object-storage-without-s3-iam',
+  'pythonanywhere-free-tier-fastapi-always-on',
+  'render-vs-railway-vs-flyio',
+  'replit-alternatives',
+  'retry-failed-cron-jobs',
+  'run-python-script-on-schedule-without-server',
+  'scale-to-zero-pricing-compared',
+  'scheduled-workflow-retries-overlap',
+  'shared-cors-allowlist-multiple-apis',
+  'spring-boot-docker-memory',
+  'undo-bad-redirect-without-redeploying',
+  'websocket-hibernation-fastly-fanout-pushpin-alternatives',
+  'who-triggered-my-deployment',
+  'workflow-sleep-3-days-cost-compared',
+];
+
+const markdownAnchors = (body: string) =>
+  [...body.matchAll(/^#{2,4} (.+)$/gm)].map(([, heading]) => slugifyHeading(heading));
 
 describe('public hosting contract', () => {
   it.each(['/terms', '/privacy', '/acceptable-use'])(
@@ -312,6 +374,35 @@ describe('public hosting contract', () => {
       '/openapi.yaml',
     ]) {
       expect(re.test(path), path).toBe(false);
+    }
+  });
+
+  it('sends each merged guide, and its Markdown copy, to the page that covers it now', () => {
+    const filesystem = config.routes.findIndex((route) => 'handle' in route);
+    const preFs = config.routes.slice(0, filesystem);
+    const target = (path: string) => {
+      const route = preFs.find((r) => r.src && !r.continue && new RegExp(r.src).test(path));
+      expect(route?.status, path).toBe(308);
+      return path.replace(new RegExp(route!.src!), route!.headers!.Location);
+    };
+    const published = new Set(ARTICLES.map((article) => article.slug));
+
+    for (const slug of MERGED_GUIDES) {
+      expect(published.has(slug), slug).toBe(false);
+      expect(existsSync(`content/articles/${slug}.md`), slug).toBe(false);
+
+      const [page, anchor] = target(`/articles/${slug}`).split('#');
+      expect(target(`/articles/${slug}/`), slug).toBe(anchor ? `${page}#${anchor}` : page);
+      expect(target(`/articles/${slug}.md`).split('#')[0], slug).toBe(`${page}.md`);
+
+      const [, section, name] = page.split('/');
+      if (section === 'vs') {
+        expect(COMPARISON_SLUGS, page).toContain(name);
+        continue;
+      }
+      if (section === 'articles') expect(published.has(name), page).toBe(true);
+      const body = readFileSync(`content/${section}/${name}.md`, 'utf8');
+      if (anchor) expect(markdownAnchors(body), `${page}#${anchor}`).toContain(anchor);
     }
   });
 

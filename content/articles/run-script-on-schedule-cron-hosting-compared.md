@@ -22,9 +22,8 @@ _Gregale publishes this page. Every limit and price comes from the vendor's own
 docs or pricing page, checked on December 25, 2026. The Gregale numbers are from
 our own test on November 30, described below._
 
-For a Python script in particular, with Heroku Scheduler in the comparison
-and a cron that writes to Postgres, see
-[How to run a Python script on a schedule without a server](/articles/run-python-script-on-schedule-without-server).
+Your script writes to a database? Read [how to make it safe to run
+twice](#make-the-job-safe-to-run-twice-or-not-at-all) first, with a Python example.
 
 ## At a glance
 
@@ -100,6 +99,43 @@ is due. Each host handles it differently:
   `--skip-if-running` skips a time while the previous run is still queued or
   running, and failure rules can add retries, in which case make the handler
   idempotent with the `X-Faas-Invocation-Id` header.
+
+## Make the job safe to run twice, or not at all
+
+Every host on this page can, in some case, start a job late, twice or not at all. Heroku says so itself: its
+scheduler sometimes misses a job and, very rarely, runs one twice. Write the job so that it doesn't matter:
+
+1. **Check who is calling.** On Gregale, refuse the route unless the request has the header
+   `X-Faas-Invocation-Source: cron`. Gregale removes that header from visitors' requests.
+2. **Record the run before you do the work.** Insert its ID into a table with a primary key. If it is
+   already there, stop.
+3. **Recompute instead of adding up.** A report that counts the last 48 hours again has the right numbers even
+   after a missed run.
+4. **Work in small batches,** so a run stays well inside its time limit.
+
+In Python, with FastAPI and Postgres:
+
+```python
+@app.post("/cron/{job}")
+def run_job(job: str,
+            x_faas_invocation_source: str | None = Header(default=None),
+            x_faas_invocation_id: str | None = Header(default=None)):
+    if x_faas_invocation_source != "cron":
+        raise HTTPException(403, "cron routes answer only Gregale crons")
+    with db.pool().connection() as conn:
+        conn.autocommit = True
+        if not jobs.claim_run(conn, x_faas_invocation_id, job):
+            return {"skipped": "already ran"}
+        with conn.transaction():
+            detail = jobs.JOBS[job](conn)
+        jobs.finish_run(conn, x_faas_invocation_id, "done", detail)
+    return detail
+```
+
+The complete app, with tests, is [gregale-dev/python-cron-postgres](https://github.com/gregale-dev/python-cron-postgres).
+One `gregale deploy` creates the app, its database and both crons. On November 30, 2026 that took 176 seconds. A
+run against the sleeping app finished in 617 ms, the wake included, and a visitor who sent the cron header got
+`403`.
 
 ## GitHub Actions
 

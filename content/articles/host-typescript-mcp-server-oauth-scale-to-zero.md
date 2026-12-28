@@ -257,6 +257,41 @@ and we signed the test tokens ourselves.
   keys: jose loads them on first use, and each wake restores a snapshot
   taken before any call arrived.
 
+## When a client gets a 401, 403 or 406
+
+The answer itself tells you which layer refused the call:
+
+| What the client receives                         | Cause                                                                     | Fix                                                                                      |
+| ------------------------------------------------ | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `401` with `Bearer realm="apps"`                 | Gregale's own API key check is still on, before your code                 | `access: public`, or `gregale app update notes-mcp --no-require-authn`                   |
+| `401` with `resource_metadata=` in the header    | No token, an expired one, or one issued for another address               | Set `MCP_RESOURCE` to the exact public URL, `/mcp` included. Update it with a new domain |
+| `403` with `error="insufficient_scope"`          | The token is valid and lacks a scope                                      | Ask your authorization server for the scope that the header names                        |
+| `403 tool_access_denied`, or a tool isn't listed | A starter server with `gregale-mcp.json`: the tool isn't in `tool_scopes` | Add `"my_tool": []`, or the scopes it needs, and deploy again                            |
+| `406 Not Acceptable`                             | The client doesn't accept both answer types                               | Send `Accept: application/json, text/event-stream`                                       |
+
+A monitor or a `curl` test often causes the last one. Point health checks at `/healthz`, not at
+`/mcp`.
+
+### It works in Claude Code and fails in the browser
+
+Command-line clients send no `Origin` header, and browsers always do. Two things are then needed:
+
+- **Your origin on the list.** In a server made with `gregale mcp server init`,
+  `allowed_origins` in `gregale-mcp.json` starts empty, and every browser origin is refused. Add the
+  exact ones, such as `"https://app.example.com"`. Don't answer with `*` on a server that checks
+  tokens.
+- **The session header, if your server uses sessions.** A browser hides response headers that
+  aren't exposed. Then `initialize` returns `200`, and the next call fails because the session is
+  missing:
+
+```http
+Access-Control-Allow-Headers: Content-Type, Authorization, Mcp-Session-Id, MCP-Protocol-Version
+Access-Control-Expose-Headers: Mcp-Session-Id
+```
+
+The server on this page has no sessions, so it needs only the first header. To test the protocol,
+the origins and streaming together, run `gregale mcp server doctor --app notes-mcp`.
+
 ## How other platforms handle MCP authorization
 
 | Platform                          | How the server is deployed                                                      | Authorization                                                                   |
