@@ -2176,6 +2176,34 @@ describeBuilt('prerendered pages', () => {
     expect(readFileSync('dist/robots.txt', 'utf8')).not.toContain('Disallow: /articles');
   });
 
+  it('keeps the variants of a tool out of Google only', () => {
+    const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+    const tag = '<meta name="googlebot" content="noindex" />';
+    const headOf = (route: string) => {
+      const html = readFileSync(`dist${route}/index.html`, 'utf8');
+      return html.slice(0, html.indexOf('</head>'));
+    };
+    const variants = [
+      ...CRON_PAGES.map((page) => `/tools/cron/${page.slug}`),
+      ...CURL_LANGUAGE_PAGES.map((page) => `/tools/curl-converter/${page.slug}`),
+    ];
+    for (const route of variants) {
+      expect(headOf(route).split(tag).length - 1, route).toBe(1);
+      expect(headOf(route), route).not.toContain('name="robots"');
+      expect(sitemap, route).toContain(`<loc>https://gregale.dev${route}</loc>`);
+    }
+    for (const route of [
+      '/tools',
+      '/tools/cron',
+      '/tools/curl-converter',
+      '/tools/jwt-decoder',
+      '/tools/webhook-tester',
+    ]) {
+      expect(headOf(route), route).not.toContain('name="googlebot"');
+    }
+    expect(readFileSync('dist/robots.txt', 'utf8')).not.toContain('Disallow: /tools');
+  });
+
   it('links every indexable page from at least two other pages', () => {
     const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
     const routes = [...sitemap.matchAll(/<loc>https:\/\/gregale\.dev(\/[^<]*)<\/loc>/g)].map(

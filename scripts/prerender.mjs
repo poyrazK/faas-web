@@ -92,7 +92,6 @@ const RESEARCH_ROUTES = ['/research', ...RESEARCH_BY_ROUTE.keys()];
 const ARTICLE_BY_SLUG = new Map(ARTICLES.map((article) => [article.slug, article]));
 const ARTICLE_BY_ROUTE = new Map(ARTICLES.map((article) => [`/articles/${article.slug}`, article]));
 const ARTICLE_ROUTES = ['/articles', ...ARTICLE_BY_ROUTE.keys()];
-const GOOGLE_HIDDEN_ROUTES = new Set(GOOGLE_HIDDEN_ARTICLES.map((slug) => `/articles/${slug}`));
 const FEATURE_BY_ROUTE = new Map(FEATURES.map((feature) => [`/features/${feature.slug}`, feature]));
 const FEATURE_ROUTES = ['/features', ...FEATURE_BY_ROUTE.keys()];
 const { INTEGRATIONS } = await import('../src/lib/integrations.ts');
@@ -148,6 +147,13 @@ const CURL_LANGUAGE_BY_ROUTE = new Map(
   CURL_LANGUAGE_PAGES.map((page) => [curlLanguageRoute(page), page])
 );
 const CURL_CONVERTER_ROUTES = [CURL_CONVERTER_ROUTE, ...CURL_LANGUAGE_BY_ROUTE.keys()];
+// The listed guides, plus the per-schedule and per-language variants of the two
+// tools: Google gets the tool's own page, /tools/cron or /tools/curl-converter.
+const GOOGLE_HIDDEN_ROUTES = new Set([
+  ...GOOGLE_HIDDEN_ARTICLES.map((slug) => `/articles/${slug}`),
+  ...CRON_PAGE_BY_ROUTE.keys(),
+  ...CURL_LANGUAGE_BY_ROUTE.keys(),
+]);
 
 const PRICING_ROUTE = '/pricing';
 /** Pages that also have a Markdown copy outside the docs, articles, research, features,
