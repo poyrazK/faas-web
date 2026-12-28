@@ -176,6 +176,24 @@ Gregale keeps the last 1 MiB of each attempt's output for your plan's log
 retention: 1 day on Free, 7 days on Hobby, 30 on Pro, 90 on Scale. Write
 anything you need for longer to object storage from the task.
 
+### Download the files after the job is done
+
+A finished task has no disk to look at, so upload the files before it exits. Write the result
+manifest to `GREGALE_OUTPUT_MANIFEST_PATH` only after every upload worked, and give each run its
+own folder in the bucket so that tomorrow's report doesn't replace today's. Then read the exact
+run:
+
+```sh
+gregale job status "$JOB" "$RUN_ID" --check
+gregale job artifacts "$JOB" "$RUN_ID" 0
+gregale bucket download "$APP" "$BUCKET_ID" exports/batch-42/report.csv ./report.csv
+```
+
+Compare the size and SHA-256 with the manifest. We downloaded a JSON file, a CSV and a SQLite
+database this way after the job had ended; all three hashes matched, and the job hadn't run again.
+[The Python example](/examples/completed-job-outputs.zip) does the uploads and the manifest.
+For a live SQLite database, make a copy with SQLite's backup API first.
+
 ## Run it later, or on a schedule
 
 `--flexible` with `--eligible-at` and `--latest-start-at` lets a run start
@@ -206,8 +224,6 @@ Jobs are in beta, on the Hobby, Pro and Scale plans; the Free plan has no
 jobs. A task's memory is capped by your plan: 512 MB on Hobby, 2048 MB on
 Pro and 4096 MB on Scale. See [Gregale pricing](/pricing) and
 [Jobs](/docs/jobs) for every rule.
-
-If workers produce reports or snapshots, see [how to download a finished job’s files without rerunning it](/articles/download-files-after-a-background-job-finishes).
 
 When the inputs are days of data and one old day gets corrected, compare [Dagster and Airflow for that backfill](/articles/dagster-vs-airflow-backfill).
 

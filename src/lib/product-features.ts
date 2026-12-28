@@ -503,7 +503,6 @@ gregale bucket sign my-api BUCKET_ID invoices/1042.pdf --expires 15m`,
       { slug: 'object-storage-upload-triggers', label: 'Run code on upload' },
     ],
     articleSlugs: [
-      'private-object-storage-without-s3-iam',
       'direct-browser-uploads-resumable-multipart-storage',
       'serve-images-without-running-your-app',
       'run-code-on-file-upload-bucket-trigger',

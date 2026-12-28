@@ -90,6 +90,31 @@ alone on its app, was billed 0.0010 GB-hours for the whole run. That is about
 7 seconds of a 520 MB instance: the time it took to start the run and the
 time it took to finish after the sleep.
 
+## What 1,000 sleeping runs cost
+
+None of these engines bills compute while a run sleeps. So we counted the engine's own fee for a run that does 3 short
+steps, sleeps 3 days and ends. Prices from each vendor's pages on December 6, 2026:
+
+| Engine               | Billed per run                                     | 1,000 runs a month                      | 10,000 runs a month                       | You also pay for                                         |
+| -------------------- | -------------------------------------------------- | --------------------------------------- | ----------------------------------------- | -------------------------------------------------------- |
+| Temporal Cloud       | 5 Actions                                          | $0.25                                   | $2.50                                     | Storage, and the workers that run your code              |
+| Inngest              | 4 executions                                       | $0 on Free                              | $0 on Free                                | Hosting the app that it calls                            |
+| Trigger.dev          | 1 run and about a second of compute                | $0 inside Free's $5                     | $0 inside Free's $5                       | Nothing else                                             |
+| Hatchet              | 1 run                                              | $0 on Free                              | $0 on Free                                | Your workers                                             |
+| Cloudflare Workflows | 3 steps                                            | $0 on Workers Free                      | $0 on Workers Free                        | Workers Paid at $5, if you need it                       |
+| Vercel Workflow      | 14 events                                          | $0 on Hobby                             | $2.80                                     | Pro at $20 for commercial use                            |
+| AWS Step Functions   | About 6 state transitions                          | $0.05                                   | $1.40                                     | The Lambda functions behind the steps                    |
+| AWS Lambda durable   | 5 operations                                       | $0.04                                   | $0.40                                     | Lambda compute, and stored data                          |
+| Upstash Workflow     | 4 steps                                            | $0 on Free                              | $0.40                                     | Hosting the address that it calls                        |
+| Gregale              | No fee per run: about 7 seconds of the running app | About 1 GB-RAM-hour, inside Hobby's 200 | About 10 GB-RAM-hours, inside Pro's 1,000 | The plan: Hobby $10, or Pro $30 for 1,000 asleep at once |
+
+The engine's fee is small everywhere. The real bill is what's around it: the server that runs your steps, a plan's
+minimum, and how many runs may sleep at once. If you count only the workflow, Gregale costs the most here, because
+you pay for the plan. The plan also hosts the app, so compare it with an engine plus a host.
+
+With 1,000 runs a month and a 3-day sleep, about 100 are asleep at any moment, which fits one Hobby app. With 10,000
+runs, it's about 1,000.
+
 ## Sleeping on other engines
 
 Checked on each vendor's own pages on December 6, 2026:

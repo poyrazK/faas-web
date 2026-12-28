@@ -31,8 +31,8 @@ and [Koyeb’s Java builds](https://www.koyeb.com/docs/build-and-deploy/build-fr
 Heroku’s dyno sizes, Render’s free RAM, Cloud Run’s free tier and Koyeb’s
 Free Instance come from our pages on [Heroku](/articles/is-heroku-free),
 [Render’s free tier](/articles/does-render-free-tier-sleep),
-[free backend tiers](/articles/free-backend-hosting-tiers-compared) and
-[free Flask hosting](/articles/free-flask-hosting). Gregale’s come from its
+[free container hosting](/articles/free-docker-container-hosting) and
+[free FastAPI and Flask hosting](/articles/free-fastapi-hosting). Gregale’s come from its
 [plans page](/docs/plans), and its numbers from a test we ran on December 4._
 
 ## Where Spring Boot runs
@@ -84,6 +84,48 @@ Our [cold start times by language](/articles/cold-start-times-by-language)
 page puts the same Spring Boot numbers next to Go, Node.js, Bun and FastAPI,
 which cold boot in about 1.1 seconds.
 
+## How much memory does Spring Boot need?
+
+Count the whole container, not only the Java heap. Class metadata, thread stacks, JIT code and native libraries
+sit next to the heap, so a JVM with `-Xmx96m` uses more than 96 MB.
+
+On December 1, 2026 we ran the same image, a small Java 21 API without a database, at two sizes. Both passed
+the readiness check and answered a request:
+
+| Memory limit | Readiness                   | A request                               |
+| ------------ | --------------------------- | --------------------------------------- |
+| 256 MB       | HTTP 200, `{"status":"UP"}` | HTTP 200, `{"message":"Hello, world!"}` |
+| 512 MB       | HTTP 200, `{"status":"UP"}` | HTTP 200, `{"message":"Hello, world!"}` |
+
+256 MB is the smaller size that we tried, not the minimum. An app with a connection pool, more threads or bigger
+requests needs more. These settings made it fit:
+
+```dockerfile
+ENTRYPOINT ["/opt/java/bin/java", "-Xmx96m", "-XX:+UseSerialGC", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]
+```
+
+```properties
+server.port=${PORT:8080}
+server.address=0.0.0.0
+management.endpoints.web.exposure.include=health
+management.endpoint.health.probes.enabled=true
+```
+
+Try your own image with a limit before you pay for a bigger size:
+`docker run --rm --memory=256m -p 8080:8080 -e PORT=8080 my-image`. The [complete
+sample](https://github.com/gregale-dev/spring-boot-docker-memory) is on GitHub
+([ZIP](/examples/spring-boot-docker-memory.zip)).
+
+### When it doesn't start
+
+| What you see                               | What to check                                                           |
+| ------------------------------------------ | ----------------------------------------------------------------------- |
+| The port never opened                      | `PORT`, the address `0.0.0.0`, and whether the Java process ended       |
+| HTTP works, readiness is 404               | Actuator is installed, the probes are on, and the health path is right  |
+| `OutOfMemoryError` in the log              | Whether it was the heap, a direct buffer or something else              |
+| The platform reports an out-of-memory kill | The memory of the whole container. Lower the heap or take a bigger size |
+| `NoClassDefFoundError` for a Java class    | The module list of your `jlink` runtime, before you add memory          |
+
 ## Which one fits your app
 
 - **You want `git push` without a Dockerfile.** Heroku, Railway and Koyeb
@@ -107,9 +149,8 @@ jar, and `jlink` makes a small Java runtime. Our sample deployed in 75
 seconds, including the Maven build.
 
 The Free plan gives you 1 app with 256 MB and 20 GB-RAM-hours a month, and
-an app parks after 1 minute idle. Our
-[Spring Boot Docker memory](/articles/spring-boot-docker-memory) test ran a
-minimal Java 21 API at both 256 MB and 512 MB; an app with a database pool or more
+an app parks after 1 minute idle. In [our memory test](#how-much-memory-does-spring-boot-need), a
+minimal Java 21 API ran at both 256 MB and 512 MB; an app with a database pool or more
 libraries will likely need Hobby’s 512 MB. Hobby, at $10 a month, adds 5 apps with
 512 MB each, crons, WebSockets, a managed Postgres database and requests up
 to 1 minute.

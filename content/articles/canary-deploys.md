@@ -82,6 +82,28 @@ failed about one request in five that way. It was taken back 78 seconds after th
 error. All settings are in [progressive rollouts](/docs/rollouts), and
 [how the default canary decides](/docs/rollouts-automatic-canary) explains each rule.
 
+## Canary, blue-green or rolling?
+
+All three replace the old version without downtime. They differ in how many people meet a
+bad one. On December 20, 2026 we released the same broken version three ways on one machine:
+four instances, a new version that failed one request in five but passed its health check,
+and a check every 15 seconds that rolls back at 5% errors.
+
+| Strategy                            | Failed requests | Instances at peak | Back to normal after the check |
+| ----------------------------------- | --------------: | ----------------: | -----------------------------: |
+| Canary, 1% → 10% → 50% → 100%       |           12–14 |                 5 |                          0.1 s |
+| Rolling, one new instance every 5 s |         350–369 |                 5 |                     9.4–10.1 s |
+| Blue-green, everybody at once       |             440 |                 8 |                          0.1 s |
+
+The check saw the problem at the same moment each time. By then the canary had sent 1% of
+the traffic to the new version, the rolling deploy had replaced three of four instances, and
+blue-green had moved everybody. Going back from a rolling deploy also means starting the old
+version again, which takes as long as your app needs to boot.
+
+A canary of 1% needs something that splits requests. Without that, the smallest share is one
+copy out of all of them: 20% for an app with four. In Kubernetes, a plain Deployment only does
+rolling updates; Argo Rollouts adds canaries with analysis.
+
 ## Keep users on the same version during a canary deploy
 
 With a split of 25%, one person can see the new page first and the old page next. If that

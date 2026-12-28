@@ -117,7 +117,7 @@ behind one NAT lands on the same instance.
 
 A browser client that never receives the session ID at all has a different
 problem: CORS, covered in [MCP Streamable HTTP CORS and session ID
-errors](/articles/mcp-streamable-http-cors-session-id-error).
+errors](/articles/host-typescript-mcp-server-oauth-scale-to-zero#it-works-in-claude-code-and-fails-in-the-browser).
 
 ## Verify the fix
 
@@ -169,8 +169,8 @@ still yours: if you allow more than one instance, keep the server stateless
 or store sessions outside the process.
 
 Related: [MCP Streamable HTTP CORS and session ID
-errors](/articles/mcp-streamable-http-cors-session-id-error), [MCP tools/list
-timeouts after a deploy](/articles/mcp-tools-list-timeout-schema-drift-deploy)
+errors](/articles/host-typescript-mcp-server-oauth-scale-to-zero#it-works-in-claude-code-and-fails-in-the-browser), [MCP tools/list
+timeouts after a deploy](/articles/monitor-mcp-server-readiness-tool-drift#when-a-tool-call-is-cut-off)
 and [what an MCP server is](/articles/what-is-an-mcp-server).
 
 Sources: measurements with Nginx 1.31.11, the MCP TypeScript SDK 1.32.3 and

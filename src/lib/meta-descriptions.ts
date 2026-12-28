@@ -61,30 +61,18 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'When sleeping services call each other, Gregale wakes them together. Three slow services answered in about 5 seconds instead of 11 in our production test.',
   '/articles/claude-code-deploy-production-safely':
     'Permission rules for Claude Code, a reviewed production job and a key that asks a person before a deploy or delete. With config and what we tested.',
-  '/articles/codex-deploy-production-safely':
-    'A Codex rule that asks before the deploy command, and a key on your host that asks before the change. Config to copy, limits and what we tested.',
-  '/articles/cursor-deploy-production-safely':
-    'Cursor, now Grok Build, can run deploys without asking. How to give it a key that asks a person first, which run modes to use and what we tested.',
   '/articles/deploy-freezes-release-approvals-schedules':
     'Freeze deploys for a weekend or after a rollback, require a person’s approval, or schedule a release for a quiet hour. Commands and test results.',
   '/articles/deployment-health-checks':
     'Name one address that says “ready”, and a broken version gets no visitors. In our test it was refused, and 100 of 100 visits got the old version.',
-  '/articles/digitalocean-app-platform-alternatives':
-    'Eight DigitalOcean App Platform alternatives compared for what it lacks: disks, scale to zero, larger databases and regions. With prices and a move checklist.',
   '/articles/fastapi-background-jobs-postgres':
     'Where FastAPI background work belongs (BackgroundTasks, crons, jobs or a worker) and a Compose setup running the API, worker and Postgres on Gregale.',
-  '/articles/gemini-cli-deploy-production-safely':
-    'A policy rule that makes Gemini CLI ask before a deploy, and a key on your host that asks before the change. Works in CI too. With config to copy.',
   '/articles/heroku-alternatives':
     'The best Heroku alternative by need, and what a web process, a worker and Postgres cost on Render, Railway, Fly.io, DigitalOcean, Gregale and Heroku itself.',
-  '/articles/host-go-api-scale-to-zero':
-    'Host a Go API on Gregale: built from go.mod into a small binary, billing paused about a second after idle, with canary rollbacks and bundled Postgres.',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
     'Gregale, Vercel and Dokploy ship MCP servers that can deploy, read logs and roll back; Render, Railway, Fly.io and 4 more each lack one of those tools.',
   '/articles/immutable-paas-audit-log-ai-coding-agents':
     'See what an AI agent changed in production and why, tell its changes from yours, and compare audit logs on GitHub, Railway, Render and Vercel.',
-  '/articles/koyeb-alternatives':
-    'New Koyeb accounts start at $29 a month. What one API and Postgres cost on Render, Fly.io, DigitalOcean, Railway and Gregale, and who has GPUs instead.',
   '/articles/nodejs-api-and-worker':
     'Run a Node.js API, a worker and a Postgres job queue from one Compose file. A worker crash left the API untouched in our test. With six platforms’ prices.',
   '/articles/openapi-breaking-change-deploy-gate':
@@ -97,8 +85,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'One command stops callers who send too many requests. In our test 71 of 100 rapid requests got a 429, and a sleeping app stayed asleep. No code needed.',
   '/articles/remote-dev-environment-without-docker-desktop':
     'Run gregale dev for an isolated, auto-expiring cloud dev environment with hot reload, managed Postgres and production routing. No local Docker needed.',
-  '/articles/render-vs-railway-vs-flyio':
-    'One API, Postgres and 100 GB of traffic: about $27 on Render, $13 on Railway, $10 on Fly.io. Regions, free plans and rollbacks compared, and which to pick.',
   '/articles/restrict-outbound-traffic-egress-allowlist':
     'Tell Gregale which addresses your app may talk to. A pretend bad package tried to send a card key to another server, and nothing arrived. How to set it up.',
   '/articles/show-waking-up-page-during-cold-start':

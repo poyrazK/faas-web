@@ -19,6 +19,34 @@ that sleeps most of the day. Checked December 9, 2026.
 | **Prisma Postgres**      | Not stated; billed per operation, not per hour                        | –                                           | Not stated                                                   | 200,000 operations and 2 GB; queries stop at the limit | Starter: $10 a month for 1M operations and 10 GB                   |
 | **PlanetScale Postgres** | No                                                                    | –                                           | –                                                            | None listed                                            | PS-5: $5 a month single node (512 MiB); $15 with high availability |
 
+## What a busy-by-day app costs on Neon
+
+Before you move, find out what drives your bill. We built an hourly trace of one app: 0.5 CU on
+weekdays from 08:00 to 18:00 with two hours at 2 CU, a nightly job, 10 GB of data and 40 preview
+branches a month that live for 3 days. On Neon's Launch plan, at the prices of December 20, 2026:
+
+| Line item                         | Normal month | Scale to zero off | Previews never deleted |
+| --------------------------------- | -----------: | ----------------: | ---------------------: |
+| Production compute                |       $20.15 |            $32.82 |                 $20.15 |
+| Storage and 7 days of history     |        $4.20 |             $4.20 |                  $4.20 |
+| Preview branch compute            |        $3.18 |             $3.18 |                  $3.18 |
+| Branch-hours over the 10 included |           $0 |                $0 |                 $17.51 |
+| **Total**                         |   **$27.53** |        **$40.20** |             **$45.04** |
+
+- **Scale to zero sets the floor.** With it off, the compute never goes below 0.25 CU. That is $19.35
+  a month before any traffic.
+- **Branches cost nothing until you keep them.** Neon bills $0.002 an hour for each one past the 10
+  included. An expiry date on every branch fixes that.
+- **History follows writes,** not the size of the database.
+- **The Scale plan doubles it.** The same trace comes to $55.36 there, because compute is $0.222 per
+  CU-hour instead of $0.106.
+
+The same kind of app on AWS: [what Aurora Serverless v2 costs between
+bursts](/articles/aurora-serverless-v2-cost-between-bursts).
+
+If the bill is high because of the second or third column, a setting solves it, and you don't need to
+move. The trace is a model. Export a week of your own usage and put it in its place.
+
 ## Pick by what you'd miss
 
 - **Scale to zero, outside a hosting platform:** Xata, which also keeps

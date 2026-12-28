@@ -265,8 +265,8 @@ function WithAgent() {
 
 // New accounts are on Free, so only guides that work there.
 const GUIDES = [
-  ['Telegram bot', '/articles/free-telegram-bot-hosting-24-7'],
-  ['Discord bot', '/articles/free-discord-bot-hosting-24-7'],
+  ['Telegram bot', '/articles/telegram-bot-webhook-scale-to-zero'],
+  ['Discord bot', '/articles/discord-bot-interactions-endpoint-serverless'],
   ['FastAPI app', '/docs/deploy-fastapi'],
   ['Django app', '/docs/deploy-django'],
   ['Scheduled job', '/docs/crons'],

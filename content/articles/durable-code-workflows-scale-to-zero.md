@@ -116,7 +116,7 @@ Checked against each vendor's public documentation on December 25 and 26, 2026:
 [Render](https://render.com/docs/workflows),
 [Cloudflare](https://developers.cloudflare.com/workflows/),
 [Vercel](https://vercel.com/docs/workflows). For prices, see
-[what a three-day sleep costs](/articles/workflow-sleep-3-days-cost-compared) on ten of
+[what a three-day sleep costs](/articles/workflow-sleep-days-without-idle-server#what-1000-sleeping-runs-cost) on ten of
 them.
 
 **Choose Temporal instead** if one run needs more than 1,000 steps, if your workflows run

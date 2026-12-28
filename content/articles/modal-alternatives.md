@@ -218,7 +218,7 @@ prices are the per-second prices multiplied by 3,600.
 - [Host a Gradio demo that scales to zero](/articles/host-gradio-demo-scale-to-zero)
 - [Host a Python FastMCP server](/articles/host-python-fastmcp-server)
 - [Host a Streamlit app without sleeping](/articles/host-streamlit-app-without-sleeping)
-- [Run a Python script on a schedule](/articles/run-python-script-on-schedule-without-server)
+- [Run a Python script on a schedule](/articles/run-script-on-schedule-cron-hosting-compared#make-the-job-safe-to-run-twice-or-not-at-all)
 
 ## Sources
 

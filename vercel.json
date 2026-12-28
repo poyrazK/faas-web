@@ -321,6 +321,356 @@
       }
     },
     {
+      "src": "^/articles/host-bun-hono-postgres-api(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/docs/deploy-bun$1"
+      }
+    },
+    {
+      "src": "^/articles/host-go-api-scale-to-zero(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/docs/deploy-go$1"
+      }
+    },
+    {
+      "src": "^/articles/postgres-separate-migration-role-vs-app-role(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/docs/postgres-migration-role-vs-app-role$1"
+      }
+    },
+    {
+      "src": "^/articles/digitalocean-app-platform-alternatives(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/vs/digitalocean$1"
+      }
+    },
+    {
+      "src": "^/articles/can-netlify-host-a-backend(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/vs/netlify$1"
+      }
+    },
+    {
+      "src": "^/articles/undo-bad-redirect-without-redeploying(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/301-redirects-without-redeploying$1#undo-a-redirect-that-went-wrong"
+      }
+    },
+    {
+      "src": "^/articles/per-route-request-timeout(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/504-gateway-timeout$1#give-each-route-its-own-limit"
+      }
+    },
+    {
+      "src": "^/articles/aws-app-runner-pricing-quiet-hours(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/aws-app-runner-alternatives$1#if-you-stay-pause-the-quiet-hours"
+      }
+    },
+    {
+      "src": "^/articles/download-files-after-a-background-job-finishes(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/batch-jobs-fan-out-retry-failed-inputs$1#download-the-files-after-the-job-is-done"
+      }
+    },
+    {
+      "src": "^/articles/anubis-alternative-managed-proof-of-work-scale-to-zero(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/block-scrapers-without-captcha-proof-of-work$1#anubis-in-front-of-an-app-that-sleeps"
+      }
+    },
+    {
+      "src": "^/articles/canary-vs-blue-green-vs-rolling-deployment(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/canary-deploys$1#canary-blue-green-or-rolling"
+      }
+    },
+    {
+      "src": "^/articles/(?:codex-deploy-production-safely|cursor-deploy-production-safely|gemini-cli-deploy-production-safely)(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/claude-code-deploy-production-safely$1#the-same-setup-for-codex-cursor-and-gemini-cli"
+      }
+    },
+    {
+      "src": "^/articles/azure-container-apps-alternatives(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/cloud-run-alternatives$1#leaving-azure-container-apps"
+      }
+    },
+    {
+      "src": "^/articles/deploy-fastapi-backend-nextjs-vercel(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/connect-vercel-preview-to-backend-pr$1#production-one-fixed-address"
+      }
+    },
+    {
+      "src": "^/articles/dokploy-alternatives(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/coolify-alternatives$1#if-you-already-run-dokploy"
+      }
+    },
+    {
+      "src": "^/articles/private-object-storage-without-s3-iam(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/direct-browser-uploads-resumable-multipart-storage$1"
+      }
+    },
+    {
+      "src": "^/articles/free-discord-bot-hosting-24-7(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/discord-bot-interactions-endpoint-serverless$1"
+      }
+    },
+    {
+      "src": "^/articles/celery-bullmq-to-durable-workflows(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/durable-workflows-python-fastapi$1#moving-a-celery-chain-over"
+      }
+    },
+    {
+      "src": "^/articles/shared-cors-allowlist-multiple-apis(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/fix-cors-errors-without-changing-backend-code$1#several-apis-one-list-of-origins"
+      }
+    },
+    {
+      "src": "^/articles/render-vs-railway-vs-flyio(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/flyio-alternatives$1#render-railway-or-flyio"
+      }
+    },
+    {
+      "src": "^/articles/free-backend-hosting-tiers-compared(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/free-docker-container-hosting$1"
+      }
+    },
+    {
+      "src": "^/articles/free-flask-hosting(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/free-fastapi-hosting$1#if-your-app-is-flask"
+      }
+    },
+    {
+      "src": "^/articles/pythonanywhere-free-tier-fastapi-always-on(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/free-fastapi-hosting$1#what-pythonanywheres-free-plan-runs"
+      }
+    },
+    {
+      "src": "^/articles/deploy-react-fastapi-same-domain(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/host-frontend-and-api-on-same-domain$1#example-react-and-fastapi"
+      }
+    },
+    {
+      "src": "^/articles/lovable-python-backend-fastapi(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/host-python-fastapi-with-supabase$1#call-it-from-a-lovable-app"
+      }
+    },
+    {
+      "src": "^/articles/fastapi-pr-preview-supabase-branch(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/host-python-fastapi-with-supabase$1#give-each-pull-request-its-own-supabase-branch"
+      }
+    },
+    {
+      "src": "^/articles/mcp-streamable-http-cors-session-id-error(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/host-typescript-mcp-server-oauth-scale-to-zero$1#it-works-in-claude-code-and-fails-in-the-browser"
+      }
+    },
+    {
+      "src": "^/articles/mcp-oauth-401-unauthorized-protected-resource-metadata(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/host-typescript-mcp-server-oauth-scale-to-zero$1#when-a-client-gets-a-401-403-or-406"
+      }
+    },
+    {
+      "src": "^/articles/who-triggered-my-deployment(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/immutable-paas-audit-log-ai-coding-agents$1#who-started-this-deployment"
+      }
+    },
+    {
+      "src": "^/articles/koyeb-alternatives(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/koyeb-mistral-starter-plan-removed$1#what-one-api-and-postgres-cost-on-each-host"
+      }
+    },
+    {
+      "src": "^/articles/migrate-val-town-mcp-server-to-gregale(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/migrate-val-town-http-to-gregale$1#moving-an-mcp-server"
+      }
+    },
+    {
+      "src": "^/articles/mcp-tools-list-timeout-schema-drift-deploy(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/monitor-mcp-server-readiness-tool-drift$1#when-a-tool-call-is-cut-off"
+      }
+    },
+    {
+      "src": "^/articles/neon-postgres-pricing-bursty-workload(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/neon-alternatives$1#what-a-busy-by-day-app-costs-on-neon"
+      }
+    },
+    {
+      "src": "^/articles/nixpacks-deprecated-move-to-railpack(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/railway-json-config-as-code-deprecated$1#moving-nixpackstoml-to-railpack"
+      }
+    },
+    {
+      "src": "^/articles/host-django-postgres-migrations-rollback(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/rollback-code-and-database$1#django-when-the-rollback-fails-or-does-nothing"
+      }
+    },
+    {
+      "src": "^/articles/run-python-script-on-schedule-without-server(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/run-script-on-schedule-cron-hosting-compared$1#make-the-job-safe-to-run-twice-or-not-at-all"
+      }
+    },
+    {
+      "src": "^/articles/scheduled-workflow-retries-overlap(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/stored-workflow-recovery-missed-schedules$1#stop-a-slow-run-from-overlapping-the-next-one"
+      }
+    },
+    {
+      "src": "^/articles/hosting-per-seat-pricing-compared(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/team-hosting-cost-api-worker-postgres$1#what-the-seats-alone-cost"
+      }
+    },
+    {
+      "src": "^/articles/free-telegram-bot-hosting-24-7(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/telegram-bot-webhook-scale-to-zero$1"
+      }
+    },
+    {
+      "src": "^/articles/inngest-alternatives(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/trigger-dev-alternatives$1#if-youre-leaving-inngest"
+      }
+    },
+    {
+      "src": "^/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/websockets-scale-to-zero-platforms-compared$1#services-that-hold-the-sockets-for-you"
+      }
+    },
+    {
+      "src": "^/articles/deploy-fastapi-sse-streaming(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/websockets-sse-scale-to-zero$1#streaming-a-short-answer-from-fastapi"
+      }
+    },
+    {
+      "src": "^/articles/spring-boot-docker-memory(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/where-to-host-spring-boot$1#how-much-memory-does-spring-boot-need"
+      }
+    },
+    {
+      "src": "^/articles/microvm-suspend-vs-pause-in-ram-fly-koyeb-unikraft(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/which-hosting-platforms-scale-to-zero$1"
+      }
+    },
+    {
+      "src": "^/articles/scale-to-zero-pricing-compared(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/which-hosting-platforms-scale-to-zero$1#three-monthly-bills-worked-out"
+      }
+    },
+    {
+      "src": "^/articles/retry-failed-cron-jobs(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/why-cron-job-did-not-run$1#retry-only-what-can-succeed"
+      }
+    },
+    {
+      "src": "^/articles/cron-404-after-rollback(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/why-cron-job-did-not-run$1#the-cron-runs-but-the-app-answers-404"
+      }
+    },
+    {
+      "src": "^/articles/replit-alternatives(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/why-is-replit-so-expensive$1"
+      }
+    },
+    {
+      "src": "^/articles/ai-agent-workflow-human-approval(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/workflow-human-approval-step$1#approvals-inside-an-ai-agent"
+      }
+    },
+    {
+      "src": "^/articles/workflow-sleep-3-days-cost-compared(|\\.md)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/articles/workflow-sleep-days-without-idle-server$1#what-1000-sleeping-runs-cost"
+      }
+    },
+    {
       "src": "^/docs/build/source/?$",
       "status": 308,
       "headers": {

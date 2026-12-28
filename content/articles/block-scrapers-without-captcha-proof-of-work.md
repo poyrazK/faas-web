@@ -128,6 +128,14 @@ it's built for incidents rather than always-on use. Render and Fly.io don't
 have a built-in browser challenge; the usual answer there is Cloudflare or
 Anubis in front of the app.
 
+### Anubis in front of an app that sleeps
+
+Anubis is a good choice for a server that is on anyway. In front of an app that
+scales to zero it works against you, because every request reaches the proxy
+first. Keep the proxy running and you pay for 730 hours a month while the app
+sleeps. Let the proxy sleep too, and each burst of bots wakes it. A check on
+the gateway answers before either one starts.
+
 ## Limits
 
 - **It needs JavaScript and cookies.** A visitor with JavaScript off sees a
@@ -152,7 +160,7 @@ For scrapers that run a real browser, pair the challenge with
 in request content, add the
 [OWASP WAF rule](/articles/add-owasp-waf-to-api-without-code). For what bot
 traffic costs on platforms that bill per request, see
-[stop bot traffic from running up your cloud bill](/articles/stop-bot-traffic-cloud-bill-shock), or see our dedicated comparison on why self-hosted [Anubis breaks scale-to-zero idle sleep](/articles/anubis-alternative-managed-proof-of-work-scale-to-zero).
+[stop bot traffic from running up your cloud bill](/articles/stop-bot-traffic-cloud-bill-shock).
 
 ## Sources
 

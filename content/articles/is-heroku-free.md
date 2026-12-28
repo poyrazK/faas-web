@@ -117,7 +117,7 @@ Pick by what the app needs. For a class project with a database, Railway has bot
 its free plan. For a demo you show twice a month, any of the four works. For anything
 a customer uses, pay for a plan: every free one has a limit that pauses or stops the app.
 
-[Free backend hosting in 2026](/articles/free-backend-hosting-tiers-compared)
+[Free backend hosting in 2026](/articles/free-docker-container-hosting)
 covers the rest, and
 [Does Render sleep?](/articles/does-render-free-tier-sleep) goes through
 Render’s spin-down in detail.

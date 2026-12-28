@@ -215,6 +215,38 @@ yours, volumes, TCP and UDP all work.
   [Fly.io or Hetzner for two regions and a standby](/articles/flyio-vs-hetzner-multi-region)
   shows what that involves.
 
+## Render, Railway or Fly.io?
+
+These three get compared most. **Render** fits if you want a fixed price for each service and the least to
+learn. **Railway** fits if you want several databases next to your app and a bill that follows usage.
+**Fly.io** fits if you want the lowest price for something that runs all month, or servers on more than one
+continent, and don't mind a config file.
+
+One API with 512 MB that is awake all month, the smallest paid Postgres and 100 GB of traffic out:
+
+|             | Render, Hobby workspace | Railway Hobby                  | Fly.io    | Gregale Hobby                   |
+| ----------- | ----------------------- | ------------------------------ | --------- | ------------------------------- |
+| API         | $7                      | About $5, plus CPU             | $3.69     | $8.54 over the plan's allowance |
+| Postgres    | $6, plus storage        | About $2.50 if it holds 256 MB | $4        | Included                        |
+| Traffic     | $14.25 for 95 GB        | $5                             | $2        | Included, up to 100 GiB         |
+| Plan        | $0                      | $5, all of it counted as usage | $0        | $10                             |
+| **A month** | **$27.25**              | **About $12.50, plus CPU**     | **$9.69** | **$18.54**                      |
+
+Traffic is half of Render's total. An API that sends small JSON answers costs about $13 there. Gregale's
+number changes with sleep: the same API costs $10 if it sleeps for about half the month.
+
+- **Render or Railway?** On Render you choose a size, and that is the price. On Railway you pay for what the
+  service holds in memory, so a quiet API costs less and a memory leak costs more. Railway starts MongoDB and
+  MySQL in one click. Render has the stronger Postgres, with high availability and read replicas.
+- **Railway or Fly.io?** Railway for the first hour, Fly.io for price and control. Fly.io's managed Postgres
+  jumps from $4 to $38 a month between the small plan and 1 GB.
+- **Fly.io or Render?** On Fly.io, one app can have Machines in several regions behind one address. On Render,
+  each region needs its own service.
+
+To decide in an afternoon, deploy the same branch to two of them. Time a request while the app is warm and
+again after 20 minutes of quiet. Then break a release on purpose and roll it back. Prices checked on December
+25, 2026.
+
 ## How to move without downtime
 
 1. **Copy volumes first.** `fly ssh sftp get` downloads a file from a Machine.

@@ -115,7 +115,7 @@ gregale release follow --app shop --verify`,
     ],
     articleSlugs: [
       'deploy-from-github-actions-without-api-key',
-      'canary-vs-blue-green-vs-rolling-deployment',
+      'canary-deploys',
       'preview-environments',
     ],
     faq: [
@@ -734,7 +734,7 @@ gregale release traffic rollback --app shop`,
     articleSlugs: [
       'keep-user-on-one-version-during-canary',
       'canary-deploys',
-      'canary-vs-blue-green-vs-rolling-deployment',
+      'test-new-version-in-production-before-users',
     ],
     faq: [
       {

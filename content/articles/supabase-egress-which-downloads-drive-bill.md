@@ -87,7 +87,7 @@ before you optimize.
 
 Related: [Supabase pricing with staging and previews](/articles/supabase-pricing-production-staging-previews),
 [Supabase Storage cost for an image-heavy app](/articles/supabase-storage-cost-image-heavy-app) and
-[private object storage without S3 IAM](/articles/private-object-storage-without-s3-iam).
+[private object storage without S3 IAM](/articles/direct-browser-uploads-resumable-multipart-storage).
 Comparing plans: [Appwrite vs Supabase pricing](/articles/appwrite-vs-supabase-pricing) and
 [Supabase Realtime pricing](/articles/supabase-realtime-pricing-chat-room).
 

@@ -36,7 +36,7 @@
     },
     {
       "date": "2026-12-04",
-      "source": "https://gregale.dev/articles/free-discord-bot-hosting-24-7#what-we-measured-on-512-mb",
+      "source": "https://gregale.dev/articles/discord-bot-interactions-endpoint-serverless#did-we-measure-a-256-mb-endpoint",
       "configuredMb": 512,
       "plan": null,
       "request": "/ping",

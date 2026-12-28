@@ -63,19 +63,19 @@ function ResearchIndex() {
           <li>
             <Link
               to="/articles/$slug"
-              params={{ slug: 'scale-to-zero-pricing-compared' }}
+              params={{ slug: 'which-hosting-platforms-scale-to-zero' }}
               className="text-brand underline underline-offset-4"
             >
-              Scale-to-zero pricing in 2026: Fly.io vs Cloud Run vs Railway
+              Which hosting platforms scale to zero, and what they bill
             </Link>
           </li>
           <li>
             <Link
               to="/articles/$slug"
-              params={{ slug: 'free-backend-hosting-tiers-compared' }}
+              params={{ slug: 'free-docker-container-hosting' }}
               className="text-brand underline underline-offset-4"
             >
-              Free backend hosting tiers compared
+              Free container hosting compared
             </Link>
           </li>
           <li>

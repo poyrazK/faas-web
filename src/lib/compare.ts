@@ -433,7 +433,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
       migrateLabel: 'Migrate from Railway',
       articles: [
         'railway-json-config-as-code-deprecated',
-        'nixpacks-deprecated-move-to-railpack',
         'rate-limit-api-per-ip-without-code',
         'hard-cloud-spend-caps',
         'nodejs-api-and-worker',
@@ -1235,7 +1234,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
       migrateDoc: 'migrate-from-coolify',
       migrateLabel: 'Container compatibility',
       articles: [
-        'nixpacks-deprecated-move-to-railpack',
         'backend-without-devops',
         'password-protect-app-basic-auth-ip-allowlist',
         'block-insecure-deploys-security-policy',
@@ -1347,7 +1345,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
       migrateLabel: 'Move a static site without changing DNS',
       articles: [
         'mcp-server-hosting',
-        'host-django-postgres-migrations-rollback',
         'delayed-tasks-without-redis-scale-to-zero',
         'private-microservice-networking-no-vpc',
         'cloudflare-workers-free-tier-limits',
@@ -1465,7 +1462,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       migrateLabel: 'Container compatibility',
       articles: [
         'run-code-on-file-upload-bucket-trigger',
-        'private-object-storage-without-s3-iam',
+        'direct-browser-uploads-resumable-multipart-storage',
         'stop-bot-traffic-cloud-bill-shock',
         'aws-lambda-timeout-limit',
       ],
@@ -1582,7 +1579,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       migrateDoc: 'migrate-from-digitalocean',
       migrateLabel: 'Migrate from DigitalOcean App Platform',
       articles: [
-        'host-bun-hono-postgres-api',
+        'digitalocean-app-platform-vs-kubernetes',
         'zero-restart-secret-rotation',
         'telegram-bot-webhook-scale-to-zero',
       ],
@@ -1604,6 +1601,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           question: 'What happens if a release breaks?',
           answer:
             'On Gregale, a production release first gets 1% of traffic, then 10%, 50% and 100%, and rolls back on its own if 5xx errors rise. On DigitalOcean App Platform, you roll back by hand to one of the ten most recent successful deployments; the rollback doesn’t touch database data.',
+        },
+        {
+          question: 'Can an app on DigitalOcean App Platform keep files on disk?',
+          answer:
+            'No. There is no persistent disk: files are gone after the next deploy, and the disk holds 4 GiB at most. Gregale has no persistent disk either. On both, files belong in object storage and records in a database. If you need a real disk, look at Fly.io, Railway or Render.',
+        },
+        {
+          question: 'What do I need to move from App Platform?',
+          answer:
+            'Your app spec lists it: doctl apps spec get APP_ID > app.yaml. Secret values are encrypted in that file, so collect the real ones before you delete anything. References such as ${db.DATABASE_URL} need a new value, and a PRE_DEPLOY job becomes the release command on Gregale.',
         },
       ],
       sources: [
@@ -1945,7 +1952,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
       migrateDoc: 'deploy-from-source',
       migrateLabel: 'Deploy your backend',
       articles: [
-        'can-netlify-host-a-backend',
         'move-netlify-site-api-background-jobs',
         'render-vs-netlify-site-with-background-job',
         'return-response-and-finish-work-in-background',
@@ -1960,7 +1966,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
         {
           question: 'Can I keep my site on Netlify and move only the API?',
           answer:
-            'Yes, and it is often the best first step. Deploy the API to Gregale, give it an address such as api.example.com, and change one setting in the site. The pages stay where they are, and you can go back by changing the setting again.',
+            'Yes, and it is often the best first step. Deploy the API to Gregale, then add a rewrite to netlify.toml that sends /api/* to its address with status 200. The browser still sees one domain, so there is no CORS to set up, and removing the rewrite takes you back. Netlify ends a proxied request after 26 seconds, so slow work should answer first and finish in the background.',
+        },
+        {
+          question: 'Can Netlify host a Python, PHP or Docker backend?',
+          answer:
+            'No. Netlify runs JavaScript, TypeScript and Go functions, and Node.js servers. Its build image contains Python and PHP, but nothing runs them when a request comes in. On Gregale you deploy FastAPI or Django from source, and Laravel or another stack with a Dockerfile.',
         },
         {
           question: 'Can Netlify run a server that stays on?',

@@ -122,7 +122,7 @@ blank.
 Related: [deploying from GitHub Actions without an API
 key](/articles/deploy-from-github-actions-without-api-key),
 [verifying a production deployment](/articles/verify-production-deployment),
-[canary vs blue-green vs rolling deploys](/articles/canary-vs-blue-green-vs-rolling-deployment)
+[canary vs blue-green vs rolling deploys](/articles/canary-deploys#canary-blue-green-or-rolling)
 and [going back after a bad migration](/articles/rollback-code-and-database).
 
 Sources: the GitHub, Kubernetes, Vercel and Render docs linked above, and

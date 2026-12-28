@@ -86,7 +86,7 @@ built-in engine is usually the simplest choice.
 
 - **Inngest** calls functions in your own app over HTTP, so your code stays on
   your host. It bills executions: a run with five steps uses six. 50,000 a
-  month are free. See [Inngest alternatives](/articles/inngest-alternatives).
+  month are free. See [Inngest alternatives](/articles/trigger-dev-alternatives#if-youre-leaving-inngest).
 - **Trigger.dev** runs your TypeScript tasks on its own machines, with no
   maximum run duration. Waits longer than 5 seconds don't count toward
   compute. See [Trigger.dev alternatives](/articles/trigger-dev-alternatives).

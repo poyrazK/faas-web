@@ -117,7 +117,7 @@ for jobs you can re-create.
 Related: [Celery retries with backoff and jitter](/articles/celery-retry-backoff-jitter),
 [Django RQ vs Celery](/articles/django-rq-vs-celery),
 [pg-boss vs BullMQ](/articles/pg-boss-vs-bullmq) and
-[moving from Celery to durable workflows](/articles/celery-bullmq-to-durable-workflows).
+[moving from Celery to durable workflows](/articles/durable-workflows-python-fastapi#moving-a-celery-chain-over).
 
 Sources: Celery's [tasks guide](https://docs.celeryq.dev/en/stable/userguide/tasks.html)
 and [Redis broker caveats](https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html),

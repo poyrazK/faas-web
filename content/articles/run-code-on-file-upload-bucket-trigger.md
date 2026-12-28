@@ -140,6 +140,6 @@ See [pricing](/pricing).
 
 ## Related
 
-- [Private file storage without access policies](/articles/private-object-storage-without-s3-iam)
+- [Private file storage without access policies](/articles/direct-browser-uploads-resumable-multipart-storage)
 - [Send images without running your app](/articles/serve-images-without-running-your-app)
 - [Docs: run code on upload](/docs/object-storage#run-code-on-upload)

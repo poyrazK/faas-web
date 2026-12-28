@@ -138,7 +138,7 @@ which hides most of the JVM's start time, so there the case for native is memory
 and not speed.
 
 Related: [Spring Boot vs Quarkus](/articles/spring-boot-vs-quarkus), [Spring Boot
-memory in Docker](/articles/spring-boot-docker-memory) and [cold starts by
+memory in Docker](/articles/where-to-host-spring-boot#how-much-memory-does-spring-boot-need) and [cold starts by
 language](/articles/cold-start-times-by-language).
 
 Sources: our test; Quarkus on

@@ -11,8 +11,7 @@ type Landing = OrganicEvent['landing'];
 const pages = new Map<string, Landing>([
   ['/', 'home'],
   ['/articles/free-docker-container-hosting', 'docker_hosting'],
-  ['/articles/free-backend-hosting-tiers-compared', 'free_backend'],
-  ['/articles/free-discord-bot-hosting-24-7', 'discord_hosting'],
+  ['/articles/discord-bot-interactions-endpoint-serverless', 'discord_hosting'],
   ['/articles/railway-alternatives', 'railway_alternatives'],
   ['/articles/railway-json-config-as-code-deprecated', 'railway_migration'],
   ['/vs/railway', 'railway_comparison'],
@@ -168,7 +167,6 @@ function send(event: OrganicEvent) {
 const legacyLandings = new Map<Landing, Landing>([
   ['integration_chatgpt', 'docs'],
   ['integration_claude_code', 'docs'],
-  ['free_backend', 'articles'],
   ['discord_hosting', 'articles'],
 ]);
 

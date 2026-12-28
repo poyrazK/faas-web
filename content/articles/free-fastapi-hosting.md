@@ -15,7 +15,7 @@ were checked on their own pages on December 4, 2026:
 [Koyeb Instances](https://www.koyeb.com/docs/reference/instances) and
 [Koyeb Scale-to-Zero](https://www.koyeb.com/docs/run-and-scale/scale-to-zero).
 The others come from their own docs as checked for our pages on
-[free backend tiers](/articles/free-backend-hosting-tiers-compared) (November
+[free container hosting](/articles/free-docker-container-hosting) (November
 28), [Render’s free tier](/articles/does-render-free-tier-sleep) and
 [Heroku](/articles/is-heroku-free) (December 2), and
 [Vercel](/articles/can-vercel-run-python-go-docker) (December 3). Gregale’s
@@ -56,10 +56,32 @@ cheapest dyno, Eco, costs $5 a month and sleeps after 30 minutes.
   job while the app is asleep. Railway Free runs a worker as long as it keeps
   sending traffic, and Fly.io and Oracle run one all the time.
 
-If your app is Flask rather than FastAPI, our
-[free Flask hosting](/articles/free-flask-hosting) page compares the same
-hosts, and our [PythonAnywhere free tier](/articles/pythonanywhere-free-tier-fastapi-always-on)
-page covers its beta ASGI hosting in detail.
+### If your app is Flask
+
+The same table applies, with one big difference: Flask is a WSGI app, so it runs
+on PythonAnywhere's regular web hosting, which stays loaded between requests. The
+free web app expires after a month, and it can call only sites on PythonAnywhere's
+allowlist. On Gregale, a parked two-route Flask app with gunicorn sent its first
+byte in 450 to 510 ms on December 4, 2026, on a 512 MB instance. The
+[Flask guide](/docs/deploy-flask) has the start command.
+
+### What PythonAnywhere's free plan runs
+
+FastAPI works only on its ASGI hosting, which PythonAnywhere calls beta and
+experimental. You create the site with `pa website create` in a console. Static file
+mappings don't work there, and the price isn't settled. The rest of the free plan got
+smaller for accounts created since January 15, 2026:
+
+| Free account    | What you get                                             |
+| --------------- | -------------------------------------------------------- |
+| Web app         | One, with one worker, so one request at a time           |
+| Scheduled tasks | None; the $10 plan has 20                                |
+| Always-on tasks | None; the $10 plan has one                               |
+| MySQL           | None                                                     |
+| Disk and CPU    | 512 MB, and 100 CPU-seconds a day for consoles and tasks |
+
+A web app stays up day and night, but a background process needs the paid plan. A
+bot can run there for free only as a web app that receives webhooks.
 
 ## Where Gregale fits
 

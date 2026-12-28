@@ -306,7 +306,7 @@ build on production-sized data first, run it on a [branch](/docs/postgres-branch
 Related: [test a migration on a Postgres branch](/articles/test-migration-postgres-branch-ttl),
 [rename a Postgres column during a rolling deploy](/articles/rename-postgres-column-rolling-deploy),
 [Alembic multiple heads](/articles/alembic-multiple-heads) and
-[separate migration and app roles](/articles/postgres-separate-migration-role-vs-app-role).
+[separate migration and app roles](/docs/postgres-migration-role-vs-app-role).
 
 Sources: PostgreSQL's [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html),
 [progress reporting](https://www.postgresql.org/docs/current/progress-reporting.html)

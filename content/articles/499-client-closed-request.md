@@ -168,7 +168,7 @@ Gregale also has its own limit: a request that runs 30 seconds by default
 without your app sending response headers gets 503 `request_budget_exceeded`,
 so a client waiting longer than that gets an answer with a code rather than
 giving up. You can change the limit per route; see
-[per-route request timeouts](/articles/per-route-request-timeout).
+[per-route request timeouts](/articles/504-gateway-timeout#give-each-route-its-own-limit).
 
 For every status code and when to send it, see the
 [HTTP status codes reference](/articles/http-status-codes).

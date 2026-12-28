@@ -177,7 +177,7 @@ there.
 Related: [current transaction is aborted](/articles/current-transaction-is-aborted),
 [Postgres idle in transaction](/articles/postgres-idle-in-transaction),
 [Prisma migrate deploy before traffic](/articles/prisma-migrate-deploy-before-traffic) and
-[separate migration and app roles](/articles/postgres-separate-migration-role-vs-app-role).
+[separate migration and app roles](/docs/postgres-migration-role-vs-app-role).
 
 Sources: PgBouncer's [`max_prepared_statements`](https://www.pgbouncer.org/config.html)
 reference, [FAQ](https://www.pgbouncer.org/faq.html) and [changelog](https://www.pgbouncer.org/changelog.html),

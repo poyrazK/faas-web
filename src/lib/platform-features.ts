@@ -640,7 +640,7 @@ gregale edge rule rm RULE_ID`,
     ],
     articleSlugs: [
       '301-redirects-without-redeploying',
-      'undo-bad-redirect-without-redeploying',
+      'err-too-many-redirects',
       'checkout-maintenance-without-taking-website-offline',
     ],
     faq: [

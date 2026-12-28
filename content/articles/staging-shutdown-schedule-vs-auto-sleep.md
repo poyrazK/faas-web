@@ -106,9 +106,9 @@ by default, and every wake bills at least one suspend timeout. A request to
 a parked app waits for the wake; browsers see a [waking
 page](/docs/scale-to-zero-wake-page) if it takes longer than 1.5 seconds.
 
-Related: [scale-to-zero pricing compared](/articles/scale-to-zero-pricing-compared),
+Related: [scale-to-zero pricing compared](/articles/which-hosting-platforms-scale-to-zero#three-monthly-bills-worked-out),
 [Postgres branch per PR with a TTL](/articles/test-migration-postgres-branch-ttl)
-and [canary vs blue-green vs rolling deploys](/articles/canary-vs-blue-green-vs-rolling-deployment).
+and [canary vs blue-green vs rolling deploys](/articles/canary-deploys#canary-blue-green-or-rolling).
 
 Sources: AWS's EC2 and RDS on-demand price lists for US East and the RDS
 stop-instance guide linked above, checked 20 December 2026. Gregale rates

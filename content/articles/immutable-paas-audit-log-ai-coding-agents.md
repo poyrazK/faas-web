@@ -66,6 +66,29 @@ cron job the agent created, it recorded the cron but not the key. The agent's
 activity log had that part. So for "which agent did this", start with the
 activity log.
 
+## Who started this deployment?
+
+Look for the event `deploy.requested`, and match both the app ID and the deployment ID. The newest event isn't
+always the right one: a later promotion or rollback has its own entry, and maybe another person behind it.
+
+| Question                    | Where to look                                             |
+| --------------------------- | --------------------------------------------------------- |
+| Who asked for this release? | Workspace Activity, `deploy.requested`                    |
+| Who moved traffic later?    | `GET /v1/deployments/{id}/audit`, if it recorded an event |
+| Which version was serving?  | `gregale release traffic status my-api`                   |
+
+Our [read-only script](/examples/deployment-requester.zip) finds the exact event, or says that it can't:
+
+```sh
+python3 find_requester.py --org WORKSPACE_SLUG \
+  --app-id APP_UUID --deployment-id DEPLOYMENT_UUID
+```
+
+Read the answer with care. A key's label names the key, not the person who used it. The name on a Git commit
+isn't proof either. If the exact event is missing, write "unknown". In our test, the script found the key that asked
+for a release, and promoting the release later didn't change that entry. The deployment's own audit list was
+empty, so we couldn't show who had promoted it.
+
 ## What stays after something is deleted?
 
 `GET /v1/audit-log` reads a separate log that doesn't depend on the app or key

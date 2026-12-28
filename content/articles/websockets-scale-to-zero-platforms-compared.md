@@ -153,6 +153,27 @@ Each free option has a catch for a WebSocket server:
 | **Vercel Functions**                         | A function instance                              | Provisioned Memory for the instance's lifetime; Active CPU only on messages | 300 seconds on Hobby; 800 on Pro, or 1,800 in the extended beta     |
 | **Railway**                                  | Your service                                     | The service stays awake while it sends traffic, heartbeats included         | Sleeps 5 to 10 minutes after its last outbound traffic (Serverless) |
 
+## Services that hold the sockets for you
+
+If your app may sleep while clients stay connected, something else has to keep the connection open. Five products
+do that:
+
+| Product                        | What you pay while clients are quiet                               | What it holds                 | Fits best                                                          |
+| ------------------------------ | ------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------ |
+| **Cloudflare Durable Objects** | No compute time while the object hibernates                        | WebSockets                    | Apps that already run on Workers                                   |
+| **Fastly Fanout**              | Connection minutes, messages and traffic, plus Fastly Compute      | WebSockets, SSE, long polling | Users around the world, in front of any HTTP server                |
+| **Pushpin**, open source       | Nothing per connection, but the Pushpin server runs all month      | WebSockets, SSE, HTTP streams | Teams who want to run it themselves                                |
+| **Amazon API Gateway**         | $0.25 per million connection minutes                               | WebSockets, 2 hours at most   | Apps on AWS with Lambda                                            |
+| **Gregale managed realtime**   | No app compute; delivered messages count toward the plan's traffic | WebSockets and SSE            | An HTTP backend in any language that should sleep between messages |
+
+They work in a similar way. The product answers the heartbeats. When a client sends something, it calls your
+backend with an ordinary request, and your backend answers and may sleep again. To send to clients, your backend
+makes one short HTTP call.
+
+They don't help when data never stops. A game that sends 30 updates a second keeps your code busy either
+way, so run a normal WebSocket server for it. For tens of thousands of quiet sockets on Workers, Durable Objects
+cost less per connection than Gregale. Checked in each vendor's documentation on December 9, 2026.
+
 ## One quiet client, connected all month
 
 What a single client that stays connected for 30 days and sends nothing costs,
@@ -254,8 +275,7 @@ for the setup. A runnable chat and notifications example is
 Streamlit apps hold one WebSocket per open browser tab, so the same rules
 decide when they can sleep; see
 [Where to host a Streamlit app in 2026](/articles/host-streamlit-app-without-sleeping).
-For a deeper side-by-side look at connection-offload proxies (Cloudflare Durable Objects Hibernation, Fastly Fanout, Pushpin GRIP, AWS API Gateway, and Gregale Managed Realtime), see
-[WebSocket & SSE offload compared](/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives), and for external messaging SaaS see [Pusher & Ably alternatives](/articles/pusher-ably-alternatives-websockets-scale-to-zero).
+For hosted messaging services, see [Pusher & Ably alternatives](/articles/pusher-ably-alternatives-websockets-scale-to-zero).
 
 ## Sources
 

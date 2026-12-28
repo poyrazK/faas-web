@@ -65,16 +65,16 @@ that scale to zero, which most hosts here don't have.
 
 If the cloud is the reason, look for the service that does the same job:
 
-|                      | Google Cloud Run                                          | Azure Container Apps                                                             | Amazon ECS Express Mode                                              |
-| -------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| You give it          | An image or source                                        | An image or source                                                               | An image and two IAM roles                                           |
-| You get              | A URL, HTTPS, autoscaling                                 | A URL, HTTPS, autoscaling                                                        | A URL, a load balancer with HTTPS, autoscaling                       |
-| Scale to zero        | Yes                                                       | Yes, with `minReplicas` at 0                                                     | Not for web traffic: tasks on Fargate keep running                   |
-| Free every month     | 180,000 vCPU-seconds, 360,000 GiB-seconds, 2M requests    | 180,000 vCPU-seconds, 360,000 GiB-seconds, 2M requests                           | None for the service; you pay for Fargate and the load balancer      |
-| vCPU-second in use   | $0.000024                                                 | $0.000024 in East US                                                             | Fargate rates                                                        |
-| Longest HTTP request | 60 minutes                                                | 4 minutes                                                                        | Set on the load balancer                                             |
-| Batch jobs           | Cloud Run jobs                                            | Container Apps jobs                                                              | A separate ECS task you start or schedule                            |
-| Good next read       | [Cloud Run pricing](https://cloud.google.com/run/pricing) | [Azure Container Apps alternatives](/articles/azure-container-apps-alternatives) | [AWS App Runner alternatives](/articles/aws-app-runner-alternatives) |
+|                      | Google Cloud Run                                          | Azure Container Apps                                          | Amazon ECS Express Mode                                              |
+| -------------------- | --------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| You give it          | An image or source                                        | An image or source                                            | An image and two IAM roles                                           |
+| You get              | A URL, HTTPS, autoscaling                                 | A URL, HTTPS, autoscaling                                     | A URL, a load balancer with HTTPS, autoscaling                       |
+| Scale to zero        | Yes                                                       | Yes, with `minReplicas` at 0                                  | Not for web traffic: tasks on Fargate keep running                   |
+| Free every month     | 180,000 vCPU-seconds, 360,000 GiB-seconds, 2M requests    | 180,000 vCPU-seconds, 360,000 GiB-seconds, 2M requests        | None for the service; you pay for Fargate and the load balancer      |
+| vCPU-second in use   | $0.000024                                                 | $0.000024 in East US                                          | Fargate rates                                                        |
+| Longest HTTP request | 60 minutes                                                | 4 minutes                                                     | Set on the load balancer                                             |
+| Batch jobs           | Cloud Run jobs                                            | Container Apps jobs                                           | A separate ECS task you start or schedule                            |
+| Good next read       | [Cloud Run pricing](https://cloud.google.com/run/pricing) | [Leaving Azure Container Apps](#leaving-azure-container-apps) | [AWS App Runner alternatives](/articles/aws-app-runner-alternatives) |
 
 AWS had a closer match in App Runner, but it stopped taking new customers on April 30, 2026. AWS Lambda also scales to zero and can run a container image, but your code has to
 fit Lambda's event model instead of listening on a port.
@@ -207,6 +207,33 @@ The image runs almost anywhere. These are the parts that don't come along:
 
 Then run both side by side: deploy, send a copy of real requests to the new address, and
 switch the DNS record when the answers match.
+
+## Leaving Azure Container Apps
+
+Check two things first, because they need no move:
+
+- **Cold starts.** `az containerapp update` with `--min-replicas 1` keeps one replica
+  ready. With 0.25 vCPU and 0.5 GiB that costs about $4 a month after the free
+  allowance, as long as the replica is idle. A smaller image, in a registry in the
+  same region, helps as well.
+- **Another service in Azure.** App Service runs one website or API on a plan with a
+  fixed price and no scale to zero. Azure Kubernetes Service gives you the Kubernetes
+  API that Container Apps hides.
+
+Stay if your replicas follow a queue through KEDA, or if the app signs in to other
+Azure services with a managed identity. People mostly leave because a request ends
+after 240 seconds, and because one app needs a resource group, an environment, a
+registry and an identity.
+
+| On Container Apps                 | On the new host                                                                   |
+| --------------------------------- | --------------------------------------------------------------------------------- |
+| `targetPort`                      | Most hosts set `PORT`. Read it, and listen on 0.0.0.0                             |
+| Image in Azure Container Registry | Give the host a pull token, or build from Git                                     |
+| Key Vault references              | Copy the values. References don't work outside Azure                              |
+| Managed identity                  | A key or connection string for each Azure service you still call                  |
+| KEDA scale rules                  | Only scaling on requests carries over. A queue reader becomes an always-on worker |
+| Dapr sidecar                      | Call the service or the broker from your code                                     |
+| Container Apps jobs               | Cloud Run jobs, or cron jobs on Render and Railway                                |
 
 ## Moving from Cloud Run to Gregale
 

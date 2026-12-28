@@ -117,7 +117,7 @@ worker. A worker polling every 15 seconds is activity, so the database
 stays up while the worker runs rather than suspending after its idle
 timeout.
 
-Related: [deploying ASP.NET Core with Docker](/articles/deploy-aspnet-core-docker), [separate migration and app roles](/articles/postgres-separate-migration-role-vs-app-role), [a Postgres LISTEN/NOTIFY queue](/articles/postgres-listen-notify-queue), [retrying failed cron jobs](/articles/retry-failed-cron-jobs) and [NestJS with a separate BullMQ worker](/articles/nestjs-bullmq-separate-worker).
+Related: [deploying ASP.NET Core with Docker](/articles/deploy-aspnet-core-docker), [separate migration and app roles](/docs/postgres-migration-role-vs-app-role), [a Postgres LISTEN/NOTIFY queue](/articles/postgres-listen-notify-queue), [retrying failed cron jobs](/articles/why-cron-job-did-not-run#retry-only-what-can-succeed) and [NestJS with a separate BullMQ worker](/articles/nestjs-bullmq-separate-worker).
 
 Sources: the Hangfire docs and Hangfire.PostgreSql README linked above,
 checked 20 December 2026. Results reproduced locally with Hangfire 1.8.25,

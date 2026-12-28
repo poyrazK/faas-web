@@ -179,8 +179,8 @@ Railway has.
 
 - **`NIXPACKS`.** Railway's reference now lists only `RAILPACK`, the default,
   and `DOCKERFILE`. Change the value to `RAILPACK` and test the build in
-  staging. [Moving from Nixpacks to
-  Railpack](/articles/nixpacks-deprecated-move-to-railpack) covers what breaks.
+  staging. [Moving nixpacks.toml to
+  Railpack](#moving-nixpackstoml-to-railpack) covers what breaks.
 - **You have a Dockerfile.** Railway builds with a Dockerfile whenever it finds
   one, so a file that says `NIXPACKS` may never have used it. Write
   `builder: 'DOCKERFILE'`.
@@ -195,6 +195,59 @@ const api = service('api', {
   },
 });
 ```
+
+## Moving nixpacks.toml to Railpack
+
+Nixpacks is in maintenance mode, and its README recommends Railpack. No end date is announced, and it
+still builds on Coolify and Dokploy. The catch is your settings: Railpack doesn't read `nixpacks.toml` or
+`NIXPACKS_*` variables, and it doesn't warn you. A start command, a build step or a system package that
+exists only there is missing after the switch.
+
+| Nixpacks (`nixpacks.toml` or variable)           | Railpack (`railpack.json` or variable)                           |
+| ------------------------------------------------ | ---------------------------------------------------------------- |
+| `[start] cmd` / `NIXPACKS_START_CMD`             | `deploy.startCommand` / `RAILPACK_START_CMD`                     |
+| `[phases.build] cmds` / `NIXPACKS_BUILD_CMD`     | `steps.build.commands` / `RAILPACK_BUILD_CMD`                    |
+| `[phases.install] cmds` / `NIXPACKS_INSTALL_CMD` | `steps.install.commands` / `RAILPACK_INSTALL_CMD`                |
+| `[phases.setup] nixPkgs` / `NIXPACKS_PKGS`       | `packages`, for example `{ "node": "22" }` / `RAILPACK_PACKAGES` |
+| `aptPkgs` / `NIXPACKS_APT_PKGS`                  | `buildAptPackages` and `deploy.aptPackages`                      |
+| `providers`                                      | `provider`                                                       |
+| `NIXPACKS_NO_CACHE`                              | `RAILPACK_DISABLE_CACHES`                                        |
+
+A file that installed `ffmpeg` and started `node dist/server.js` becomes:
+
+```json
+{
+  "$schema": "https://schema.railpack.com",
+  "packages": { "node": "22" },
+  "deploy": {
+    "startCommand": "node dist/server.js",
+    "aptPackages": ["...", "ffmpeg"]
+  }
+}
+```
+
+The `"..."` keeps Railpack's own list and adds yours. Railpack's packages come from Mise, so a Nix package
+name may not exist there; system libraries go under the apt keys. It runs a Node app's `build` script by
+itself.
+
+Do it in this order:
+
+1. Pin the language version in the repository, with `engines.node` or `.python-version`, while Nixpacks
+   still builds the app.
+2. Write `railpack.json` and leave `nixpacks.toml` in place. The two don't conflict.
+3. Build a staging copy and read its log for the start command and the packages.
+4. Compare it with production: one page, one background task, and whatever uses a system package.
+5. Switch, keep the last Nixpacks deployment for a rollback, then delete `nixpacks.toml`.
+
+Railpack is before version 1.0, so an unchanged repository can build differently after an update.
+Since 0.46.0 (December 7, 2026), Flask and FastAPI start from the file Railpack finds, so `server.py`
+starts as `server:app`. Since 0.45.0 (December 2), a project that pins nothing gets Go 1.26, Rust 1.98
+and pnpm 12.
+
+Gregale reads the start command and the Node and Python versions from the same `railpack.json`. On December
+5, 2026 we deployed an app whose start command existed only in `nixpacks.toml`. The deploy failed,
+because there was nothing to start. With `railpack.json` added, it was serving after 77 seconds. Apt packages
+and custom steps go in a `Dockerfile` there.
 
 ## Monorepos and split repositories
 

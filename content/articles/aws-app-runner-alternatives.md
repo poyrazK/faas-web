@@ -78,6 +78,31 @@ least two. Express Mode's default size is larger, 1 vCPU and 2 GB, which makes t
 task $36.04. Up to 25 Express services in one VPC share a load balancer, so the
 gap shrinks once you have several.
 
+## If you stay: pause the quiet hours
+
+A service that people use only in working hours can cost less without a move. As
+an example, take 1 vCPU and 2 GB, busy 10 hours on weekdays and 2 on weekend
+days, with a second instance at peak and 20 deploys a month. At the rates AWS
+listed on December 20, 2026, that is $30.04 a month: $17.81 for CPU, $10.83
+for memory and $1.40 for builds and automatic deployments.
+
+Pausing it on weekday nights and weekends takes $6.57 off the memory line:
+
+```bash
+aws apprunner pause-service --service-arn "$SERVICE_ARN"    # 20:00 weekdays
+aws apprunner resume-service --service-arn "$SERVICE_ARN"   # 08:00 weekdays
+aws apprunner describe-service --service-arn "$SERVICE_ARN" \
+  --query 'Service.Status'                                  # RUNNING or PAUSED
+```
+
+- A paused service answers nobody, and files on its local disk are gone when it
+  resumes. Start it well before the first person arrives.
+- Look for uptime checks at night. App Runner bills at least a minute of CPU each
+  time an idle instance starts working, so a check every five minutes can cost
+  about as much as the pause saves.
+- Don't move for a small bill alone. Sixteen hours of work at $100 an hour takes
+  years to earn back from a $30 service. Move for features App Runner won't get.
+
 ## At a glance
 
 | Platform                      | Free option                                                 | Lowest paid option                                           | Deploys from             | Idle apps                                             |
@@ -179,7 +204,7 @@ traffic included, from Git or an image.
 - **Better than App Runner when:** a small service is busy all day.
 - **Watch out for:** services don't scale to zero unless DigitalOcean lets you
   into its [private preview](https://docs.digitalocean.com/products/app-platform/how-to/scale-to-zero/).
-  See [DigitalOcean App Platform alternatives](/articles/digitalocean-app-platform-alternatives).
+  See [Gregale vs DigitalOcean App Platform](/vs/digitalocean).
 
 ### Northflank
 

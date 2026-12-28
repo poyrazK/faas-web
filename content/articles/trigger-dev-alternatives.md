@@ -123,7 +123,7 @@ time, and remembers finished steps. It counts one execution per run plus one per
   Vercel or a similar host and want no worker.
 - **Watch out for:** each step must finish inside your host's request limit. The price goes
   from $0 to $99 when you pass 50,000 executions. See
-  [Inngest alternatives](/articles/inngest-alternatives).
+  [if you're leaving Inngest](#if-youre-leaving-inngest).
 
 ### DBOS
 
@@ -143,8 +143,8 @@ schedules and job trees. It doesn't record steps inside a job.
 - **Better than Trigger.dev when:** jobs are short, one retry policy is enough, and you
   already run Redis and a worker.
 - **Watch out for:** a job that fails halfway starts again from its beginning.
-  [Moving from Celery or BullMQ to durable
-  workflows](/articles/celery-bullmq-to-durable-workflows) shows when that becomes a problem.
+  [Moving a BullMQ flow to a durable
+  workflow](/articles/durable-workflows-nodejs#moving-a-bullmq-flow-over) shows when that becomes a problem.
 
 ### Temporal
 
@@ -196,6 +196,45 @@ billing.
   There is one region and no GPU. One app can hold 100 waiting runs on Hobby, 1,000 on Pro
   and 10,000 on Scale. Realtime run updates for a browser, which Trigger.dev has, don't
   exist: you save progress in your database.
+
+## If you're leaving Inngest
+
+The same list applies, and the price works differently. Inngest is free for 50,000 executions a
+month with 5 steps running at once, and Pro is $99 with 1 million. It counts one execution for the
+run and one for each `step.run()`, so work out your own number first:
+
+- **A signup flow with 3 steps** is 4 executions. The free plan covers 12,500 runs a month.
+- **An AI agent with 20 turns,** each with a model call and a tool call as steps, is 41
+  executions. The free plan covers about 1,200 runs, and Pro about 24,000.
+
+Stay if your functions have few steps, if you use its flow control such as throttling per
+customer, or if your app is spread over several hosts. You can also run it yourself:
+`inngest start` is one binary, with SQLite by default, though Inngest doesn't guarantee support
+for it.
+
+When you move, check two limits on the new engine: the longest wait, and how long one step may
+take. Send new events to the new engine and let the runs that have started finish on Inngest. A run
+that sleeps for 30 days needs the old account for 30 days.
+
+### Do you need an engine at all?
+
+For "send a reminder three days after signup", a table and a cron are enough. Store the time, and
+let the cron take what is due:
+
+```sql
+UPDATE reminders SET sent_at = now()
+WHERE id IN (
+  SELECT id FROM reminders
+  WHERE sent_at IS NULL AND due_at <= now()
+  ORDER BY due_at LIMIT 100
+  FOR UPDATE SKIP LOCKED
+)
+RETURNING id, user_id;
+```
+
+Two workers can run this at once and never take the same row. It marks a reminder as sent before
+you send it, so a crash in between loses that one. Use an engine when a job has several steps that
+must not repeat, or waits for a person.
 
 ## Should you self-host Trigger.dev instead?
 

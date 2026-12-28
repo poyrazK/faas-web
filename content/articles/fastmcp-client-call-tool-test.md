@@ -118,7 +118,7 @@ within the app's request timeout: 300 seconds after the first MCP deploy
 
 Related: [hosting a Python FastMCP server](/articles/host-python-fastmcp-server),
 [monitoring MCP readiness and tool drift](/articles/monitor-mcp-server-readiness-tool-drift),
-[MCP tools/list timeouts and schema drift](/articles/mcp-tools-list-timeout-schema-drift-deploy)
+[MCP tools/list timeouts and schema drift](/articles/monitor-mcp-server-readiness-tool-drift#when-a-tool-call-is-cut-off)
 and [what an MCP server is](/articles/what-is-an-mcp-server).
 
 Sources: FastMCP's [client](https://gofastmcp.com/clients/client) and

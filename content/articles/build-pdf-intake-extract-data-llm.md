@@ -163,6 +163,6 @@ Gregale facts come from the runs above, [object storage](/docs/object-storage) a
 
 ## Related
 
-- [Download files after a background job finishes](/articles/download-files-after-a-background-job-finishes)
+- [Download files after a background job finishes](/articles/batch-jobs-fan-out-retry-failed-inputs#download-the-files-after-the-job-is-done)
 - [Move one memory-heavy route to its own app](/articles/move-memory-heavy-route-to-own-app)
 - [Build an assistant with history and limits](/articles/build-ai-assistant-with-history-and-limits)

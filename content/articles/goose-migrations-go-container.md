@@ -138,10 +138,10 @@ databases:
 
 Have `migrate` read `MIGRATION_DATABASE_URL` and `serve` read
 `DATABASE_URL`. A static Go binary in a distroless image starts quickly
-when a parked app wakes; see [hosting a Go API with scale to
-zero](/articles/host-go-api-scale-to-zero).
+when a parked app wakes; see [deploying a Go
+service](/docs/deploy-go).
 
-Related: [CREATE INDEX CONCURRENTLY in Postgres](/articles/postgres-create-index-concurrently), [separate migration and app roles](/articles/postgres-separate-migration-role-vs-app-role), [going back after a bad migration](/articles/rollback-code-and-database) and [Drizzle vs Prisma migrations](/articles/drizzle-vs-prisma-production-migrations).
+Related: [CREATE INDEX CONCURRENTLY in Postgres](/articles/postgres-create-index-concurrently), [separate migration and app roles](/docs/postgres-migration-role-vs-app-role), [going back after a bad migration](/articles/rollback-code-and-database) and [Drizzle vs Prisma migrations](/articles/drizzle-vs-prisma-production-migrations).
 
 Sources: the Goose, golang-migrate and Atlas docs linked above, checked 20
 December 2026. Results reproduced locally with Goose v3.30.2, pgx v5.13.0,

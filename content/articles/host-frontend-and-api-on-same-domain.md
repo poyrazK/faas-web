@@ -51,6 +51,32 @@ CORS settings, and why cookies of the site also reach the API.
 With an API key you can also send the rule as JSON to `POST /v1/apps/my-shop/edge-rules`. The part
 that names the target is `"action": { "target_app_slug": "my-api" }`.
 
+## Example: React and FastAPI
+
+Vite's `server.proxy` works only on the development server. It isn't part of the build, so
+`/api` returns a 404 or a page of HTML after you deploy. The route rule takes its place:
+
+```bash
+gregale deploy --source=worktree --path frontend --name my-web
+gregale deploy --source=worktree --path backend --name my-api
+gregale edge rule create --app my-web --kind route \
+  --match-host @app --match-path '/api/**' --route-target-slug my-api
+```
+
+Then check two addresses that don't exist. The first answer should be JSON from FastAPI, the
+second a 404 from the frontend:
+
+```bash
+curl -i https://my-web.gregale.app/api/absent
+curl -i https://my-web.gregale.app/assets/absent.js
+```
+
+If you get a page of HTML with a `200`, the frontend's fallback is catching `/api`. We ran this in
+Chromium with two apps: the page read JSON from FastAPI without a redirect or a CORS header, and a
+new release of the API changed the answer while the frontend stayed as it was.
+[Get the starter](https://github.com/gregale-dev/react-fastapi-same-domain)
+([ZIP](/examples/react-fastapi-same-domain.zip)).
+
 ## When one app is enough
 
 If one person works on a small site, put both into one app. You have one release and nothing to
@@ -86,7 +112,6 @@ of both apps, and each one sleeps on its own. Hobby is $10 a month, Pro $30 and 
 
 ## Related
 
-- [Put React and FastAPI on one address](/articles/deploy-react-fastapi-same-domain)
 - [Fix CORS errors when you need two addresses](/articles/fix-cors-errors-without-changing-backend-code)
 - [Wake two sleeping services together](/articles/chained-cold-starts-wake-services-together)
 - [Docs: route rules](/docs/edge-rules#route)

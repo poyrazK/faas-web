@@ -98,7 +98,7 @@ runs every night, use a [schedule](/articles/scale-to-zero-cron-jobs-event-trigg
 - **Keep a file.** What the command writes to the disk is gone at the end. Send results to the
   database or a bucket, or print them.
 - **Create tables with the normal login.** The app's login can read and write rows. A migration
-  has [its own login](/articles/postgres-separate-migration-role-vs-app-role).
+  has [its own login](/docs/postgres-migration-role-vs-app-role).
 - **Give everybody a shell.** An open session with `-it` is in preview too, but your account may
   not have it yet. `gregale feature list` tells you. All commands on this page work without it.
 

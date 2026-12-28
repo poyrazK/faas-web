@@ -268,4 +268,4 @@ Checked against each vendor's own pages on December 24, 2026:
 [Dokploy pricing](https://dokploy.com/pricing),
 [Gregale pricing](/pricing).
 
-Related: [Render vs Railway vs Fly.io for a production API](/articles/render-vs-railway-vs-flyio).
+Related: [Render vs Railway vs Fly.io for a production API](/articles/flyio-alternatives#render-railway-or-flyio).

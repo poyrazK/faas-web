@@ -122,6 +122,59 @@ While the run waited, Gregale did not bill for it. From 13:36 to 13:43 the
 whole app was billed 0.0012 GB-hours, about 8 seconds of a 520 MB instance, and
 that included a scheduled run of another workflow.
 
+## Approvals inside an AI agent
+
+An agent that sends refunds or emails needs the same wait, once for each risky
+action. Make every model call and every tool call a step, and give each
+approval its own event name:
+
+```js
+export const agentTask = defineWorkflow('agent_task', async (task, wf) => {
+  const plan = await wf.step('plan', () => model.plan(task), {
+    retry: { maxAttempts: 4, backoff: 'exponential' },
+  });
+  const results = [];
+  for (const [i, action] of plan.actions.entries()) {
+    if (action.needsApproval) {
+      await wf.step('ask_approval', ({ idempotencyKey }) =>
+        chat.ask(wf.runId, i, action, idempotencyKey)
+      );
+      const decision = await wf.waitForEvent('approval', {
+        event: `decision_${i}`,
+        timeout: '2d',
+      });
+      if (!decision?.approved) {
+        results.push({ tool: action.tool, skipped: decision ? 'rejected' : 'no answer' });
+        continue;
+      }
+    }
+    results.push(await wf.step('run_tool', (ctx) => tools[action.tool](action.args, ctx)));
+  }
+  return results;
+});
+```
+
+- **Use one event name per action.** With one shared `decision` name, a click
+  that comes after the first wait timed out would answer the second action.
+- **A finished step isn't repeated.** After a restart the model isn't asked for
+  the plan again, and `run_tool`, `run_tool#2` and `run_tool#3` each have their
+  own idempotency key to pass to the payment or email API.
+- **Bad input shouldn't retry.** Throw `NonRetryableError` when the model
+  proposes a refund of 0. The run fails with that message.
+
+We ran this loop on Gregale on December 6, 2026, with stubs for the model and
+the tools. We approved a $49.00 refund and rejected an email, and the run ended
+with `[lookup_order, issue_refund, {email_customer: rejected}]`. The refund was
+called twice, because the platform answered 503 after the app had already done
+the work. Both calls carried the same idempotency key, so a payment API that
+checks it pays once. In a second run the model answered 429 twice, and the plan
+step succeeded on its third attempt. Those runs used one shared event name; we
+checked the version above with the SDK's local runner.
+
+A model call has to finish within the `timeout` under `code:` in
+`gregale.yaml`. One run can hold 1,000 operations and 1.5 MiB of recorded
+results, so keep long transcripts in object storage.
+
 ## How other engines wait for a person
 
 Checked on each vendor's own pages on December 6, 2026:

@@ -110,7 +110,7 @@ the longest wait, and the size limit on saved results.
   first table can wait without billing compute for the wait.
 
 On Gregale, [agent workflows](/docs/code-workflows-agents) record each model
-call and tool call as a step, and [an approval step](/articles/ai-agent-workflow-human-approval)
+call and tool call as a step, and [an approval step](/articles/workflow-human-approval-step#approvals-inside-an-ai-agent)
 can wait for days.
 
 ## Is there something more reliable than Temporal?
@@ -239,10 +239,9 @@ or more than 100 runs at once. An earlier test with a Go app is in
 - [Temporal vs Airflow](/articles/temporal-vs-airflow-backfills) for backfills
 - [Vercel Workflow and Cloudflare Workflows
   alternatives](/articles/vercel-workflow-cloudflare-workflows-alternatives)
-- [Inngest alternatives](/articles/inngest-alternatives) and [Trigger.dev
-  alternatives](/articles/trigger-dev-alternatives)
+- [Trigger.dev and Inngest alternatives](/articles/trigger-dev-alternatives)
 - [What a three-day sleep costs on each
-  engine](/articles/workflow-sleep-3-days-cost-compared)
+  engine](/articles/workflow-sleep-days-without-idle-server#what-1000-sleeping-runs-cost)
 - [Changing workflow code while runs are in
   flight](/articles/change-workflow-code-while-runs-in-flight)
 

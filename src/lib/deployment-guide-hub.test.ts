@@ -11,7 +11,9 @@ const bodies = import.meta.glob<string>('../../content/articles/*.md', {
 describe('deployment guide hub', () => {
   it('uses distinct published articles and their corresponding runnable repositories', () => {
     const guides = DEPLOYMENT_GUIDE_GROUPS.flatMap((group) => group.guides);
-    expect(new Set(guides.map((guide) => guide.article)).size).toBe(guides.length);
+    expect(new Set(guides.map((guide) => `${guide.article}#${guide.section ?? ''}`)).size).toBe(
+      guides.length
+    );
     expect(new Set(guides.map((guide) => guide.repository)).size).toBe(guides.length);
     const published = new Set(ARTICLES.map((article) => article.slug));
     for (const guide of guides) {

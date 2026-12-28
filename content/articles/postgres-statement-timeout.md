@@ -130,7 +130,7 @@ and lock timeouts. Collection is opt-in and bounded. See
 
 Related: [deadlock detected](/articles/postgres-deadlock-detected),
 [idle in transaction](/articles/postgres-idle-in-transaction),
-[per-route request timeouts](/articles/per-route-request-timeout) and
+[per-route request timeouts](/articles/504-gateway-timeout#give-each-route-its-own-limit) and
 [504 gateway timeout](/articles/504-gateway-timeout).
 
 Sources: PostgreSQL's [client connection defaults](https://www.postgresql.org/docs/current/runtime-config-client.html)

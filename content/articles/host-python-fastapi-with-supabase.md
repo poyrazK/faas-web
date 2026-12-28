@@ -167,6 +167,47 @@ unset TOKEN_A TOKEN_B
 
 A healthy deploy by itself does not prove the database query worked. Both signed-in requests must return HTTP 200 with the expected JSON; user B must never see A’s note. The local sample can test routing against a mock upstream, but only this two-user test against an actual Supabase project proves the table’s live policies.
 
+## Call it from a Lovable app
+
+A Lovable project that is connected to your own Supabase project can keep both. Add FastAPI
+only for the part that needs Python, such as making a PDF. (An app on Lovable Cloud has a
+different, managed backend; this doesn't cover it.)
+
+1. Deploy the API with the exact address of your published Lovable site as the allowed origin.
+   Editor previews and custom domains have other addresses.
+2. In the frontend, read the signed-in user's token with `supabase.auth.getSession()` and send
+   it as `Authorization: Bearer …` to your API's fixed address. Never take that address from the
+   page's URL.
+3. Test with two users. The owner of a report gets the file. Another user gets a `404`, and a
+   request without a token gets a `401`.
+
+Keep Gregale keys and Supabase secret keys out of the Lovable code. The
+[PDF export example](https://github.com/gregale-dev/lovable-fastapi-pdf) has the API, the button's
+code and the SQL.
+
+## Give each pull request its own Supabase branch
+
+[Supabase branches](https://supabase.com/docs/guides/deployment/branching) have their own data,
+keys and users. Gregale builds a preview for each pull request, but it doesn't pair the two, so
+tell the API which branch belongs to which PR. Set `PREVIEW_TARGETS` for previews only:
+
+```json
+{
+  "17": { "ref": "<branch-A-project-ref>", "publishable_key": "sb_publishable_REPLACE_A" },
+  "28": { "ref": "<branch-B-project-ref>", "publishable_key": "sb_publishable_REPLACE_B" }
+}
+```
+
+```bash
+gregale env set --app YOUR_APP --env pr-preview --interactive
+```
+
+The API picks its entry with `GREGALE_PR_NUMBER`, which Gregale sets, and never with a number from
+the browser. Refuse the request when there is no entry. A function in the database can check the
+number again before it writes, so a wrong entry changes nothing. The
+[example](https://github.com/gregale-dev/supabase-pr-preview-fastapi) does both. We tested that
+check with three local Postgres copies and a simulated login, not with hosted Supabase branches.
+
 ## Troubleshooting
 
 - **401:** Send a current access token issued by this same Supabase project. A publishable key isn’t a user token.
@@ -178,13 +219,9 @@ When finished, remove the disposable app and test project from their dashboards 
 
 ## Related guides
 
-- [Add a Python backend to a Lovable app](/articles/lovable-python-backend-fastapi)
-
 - [Gregale first deploy](/docs/quickstart)
 - [Supabase Auth: get the current user](https://supabase.com/docs/reference/python/auth-getuser)
 - [Supabase Data API](https://supabase.com/docs/guides/api)
-
-Testing a schema change in a PR? See [how to bind a FastAPI preview to an isolated Supabase branch](/articles/fastapi-pr-preview-supabase-branch).
 
 Related: [Railway vs Supabase for an API and logins](/articles/railway-vs-supabase),
 [Supabase Edge Functions limits](/articles/supabase-edge-functions-limits-when-to-use-worker) and

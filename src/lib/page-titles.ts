@@ -30,8 +30,6 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Does Render sleep? Free-tier spin-down, wake time and fixes',
   '/articles/does-vercel-have-cold-starts':
     'Does Vercel have cold starts? When they happen and how to cut them',
-  '/articles/free-backend-hosting-tiers-compared':
-    'Free backend hosting in 2026: Cloud Run vs Lambda vs Render & more',
   '/articles/github-webhook-redelivery-idempotency':
     'Handle GitHub webhook redeliveries without running a job twice',
   '/articles/host-laravel-app-queue-worker-database':
@@ -42,20 +40,12 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
     'Hosting platforms whose MCP server deploys, reads logs and rolls back',
   '/articles/mcp-server-hosting-cost':
     'How much does it cost to host an MCP server? 11 providers compared',
-  '/articles/migrate-val-town-mcp-server-to-gregale':
-    'Migrate a Val Town MCP server without breaking existing clients',
   '/articles/private-microservice-networking-no-vpc':
     'Private service-to-service networking without a VPC or Kubernetes',
   '/articles/promote-staging-to-production-without-rebuilding':
     'Promote staging to production without rebuilding the image',
-  '/articles/pythonanywhere-free-tier-fastapi-always-on':
-    'PythonAnywhere free tier in 2026: FastAPI and always-on tasks',
-  '/articles/run-python-script-on-schedule-without-server':
-    'How to run a Python script on a schedule without a server',
   '/articles/run-script-on-schedule-cron-hosting-compared':
     'Cron job hosting in 2026: GitHub Actions vs Workers vs Vercel & more',
-  '/articles/scale-to-zero-pricing-compared':
-    'Scale-to-zero pricing in 2026: Fly.io vs Cloud Run vs Railway & more',
   '/articles/show-waking-up-page-during-cold-start':
     'Show a “waking up” page instead of a timeout during a cold start',
   '/articles/sidecar-companions-without-kubernetes':

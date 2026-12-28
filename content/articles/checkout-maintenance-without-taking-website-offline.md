@@ -99,5 +99,5 @@ start your app. See [pricing](/pricing).
 
 - [Refuse a broken release before customers see it](/articles/deployment-health-checks)
 - [Keep pages up while the database is down](/articles/public-api-cache-origin-503)
-- [Undo a bad redirect](/articles/undo-bad-redirect-without-redeploying)
+- [Undo a bad redirect](/articles/301-redirects-without-redeploying#undo-a-redirect-that-went-wrong)
 - [Docs: maintenance rules](/docs/edge-rules#maintenance)

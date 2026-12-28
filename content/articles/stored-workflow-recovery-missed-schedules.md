@@ -43,6 +43,48 @@ gregale workflow stored recovery create --plan recovery.json --rate 2 --reason "
 - **Pause, throttle, and retry failed recoveries:** Operators can `pause`, `resume`, `update --rate`, or `cancel` running recovery batches (`24`-hour execution window, `30`-day retention) and subscribe to `event_recovery.execution_finished`, `stored_workflow_failures`, and `stored_workflow_backlog` alerts on Hobby and higher plans.
 - **Individual skipped schedule replay:** Preview and replay up to `20` missed occurrences explicitly via `gregale workflow schedule replay --app reports --occurrence-id ...`.
 
+## Stop a slow run from overlapping the next one
+
+A nightly job that takes longer than planned meets its own next start. With `overlap: skip`, the default, the
+scheduler doesn't start a second run. It writes down `skipped_overlap` instead:
+
+```yaml
+workflows:
+  - name: nightly_digest
+    trigger:
+      type: schedule
+      schedule: '0 2 * * *'
+      timezone: Europe/Istanbul
+      overlap: skip
+    code:
+      run: nightly_digest
+      timeout: 60s
+      retry:
+        max_attempts: 3
+        backoff: exponential
+```
+
+We tested it on December 6, 2026 with a start every 5 minutes and a run that took 6:
+
+```text
+SCHEDULED FOR         WORKFLOW        STATUS           RUN
+2026-12-06T14:00:00Z  nightly_digest  started          94c7a5ce-489d-41ed-a9f6-c15f7e6ec1f0
+2026-12-06T13:55:00Z  nightly_digest  skipped_overlap
+2026-12-06T13:50:00Z  nightly_digest  started          bcb0f9db-f188-4837-84c3-43736c20841e
+```
+
+To run the skipped one later, take its ID from the history and try it first with `--dry-run`:
+
+```bash
+gregale workflow schedule history --app APP
+gregale workflow schedule replay --app APP --occurrence-id OCCURRENCE_ID --dry-run
+gregale workflow schedule replay --app APP --occurrence-id OCCURRENCE_ID
+```
+
+While another run is going, the dry run answers `overlap_active`. Ours went through after that run had finished.
+A replay uses the current workflow and counts toward your quota. A run that you started by hand also makes the
+next scheduled one skip.
+
 ## How other platforms compare
 
 | Platform                 | Resuming a failed workflow and catching up missed schedules                                                                                                                                                                                                                           |

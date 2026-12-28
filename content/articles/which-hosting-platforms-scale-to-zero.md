@@ -14,7 +14,7 @@ while the app is at zero, and how long the first request then waits.
 | The app needs a GPU                                         | [Modal](#does-modal-scale-to-zero), [Koyeb](#does-koyeb-scale-to-zero) or [Cloud Run](#does-google-cloud-run-scale-to-zero) |
 | You're on Azure                                             | [Azure Container Apps](#does-azure-container-apps-scale-to-zero)                                                            |
 | A test app that may take a minute to wake                   | [Render](#does-render-scale-to-zero)                                                                                        |
-| What it costs in dollars                                    | [Scale-to-zero pricing compared](/articles/scale-to-zero-pricing-compared)                                                  |
+| What it costs in dollars                                    | [Three monthly bills, worked out](#three-monthly-bills-worked-out)                                                          |
 
 _Gregale publishes this page. Each platform’s behavior comes from its own
 docs, checked on December 25, 2026:
@@ -163,14 +163,66 @@ an app warm and pay for the running time.
 Most of the platforms above wait minutes before they stop billing, so an app
 that gets a request every minute or two never sleeps there. For what that
 does to a monthly bill on Cloud Run, Fly.io, Railway, Koyeb, Render and
-Gregale, see [Scale-to-zero pricing in 2026](/articles/scale-to-zero-pricing-compared).
+Gregale, see [the three bills below](#three-monthly-bills-worked-out).
 
 Moving off one of these platforms? See
 [Cloud Run alternatives](/articles/cloud-run-alternatives),
 [Fly.io alternatives](/articles/flyio-alternatives),
 [Railway alternatives](/articles/railway-alternatives),
 [Render alternatives](/articles/render-alternatives) and
-[Koyeb alternatives](/articles/koyeb-alternatives).
+[Koyeb alternatives](/articles/koyeb-mistral-starter-plan-removed#what-one-api-and-postgres-cost-on-each-host).
+
+## Three monthly bills, worked out
+
+The same small API on each platform, without a database, egress or build minutes. A request
+takes 200 ms, and each cell is the lowest bill for a 30-day month at that platform's own prices:
+
+| Workload                                                     | Gregale         | Cloud Run | Fly.io | Railway         | Koyeb, new account | Render            |
+| ------------------------------------------------------------ | --------------- | --------: | -----: | --------------- | -----------------: | ----------------- |
+| **A.** 1 API, one request a minute, all day                  | $0 on Free      |     $0.00 |  $2.19 | $0 on Free      |      $29.00 on Pro | $0 on Free        |
+| **B.** 1 API, a request every second for 3 hours, then quiet | $10.00 on Hobby |     $0.00 |  $0.41 | $0 on Free      |      $29.00 on Pro | $0 on Free        |
+| **C.** 5 APIs, each with one request a minute, all day       | $10.00 on Hobby |     $0.00 | $10.95 | $17.45 on Hobby |      $31.95 on Pro | $35.00 on Starter |
+
+- **A:** Gregale bills about 1.75 seconds per request, 21 hours in the month. That is 5.41 of
+  Free's 20 GB-RAM-hours. Cloud Run bills request time inside its free tier. On the others the
+  app is never quiet for 5 minutes, so it runs all 720 hours, which the free plans of Railway
+  and Render still cover.
+- **B:** Gregale runs the full 3 hours a day. That uses up Free's 20 GB-RAM-hours on about day 26,
+  so it takes Hobby. Fly.io, Koyeb, Railway and Render stop the app a few minutes after the busy
+  window.
+- **C:** Hobby covers all five apps with 53.3 of its 200 GB-RAM-hours. Fly.io, Railway, Koyeb and
+  Render charge for five instances that never sleep.
+
+Cloud Run is $0 in all three because the workloads fit inside its free tier. For one app with a
+quiet daily pattern, Fly.io and Railway Free cost cents. Gregale's $10 also includes a managed
+Postgres database, which Cloud Run and Fly.io bill separately.
+
+_Prices from each vendor's pricing page on December 25, 2026, without Fly.io's $5 monthly credit.
+Assumptions: 264 MB on Gregale Free and 520 MB on Hobby; 1 vCPU and 512 MiB on Cloud Run; a 256 MB
+Machine with a 1 GB root file system on Fly.io; 256 MB and 0.05 vCPU on Railway; a nano instance
+on Koyeb._
+
+## Why the timing of requests changes the bill
+
+An app has to be silent for minutes before most platforms stop charging. Webhooks, polling
+clients, uptime checks and cron jobs often arrive every minute or two, and that keeps the app
+awake for the whole month. Two models avoid this: billing only while a request runs, as Cloud Run
+does, and pausing between requests, as Gregale does.
+
+Even then, timing matters. We sent the same 8 requests to a 256 MB FastAPI app on Gregale in two
+patterns:
+
+| Pattern                                    | Billed seconds | GB-RAM-hours |
+| ------------------------------------------ | -------------: | -----------: |
+| Two groups of 4 requests, 30 seconds apart |             14 |     0.001003 |
+| Two groups of 4 requests, back to back     |              8 |     0.000573 |
+
+The second pattern cost 43% less, because four requests shared one pause. The
+[raw data](/research/intermittent-fastapi-cost-2026-11-24) is public. The advantage ends when
+traffic never stops: at a steady two requests a second, a small fixed-price machine costs less
+than any metered plan. An API with Postgres that is busy all month comes to
+[$18.54 on Gregale Hobby](/research/paas-intermittent-api-cost-model-2026-11-25), more than on
+Fly.io, Railway or Render.
 
 ## What we verified
 

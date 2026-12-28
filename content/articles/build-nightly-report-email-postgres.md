@@ -156,6 +156,6 @@ Gregale facts come from the runs above, [cron jobs](/docs/crons) and
 
 ## Related
 
-- [Retry failed cron jobs](/articles/retry-failed-cron-jobs)
+- [Retry failed cron jobs](/articles/why-cron-job-did-not-run#retry-only-what-can-succeed)
 - [Get an alert when a cron job stops running](/articles/alert-when-cron-job-stops-running)
 - [Build a price tracker](/articles/build-price-tracker-cron-postgres)

@@ -103,6 +103,50 @@ the app is awake anyway, and a direct connection is simpler:
 gregale app my-app --websocket-enabled
 ```
 
+### Streaming a short answer from FastAPI
+
+For a report or an AI answer that takes seconds, your own app can stream Server-Sent
+Events. Turn streaming on for the app, and end each event with an empty line:
+
+```bash
+gregale app update my-app --streaming-enabled
+```
+
+```python
+@app.get("/events")
+async def events():
+    async def body():
+        for number in range(1, 4):
+            if number > 1:
+                await asyncio.sleep(1)
+            yield f"id: {number}\nevent: tick\ndata: {number}\n\n"
+
+    return StreamingResponse(
+        body(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store, no-transform"},
+    )
+```
+
+A `200` doesn't prove that it streams, because a proxy on the way can hold everything back.
+Measure when each event arrives, on the address your visitors use:
+
+```bash
+curl -N -H 'Accept: text/event-stream' https://my-app.gregale.app/events
+```
+
+If all events come at the end, find the place that holds them:
+
+| What you see                                       | Look at                                                                    |
+| -------------------------------------------------- | -------------------------------------------------------------------------- |
+| They arrive together on your laptop too            | The empty line after each event, and middleware that collects the response |
+| Your laptop is fine, the Gregale address isn't     | Whether streaming is on, and whether you are testing the new release       |
+| The Gregale address is fine, your own domain isn't | Compression and buffering in the proxy or CDN in front                     |
+
+[The starter](/examples/fastapi-sse-demo.zip) deploys this endpoint and fails if the events
+don't arrive one by one. If the work must go on after the visitor leaves, use a
+[job](/docs/jobs) instead.
+
 ## Other hosts and open connections
 
 | Host                 | A quiet connection                                                                                |
@@ -116,9 +160,9 @@ Checked against each vendor's public documentation on December 26, 2026:
 [Render](https://render.com/docs/websocket),
 [Railway](https://docs.railway.com/reference/app-sleeping).
 [Where to host a WebSocket server](/articles/websockets-scale-to-zero-platforms-compared)
-compares nine hosts, and
-[this guide](/articles/websocket-hibernation-fastly-fanout-pushpin-alternatives) looks at the
-others that hold connections for you, such as Cloudflare Durable Objects.
+compares nine hosts, and also
+[services that hold the connections for you](/articles/websockets-scale-to-zero-platforms-compared#services-that-hold-the-sockets-for-you),
+such as Cloudflare Durable Objects.
 
 ## Next steps
 

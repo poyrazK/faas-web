@@ -189,8 +189,8 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       },
       {
         label: 'Scale-to-zero pricing',
-        href: '/articles/scale-to-zero-pricing-compared',
-        article: 'scale-to-zero-pricing-compared',
+        href: '/articles/which-hosting-platforms-scale-to-zero',
+        article: 'which-hosting-platforms-scale-to-zero',
       },
       {
         label: 'Streamlit without sleeping',

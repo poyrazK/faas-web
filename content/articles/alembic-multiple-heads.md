@@ -129,7 +129,7 @@ shows the full setup.
 Related: [Error loading ASGI app](/articles/error-loading-asgi-app),
 [test a migration on a Postgres branch](/articles/test-migration-postgres-branch-ttl),
 [Postgres CREATE INDEX CONCURRENTLY](/articles/postgres-create-index-concurrently) and
-[separate migration and app roles](/articles/postgres-separate-migration-role-vs-app-role).
+[separate migration and app roles](/docs/postgres-migration-role-vs-app-role).
 
 Sources: Alembic's [working with branches](https://alembic.sqlalchemy.org/en/latest/branches.html),
 Django's [migrations](https://docs.djangoproject.com/en/5.2/topics/migrations/) and
