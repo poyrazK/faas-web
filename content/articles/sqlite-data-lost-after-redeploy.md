@@ -48,6 +48,40 @@ in WAL mode and copied the live database in four ways:
 The first copy didn't even contain the table: everything was still in the
 `-wal` file. Test run on December 24, 2026 with SQLite 3.51.0.
 
+## We lost 500 rows three times: when it happens
+
+To see exactly when the rows disappear, we deployed one small Node.js app to
+Gregale, our hosting platform, on December 28, 2026. It wrote 500 orders to a
+SQLite file in `/tmp/data`. Then we did four things that happen to every app
+and counted the rows after each one. After that we moved the same app to PostgreSQL and did it
+again:
+
+| What happened to the app          | Rows in SQLite | Rows in PostgreSQL |
+| --------------------------------- | -------------: | -----------------: |
+| No visitors for a minute or more  |            500 |                500 |
+| The app went to sleep and woke up |          **0** |                500 |
+| A restart, with no code change    |          **0** |                500 |
+| A new version was deployed        |          **0** |                500 |
+
+- **There was no error.** The app came back, created an empty table and answered 200. Nothing in the logs says that rows are missing, so people often notice days later.
+- **A quiet test proves nothing.** The rows were still there after 75 seconds
+  without a visitor. Test with a real redeploy.
+- **A folder next to the code failed earlier.** With the file in `/app/data`, the
+  first deploy stopped with `EACCES: permission denied, mkdir`, because the app
+  doesn't run as root there. That error is good luck. Moving the file to `/tmp`
+  makes the error go away, and the data with it.
+
+The move had one trap. After its first sleep, the PostgreSQL version answered one
+request with a 502: its database connection had been closed while the app slept, and
+the `pg` library stops the whole process if nobody handles that. One line fixed
+it, and the next three wake-ups answered 200 with all 500 rows:
+
+```js
+pool.on('error', (err) => console.log('idle connection closed:', err.message));
+```
+
+Add it on any host. A database that restarts closes your connections too.
+
 ## Is the data really gone?
 
 Check these before you give up:
@@ -83,7 +117,7 @@ that there is no snapshot or recovery window once a container is removed.
 | Replit, published app            | Each publish starts from a fresh snapshot of the project                                                               | Replit's own database and storage                                         |
 | Hugging Face Spaces              | Every restart or stop                                                                                                  | Files in an attached storage bucket                                       |
 | Streamlit Community Cloud        | At any time: Streamlit doesn't guarantee local files                                                                   | Nothing                                                                   |
-| Gregale                          | Every deploy, and when an idle app parks                                                                               | Nothing: there is no disk to attach                                       |
+| Gregale                          | Every deploy and restart, and when an idle app parks                                                                   | Nothing: there is no disk to attach                                       |
 | Coolify, Dokploy or plain Docker | Every time the container is recreated                                                                                  | Files in a named volume or a mounted folder                               |
 
 ## Where your framework puts the file
@@ -211,7 +245,18 @@ gregale add bucket uploads --app my-api
 Managed PostgreSQL starts on the Hobby plan, and `add postgres` binds the
 database to the app as `DATABASE_URL`. Object storage is on every plan.
 
-What Gregale adds is catching the mistake before the data matters:
+The running app can read and write rows with that login but can't create tables.
+Put the `CREATE TABLE` in a [release command](/docs/postgres-migrations), which
+runs once before a new version gets traffic. In our test it was a four-line
+script:
+
+```yaml
+# gregale.yaml
+release:
+  command: node migrate.js
+```
+
+Gregale also looks for the mistake before the data matters:
 
 - **At deploy.** A deploy built on a datastore image such as `postgres`,
   `redis` or `mysql` is refused with HTTP 422 and
@@ -225,12 +270,11 @@ What Gregale adds is catching the mistake before the data matters:
 gregale audit list --kind-prefix stateless --app my-api
 ```
 
-Neither check sees everything. A Dockerfile that only creates an empty
+Don't rely on the second check. A Dockerfile that only creates an empty
 `/data` directory deploys without a warning; the audit row appears only
-once the app writes there. Both checks were run on Gregale's production
-platform on 2026-12-04, and
-[the test results](/articles/what-breaks-when-app-scales-to-zero#hosted-test-results)
-are on
+once the app writes there. And the SQLite file in `/tmp/data` from the test above
+was never reported. [The test results](/articles/what-breaks-when-app-scales-to-zero#hosted-test-results)
+from December 4, 2026 are on
 [What breaks when your app scales to zero](/articles/what-breaks-when-app-scales-to-zero),
 with [the full list of what the checks look for](/articles/what-breaks-when-app-scales-to-zero#how-gregale-catches-it).
 
@@ -264,4 +308,6 @@ Sources, checked on December 24, 2026:
 [Rails database template](https://github.com/rails/rails/blob/main/railties/lib/rails/generators/rails/app/templates/config/databases/sqlite3.yml.tt),
 [SQLAlchemy SQLite paths](https://docs.sqlalchemy.org/en/20/dialects/sqlite.html),
 [SQLite write-ahead logging](https://www.sqlite.org/wal.html) and
-[SQLite backup](https://www.sqlite.org/backup.html).
+[SQLite backup](https://www.sqlite.org/backup.html). The 500-row tests ran on
+Gregale's production servers on December 28, 2026, with Node.js 24 and
+PostgreSQL 17.

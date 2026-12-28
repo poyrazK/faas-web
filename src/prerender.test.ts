@@ -730,7 +730,7 @@ describeBuilt('prerendered pages', () => {
     expect(graph[0]).toMatchObject({
       '@type': 'Article',
       datePublished: '2026-12-05',
-      dateModified: '2026-12-24',
+      dateModified: '2026-12-28',
     });
     expect(JSON.stringify(faq)).not.toContain('`');
     expect(html).toContain(
@@ -1069,7 +1069,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'render-alternatives',
         vs: 'render',
         doc: 'migrate-from-render',
-        date: '2026-12-24',
+        date: '2026-12-28',
       },
       { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-12-28' },
       {
@@ -1095,7 +1095,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'cloudflare-workers-alternatives',
         vs: 'cloudflare-workers',
         doc: null,
-        date: '2026-12-24',
+        date: '2026-12-28',
       },
       {
         slug: 'aws-app-runner-alternatives',

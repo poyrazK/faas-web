@@ -146,6 +146,41 @@ everywhere, look on
 [reported the same request failing](https://discuss.ai.google.dev/t/bug-macos-27-0-antigravity-2-19-1-desktop-ide-and-cli-fail-with-loadcodeassist-eof-after-successful-authentication/187290)
 after a sign-in that worked.
 
+## Seven traced calls: which step was slow
+
+The message is the same whether the other server is slow, the network drops
+your packets or your own code used up the time. A trace tells them apart. On
+28 December 2026 we deployed a small Go app to Gregale, our hosting platform,
+and let it call each kind of destination with [the trace code below](#find-the-slow-step-in-go):
+
+| What the app called                        | Limit                    | Last step in the trace                   | Result                        |
+| ------------------------------------------ | ------------------------ | ---------------------------------------- | ----------------------------- |
+| A server that needs 3 s                    | 1 s                      | Request written after 0.3 ms             | Deadline after 1.0006 s       |
+| A public server, on a port our host blocks | 2 s                      | DNS done after 1.3 ms, then only dialing | Deadline after 2.001 s        |
+| A private address that isn't ours          | 2 s                      | Dialing after 0.1 ms                     | Deadline after 2.0001 s       |
+| A 1 s call, after 1.8 s of other work      | 5 s, inside a 2 s parent | Request written after 0.3 ms             | Deadline after 200.6 ms       |
+| A service that was asleep                  | 100 ms                   | Request written at once                  | Deadline, 3 times out of 3    |
+| The same sleeping service                  | 5 s                      | First byte after 201, 206 and 219 ms     | 200 OK, 3 times out of 3      |
+| A port with no program behind it           | 2 s                      | Dial refused after 0.1 ms                | `connect: connection refused` |
+
+Three rules follow from it:
+
+- **The request was written and no byte came back:** the network is fine, and
+  the other server is slow. A longer limit can help.
+- **Dialing started and never finished:** nothing answered. A longer limit only
+  makes you wait longer. Go tried a second address after 300 ms in our test,
+  and that one got no answer either.
+- **The call failed long before its own limit:** the parent context was nearly
+  used up. The fourth call asked for 5 seconds and got 200 ms.
+
+The refused port is the odd one out. It isn't a deadline at all, so
+"connection refused" rules out every cause on this page.
+
+The sleeping service is the easiest to misread. Each 100 ms call failed, and
+the same call right after it worked in 36 to 42 ms, because the first one had
+already woken the service. If a call fails once and then works, measure the
+first call before you blame the network.
+
 ## The forms it takes in Go
 
 | Message                                                                                                      | Where the deadline came from                                            |
@@ -205,11 +240,8 @@ A one-second timeout can cover a warm call and still fail the first one, which
 also pays for DNS, the TLS handshake, or a cold start of the service being
 called. Measure the first call, not only the average.
 
-> **On Gregale:** when the service being called has scaled to zero, service
-> wake-ahead shortens that first call. As soon as one service in a project
-> starts waking, Gregale starts the services it usually calls. In a production
-> test on 17 December 2026, a call to a parked back-end service took 31–61 ms
-> with wake-ahead and 227–405 ms without it. See [waking chained services together](/articles/chained-cold-starts-wake-services-together).
+In [our test](#seven-traced-calls-which-step-was-slow) a 100 ms limit failed
+every first call to a sleeping service that answered in about 210 ms.
 
 ## Find the slow step in Go
 
@@ -227,10 +259,9 @@ For HTTP, trace the slow step with `httptrace`. For SQL,
 compare `db.Stats()` before and after the slowdown. Its counters cover the
 whole pool, so increases point to contention across requests.
 
-Suppose a handler has 2 seconds and spends 1.8 seconds on SQL. Even if you
-give the next HTTP request a 5-second timeout, a request that inherits the
-handler's context has at most 200 ms left. Log the remaining time and attach
-the trace before sending `req`.
+A new timeout can only shorten the time a request inherits, never extend it.
+That is why the fourth call in our test had 200 ms instead of 5 seconds. Log
+the remaining time and attach the trace before sending `req`:
 
 ```go
 start := time.Now()
@@ -266,30 +297,46 @@ trace := &httptrace.ClientTrace{
 req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace))
 ```
 
-Read these timestamps as elapsed time since `start`. If the write succeeded
-at 12 ms and the first byte arrived at 190 ms, 178 ms passed between those
-events. If `reused` is true, the client used an existing connection and
-can skip DNS, dialing and TLS. The [Go SQL pool statistics](https://pkg.go.dev/database/sql#DBStats)
+This is what it logged for the blocked port:
+
+```text
+context time left 2s
+DNS start 0s
+DNS done 1.3ms <nil>
+dial start 1.3ms
+dial start 301.8ms
+Get "http://example.com:5432/": context deadline exceeded   (after 2.001s)
+```
+
+Every time is counted from `start`. If `reused` is true, the client used an
+existing connection and skipped DNS, dialing and TLS. The [Go SQL pool statistics](https://pkg.go.dev/database/sql#DBStats)
 cover waits that happen outside this HTTP trace.
 
 ## Running the app on Gregale
 
-- **Calls between services can include a wake.** A call to a parked Gregale
-  service waits while it is restored, then is forwarded. Set client timeouts
-  above the wake time plus the handler's own time, or declare a `timeout_ms`
-  for the dependency in `x-gregale-service-reliability`; it covers routing, a
-  cold wake and forwarding. See how [internal services](/docs/internal-services)
-  route calls and [how to allow time for a wake](/docs/internal-services-deadlines-retries#leave-room-for-a-wake).
-- **Blocked outbound connections are dropped**, so a Go client waits until its
-  deadline. That covers private address ranges, port 25 and ports the app
-  hasn't opened. `gregale app APP_ID network blocked --since 24h` lists each
-  attempt with the setting that would allow it; Pro and Scale apps can open
-  more ports with `gregale app egress-ports add <port>`.
-- **Your handler has a request budget:** it must start its response within 30
+- **A call to a sleeping service waits for it.** Leave room for that first
+  call: ours took 201 to 219 ms, and 23 ms once the service was awake. You can
+  also declare a `timeout_ms` for the dependency, which covers the wake too
+  ([deadlines and retries](/docs/internal-services-deadlines-retries#leave-room-for-a-wake)).
+  In a chain of services, Gregale starts the ones a service usually calls as
+  soon as the first one wakes
+  ([how that works](/articles/chained-cold-starts-wake-services-together)).
+- **Blocked destinations never answer,** so a Go client waits until its
+  deadline. That covers private address ranges, mail port 25 and ports the app
+  hasn't opened. One command lists them with the reason:
+
+  ```sh
+  gregale app my-api network blocked --since 1h
+  ```
+
+  For our blocked call it named `port_not_open` and printed the command that
+  opens the port, `gregale app egress-ports add 5432` (Pro and Scale).
+
+- **Your handler has a request budget.** It must start its response within 30
   seconds by default, or up to the plan's maximum (1 minute on Hobby, 5 on
-  Pro, 15 on Scale) with `gregale app APP --request-timeout SECONDS`. Past it,
-  the caller gets 503 `request_budget_exceeded`. Keep the handler's own
-  deadlines inside that budget so the app can answer with its own error.
+  Pro, 15 on Scale) with `gregale app my-api --request-timeout SECONDS`. After
+  that the caller gets 503 `request_budget_exceeded`, so keep the handler's own
+  deadlines shorter.
 
 Related: [connect ETIMEDOUT](/articles/etimedout), the
 [504 Gateway Timeout guide](/articles/504-gateway-timeout), and
@@ -305,4 +352,5 @@ checked on 25 December 2026, and Go's [`context` package](https://pkg.go.dev/con
 [`net/http` client](https://github.com/golang/go/blob/master/src/net/http/client.go)
 and [`net/http/httptrace`](https://pkg.go.dev/net/http/httptrace), checked on
 9 December 2026. Both Go `Get` messages and the `errors.Is` results were
-reproduced on 25 December 2026.
+reproduced on 25 December 2026, and the seven traced calls ran on Gregale's
+production servers on 28 December 2026.

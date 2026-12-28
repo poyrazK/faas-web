@@ -191,7 +191,41 @@ python -m venv /tmp/clean
 ```
 
 If a line is missing, the last command fails with the same error as the server. Add the
-package to `requirements.txt` or `pyproject.toml`, and commit the lockfile. Also look for:
+package to `requirements.txt` or `pyproject.toml`, and commit the lockfile.
+
+#### Four broken deploys, and where the error showed up
+
+The message isn't always where you look first. On December 28, 2026 we deployed a small
+Flask app with gunicorn to Gregale, our hosting service, and broke it in four ways:
+
+| What we broke                                         | Build     | Start                                             | Where the reason was                                     |
+| ----------------------------------------------------- | --------- | ------------------------------------------------- | -------------------------------------------------------- |
+| `requests` imported, missing from `requirements.txt`  | Succeeded | `ModuleNotFoundError: No module named 'requests'` | The app's log, **not** the build log                     |
+| `yaml` in `requirements.txt` instead of `PyYAML`      | Failed    | Never started                                     | The build log: `No matching distribution found for yaml` |
+| Start command `gunicorn app:app`, code in `server.py` | Succeeded | gunicorn couldn't import `app`                    | The app's log                                            |
+| `requests` removed while a good version was live      | Succeeded | Same as the first                                 | The app's log                                            |
+
+- **A green build proves nothing about imports.** pip installs what the file lists. It
+  never runs your code, so a missing line shows up only when the app starts.
+- **Read the log from the bottom.** gunicorn prints about 30 lines of its own code, then
+  your import, then `Worker failed to boot`. The line that matters is
+  `File "/app/app.py", line 2, in <module>`, just above the error.
+- **The fourth deploy didn't hurt anyone.** The new version never answered, so the
+  previous one kept 100% of the traffic. Check that your host works that way. If it stops
+  the old version first, one missing line is an outage.
+
+To catch the first and the third mistake before you deploy, import the app with the real
+start module in CI. `gunicorn --check-config app:app` loads the app without serving it: in
+our check it ended with exit code 1 for both mistakes and 0 for a working app.
+
+#### Modules that are missing on a server on purpose
+
+Server images are smaller than the Python on your machine. We asked a deployed Python
+3.13.18 app for seven modules: `sqlite3` and `_ctypes` were there. `tkinter`, `distutils`,
+`imp`, `cgi` and `yaml` weren't. For `tkinter` that is normal, because a server has no
+screen. If Matplotlib asks for it, set `MPLBACKEND=Agg` so that it draws without a window.
+
+Also look for:
 
 - **The package is in a development group** that the production install skips.
 - **Two Python versions in one Dockerfile.** Packages copied from a `python:3.13` build
@@ -213,7 +247,9 @@ package to `requirements.txt` or `pyproject.toml`, and commit the lockfile. Also
 On December 24, 2026 we ran the cases above on macOS with Python 3.12.12, 3.13.15, 3.14.4
 and 3.15.0. The messages were the same on all four, with two exceptions on 3.15: the "Did
 you mean" hint, and `Unsupported platform for standard library module '_tkinter'` for a
-missing Tk. We did not test Windows, or the Tk packages of Debian and Ubuntu.
+missing Tk. The four broken deploys and the list of missing modules come from a live app on
+December 28, 2026, with Python 3.13.18. We did not test Windows, or the Tk packages of
+Debian and Ubuntu.
 
 ## If your app runs on Gregale
 
@@ -228,8 +264,12 @@ This part is about our own hosting service.
   `web: gunicorn app:app --bind 0.0.0.0:$PORT` says which one starts. Without it, a Flask
   app can start with `gunicorn main:app`, which fails if the code is in `app.py`.
   `gregale deploy --dry-run` shows the command first.
-- **Read the error:** `gregale logs my-api --latest-failure` for a failed deploy,
-  `gregale logs my-api --since 1h` for a running app.
+- **Read the error in the right log.** `gregale logs my-api --since 30m` shows what the app
+  printed, including a version that crashed at its first start. That is where
+  `ModuleNotFoundError` was in our tests. `gregale logs my-api --latest-failure` shows the
+  build log, which has the pip errors.
+- **After a failed deploy,** the last lines name the version that still serves, such as
+  `Serving now: v4 (100% traffic)`.
 
 The full setup is in [Deploy a Flask app](/docs/deploy-flask) and
 [Deploy a FastAPI app](/docs/deploy-fastapi).

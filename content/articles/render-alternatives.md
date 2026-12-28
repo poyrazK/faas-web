@@ -55,7 +55,64 @@ you move anything.
 | Persistent disk   | Railway volume, Fly.io volume, Northflank, any folder on your Coolify or Dokploy server                        | Heroku, DigitalOcean App Platform and Gregale have none: use a database or object storage |
 | Static site       | DigitalOcean App Platform, Coolify, Dokploy                                                                    | Gregale isn't built for static sites                                                      |
 | Render Postgres   | Managed on Fly.io, Heroku, DigitalOcean, Northflank and Gregale; a template on Railway                         | Cloud Run: Cloud SQL is a separate product                                                |
-| `render.yaml`     | Each host has its own file; none of them reads it                                                              | Everywhere                                                                                |
+| `render.yaml`     | Each host has its own file. Gregale [reads parts of it](#what-we-wrote-in-place-of-renderyaml)                 | Everywhere: plan to write the new file                                                    |
+
+## We moved a Render-style app and then broke it on purpose
+
+Price tables don't show what a move feels like, so we did one. The app has the three parts most
+Render projects have: a web service, a background worker and a cron job. On December 28, 2026 we
+deployed it to Gregale, our own platform, and measured five things:
+
+| What we did                                          | What happened                                                                 |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Deployed the web service and the worker, one command | Both live after 46 seconds                                                    |
+| Ran the cron job every minute                        | 5 of 5 runs succeeded                                                         |
+| Let the web service sleep, then opened it, 5 times   | 0.63 to 0.67 s, against 0.47 to 0.48 s when it was awake                      |
+| Watched the worker while the web service slept       | It kept working, with a log line every 10 seconds                             |
+| Released a version that answers `/api` with 500      | **1 of 991 requests failed.** The release was withdrawn 21 s after it started |
+
+**Waking up** cost about 0.2 seconds, measured from Turkey against a server in Canada. For
+comparison, Render says that a free web service needs about a minute. A paid Render instance
+never sleeps, so it has no wait at all, and it bills for the quiet hours.
+
+**The broken release** is the part to test on every host you consider. We sent five requests a
+second the whole time. The new version first got 1% of them, answered one with an error, and
+was taken away. On a host that switches all traffic at once, every one of those requests fails
+until somebody presses rollback. One setting mattered: during a release Gregale calls `/`, and
+our broken version still answered that. So we named the route that counts first:
+
+```bash
+gregale app my-api --release-probe-paths /api
+```
+
+A mistake that shows no error, such as a wrong price on a page, gets through on every host.
+
+### What we wrote in place of render.yaml
+
+The web service and the worker fit in a short Compose file, and the cron job is one command:
+
+```yaml
+# compose.yaml
+name: my-shop
+services:
+  web:
+    build: ./web
+    ports: ['3000:3000']
+    x-gregale-access: public
+  worker:
+    build: ./worker
+```
+
+```bash
+gregale deploy
+gregale cron create --app my-shop-web --schedule "0 6 * * *" --path /tasks/report
+```
+
+Don't rely on the `render.yaml` itself. Gregale's `deploy --project` reads service names, start
+commands and schedules from it, but when we deployed from that file alone, only the web service
+went live. The cron job failed, because on Render it is a command that ends, and Gregale waited
+for a server. Turn such a command into a route that the cron calls. A run has 30 seconds; longer
+work belongs in the worker.
 
 ## What a small API and its database cost
 
@@ -220,7 +277,8 @@ app can move while the data stays:
 2. **Deploy to the new host** with the database's external URL and
    `sslmode=require`. Pick a region close to the database.
 3. **Test on the new address.** Send a real request, run one background job and
-   ship one deliberately broken release. Time how long it takes to undo.
+   ship one deliberately broken release, [as we did](#we-moved-a-render-style-app-and-then-broke-it-on-purpose).
+   Time how long it takes to undo.
 4. **Switch the DNS** after lowering the record's TTL the day before. Keep the
    Render service running for a day so late DNS answers still work.
 5. **Move the database last,** with a dump and restore during a short write
@@ -267,5 +325,7 @@ Checked against each vendor's own pages on December 24, 2026:
 [Coolify pricing](https://coolify.io/pricing),
 [Dokploy pricing](https://dokploy.com/pricing),
 [Gregale pricing](/pricing).
+The app was moved, measured and broken on Gregale's production servers on December 28, 2026.
+We didn't deploy it to Render.
 
 Related: [Render vs Railway vs Fly.io for a production API](/articles/flyio-alternatives#render-railway-or-flyio).

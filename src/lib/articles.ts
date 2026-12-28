@@ -1832,7 +1832,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'ECONNREFUSED means nothing listens at that address and port. Read the address in the message to find the cause: a stopped service, Docker, IPv6 or a proxy.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-24',
+    updatedOn: '2026-12-28',
     faq: [
       {
         question: 'What does ECONNREFUSED mean?',
@@ -1858,6 +1858,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'What does “Unable to connect. Is the computer able to access the url?” mean?',
         answer:
           'It is Bun’s message. In our test Bun 1.3 printed it both for a refused connection and for a hostname that doesn’t exist, so check the name first with curl -v.',
+      },
+      {
+        question: 'Can a firewall cause ECONNREFUSED?',
+        answer:
+          'Only a rule that rejects. Most firewalls and hosts drop the packets instead, and then nothing answers. In our test every refusal came back within 7 ms, and every blocked connection was still silent after 6 seconds.',
       },
       {
         question: 'What is the difference between ECONNREFUSED and ECONNRESET?',
@@ -1942,7 +1947,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Node.js hit its heap limit. How to see your current limit, raise it on Windows, macOS, Docker and CI, fix Next.js, Angular and Jest runs, and find a leak.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-25',
+    updatedOn: '2026-12-28',
     faq: [
       {
         question: 'What does JavaScript heap out of memory mean?',
@@ -1972,7 +1977,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What is the default heap size in Node.js?',
         answer:
-          'Node.js picks it from the memory it can see, so it differs between machines. Node.js 26 on a 36 GB Mac printed 4192 MB. Read yours from heap_size_limit in v8.getHeapStatistics().',
+          'Node.js picks it from the memory it can see. Node.js 24 used 259 MB in apps with 256 and 512 MB of memory, 540 MB with 1 GB and 1092 MB with 2 GB. Node.js 26 on a 36 GB Mac printed 4192 MB. Read yours from heap_size_limit in v8.getHeapStatistics().',
       },
       {
         question: 'Why does --max-old-space-size have no effect?',
@@ -2490,8 +2495,14 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'A Go program ran out of time. What was slow and how to fix it in docker pull, Helm, readiness probes, Prometheus, Temporal and your own Go code.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-25',
+    updatedOn: '2026-12-28',
     faq: [
+      {
+        question:
+          'Why does the first call fail with context deadline exceeded and the next one work?',
+        answer:
+          'The service was asleep or still starting. In our test a 100 ms limit failed three first calls out of three, and each second call worked in about 40 ms. Give the first call a longer limit.',
+      },
       {
         question: 'What does context deadline exceeded mean?',
         answer:
@@ -2510,7 +2521,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I find which step timed out?',
         answer:
-          'Use net/http/httptrace to log when DNS, connect, the TLS handshake and the first response byte finished, then fix the step where the time went.',
+          'Log the steps with net/http/httptrace. If the request was written and no byte came back, the other server is slow. If dialing started and never finished, the network or a firewall drops the packets. If the call failed long before its own limit, the parent context was used up.',
       },
       {
         question: 'Why do kubectl, Docker or Terraform show context deadline exceeded?',
@@ -2590,7 +2601,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'getaddrinfo ENOTFOUND means Node.js found no address for a hostname. The name in the message shows why: undefined, a URL, a Docker name or a bad password.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-24',
+    updatedOn: '2026-12-28',
     faq: [
       {
         question: 'What does getaddrinfo ENOTFOUND mean?',
@@ -2606,6 +2617,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Why does the error say getaddrinfo ENOTFOUND undefined?',
         answer:
           'The hostname came from an environment variable that is not set where the code runs, and JavaScript turned undefined into text.',
+      },
+      {
+        question: 'Why do I get ECONNREFUSED instead of ENOTFOUND after I deploy?',
+        answer:
+          'Some hosts run their own name server that answers short names such as undefined or db with an internal address. The lookup then works and the connection is refused. Print the hostname your app uses before you check the database.',
       },
       {
         question: 'Why do I get getaddrinfo ENOTFOUND {{baseUrl}} in Postman?',
@@ -2630,7 +2646,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'ModuleNotFoundError: No module named means your Python can’t find the package. Fix it when pip says it is installed, for local files, Docker, tkinter and cv2.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-24',
+    updatedOn: '2026-12-28',
     faq: [
       {
         question: 'What does ModuleNotFoundError: No module named mean?',
@@ -2660,7 +2676,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Why does it work locally but fail in Docker or after a deploy?',
         answer:
-          'The package is on your machine but not in requirements.txt or pyproject.toml. Install the file into an empty virtual environment to see the same error before you deploy.',
+          'The package is on your machine but not in requirements.txt or pyproject.toml. The build still succeeds, because pip never runs your code, so the error appears in the app’s log when it starts. Install the file into an empty virtual environment to see it before you deploy.',
       },
       {
         question: 'What does “is not a package” mean?',
@@ -2675,7 +2691,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'exec format error means the file isn’t built for this machine: an arm64 image on an amd64 server, a script without a shebang, or a broken download.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-25',
+    updatedOn: '2026-12-28',
     faq: [
       {
         question: 'What does exec format error mean?',
@@ -2706,6 +2722,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Why does my script run in the terminal but fail in Docker?',
         answer:
           'It has no shebang. A shell falls back to reading such a script itself, but Docker, systemd, Python and Node.js start the file directly and get exec format error. Put #!/bin/sh on the first line.',
+      },
+      {
+        question: 'Why does docker image inspect say amd64 when I still get exec format error?',
+        answer:
+          'The label describes the image, not the files in it. An arm64 program copied into an amd64 image builds without a warning and fails when it starts. Run file on the program itself.',
       },
       {
         question: 'How do I fix exec format error in AWS Lambda?',
@@ -13435,7 +13456,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       '8 Render alternatives compared: what each costs with a database, which Render features it replaces, and how to move the app before the data.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-24',
+    updatedOn: '2026-12-28',
     faq: [
       {
         question: 'What is the best Render alternative?',
@@ -13450,7 +13471,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Is there a Render alternative with automatic rollback?',
         answer:
-          'Gregale sends every production release to 1%, then 10%, 50% and 100% of traffic and rolls it back on its own if the new version returns more 5xx errors, on every plan (in beta). Render, Railway and Heroku switch all traffic to a healthy new version and leave rollback to you.',
+          'Gregale sends every production release to 1%, then 10%, 50% and 100% of traffic and rolls it back on its own if the new version returns more 5xx errors, on every plan (in beta). In our test a version that answered every API call with 500 failed 1 of 991 requests before it was withdrawn. Render, Railway and Heroku switch all traffic to a healthy new version and leave rollback to you.',
       },
       {
         question: 'Does Render still have a free plan?',
@@ -13548,6 +13569,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'What is the best Google Cloud Run alternative?',
         answer:
           'It depends on why you’re leaving. Render, Railway and Gregale put the app and its database in one place. Azure Container Apps is the closest match on another big cloud, Fly.io gives containers a real disk, and Northflank runs in your own cloud account.',
+      },
+      {
+        question: 'Can I run a Cloud Run container on another host?',
+        answer:
+          'Yes, if it listens on 0.0.0.0 and the PORT variable, which Cloud Run already requires. We ran Google’s own hello image on Gregale without a change, live in 20.5 seconds. Google credentials, the Cloud SQL socket and variables such as K_SERVICE don’t come along.',
       },
       {
         question: 'What is the AWS equivalent of Google Cloud Run?',
@@ -13707,7 +13733,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Cloudflare Workers alternatives by the limit you hit: memory, CPU, Python, Docker or Postgres. Prices, limits and what one API costs on eight platforms.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-24',
+    updatedOn: '2026-12-28',
     faq: [
       {
         question: 'What is the best alternative to Cloudflare Workers?',
@@ -13728,6 +13754,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can Cloudflare Workers run Python and Docker?',
         answer:
           'Python yes, through Pyodide: FastAPI works, but packages with C or Rust code need a WebAssembly build. Docker images don’t run in a Worker. They run in Cloudflare Containers, from $5 a month plus usage.',
+      },
+      {
+        question: 'Can I run Cloudflare Worker code on a normal Node.js server?',
+        answer:
+          'Yes, with a small server file around it. In our test a Hono Worker ran unchanged in a container: routes, JSON and Web Crypto worked. Bindings such as D1 don’t exist there, and work started with waitUntil can stop halfway on a host that pauses idle apps.',
       },
       {
         question: 'Is there an open-source Cloudflare Workers alternative?',
@@ -15307,7 +15338,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'The SQLite file was on the container’s own disk. How to copy it out before the next deploy, what can still be recovered, and how to keep it next time.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-24',
+    updatedOn: '2026-12-28',
     faq: [
       {
         question: 'Why did my SQLite database reset after a redeploy on Railway?',
@@ -15318,6 +15349,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'How do I copy a SQLite database out of a running container?',
         answer:
           'Open a shell in the container and run VACUUM INTO or .backup to make a clean copy, then download that copy with the host’s tool: scp on Railway and Render, heroku ps:copy, fly ssh sftp get, or docker cp. Do not copy only the .db file. In WAL mode the newest rows are in a separate -wal file.',
+      },
+      {
+        question: 'Does a restart delete my SQLite database too?',
+        answer:
+          'On a host without a disk, yes. We wrote 500 rows to a SQLite file and counted them after a restart, after the app slept and woke up, and after a redeploy: 0 rows each time, with no error in the logs. The same app on PostgreSQL kept all 500.',
       },
       {
         question: 'Can I recover files lost in a redeploy?',
