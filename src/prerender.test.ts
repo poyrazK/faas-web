@@ -1521,7 +1521,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'stored-workflow-recovery-missed-schedules',
         doc: 'stored-workflows-recovery',
-        modified: '2026-12-28',
+        modified: '2026-12-29',
       },
       {
         slug: 'deploy-docker-container-scale-to-zero-no-rewrite',
@@ -1590,7 +1590,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'fix-cors-errors-without-changing-backend-code',
         doc: 'edge-rules',
-        modified: '2026-12-28',
+        modified: '2026-12-29',
       },
       {
         slug: 'add-security-headers-hsts-csp-without-code',

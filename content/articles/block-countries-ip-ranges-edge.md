@@ -5,8 +5,9 @@ Free included. For a set of countries or ranges you reuse across apps, a
 rule list holds them in one place, and editing the list updates every rule
 that uses it within seconds. A refused request is answered at the edge, so
 a parked app never wakes for it. Edge rules and lists are in beta. This
-page shows both, a production run from a blocked country, and what Vercel
-and Cloudflare offer.
+page shows both, what happened when we
+[tried to get past a rule](#can-a-visitor-get-past-the-rule) from a blocked
+country, and what Vercel and Cloudflare offer.
 
 ## Block a country
 
@@ -81,6 +82,29 @@ function.
   the rule that used the list. The first retry, 2 seconds later, got 200.
 - **Clean-up.** The rule and the list were deleted afterwards.
 
+## Can a visitor get past the rule?
+
+On December 29, 2026 we blocked Turkey on `/admin/**` only, and then tried to
+reach `/admin/users` from a connection in Turkey in every way we could think
+of. Nothing got through.
+
+| Result                         | What we tried                                                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| 403 `geo_denied`               | `/admin/users`, the normal way                                                                             |
+| 403                            | The same path in disguise: `/Admin/users`, `/%61dmin/users`, `/admin%2Fusers`, `/admin;a=1/users`          |
+| Redirect to the path, then 403 | Extra slashes and dots: `//admin/users`, `/admin//users`, `/./admin/users`, `/x/../admin/users`            |
+| 403                            | A false address or country in a header, such as `X-Forwarded-For` or `CF-IPCountry`; 8 headers, one by one |
+| 200, as it should be           | `/adminx`, a path that isn't under `/admin/`                                                               |
+| 200                            | The same address from a server in Canada                                                                   |
+
+**Blocked visitors don't wake the app.** We let the app park, then sent 10
+requests that the rule refuses. There was still no running instance. The next
+normal request started it and was answered in 0.65 seconds.
+
+What does get past a country rule is a VPN, a proxy or a rented server in an
+allowed country. So use a rule to cut unwanted traffic or to follow a sales
+restriction, and keep a login on `/admin` as well.
+
 ## How other hosts block countries
 
 Checked on each host's own pages on December 8, 2026:
@@ -115,7 +139,7 @@ platform's own gateway, so it needs no other service in front.
 
 ## Sources
 
-Gregale facts come from the production run above, `gregale edge rule` and
+Gregale facts come from the production runs above, `gregale edge rule` and
 `gregale edge rule-list` help in CLI rc.398 and the
 [edge rules docs](/docs/edge-rules#geo). Other hosts, checked December 8,
 2026:

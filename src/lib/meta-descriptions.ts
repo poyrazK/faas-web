@@ -65,8 +65,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Freeze deploys for a weekend or after a rollback, require a person’s approval, or schedule a release for a quiet hour. Commands and test results.',
   '/articles/deployment-health-checks':
     'Name one address that says “ready”, and a broken version gets no visitors. In our test it was refused, and 100 of 100 visits got the old version.',
-  '/articles/fastapi-background-jobs-postgres':
-    'Where FastAPI background work belongs (BackgroundTasks, crons, jobs or a worker) and a Compose setup running the API, worker and Postgres on Gregale.',
   '/articles/heroku-alternatives':
     'The best Heroku alternative by need, and what a web process, a worker and Postgres cost on Render, Railway, Fly.io, DigitalOcean, Gregale and Heroku itself.',
   '/articles/hosting-mcp-server-deploy-logs-rollback':
@@ -95,8 +93,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Call a version “candidate” or “previous” and open it at its own address, while customers keep the normal one. We tested how long such an address works.',
   '/articles/static-egress-ip-scale-to-zero':
     'Give an app a dedicated static outbound IP per region so banks, payment processors and database allowlists see one IP, even while it scales to zero.',
-  '/articles/stored-workflow-recovery-missed-schedules':
-    'Diagnose failed workflow steps, resume a run while keeping completed steps, catch up on missed schedules and run rate-limited recovery batches on Gregale.',
   '/articles/synthetic-uptime-checks-scale-to-zero':
     'Will uptime monitoring keep a scale-to-zero API awake? Gregale checks run every 5, 15 or 60 minutes and show the wake cost, so you can let the app park.',
   '/articles/test-migration-postgres-branch-ttl':

@@ -14,6 +14,7 @@ a model that is ready to call.
 | To call a model that someone has already packaged | [Replicate](#replicate-and-fal) or [fal](#replicate-and-fal) |
 | To serve your own model to customers              | [Baseten](#baseten)                                          |
 | Only an API that calls OpenAI or Anthropic        | [No GPU needed: pick an app host](#if-you-dont-need-a-gpu)   |
+| Embeddings or another small model                 | [Try it on a CPU first](#try-a-small-model-on-a-cpu-first)   |
 | A backend with Postgres and a fixed monthly price | [Gregale](#gregale) or [Render](#the-other-app-hosts)        |
 
 _Gregale publishes this page, and Gregale has no GPUs. Prices come from each
@@ -122,6 +123,36 @@ starts in about 5 seconds. Your model still has to load after that.
 **Fly.io isn't on this list any more.** Older comparisons still name it, but its GPU
 pages now lead to a post that explains why it stopped.
 
+## Try a small model on a CPU first
+
+A GPU pays off when a model is large or the requests never stop. For search, tagging or finding
+similar texts, the model is often small enough for an ordinary server. We tested that on
+December 29, 2026 with a common one, `all-MiniLM-L6-v2`, which turns text into embeddings. We used the
+int8 ONNX version inside a FastAPI app with 512 MB and no GPU, on Gregale:
+
+| Result         | What we measured         |
+| -------------- | ------------------------ |
+| 0.44 seconds   | Load the model           |
+| 123 MB         | Memory, model loaded     |
+| 164 MB         | Memory after 64 texts    |
+| 12 ms          | One text                 |
+| 41 ms          | 16 texts at once         |
+| 162 ms         | 64 texts at once         |
+| 0.65 to 0.67 s | First answer after sleep |
+| 0.51 to 0.63 s | Same call, app awake     |
+
+The last two rows are nearly the same, because Gregale restores the sleeping app from a snapshot
+of its memory. The model is already in it, so it isn't loaded again. Most of that half second is
+the way from a laptop in Turkey to a server in Canada.
+
+At 162 ms for 64 texts, 100,000 texts take a little over 4 minutes one batch after another. If that is your
+daily load, you don't need a GPU. If you need ten million a day, a language model or images, you do.
+
+**Waiting for a GPU somewhere else isn't free either.** We let the same app call another service that
+took 20 seconds to answer. The app was billed for the whole wait: about 23 seconds at 512 MB, or
+0.003 GB-RAM-hours. One such call costs almost nothing. If you make thousands a day, send several from
+one instance at the same time, or have the other side call you back when it's done.
+
 ## If you don't need a GPU
 
 Many Python apps on Modal only call a model through an API. The GPU is at OpenAI or
@@ -149,7 +180,7 @@ app, without decorators.
 - **Better than Modal when:** the app is a web API or an MCP server with a database,
   and you want one price with a hard spend cap.
 - **Watch out for:** No GPUs. Memory stops at 512 MB per app on Hobby and 2 GB on
-  Scale, so a model in the same process won't fit. A request can take 1 minute on
+  Scale. A small embedding model fits, a language model doesn't. A request can take 1 minute on
   Hobby and 15 on Scale, while a Modal function can run for 24 hours. It has one
   region, in Canada.
 
@@ -209,8 +240,9 @@ curl -i https://YOUR_APP_URL/docs
 
 ## What we checked
 
-Prices and limits come from the vendors' pages on December 25, 2026. We didn't run a
-model on these platforms, so we don't compare their speed or cold starts. Hourly
+Prices and limits come from the vendors' pages on December 25, 2026. We ran the embedding
+model on Gregale only, on December 29, 2026, so we don't compare the speed or cold starts of the other
+platforms. Hourly
 prices are the per-second prices multiplied by 3,600.
 
 ## Related pages

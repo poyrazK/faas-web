@@ -4,10 +4,11 @@ code or proxy in front.** A `waf` edge rule scores the URL, query and
 headers for SQL injection, cross-site scripting, path traversal, command
 injection, remote file inclusion, scanners and header injection. A refused
 request never reaches your code. Rules start in `observe`, so you can find
-false positives before you block anything. WAF rules are on Pro ($30 a
-month) and Scale. This page shows the commands, a production run against a
-Node.js API, and what Vercel, Cloudflare, Render, Railway, Fly.io, Heroku
-and Cloud Run offer.
+false positives before you block anything. That step matters: with the
+default settings, [10 of our 50 ordinary requests were refused](#how-many-ordinary-requests-does-it-refuse).
+Four exclusions brought that down to 2 while 30 of 35 attacks were still
+stopped. WAF rules are on Pro ($30 a month) and Scale. This page also shows
+what Vercel, Cloudflare, Render, Railway, Fly.io, Heroku and Cloud Run offer.
 
 ## Turn it on in observe mode
 
@@ -39,7 +40,9 @@ gregale edge rule waf-exclude RULE_ID --add 942100
 ```
 
 An exclusion removes that one rule's score. Other rules can still flag the
-same request. Then switch modes:
+same request. To exclude several, separate the IDs with commas
+(`--add 942100,934110`). If you repeat `--add`, only the last ID is kept.
+Then switch modes:
 
 ```sh
 gregale edge rule update RULE_ID --app my-api --kind waf --waf-mode warn
@@ -62,12 +65,11 @@ GraphQL endpoints besides `/graphql` and `/api/graphql`.
 - **URL, query and headers, on every request.** `warn` and `block` check
   them in the request path at paranoia level 1, with about 1 ms of CPU per
   matched request.
-- **Request bodies.** As in-path body checks reach your account, `block`
-  also checks the first 12 JSON values or form fields within the first
-  2 KiB of the body. Until then, bodies are checked after the request is
-  served, on a sample, and body detections are reported but not blocked.
-  Either way, keep parameterized queries and output encoding in your app,
-  and declare body shapes with a `validate` rule.
+- **Request bodies.** `block` also checks the first 12 JSON values or form
+  fields within the first 2 KiB of the body. We sent the same SQL injection
+  in the 13th field, and after 2 KiB of other text, and both reached the
+  app. So keep parameterized queries and output encoding in your app, and
+  declare body shapes with a `validate` rule.
 - **Very long input.** A URL over 8 KiB, a header value over 4 KiB or more
   than 16 KiB of headers counts as a detection without being scored, so an
   attacker can't pad a request past the checks. Keep `observe` on paths
@@ -76,6 +78,62 @@ GraphQL endpoints besides `/graphql` and `/api/graphql`.
   PATCH and DELETE (WebDAV's `PROPFIND`, for example) score as CRS rule 911100. Exclude it if your app uses them.
 
 The rule works the same on `*.gregale.app` and on your custom domains.
+
+## How many ordinary requests does it refuse?
+
+Stopping attacks is the easy part. Leaving your customers alone at the same
+time takes some work. On December 29, 2026 we sent 50 ordinary requests and
+35 attacks to a live app and changed one thing at a time:
+
+| Setting                                                               | Ordinary requests refused | Attacks stopped |
+| --------------------------------------------------------------------- | ------------------------: | --------------: |
+| `block`, nothing else changed                                         |                  10 of 50 |        32 of 35 |
+| Threshold raised from 5 to 10                                         |                   4 of 50 |        20 of 35 |
+| `observe` on the four routes that take free text, `block` on the rest |                   6 of 50 |        30 of 35 |
+| The same, with four CRS rules excluded                                |                   2 of 50 |        30 of 35 |
+
+These are the ten ordinary requests that the default setting refused:
+
+- Searches for `javascript: the good parts`, `cat /etc/hosts` and
+  `how to use curl http://localhost:3000`
+- A filter in the query string: `?filter={"price":{"$gt":10}}`
+- An image address: `?src=../images/logo.png`
+- A sign-in with the password `p@ss'--"w;rd`
+- A comment with a line of code, and a question to a chatbot about `rm -rf`
+- A log line that mentions `/etc/passwd`, and an email template with
+  `{{ user.name }}` and `${total}`
+
+`O'Brien`, `drop table lamp`, an SQL example in Markdown, `<b>bold</b>`,
+emoji, session cookies, GraphQL and visits from Googlebot all went through.
+
+**Don't raise the threshold to get rid of false positives.** At 10, four
+ordinary requests were still refused and 15 attacks got in. What worked was
+to look at where the text comes from:
+
+1. **Routes where people type freely** (chat, comments, logs, templates) get
+   a rule of their own in `observe`, with a lower priority number so that it
+   is matched first:
+
+   ```sh
+   gregale edge rule create --app my-api --kind waf --match-host @app \
+     --match-path '/chat' --waf-mode observe --priority 10
+   ```
+
+2. **Single rules that fire on ordinary input** are excluded. Ours were
+   934110 (addresses with `localhost`), 941210 (`javascript:`), 942290
+   (`$gt` in a filter) and 932380 (the password full of symbols).
+
+What was still refused was the search for `cat /etc/hosts` and the
+`../images/logo.png` address. Both look exactly like an attack, so we left
+them. Five attacks got through: two in comments, where the rule now only
+observes, one hidden in the 13th field of a form, one after 2 KiB of other
+text, and the short command `` `id` `` in backticks. The last three passed
+the default settings too.
+
+Your numbers will differ, because they depend on what your customers type.
+Run `observe` with real traffic first. If you test alone, read the review
+with care: it called all of our own ordinary requests `likely_attack`,
+because they came from a single client.
 
 ## Verified on Gregale, December 9, 2026
 
@@ -117,11 +175,6 @@ Each refusal came from the gateway as an RFC 7807 body, not from the app:
   942270 …) also scored it.
 - **Clean-up.** The rule and the app were deleted afterwards.
 
-The JSON body, Log4Shell and `PROPFIND` refusals depend on in-path body
-checks and strict inspection, which reach accounts one by one. On an
-account that doesn't have them yet, those requests are reported instead of
-refused.
-
 ## How other hosts compare
 
 Checked on each host's own pages on December 9, 2026:
@@ -156,7 +209,7 @@ is a starter app with a WAF rule, a bot challenge and rate limits.
 
 ## Sources
 
-Gregale facts come from the production run above, `gregale edge rule` help
+Gregale facts come from the production runs above, `gregale edge rule` help
 in CLI rc.398 and the [security docs](/docs/security#web-application-firewall).
 Other hosts, checked December 9, 2026:
 [Vercel WAF managed rulesets](https://vercel.com/docs/vercel-firewall/vercel-waf/managed-rulesets),

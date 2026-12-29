@@ -1,7 +1,8 @@
-Run the scheduler and its HTTP worker on the same platform, then keep the worker
-off public ingress. On Gregale, set a dedicated app's access to `internal_only`
-and schedule a POST to its handler. A caller on the public URL should be refused,
-while Gregale's own scheduler can invoke the app.
+**Put the scheduled handler in an app of its own, set that app to `internal_only`, and let the
+platform's scheduler call it.** On Gregale the public address then answers everybody with 403, while
+the cron still gets through. You need no shared secret in a header and no list of allowed addresses.
+We [checked who gets in and who doesn't](#who-gets-in-and-who-doesnt), and what a run every minute
+costs.
 
 This setting applies to the **whole app**. If your API must stay public, put the
 cron handler in a separate app. For a scheduler running outside Gregale, use
@@ -60,6 +61,38 @@ Install the [Gregale CLI](/docs/install), Bash, curl, jq and OpenSSL. Export a
 test workspace key as `GREGALE_TOKEN`, extract the starter and run
 `bash run-demo.sh`. The script creates one disposable app and disables the
 demo schedule during cleanup. No changes to your own API or DNS are needed.
+
+## Who gets in, and who doesn't
+
+On December 29, 2026 we set a live app to `internal_only`, gave it a cron that runs every minute, and
+called the same `POST /nightly` from different places:
+
+| Answer                   | Caller                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| 403 `insufficient_scope` | Anyone on the internet                                                           |
+| 403                      | Anyone who adds headers that look internal; we tried 4                           |
+| 403                      | Another app in the same account, at the public address                           |
+| **200**                  | Another app in the same account, at `http://my-nightly-worker.svc.gregale:10081` |
+| 200, every run           | Gregale's scheduler                                                              |
+
+Row four is the one to know about: `internal_only` means private to your account, not private to
+the scheduler. If one of your apps can be made to fetch any address it is given, it can reach this
+handler too. Make the handler safe to run twice, and don't let it take instructions from the request.
+
+### What a run every minute costs
+
+The app sleeps between runs and wakes for each one. The handler answered in 40 to 75 ms. Each run was
+billed for about 2 seconds, because the app stays awake for a moment after its last request. At 512 MB,
+that adds up to these amounts:
+
+| Schedule             | GB-RAM-hours a month |
+| -------------------- | -------------------: |
+| Every minute         |             about 13 |
+| Every 15 minutes     |            about 0.9 |
+| Once a night         |       less than 0.01 |
+| The app never sleeps |                  371 |
+
+Hobby includes 200 a month.
 
 ## How other platforms compare
 
