@@ -105,7 +105,7 @@ PostgreSQL database](/articles/fastapi-background-jobs-postgres) for the
 job table. For heavier work, a [Gregale job](/docs/jobs) runs each task in
 its own VM with retries. The task writes its file to object storage and
 records it in an output manifest the app can read. See [download files
-after a background job finishes](/articles/download-files-after-a-background-job-finishes).
+after a background job finishes](/articles/batch-jobs-fan-out-retry-failed-inputs#download-the-files-after-the-job-is-done).
 
 Related: [hosting Next.js with Postgres outside
 Vercel](/articles/host-nextjs-postgres-outside-vercel), [keeping Next.js

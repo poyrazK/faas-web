@@ -73,7 +73,7 @@ The user has a page open and wants to know. Three ways work:
 
 Save the state in your own database, for example `waiting`, `done` or `failed`.
 Then the page works after a reload, and you can show a list. The article on
-[downloads after a background job](/articles/download-files-after-a-background-job-finishes) has a complete
+[downloads after a background job](/articles/batch-jobs-fan-out-retry-failed-inputs#download-the-files-after-the-job-is-done) has a complete
 example.
 
 ## The limits
@@ -137,5 +137,6 @@ Gregale facts come from the run above and
 ## Related
 
 - [Call one serverless function from another](/articles/call-one-serverless-function-from-another)
-- [Offer a download when a background job is done](/articles/download-files-after-a-background-job-finishes)
+- [Offer a download when a background job is done](/articles/batch-jobs-fan-out-retry-failed-inputs#download-the-files-after-the-job-is-done)
 - [Long-running background jobs in Next.js](/articles/nextjs-background-jobs-long-running)
+- [Background work on Gregale, with a real run](/features/background-work)

@@ -43,6 +43,32 @@ A worker bills every hour it runs. Render's Starter worker is a flat $7.
 A Vercel Daemon starts at 1 GiB, $15.48 a month of memory. Railway bills
 the worker's actual memory, about $1.50 at 150 MB.
 
+## What the seats alone cost
+
+For five people who deploy, before any usage, at prices checked on December 9, 2026:
+
+| Platform      | Five developers a month                         | Who can join for free       |
+| ------------- | ----------------------------------------------- | --------------------------- |
+| Vercel Pro    | $100: $20 with one seat, plus 4 × $20           | Viewers, who can't deploy   |
+| Netlify Pro   | $20                                             | Everybody                   |
+| Render Pro    | $25 plus compute                                | Everybody                   |
+| Railway Pro   | No seat fee; Hobby allows 3 members per project | Everybody                   |
+| Fly.io        | $0 plus usage; the Free plan has one user       | Everybody on Pay As You Go  |
+| Gregale Hobby | $10 for the organization                        | Up to 10 members, 50 on Pro |
+
+On Gregale a team works in an organization, in beta. It needs a paid plan of its own, because
+Free has no team seats:
+
+```bash
+gregale org create --name "Acme" acme
+gregale --org acme billing plan hobby
+gregale org members invite --org acme --email ada@example.com --role developer
+```
+
+Each member has one role: owner, admin, developer, viewer or billing. A viewer can read apps and
+logs and change nothing, and a developer can deploy but not delete an app. For CI and agents,
+create a key with `gregale org key create --org acme` instead of sharing a person's.
+
 ## The line items
 
 Checked 20 December 2026, against Railway's
@@ -83,12 +109,13 @@ once and 50 seats, none of them billed per person. HTTP apps scale to zero
 when idle; a worker runs as a background service sized as small as you
 set it.
 
-Related: [hosting per-seat pricing compared](/articles/hosting-per-seat-pricing-compared),
-[what a queue worker costs when no jobs arrive](/articles/queue-worker-cost-when-idle) and
+Related: [what a queue worker costs when no jobs arrive](/articles/queue-worker-cost-when-idle) and
 [how much Render bandwidth an API uses](/articles/render-bandwidth-pricing-api).
 
 Sources: Railway, Render and Vercel pricing pages and documentation, and
 Gregale's plans, checked 20 December 2026; the measurements and model
 described above.
+
+To compare what each platform includes, see [one platform instead of many vendors](/features/one-platform).
 
 To split the bill between teams, see [which team or project is driving it](/articles/which-team-or-project-drives-hosting-bill).

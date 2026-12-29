@@ -11,6 +11,7 @@ import {
   queryPhase,
 } from '@/components/dashboard/primitives';
 import { FirstRun } from '@/components/dashboard/first-run';
+import { useFirstAppWatch } from '@/lib/first-app-watch';
 import { OverviewSearch } from '@/components/dashboard/overview-search';
 import { Magnetic } from '@/components/amicro/magnetic';
 import { PointerGlow } from '@/components/amicro/pointer-glow';
@@ -284,6 +285,8 @@ function OverviewPage() {
   const instances = useInstances({ refetchInterval: 10_000 });
   useDeployments(50, { refetchInterval: 10_000 });
 
+  const { noApps } = useFirstAppWatch();
+
   const phase = queryPhase({ error, loading });
   const metricsDegraded = Boolean(
     paidAccess && metrics.data && metrics.data.source !== 'prometheus'
@@ -338,9 +341,10 @@ function OverviewPage() {
   };
   const verdict = verdictOf(account?.status, failing.length, metricsDegraded);
   const firstName = user?.name.split(' ')[0];
-  // Nothing deployed and the read succeeded: a page of zeroes is accurate
-  // and useless, so the page becomes instructions instead.
-  const firstRun = phase === 'ready' && workflows.length === 0;
+  // Nothing deployed, as far as the last good read knows: a page of zeroes is
+  // accurate and useless, so the page becomes instructions instead. A failed
+  // background check leaves them up for whoever is following them.
+  const firstRun = !loading && noApps && workflows.length === 0;
 
   if (firstRun) {
     return (
@@ -348,7 +352,7 @@ function OverviewPage() {
         {featureFlags.onboardingV2 && <OnboardingChecklist />}
         <PageHeader
           title={firstName ? `Welcome, ${firstName}` : 'Overview'}
-          help="Choose a source and we’ll guide you through your first deployment."
+          help="Deploy from your terminal, a template or GitHub. Your first app then appears here."
         />
         <FirstRun />
       </div>

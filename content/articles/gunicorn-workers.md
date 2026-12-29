@@ -20,6 +20,26 @@ gunicorn mysite.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4
 For FastAPI and other ASGI apps, use an ASGI worker class, covered
 [below](#pick-a-worker-class).
 
+## Starting values by machine size
+
+| CPU you're given | Mostly computing          | Mostly waiting on a database or API | Check that this much RAM is free* |
+| ---------------- | ------------------------- | ----------------------------------- | --------------------------------- |
+| Less than 1 core | `--workers 1 --threads 2` | `--workers 1 --threads 8`           | 1 × your worker                   |
+| 1 core           | `--workers 2`             | `--workers 2 --threads 4`           | 2 × your worker                   |
+| 2 cores          | `--workers 3`             | `--workers 3 --threads 4`           | 3 × your worker                   |
+| 4 cores          | `--workers 5`             | `--workers 5 --threads 4`           | 5 × your worker                   |
+| 8 cores          | `--workers 9`             | `--workers 9 --threads 4`           | 9 × your worker                   |
+
+\* Plus the master process and some headroom. [Measure one
+worker](#how-many-workers-you-need) after it has served real traffic.
+
+These start from one worker per core plus one, below the `(2 × cores) + 1` in
+Gunicorn's notes, because threads cover the waiting and memory runs out first on
+small machines. Load-test, then move the number.
+
+Keep at least two workers or two threads. With a single sync worker, one slow
+request also blocks the health check, and your platform may restart a healthy app.
+
 ## What Gunicorn does by default
 
 We ran Gunicorn 27.0.1 with no worker settings:
@@ -83,10 +103,9 @@ Then pick the number:
 - **I/O-bound code** (most web apps, which wait on a database or other
   services): fewer processes with 2–8 threads each, or more workers if the
   code isn't thread-safe.
-- **Count the cores you are given, not the host's.** A `gunicorn.conf.py`
-  that computes workers from `multiprocessing.cpu_count()` can see every core
-  of the host inside a container with a CPU limit, and start far too many.
-  Set a fixed number.
+- **Count the cores you are given, not the host's.** Inside a container,
+  `cpu_count()` can return every core of the host; see
+  [Docker and Kubernetes](#gunicorn-workers-in-docker-and-kubernetes).
 - **Memory decides the maximum.** Take the RAM you have, subtract the master
   and some headroom, and divide by what one worker uses after it has served
   traffic for a while.
@@ -98,6 +117,84 @@ Then pick the number:
 share the loaded code until they change it, which saves memory, and an
 import error stops Gunicorn at startup instead of in every worker. Open
 database connections after the fork, not at import time.
+
+## Gunicorn workers in Docker and Kubernetes
+
+The common line `workers = multiprocessing.cpu_count() * 2 + 1` is a trap in a
+container. Python's `cpu_count()` returns the CPUs of the system, not your
+container's limit. On a 64-core host, a container limited to one CPU would start
+129 workers and run out of memory.
+
+`$(nproc)` is only a little better. GNU coreutils taught `nproc` to respect cgroup
+v2 CPU limits in version 9.8, from September 2025, and many base images still ship
+an older one. Set the number yourself and keep it next to the limit:
+
+```dockerfile
+FROM python:3.14-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+ENV WEB_CONCURRENCY=2
+CMD ["gunicorn", "mysite.wsgi:application", "--bind", "0.0.0.0:8000", \
+     "--threads", "4", "--worker-tmp-dir", "/dev/shm"]
+```
+
+- **`WEB_CONCURRENCY` in the environment** lets you change the count for each
+  deployment without a new image. Leave `--workers` out of `CMD`, because the flag
+  wins over the variable.
+- **`--worker-tmp-dir /dev/shm`** keeps the heartbeat file in memory. Gunicorn's FAQ warns that a
+  heartbeat can block when `/tmp` is on a slow or full disk, and in a container `/tmp` usually is on
+  disk.
+- **`exec` form for `CMD`**, with the square brackets, so Gunicorn receives the
+  stop signal and finishes its requests.
+- **Python 3.13 and newer** also read `PYTHON_CPU_COUNT`. Setting it fixes
+  `cpu_count()` for libraries that size their own pools.
+
+On Kubernetes, scale with pods first and workers second. Give each pod a few
+workers, set the count from the CPU limit, and let the autoscaler add pods:
+
+```yaml
+containers:
+  - name: web
+    image: registry.example.com/mysite:1.4.0
+    env:
+      - name: WEB_CONCURRENCY
+        value: '2'
+    resources:
+      requests: { cpu: 500m, memory: 384Mi }
+      limits: { cpu: '1', memory: 512Mi }
+```
+
+One worker per pod gives Kubernetes the clearest view of load, but each pod then
+needs threads to answer probes, and pays for its own master process. Two to four
+workers is a common middle. If a pod dies with `OOMKilled`, lower the workers
+before you raise the limit; [exit code 137](/articles/exit-code-137-oomkilled) shows
+how to tell.
+
+Gunicorn's official image, `ghcr.io/benoitc/gunicorn`, sets its count from
+`GUNICORN_WORKERS`, and defaults to `(2 × CPU) + 1`. Set that variable too if you
+run it with a CPU limit.
+
+## A config file for production
+
+```python
+# gunicorn.conf.py
+import os
+
+bind = f"0.0.0.0:{os.environ.get('PORT', '8000')}"
+workers = int(os.environ.get("WEB_CONCURRENCY", "2"))
+threads = 4
+timeout = 30
+graceful_timeout = 30
+max_requests = 1000
+max_requests_jitter = 100
+worker_tmp_dir = "/dev/shm"
+accesslog = "-"
+```
+
+Gunicorn loads this file from the working directory. `max_requests` restarts each
+worker now and then, and the jitter keeps them from restarting together.
 
 ## Pick a worker class
 
@@ -150,8 +247,19 @@ A different line means the operating system killed the worker:
 
 Gunicorn guesses memory because the kernel's out-of-memory killer sends
 `SIGKILL`. Lower `--workers`, add threads instead, or give the app more RAM.
-`--max-requests 1000 --max-requests-jitter 100` restarts each worker after
-about 1,000 requests, which caps the damage from a slow memory leak.
+`--max-requests` caps the damage from a slow memory leak.
+
+## Too many or too few workers?
+
+| What you see                                             | What it means                         | Change                                           |
+| -------------------------------------------------------- | ------------------------------------- | ------------------------------------------------ |
+| Slow responses, CPU low                                  | Every worker waits on something       | Add threads                                      |
+| Slow responses, CPU at 100%                              | Not enough CPU for the code           | More cores or instances. More workers won't help |
+| Memory grows until a worker gets `SIGKILL`               | Too many workers, or a leak           | Fewer workers, `--max-requests`                  |
+| `too many connections` from the database                 | Workers × threads × instances is high | Fewer threads, or a connection pooler            |
+| Health checks fail under load, but the app is fine alone | No free worker to answer              | Add threads                                      |
+
+Change one number at a time, and watch the slowest 5% of requests, not the average.
 
 ## Worker defaults on hosting platforms
 
@@ -218,16 +326,21 @@ Size the workers to the instance:
 `gregale logs my-site` shows Gunicorn's own lines, including `WORKER
 TIMEOUT` and `Perhaps out of memory?`.
 
-Related: [exit code 137 (OOMKilled)](/articles/exit-code-137-oomkilled),
+Related: [deploying Python with a multi-stage Docker build](/articles/python-docker-multi-stage-build),
+[too many Postgres connections from FastAPI](/articles/fix-fastapi-postgres-too-many-connections),
+[exit code 137 (OOMKilled)](/articles/exit-code-137-oomkilled),
 [attempted relative import with no known parent package](/articles/attempted-relative-import-with-no-known-parent-package)
 and [CSRF verification failed](/articles/csrf-verification-failed).
 
 Sources: Gunicorn's [design notes](https://gunicorn.org/design/),
 [settings](https://gunicorn.org/reference/settings/) and
-[ASGI worker](https://gunicorn.org/asgi/) docs and the Gunicorn 27.0.1 source,
+[ASGI worker](https://gunicorn.org/asgi/) docs, its [Docker guide](https://gunicorn.org/guides/docker/)
+and [FAQ](https://gunicorn.org/faq/) and the Gunicorn 27.0.1 source,
+Python's [os.cpu_count](https://docs.python.org/3/library/os.html#os.cpu_count) docs,
+the [coreutils 9.8 release notes](https://github.com/coreutils/coreutils/blob/master/NEWS),
 the [uvicorn-worker](https://github.com/Kludex/uvicorn-worker) package,
 Heroku's [Python concurrency](https://devcenter.heroku.com/articles/python-concurrency)
 article and [WEB_CONCURRENCY change](https://devcenter.heroku.com/changelog-items/2846),
 the App Engine [Python 3 runtime](https://cloud.google.com/appengine/docs/standard/python3/runtime)
 and Cloud Run's [Python tips](https://cloud.google.com/run/docs/tips/python),
-checked 18 December 2026.
+checked December 18 and 25, 2026.

@@ -1,28 +1,40 @@
-**Gregale's [outbound integrations relay](/features/zero-secret-outbound) (Preview) lets your backend call Stripe, Resend, OpenAI, and other third-party HTTPS APIs via `$GREGALE_OUTBOUND_URL` without putting API keys in application environment variables.** Gregale injects sealed credentials outside your microVM, enforces method and path allowlists, and applies rate limits and daily request budgets before requests reach the upstream provider.
+**Your app can use Stripe, Resend or OpenAI without ever holding the key.** On Gregale you
+give the key to your account, not to the app. The app sends its request to a local address.
+Gregale adds the key on the way out, after checking that this app may make this call.
 
-> **Preview:** Outbound integrations are a preview capability on the **Hobby, Pro, and Scale** plans, released per account. Ask support to enable them on your account; behavior and limits can change before general availability.
+We tested it in production on December 26, 2026. An app called a provider that we had built
+for the test, with a key it was not allowed to see:
 
-## How Gregale calls third-party APIs without API keys in environment variables
+| What we did                                               | What happened                                                    |
+| --------------------------------------------------------- | ---------------------------------------------------------------- |
+| Searched the app's settings and its process for the key   | Not there. The app sees a placeholder                            |
+| Made an allowed call                                      | It worked. After the first one, 13 to 18 ms there and back       |
+| Tried to delete something                                 | Refused: only `GET` and `POST` were allowed                      |
+| Tried an admin path, then the same path through `/v1/../` | Both refused                                                     |
+| Tried from another app in the same account                | Refused: that app was not connected to the provider              |
+| Sent 20 calls at once with a limit of 5                   | 5 answered, 15 refused with `429`                                |
+| Switched the provider off for 8 seconds                   | The app got the provider's error at once, and later worked again |
 
-| Setup                                   | Key inside app env / memory                                                | Per-route method & path lock                         | Rate limits & daily caps           |
-| --------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------- |
-| **Gregale outbound integrations relay** | Never injected (`$GREGALE_OUTBOUND_URL` authenticates by microVM identity) | Enforced by relay (`403 outbound_route_not_allowed`) | Built in per integration & binding |
-| **Env-var secret manager**              | Plaintext key visible in `process.env` / memory                            | All paths & methods permitted by upstream key        | Requires separate API proxy        |
+## The problem with a key in the app
 
-## Why API keys in environment variables widen blast radius
+A key in an environment variable works. It is also readable for everything that runs in the
+app: each library you installed, a debug page that prints the settings, and a coding agent
+that opens a shell.
 
-Traditional secrets managers encrypt secrets at rest, then inject them as plaintext environment variables inside your running container. Once an app holds raw `STRIPE_SECRET_KEY`, `RESEND_API_KEY`, or `OPENAI_API_KEY` values in `process.env`, any dependency supply-chain compromise, SSRF bug, accidentally logged environment dump, or over-privileged coding agent session can exfiltrate credentials that work from anywhere on the internet with full provider permissions.
+A stolen key works from anywhere, for everything the provider allows, until somebody
+notices. You find out from the bill.
 
-## Seal the key once, call `$GREGALE_OUTBOUND_URL` with no secret
+If the app never has the key, there is nothing to steal. An attacker inside the app can
+still make the calls that you allowed, at the speed you allowed, and only from there.
 
-With outbound integrations, the secret never enters your microVM's environment or memory:
+## Set it up
 
-1. **Register the HTTPS provider once on your account** with an allowed route policy (`origin` must be HTTPS without a query/fragment and must resolve strictly to public IP addresses—private, link-local, and metadata IPs are refused; up to 25 enabled integrations per account):
+You describe the provider once. This example is an email service, and the only thing your
+apps may do is send:
 
-```sh
+```bash
 curl -X POST https://api.gregale.dev/v1/outbound/integrations \
-  -H "Authorization: Bearer $GREGALE_TOKEN" \
-  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $GREGALE_TOKEN" -H "Content-Type: application/json" \
   -d '{
     "name": "email",
     "origin": "https://api.resend.com",
@@ -31,66 +43,92 @@ curl -X POST https://api.gregale.dev/v1/outbound/integrations \
   }'
 ```
 
-2. **Upload the sealed credential** (`PUT /v1/outbound/integrations/$INTEGRATION_ID/credential` with `{"authorization": "Bearer re_..."}`). Gregale seals it at rest and never returns it through any API; rotating the provider key is a single `PUT`.
-3. **Bind it to specific apps**, optionally narrowing methods or paths per app (`PATCH /v1/apps/my-app/outbound-bindings/$INTEGRATION_ID`; trying to widen past the account policy returns `400`):
+Then add the key and connect an app:
 
-```sh
-curl -X PUT https://api.gregale.dev/v1/apps/my-app/outbound-bindings/$INTEGRATION_ID \
+```bash
+curl -X PUT https://api.gregale.dev/v1/outbound/integrations/$ID/credential \
+  -H "Authorization: Bearer $GREGALE_TOKEN" -H "Content-Type: application/json" \
+  -d '{"authorization": "Bearer re_..."}'
+
+curl -X PUT https://api.gregale.dev/v1/apps/my-app/outbound-bindings/$ID \
   -H "Authorization: Bearer $GREGALE_TOKEN"
 ```
 
-4. **Call the provider from app code without credentials.** Gregale sets `GREGALE_OUTBOUND_URL` in bound apps and authenticates calls by the calling app's microVM identity:
+Gregale stores the key sealed. No request returns it, also not to you. When you need a new
+one, send the second command again.
+
+In the app, the address changes and the key disappears:
 
 ```js
-const res = await fetch(`${process.env.GREGALE_OUTBOUND_URL}/i/${INTEGRATION_ID}/emails`, {
+const res = await fetch(`${process.env.GREGALE_OUTBOUND_URL}/i/${EMAIL_ID}/emails`, {
   method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ from, to, subject, html }),
 });
 ```
 
-If an unbound app tries to call an integration (`403 outbound_app_not_attached`) or calls an unapproved route (`403 outbound_route_not_allowed`), the relay refuses the request before it ever leaves Gregale.
+There is no password for this address either. Gregale knows which app is calling, because
+each app runs in its own virtual machine.
 
-## Built-in rate limits, circuit breakers, budgets, and release probes
+**For AI providers there is a shortcut**, which is what we used in the test. It sets the
+provider up, takes the key from your shell and connects the app. The OpenAI library then
+works without a change:
 
-Each integration can enforce an admission and resiliency policy without extra proxy infrastructure (`PUT /v1/outbound/integrations/$INTEGRATION_ID/request-policy`):
+```bash
+gregale add ai --app my-app --provider openai --name openai --key-env OPENAI_API_KEY
+```
 
-- **Rate and concurrency control:** `rate_per_second`, `burst`, `max_in_flight`, and `request_timeout_ms`.
-- **Resilience:** `max_retries` (`0–2` on bodyless `GET`/`HEAD`), `retry_budget_per_minute`, opt-in `response_cache_ttl_seconds` (up to `300`), and consecutive-failure circuit breaking (`circuit_breaker_failure_threshold`, `circuit_breaker_open_seconds`).
-- **Daily spend protection:** Set optional `daily_request_limit` caps both on the integration and individually per app binding, resetting on UTC day boundaries and inspectable at `/usage`.
-- **Pre-release connectivity verification:** Opt into a safe read-only `GET`/`HEAD` probe (`gregale app binding probe-policy set $INTEGRATION_ID --path /domains --method GET --expect-status 200`) and verify a release candidate's outbound connectivity through the relay (`gregale app binding verify my-app --release v12 --outbound $INTEGRATION_ID`).
+## Limit what can go wrong
 
-## Plan ceilings (Preview)
+Each provider gets its own limits:
 
-Policies exceeding your plan's ceiling are rejected with `400 validation_failed` rather than silently clamped:
+- **Calls per second**, and how many at the same time.
+- **Calls per day**, for the provider and for each app.
+- **Methods and paths.** One app can get less than the others, never more.
+- **A pause after repeated errors**, so that your app doesn't wait for a provider that is down.
 
-| Plan  | Requests per day | Rate per second | Burst | In flight | Timeout | Retry budget per minute |
-| ----- | ---------------: | --------------: | ----: | --------: | ------: | ----------------------: |
-| Hobby |        1,000,000 |              20 |   100 |        50 |    60 s |                     120 |
-| Pro   |       10,000,000 |             100 |   500 |       250 |   120 s |                     600 |
-| Scale |      100,000,000 |             500 | 2,000 |     1,000 |   300 s |                   3,000 |
+You can't set a limit above your plan. These are the largest:
 
-## How other platforms compare
+| Plan  | Requests per day | Per second | At the same time | Longest call |
+| ----- | ---------------: | ---------: | ---------------: | -----------: |
+| Hobby |        1,000,000 |         20 |               50 |         60 s |
+| Pro   |       10,000,000 |        100 |              250 |        120 s |
+| Scale |      100,000,000 |        500 |            1,000 |        300 s |
 
-| Platform                  | Calling a third-party API without its key in the app                                                                                                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gregale**               | The app calls `$GREGALE_OUTBOUND_URL`; Gregale adds the sealed key outside the microVM and enforces method and path allowlists, rate limits and daily budgets                                                      |
-| **Vercel Connect**        | Stores OAuth and API-key credentials for the team and hands a token to your code when it asks at runtime, authenticated by a Vercel OIDC or access token; an API-key connector returns the stored key to your code |
-| **Vercel AI Gateway**     | Bring-your-own-key provider credentials are stored with the team; the app authenticates to the gateway with an API key or OIDC token, for AI model providers                                                       |
-| **Cloudflare AI Gateway** | Stored keys live in Secrets Store, and the gateway adds the provider key when a request carries no provider authorization header, for the AI providers it supports                                                 |
-| **Cloudflare Workers**    | Secrets are encrypted bindings that the Worker reads from `env` at runtime, so the key is inside the Worker                                                                                                        |
+We tested the calls per second, the methods and the paths. We did not test the daily limit
+or the pause after errors.
 
-Checked against each vendor's public documentation on December 6, 2026:
+## When it doesn't fit
+
+> **Beta:** Outbound integrations are in beta on the Hobby, Pro and Scale plans. Behavior and
+> limits can change before general availability.
+
+- **The provider must take its key in the `Authorization` header.** Some want a signature
+  calculated from each request, or a client certificate. For those, keep the key in
+  [sealed secrets](/docs/secrets).
+- **Your library must let you change the address.** Most do. A few have it built in.
+- **Pull request previews and staging are refused.** Only production may call a provider, so a
+  test can't send real email by accident.
+
+## How others do it
+
+| Platform                  | Calling an outside API without a key in the app                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Gregale**               | Any HTTPS API with an `Authorization` header. The key never reaches the app                     |
+| **Vercel Connect**        | Keeps keys and sign-ins for you. For an API key, your code asks at runtime and receives the key |
+| **Vercel AI Gateway**     | For AI providers. The app signs in to the gateway instead                                       |
+| **Cloudflare AI Gateway** | For AI providers. The gateway adds the stored key                                               |
+| **Cloudflare Workers**    | Secrets are stored encrypted, and your code reads them while it runs                            |
+
+Checked against each vendor's public documentation on December 26, 2026:
 [Vercel Connect](https://vercel.com/docs/connect),
-[Vercel AI Gateway BYOK](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok),
-[Cloudflare AI Gateway BYOK](https://developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/),
-[Cloudflare Workers secrets](https://developers.cloudflare.com/workers/configuration/secrets/).
+[Vercel AI Gateway](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok),
+[Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/),
+[Cloudflare Workers](https://developers.cloudflare.com/workers/configuration/secrets/).
 
-## Tradeoffs and when another option fits better
-
-- **Preview availability:** Outbound integrations are currently released per account in Preview on Hobby, Pro, and Scale, and limits or API details can evolve before general availability.
-- **Authorization-header providers:** The relay injects an `Authorization` header over HTTPS. Third-party SDKs that require non-standard request signing headers, client mTLS certificates, or hardcoded hosts that disallow base URL overrides still need secrets injected via [Manage secrets](/docs/secrets).
-
-See [Outbound integrations](/docs/outbound-integrations), [Manage secrets](/docs/secrets), [Blocked outbound destinations](/docs/egress-denylist), [Security](/docs/security), and [Best cloud platform for AI coding agents](/articles/best-cloud-for-ai-coding-agents).
-
-If a coding agent sets up your app, see [how it can do that without seeing the secrets](/articles/let-coding-agent-set-up-app-without-seeing-secrets).
+The [outbound integration documentation](/docs/outbound-integrations) has every setting, and
+the [feature page](/features/zero-secret-outbound) shows how it fits with sealed secrets. If
+a coding agent sets up your app, see
+[how it can do that without seeing the secrets](/articles/let-coding-agent-set-up-app-without-seeing-secrets).
+To give an agent its own limits as well, read
+[how to choose a host for coding agents](/articles/best-cloud-for-ai-coding-agents).

@@ -1,3 +1,4 @@
+import { VerifyEmailNotice } from '@/components/onboarding/verify-email-notice';
 import { useEffect } from 'react';
 import { organicLive } from '@/lib/organic-analytics';
 import { onboardingEvent } from '@/lib/onboarding-events';
@@ -109,9 +110,12 @@ function OnboardingPage() {
       </header>
 
       <main className="relative px-5 py-10 sm:py-14">
+        <div className="mx-auto mb-8 max-w-3xl empty:hidden">
+          <VerifyEmailNotice />
+        </div>
         {showFreeCliStart && (
           <div className="mx-auto mb-8 max-w-3xl">
-            <FreeCliStart needsEmailVerification={account.email_verified === false} />
+            <FreeCliStart />
           </div>
         )}
         <ConfirmProvider>

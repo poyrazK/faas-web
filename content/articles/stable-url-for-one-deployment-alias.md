@@ -1,102 +1,117 @@
-**A deployment alias gives one exact deployment a stable URL of its own,
-which keeps serving that deployment after newer ones go live.** On Gregale,
-`gregale release alias set` names a deployment, such as `candidate` or
-`last-good`, and returns a hostname for it. Use it to test a release
-candidate on a real URL, to give a reviewer a link that will not change
-under them, or to keep yesterday's version reachable for a side-by-side
-check. Moving the alias to another deployment is one command. Aliases are in
-beta on every plan, Free included. This page shows the commands, a
-production run, and how Cloud Run tags and Vercel deployment URLs compare.
+**On Gregale you can give one version of your app a name and an address of its own.** Your tester
+keeps one bookmark, `candidate`, and you decide which version is behind it. Or you call the
+version from yesterday `previous`, and compare it with the new one, side by side. Your customers
+notice nothing, because the normal address of the app stays as it is.
 
-## Name a deployment
+We tried it on December 26, 2026 with a small app, and also found out when such an address ends:
 
-```sh
+| Step                                                   | The app's normal address | The named address         |
+| ------------------------------------------------------ | ------------------------ | ------------------------- |
+| Released v4 without visitors and called it `candidate` | v3, for 30 of 30 visits  | `candidate` shows v4      |
+| Called v3 `previous`, then gave v4 to everybody        | v4 after about a second  | `previous` still shows v3 |
+| Let the app sleep, then opened `previous`              | asleep                   | v3 woke up in 0.7 seconds |
+| Released v5 the normal way                             | v5                       | Both closed, with `409`   |
+
+## Give a version a name
+
+```bash
 gregale release list --app my-api
-gregale release alias set --app my-api --name candidate --release v44
-gregale release alias list --app my-api
-gregale release alias delete --app my-api --name candidate
+gregale release alias set --app my-api --name candidate --release v4
 ```
 
-`set` prints the alias's URL, `https://tag-<name>-<app id>.gregale.app`.
-Running `set` again with the same name moves the alias to another
-deployment; `delete` removes the alias, not the deployment.
-
-- An alias can point only at a live or in-progress deployment. To alias an
-  older one, roll back to it or redeploy it first.
-- While an alias exists, its deployment's build is kept, so the URL keeps
-  working after the deployment is superseded.
-- `--release` takes a version such as `v44` or a deployment id from
-  `gregale release list`.
-
-## Verified on Gregale, December 8, 2026
-
-The test app was a Node.js function with four deployments, v1 to v4, where
-v4 changed what the root route returns.
-
-- **Superseded deployments are refused.** Pointing an alias at v2, which v3
-  had replaced, failed with:
+The second command prints the address:
 
 ```text
-deployment v2 is superseded; an alias can point only at a live or
-in-progress deployment (roll back to it or redeploy it first)
+Alias candidate now points to v4: https://tag-candidate-<app id>.gregale.app
 ```
 
-- **Alias created.** Pointing `candidate` at v3, the live deployment,
-  printed `Alias candidate now points to v3` and its URL.
-  `release alias list` showed the name, revision, deployment and URL.
-- **After a new release.** Once v4 was deployed and promoted, the app's
-  main URL returned v4's response (`{"build":"v4-new-pricing"}`), and the
-  alias URL still returned v3's.
+**For the next version, run it again with the same name.** The address stays the same, and it
+shows the new version from then on. That is the difference to the address with a number that
+every version gets anyway (`deploy-4-my-api.gregale.app`). A bookmark, a test script or a note in
+your team chat doesn't have to change.
 
-## What to use it for
+Use it together with `gregale deploy --no-traffic`. The new version is online then, but nobody gets
+it until you say so. The whole way, with the checks and the switch, is in
+[test a new version in production before users get it](/articles/test-new-version-in-production-before-users).
 
-- **Test before promoting.** Point `candidate` at an in-progress deployment
-  and run your checks against its URL while production traffic stays on the
-  live one.
-- **Compare old and new.** Point `previous` at the live deployment before
-  you ship, then compare responses from both URLs after the release.
-- **Share a fixed link.** A reviewer, a client or a webhook provider gets a
-  URL that stays on one build until you move it.
+## Keep the old version within reach
 
-For splitting real traffic between two deployments, use a
-[canary deploy](/articles/canary-deploys) instead. An alias only adds a URL;
-it does not move any of the main URL's traffic.
+Before you switch, give the version that is online now a name too:
 
-## How other hosts give a deployment its own URL
+```bash
+gregale release alias set --app my-api --name previous --release v3
+gregale release traffic promote --app my-api --release v4
+```
 
-Checked on each host's own pages on December 8, 2026:
+Now you have both. You can compare a page, or show a colleague how it was. And if the new version
+is wrong, `gregale rollback my-api` brings the old one back to everybody.
 
-| Host      | Stable URL for one deployment                                                                                                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Gregale   | Named aliases you set and move with `gregale release alias`; 5 to 50 per app by plan                                                                                |
-| Cloud Run | Revision tags: `gcloud run deploy --no-traffic --tag TAG_NAME` gives the revision its own URL to test before migrating traffic to it                                |
-| Vercel    | Every deployment gets a unique generated URL, kept as long as the deployment retention policy allows; a Git branch URL follows the latest deployment of that branch |
+## How long such an address works
 
-Vercel's generated URLs are public by default; deployment protection can
-make them private. Cloud Run tags and Gregale aliases are names you choose,
-so the URL can stay the same while you move it to another deployment.
+**Until the next normal release.** `gregale deploy` replaces the version before it, and then its
+address answers this:
 
-## Limits
+```text
+409 deployment v3 is superseded and no longer serves traffic;
+    point the alias at a live revision
+```
 
-| Plan  | Aliases per app |
-| ----- | --------------: |
-| Free  |               5 |
-| Hobby |              10 |
-| Pro   |              25 |
-| Scale |              50 |
+As long as you release with `--no-traffic` and then `promote`, the old versions stay ready and
+keep their addresses. In our test that went on over several releases, until we used the normal way
+once.
 
-- Setting a new alias above the limit fails with 403
-  `plan_limit_deployment_aliases`, which reports the limit and the current
-  count. Moving an existing alias always works, so delete one to make room.
-- An alias cannot point at a superseded, failed or deleted deployment.
-- Each alias keeps its deployment's build until the alias is deleted or
-  moved.
+So it is a good link for a review this week. It isn't a link to put into a contract. An earlier
+version of this page said that the address keeps working after newer releases. That was wrong, and
+this test showed it.
 
-## Sources
+| You need                                                | Use                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------ |
+| One bookmark for whatever is being tested right now     | A name, as above                                       |
+| A link for each pull request, with its own data         | [Preview environments](/articles/preview-environments) |
+| Two versions online for months, such as `/v1` and `/v2` | Two apps                                               |
+| To give a new version to a few customers first          | [A canary release](/articles/canary-deploys)           |
 
-Gregale facts come from the production run above, `gregale release alias`
-help in CLI rc.398 and the
-[deploy from GitHub docs](/docs/deploy-from-github#deployment-aliases).
-Other hosts, checked December 8, 2026:
-[Cloud Run rollouts, rollbacks and traffic migration](https://cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration),
-[Vercel generated URLs](https://vercel.com/docs/deployments/generated-urls).
+## Good to know
+
+- **It's the real thing.** A named version uses your real settings and your real database. An order
+  that you place there is a real order.
+- **The address has your app's lock.** If the app needs a password or a key, this address does
+  too. If your app is open, everybody who has the link can open it.
+- **An old, replaced version can't get an address.** Go back to it first, or deploy it again.
+- `gregale release alias delete --app my-api --name candidate` removes the address, not the
+  version.
+
+## How other platforms compare
+
+| Platform             | An address for one version                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale**          | A name that you choose, for a version that is online or waiting. Until a normal release replaces it                                                      |
+| **Google Cloud Run** | The same idea: `gcloud run deploy --no-traffic --tag NAME`                                                                                               |
+| **Vercel**           | Every version gets its own address by itself. It works as long as the version is kept, 30 days by default on Hobby and Pro. Public unless you protect it |
+
+If you need a lasting link for every single version, Vercel does that better.
+
+Checked on December 26, 2026:
+[Cloud Run](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration),
+[Vercel's addresses](https://vercel.com/docs/deployments/generated-urls) and
+[how long it keeps versions](https://vercel.com/docs/deployment-retention).
+
+## What it costs
+
+Nothing extra. A version that waits is asleep and uses no running time until somebody opens it.
+The feature is in beta on every plan:
+
+| Plan  | Addresses per app |
+| ----- | ----------------: |
+| Free  |                 5 |
+| Hobby |                10 |
+| Pro   |                25 |
+| Scale |                50 |
+
+## Related
+
+- [Releases that go back by themselves](/articles/canary-deploys)
+- [Keep a broken version away from visitors](/articles/deployment-health-checks)
+- [Find out which version is online](/articles/verify-production-deployment)
+- [Docs: a version without visitors](/docs/rollouts-dark-deploy),
+  [deployment aliases](/docs/deploy-from-github#deployment-aliases) and [pricing](/pricing)

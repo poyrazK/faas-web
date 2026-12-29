@@ -3,6 +3,8 @@ export const DEPLOYMENT_GUIDES_ANCHOR = 'deployment-guides';
 type DeploymentGuide = {
   title: string;
   article: string;
+  // The part of the article, when several guides share one.
+  section?: string;
   repository: string;
   deploy: string;
   keep: string;
@@ -24,7 +26,8 @@ export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[]
       },
       {
         title: 'Migrate a public Val Town MCP server',
-        article: 'migrate-val-town-mcp-server-to-gregale',
+        article: 'migrate-val-town-http-to-gregale',
+        section: 'moving-an-mcp-server',
         repository: 'val-town-mcp-migration',
         deploy: 'A public MCP server over Streamable HTTP.',
         keep: 'The existing tool contract and client workflow. Update each caller’s URL after checking it.',
@@ -47,7 +50,8 @@ export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[]
     guides: [
       {
         title: 'Deploy FastAPI without moving your Vercel frontend',
-        article: 'deploy-fastapi-backend-nextjs-vercel',
+        article: 'connect-vercel-preview-to-backend-pr',
+        section: 'production-one-fixed-address',
         repository: 'nextjs-vercel-fastapi-gregale',
         deploy: 'A FastAPI service with CORS set to your frontend’s exact origin.',
         keep: 'Your Next.js project and domain on Vercel.',
@@ -65,7 +69,8 @@ export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[]
       },
       {
         title: 'Add a Python PDF backend to a Lovable app',
-        article: 'lovable-python-backend-fastapi',
+        article: 'host-python-fastapi-with-supabase',
+        section: 'call-it-from-a-lovable-app',
         repository: 'lovable-fastapi-pdf',
         deploy: 'A FastAPI service that produces a signed-in user’s PDF.',
         keep: 'Lovable for the frontend and Supabase for login and data.',
@@ -88,7 +93,8 @@ export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[]
       },
       {
         title: 'Give a FastAPI PR preview its own Supabase branch',
-        article: 'fastapi-pr-preview-supabase-branch',
+        article: 'host-python-fastapi-with-supabase',
+        section: 'give-each-pull-request-its-own-supabase-branch',
         repository: 'supabase-pr-preview-fastapi',
         deploy: 'A FastAPI preview that checks the database branch before it writes.',
         keep: 'Supabase Auth and Postgres, with a separate branch for each PR.',

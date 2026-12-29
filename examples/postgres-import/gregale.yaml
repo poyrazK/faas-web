@@ -1,0 +1,6 @@
+release:
+  command: sh restore.sh
+databases:
+  - database: my-api-postgres # your database's name on Gregale
+    env: MIGRATION_DATABASE_URL
+    access: migration

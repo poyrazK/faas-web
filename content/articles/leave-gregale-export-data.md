@@ -164,3 +164,5 @@ Gregale facts come from the production run above and the
 [Fly.io secrets](https://docs.fly.io/apps/secrets),
 [Fly.io Managed Postgres](https://docs.fly.io/mpg),
 [Fly.io app configuration](https://docs.fly.io/reference/configuration).
+
+For the short version of this page, see [take your app with you](/features/portability).

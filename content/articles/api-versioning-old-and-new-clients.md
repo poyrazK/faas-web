@@ -135,7 +135,7 @@ Related: [block a breaking schema change before
 merge](/articles/block-breaking-schema-change-before-merge), [roll back from
 GitHub Actions after a failed smoke
 test](/articles/github-actions-rollback-after-failed-smoke-test) and [canary,
-blue-green or rolling](/articles/canary-vs-blue-green-vs-rolling-deployment).
+blue-green or rolling](/articles/canary-deploys#canary-blue-green-or-rolling).
 
 Sources: measurements on one machine with Node 26.5 and the `gregale` CLI,
 20 December 2026; [RFC 9745](https://www.rfc-editor.org/rfc/rfc9745.html)

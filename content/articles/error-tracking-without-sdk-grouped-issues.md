@@ -171,6 +171,7 @@ Others, checked December 22, 2026:
 
 ## Related
 
+- [Errors, logs and alerts on Gregale](/features/error-tracking-and-logs)
 - [Find why a request failed in production](/articles/debug-production-5xx-crash-snapshots-and-profile-diffs)
 - [500 Internal Server Error: find the cause](/articles/500-internal-server-error)
 - [Canary deploys that roll back a bad release](/articles/canary-deploys)

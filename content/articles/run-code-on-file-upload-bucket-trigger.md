@@ -1,160 +1,134 @@
-**On Gregale, a few lines in `gregale.yaml` make your app run every time a file
-lands in a bucket: no Lambda, no queue and no IAM policy to set up.** Add
-`triggers` to the bucket entry, deploy, and each matching upload sends your app
-one `POST /` with an S3-style event. Your app sleeps until a file arrives, wakes
-to process it, and parks again. Bucket triggers are generally available on the
-Hobby, Pro and Scale plans.
+**On Gregale, a few lines in `gregale.yaml` make your app run every time a file arrives.** A
+customer uploads a list of orders, and your code reads it a moment later. There is no Lambda, no
+queue and no access policy to set up. Between two files, your app sleeps and costs no running
+time.
 
-## Add a trigger
+We tried it on December 26, 2026. Our app adds up a list of orders and writes the result next to
+it:
+
+| What we uploaded                            | Our code started after | Result was ready after |
+| ------------------------------------------- | ---------------------: | ---------------------: |
+| One file, while the app was asleep          |                  2.4 s |                  3.1 s |
+| 5,000 orders, while the app was awake       |                  0.3 s |                  0.7 s |
+| Ten files at once                           |                        |  All ten: 0.5 to 1.4 s |
+| A `.txt` file, and a file in another folder |             Not called |                        |
+| A broken file                               |  Tried again by itself |   After we repaired it |
+
+The times count from the moment when the file was stored.
+
+## Set it up
 
 ```yaml
 # gregale.yaml
 buckets:
-  - bucket: uploads
-    create: true # create the bucket on the first deploy if it doesn't exist
+  - bucket: orders
+    create: true # makes the bucket with the first deploy
     permission: read_write
     triggers:
-      - id: new-image # stable name; renaming it replaces the rule
-        prefix: incoming/ # optional
-        suffix: .png # optional
+      - id: new-orders
+        prefix: incoming/ # only this folder
+        suffix: .csv # only these files
 ```
 
 ```bash
 gregale deploy
 ```
 
-On each deploy Gregale makes the bucket's notification rules match the list.
-A deploy never changes or deletes an existing bucket.
-The same entry binds the bucket to the app, so the app also gets S3
-credentials as sealed secrets (`GREGALE_S3_UPLOADS_ENDPOINT`,
-`_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` and the rest) to read the new file.
+That's all. The deploy makes the bucket and the rule, and gives your app its own access to the
+bucket as sealed secrets (`GREGALE_S3_ORDERS_ENDPOINT`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` and
+the rest). A deploy never changes or deletes an existing bucket.
 
-## What your app receives
+## What your code gets
 
-Each matching write sends one `POST /` to your app as an asynchronous
-invocation, with the body AWS S3 events use:
+One `POST /` for each file, in the same form as an event from Amazon S3:
 
-```json
-{
-  "Records": [
-    {
-      "eventVersion": "2.1",
-      "eventSource": "aws:s3",
-      "awsRegion": "…",
-      "eventTime": "…",
-      "eventName": "ObjectCreated:Put",
-      "s3": {
-        "configurationId": "…",
-        "bucket": { "name": "uploads", "arn": "…" },
-        "object": { "key": "incoming%2Fcat.png", "size": 18231, "eTag": "…" }
+```js
+import http from 'node:http';
+
+http
+  .createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const id = req.headers['x-gregale-event-id']; // the same when it's tried again
+
+    try {
+      for (const record of JSON.parse(Buffer.concat(chunks)).Records) {
+        const key = decodeURIComponent(record.s3.object.key.replaceAll('+', ' '));
+        await addUpOrders(key); // your code
       }
+      res.writeHead(200).end();
+    } catch (error) {
+      console.error(id, error.message);
+      res.writeHead(500).end(); // Gregale tries again
     }
-  ]
-}
+  })
+  .listen(process.env.PORT);
 ```
 
-A handler in Python:
+Decode the name before you use it. `incoming/monday.csv` arrives as `incoming%2Fmonday.csv`.
 
-```python
-from urllib.parse import unquote_plus
-from fastapi import FastAPI, Request
+## When a file is broken
 
-app = FastAPI()
+One of our files had a word where a price should be. Our code answered `500`. Gregale tried again
+by itself, and waited a little longer each time:
 
-@app.post("/")
-async def on_upload(request: Request):
-    event_id = request.headers["x-gregale-event-id"]  # same across retries
-    body = await request.json()
-    for record in body["Records"]:
-        key = unquote_plus(record["s3"]["object"]["key"])  # keys arrive URL-encoded
-        # skip if event_id was already handled, then make the thumbnail,
-        # parse the CSV, scan the PDF...
-    return {"ok": True}
-```
+| Try   | 1   | 2   | 3    | 4    | 5    | 6     | 7     |
+| ----- | --- | --- | ---- | ---- | ---- | ----- | ----- |
+| After | 0 s | 6 s | 15 s | 36 s | 85 s | 166 s | 306 s |
 
-- **Every way of writing counts:** S3 SDKs, signed URLs, upload routes and
-  multipart uploads all fire the trigger once the write is confirmed.
-- **At least once:** the `x-gregale-event-id` header stays the same across
-  retries, so record it before applying side effects. Failed deliveries follow
-  the async retry policy and end in the app's dead-letter queue
-  (`gregale dlq list my-api`).
-- **Finish within the request timeout:** each delivery must be answered within
-  the app's request timeout, 30 seconds unless you raise it with
-  `gregale app my-api --request-timeout 60`, up to 1 minute on Hobby,
-  5 minutes on Pro and 15 minutes on Scale. A longer attempt counts as a
-  timeout and is retried, so move longer processing into a [job](/docs/jobs).
-- **Uploads only:** `events` defaults to every `ObjectCreated` event. Triggers
-  don't fire on deletes; use a notification rule for those.
-- **Test locally:** `gregale dev` accepts the same `triggers` on
-  `dev.buckets`; they call your dev workspace, not production.
+The event ID was the same each time. Then we uploaded the repaired file under the same name. It
+was read at once, with all 200 orders.
 
-## Browser uploads with no "upload finished" call
-
-Your backend hands the browser a signed PUT URL, the browser uploads straight
-to `s3.gregale.dev`, and the trigger runs your processing code. The browser
-never calls back to say it finished, and your app sleeps while the upload is
-in flight.
-
-## Send uploads to a queue or another app
-
-To put each upload on a queue instead of calling the app directly, or to call
-an app other than the bucket's owner, set the bucket's notification rules:
+Gregale tries up to 3 times in all on Hobby, 10 times on Pro and 25 times on Scale, where we ran
+this. After that the event waits in a list, and you can send it once more when your code is fixed.
+If your code answers with a `4xx` instead, such as `400`, Gregale doesn't try again.
 
 ```bash
-gregale bucket notifications set my-api BUCKET_ID notifications.json
+gregale dlq list my-api
 ```
 
-Rules also cover deletes, copies, multipart completions and lifecycle
-expirations. See [Events and notifications](/docs/object-storage#events-and-notifications).
+An event can also arrive twice. Save the event ID together with your result, and skip an ID that
+you already have.
 
-## Verified on Gregale, December 22, 2026
+## Things to know
 
-A small Node.js 24 app owned a bucket with the trigger above: prefix
-`incoming/`, suffix `.png`. We uploaded four 20 KB files with
-`gregale bucket upload` and read what the app had received.
+- **Every kind of upload counts:** the S3 tools, a signed address in a browser, and big files in
+  parts. The browser doesn't have to say that it's done.
+- **Your code has 30 seconds unless you raise it** with
+  `gregale app my-api --request-timeout 60`: up to 1 minute on Hobby, 5 minutes on Pro and
+  15 minutes on Scale. Move longer work into a [job](/docs/jobs).
+- **Triggers don't fire on deletes.** For deletes, for a queue, or to call a different app, set
+  the bucket's own rules:
 
-| Upload              | App before | From stored file to running handler |
-| ------------------- | ---------- | ----------------------------------: |
-| `incoming/cat1.png` | Idle 8 min |                        1.55 seconds |
-| `incoming/cat2.png` | Just used  |                        0.48 seconds |
-| `incoming/cat3.png` | Just used  |                        0.38 seconds |
-| `other/skip.png`    | Just used  |            Not called: wrong prefix |
+  ```bash
+  gregale bucket notifications set my-api BUCKET_ID notifications.json
+  ```
 
-- One deploy created the bucket, the rule and the app. There was nothing to
-  set up in a console.
-- Keys arrived URL-encoded, as `incoming%2Fcat1.png`, so decode them before
-  you fetch the file.
-- Each call had its own `x-gregale-event-id`, starting with `write:`.
-
-We sent one file at a time and didn't test failures or large files in this
-run.
+- **Write results to another folder.** We read from `incoming/` and wrote to `done/`. If your app
+  writes into the folder that starts it, it starts itself again and again.
 
 ## How other platforms compare
 
-| Platform             | Run code when a file is uploaded                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gregale**          | A `triggers` entry in `gregale.yaml`; the app that owns the bucket is called, then scales back to zero                               |
-| **AWS**              | S3 event notifications to a Lambda function, SQS, SNS or EventBridge, with IAM permissions for each                                  |
-| **Google Cloud Run** | An Eventarc trigger on Cloud Storage events, in the bucket's project and region, with a service account that holds the needed roles  |
-| **Cloudflare R2**    | Event notifications to a Queue, consumed by a Worker                                                                                 |
-| **Fly.io (Tigris)**  | Tigris object notifications POST to a webhook URL; Fly community answers say private Flycast addresses don't work, so expose the app |
-| **Railway**          | Railway Buckets have no event notifications; there is an open feature request for webhooks on upload                                 |
+| Platform             | Run code when a file arrives                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Gregale**          | A few lines next to your code. Your normal app is called, and sleeps again                                |
+| **AWS**              | A bucket event that goes to a Lambda function, a queue, a topic or EventBridge, with permissions for each |
+| **Google Cloud Run** | An Eventarc trigger, with a service account that has the needed roles                                     |
+| **Cloudflare R2**    | A bucket event goes to a queue, and a Worker reads the queue                                              |
+| **Tigris (Fly.io)**  | The bucket calls a public address of yours, and stops waiting after 10 seconds                            |
+| **Railway**          | Not available for its buckets. There is an open request from users                                        |
 
-Checked against each vendor's public documentation on November 27, 2026:
-[AWS S3 event notifications](https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html),
+Checked on December 26, 2026:
+[Amazon S3 events](https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html),
 [Cloud Run storage triggers](https://docs.cloud.google.com/run/docs/triggering/storage-triggers),
-[Cloudflare R2 event notifications](https://developers.cloudflare.com/r2/buckets/event-notifications/),
-[Tigris object notifications](https://www.tigrisdata.com/docs/buckets/object-notifications),
-[Fly.io community: Tigris webhooks and Flycast](https://community.fly.io/t/tigris-webhooks-and-flycast/24335),
-[Railway Storage Buckets](https://docs.railway.com/storage-buckets),
-[Railway feature request](https://station.railway.com/feedback/storage-buckets-object-event-notificati-b9928469).
+[Cloudflare R2 events](https://developers.cloudflare.com/r2/buckets/event-notifications/),
+[Tigris notifications](https://www.tigrisdata.com/docs/buckets/object-notifications/),
+[Railway request](https://station.railway.com/feedback/storage-buckets-object-event-notificati-b9928469).
 
-## Pricing
+## What it costs
 
-Triggers run app code, so they need a paid plan (Free answers `402`). There is
-no charge per event: your app is billed only for the time it runs to handle
-it. Storage beyond each plan's included amount costs $0.03 per GiB-month, and
-requests are not billed:
+There is no price per file or per event. You pay for the time that your app works on a file, and
+for storage past your plan: $0.03 per GiB a month. Triggers need a paid plan (Free answers `402`).
 
 | Plan  | Monthly | Included storage | Storage ceiling |
 | ----- | ------: | ---------------: | --------------: |
@@ -162,4 +136,10 @@ requests are not billed:
 | Pro   |     $30 |           50 GiB |         250 GiB |
 | Scale |     $99 |          200 GiB |       1,000 GiB |
 
-See [Gregale pricing](/pricing) and [Object storage](/docs/object-storage#run-code-on-upload).
+See [pricing](/pricing).
+
+## Related
+
+- [Private file storage without access policies](/articles/direct-browser-uploads-resumable-multipart-storage)
+- [Send images without running your app](/articles/serve-images-without-running-your-app)
+- [Docs: run code on upload](/docs/object-storage#run-code-on-upload)

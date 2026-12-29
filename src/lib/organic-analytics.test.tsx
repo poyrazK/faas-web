@@ -51,8 +51,13 @@ afterEach(() => {
 });
 
 it.each([
-  ['free-backend-hosting-tiers-compared', 'free_backend', 'https://chatgpt.com/c/private', ''],
-  ['free-discord-bot-hosting-24-7', 'discord_hosting', '', '?utm_source=chatgpt.com'],
+  ['free-docker-container-hosting', 'docker_hosting', 'https://chatgpt.com/c/private', ''],
+  [
+    'discord-bot-interactions-endpoint-serverless',
+    'discord_hosting',
+    '',
+    '?utm_source=chatgpt.com',
+  ],
 ])('keeps only fixed ChatGPT labels for %s through first deploy', (path, landing, from, query) => {
   open('https://gregale.dev/articles/' + path + query, from);
   click('/signup');
@@ -140,15 +145,7 @@ it.each([
   ['/integrations/chatgpt', 'https://claude.ai/', 'claude', 'integration_chatgpt', 'other', 'docs'],
   ['/integrations/claude-code', source, 'google', 'integration_claude_code', 'google', 'docs'],
   [
-    '/articles/free-backend-hosting-tiers-compared',
-    'https://chatgpt.com/',
-    'chatgpt',
-    'free_backend',
-    'other',
-    'articles',
-  ],
-  [
-    '/articles/free-discord-bot-hosting-24-7',
+    '/articles/discord-bot-interactions-endpoint-serverless',
     'https://www.bing.com/',
     'other',
     'discord_hosting',

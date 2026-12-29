@@ -1,84 +1,115 @@
-**To stop an AI coding agent from running up your cloud bill, limit what its credentials can create, put a budget that acts (not only alerts) on the account, and review any change that adds always-on cost before it runs.** On AWS, a budget action can apply a deny IAM policy or a service control policy, or target specific EC2 or RDS instances, automatically or after your approval. On Google Cloud, an alerts-only budget does not cap spending; a spend cap budget can, for services that support it. Those limits work on a whole account or project and can't tell which agent added the cost. Gregale adds a per-agent budget: it prices each change an agent makes before it happens and holds it for your approval once the agent is past its monthly budget.
+**Give the agent a monthly budget. On Gregale, every AI agent has one: a change that fits goes
+through, and a change that doesn't waits until you approve it.** You see the price before the
+money is spent, and the agent can't raise its own limit.
 
-## The usual setup, on any cloud
+We tried that on December 26, 2026. We made a key for an agent, limited it to one test project
+and gave it 5 dollars a month:
 
-1. **Narrow credentials.** Give the agent a role that can deploy but not create new machines, databases or extra capacity. On AWS that is a deny IAM policy; many hosting platforms only offer tokens that can do whatever the account can.
-2. **A budget that acts, not only alerts.** AWS budget actions run when actual or forecast cost crosses a threshold, for example 90% of the month's forecast, and can apply an IAM policy or SCP or target chosen EC2 and RDS instances. Google Cloud budgets are alerts-only unless you set a spend cap budget on the project (where the service supports it) or send budget notifications through Pub/Sub to a script, for example one that disables billing. Some platforms have a hard spend cap that stops at the ceiling; [this comparison](/articles/hard-cloud-spend-caps) lists which.
-3. **Review always-on changes.** The expensive agent mistakes are rarely traffic. Warm instances, extra workers and bigger machines cost money every hour with no requests at all, so ask for a human review before an agent adds them.
+| What the agent did                          | What happened                                                                      |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Asked what one always-awake copy would cost | "adds $4.85 this month; $5.00 of $5.00 left". Nothing changed                      |
+| Made that change                            | Done. $4.85 of the budget was used                                                 |
+| Asked for four times the memory             | Stopped. "This change adds about $13.69 a month, past this agent's monthly budget" |
+| Went back to a copy that sleeps             | Done without asking. The budget was at $0.00 again                                 |
+| Tried to give itself $500                   | Refused                                                                            |
+| Tried to create another key                 | Refused                                                                            |
+| Tried to change an app outside its project  | "no such app"                                                                      |
 
-## What those limits leave open
+The site stayed online with its old settings the whole time.
 
-Account budgets act once the money is already being spent, and they stop everything or nothing: the policy that blocks the agent also blocks your own deploys. None of them knows which agent, session or change added the cost.
+## Why agents get expensive
 
-## Per-agent budgets on Gregale
+An agent that fixes a slow page may keep three copies of the app awake. That does make the
+page faster. It also costs money every hour, with or without visitors, and nobody notices
+until the invoice comes. Traffic is rarely the problem. Settings that stay on are.
 
-On Gregale, every AI agent has a monthly budget for the always-on capacity
-it adds to your bill. An agent can raise what you pay without any traffic,
-for example by keeping instances warm, adding workers or giving warm
-instances more RAM. Gregale prices each such change before it is made. Within
-the budget it goes through; past it, the change waits for your approval, and
-the review page shows what it adds per month.
+So the budget counts exactly those:
 
-### What the budget counts
+- copies of an app that never sleep, also on a schedule
+- services and workers that always run
+- more memory for something that is always on
+- copies that are started early for expected traffic
 
-The always-on cost the agent's changes keep running:
+Making something cheaper never needs a question, and it gives the money back to the budget.
 
-- warm instances (`min_instances`, a scaling policy's floor or schedule),
-- services and workers, whose replicas run whatever the traffic,
-- more RAM on warm instances,
-- prewarming.
+## Set it up
 
-Each change is priced by how much it adds at the overage rate, before it is
-made. Traffic-driven usage stays outside the agent’s budget. Your
-[account spend cap](/features/strict-budgets) still limits that cost. Lowering cost never asks, and gives the budget back.
+Make a key for the agent and limit it to the project it works on:
 
-The default is half your plan's default spend cap. Set one per agent:
-
-```sh
-gregale mcp connection budget <id>             # budget and the always-on cost in use
-gregale mcp connection budget <id> --set 40    # $40 a month
-gregale mcp connection budget <id> --unlimited
-gregale mcp connection budget <id> --default
+```bash
+gregale key create my-agent --agent --projects my-shop
+gregale mcp connection list              # shows the ID of each agent
+gregale mcp connection budget AGENT_ID --set 5
 ```
 
-An organization can cap every agent acting in it; the lower of the agent's
-budget and the ceiling applies:
+Agents that you connect by signing in, such as Claude or Cursor, show up in the same list and
+get a budget the same way. If you set nothing, the budget is half of your plan's normal
+spending cap: $5 on Hobby, $25 on Pro and $75 on Scale.
 
-```sh
+In a company, an owner can put a ceiling above all agents:
+
+```bash
 gregale org agent policy set --org acme --agents allow --max-budget 100
 ```
 
-### The agent can check the cost first
+## What the agent sees
 
-An agent reads its own budget with `gregale mcp connection budget --self`
-(MCP: `gregale_agent_budget`) and can price a change before it makes it:
-`gregale app <slug> scale --plan` or the MCP tool `gregale_plan_scale` shows
-the added cost, the budget left and whether a person would be asked. The
-header `Gregale-Agent-Preview: budget` does the same for any client; Gregale
-prices it as the real request and changes nothing.
+An agent can ask for the price first. Nothing changes until it repeats the command without
+`--plan`:
 
-## How the options compare
+```bash
+gregale app scale shop-web --plan --min 1
+```
 
-| Control                             | When it acts                                                                      | What it stops                                                              | Knows which agent |
-| ----------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------- |
-| **AWS budget actions**              | When actual or forecast cost crosses a threshold; automatically or after approval | What the IAM policy or SCP denies, or the EC2 and RDS instances you target | No                |
-| **Google Cloud alerts-only budget** | Sends alerts                                                                      | Nothing by itself                                                          | No                |
-| **Google Cloud spend cap budget**   | At the cap, for services that support it                                          | Spend on that project                                                      | No                |
-| **Gregale spend cap**               | At the account's monthly cap                                                      | Compute stops and new requests get `HTTP 402`                              | No                |
-| **Gregale agent budget**            | Before the change, priced at the overage rate                                     | Only that agent's change, until you approve it                             | Yes               |
+```text
+changes:
+  Minimum warm instances: 0 → 1
+always-resident usage: ~0.0 → ~95.6 GB-h/30d
+agent budget: adds $4.85 this month; $5.00 of $5.00 left
+```
 
-## Sources
+When a change is too big, the answer has a link for you. You open it, see the added cost per
+month and say yes or no. After a yes, the agent repeats the same request. In our test we left
+the question open, and the change was never made.
 
-Vendor behavior checked against their documentation on December 1, 2026:
-[AWS budget actions](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html),
-[Google Cloud budgets and budget alerts](https://docs.cloud.google.com/billing/docs/how-to/budgets).
+Two lines in `AGENTS.md` save time: "Use `--plan` before you change memory or the number of
+copies. If Gregale asks for approval, show me the link and wait."
 
-## Related
+## What the budget doesn't cover
 
-- [Hard cloud spend caps that actually stop runaway bills](/articles/hard-cloud-spend-caps)
-- [Require approval before an AI coding agent changes production](/articles/ai-agent-production-approval)
-- [Undo what an AI agent changed](/articles/undo-ai-agent-changes)
-- [Cap what each customer spends on AI calls](/articles/vercel-ai-gateway-alternatives-customer-spend-limits)
-- [When Anthropic prompt caching pays off](/articles/anthropic-prompt-caching-pricing-break-even)
-- Reference: [Limit what an agent adds to your bill](/docs/agents#limit-what-an-agent-adds-to-your-bill)
-- [Build an AI assistant with memory and a limit per user](/articles/build-ai-assistant-with-history-and-limits)
+- **Visitors.** If a page gets popular, the extra usage is not the agent's. Your account has a
+  [hard spending cap](/articles/hard-cloud-spend-caps) for that, on from the first day on
+  every paid plan.
+- **A new month.** The budget is for what the agent keeps running. If it uses $4.85 today, it
+  still does on the first of January, until somebody turns it off.
+- **Other clouds and the AI itself.** The bill for the model comes from its provider.
+- **Mistakes that cost nothing.** Deleting data is free and still hurts. Add
+  `--approvals all` to the key, so the agent asks before that too.
+  [How approvals work](/articles/ai-agent-production-approval).
+
+## If your app runs somewhere else
+
+You can get part of this on any cloud. Give the agent a role that may deploy but may not
+create servers or databases. Then add a budget that does something:
+
+| Tool                        | When it acts                                             | What it can stop                                        | Knows which agent it was |
+| --------------------------- | -------------------------------------------------------- | ------------------------------------------------------- | ------------------------ |
+| **Gregale agent budget**    | Before the change                                        | That one change, until you say yes                      | Yes                      |
+| **AWS budget actions**      | When the cost passes a line, by itself or after your yes | What a policy forbids, or EC2 and RDS machines you name | No                       |
+| **Google Cloud spend cap**  | When a project reaches the cap, for supported services   | Those services in the project                           | No                       |
+| **Google Cloud alert only** | It sends a message                                       | Nothing                                                 | No                       |
+
+Those tools are useful, but they work after the money is spent, and they stop your own work
+together with the agent's.
+
+Checked against the public documentation on December 26, 2026:
+[AWS](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html),
+[Google Cloud](https://docs.cloud.google.com/billing/docs/how-to/budgets).
+
+## Next steps
+
+- [Limit what an agent adds to your bill](/docs/agents#limit-what-an-agent-adds-to-your-bill),
+  with every option
+- [Undo what an agent changed](/articles/undo-ai-agent-changes)
+- [Put an app that AI wrote into production](/articles/deploy-vibe-coded-app-to-production)
+- [What each plan includes](/pricing)

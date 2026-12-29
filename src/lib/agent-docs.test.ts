@@ -101,7 +101,7 @@ describe('markdownPage', () => {
         '## Related articles',
         '[Custom domains for SaaS customers](https://gregale.dev/articles/custom-domains-for-saas-customers) gives each customer a wildcard subdomain or their own domain on one app, with per-hostname HTTPS and no per-domain fee. [Multi-tenant SaaS customer lifecycle](https://gregale.dev/articles/multi-tenant-saas-customer-onboarding-and-offboarding) covers atomic onboarding apply, reconciliation previews, and hash-verified single-transaction offboarding. [Custom domain stuck on pending DNS or SSL](https://gregale.dev/articles/custom-domain-stuck-pending-dns-ssl) maps each domain doctor check to the record to fix and compares other platforms.',
         '## Related pages',
-        '- API reference: [Domains API](https://gregale.dev/docs/api/domains)\n- API reference: [Tenant surfaces API](https://gregale.dev/docs/api/tenant-surfaces)',
+        '- Feature: [Custom domains](https://gregale.dev/features/custom-domains)\n- Feature: [Internal tools](https://gregale.dev/features/internal-tools)\n- Solution: [Run production APIs, Postgres, workers and storage without Kubernetes or a DevOps team](https://gregale.dev/solutions/backend-without-devops)\n- Solution: [Host a B2B SaaS where one busy customer does not slow down the rest](https://gregale.dev/solutions/b2b-saas)\n- Solution: [Host the backends of all your clients without a server for each one](https://gregale.dev/solutions/agencies)\n- Solution: [Launch day: stay online when the whole audience arrives in ten minutes](https://gregale.dev/solutions/launch-day)\n- Solution: [Show your Streamlit dashboard to the team, and only to the team](https://gregale.dev/solutions/data-dashboards)\n- API reference: [Domains API](https://gregale.dev/docs/api/domains)\n- API reference: [Tenant surfaces API](https://gregale.dev/docs/api/tenant-surfaces)',
         'Source: https://gregale.dev/docs/custom-domains',
       ].join('\n\n') + '\n'
     );
@@ -166,7 +166,7 @@ describe('llmsIndex', () => {
     expect(index).not.toContain('## Trust');
   });
 
-  it('lists the free tools and every cron expression page once, before the docs', () => {
+  it('lists the free tools once, before the docs, and leaves the pages under one tool to /tools.md', () => {
     const section = index.indexOf(`\n## ${TOOLS_TITLE}\n`);
     expect(section).toBeGreaterThan(-1);
     expect(section).toBeLessThan(index.indexOf('\n## Optional\n'));
@@ -175,10 +175,17 @@ describe('llmsIndex', () => {
       WEBHOOK_TESTER_ROUTE,
       JWT_DECODER_ROUTE,
       CURL_CONVERTER_ROUTE,
+    ]) {
+      expect(index.split(`](${SITE}${route}): `).length - 1, route).toBe(1);
+    }
+    expect(index).toContain(`](${SITE}/tools.md): `);
+    const tools = toolsIndexPage(SITE);
+    for (const route of [
       ...CURL_LANGUAGE_PAGES.map((page) => curlLanguageRoute(page)),
       ...CRON_PAGES.map((page) => cronPageRoute(page)),
     ]) {
-      expect(index.split(`](${SITE}${route}): `).length - 1, route).toBe(1);
+      expect(index, route).not.toContain(route);
+      expect(tools.split(`](${SITE}${route}): `).length - 1, route).toBe(1);
     }
   });
 

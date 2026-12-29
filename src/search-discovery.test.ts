@@ -259,6 +259,8 @@ it('submits changed live articles, features and solutions cleanly', () => {
       script.changedPaths(['content/articles/one.md', 'content/articles/gone.md'], paths),
       script.changedPaths(['src/lib/articles.ts'], paths),
       script.changedPaths(['src/lib/features.ts'], paths),
+      script.changedPaths(['src/lib/product-features.ts'], paths),
+      script.changedPaths(['src/lib/product-feature-vendors.ts'], paths),
       script.changedPaths(['src/lib/solutions.ts'], paths),
       script.changedPaths(['scripts/prerender.mjs'], paths),
     ]));
@@ -266,6 +268,8 @@ it('submits changed live articles, features and solutions cleanly', () => {
   expect(JSON.parse(runScript('submit-research-indexnow.mjs', code, fixture))).toEqual([
     ['/articles/one'],
     ['/articles', '/articles/one', '/articles/two'],
+    ['/features', '/features/database-rollbacks'],
+    ['/features', '/features/database-rollbacks'],
     ['/features', '/features/database-rollbacks'],
     ['/solutions', '/solutions/one'],
     [

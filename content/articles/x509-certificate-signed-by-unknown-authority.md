@@ -2,8 +2,9 @@
 a server's certificate and couldn't trace it to any root it trusts.** Docker,
 kubectl, Helm and Terraform are written in Go, so they print the same
 message. In a container, the usual cause is that the image has no CA
-certificates. A binary in a `FROM scratch` image has no roots at all. Copy
-the bundle in from the build stage:
+certificates; on a company network or with a private registry, it's a CA nobody
+added. Find your case in the table below. For a Go binary in a `FROM scratch`
+image, which has no roots at all, copy the bundle in from the build stage:
 
 ```dockerfile
 FROM golang:1.26-alpine AS build
@@ -28,8 +29,33 @@ a self-signed certificate.
 | Your Go service, against an internal host             | The host's certificate comes from a private CA                             | Add the CA to the image's bundle, or point `SSL_CERT_FILE` at a bundle with it |
 | Everything on a company network                       | TLS inspection re-signs traffic with the company's root                    | Install that root in the system store or the image                             |
 | `docker pull` or `docker login` to a private registry | The registry's certificate comes from a CA the Docker daemon doesn't trust | Put the CA in `/etc/docker/certs.d/<registry>:<port>/ca.crt`                   |
-| `kubectl` after a cluster was recreated               | The kubeconfig still holds the old cluster's CA                            | Fetch new credentials for the cluster                                          |
+| `kubectl` after a cluster was recreated               | The kubeconfig still holds the old cluster's CA                            | [Fetch new credentials for the cluster](#4-kubectl-with-stale-credentials)     |
+| Kubernetes `ErrImagePull` or `ImagePullBackOff`       | The node's containerd doesn't trust the registry's CA                      | [Add the CA on every node](#kubernetes-image-pulls)                            |
+| "failed calling webhook"                              | The webhook's `caBundle` doesn't match its certificate                     | [Refresh the `caBundle`](#kubernetes-admission-webhooks)                       |
+| GitLab Runner                                         | The runner or the job image doesn't trust your GitLab server's CA          | [Set `tls-ca-file`](#gitlab-runner)                                            |
+| `terraform init` or `apply`                           | A provider or registry sits behind a private CA or an inspecting proxy     | [Add the root to the machine](#terraform-and-other-command-line-tools)         |
 | Only in a Linux container, fine on your Mac           | The server leaves out its intermediate certificate                         | Fix the server's chain                                                         |
+
+## See which certificate is missing
+
+Ask the server what it sends, and who signed it:
+
+```sh
+openssl s_client -connect registry.example.com:443 -servername registry.example.com -showcerts </dev/null 2>/dev/null |
+  grep -E '^ *[0-9]+ s:|^ *i:'
+```
+
+Each certificate has a subject (`s:`) and an issuer (`i:`). The issuer on the
+last line is the one your machine has to trust:
+
+- **It's your company, or a product such as Zscaler or Netskope:** a proxy
+  re-signs the traffic. You need the company's root certificate.
+- **It's an internal name:** the server uses a private CA. Ask its owner for the
+  CA certificate, not the server's own certificate.
+- **It's a public CA such as Let's Encrypt or DigiCert:** your side has no roots
+  or old ones. Install or update `ca-certificates`.
+- **There's only one certificate, and its issuer has another name:** the server
+  probably leaves out its intermediate, and the fix is on the server.
 
 ## The forms it takes
 
@@ -92,8 +118,13 @@ sudo mkdir -p /etc/docker/certs.d/registry.example.com:5000
 sudo cp ca.crt /etc/docker/certs.d/registry.example.com:5000/ca.crt
 ```
 
-Docker Desktop on macOS and Windows reads the operating system's trust store
-instead, so add the CA there.
+Rootless Docker reads `~/.config/docker/certs.d` instead. Docker Desktop reads
+`~/.docker/certs.d` in your home folder and can also use the CAs in the
+operating system's certificate store. Restart Docker Desktop after a change.
+
+This covers `docker pull` and `docker push`. A `RUN` step that downloads
+something runs inside the base image, with the image's own CA list, so it needs
+the CA in the Dockerfile as in the step above.
 
 ### 4. kubectl with stale credentials
 
@@ -101,7 +132,18 @@ The kubeconfig stores the cluster's CA in `certificate-authority-data`. A
 recreated cluster or a rotated CA no longer matches it. Fetch fresh
 credentials from the provider, for example `aws eks update-kubeconfig` or
 `gcloud container clusters get-credentials`, rather than adding
-`insecure-skip-tls-verify`.
+`insecure-skip-tls-verify`. On a cluster you made with `kubeadm`, the message
+ends in `candidate authority certificate "kubernetes"` when your copy is out of
+date. Copy the current file from a control-plane node:
+
+```sh
+mv ~/.kube ~/.kube.bak && mkdir ~/.kube
+sudo cp /etc/kubernetes/admin.conf ~/.kube/config
+sudo chown $(id -u):$(id -g) ~/.kube/config
+```
+
+Also check that an old `KUBECONFIG` variable isn't pointing at another file:
+`echo $KUBECONFIG`.
 
 ### 5. The server leaves out its intermediate
 
@@ -113,6 +155,101 @@ verifies the chain itself and doesn't fetch anything, so the same program
 fails in a container. Check what the server sends with
 `openssl s_client -connect host:443 -servername host`. If it lists only
 certificate `0`, the fix is on the server: serve the full chain.
+
+## Kubernetes, GitLab Runner and Terraform
+
+### Kubernetes image pulls
+
+The kubelet asks containerd to pull the image, so neither your laptop's Docker
+settings nor an `imagePullSecret` changes who it trusts. On every node, put the
+CA next to a `hosts.toml` for the registry:
+
+```toml
+# /etc/containerd/certs.d/registry.example.com:5000/hosts.toml
+server = "https://registry.example.com:5000"
+
+[host."https://registry.example.com:5000"]
+  ca = "/etc/containerd/certs.d/registry.example.com:5000/ca.crt"
+```
+
+containerd only reads that folder when `config_path = "/etc/containerd/certs.d"`
+is set in `/etc/containerd/config.toml`. After changing `config.toml`, restart
+containerd. For minikube, copy the CA in PEM format to `~/.minikube/certs/` and
+run `minikube start --embed-certs`.
+
+### A pod that calls an internal service
+
+Mount the CA and point the program at a bundle that has both the public roots
+and yours:
+
+```sh
+cat /etc/ssl/certs/ca-certificates.crt company-root.crt > bundle.pem
+kubectl create configmap ca-bundle --from-file=bundle.pem
+```
+
+```yaml
+containers:
+  - name: api
+    env:
+      - { name: SSL_CERT_FILE, value: /etc/ca/bundle.pem }
+    volumeMounts:
+      - { name: ca, mountPath: /etc/ca, readOnly: true }
+volumes:
+  - name: ca
+    configMap: { name: ca-bundle }
+```
+
+Node.js and Python read other variables, `NODE_EXTRA_CA_CERTS` and
+`REQUESTS_CA_BUNDLE`. See
+[certificate verify failed](/articles/certificate-verify-failed).
+
+### Kubernetes admission webhooks
+
+`failed calling webhook "…": … x509: certificate signed by unknown authority`
+means the API server doesn't trust the webhook's certificate. The CA it uses is
+in the webhook's own configuration, in the `caBundle` field. It goes out of date
+when the webhook's certificate is recreated and the configuration isn't, for
+example after a partial reinstall. Compare the two:
+
+```sh
+kubectl get validatingwebhookconfiguration NAME \
+  -o jsonpath='{.webhooks[0].clientConfig.caBundle}' | base64 -d | openssl x509 -noout -subject -dates
+```
+
+If the tool uses cert-manager, check that its CA injector is running, because it
+fills in that field. Otherwise reinstall the chart so both parts are created
+together.
+
+### GitLab Runner
+
+Save the CA under `/etc/gitlab-runner/certs/`, named after your server, for
+example `gitlab.example.com.crt`, or name the file in `config.toml` with
+`tls-ca-file`. That fixes the runner's own calls. A job that runs `git` or
+`curl` inside its image needs the CA there too. With the Docker executor, mount
+it and install it before each job:
+
+```toml
+[[runners]]
+  pre_build_script = """
+  cp /etc/gitlab-runner/certs/ca.crt /usr/local/share/ca-certificates/ca.crt
+  update-ca-certificates --fresh > /dev/null
+  """
+  [runners.docker]
+    volumes = ["/cache", "/path/to/ca.crt:/etc/gitlab-runner/certs/ca.crt:ro"]
+```
+
+### Terraform and other command-line tools
+
+Terraform, Helm and the GitHub CLI are Go programs. On Linux they use the system
+bundle or `SSL_CERT_FILE`. On macOS and Windows they ask the operating system, so
+add the root to the Keychain or the Windows certificate store. On a CI runner:
+
+```sh
+sudo cp company-root.crt /usr/local/share/ca-certificates/
+sudo update-ca-certificates
+```
+
+The file must be PEM text with a `.crt` name, or `update-ca-certificates` skips it.
 
 ## CA certificates in common base images
 
@@ -148,7 +285,12 @@ Related: [SSL: CERTIFICATE_VERIFY_FAILED in Python](/articles/certificate-verify
 Sources: Go's [`crypto/x509`](https://pkg.go.dev/crypto/x509) package and its
 Linux root list in the Go source, [`x509roots/fallback`](https://pkg.go.dev/golang.org/x/crypto/x509roots/fallback),
 Docker's [registry certificates](https://docs.docker.com/engine/security/certificates/),
+containerd's [registry hosts](https://github.com/containerd/containerd/blob/main/docs/hosts.md),
+Kubernetes' [kubeadm troubleshooting](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/)
+and [admission webhooks](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/),
+[minikube certificates](https://minikube.sigs.k8s.io/docs/handbook/untrusted_certs/),
+[GitLab Runner certificates](https://docs.gitlab.com/runner/configuration/tls-self-signed/),
 the official [`golang` image Dockerfiles](https://github.com/docker-library/golang)
 and [distroless](https://github.com/GoogleContainerTools/distroless), checked
-18 December 2026. The messages and the incomplete-chain result were
-reproduced with Go 1.26 against [badssl.com](https://badssl.com/) the same day.
+25 December 2026. The messages and the incomplete-chain result were
+reproduced with Go 1.26 against [badssl.com](https://badssl.com/) on 18 December 2026.

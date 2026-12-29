@@ -112,7 +112,7 @@ to 30 days on Hobby and 90 on Pro, no worker and no fee per step. If your
 BullMQ setup works and its jobs are short, leave it where it is.
 
 Related: [move BullMQ jobs to durable
-workflows](/articles/celery-bullmq-to-durable-workflows), [delayed tasks without
+workflows](/articles/durable-workflows-nodejs#moving-a-bullmq-flow-over), [delayed tasks without
 Redis](/articles/delayed-tasks-without-redis-scale-to-zero) and [what
 self-hosted Temporal costs](/articles/temporal-self-hosted-cost).
 

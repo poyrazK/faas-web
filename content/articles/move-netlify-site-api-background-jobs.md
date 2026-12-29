@@ -121,7 +121,7 @@ to a worker service. Files go to object storage. Give the app a custom
 domain such as `api.example.com` and point Netlify's rewrite at it. Hobby
 is $10 a month for 5 apps with a managed Postgres database.
 
-Related: [can Netlify host a backend](/articles/can-netlify-host-a-backend),
+Related: [can Netlify host a backend](/vs/netlify),
 [Render vs Netlify for a site with a background job](/articles/render-vs-netlify-site-with-background-job) and
 [run a Node.js API and a worker together](/articles/nodejs-api-and-worker).
 

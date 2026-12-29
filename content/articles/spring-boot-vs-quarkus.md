@@ -102,7 +102,7 @@ Boot sample just fits, and Hobby at $10 a month has 512 MB. For a service that i
 busy all day, an always-on machine usually costs less.
 
 Related: [where to host Spring Boot](/articles/where-to-host-spring-boot), [Spring
-Boot memory in Docker](/articles/spring-boot-docker-memory) and [Quarkus as a JVM
+Boot memory in Docker](/articles/where-to-host-spring-boot#how-much-memory-does-spring-boot-need) and [Quarkus as a JVM
 or native image](/articles/quarkus-dockerfile-jvm-vs-native).
 
 Sources: our test; Spring Boot on [the AOT

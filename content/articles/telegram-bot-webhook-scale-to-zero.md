@@ -23,6 +23,21 @@ for at most 24 hours until the bot receives them, and if your server answers
 with a status other than 2xx, Telegram repeats the request and gives up after
 a reasonable number of attempts.
 
+## Move a polling bot to a webhook
+
+In python-telegram-bot, the change is small. Install `python-telegram-bot[webhooks]` and replace `run_polling()` with `run_webhook()`. Give it
+`listen="0.0.0.0"`, the port from your host, a `url_path`, the public `webhook_url` and a
+`secret_token`.
+
+- The address needs HTTPS on port 443, 80, 88 or 8443.
+- To go back to polling, delete the webhook first.
+- Telegram can send the same update again after a failed request. Use `update_id` to skip one you
+  already handled.
+
+If the bot must keep polling, it needs a host that never sleeps. Render Free, Vercel, Cloudflare
+Workers and PythonAnywhere's free account don't offer that, and GitHub's terms rule out Actions
+for it. Fly.io's $5 of monthly usage covers a 256 MB Machine all month.
+
 ## The bot
 
 A FastAPI app with two files. The complete project, with tests that send
@@ -157,9 +172,8 @@ than losing it. Wherever you host a webhook bot, answer quickly and keep the
 handler safe to run twice. Telegram's docs suggest using `update_id` to
 ignore repeated updates.
 
-If your bot polls instead,
-[free Telegram bot hosting 24/7](/articles/free-telegram-bot-hosting-24-7)
-compares which free plans keep a process running all month.
+If your bot polls today, [move it to a webhook](#move-a-polling-bot-to-a-webhook)
+first, so it doesn’t need a process that runs all month.
 
 Sources, checked 2026-11-27:
 [Telegram Bot API](https://core.telegram.org/bots/api),

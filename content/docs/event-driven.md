@@ -2,12 +2,12 @@
 
 Use asynchronous invokes, jobs, webhooks, and scheduled triggers when work does not need to finish in the request path.
 
-Internal events (publishing, `event_triggers` subscriptions, acknowledgments
-and delivery controls) are a preview capability. Until it is released to your
-account, a deploy that declares `event_triggers` answers `403
-capability_not_released`. Run `gregale previews list` to see whether you can
-join it with `gregale feature join <key>`, or contact support for access. Its
-documentation is on [events and subscriptions](events.md).
+Internal events (publishing, schemas, `event_triggers` subscriptions and
+replays) are in beta on Hobby, Pro and Scale; see
+[events and subscriptions](events.md). Acknowledgments and delivery controls
+are still a preview. To run your app on records from your own Kafka, NATS or
+Redis Streams, see [broker triggers](broker-triggers.md), in beta on Pro and
+Scale.
 
 ## Guides
 
@@ -15,6 +15,7 @@ documentation is on [events and subscriptions](events.md).
 - [Run a request later (delayed tasks)](delayed-tasks.md)
 - [Send app events to your own URL (outbound webhooks)](webhooks.md)
 - [Account release webhooks](account-release-webhooks.md)
+- [Inspect and replay failed work (dead letters)](dead-letters.md)
 
 ## Start a workflow on a schedule
 

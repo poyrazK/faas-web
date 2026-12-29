@@ -73,7 +73,7 @@ same timestamps.
 Requests to an app on Gregale don't end in a bare reset at a timeout. If your
 app doesn't send response headers within the request budget, 30 seconds by
 default and up to your plan's maximum, Gregale answers 503 with the code
-`request_budget_exceeded`. See [per-route request timeouts](/articles/per-route-request-timeout)
+`request_budget_exceeded`. See [per-route request timeouts](/articles/504-gateway-timeout#give-each-route-its-own-limit)
 and the [503 guide](/articles/503-service-unavailable#how-gregale-reports-it).
 
 If an instance is killed for running out of memory, requests in flight on it

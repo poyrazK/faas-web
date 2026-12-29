@@ -70,6 +70,43 @@ such as `https://*.vercel.app` or `https://*.github.io`, where anyone can
 register a name. On Hobby and above, a CORS preset (`/v1/cors-presets`) shares
 one origin list across several rules.
 
+## Several APIs, one list of origins
+
+When two APIs each keep their own list, a moved frontend works with one and fails with the other. On Hobby and
+above, save the list once as a preset. Leave out `app_id`, so that rules on every app in the account can use it.
+Send this to `POST /v1/cors-presets`:
+
+```json
+{
+  "name": "shop-frontends",
+  "allow_origins": ["https://app.example.com"],
+  "allow_methods": ["GET"],
+  "allow_headers": ["Authorization"],
+  "allow_credentials": false,
+  "max_age_seconds": 600
+}
+```
+
+Then point a rule on each app at it, with `POST /v1/apps/{slug}/edge-rules`:
+
+```json
+{
+  "kind": "cors",
+  "match_host": "api.example.com",
+  "match_path": "/**",
+  "priority": 100,
+  "enabled": true,
+  "action": { "cors_preset_id": "PRESET_ID" }
+}
+```
+
+When the frontend moves, send one `PATCH /v1/cors-presets/PRESET_ID` with the new list. It replaces the old
+list, so include both addresses while you move. We tried this with two APIs on Gregale. After one change, both
+accepted the new origin and refused the old one, and neither was deployed again.
+
+A preset only affects rules that point to it. Before you delete one, remove those rules. The
+[test files](/examples/api-edge-scenarios.zip) are in the `shared-cors` folder.
+
 ## How other platforms compare
 
 | Platform    | Adding CORS to a backend without changing its code                                                                                                                       |
@@ -95,8 +132,8 @@ app: 5 on Free, 25 on Hobby ($10 a month), 100 on Pro ($30) and 500 on Scale
 running time. See [Edge rules](/docs/edge-rules#cors) and
 [Gregale pricing](/pricing).
 
-[See a split Next.js and FastAPI deployment with exact origin configuration](/articles/deploy-fastapi-backend-nextjs-vercel).
+[See a split Next.js and FastAPI deployment with exact origin configuration](/articles/connect-vercel-preview-to-backend-pr#production-one-fixed-address).
 
-Deploying both apps? [Put React and FastAPI on one origin with an edge route](/articles/deploy-react-fastapi-same-domain) and skip cross-origin configuration for those requests.
+Deploying both apps? [Put React and FastAPI on one origin with an edge route](/articles/host-frontend-and-api-on-same-domain#example-react-and-fastapi) and skip cross-origin configuration for those requests.
 
 If both apps belong to the same site, another option is to [serve the frontend and API on one hostname](/articles/host-frontend-and-api-on-same-domain) so the browser can call a relative API URL.

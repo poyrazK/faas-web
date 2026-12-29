@@ -125,7 +125,7 @@ Gregale doesn't configure Supabase's redirect list or create its branches;
 your CI does both. If the backend is only a few Next.js route handlers, keep
 it in the Next.js app and skip the second preview.
 
-Related: [a FastAPI preview with a Supabase branch](/articles/fastapi-pr-preview-supabase-branch),
+Related: [a FastAPI preview with a Supabase branch](/articles/host-python-fastapi-with-supabase#give-each-pull-request-its-own-supabase-branch),
 [Supabase or Neon for pull request previews](/articles/supabase-vs-neon-pull-request-previews) and
 [Clerk or Supabase Auth for organizations](/articles/clerk-vs-supabase-auth-organizations).
 

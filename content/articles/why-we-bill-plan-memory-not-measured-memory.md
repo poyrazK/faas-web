@@ -149,5 +149,5 @@ section 4.7. Others, checked December 22, 2026:
 ## Related
 
 - [What a container costs when it is mostly idle](/articles/docker-container-hosting-cost-duty-cycle)
-- [Scale-to-zero pricing compared](/articles/scale-to-zero-pricing-compared)
+- [Scale-to-zero pricing compared](/articles/which-hosting-platforms-scale-to-zero#three-monthly-bills-worked-out)
 - [Move one memory-heavy route to its own app](/articles/move-memory-heavy-route-to-own-app)

@@ -154,6 +154,56 @@ A rule that rejects gives ECONNREFUSED. One that drops gives
 [ETIMEDOUT](/articles/etimedout), after a long wait. An instant refusal from a
 cloud database usually means a wrong port, not a firewall.
 
+## Refused, silent or reset: 13 connections from a deployed app
+
+How a connection fails says more than the code alone. On December 28, 2026 we
+let one Node.js 24 app, running on Gregale (our hosting platform), connect to
+everything that people usually get wrong:
+
+| The app connected to                             | Result                                 | Time     |
+| ------------------------------------------------ | -------------------------------------- | -------- |
+| `127.0.0.1:5432`, no database there              | `connect ECONNREFUSED 127.0.0.1:5432`  | 0 ms     |
+| `localhost:5432`                                 | `connect ECONNREFUSED 127.0.0.1:5432`  | 1 ms     |
+| Itself on `127.0.0.1:3000`                       | Connected                              | 0 ms     |
+| Itself on `[::1]:3000`                           | `connect ECONNREFUSED ::1:3000`        | 0 ms     |
+| `db:5432`, a Compose name that isn't deployed    | `connect ECONNREFUSED 10.100.0.1:5432` | 3 ms     |
+| `undefined:5432`, a variable that isn't set      | `connect ECONNREFUSED 10.100.0.1:5432` | 4 ms     |
+| `http://api:3000`, a service that isn't deployed | `fetch failed`, cause ECONNREFUSED     | 7 ms     |
+| Its own second service, on the right port        | 200 OK                                 | 34 ms    |
+| The same service, on a port it doesn't use       | `read ECONNRESET`                      | 38 ms    |
+| `example.com:443`                                | Connected                              | 10 ms    |
+| `example.com:5432`, a port the host blocks       | No answer                              | over 6 s |
+| `10.0.0.5:5432`, a private address               | No answer                              | over 6 s |
+| `example.com:25`, the mail port                  | No answer                              | over 6 s |
+
+- **Every refusal took 7 ms or less.** Something answered "no" at once, so the
+  mistake is an address, a port or a program that isn't running.
+- **Every blocked connection was silent.** We stopped waiting after 6 seconds.
+  If yours hangs first, you have a firewall problem, whatever the code says.
+- **A missing variable looks like a dead database.** `undefined` and `db` were
+  refused by `10.100.0.1`, an address of the platform's internal network. On a
+  laptop the same bug prints [`ENOTFOUND undefined`](/articles/getaddrinfo-enotfound).
+  If you don't recognise the address, print the hostname your app uses.
+- **`localhost` was IPv4 only there.** A server that listens on `::1` on your Mac
+  can be unreachable once it's deployed.
+
+### When your own app is the one refusing
+
+The host has to reach your app too, so the two listening mistakes from
+[the table above](#find-what-is-listening) also break a deploy. We shipped both on purpose:
+
+| Mistake                                              | What the deploy printed                                               |
+| ---------------------------------------------------- | --------------------------------------------------------------------- |
+| `listen(3000, '127.0.0.1')`                          | `your app is listening on 127.0.0.1 — gateway traffic can't reach it` |
+| Listening on 4000 while the host sets `PORT` to 3000 | `your app isn't accepting traffic on the port we expect`              |
+
+Both deploys failed, and the version before them kept all of the traffic. On a
+host that doesn't check this, you see a 502 instead. The fix is one line:
+
+```js
+server.listen(process.env.PORT ?? 3000, '0.0.0.0');
+```
+
 ## The same error in other languages
 
 We ran the same refused connection on December 24, 2026:
@@ -184,13 +234,26 @@ when a tool built with Bun prints it, check the name first with
 
 ## Running the app on Gregale
 
-On Gregale (we make it), `127.0.0.1` is your app and its
-[companions](/docs/companions). Reach your other services
-[by name](/articles/private-microservice-networking-no-vpc), and a
-[managed PostgreSQL](/docs/postgres) database through `DATABASE_URL`. A service
-that has scaled to zero doesn't refuse: the call waits while Gregale starts it.
-Destinations that Gregale blocks time out instead of refusing, and
-`gregale app APP_ID network blocked --since 7d` lists them.
+- `127.0.0.1` is your app and its [companions](/docs/companions). Reach your
+  other services [by name](/articles/private-microservice-networking-no-vpc), as
+  `http://<name>.svc.gregale:10081` or on the port the service listens on, and a
+  [managed PostgreSQL](/docs/postgres) database through `DATABASE_URL`.
+- A service that has scaled to zero doesn't refuse. The call waits while Gregale
+  wakes it, about 0.2 seconds in our test.
+- Blocked destinations time out. This lists each one with the reason and the
+  command that allows it, where there is one:
+
+  ```sh
+  gregale app my-api network blocked --since 1h
+  ```
+
+  ```text
+  tcp [2606:4700:10::ac42:93f3]:5432  port_not_open  attempts=1
+    why: Apps may connect to ports 80 and 443 and to the extra ports they open; port 5432 is not open.
+    run: gregale app my-api egress-ports add 5432
+  ```
+
+  Extra ports are a Pro and Scale feature.
 
 Sources, checked on December 24, 2026: Node.js
 [system errors](https://nodejs.org/api/errors.html#common-system-errors) and
@@ -199,5 +262,6 @@ Docker's [Compose networking](https://docs.docker.com/compose/how-tos/networking
 and [startup order](https://docs.docker.com/compose/how-tos/startup-order/),
 [Vite's `server.host`](https://vite.dev/config/server-options) and the
 [errno manual page](https://man7.org/linux/man-pages/man3/errno.3.html). We ran
-the listening table and the messages on a Mac; the Docker, Windows and Linux
-steps follow the documentation.
+the listening table and the messages in other languages on a Mac, and the 13
+connections and the two failed deploys on Gregale's production servers. The
+Docker, Windows and Linux steps follow the documentation.

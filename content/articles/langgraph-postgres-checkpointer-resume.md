@@ -114,7 +114,7 @@ Related: [streaming LangGraph from FastAPI with reconnects](/articles/langgraph-
 [LangGraph vs CrewAI for approvals](/articles/langgraph-vs-crewai-approval),
 [retrying a failed workflow step](/articles/retry-failed-workflow-step),
 [API idempotency keys](/articles/api-idempotency-key)
-and [deploying FastAPI with SSE streaming](/articles/deploy-fastapi-sse-streaming).
+and [deploying FastAPI with SSE streaming](/articles/websockets-sse-scale-to-zero#streaming-a-short-answer-from-fastapi).
 
 Sources: LangGraph's [persistence docs](https://docs.langchain.com/oss/python/langgraph/persistence),
 [interrupts docs](https://docs.langchain.com/oss/python/langgraph/interrupts)

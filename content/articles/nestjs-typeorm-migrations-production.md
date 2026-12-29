@@ -155,7 +155,7 @@ app's `TypeOrmModule` on `DATABASE_URL`. See
 Related: [deploy NestJS with Postgres](/articles/deploy-nestjs-postgres),
 [Drizzle migrations in production](/articles/drizzle-migrations-production),
 [test a migration on a Postgres branch](/articles/test-migration-postgres-branch-ttl)
-and [separate migration and app roles](/articles/postgres-separate-migration-role-vs-app-role).
+and [separate migration and app roles](/docs/postgres-migration-role-vs-app-role).
 
 Sources: TypeORM's [migrations](https://typeorm.io/docs/migrations/why/) and
 [data source options](https://typeorm.io/docs/data-source/data-source-options/)

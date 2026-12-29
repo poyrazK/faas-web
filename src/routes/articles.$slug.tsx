@@ -21,8 +21,8 @@ export const Route = createFileRoute('/articles/$slug')({
     const load = pages[`../../content/articles/${params.slug}.md`];
     if (!load) throw notFound();
     const estimate =
-      params.slug === 'free-backend-hosting-tiers-compared' ||
-      params.slug === 'free-discord-bot-hosting-24-7';
+      params.slug === 'free-docker-container-hosting' ||
+      params.slug === 'discord-bot-interactions-endpoint-serverless';
     const [{ article, body }, calculator, preview, latency, migration] = await Promise.all([
       load(),
       estimate ? import('@/components/hosting-estimate') : undefined,
@@ -74,7 +74,7 @@ function breakAfterUnderscores(title: string) {
 function ArticlePage() {
   const { article, body, Estimate, PreviewReview, Latency, MigrationCheck } = Route.useLoaderData();
   const split = MigrationCheck
-    ? body.indexOf('\n## Config files compared')
+    ? body.indexOf('\n## Pricing')
     : PreviewReview
       ? body.indexOf('\n## How do I know the preview matches')
       : Estimate || Latency
@@ -131,7 +131,7 @@ function ArticlePage() {
             {Estimate && (
               <Estimate
                 key={article.slug}
-                discord={article.slug === 'free-discord-bot-hosting-24-7'}
+                discord={article.slug === 'discord-bot-interactions-endpoint-serverless'}
               />
             )}
             {PreviewReview && <PreviewReview />}

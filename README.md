@@ -729,6 +729,11 @@ public pages and exclude `/dashboard` and `/onboarding`. `/login` and `/signup`
 carry `noindex, follow`. OpenAI uses `OAI-SearchBot` for search and `GPTBot`
 for potential model training.
 
+`src/lib/google-hidden-articles.ts` lists the guides kept out of Google's index.
+Their pages carry `<meta name="googlebot" content="noindex" />`, which other
+crawlers ignore, and stay in the sitemap: Google has to crawl a page again to
+see the tag. Delete a line from the list to bring that guide back.
+
 Sitemap `<lastmod>` dates come from revisions of individual docs source files
 on the first-parent Git history. Production Vercel builds try to fetch the
 full history. Routes without a verifiable content date omit `<lastmod>`.

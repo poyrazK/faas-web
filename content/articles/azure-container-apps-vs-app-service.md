@@ -99,7 +99,7 @@ second after its last request and paused time isn't billed. Pro is $30 a
 month for 25 apps with 1,000 GB-RAM-hours included. It runs in one region,
 Beauharnois, Canada, and doesn't connect to Azure virtual networks.
 
-Related: [Azure Container Apps alternatives](/articles/azure-container-apps-alternatives),
+Related: [Azure Container Apps alternatives](/articles/cloud-run-alternatives#leaving-azure-container-apps),
 [App Engine or Cloud Run for a Python app](/articles/app-engine-vs-cloud-run-python) and
 [PaaS or CaaS for a container team](/articles/paas-vs-caas-container-teams).
 

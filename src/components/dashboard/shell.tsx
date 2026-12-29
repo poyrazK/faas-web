@@ -1,3 +1,4 @@
+import { VerifyEmailNotice } from '@/components/onboarding/verify-email-notice';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -1110,6 +1111,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 a label/value pair stops scanning as a pair. */}
                     <div className="mx-auto flex max-w-[1280px] flex-col gap-5">
                       <UnreachableBanner />
+                      <VerifyEmailNotice />
                       <div className="console-page flex flex-col gap-5">
                         <DashboardSecondaryNavigation />
                         {children}

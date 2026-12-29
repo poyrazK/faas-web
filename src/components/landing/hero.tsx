@@ -80,16 +80,15 @@ export function Hero() {
             className="animate-hero-enter relative mt-6 max-w-[34rem] text-pretty text-[15px] leading-[1.5] text-[#3d4a45] sm:text-[17px]"
             style={{ animationDelay: '0.12s' }}
           >
-            Deploy your API on Gregale and pay only while it serves.{' '}
+            Deploy from a folder or GitHub. Add Postgres, file storage, a cache and background work
+            when you need them. New versions start with 1% of your traffic.{' '}
             <Link
               to="/docs/$slug"
               params={{ slug: IDLE_BILLING_DOC_SLUG }}
               className="font-medium text-[#212121] underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
             >
               {IDLE_BILLING_CLAIM}
-            </Link>{' '}
-            Bring services, background work and AI tools onto the same platform as your product
-            grows.
+            </Link>
           </p>
 
           <CompatibilityEntry />

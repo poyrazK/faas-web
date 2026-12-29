@@ -252,6 +252,7 @@ describe('global Needs attention dropdown', () => {
 const RAIL = [
   'Overview',
   'Projects',
+  'Sandbox jobs',
   'Usage',
   'Spending limits',
   'Invoices',

@@ -147,6 +147,14 @@ export const NAV_HUBS: NavHub[] = [
     icon: Server,
   },
   {
+    // Account-wide: a saved job tests a repository and belongs to no project.
+    to: '/dashboard/sandbox-jobs',
+    sidebarIconClassName: 'text-cat-compute/80',
+    label: 'Sandbox jobs',
+    icon: Cube,
+    capability: 'agents',
+  },
+  {
     // Not "Storage": the heading above already says that word.
     to: '/dashboard/storage',
     sidebarIconClassName: 'text-cat-storage/80',
@@ -291,7 +299,7 @@ const AGENTS: string[] = featureFlags.agents ? ['Agents'] : [];
  */
 const SIDEBAR_GROUPS: { title?: string; hubs: string[] }[] = [
   { hubs: ['Overview'] },
-  { title: 'Compute', hubs: ['Projects', 'Releases', 'Jobs', 'Instances'] },
+  { title: 'Compute', hubs: ['Projects', 'Releases', 'Jobs', 'Instances', 'Sandbox jobs'] },
   { title: 'Storage', hubs: ['Object storage', 'Postgres'] },
   { title: 'Networking', hubs: ['Domains'] },
   { title: 'Messaging', hubs: ['Events', 'Integrations'] },
@@ -327,7 +335,7 @@ export const NAV_GROUPS: NavGroup[] = groupsOf(SIDEBAR_GROUPS);
  * inside a project.
  */
 export const ACCOUNT_NAV_GROUPS: NavGroup[] = groupsOf([
-  { hubs: ['Overview', 'Projects'] },
+  { hubs: ['Overview', 'Projects', 'Sandbox jobs'] },
   {
     title: 'Account',
     hubs: ['Billing', ...AGENTS, 'Audit log', 'Support', 'Settings'],

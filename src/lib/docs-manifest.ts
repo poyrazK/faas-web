@@ -301,21 +301,21 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/frameworks.md',
         title: 'Deploy a web framework',
         summary:
-          'What Gregale detects, the start command, listener, health checks and runtime versions.',
+          'What Gregale detects, the start command, health checks, public access, proxy headers, your own domain and what an app costs.',
       },
       {
         slug: 'deploy-express',
         source: 'docs/deploy-express.md',
         title: 'Deploy an Express app',
         summary:
-          'Express, Fastify, Hono and NestJS: the start script, the port, Node versions and PostgreSQL.',
+          'Express, Fastify and Hono on $PORT: public access, trust proxy for cookies and visitor IPs, PostgreSQL migrations, crons and cost.',
       },
       {
         slug: 'deploy-nestjs',
         source: 'docs/deploy-nestjs.md',
         title: 'Deploy a NestJS app',
         summary:
-          'nest build and the compiled app on $PORT, a smaller deploy without dev dependencies, secrets and PostgreSQL.',
+          'nest build and the compiled app on $PORT: public access, trust proxy, a smaller deploy, PostgreSQL migrations, crons and cost.',
       },
       {
         slug: 'deploy-nextjs',
@@ -329,7 +329,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/deploy-nuxt.md',
         title: 'Deploy a Nuxt app',
         summary:
-          'nuxt build and the self-contained .output server, fitting the Free plan, and PostgreSQL.',
+          'nuxt build and the self-contained .output server: runtime config, public access, visitor IPs, PostgreSQL migrations and plan limits.',
       },
       {
         slug: 'deploy-astro',
@@ -343,7 +343,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/deploy-sveltekit.md',
         title: 'Deploy a SvelteKit app',
         summary:
-          'adapter-node from source with no Dockerfile, runtime env vars, secrets and PostgreSQL.',
+          'adapter-node with no Dockerfile: forms without ORIGIN, visitor IPs, runtime secrets, PostgreSQL migrations, crons and cost.',
       },
       {
         slug: 'deploy-bun',
@@ -357,20 +357,21 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/deploy-fastapi.md',
         title: 'Deploy a FastAPI app',
         summary:
-          'Uvicorn on $PORT, Python versions, secrets, PostgreSQL and migrations as a release command.',
+          'Uvicorn on $PORT with no Dockerfile: public access, https redirects, Alembic migrations on PostgreSQL, crons, a domain and cost.',
       },
       {
         slug: 'deploy-django',
         source: 'docs/deploy-django.md',
         title: 'Deploy a Django app',
         summary:
-          'Gunicorn, settings from the environment, ALLOWED_HOSTS, migrations and static files.',
+          'Gunicorn, ALLOWED_HOSTS, HTTPS settings, migrations, static files, an admin user, crons and your own domain, with no Dockerfile.',
       },
       {
         slug: 'deploy-flask',
         source: 'docs/deploy-flask.md',
         title: 'Deploy a Flask app',
-        summary: 'Gunicorn on $PORT, app factories, PostgreSQL with SQLAlchemy and migrations.',
+        summary:
+          'Gunicorn with no Dockerfile: public access, ProxyFix for https links, SQLAlchemy and Flask-Migrate on PostgreSQL, crons and cost.',
       },
       {
         slug: 'deploy-aspnet-core-postgres',
@@ -390,7 +391,8 @@ export const DOC_SECTIONS: DocSection[] = [
         slug: 'deploy-go',
         source: 'docs/deploy-go.md',
         title: 'Deploy a Go app',
-        summary: 'net/http and Gin on $PORT, the Go version, PostgreSQL with pgx and migrations.',
+        summary:
+          'net/http and Gin on $PORT with no Dockerfile: public access, visitor IPs, pgx, migrations in the binary, crons and cost.',
       },
       {
         slug: 'deploy-rust',
@@ -411,7 +413,7 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/deploy-laravel.md',
         title: 'Deploy a Laravel app',
         summary:
-          'FrankenPHP from a Dockerfile on $PORT, APP_KEY, PostgreSQL, migrations, queues and scheduled tasks.',
+          'FrankenPHP from a Dockerfile: Vite assets, APP_KEY, trusted proxies, migrations on PostgreSQL, queues, the scheduler and cost.',
       },
       {
         slug: 'deploy-phoenix',
@@ -425,42 +427,43 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'docs/deploy-spring-boot.md',
         title: 'Deploy a Spring Boot app',
         summary:
-          'A Maven or Gradle jar from a Dockerfile on $PORT, JVM memory, PostgreSQL and Flyway migrations.',
+          'A small jlink image on $PORT: HTTPS behind the proxy, Flyway as a release command, JVM memory, PostgreSQL, crons and cost.',
       },
       {
         slug: 'migrate-from-heroku',
         source: 'docs/migrate-from-heroku.md',
         title: 'Migrate from Heroku',
         summary:
-          'Map dynos, the Procfile, config vars, Postgres, workers and Scheduler to Gregale, step by step.',
+          'Move dynos, config vars, Postgres, workers and Scheduler: rehearse, copy the database, switch DNS, and keep a way back.',
       },
       {
         slug: 'migrate-from-render',
         source: 'docs/migrate-from-render.md',
         title: 'Migrate from Render',
         summary:
-          'Translate render.yaml services, pre-deploy commands, workers, crons and Postgres to Gregale.',
+          'Translate render.yaml, copy environment variables and Render Postgres, then switch DNS with little downtime.',
       },
       {
         slug: 'migrate-from-railway',
         source: 'docs/migrate-from-railway.md',
         title: 'Migrate from Railway',
         summary:
-          'Move a Railway service, usually without code changes: railway.json, variables, crons and Postgres.',
+          'Move a Railway service: railway.json, sealed variables, crons, copying Postgres, and switching DNS with a way back.',
       },
       {
         slug: 'migrate-django-sqlite-to-postgres',
         source: 'content/docs/migrate-django-sqlite-to-postgres.md',
         local: true,
         title: 'Migrate Django from SQLite to PostgreSQL',
-        summary: 'Move Django data with dumpdata and loaddata, keeping foreign keys.',
+        summary:
+          'Move Django data with dumpdata and loaddata, keep IDs and foreign keys, and fix the errors loaddata raises.',
       },
       {
         slug: 'migrate-from-fly',
         source: 'docs/migrate-from-fly.md',
         title: 'Migrate from Fly.io',
         summary:
-          'Translate fly.toml, secrets, process groups, volumes and Managed Postgres to Gregale, step by step.',
+          'Translate fly.toml, copy secrets, volumes and Fly Postgres, then switch traffic and keep a way back.',
       },
       {
         slug: 'migrate-from-vercel',
@@ -468,7 +471,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Vercel',
         summary:
-          'Move Next.js backends, APIs, vercel.env secrets, crons and Postgres out of serverless timeouts.',
+          'Move a Next.js app or API: environment variables, crons, Blob files, copying Postgres, and switching DNS.',
       },
       {
         slug: 'migrate-from-cloud-run',
@@ -476,7 +479,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Google Cloud Run',
         summary:
-          'Move Artifact Registry images or source, env vars, jobs, crons and Cloud SQL off GCP.',
+          'Move a Cloud Run service: the same image, env vars, Secret Manager, jobs, copying Cloud SQL, and switching DNS.',
       },
       {
         slug: 'migrate-cloudflare-workers-static-site',
@@ -490,7 +493,8 @@ export const DOC_SECTIONS: DocSection[] = [
         source: 'content/docs/migrate-from-coolify.md',
         local: true,
         title: 'Migrate a Docker Compose app from Coolify to Gregale',
-        summary: 'Move a Compose service, check Postgres and volumes, then change DNS.',
+        summary:
+          'Move a Compose service, import a Coolify PostgreSQL backup, copy volumes, then change DNS.',
       },
       {
         slug: 'migrate-docker-volume-uploads-to-s3',
@@ -505,7 +509,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Koyeb',
         summary:
-          'Move a Koyeb app, usually without code changes: services, sleep, secrets, Postgres and workers.',
+          'Move a Koyeb app: export settings and variables, copy Postgres, pause the old services and switch DNS.',
       },
       {
         slug: 'migrate-from-northflank',
@@ -513,14 +517,15 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Northflank',
         summary:
-          'Move a Northflank service, usually without code changes: images, Secret Groups, addons and jobs.',
+          'Move a Northflank service: images, secret groups, copying a private PostgreSQL addon, jobs and DNS.',
       },
       {
         slug: 'migrate-from-digitalocean',
         source: 'content/docs/migrate-from-digitalocean.md',
         local: true,
         title: 'Migrate from DigitalOcean App Platform',
-        summary: 'Translate .do/app.yaml components, workers, Postgres and Spaces.',
+        summary:
+          'Translate the App Spec, copy variables and Managed PostgreSQL, then switch DNS with maintenance mode.',
       },
       {
         slug: 'migrate-from-replit',
@@ -528,7 +533,7 @@ export const DOC_SECTIONS: DocSection[] = [
         local: true,
         title: 'Migrate from Replit',
         summary:
-          'Move AI-built Repls to Git-owned repositories with Secrets, Postgres, object storage and agent keys.',
+          'Move a Replit app to your own repository: Secrets, the production database, files, sign-in and DNS.',
       },
     ],
   },
@@ -1380,6 +1385,15 @@ export const DOC_SECTIONS: DocSection[] = [
           'Run schema migrations as a release task with a migration-only credential, and write migrations that survive a rollback.',
       },
       {
+        slug: 'postgres-import',
+        guideOf: 'postgres',
+        source: 'content/docs/postgres-import.md',
+        local: true,
+        title: 'Move an existing PostgreSQL database to Gregale',
+        summary:
+          'Import a pg_dump file or copy straight from the old host, compare row counts, then repeat it for the final switch.',
+      },
+      {
         slug: 'postgres-rotate-credentials',
         guideOf: 'postgres',
         source: 'docs/postgres-rotate-credentials.md',
@@ -1864,6 +1878,27 @@ export const DOC_SECTIONS: DocSection[] = [
         title: 'Verify outbound Gregale webhooks',
         summary:
           'Check webhook signatures with the Go, Node.js and Python SDKs, rotate secrets and deduplicate deliveries.',
+      },
+      {
+        slug: 'events',
+        source: 'docs/events.md',
+        title: 'Events and subscriptions',
+        summary:
+          'Publish events, check them against a schema, subscribe apps and workflows, and replay past events (beta).',
+      },
+      {
+        slug: 'broker-triggers',
+        source: 'docs/broker-triggers.md',
+        title: 'Consume Kafka, NATS or Redis Streams (broker triggers)',
+        summary:
+          'Run your app on records from a broker you run: delivery guarantees, retries, ordering and scaling (beta).',
+      },
+      {
+        slug: 'dead-letters',
+        source: 'docs/dead-letters.md',
+        title: 'Inspect and replay dead letters',
+        summary:
+          'Find work that failed on every attempt, fix the cause, then replay or purge it (beta).',
       },
       {
         slug: 'inbound-webhooks',

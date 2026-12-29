@@ -195,7 +195,7 @@ to the public `https://` URL fails the check.
 Point a custom domain straight at Gregale, with Cloudflare's proxy off (DNS
 only); see [custom domains](/docs/custom-domains). An
 [edge redirect rule](/docs/edge-rules) that matches its own target loops too,
-and you can [remove a bad redirect without redeploying](/articles/undo-bad-redirect-without-redeploying).
+and you can [remove a bad redirect without redeploying](/articles/301-redirects-without-redeploying#undo-a-redirect-that-went-wrong).
 
 Related: [ERR_SSL_PROTOCOL_ERROR](/articles/err-ssl-protocol-error),
 [ERR_CONNECTION_CLOSED](/articles/err-connection-closed) and the

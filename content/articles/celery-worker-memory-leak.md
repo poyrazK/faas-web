@@ -102,7 +102,7 @@ visibility timeout.
 Related: [exit code 137 (OOMKilled)](/articles/exit-code-137-oomkilled),
 [Celery retry backoff and jitter](/articles/celery-retry-backoff-jitter),
 [JavaScript heap out of memory](/articles/javascript-heap-out-of-memory) and
-[moving from Celery or BullMQ to durable workflows](/articles/celery-bullmq-to-durable-workflows).
+[moving from Celery or BullMQ to durable workflows](/articles/durable-workflows-python-fastapi#moving-a-celery-chain-over).
 
 Sources: Celery's [workers guide](https://docs.celeryq.dev/en/stable/userguide/workers.html)
 and [tasks guide](https://docs.celeryq.dev/en/stable/userguide/tasks.html),

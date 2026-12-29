@@ -72,6 +72,62 @@ Hosted MCP is different. If you connect the
 and choose "Deploy and manage apps", that choice is your approval, and deploys
 won't ask again. [How the grant works](/docs/agent-approval-settings#agents-connected-with-deploy-access).
 
+## The same setup for Codex, Cursor and Gemini CLI
+
+Locks 2 and 3 are the same for every tool: create a key for each agent, with
+its own name, and set it as `GREGALE_TOKEN` where the agent runs. Only the rule
+on your machine differs.
+
+**OpenAI Codex** reads `~/.codex/rules/default.rules`:
+
+```python
+prefix_rule(
+    pattern = ["gregale", "deploy"],
+    decision = "prompt",
+    justification = "Deploys need a person",
+)
+prefix_rule(
+    pattern = ["gregale", "app", "delete"],
+    decision = "forbidden",
+    justification = "A person deletes apps",
+)
+```
+
+The rules are experimental and compare the first words of a command.
+`approval_policy = "never"` and `--yolo` never ask. By default the
+`workspace-write` sandbox has no network, so set `network_access = true` under
+`[sandbox_workspace_write]` if Codex should deploy.
+
+**Gemini CLI** reads `~/.gemini/policies/deploy.toml`. A policy file inside the
+project folder doesn't work today:
+
+```toml
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = "gregale deploy"
+decision = "ask_user"
+priority = 100
+```
+
+Without a person at the keyboard, `ask_user` counts as `deny`. YOLO mode allows
+every tool.
+
+**Cursor** has run modes instead of rules:
+
+| Run mode           | What starts without asking                                           |
+| ------------------ | -------------------------------------------------------------------- |
+| **Allowlist**      | Only what you listed, so leave deploy commands out                   |
+| **Auto-review**    | Allowed calls, sandboxed commands and what a classifier lets through |
+| **Run Everything** | Every tool call                                                      |
+
+`.cursorrules` and `AGENTS.md` are instructions, not a lock.
+`gregale mcp connect --client cursor` connects Cursor to the hosted MCP server
+(in preview); choosing "Deploy and manage apps" there is your approval, so its
+deploys won't ask again.
+
+These settings follow each tool's documentation, checked in December 2026. We
+tested the key, not the rules inside each tool.
+
 ## What Claude Code runs, and where it stops
 
 ```sh
@@ -157,6 +213,5 @@ Checked on December 23, 2026:
 ## Related
 
 - [Deploy with Claude Code](/docs/claude-code) and [the integration page](/integrations/claude-code)
-- The same guide for [Codex](/articles/codex-deploy-production-safely), [Cursor (now Grok Build)](/articles/cursor-deploy-production-safely) and [Gemini CLI](/articles/gemini-cli-deploy-production-safely)
 - [Which platforms require approval before AI code is deployed](/articles/ai-agent-production-approval#which-ai-development-platforms-require-approval-before-deploying)
 - [Use Gregale from coding agents](/docs/agents)

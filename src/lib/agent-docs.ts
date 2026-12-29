@@ -130,7 +130,7 @@ export const FEATURED_ARTICLE_SLUGS = [
   'cold-start-times-by-language',
   'mcp-server-hosting',
   'canary-deploys',
-  'rollback-code-and-database',
+  'undo-bad-delete-postgres-point-in-time-restore',
   'railway-json-config-as-code-deprecated',
   'cloud-run-timeout-limit',
   'aws-lambda-timeout-limit',
@@ -200,18 +200,20 @@ export const TOOLS_TITLE = 'Free tools';
 /**
  * The free tools and the cron expression pages. They have no Markdown copy,
  * so they link to the page itself; an agent answering "what does this cron
- * expression mean" can still cite the page that explains it.
+ * expression mean" can still cite the page that explains it. `/llms.txt` has
+ * to stay short, so it leaves the cron expression pages and the curl converter's
+ * page per language to `/tools.md`.
  */
-function toolLinks(siteUrl: string): string {
+function toolLinks(siteUrl: string, { cronPages = true, curlPages = true } = {}): string {
   return [
     `- [${CRON_TOOL_NAME}](${siteUrl}${CRON_TOOL_ROUTE}): ${CRON_TOOL_DESCRIPTION}`,
     `- [${WEBHOOK_TESTER_NAME}](${siteUrl}${WEBHOOK_TESTER_ROUTE}): ${WEBHOOK_TESTER_DESCRIPTION}`,
     `- [${JWT_DECODER_NAME}](${siteUrl}${JWT_DECODER_ROUTE}): ${JWT_DECODER_DESCRIPTION}`,
     `- [${CURL_CONVERTER_NAME}](${siteUrl}${CURL_CONVERTER_ROUTE}): ${CURL_CONVERTER_DESCRIPTION}`,
-    ...CURL_LANGUAGE_PAGES.map(
+    ...(curlPages ? CURL_LANGUAGE_PAGES : []).map(
       (page) => `- [${page.title}](${siteUrl}${curlLanguageRoute(page)}): ${page.description}`
     ),
-    ...CRON_PAGES.map(
+    ...(cronPages ? CRON_PAGES : []).map(
       (page) =>
         `- [${cronPageTitle(page)}](${siteUrl}${cronPageRoute(page)}): ${cronPageDescription(page)}`
     ),
@@ -257,6 +259,10 @@ export function comparisonPage(comparison: Comparison, checkedOn: string, siteUr
   );
 }
 
+function firstSentence(summary: string): string {
+  return summary.split(/(?<=[.!?]”?)\s+(?=[A-Z“])/)[0];
+}
+
 export function llmsIndex(
   intro: string,
   siteUrl: string,
@@ -277,14 +283,21 @@ export function llmsIndex(
   parts.push(
     `## Integrations\n\n- [All integrations](${siteUrl}/integrations.md)\n${integrations.join('\n')}`
   );
+  // One sentence each keeps the file short; the index pages have the full summaries.
   const features = FEATURES.map(
-    (entry) => `- [${entry.title}](${siteUrl}/features/${entry.slug}.md): ${entry.summary}`
+    (entry) =>
+      `- [${entry.title}](${siteUrl}/features/${entry.slug}.md): ${firstSentence(entry.summary)}`
   );
-  parts.push(`## ${FEATURES_TITLE}\n\n${features.join('\n')}`);
+  parts.push(
+    `## ${FEATURES_TITLE}\n\n- [All features, with full summaries](${siteUrl}/features.md)\n${features.join('\n')}`
+  );
   const solutions = SOLUTIONS.map(
-    (entry) => `- [${entry.title}](${siteUrl}/solutions/${entry.slug}.md): ${entry.summary}`
+    (entry) =>
+      `- [${entry.title}](${siteUrl}/solutions/${entry.slug}.md): ${firstSentence(entry.summary)}`
   );
-  parts.push(`## ${SOLUTIONS_TITLE}\n\n${solutions.join('\n')}`);
+  parts.push(
+    `## ${SOLUTIONS_TITLE}\n\n- [All solutions, with full summaries](${siteUrl}/solutions.md)\n${solutions.join('\n')}`
+  );
   const templates = PUBLIC_TEMPLATES.map(
     (entry) => `- [${entry.title}](${entry.repoUrl}) (${entry.runtime}): ${entry.summary}`
   );
@@ -292,7 +305,7 @@ export function llmsIndex(
     `## ${TEMPLATES_TITLE}\n\n- [All templates & starters](${siteUrl}/templates.md): ${TEMPLATES_DESCRIPTION}\n- [Community Q&A Discussions](https://github.com/gregale-dev/community/discussions): Public architecture guides, troubleshooting, and answered Q&A threads on GitHub.\n${templates.join('\n')}`
   );
   parts.push(
-    `## ${TOOLS_TITLE}\n\n- [All ${TOOLS_TITLE.toLowerCase()}](${siteUrl}/tools.md): Browser-based developer tools from Gregale.\n${toolLinks(siteUrl)}`
+    `## ${TOOLS_TITLE}\n\n- [All ${TOOLS_TITLE.toLowerCase()}](${siteUrl}/tools.md): Browser-based developer tools from Gregale, with ${CRON_PAGES.length} common cron expressions explained.\n${toolLinks(siteUrl, { cronPages: false, curlPages: false })}`
   );
   const research = RESEARCH_PUBLICATIONS.map(
     (entry) => `- [${entry.title}](${siteUrl}/research/${entry.slug}.md) · ${entry.measuredOn}`
@@ -308,9 +321,11 @@ export function llmsIndex(
     `## ${ARTICLES_TITLE}\n\n- [All ${ARTICLES.length} engineering articles](${siteUrl}/articles.md): ${ARTICLES_DESCRIPTION}\n${featuredArticles.join('\n')}`
   );
   if (comparisons.length) {
-    const links = comparisons.map(
-      (entry) => `- [${comparisonTitle(entry)}](${siteUrl}/vs/${entry.slug}.md): ${entry.summary}`
-    );
+    const links = comparisons.map((entry) => {
+      // The link already names both sides, so the summary need not repeat them.
+      const summary = entry.summary.replace(`${comparisonTitle(entry)}: `, '');
+      return `- [${comparisonTitle(entry)}](${siteUrl}/vs/${entry.slug}.md): ${summary.charAt(0).toUpperCase()}${summary.slice(1)}`;
+    });
     parts.push(`## ${COMPARISONS_TITLE}\n\n${links.join('\n')}`);
   }
   const sections = [

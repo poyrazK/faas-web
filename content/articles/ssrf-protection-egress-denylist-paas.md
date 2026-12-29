@@ -1,58 +1,125 @@
-**Every app on every Gregale plan enforces a network-level egress denylist that blocks SSRF targets, cloud metadata endpoints, RFC1918 subnets, mail spam ports, and remote admin ports by default.** Even if an AI coding agent fetches a user-supplied webhook URL or a compromised dependency tries to probe local infrastructure, the platform refuses the connection before packets leave.
+**Every app on Gregale is locked out of private networks, spam ports and mining pools, from the
+first deploy.** You don't set anything up. If a visitor tricks your app into opening an internal
+address, or a bad package tries to reach out, the connection never leaves.
 
-## Why SSRF and outbound abuse happen on standard hosts
+That trick has a name: server-side request forgery, or SSRF. An app that opens addresses for
+people, such as a link preview, a webhook sender or an AI agent's fetch tool, is asked to open an
+address inside the network instead.
 
-Applications that fetch external URLs—link unfurlers, webhook dispatchers, PDF renderers, or MCP tools—routinely fall victim to Server-Side Request Forgery (SSRF) if a caller passes `http://169.254.169.254/latest/meta-data/`, `http://10.0.0.1/`, or an IPv6 NAT64 translation trick. Securing that in application code is brittle across redirects and DNS rebinding, and few PaaS platforms block malicious mining pools, raw SMTP port `25`, or internal metadata ranges uniformly across all plans.
+We tried it on December 26, 2026, from inside a running app:
 
-## Blocked IP ranges, ports, and container registries
+| The app tries to open                    | Result                   |
+| ---------------------------------------- | ------------------------ |
+| `api.github.com`, a normal website       | Connected in about 55 ms |
+| `10.0.0.1`, private network              | Refused at once          |
+| `172.16.0.1`, `192.168.1.1`, private too | Nothing, no answer       |
+| `100.64.0.1`, a provider's inner network | Nothing, no answer       |
+| `github.com` on port `22`                | Nothing, no answer       |
+| A mail server on port `25`               | Nothing, no answer       |
+| A chat server on port `6697`             | Nothing, no answer       |
+| `1.1.1.1` as a bare number               | Nothing, no answer       |
 
-Gregale enforces outbound rules on **every app on every plan**, and even an explicit app egress allowlist entry or `gregale app egress-ports add` cannot open them:
+The last row surprises people. An app may only connect to addresses that it looked up by name. A
+fixed number that is hidden in a bad package gets nowhere, unless you allow it.
 
-- **Private & link-local IPv4:** Blocks `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` (RFC1918), `100.64.0.0/10` (CGNAT), and `169.254.0.0/16` (link-local, including cloud metadata `169.254.169.254`).
-- **Loopback, ULA, and NAT64 IPv6:** Blocks `::/128`, `::1/128`, `fc00::/7`, `fe80::/10`, `ff00::/8`, Teredo (`2001::/32`), 6to4 (`2002::/16`), and NAT64 prefixes (`64:ff9b::/96` and `64:ff9b:1::/48`) that attackers use to smuggle IPv4 SSRF payloads.
-- **Dangerous outbound TCP ports:** Always closes remote administration (`22`, `23`, `3389`, `5900`), plaintext/relay SMTP (`25`, `2525`—while keeping submission ports `465` and `587` open only to explicitly allowlisted mail providers), external DNS (`53`, `853`—forcing lookups through Gregale's resolver), Windows RPC/SMB (`135`, `137`, `138`, `139`, `445`), mining pools (`3333`, `4444`, `5555`, `7777`, `14433`, `14444`, `45700`), and IRC (`6660`–`6669`, `6697`).
-- **Safe container image pulls:** Deployment pulls also refuse container registries resolving to loopback (`127.0.0.0/8`), unspecified (`0.0.0.0/8`), benchmarking (`198.18.0.0/15`), `192.0.0.0/24`, or reserved (`240.0.0.0/4`) ranges.
-
-An app can widen what it reaches, but never past these rules:
+## See what was stopped, and why
 
 ```bash
-gregale app egress-allowlist add my-api 203.0.113.10/32   # Hobby and up: pin the app to the ranges it calls
-gregale app egress-ports add my-api 8443                  # Pro and Scale: one more outbound port
-gregale app egress-ports add my-api 25                    # refused: port 25 is always closed
+gregale app network blocked my-app
 ```
 
-## Layered isolation with microVMs and zero-secret relays
+```text
+tcp 192.168.1.1:80  internal_address  attempts=1
+  why: Private, carrier-grade NAT and other internal address ranges are blocked.
+  fix: Use the destination's public address or hostname. A private network is reachable only
+       through a private network attachment.
 
-The egress denylist works together with per-app [Firecracker microVM isolation](/articles/microvm-isolation)—each workload runs in its own guest kernel and network namespace—and Gregale's optional [zero-secret outbound API relay](/articles/zero-secret-outbound-api-relay) so third-party tokens stay outside application memory completely.
+tcp 1.1.1.1:443  unresolved_address  attempts=1
+  why: Apps may connect only to addresses they looked up through the platform resolver; this
+       address was never resolved, or its lookup expired.
+  fix: Connect by hostname instead of a hard-coded IP address, or allowlist the address. […]
+  run: gregale app my-app egress-allowlist add 1.1.1.1/32
+```
+
+Each attempt was in the list within about a minute. An address that you don't know in this list
+is a good reason to look at your packages.
+
+## The famous metadata address
+
+On many clouds, `http://169.254.169.254/latest/meta-data/` gives an app the keys of its server.
+It's the first thing an attacker asks a link preview for. We asked our own link preview, and the
+answer was `404`. On Gregale that address never leaves the app's own small machine. A service of
+ours answers there, and it only knows facts about the app itself, such as its release. It has no
+keys. `metadata.google.internal` doesn't exist at all.
+
+## What you still have to check yourself
+
+Your app can always reach **itself**. In our test, the link preview could open `127.0.0.1`, the
+app's own address. If your app has an admin page that trusts local callers, a visitor could read
+it that way. So keep a check in your code:
+
+- Allow only `http` and `https`, and only the ports `80` and `443`.
+- Look up the name, and refuse `127.0.0.0/8`, `::1` and `0.0.0.0`.
+- Do the same check again after every redirect.
+
+The platform stops the way into other networks. It can't know which of your own pages are secret.
+
+## The full list
+
+These stay closed for every app on every plan. Your own allowlist can't open them either:
+
+| Kind               | Closed                                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Private IPv4       | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `169.254.0.0/16`                                                               |
+| IPv6               | `::1/128`, `fc00::/7`, `fe80::/10`, `ff00::/8`, and ranges that hide an IPv4 address: `64:ff9b::/96`, `64:ff9b:1::/48`, `2001::/32`, `2002::/16` |
+| Remote control     | Ports `22`, `23`, `3389`, `5900`                                                                                                                 |
+| Mail               | Ports `25`, `2525`. Ports `465` and `587` only to mail providers that you allow                                                                  |
+| Other name servers | Ports `53`, `853`                                                                                                                                |
+| Windows sharing    | Ports `135`, `137`, `138`, `139`, `445`                                                                                                          |
+| Mining pools       | Ports `3333`, `4444`, `5555`, `7777`, `14433`, `14444`, `45700`                                                                                  |
+| Chat networks      | Ports `6660` to `6669`, `6697`                                                                                                                   |
+
+Gregale also checks where a container image comes from. An image address that leads to a local or
+reserved range, such as `127.0.0.0/8` or `198.18.0.0/15`, is refused.
+
+So this platform isn't for an app that has to use SFTP on port `22`, or that sends mail to port
+`25` itself. Send mail through your mail provider's HTTPS API.
+
+## Go further: name the only places your app may reach
+
+The list above says where an app can't go. You can also turn it around, and allow only the few
+servers that your app needs. Then a stolen key has nowhere to go. See
+[restrict outbound traffic](/articles/restrict-outbound-traffic-egress-allowlist).
 
 ## How other platforms compare
 
-| Platform                      | Blocking outbound connections to private ranges and the metadata address                                                                                                                                                                                                    |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale**                   | RFC1918, CGNAT, link-local (including `169.254.169.254`) and NAT64 ranges, and ports such as `25`, are blocked for every app on every plan; an allowlist entry can't open them                                                                                              |
-| **Google Cloud Run**          | With Direct VPC egress set to `all-traffic`, all outbound traffic goes through your VPC network, where egress firewall rules can target the service                                                                                                                         |
-| **Azure App Service**         | With virtual network integration (Basic tier and up) and all traffic routing on, outbound traffic enters your virtual network, where an NSG on the integration subnet can block it                                                                                          |
-| **Heroku**                    | Outbound port 25 is blocked on Common Runtime dynos; Dev Center does not document a filter by destination, and the Private Space outbound-ruleset API was deprecated in 2024                                                                                                |
-| **Render**                    | Outbound port 25 is blocked for all services, and 465 and 587 on Free web services; Render does not document an outbound filter by destination                                                                                                                              |
-| **Railway**                   | SMTP is off below the Pro plan and outbound IPv6 is off by default; Railway does not document an outbound filter by destination                                                                                                                                             |
-| **Fly.io**                    | Machines API network policy rules are written as ports and protocols; once an egress rule exists, other egress is denied, and traffic through the Fly Proxy is not filtered                                                                                                 |
-| **Vercel**                    | Egress Firewall (private beta) puts Functions and sandboxes behind a perimeter of allowed domains or CIDR ranges and always blocks RFC 1918 and RFC 6598 ranges unless the perimeter routes through Secure Compute; functions without one keep unrestricted outbound access |
-| **DigitalOcean App Platform** | Its limits page says SMTP ports can't be opened on App Platform containers; it does not document an outbound filter by destination                                                                                                                                          |
+| Platform              | Stopping an app from opening private addresses                                                |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| **Gregale**           | On for every app on every plan. An allowlist entry can't open it                              |
+| **Google Cloud Run**  | You send all traffic through your own network and write firewall rules there                  |
+| **Azure App Service** | You connect the app to a virtual network (Basic tier and up), and block with a security group |
+| **Vercel**            | Egress Firewall, in private beta: a list of allowed domains or address ranges                 |
+| **Fly.io**            | Network policies through the Machines API, written as ports and protocols                     |
+| **Heroku**            | Port 25 is closed on Common Runtime. We found no filter by address in the docs                |
+| **Render**            | Port 25 is closed for all services. We found no filter by address in the docs                 |
+| **Railway**           | Mail ports are closed below the Pro plan. We found no filter by address in the docs           |
 
-Checked against each vendor's public documentation on December 4, 2026:
+Checked on December 26, 2026:
 [Cloud Run Direct VPC egress](https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc),
-[Azure App Service virtual network integration](https://learn.microsoft.com/en-us/azure/app-service/overview-vnet-integration),
-[Heroku port 25 block](https://devcenter.heroku.com/changelog-items/2198),
-[Heroku outbound ruleset deprecation](https://devcenter.heroku.com/changelog-items/2870),
-[Render free tier limits](https://render.com/docs/free),
-[Railway outbound networking](https://docs.railway.com/networking/outbound-networking),
-[Fly.io network policies](https://docs.fly.io/machines/guides-examples/network-policies),
+[Azure virtual network integration](https://learn.microsoft.com/en-us/azure/app-service/overview-vnet-integration),
 [Vercel Egress Firewall](https://vercel.com/docs/vercel-firewall/egress-firewall),
-[DigitalOcean App Platform limits](https://docs.digitalocean.com/products/app-platform/details/limits/).
-Gregale: [Blocked outbound destinations](/docs/egress-denylist).
+[Fly.io network policies](https://docs.fly.io/machines/guides-examples/network-policies),
+[Heroku port 25](https://devcenter.heroku.com/changelog-items/2198),
+[Render free services](https://render.com/docs/free),
+[Railway outbound networking](https://docs.railway.com/networking/outbound-networking).
 
-## Tradeoffs for internal and legacy workloads
+## What it costs
 
-Because SMTP ports `25` and `2525` and SSH port `22` are permanently closed outbound, applications must send transactional email over an HTTPS API or allowlisted `465`/`587` submission relays, and should use HTTPS APIs or managed S3 rather than SFTP on port `22`. Platform egress rules are fixed boundaries that complement, rather than replace, application URL validation.
+Nothing. It's part of every plan, Free included. See [pricing](/pricing).
 
-See [Blocked outbound destinations](/docs/egress-denylist), [Security](/docs/security), [Networking](/docs/networking), [A microVM for every app](/articles/microvm-isolation), and [Call Stripe, OpenAI and third-party APIs without API keys in your app](/articles/zero-secret-outbound-api-relay). To go further and let an app reach only the hosts you name, [restrict its outbound traffic with an egress allowlist](/articles/restrict-outbound-traffic-egress-allowlist).
+## Related
+
+- [Let an app reach only the servers you name](/articles/restrict-outbound-traffic-egress-allowlist)
+- [Call other APIs without keeping their keys in your app](/articles/zero-secret-outbound-api-relay)
+- [Why every app gets its own small machine](/articles/microvm-isolation)
+- [Docs: blocked outbound destinations](/docs/egress-denylist), [security](/docs/security) and [networking](/docs/networking)

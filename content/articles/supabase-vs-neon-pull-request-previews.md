@@ -115,7 +115,7 @@ bucket.
 
 Related: [Supabase pricing for staging and previews](/articles/supabase-pricing-production-staging-previews),
 [Neon alternatives](/articles/neon-alternatives) and
-[a FastAPI preview with a Supabase branch](/articles/fastapi-pr-preview-supabase-branch).
+[a FastAPI preview with a Supabase branch](/articles/host-python-fastapi-with-supabase#give-each-pull-request-its-own-supabase-branch).
 
 Sources: [Supabase branching](https://supabase.com/docs/guides/deployment/branching)
 and [branching usage](https://supabase.com/docs/guides/platform/manage-your-usage/branching);

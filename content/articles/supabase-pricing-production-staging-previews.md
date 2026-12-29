@@ -93,7 +93,7 @@ would actually use.
 
 Related: [Supabase egress: which downloads drive it](/articles/supabase-egress-which-downloads-drive-bill),
 [test a migration on a branch with a TTL](/articles/test-migration-postgres-branch-ttl) and
-[FastAPI previews with Supabase branches](/articles/fastapi-pr-preview-supabase-branch).
+[FastAPI previews with Supabase branches](/articles/host-python-fastapi-with-supabase#give-each-pull-request-its-own-supabase-branch).
 Comparing platforms: [Supabase vs Neon for previews](/articles/supabase-vs-neon-pull-request-previews),
 [Supabase vs AWS](/articles/supabase-vs-aws-small-saas) and
 [self-hosted Supabase vs Cloud](/articles/self-hosted-supabase-vs-cloud).

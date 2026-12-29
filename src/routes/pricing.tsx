@@ -104,7 +104,7 @@ function FreeApiCompute() {
             .
           </p>
           <p className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm">
-            <a className={link} href="/articles/free-backend-hosting-tiers-compared#hosting-cost">
+            <a className={link} href="/articles/free-docker-container-hosting#hosting-cost">
               Estimate your workload
             </a>
             <a className={link} href="/pricing.json">
@@ -189,19 +189,19 @@ function PricingPage() {
                   <li>
                     <Link
                       to="/articles/$slug"
-                      params={{ slug: 'scale-to-zero-pricing-compared' }}
+                      params={{ slug: 'which-hosting-platforms-scale-to-zero' }}
                       className="text-brand underline underline-offset-4"
                     >
-                      Scale-to-zero pricing compared
+                      Which hosting platforms scale to zero
                     </Link>
                   </li>
                   <li>
                     <Link
                       to="/articles/$slug"
-                      params={{ slug: 'free-backend-hosting-tiers-compared' }}
+                      params={{ slug: 'free-docker-container-hosting' }}
                       className="text-brand underline underline-offset-4"
                     >
-                      Free backend hosting tiers compared
+                      Free container hosting compared
                     </Link>
                   </li>
                   <li>

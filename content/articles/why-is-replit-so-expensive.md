@@ -12,7 +12,7 @@ _Gregale publishes this page. Replit’s prices come from its
 [publishing costs](https://docs.replit.com/billing/deployment-pricing),
 [publishing and database billing](https://docs.replit.com/billing/about-usage-based-billing)
 and [managing spend](https://docs.replit.com/billing/managing-spend), checked
-on December 3, 2026. Gregale’s come from its [plans page](/docs/plans)._
+on December 25, 2026. Gregale’s come from its [plans page](/docs/plans)._
 
 ## What Replit costs
 
@@ -63,18 +63,31 @@ data transfer from $0.10 to $0.05 per GiB, and database storage from $1.50 to
 $0.35 per GiB a month. Many complaints about Replit hosting costs online
 predate that.
 
-| Publishing option     | How it’s billed                                                                                                   |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Autoscale             | Compute units ($0.60 per million; a CPU-second is 18 units, a GB-second of RAM 2) plus $0.40 per million requests |
-| Reserved VM           | $15 a month for a shared 0.5 vCPU with 2 GB, dedicated VMs from $35 a month; runs all month                       |
-| Static                | Free hosting; data transfer past Core’s 100 GiB a month costs $0.05 per GiB                                       |
-| Production PostgreSQL | $0.16 per compute hour while active, plus $0.35 per GiB a month of storage                                        |
+| Publishing option     | How it’s billed                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Autoscale             | $2 a month, plus compute units ($0.60 per million; a CPU-second is 18 units, a GB-second of RAM 2) and $0.40 per million requests      |
+| Scheduled             | $2 a month, plus the same compute units while the job runs                                                                             |
+| Reserved VM           | $15 a month for a shared 0.5 vCPU with 2 GB. Dedicated: $35 (1 vCPU, 4 GB), $50 (2 vCPU, 8 GB) or $130 (4 vCPU, 16 GB). Runs all month |
+| Static                | Free hosting; data transfer past Core’s 100 GiB a month costs $0.05 per GiB                                                            |
+| Production PostgreSQL | $0.16 per compute hour while active, plus $0.35 per GiB a month of storage                                                             |
 
-An Autoscale app goes idle after 15 minutes without requests and costs
-nothing while idle. The database is the line to watch: it counts as active
-while it gets queries and for 5 minutes after the last one. A health check, a
-cron job or a page that polls the database every few minutes keeps it from
-ever suspending, and a month has about 730 hours.
+The $2 base fee is charged for each Autoscale or Scheduled app, even in a month
+with no visitors. Apart from that, Autoscale bills CPU and memory only while it
+handles requests, so quiet hours cost nothing extra.
+
+Replit’s docs work out three examples:
+
+| App                    | Requests a month | Compute | Requests | With the $2 base fee |
+| ---------------------- | ---------------: | ------: | -------: | -------------------: |
+| Small business website |           75,000 |   $0.36 |    $0.03 |                $2.39 |
+| API service            |          300,000 |   $2.38 |    $0.12 |                $4.50 |
+| One daily job          |                0 |   $0.03 |       $0 |                $2.03 |
+
+So hosting is rarely the expensive part. **The database is the line to watch.**
+It counts as active while it gets queries and for 5 minutes after the last one.
+A health check, a cron job or a page that asks the database something every few
+minutes keeps it active all month: 730 hours at $0.16 is about $117, more than
+five times the price of Core.
 
 ## Is Replit free?
 
@@ -114,20 +127,66 @@ and every paid plan has a hard spend cap: on Hobby it starts at $10 of
 overage. If most of your Replit bill is Agent work, moving the hosting won’t
 change it much; it only separates the two.
 
-[Replit alternatives](/articles/replit-alternatives) compares other hosts.
+[The same app on other hosts](#what-the-same-app-costs-on-other-hosts) has the numbers.
+
+## What the same app costs on other hosts
+
+An API that answers 10,000 requests a day, all within the same three hours, with a 1 GB Postgres database:
+
+| Platform                          | The app                        | The database                     | A month    |
+| --------------------------------- | ------------------------------ | -------------------------------- | ---------- |
+| **Replit** (paid from Core's $20) | $4.50, Replit's own example    | $15.15: active 92.5 hours, 1 GiB | **$19.65** |
+| **Fly.io**                        | About $0.65, stopped when idle | $4.28, Developer plan            | **$4.93**  |
+| **Gregale** Hobby                 | 46 of its 200 GB-RAM-hours     | Included                         | **$10**    |
+| **DigitalOcean App Platform**     | $5                             | $7, development database         | **$12**    |
+| **Render**                        | $7                             | $6.30                            | **$13.30** |
+
+On Replit this app uses almost all of Core's credits, before any AI work. The sizes aren't equal: Fly.io's and
+Render's databases have 256 MB of memory. Railway bills for real use, and an app this small usually stays near
+its $5 minimum. This is a calculation from the vendors' prices, not a measurement.
+
+## Which part of Replit do you want to replace?
+
+Replit does four jobs, and you can replace one of them:
+
+- **The AI builder.** Lovable is the closest if you don't write code, and it includes a backend. Bolt counts
+  tokens, which grow with the size of the project; Pro is $25 a month. v0 fits Next.js and publishes on Vercel.
+  Connect GitHub on the first day with any of them.
+- **The agent, on your own code.** Claude Code works in your terminal, editor or browser and comes with the paid
+  Claude plans, from $20 a month. Then the AI and the hosting are two separate bills.
+- **The editor in the browser.** GitHub Codespaces gives a personal account 120 core-hours a month, which is 60
+  hours on the smallest machine. It is for writing code: when it stops, the app in it stops.
+- **The hosting.** See the table above, and the steps below.
+
+### Move only the hosting
+
+1. Push the project to GitHub from Replit's Git pane.
+2. Search the code for `@replit/`, and replace its database and storage clients with a normal Postgres and S3
+   client.
+3. Make the server listen on `0.0.0.0` and the port in `PORT`.
+4. Copy the secrets, without the ones that start with `REPL`.
+5. Deploy a test copy and open every page before you change the domain:
+
+```bash
+gregale deploy --dry-run
+gregale deploy --name my-api --secrets-file replit.env
+gregale app health my-api --errors
+```
+
+The [Replit migration guide](/docs/migrate-from-replit) covers the database too.
 
 ## When Replit is still the right choice
 
 - **You build with the Agent and want building and hosting in one place**,
   without setting up Git or a second account.
-- **The app is small.** At the August 2026 prices, Replit’s own examples put
-  a small site or API on Autoscale at a few dollars a month.
+- **The app is small.** Replit’s own examples put a small site or API on
+  Autoscale at $2.39 to $4.50 a month.
 - **A small team shares one budget.** Core covers up to 5 builders on one
   subscription.
 
 ## What we verified
 
-Replit’s plans, prices, billing rules and the August 2026 price cut come from
-its pricing page and docs on December 3, 2026. We didn’t use Replit Agent for
-this page, and Replit doesn’t publish a price per checkpoint. Gregale’s plans
-are from its plans page on the same date.
+Replit’s plans, prices, billing rules and cost examples come from its pricing
+page and docs on December 25, 2026. We read about the August 2026 price cut on
+December 3. We didn’t use Replit Agent for this page, and Replit doesn’t publish
+a price per checkpoint. Gregale’s plans are from its plans page.

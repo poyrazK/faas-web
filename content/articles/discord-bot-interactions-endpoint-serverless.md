@@ -4,8 +4,8 @@ app over HTTPS. This Node.js example uses only built-in modules. Your app
 must check each request's Ed25519 signature and reply or defer within
 3 seconds, including any time it takes to wake.
 
-[Compare slash commands with a Gateway worker](/articles/free-discord-bot-hosting-24-7#how-much-compute-does-a-discord-bot-use)
-or [estimate the monthly cost](/articles/free-discord-bot-hosting-24-7?estimate=http-100-1.75-256-app#hosting-cost)
+[Compare it with a Gateway worker](#gateway-or-endpoint)
+or [estimate the monthly cost](/articles/discord-bot-interactions-endpoint-serverless?estimate=http-100-1.75-256-app#hosting-cost)
 for 100 commands a day.
 
 ## Gateway or endpoint
@@ -193,10 +193,12 @@ a 256 MB instance sent the first byte of a `PONG` at **161 ms** after
 That is the memory size available on Free. The test record does not identify
 the billing plan.
 
-The [December 4 command tests](/articles/free-discord-bot-hosting-24-7#what-we-measured-on-512-mb)
-used **512 MB**. Four platform timings and nine client timings measure
-different parts of a request. None of these tests timed a reply from
-Discord’s servers. [Download the timing summary (JSON)](/examples/discord-interactions-timings.json).
+On December 4 we tested the same bot at **512 MB** and parked it before each
+command. Four wakes sent the first byte 164 to 197 ms after the command
+reached Gregale. From a laptop in Istanbul, nine commands to the parked bot
+took 0.62 to 0.74 seconds, against 0.47 to 0.50 once it was running. None of
+these tests timed a reply from Discord’s servers.
+[Download the timing summary (JSON)](/examples/discord-interactions-timings.json).
 
 ## If you need the Gateway
 
@@ -204,8 +206,14 @@ A Gateway bot holds a WebSocket open and sends heartbeats even between
 commands. On Gregale that requires a paid worker. A 256 MB worker uses
 `720 × (256 + 8) ÷ 1,024 = 185.625` GB-RAM-hours in a 30-day month,
 inside the 200 that the Hobby plan includes. The extra 8 MB covers
-instance overhead. [Estimate the Gateway worker cost](/articles/free-discord-bot-hosting-24-7?estimate=worker-0-0-256-app#hosting-cost)
-or [compare free hosts](/articles/free-discord-bot-hosting-24-7#free-hosts-for-a-discord-bot).
+instance overhead. [Estimate the Gateway worker cost](/articles/discord-bot-interactions-endpoint-serverless?estimate=worker-0-0-256-app#hosting-cost).
+
+Few free plans keep a Gateway bot connected all month. A small Machine on
+Fly.io fits its $5 of monthly usage, a small bot fits Railway Free, and an
+Oracle Cloud Always Free VM is yours to run, though Oracle may take back one
+that stays quiet for seven days. Render Free, Vercel functions, Cloudflare
+Workers and PythonAnywhere's free account don't hold the connection. GitHub
+Actions stops a job after six hours, and its terms don't allow it.
 
 ## How other platforms handle it
 

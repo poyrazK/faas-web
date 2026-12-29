@@ -106,9 +106,8 @@ and no browser form uploads, and one request can carry at most 64 MiB. Pro
 includes 50 GiB, then $0.03 per GiB a month. If your app already uses
 Supabase's image transformations, stay there.
 
-Related: [direct browser uploads with multipart](/articles/direct-browser-uploads-resumable-multipart-storage),
-[Supabase Storage cost for an image-heavy app](/articles/supabase-storage-cost-image-heavy-app) and
-[private object storage without IAM work](/articles/private-object-storage-without-s3-iam).
+Related: [direct browser uploads with multipart](/articles/direct-browser-uploads-resumable-multipart-storage) and
+[Supabase Storage cost for an image-heavy app](/articles/supabase-storage-cost-image-heavy-app).
 
 Sources: our recorded requests; Supabase [S3
 compatibility](https://supabase.com/docs/guides/storage/s3/compatibility),

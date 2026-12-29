@@ -102,7 +102,7 @@ GiB of app egress a month. See [static egress IP for scale-to-zero
 apps](/articles/static-egress-ip-scale-to-zero).
 
 Related: [Vercel alternatives](/articles/vercel-alternatives),
-[scale-to-zero pricing compared](/articles/scale-to-zero-pricing-compared)
-and [AWS App Runner pricing with quiet hours](/articles/aws-app-runner-pricing-quiet-hours).
+[scale-to-zero pricing compared](/articles/which-hosting-platforms-scale-to-zero#three-monthly-bills-worked-out)
+and [AWS App Runner pricing with quiet hours](/articles/aws-app-runner-alternatives#if-you-stay-pause-the-quiet-hours).
 
 Sources: the pages linked above, checked 20 December 2026.

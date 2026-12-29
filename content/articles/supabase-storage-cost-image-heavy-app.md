@@ -86,10 +86,9 @@ lands in a bucket, whether it came through a signed URL, an upload route or
 an S3 client, so the app can write the page and thumbnail sizes at upload,
 as in the pre-generated rows above, and sleep until the next file arrives.
 There is no per-image transformation charge; the resize runs as your app's
-compute. Triggers need a paid plan. See [private object
-storage](/articles/private-object-storage-without-s3-iam), [signed
-URLs](/docs/object-storage-signed-urls) and [direct browser
-uploads](/articles/direct-browser-uploads-resumable-multipart-storage).
+compute. Triggers need a paid plan. See [direct browser
+uploads](/articles/direct-browser-uploads-resumable-multipart-storage) and [signed
+URLs](/docs/object-storage-signed-urls).
 
 Related: [Supabase pricing with staging and previews](/articles/supabase-pricing-production-staging-previews),
 [Supabase egress](/articles/supabase-egress-which-downloads-drive-bill) and

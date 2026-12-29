@@ -1,126 +1,103 @@
-**An egress allowlist lets an app connect only to the address ranges you
-list, so a compromised dependency cannot send your data anywhere else.** On
-Gregale, `gregale app egress-allowlist add` takes CIDR ranges per app, and
-every other destination is refused, hostnames included. It is in beta on
-Hobby and above, with 8, 16 or 64 entries by plan. This page shows the
-setup, a production run with GitHub's API as the only allowed destination,
-how to find what was blocked, and what Vercel, Render and Fly.io offer.
+**You can tell Gregale which addresses your app may talk to. Then a bad package in your app can't
+send your customers' data anywhere.** It takes one command per address range. You don't change
+your code, and you don't deploy.
 
-## What an app can reach without an allowlist
+We played the bad package ourselves on December 26, 2026. Our test app calls GitHub, as it
+should. A pretend package in it also sends a made-up card key to a server of ours, as it shouldn't:
 
-By default a Gregale app can open TCP connections to public hosts on ports
-80 and 443, by hostname. Gregale's resolver allows the addresses each lookup
-returns, so a connection to an IP address the app never looked up is
-refused. Private ranges, cloud metadata addresses and port 25 are refused
-on every plan; [SSRF protection with egress denylists](/articles/ssrf-protection-egress-denylist-paas)
-covers that baseline.
+| Where the app connects        | Without a list     | With only GitHub on the list |
+| ----------------------------- | ------------------ | ---------------------------- |
+| `api.github.com`              | Worked             | Worked, in 53 milliseconds   |
+| The server that collects keys | **It got the key** | Stopped. Nothing arrived     |
+| `example.com`                 | Worked             | Stopped                      |
 
-An allowlist changes both rules:
+The list worked 6 seconds after the command, while the app kept running.
 
-- Only the listed ranges are reachable. Every other destination is
-  refused, even one the app looked up by name.
-- Listed ranges are reachable without a lookup and on any TCP port, apart
-  from the ports closed on every plan (25, remote administration such as 22
-  and 3389, SMB, IRC and common mining ports).
+## Make the list
 
-## Pin an app to the services it calls
-
-```sh
-gregale app egress-allowlist add my-api 140.82.112.0/20
-gregale app egress-allowlist add my-api 192.30.252.0/22
-gregale app egress-allowlist show my-api
+```bash
+gregale app my-api egress-allowlist add 140.82.112.0/20
+gregale app my-api egress-allowlist add 192.30.252.0/22
+gregale app my-api egress-allowlist show
 ```
 
-Entries are CIDR ranges, not hostnames, so list every range each service
-publishes. Many publish theirs: GitHub at `api.github.com/meta`, for
-example. A service behind a CDN with changing addresses is hard to pin this
-way; call it through a proxy you control, or leave that app without an
-allowlist.
+With the first entry the rule turns around: everything that isn't on the list is refused.
+`remove` takes one entry away. `clear` deletes the list, and the app may talk to everybody again.
 
-`gregale app egress-allowlist remove` drops one entry and `clear` removes
-the allowlist, which returns the app to the default rules.
+**You need address ranges, not names.** Many services publish theirs. GitHub's are at
+`api.github.com/meta`. It lists more than the two ranges above, so add them all if your app calls
+GitHub a lot.
 
-## Verified on Gregale, December 8, 2026
+This is the weak side of such a list. A service behind a big network changes its addresses, and
+then you can't list it well. Let a small app of your own talk to that service, and leave that
+one app without a list.
 
-The test app was a Node.js function with one route that fetches a fixed
-target: `api.github.com`, `example.com` or `httpbin.org`. The allowlist held
-GitHub's two API ranges above.
+## Find out what your app needs
 
-- **Applied without a deploy.** The CLI printed that running instances
-  apply it within seconds, and the next request used it.
-- **Allowed.** The request to `api.github.com` returned 200.
-- **Refused.** The requests to `example.com` and `httpbin.org` failed in the
-  app with `ETIMEDOUT`: the connection timed out rather than being
-  rejected, so give outbound calls a short connect timeout.
-- **What was blocked.** About 20 seconds later, `network blocked` listed
-  each address the app had tried, with the reason and the command that
-  would allow it:
+Look at what gets refused:
+
+```bash
+gregale app my-api network blocked
+gregale app my-api network blocked --since 7d
+```
 
 ```text
-$ gregale app my-api network blocked
-tcp 104.20.23.154:443  outside_allowlist  attempts=1  last=2026-12-08T09:37:55Z
+tcp 104.20.23.154:443  outside_allowlist  attempts=1
   why: The app has an egress allowlist and this address is not in it.
-  fix: Add the destination to the allowlist; allowlisted addresses are reachable on any open TCP port.
   run: gregale app my-api egress-allowlist add 104.20.23.154/32
 ```
 
-Add a range only after checking that the address belongs to a service you
-meant to call: the list shows what the app tried, which is exactly what you
-want to see when a dependency starts calling somewhere new.
+It gives you the command for each address, but don't just copy them. **An address that you don't
+know is the reason why you made the list.** First find out who it belongs to.
 
-## Find what an app needs before you turn it on
+In your app a refused connection looks like a slow one. In our test it gave up after 10 seconds
+with `UND_ERR_CONNECT_TIMEOUT`. Set a short time limit for calls to other services.
 
-Run the app with no allowlist and look at where it connects, then add those
-ranges before you switch the allowlist on. Once it is on, `network blocked`
-shows anything you missed (`--since 7d` for the last week), and
-`network doctor` warns when anything was blocked in the last 24 hours. The
-API is `GET /v1/apps/{slug}/egress/blocked`.
+## What is closed without a list
 
-Gregale records the destination of a blocked attempt, not the rule that
-refused it, so the reason is worked out from the destination and the app's
-current settings. Repeats from one instance within 10 minutes count once.
+Every app has some protection from the start:
 
-## How other hosts control outbound traffic
+- **Open:** public servers on ports 80 and 443, if your app looked up their name first.
+- **Closed:** private networks, the address where clouds keep their machine passwords
+  (`169.254.169.254`), and port 25 for mail. An entry in your list doesn't open these.
 
-Checked on each host's own pages on December 8, 2026:
+[What this stops, and how we tested it](/articles/ssrf-protection-egress-denylist-paas).
 
-| Host    | Restrict where an app connects?                                                                               |
-| ------- | ------------------------------------------------------------------------------------------------------------- |
-| Gregale | Yes: a per-app CIDR allowlist on Hobby and above, plus a denylist on every plan                               |
-| Vercel  | Egress Firewall, in private beta with a waitlist; it covers Vercel Functions and sandboxes, builds come later |
-| Render  | Not on its outbound page, which covers shared regional ranges and dedicated outbound IPs                      |
-| Fly.io  | Not on its egress page, which covers static egress IPs per app and region                                     |
+With a list, the listed ranges are open on other ports too: `5432` for a database that runs
+elsewhere, or `587` for your mail provider. A few ports stay closed for everybody, such as 22 and 3389.
 
-Render's and Fly.io's outbound pages are about which addresses your app
-connects from, so third parties can allowlist you; for that on Gregale,
-see [static egress IP on scale-to-zero](/articles/static-egress-ip-scale-to-zero).
-Neither page offers a way to limit where your app connects to.
+## How other platforms compare
 
-## Limits
+| Platform    | Can you limit where an app connects to?                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gregale** | Yes, per app, on Hobby and above (beta)                                                                                               |
+| **Vercel**  | Its Egress Firewall is in private beta with a waitlist. It covers functions, daemons, some schedules and sandboxes. Builds come later |
+| **Render**  | Its page on outbound traffic describes no such setting                                                                                |
+| **Fly.io**  | Its page on outbound addresses describes no such setting                                                                              |
 
-| Plan  | Allowlist entries per app |
-| ----- | ------------------------: |
-| Free  |                         — |
-| Hobby |                         8 |
-| Pro   |                        16 |
-| Scale |                        64 |
+Checked on December 26, 2026:
+[Vercel](https://vercel.com/docs/vercel-firewall/egress-firewall),
+[Render](https://render.com/docs/outbound-ip-addresses),
+[Fly.io](https://docs.fly.io/networking/egress-ips).
 
-- Entries are CIDR ranges, one per `add`. Hostnames are not accepted.
-- Private ranges (`10.0.0.0/8`, `100.64.0.0/10`, `172.16.0.0/12`,
-  `192.168.0.0/16`) and link-local and metadata addresses
-  (`169.254.0.0/16`) stay refused even when listed.
-- DNS always goes to Gregale's resolver, so DNS over HTTPS or TLS does not
-  work, with or without an allowlist.
-- Only TCP leaves an app, apart from DNS.
-- Without an allowlist, Pro and Scale apps can open up to 8 and 32 more
-  ports than 80 and 443 with `gregale app egress-ports add`.
+The pages of Render and Fly.io are about the opposite question: a partner wants to know your
+address, so that they can let you in. On Gregale that is a
+[fixed outgoing address](/articles/static-egress-ip-scale-to-zero).
 
-## Sources
+## What it costs
 
-Gregale facts come from the production run above, `gregale app
-egress-allowlist` help in CLI rc.398 and the
-[networking docs](/docs/networking#outbound-connections). Other hosts,
-checked December 8, 2026:
-[Vercel Egress Firewall](https://vercel.com/docs/vercel-firewall/egress-firewall),
-[Render outbound IP addresses](https://render.com/docs/outbound-ip-addresses),
-[Fly.io egress IP addresses](https://fly.io/docs/networking/egress-ips/).
+Nothing extra. The feature is in beta, and each plan has a highest number of entries:
+
+| Plan  | Entries per app |
+| ----- | --------------: |
+| Free  |            none |
+| Hobby |               8 |
+| Pro   |              16 |
+| Scale |              64 |
+
+## Related
+
+- [What an app can't reach from the start](/articles/ssrf-protection-egress-denylist-paas)
+- [Give a partner one fixed address](/articles/static-egress-ip-scale-to-zero)
+- [Stop attacks before they reach your app](/articles/add-owasp-waf-to-api-without-code)
+- [Docs: outbound connections](/docs/networking#outbound-connections) and [pricing](/pricing)

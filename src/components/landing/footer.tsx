@@ -88,6 +88,14 @@ export const COMPARE_LINKS: FooterLink[] = [
     compare: 'digitalocean',
   },
   { label: 'Gregale vs Replit', href: '/vs/replit', compare: 'replit' },
+  { label: 'Gregale vs Supabase', href: '/vs/supabase', compare: 'supabase' },
+  { label: 'Gregale vs Netlify', href: '/vs/netlify', compare: 'netlify' },
+  { label: 'Gregale vs a VPS', href: '/vs/vps', compare: 'vps' },
+  { label: 'Gregale vs Kubernetes', href: '/vs/kubernetes', compare: 'kubernetes' },
+  { label: 'Gregale vs Firebase', href: '/vs/firebase', compare: 'firebase' },
+  { label: 'Gregale vs AWS Lambda', href: '/vs/aws-lambda', compare: 'aws-lambda' },
+  { label: 'Gregale vs Deno Deploy', href: '/vs/deno-deploy', compare: 'deno-deploy' },
+  { label: 'Gregale vs Laravel Cloud', href: '/vs/laravel-cloud', compare: 'laravel-cloud' },
 ];
 
 /**
@@ -155,9 +163,9 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       { label: 'Egress denylist', href: '/docs/egress-denylist', doc: 'egress-denylist' },
       { label: 'Canary rollbacks', href: '/articles/canary-deploys', article: 'canary-deploys' },
       {
-        label: 'Code + Postgres rollback',
-        href: '/articles/rollback-code-and-database',
-        article: 'rollback-code-and-database',
+        label: 'Undo a bad delete in Postgres',
+        href: '/articles/undo-bad-delete-postgres-point-in-time-restore',
+        article: 'undo-bad-delete-postgres-point-in-time-restore',
       },
       {
         label: 'PaaS idle cost model',
@@ -181,8 +189,8 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
       },
       {
         label: 'Scale-to-zero pricing',
-        href: '/articles/scale-to-zero-pricing-compared',
-        article: 'scale-to-zero-pricing-compared',
+        href: '/articles/which-hosting-platforms-scale-to-zero',
+        article: 'which-hosting-platforms-scale-to-zero',
       },
       {
         label: 'Streamlit without sleeping',

@@ -380,7 +380,7 @@ The PR example uses fictional commits to illustrate the review process.
 
 ## Related
 
-- By agent: [Claude Code](/articles/claude-code-deploy-production-safely), [Codex](/articles/codex-deploy-production-safely), [Cursor](/articles/cursor-deploy-production-safely), [Gemini CLI](/articles/gemini-cli-deploy-production-safely)
+- [Set up Claude Code so it can deploy safely](/articles/claude-code-deploy-production-safely), and [the same for Codex, Cursor and Gemini CLI](/articles/claude-code-deploy-production-safely#the-same-setup-for-codex-cursor-and-gemini-cli)
 - [Undo what an AI agent changed](/articles/undo-ai-agent-changes)
 - [Deploy freezes, release approvals and scheduled rollouts](/articles/deploy-freezes-release-approvals-schedules)
 - [See who changed production: a person, a key or an agent](/articles/immutable-paas-audit-log-ai-coding-agents)

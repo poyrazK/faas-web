@@ -3,22 +3,23 @@ second of work: 1 vCPU and 2 GB on Fargate cost $0.0000137 a second in
 us-east-1, and Lambda at 1,769 MB (its 1-vCPU size) costs $0.0000288. Lambda
 still wins for jobs under about a minute when the alternative is one Fargate
 task per job, because Fargate bills at least a minute plus the image pull.
-Past 15 minutes Lambda can't finish a job at all, and its default retries
-bill the failure three times.**
+Past 30 minutes, the limit since November 2026, Lambda can't finish a job at
+all, and its default retries bill the failure three times.**
 
 | 1,000 PDF jobs, median duration | Lambda x86 | Lambda Arm | Fargate, task per job | Fargate, 100 workers (wall time) | Jobs Lambda can't finish |
 | ------------------------------- | ---------- | ---------- | --------------------- | -------------------------------- | ------------------------ |
 | 10 seconds                      | $0.32      | $0.26      | $0.82                 | $0.61 (2 min)                    | 0                        |
 | 1 minute                        | $1.94      | $1.55      | $1.35                 | $1.38 (11 min)                   | 0                        |
-| 5 minutes                       | $10.18     | $8.15      | $5.04                 | $5.08 (57 min)                   | 10                       |
-| 10 minutes                      | $28.61     | $22.89     | $9.66                 | $9.70 (114 min)                  | 213                      |
-| 20 minutes                      | $61.13     | $48.91     | $18.91                | $18.94 (228 min)                 | 716                      |
+| 5 minutes                       | $9.71      | $7.76      | $5.04                 | $5.08 (57 min)                   | 0                        |
+| 10 minutes                      | $20.37     | $16.29     | $9.66                 | $9.70 (114 min)                  | 10                       |
+| 20 minutes                      | $57.23     | $45.78     | $18.91                | $18.94 (228 min)                 | 213                      |
 
 ## What we modeled
 
 On 21 December 2026 we priced one batch of 1,000 single-threaded PDF jobs
 at five median durations. Job lengths varied around the median (log-normal,
-so a few took two or three times as long). Prices are us-east-1 on-demand
+so a few took two or three times as long). On 25 December we ran the model again
+with Lambda's new 30-minute limit. Prices are us-east-1 on-demand
 list prices from the AWS price list that day:
 
 - **Lambda:** $0.0000166667 per GB-second on x86, $0.0000133334 on Arm,
@@ -29,9 +30,9 @@ list prices from the AWS price list that day:
   startup before work began. Pool workers stayed up 5 minutes after the
   queue emptied.
 
-At the 20-minute median, $55.66 of Lambda's $61.13 went to 716 jobs that
-hit the 15-minute timeout three times each and produced nothing. Counted per
-completed file, Lambda cost $215 per 1,000 there. Doubling Fargate's startup
+At the 20-minute median, $33.12 of Lambda's $57.23 went to 213 jobs that
+hit the 30-minute timeout three times each and produced nothing. Counted per
+completed file, Lambda cost $73 per 1,000 there. Doubling Fargate's startup
 to 60 seconds added $0.16 to the 10-second row and under $0.50 to the
 others.
 
@@ -45,13 +46,15 @@ and you pay for all of that memory whether the PDF library uses it or not.
 Fargate prices CPU and memory separately, so 1 vCPU with 2 GB costs 2.1 times
 less per second. For long jobs that ratio is the whole story.
 
-### The 15-minute wall turns into three bills
+### The 30-minute wall turns into three bills
 
-Lambda's maximum timeout is 900 seconds. When an asynchronous invocation
+Lambda's maximum timeout is [1,800
+seconds](/articles/aws-lambda-timeout-limit), up from 900 before November 19, 2026.
+A function you had set to 900 keeps that value until you raise it. When an asynchronous invocation
 fails, [Lambda runs it two more
 times](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html)
-by default, waiting one minute and then two. A job that always needs 20
-minutes times out on every attempt, so each one bills 45 minutes. Set the
+by default, waiting one minute and then two. A job that always needs 40
+minutes times out on every attempt, so each one bills 90 minutes. Set the
 retry count to 0 for timeouts, and route large files to a container before
 they start.
 
@@ -96,7 +99,7 @@ aws cloudwatch get-metric-statistics --namespace AWS/Lambda \
   --start-time 2026-12-14T00:00:00Z --end-time 2026-12-21T00:00:00Z
 ```
 
-If the daily maximum sits near 900,000 ms, some of your jobs are already
+If the daily maximum sits near your timeout, 1,800,000 ms at most, some of your jobs are already
 paying for retries.
 
 ## On Gregale
@@ -115,4 +118,4 @@ Related: [fan out a batch and retry only the failed inputs](/articles/batch-jobs
 
 Sources: AWS Lambda pricing, memory, quotas and asynchronous invocation
 documentation; AWS Fargate pricing; the AWS price list API for us-east-1,
-all checked 21 December 2026; the cost model described above.
+all checked 21 December 2026, and Lambda's timeout on 25 December 2026; the cost model described above.

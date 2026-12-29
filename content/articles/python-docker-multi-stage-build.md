@@ -147,7 +147,7 @@ packages left inside. Use linux/amd64
 wheels. Very large machine learning packages are a poor fit. Choose a host with
 bigger images and GPUs for those.
 
-Related: [host a Flask app](/articles/free-flask-hosting), [test that an image
+Related: [host a Flask app](/articles/free-fastapi-hosting#if-your-app-is-flask), [test that an image
 boots before you deploy](/articles/test-docker-image-boots-before-deploy) and
 [Hono vs Flask](/articles/hono-vs-flask).
 

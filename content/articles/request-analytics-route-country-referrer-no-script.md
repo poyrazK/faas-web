@@ -1,128 +1,102 @@
-**Gregale counts every request at its gateway, so `gregale metric requests`
-breaks an app's traffic down by route, country, referrer, client type or
-status code, with errors and latency for each group, and nothing to add to
-your pages.** It works the same for an API that has no pages at all. In the
-production run below, 27 requests showed up grouped by route template,
-referrer host and client about a minute after they were sent.
+**On Gregale you see which pages your visitors open, where they come from and what goes wrong,
+without a script on your pages.** Gregale counts each request in front of your app. So it also
+works for an API, for bots, and for visitors with an ad blocker. It saves no cookie, no IP address
+and no request body.
 
-**[Follow the run](#verified-on-gregale-december-5-2026)**, or jump to
-[the commands](#break-down-requests).
+We tried it on December 26, 2026. We sent 190 visits to a small shop, and we knew exactly what
+they were. A few minutes later we asked Gregale:
 
-## What gets counted
+| Question                                | We sent              | Gregale said                        |
+| --------------------------------------- | -------------------- | ----------------------------------- |
+| How many came from Hacker News?         | 40                   | `news.ycombinator.com` 40           |
+| How many came from Google?              | 23                   | `www.google.com` 23                 |
+| How many came from ChatGPT?             | 15                   | `chatgpt.com` 15                    |
+| How many requests for an order failed?  | 5 of 50              | `GET /api/orders/{id}` 50, 5 errors |
+| Which page is slow?                     | The checkout, 400 ms | `GET /api/checkout`, 402 ms         |
+| How many were bots?                     | 12                   | `bot` 12                            |
+| How many asked for a page that is gone? | 3                    | `404` 3                             |
 
-The gateway records each request that reaches an app through its public URL
-and folds it into per-minute counts, one set per breakdown:
+Every number was right.
 
-| `--by`          | Groups requests by                         | Example from the run              |
-| --------------- | ------------------------------------------ | --------------------------------- |
-| `route`         | Method and route template, with IDs folded | `GET /api/orders/{id}`            |
-| `referrer_host` | The host of the `Referer` header           | `news.ycombinator.com`            |
-| `country`       | The country the request came from          | `TR`                              |
-| `ua_family`     | The kind of client                         | `chrome`, `safari`, `curl`, `bot` |
-| `status`        | The HTTP status                            | `200`, `403`                      |
-| `consumer_id`   | The API consumer that made the call        | not part of this run              |
-
-Each group gets its request count, its errors (status 400 and above) and its
-p50, p95 and p99 latency. The counts store no IP address, raw User-Agent,
-full referrer URL, cookie or request body; that is how the
-[data processing terms](/docs/dpa) describe request analytics.
-
-## Verified on Gregale, December 5, 2026
-
-The test sent 21 requests to a small HTTP app, `storefront`, in 11 seconds:
-6 to `/pricing` with a Hacker News referrer, 4 and 3 to `/blog/scale-to-zero`
-from Google and ChatGPT, 2 from an iPhone to `/docs/start`, 3 from curl to
-`/api/orders/42`, 2 from GPTBot (refused with `403` by an edge rule from an earlier test of
-AI crawler controls) and 1 from Googlebot. Analytics for the window were complete about a minute later.
-
-`gregale metric requests storefront --since 5m --by route`:
-
-| Route                     | Requests | Errors | p95   |
-| ------------------------- | -------- | ------ | ----- |
-| `GET /blog/scale-to-zero` | 9        | 2      | 5 ms  |
-| `GET /pricing`            | 7        | 0      | 86 ms |
-| `GET /api/orders/{id}`    | 3        | 0      | 5 ms  |
-| `GET /docs/start`         | 2        | 0      | 5 ms  |
-
-`/api/orders/42` was counted as `/api/orders/{id}`, so every order counts
-toward one route rather than one row per ID. The 2 errors on the blog post
-are the refused GPTBot requests. The window also held 6 requests from the
-earlier crawler test, so the totals are a little higher than what this test
-sent.
-
-`--by referrer_host` gave `news.ycombinator.com` 6, `www.google.com` 4 and
-`chatgpt.com` 3. `--by ua_family` gave `chrome` 14, `bot` 8 (7 of them
-refused), `curl` 3 and `safari` 2: crawlers and scripts are counted apart
-from people, so they do not hide in the page counts. `--by country` gave
-`TR` 27, where the test machine was. Every summary also gave the window's
-cold starts and latency percentiles, and marked telemetry completeness as
-unknown.
-
-## Break down requests
+## Ask your questions
 
 ```bash
-gregale metric requests my-api --since 1h --by route
-gregale metric requests my-api --since 24h --by referrer_host
-gregale metric requests my-api --since 7d --by country
-gregale metric requests my-api --since 1h --by ua_family   # people, bots, scripts
-gregale metric requests my-api --since 1h --by status
+gregale metric requests my-shop --since 24h --by route           # which pages
+gregale metric requests my-shop --since 24h --by referrer_host   # from which website
+gregale metric requests my-shop --since 24h --by country         # from which country
+gregale metric requests my-shop --since 24h --by ua_family       # browser, bot or script
+gregale metric requests my-shop --since 24h --by status          # what went wrong
 ```
 
-`--until` ends the window at a set time, for example to look at the hour of
-an incident. The dashboard reads the same counts (not part of this run), and
-[`gregale metric resources`](/articles/find-which-app-endpoint-drives-cloud-bill)
-shows which routes the app's memory and CPU peaks come from.
+There is nothing to install and nothing to deploy. You also find the counts in the dashboard.
 
-## How other platforms show traffic
+## What an answer looks like
 
-Checked on each vendor's own pages on December 5, 2026:
+This is our shop, by page:
 
-| Platform                 | How it is measured                                           | Route or path          | Country       | Referrer    | Client type            | Status     |
-| ------------------------ | ------------------------------------------------------------ | ---------------------- | ------------- | ----------- | ---------------------- | ---------- |
-| Vercel Web Analytics     | A script in your pages; Hobby includes 50,000 events a month | Yes                    | Yes           | Yes         | Browser and OS         | Not listed |
-| Vercel Observability     | Server side; breakdown by path needs Observability Plus      | Plus                   | Not listed    | Not listed  | Not listed             | Yes        |
-| Netlify Web Analytics    | Server side                                                  | Top pages              | Top locations | Top sources | Not listed             | 404s only  |
-| Cloudflare Web Analytics | A JavaScript snippet, added automatically on proxied sites   | Yes                    | Yes           | Yes         | Browser, OS and device | Not listed |
-| Render                   | Server side, web services only                               | Filter by host or path | Not listed    | Not listed  | Not listed             | Yes        |
-| Railway                  | Server side, through RailQL in early access                  | Yes                    | Not listed    | Not listed  | Not listed             | Yes        |
-| Gregale                  | Server side, at the gateway                                  | Route templates        | Yes           | Host        | Yes                    | Yes        |
+| Page                   | Requests | Errors | Half were faster than | 95% were faster than |
+| ---------------------- | -------: | -----: | --------------------: | -------------------: |
+| `GET /pricing`         |       51 |      0 |                  6 ms |                10 ms |
+| `GET /api/orders/{id}` |       50 |      5 |                  1 ms |                 2 ms |
+| `GET /blog/launch`     |       39 |      0 |                  1 ms |                 2 ms |
+| `GET /`                |       25 |      0 |                  1 ms |                 1 ms |
+| `GET /api/checkout`    |       15 |      0 |                402 ms |               403 ms |
 
-**Choose something else when:**
+- **Orders are one line.** We opened 50 different orders. Gregale made one row of them,
+  `/api/orders/{id}`, so you see at once that every tenth order fails.
+- **The slow page stands out.** All other pages take a few milliseconds.
+- **One more visit.** `/pricing` shows 51, because we opened it once ourselves before the test.
 
-- **You need visitors, sessions or funnels.** Gregale counts requests, not
-  people: a page that loads 20 files is 20 requests. A script-based tool such
-  as Vercel Web Analytics or Cloudflare Web Analytics counts page views and
-  visitors.
-- **You need months of history.** Gregale keeps request analytics for 3 days
-  on Hobby, 7 on Pro and 14 on Scale; Vercel Web Analytics keeps 12 months on
-  Pro.
-- **Your site is served by a CDN in front of Gregale.** Requests the CDN
-  answers from its cache never reach the gateway and are not counted.
+The times are measured in front of your app. The way over the internet to your visitor isn't in
+them.
 
-## Limits
+## What people use it for
 
-- Request analytics come with the paid plans. Hobby costs
-  $10 a month; the Free plan keeps no request analytics.
-- Each minute keeps a bounded number of distinct countries, referrers,
-  client types and consumers, and counts the rest as `__other__`. Routes are
-  not folded this way.
-- Latency percentiles come from buckets: 10 ms wide up to 100 ms, and at
-  most 25% above the true value from 100 ms to 10 seconds.
-- Requests that never reach your app's public URL, such as the warm-up
-  requests Gregale sends before taking a snapshot, are not counted.
+- **You're on Hacker News, or somebody shares your page.** `--by referrer_host` says who sends the
+  visitors, and `--by route` says which page they read.
+- **A customer says that something is broken.** `--by status` shows if it's one customer or all of
+  them. Then [find the log lines of that request](/articles/find-logs-for-one-failed-request).
+- **Your traffic doubled.** `--by ua_family` shows if they are people. If they aren't,
+  [stop the bots](/articles/stop-bot-traffic-cloud-bill-shock).
+- **You had a bad hour.** `--since` and `--until` look at exactly that time.
 
-## Sources
+## What it doesn't do
 
-Gregale facts come from the production run above, the
-[data processing terms](/docs/dpa), the
-[scale-to-zero docs](/docs/scale-to-zero), the plan limits in the platform
-source and `gregale metric requests` in CLI rc.396. Other platforms, checked
-December 5, 2026:
-[Vercel Web Analytics](https://vercel.com/docs/analytics),
-[Vercel Web Analytics pricing](https://vercel.com/docs/analytics/limits-and-pricing),
+- It counts requests, not people. A page that loads 20 files is 20 requests.
+- It knows the website that a visitor came from, but not the exact page there.
+- It doesn't keep the history for long: 3 days on Hobby, 7 on Pro and 14 on Scale.
+- A visit that another CDN answers in front of Gregale never arrives, so it isn't counted.
+
+If you want visitors, visits and funnels over months, use a web analytics tool as well.
+
+## How other platforms compare
+
+| Platform                     | How it counts          | What you see                                                       | How long                                           |
+| ---------------------------- | ---------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
+| **Gregale**                  | In front of the app    | Page, website, country, client and status, with errors and times   | 3, 7 or 14 days                                    |
+| **Vercel Web Analytics**     | A script on your pages | Visitors and page views                                            | 50,000 events a month included on Hobby            |
+| **Vercel Observability**     | On the platform        | Most numbers need Observability Plus, a paid extra                 | 12 hours on Hobby, 1 day on Pro, 30 days with Plus |
+| **Netlify Web Analytics**    | On the platform        | Page views, top pages and places                                   | Up to 30 days                                      |
+| **Cloudflare Web Analytics** | A script on your pages | Page, website, country, browser and device                         | We didn't compare it                               |
+| **Render**                   | On the platform        | Requests, by host and path. Some parts and response times need Pro | Depends on the plan                                |
+| **Railway**                  | On the platform        | Requests by path and status, with a query language                 | We didn't compare it                               |
+
+Checked on December 26, 2026:
+[Vercel Web Analytics](https://vercel.com/docs/analytics/limits-and-pricing),
 [Vercel Observability](https://vercel.com/docs/observability),
 [Netlify Web Analytics](https://docs.netlify.com/manage/monitoring/web-analytics/overview/),
-[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/),
-[Cloudflare Web Analytics dimensions](https://developers.cloudflare.com/web-analytics/data-metrics/dimensions),
-[Render service metrics](https://render.com/docs/service-metrics),
+[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/data-metrics/dimensions),
+[Render metrics](https://render.com/docs/service-metrics),
 [Railway RailQL](https://docs.railway.com/observability/railql).
+
+## What it costs
+
+It's part of the paid plans, without a price per visit. Hobby costs $10 a month, Pro $30 and Scale
+$99. The Free plan keeps no request analytics. See [pricing](/pricing).
+
+## Related
+
+- [Which page uses the most memory and CPU](/articles/find-which-app-endpoint-drives-cloud-bill)
+- [Get told about errors without an SDK](/articles/error-tracking-without-sdk-grouped-issues)
+- [Send your logs to your own log service](/articles/log-drains-forward-app-logs)
+- [Metrics and logs on Gregale](/features/metrics-and-logs) and the [data processing terms](/docs/dpa)

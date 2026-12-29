@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
-import { FEATURES } from '@/lib/features';
+import { FEATURE_SECTIONS, type Feature } from '@/lib/features';
 import { FEATURES_DESCRIPTION, FEATURES_TITLE } from '@/lib/collection-meta';
 import { START_FREE_CTA } from '@/lib/platform-claims';
 import { Button } from '@/components/ui/button';
@@ -56,40 +56,55 @@ function FeaturesIndex() {
           </Link>
         </div>
       </header>
-      <ul aria-label="Features" className="mt-12 grid gap-5 sm:grid-cols-2">
-        {FEATURES.map((feature) => (
-          <li key={feature.slug}>
-            <Link
-              to="/features/$slug"
-              params={{ slug: feature.slug }}
-              className="group flex h-full flex-col justify-between rounded-2xl border border-border p-6 transition-colors hover:border-brand/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand sm:p-8"
-            >
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="label-mono text-brand">{feature.category}</p>
-                  <span className="label-mono rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
-                    {feature.maturity}
-                  </span>
-                </div>
-                <div className="mt-3 flex items-start justify-between gap-4">
-                  <h2 className="text-2xl font-medium tracking-tight">{feature.title}</h2>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="mt-1 size-5 shrink-0 text-brand transition-transform group-hover:translate-x-1"
-                  />
-                </div>
-                <p className="mt-3 text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base">
-                  {feature.summary}
-                </p>
-              </div>
-              <p className="label-mono mt-6 text-muted-foreground">
-                {feature.plans} · {feature.docSlugs.length} docs · {feature.articleSlugs.length}{' '}
-                guides
-              </p>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {FEATURE_SECTIONS.map((section) => (
+        <section key={section.id} aria-labelledby={`${section.id}-title`} className="mt-14">
+          <h2
+            id={`${section.id}-title`}
+            className="text-2xl font-medium tracking-tight sm:text-3xl"
+          >
+            {section.heading}
+          </h2>
+          <ul className="mt-6 grid gap-5 sm:grid-cols-2">
+            {section.features.map((feature) => (
+              <FeatureCard key={feature.slug} feature={feature} />
+            ))}
+          </ul>
+        </section>
+      ))}
     </>
+  );
+}
+
+function FeatureCard({ feature }: { feature: Feature }) {
+  return (
+    <li>
+      <Link
+        to="/features/$slug"
+        params={{ slug: feature.slug }}
+        className="group flex h-full flex-col justify-between rounded-2xl border border-border p-6 transition-colors hover:border-brand/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand sm:p-8"
+      >
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="label-mono text-brand">{feature.category}</p>
+            <span className="label-mono rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
+              {feature.maturity}
+            </span>
+          </div>
+          <div className="mt-3 flex items-start justify-between gap-4">
+            <h3 className="text-2xl font-medium tracking-tight">{feature.title}</h3>
+            <ArrowRight
+              aria-hidden="true"
+              className="mt-1 size-5 shrink-0 text-brand transition-transform group-hover:translate-x-1"
+            />
+          </div>
+          <p className="mt-3 text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base">
+            {feature.summary}
+          </p>
+        </div>
+        <p className="label-mono mt-6 text-muted-foreground">
+          {feature.plans} · {feature.docSlugs.length} docs · {feature.articleSlugs.length} guides
+        </p>
+      </Link>
+    </li>
   );
 }

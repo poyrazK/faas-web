@@ -1,111 +1,166 @@
-**Heroku stopped creating new PostgreSQL 15 databases on November 11, 2026, begins forced upgrades on January 28, 2027, and starts restricting access and deleting remaining Postgres 15 databases on February 28, 2027.** If you still run Postgres 15 on Heroku, you can either run a direct/follower upgrade inside Heroku before January 28 or migrate both your app and database via a signed PGBackups HTTPS URL—verified below with a `241 MB` (`1,100,000`-row) zero-laptop restore into managed PostgreSQL `18.7` in `13.2 seconds`.
+**Heroku starts forced upgrades of PostgreSQL 15 databases on
+January 28, 2027, and starts restricting access to the remaining ones and deleting them
+on February 28, 2027.** Upgrade it yourself before January 28, so you choose
+the hour of the downtime. On an Essential database that is one command,
+`heroku pg:upgrade:run`. If you were planning to leave Heroku anyway, copy the
+database into version 18 on the new host and skip the upgrade.
 
-## Heroku Postgres 15 EOL & related 2027 cutoffs
+## Which way out?
 
-Dates checked against Heroku Dev Center changelogs on December 9, 2026:
+| Your situation                                     | Do this                                                                   | Downtime, per Heroku or our test                                |
+| -------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Essential plan, staying on Heroku                  | [Direct upgrade](#upgrade-in-place-on-heroku) with `pg:upgrade:run`       | About 10 minutes for most databases                             |
+| Standard, Premium, Private or Shield, staying      | Direct upgrade: prepare, dry run, run                                     | About 10 minutes for most databases                             |
+| Same, and you want to test the upgraded copy first | [Follower failover](#test-on-a-follower-first)                            | 20 to 30 minutes for most databases                             |
+| Under 10 GB, and you want a new database           | `heroku pg:copy` into a new one                                           | About 3 minutes per GB                                          |
+| Leaving Heroku                                     | [Restore a PGBackups dump](#move-the-database-to-gregale) on the new host | The time of the final copy; 241 MB took 13.2 seconds to restore |
 
-| Component                      | Key Cutoff                   | Date                                                | What happens                                                    |
-| ------------------------------ | ---------------------------- | --------------------------------------------------- | --------------------------------------------------------------- |
-| **Heroku Postgres 15**         | Deprecation notices sent     | August 4, 2026                                      | Warning emails begin (`changelog-items/3750`)                   |
-| **Heroku Postgres 15**         | New instances disabled       | November 11, 2026                                   | No new PG 15 DBs; forks and followers still allowed             |
-| **Heroku Postgres 15**         | Forced upgrades begin        | **January 28, 2027**                                | Heroku forces remaining PG 15 databases onto newer majors       |
-| **Heroku Postgres 15**         | End of life (EOL)            | **February 28, 2027**                               | Access restricted and remaining PG 15 databases deleted         |
-| **Valkey 7 (Key-Value Store)** | New instances / Forced / EOL | Dec 19, 2026 / Jan 19, 2027 / **February 19, 2027** | Related KV cutoff (`changelog-items/3794`, updated Oct 5, 2026) |
-| **Heroku-22 stack**            | Builds blocked               | **May 1, 2027**                                     | Deploys on `heroku-22` stop (`changelog-items/3705`)            |
-
-## Option 1: Upgrade in place on Heroku
-
-If you are staying on Heroku because you rely on Heroku Key-Value Store (Valkey), Private Spaces, or marketplace add-ons, upgrade Postgres on your own schedule before January 28, 2027 rather than waiting for an automated forced upgrade:
-
-- Use Heroku's documented **Direct Upgrade** (`heroku pg:upgrade`) or **Follower Upgrade** paths so you can validate SQL compatibility, extensions, and ORM behavior ahead of cutover.
-- Note that Gregale has **no managed Redis or Valkey equivalent**: if your stack depends heavily on Heroku Key-Value Store alongside Postgres 15, keep external Redis/Valkey over HTTPS/TLS (or stay on Heroku and upgrade both before January 19 / January 28, 2027).
-
-## Option 2: Migrate off Heroku Postgres 15 via signed backup URL (no laptop bottlenecks)
-
-When moving to Gregale Managed PostgreSQL (`17` / `18.7`), do **not** run `pg_restore` through `gregale postgres connect --access migration` from a developer laptop:
-
-- `gregale postgres connect --access migration` is blocked from laptops because schema-owning `migration` credentials only reach your app's `release` command.
-- Runtime `read_write` logins cannot `CREATE TABLE` in schema `public` (`permission denied for schema public`).
-
-Instead, let Heroku dump Postgres on its own infrastructure, expose a temporary signed custom-format URL (`heroku pg:backups:url`), and have Gregale's pre-traffic release task stream and restore it server-side:
-
-### 1. Capture the Heroku PGBackups dump (recommended: stop writes first)
+Check what you run first. The version is in the output:
 
 ```sh
-# Optional but recommended for consistency (Heroku's docs do not require stopping writes)
+heroku pg:info --app my-heroku-app
+```
+
+## The dates
+
+| What                                   | Date                                 | What happens                                                               |
+| -------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------- |
+| Postgres 15: new databases             | November 11, 2026                    | Can't be created anymore. Forks and followers of existing ones still work. |
+| Postgres 15: forced upgrades           | **January 28, 2027**                 | Heroku starts upgrading the remaining databases                            |
+| Postgres 15: end of life               | **February 28, 2027**                | Heroku starts restricting access and deleting what is left                 |
+| Valkey 7: new instances                | December 19, 2026                    | Can't be created anymore                                                   |
+| Valkey 7: forced upgrades, end of life | January 19 and **February 19, 2027** | The same steps for Heroku Key-Value Store                                  |
+| Heroku-22 stack                        | May 1, 2027                          | Builds on this stack stop                                                  |
+
+An older app can be affected by all three, so check the stack with
+`heroku stack` and the cache with `heroku redis:info` in the same sitting.
+
+## Upgrade in place on Heroku
+
+**Essential plans.** The command starts at once and access is restricted while
+it runs. Name the target version, because the default is the newest one:
+
+```sh
+heroku pg:backups:capture --app my-heroku-app
 heroku maintenance:on --app my-heroku-app
+heroku pg:upgrade:run DATABASE_URL --version 17 --app my-heroku-app
+heroku pg:upgrade:wait DATABASE_URL --app my-heroku-app
+heroku maintenance:off --app my-heroku-app
+```
+
+**Standard, Premium, Private and Shield plans.** Prepare first. That can take up
+to a day and doesn't interrupt anything:
+
+```sh
+heroku pg:upgrade:prepare DATABASE_URL --version 17 --app my-heroku-app
+heroku pg:upgrade:wait DATABASE_URL --app my-heroku-app     # until it is prepared
+heroku pg:upgrade:dryrun DATABASE_URL --app my-heroku-app
+heroku pg:upgrade:run DATABASE_URL --app my-heroku-app      # at an hour you choose
+```
+
+A prepared upgrade also runs by itself in the next maintenance window.
+`pg:upgrade:cancel` stops it before that.
+
+There is no command that goes back to 15. Keep the backup from before the
+upgrade, or on the larger plans a fork, until the app has run on the new version
+for a few days.
+
+### Test on a follower first
+
+Create a follower, let it catch up, and run `pg:upgrade:run` on the follower. It
+stops following and becomes a separate database on the new version. Point a
+staging app at it. For the real switch, turn on maintenance mode, repeat this
+with a fresh follower and run `heroku pg:promote`. This method isn't available
+on Essential or Advanced plans.
+
+### What to test
+
+- **Extensions.** Compare `select extname, extversion from pg_extension` with
+  the versions on the new major.
+- **Slow queries.** A new planner can choose another plan. Heroku runs
+  `ANALYZE` after the upgrade; run your heaviest pages once more anyway.
+- **Client tools.** An old `pg_dump` refuses a newer server. Update the tools in
+  your backup scripts and CI
+  ([server version mismatch](/articles/pg-dump-server-version-mismatch)).
+
+## Move the database to Gregale
+
+_Gregale publishes this page. This part describes our own service._
+
+PGBackups writes the format that `pg_restore` reads, and hands it out as a
+signed link. A small import app on Gregale downloads it and restores it, so the
+data never passes through your laptop:
+
+```sh
+gregale deploy --create-only --name my-api
+gregale add postgres --app my-api --postgres-major 18 --with-migrations
 
 heroku pg:backups:capture --app my-heroku-app
-heroku pg:backups:url --app my-heroku-app
+heroku pg:backups:url --app my-heroku-app     # a public link, valid for 60 minutes
 ```
 
-Per Heroku Dev Center docs, `heroku pg:backups:url` returns a public signed `pg_dump` custom-format URL that **expires after 60 minutes**. PGBackups supports moderately loaded databases up to **20 GB** (larger instances require Heroku Logical Backups, and PGBackups is not supported on Heroku Postgres Advanced).
+Then follow [Move an existing PostgreSQL database to Gregale](/docs/postgres-import)
+with that link as `DUMP_URL`. It gives you the import app as a download, runs
+the restore in one transaction and prints each table's row count. Do it once as
+a rehearsal, and once more with Heroku in maintenance mode.
 
-### 2. Provision Gregale Postgres and bind both credentials
+Three things to know before you start:
 
-```sh
-gregale postgres create my-db --postgres-major 18 --region us-east-2
-gregale postgres attach my-db my-api --env DATABASE_URL --access read_write
-gregale postgres attach my-db my-api --env MIGRATION_DATABASE_URL --access migration
-gregale env set --app my-api DUMP_URL="https://..."   # keep secret out of git
-```
+- **The restore runs in a release command.** Only there does an app receive the
+  `migration` login that may create tables.
+  `gregale postgres connect --access migration` refuses to hand it to a laptop,
+  and the normal `DATABASE_URL` login answers `permission denied for schema
+public`.
+- **PGBackups has limits.** Heroku recommends it up to 20 GB and doesn't support
+  it on Postgres Advanced. Above that, or on Advanced, take your own `pg_dump`.
+  Gregale's largest plan holds 20 GiB.
+- **A new app is private.** On Hobby and above it asks for a Gregale API key
+  until `gregale.yaml` says `access: public`.
 
-### 3. Restore inside your release command (`Dockerfile` + `Procfile` + `release.sh`)
+The [Heroku migration guide](/docs/migrate-from-heroku) covers the rest: config
+vars, worker dynos, Scheduler, DNS and the way back.
 
-Gregale's default Node source images do not include `pg_restore` or `curl`, so run the release container from an image with `postgresql18-client` and `curl`:
+## Verified on Gregale, December 4, 2026
 
-```dockerfile
-FROM node:22-alpine
-RUN (apk add --no-cache postgresql18-client || apk add --no-cache postgresql17-client) && apk add --no-cache curl
-WORKDIR /app
-COPY . .
-ENV PORT=3000
-EXPOSE 3000
-CMD ["node", "server.js"]
-```
+Heroku no longer creates version 15 databases, so we used one of our own as the
+source: PostgreSQL 15.20 with 1,100,000 rows in 241 MB, the extensions
+`citext`, `pg_trgm` and `pgcrypto`, an enum, a view, identity and `bigserial`
+sequences and seven indexes. The target was PostgreSQL 18.7.
 
-```procfile
-web: node server.js
-release: sh release.sh
-```
+| Step                                | Result                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------- |
+| `pg_dump -Fc --no-owner --no-acl`   | 6 seconds, 39,915,512 bytes                                               |
+| Download inside the release command | 3 seconds                                                                 |
+| `pg_restore`                        | 8 seconds, no errors. The whole release command took 13.2s.               |
+| Row counts and checksums            | Equal on both sides: 100,000 users and 1,000,000 orders                   |
+| Extensions                          | Newer versions installed: `citext` 1.6 to 1.8, `pgcrypto` 1.3 to 1.4      |
+| First new rows from the app         | `users.id = 100001` and `orders.id = 1000001`, so the sequences continued |
 
-```sh
-#!/bin/sh
-set -eu
-[ -n "${MIGRATION_DATABASE_URL:-}" ] || exit 0
-n=$(psql "$MIGRATION_DATABASE_URL" -X -At -c "select count(*) from pg_tables where schemaname = 'public'")
-if [ "$n" = "0" ]; then
-  curl -fsS -o /tmp/db.dump "$DUMP_URL"
-  pg_restore --no-owner --no-acl -d "$MIGRATION_DATABASE_URL" /tmp/db.dump
-  rm -f /tmp/db.dump
-fi
-```
+We didn't test a live Heroku database, a Heroku backup link, or anything larger
+than 241 MB in that run. On December 25 the import app copied 878 MB in 30
+seconds between two Gregale databases.
 
-Checking `tables_before = 0` keeps subsequent deploys idempotent—once restored, future deploys run your normal ORM migrations against `MIGRATION_DATABASE_URL` while the serving container uses the non-owner `read_write` `DATABASE_URL`. Once traffic shifts cleanly, remove `DUMP_URL` and rotate credentials.
+## Pricing and limits on Gregale
 
-## Verified on Gregale, December 4, 2026 (`241 MB`, `1.1M` rows)
+- Managed PostgreSQL starts on Hobby (`$10`/mo) with one database of 1 GiB.
+  Pro (`$30`/mo) includes three that share 5 GiB, and Scale (`$99`/mo) ten that
+  share 20 GiB. All have seven days of point-in-time restore. The Free plan has no
+  managed database.
+- A deleted database counts toward your plan's limit for seven days, unless you
+  purge it. Leave a free slot if you plan to keep a second copy.
+- For Heroku Key-Value Store there is a
+  [Redis-compatible cache](/docs/redis), in beta, from Hobby up and with 512 MB
+  at most. Move larger or critical Valkey data to a dedicated Redis host.
+- Apps run in one region today, in Beauharnois, Canada.
 
-Because Heroku disabled new Postgres 15 provisioning on November 11, 2026, this test used a managed **PostgreSQL `15.20`** source database (`100,000` users, `1,000,000` orders, `241 MB`, extensions `citext`, `pg_trgm`, `pgcrypto`, enum `pending,paid,shipped,refunded`, identity + `bigserial` sequences, a `25,000`-row view, and `7` indexes including a trigram GIN index) restored into managed **PostgreSQL `18.7`** in `us-east-2` with CLI `v0.1.18-rc.391`:
-
-| Phase                                               | Timing / Metric              | Observed result                                                                                                                                                                                                                               |
-| --------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dump (`pg_dump -Fc --no-owner --no-acl`)**        | `6s` (`39,915,512` bytes)    | Clean custom-format compressed dump                                                                                                                                                                                                           |
-| **Download (`curl -fsS` inside release container)** | `3s`                         | Pulled signed HTTPS object directly to `/tmp/db.dump`                                                                                                                                                                                         |
-| **`pg_restore --no-owner --no-acl`**                | `8s` (`exit 0`, zero stderr) | Total release task duration: **`13.2s`** (`tables_before=0`)                                                                                                                                                                                  |
-| **Data, hashes & sequence verification**            | Exact match                  | `users=100,000`, `orders=1,000,000`, `view_rows=25,000`, `cents=49,999,500,000`, `email_hash=-41310516966`, `meta_hash=727284198396`, all `7` indexes intact; extensions upgraded (`citext 1.6 -> 1.8`, `pgcrypto 1.3 -> 1.4`, `pg_trgm 1.6`) |
-| **Serving runtime (`read_write` pooled login)**     | Clean continuation           | Read all `1,000,000` orders, queried view, matched `citext` case-insensitively, and inserted `users.id = 100001` & `orders.id = 1000001`                                                                                                      |
-
-**Not tested in this run:** A live Heroku database or live Heroku backup URL, databases larger than `241 MB`, and parallel restore (`pg_restore --jobs`).
-
-## Pricing & Limits
-
-- **Paid plans required:** Managed PostgreSQL starts on **Hobby (`$10`/mo: `5` apps, `1` managed DB with `1 GiB` storage, `25 CU-hours`/mo, `7`-day PITR)**, **Pro (`$30`/mo: `3` DBs, `5 GiB`, `75 CU-hours`)**, and **Scale (`$99`/mo: `10` DBs, `20 GiB`, `200 CU-hours`)**; Gregale Free includes no managed database.
-- **Soft-delete database slots:** A soft-deleted database counts toward your plan's database limit for `7` days until permanently purged—leave headroom when cloning or migrating side by side.
-- **No managed Redis / single region:** Gregale has no managed Redis/Valkey equivalent and runs in a single region today (Beauharnois, Canada).
-- **20 GB PGBackups ceiling:** Databases larger than `20 GB` or running on Heroku Postgres Advanced cannot use `heroku pg:backups:url`; use Heroku Logical Backups or `pg_dump` from a bastion.
-
-See [Migrate from Heroku](/docs/migrate-from-heroku), [Separate Postgres migration role vs app role](/articles/postgres-separate-migration-role-vs-app-role), [Roll back code and Postgres together](/articles/rollback-code-and-database), and [Heroku alternatives](/articles/heroku-alternatives).
+Comparing hosts first? See [Heroku alternatives](/articles/heroku-alternatives).
 
 ## Sources
 
-Heroku deprecation, PGBackups, and upgrade rules checked December 9, 2026: [Heroku Dev Center Changelog #3750 (Postgres 15 EOL)](https://devcenter.heroku.com/changelog-items/3750), [#3794 (Valkey 7)](https://devcenter.heroku.com/changelog-items/3794), [#3705 (Heroku-22)](https://devcenter.heroku.com/changelog-items/3705), and [Heroku PGBackups](https://devcenter.heroku.com/articles/heroku-postgres-backups). Gregale specs: [Migrate from Heroku](/docs/migrate-from-heroku), [Managed PostgreSQL](/docs/postgres), [Gregale pricing](/pricing), and the verified December 4, 2026 production run (`241 MB` PG `15.20` -> PG `18.7`).
+Checked on December 25, 2026:
+[Postgres 15 deprecation](https://devcenter.heroku.com/changelog-items/3750),
+[Valkey 7 deprecation](https://devcenter.heroku.com/changelog-items/3794),
+[upgrading a Heroku Postgres version](https://devcenter.heroku.com/articles/upgrading-heroku-postgres-databases)
+and [PGBackups](https://devcenter.heroku.com/articles/heroku-postgres-backups).
+The Heroku-22 date comes from
+[its changelog entry](https://devcenter.heroku.com/changelog-items/3705).

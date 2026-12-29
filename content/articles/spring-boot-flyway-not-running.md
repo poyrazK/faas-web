@@ -133,7 +133,7 @@ migration login's direct connection. The `migrate` entry point calls
 database module, not the starter.
 
 Related: [where to host Spring Boot](/articles/where-to-host-spring-boot),
-[Spring Boot memory in Docker](/articles/spring-boot-docker-memory),
+[Spring Boot memory in Docker](/articles/where-to-host-spring-boot#how-much-memory-does-spring-boot-need),
 [Prisma migrate deploy vs db push](/articles/prisma-migrate-deploy-vs-db-push)
 and [NestJS TypeORM migrations in production](/articles/nestjs-typeorm-migrations-production).
 

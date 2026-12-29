@@ -111,8 +111,8 @@ for the traffic you expect, or requests wait inside your app. Apps pause about a
 second after the last request, which suits an API with quiet hours. One that is
 busy all day usually costs less on a small always-on server.
 
-Related: [host Bun and Hono with
-Postgres](/articles/host-bun-hono-postgres-api), [cold starts by
+Related: [deploy a Bun and Hono
+API](/docs/deploy-bun), [cold starts by
 language](/articles/cold-start-times-by-language) and [Python images with native
 libraries](/articles/python-docker-multi-stage-build).
 

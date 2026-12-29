@@ -166,6 +166,56 @@ Both cases passed against the app above.
   most 1.5 MiB and 1,000 operations. Put files in object storage and return
   the key.
 
+## Moving a Celery chain over
+
+The whole chain becomes one function, and the broker, the workers and Celery
+beat go away.
+
+| Celery                                          | Workflow                               |
+| ----------------------------------------------- | -------------------------------------- |
+| A task in a `chain`                             | `await wf.step(name, fn)`              |
+| `group`                                         | `asyncio.gather` over steps            |
+| `chord` body                                    | The code after the gather              |
+| `autoretry_for`, `retry_backoff`, `max_retries` | `retry=RetryPolicy(...)` on the step   |
+| `countdown`, `eta`                              | `await wf.sleep(name, "3d")`           |
+| Celery beat                                     | A `schedule` trigger in `gregale.yaml` |
+| Result backend                                  | Recorded step results                  |
+
+A receipt job with a chord and a `countdown` of three days, ported:
+
+```python
+@workflow("order_receipt")
+async def order_receipt(order, wf):
+    data = await wf.step(
+        "fetch_order",
+        lambda ctx: fetch_order(order),
+        retry=RetryPolicy(max_attempts=5, backoff="exponential"),
+    )
+    receipt, crm = await asyncio.gather(
+        wf.step("render_receipt", lambda ctx: render_receipt(data)),
+        wf.step("update_crm", lambda ctx: update_crm(data, ctx.idempotency_key)),
+    )
+    await wf.step("email_receipt", lambda ctx: send_email(order["email"], "receipt", ctx.idempotency_key))
+    await wf.sleep("review_delay", "3d")
+    await wf.step("review_request", lambda ctx: send_email(order["email"], "review", ctx.idempotency_key))
+    return {"receipt": receipt["url"], "crm": crm["id"]}
+```
+
+`fetch_order`, `send_email` and the others are your own functions without the
+`@app.task` decorator. The long wait is the biggest gain: with Redis, Celery
+delivers a countdown longer than the visibility timeout (one hour by default)
+again, and its docs warn about tasks that run in a loop.
+
+We ran this port on Gregale on December 6, 2026 with a one-minute delay. The
+shop API answered 503 twice, `fetch_order` succeeded on its third attempt, and
+the review email went out a minute after the receipt. It ran twice, with the
+same idempotency key both times, so keep passing the key on.
+
+Move one chain at a time: start new jobs as workflow runs, let the queue drain,
+and remove the workers when it stays empty. Keep a queue for thousands of small
+independent messages a second. The same job from BullMQ is in
+[Durable workflows in Node.js](/articles/durable-workflows-nodejs#moving-a-bullmq-flow-over).
+
 ## Compared with Celery and Temporal
 
 Celery runs tasks on worker processes you keep up, with a broker such as

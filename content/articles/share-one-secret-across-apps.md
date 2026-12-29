@@ -159,6 +159,7 @@ Gregale facts come from the run above and
 
 ## Related
 
+- [Secrets and keys on Gregale: change one, undo it, deploy without one](/features/secrets-and-keys)
 - [Fail CI when a production secret is missing](/articles/fail-ci-when-production-secret-is-missing)
 - [Rotate a secret without a restart](/articles/zero-restart-secret-rotation)
 - [Undo a bad environment variable change](/articles/undo-bad-environment-variable-change)

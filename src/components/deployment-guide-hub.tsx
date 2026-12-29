@@ -28,7 +28,7 @@ export function DeploymentGuideHub() {
             <h3 className="label-mono text-brand">{group.title}</h3>
             <ul className="mt-3 divide-y divide-border border-y border-border">
               {group.guides.map((guide) => (
-                <li key={guide.article} className="py-5">
+                <li key={guide.repository} className="py-5">
                   <h4 className="text-base font-semibold">{guide.title}</h4>
                   <dl className="mt-3 grid gap-3 text-sm leading-relaxed sm:grid-cols-3 sm:gap-5">
                     <div>
@@ -48,6 +48,7 @@ export function DeploymentGuideHub() {
                     <Link
                       to="/articles/$slug"
                       params={{ slug: guide.article }}
+                      hash={guide.section}
                       aria-label={`Read guide: ${guide.title}`}
                       className="inline-flex items-center gap-1 font-medium text-brand underline-offset-4 hover:underline"
                     >

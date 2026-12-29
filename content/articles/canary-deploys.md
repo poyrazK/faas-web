@@ -1,190 +1,170 @@
-**Gregale is a backend platform that rolls back a bad deploy on its own: every production release is a canary by default.** When you deploy a new version of an app that already serves
-traffic, Gregale sends 1% of requests to it first, then 10%, 50% and 100%,
-moving up only while the new version is as healthy as the one it replaces. If
-it returns more 5xx errors, crash-loops, or gets slower after it reaches 100%,
-Gregale rolls it back on its own and records why. There is no pipeline,
-service mesh, load balancer or monitoring tool to set up: it is how
-`gregale deploy` works out of the box, on every plan. Progressive rollouts are
-in beta.
+**On Gregale, every production release is a canary.** The new version first gets 1% of your
+visitors. It gets more only while it works as well as the old one. If it starts to fail,
+Gregale sends everybody back to the old version by itself. You don't set up a pipeline, a
+load balancer or a monitoring tool. It is what `gregale deploy` does, on every plan. The
+feature is in beta.
 
-If you want to check a candidate before it takes any traffic, [verify the exact revision and confirm which version is serving](/articles/verify-production-deployment).
+We released a good version and a broken one on December 26, 2026, and kept requests coming
+the whole time:
 
-If only checkout needs a temporary pause, [use an edge maintenance rule and leave the rest of the site online](/articles/checkout-maintenance-without-taking-website-offline).
+| Release                                           | What Gregale did                                                    | What visitors got                                      |
+| ------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| A good version                                    | Moved it from 1% to 100% in 4 minutes 16 seconds                    | 210 of 210 requests were answered                      |
+| A version with a broken checkout, health check OK | Stopped it after 59 seconds at 1%. The old version kept its traffic | 200 of 200 checkout requests, all from the old version |
 
-## How a release rolls out
+At 1%, about two of those 200 requests could have hit the broken version. In our run none
+did.
 
-1. **1% → 10% → 50% → 100%.** The new version gets a growing share of real
-   traffic. The previous version keeps serving the rest.
-2. **Each stage advances on evidence, not on a timer.** A stage lasts at least
-   a minute and moves on once both versions have answered at least 20
-   requests in it with no 5xx regression, no out-of-memory kills and no
-   liveness restarts. A typical release reaches 100% in 3 to 5 minutes.
-3. **Quiet apps still get a real comparison.** If an app doesn't get enough
-   traffic to compare, Gregale sends `GET /` twenty times a minute to both
-   versions while the rollout runs. You can point these probes at up to three
-   routes that matter, such as `/healthz` or `/api/orders`.
-4. **A watch after 100%.** For 30 minutes after a release takes all traffic,
-   Gregale keeps comparing it with the previous release. A clear rise in 5xx
-   errors or in p95 latency rolls it back automatically.
+## Why the health check didn't matter
 
-The deploy command follows the rollout live and prints each stage and why it
-advanced:
+The broken version started normally. Its health check answered `200`, because only
+`/checkout` was broken. A host that looks at the health check alone would have given it all
+the traffic.
+
+Gregale compares the two versions instead. This is the reason it wrote down when it stopped
+the release:
 
 ```text
-Rollout: 10% traffic · step 2/4 · rolling_out · advanced on synthetic probes: this release 0/30 probe 5xx, the current one 0/30
+5xx regression (candidate 50.0%, stable 0.0%; 10/20 vs 0/20 requests;
+synthetic probes included)
 ```
 
-## What rolls a release back automatically
+Half of the requests to the new version failed. None of the requests to the old one did.
 
-| Signal                         | When Gregale rolls back                                                                                                                         |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 5xx errors during the rollout  | The new version returns 5xx more often than the version it replaces                                                                             |
-| 5xx errors right after release | In the first 5 minutes of traffic, at least 5 responses are 5xx and they are at least half of the release's requests (checked every 15 seconds) |
-| Crash loop                     | Its liveness probe restarts the new version twice, and more than twice as often as the previous version, even with no traffic                   |
-| Regression after 100%          | A clear 5xx or p95 latency regression within 30 minutes of reaching 100%                                                                        |
+## Tell Gregale which pages matter
 
-A route that was already failing does not count against a release: if the
-previous version returned the same 5xx for the same method and route in the
-last 24 hours, it is left out. Old bugs don't block new releases.
-
-Every decision is recorded with its evidence (request, 5xx, probe, latency,
-out-of-memory and restart counts for both versions). `gregale release summary`
-shows it, the API returns it on the deployment, and the `rollout.completed` and
-`rollout.aborted` webhooks carry it.
-
-## Two bad releases, measured in production
-
-We broke an app on purpose twice, once with the default rollout and once
-without a canary:
-
-| Test                                     | How bad was it?                             | What Gregale did                                                     |
-| ---------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------- |
-| December 17, 2026, default rollout       | Most requests to the new version failed     | Stopped the rollout about 35 seconds after the new version went live |
-| December 22, 2026, `--rollout immediate` | One route failed, about one request in five | Rolled back 78 seconds after the first failed request                |
-
-The second record reads:
-
-```text
-after the rollout completed: 5xx regression (candidate 19.0%, stable 0.0%;
-12/63 vs 0/92 requests); rolled back automatically
-```
-
-That app's health check passed the whole time, because only `/checkout` was
-broken. A platform that looks at the health check alone would have kept the
-release. The failure also [reopened the issue](/articles/error-tracking-without-sdk-grouped-issues)
-we had closed for the same bug, 13 seconds after the traffic started.
-
-Both apps were small and both failures were obvious. An error on one request in
-a thousand, or a wrong total with a `200`, needs your own checks as well.
-
-## Commands
+A small app at night has few visitors to compare. So Gregale also sends its own requests to
+both versions while a release is moving, twenty a minute. Without a setting they go to `/`.
+Choose the pages that would hurt most:
 
 ```bash
-gregale deploy                          # production release: safe rollout by default
-gregale deploy --rollout fast           # 5% -> 50% -> 100%, a minute each
-gregale deploy --rollout immediate      # all traffic at once
-gregale release canary simulate my-api --canary-preset balanced   # preview a ladder against recent traffic
-gregale app my-api --release-probe-paths /healthz,/api/orders     # what quiet-app probes request
-gregale release summary <id>            # why the rollout advanced, waited or rolled back
-gregale rollback my-api                 # back to the previous release; no rebuild
+gregale app my-api --release-probe-paths /,/checkout
+gregale deploy
 ```
 
-Ladders: `adaptive` (1/10/50/100, the default), `aggressive` (5/50/100, a
-minute each), `balanced` (1/10/50/100, 2 minutes each), `slow` (1/10/100,
-5 minutes each), or your own stages, for example `5@1m,25@5m,100@0s`. See
-[Progressive rollouts](/docs/rollouts) for every rule, and
-[How the default canary decides](/docs/rollouts-automatic-canary) for when a
-stage advances, waits or rolls back.
+You can name up to three. Pick pages that are quick, that only read, and that answer without
+a login. This setting is what caught our broken checkout so early. With only `/` to try, the
+new version would have looked healthy until a real customer reached the checkout.
 
-Safe rollouts apply to production releases of apps that already serve
-traffic, whether they come from the CLI, the GitHub App, `gregale project
-apply`, the API or Terraform. First deploys and pull-request previews go out
-directly, and worker, job and service apps keep their own rollout behavior.
+## How a release moves
+
+1. **1%, then 10%, 50% and 100%.** The old version serves the rest and stays ready.
+2. **Each step needs proof.** It takes at least a minute, and both versions must have
+   answered at least 20 requests. More server errors, a crash or a lack of memory stop it.
+3. **30 minutes of watching at the end.** Gregale keeps comparing after 100%. A clear rise in
+   errors or in response time brings the old version back.
+
+`gregale release summary RELEASE_ID` shows every step and the numbers behind it.
+
+## What sends a release back
+
+| Signal                    | When it counts                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Server errors (5xx)       | The new version fails more often than the old one                                                      |
+| Errors right at the start | In the first 5 minutes, at least 5 requests failed, and they were at least half of what it answered    |
+| Crash loop                | It had to be restarted twice, and more than twice as often as the old one. This works with no visitors |
+| Trouble after 100%        | A clear rise in 5xx errors or in the slowest 5% of requests, within 30 minutes                         |
+
+An old bug doesn't block you. If the old version returned the same error on the same page in
+the last 24 hours, Gregale leaves that page out.
+
+## Other ways to release
+
+```bash
+gregale deploy --rollout fast        # 5%, 50%, 100%, one minute each
+gregale deploy --rollout immediate   # everybody at once, for an urgent fix
+gregale deploy --no-traffic          # online, but nobody gets it yet
+gregale rollback my-api              # back to the version before, without a build
+```
+
+Even with `--rollout immediate`, Gregale watches. On December 22 we released a version that
+failed about one request in five that way. It was taken back 78 seconds after the first
+error. All settings are in [progressive rollouts](/docs/rollouts), and
+[how the default canary decides](/docs/rollouts-automatic-canary) explains each rule.
+
+## Canary, blue-green or rolling?
+
+All three replace the old version without downtime. They differ in how many people meet a
+bad one. On December 20, 2026 we released the same broken version three ways on one machine:
+four instances, a new version that failed one request in five but passed its health check,
+and a check every 15 seconds that rolls back at 5% errors.
+
+| Strategy                            | Failed requests | Instances at peak | Back to normal after the check |
+| ----------------------------------- | --------------: | ----------------: | -----------------------------: |
+| Canary, 1% → 10% → 50% → 100%       |           12–14 |                 5 |                          0.1 s |
+| Rolling, one new instance every 5 s |         350–369 |                 5 |                     9.4–10.1 s |
+| Blue-green, everybody at once       |             440 |                 8 |                          0.1 s |
+
+The check saw the problem at the same moment each time. By then the canary had sent 1% of
+the traffic to the new version, the rolling deploy had replaced three of four instances, and
+blue-green had moved everybody. Going back from a rolling deploy also means starting the old
+version again, which takes as long as your app needs to boot.
+
+A canary of 1% needs something that splits requests. Without that, the smallest share is one
+copy out of all of them: 20% for an app with four. In Kubernetes, a plain Deployment only does
+rolling updates; Argo Rollouts adds canaries with analysis.
 
 ## Keep users on the same version during a canary deploy
 
-A traffic percentage is not the same as a user cohort. If requests for the same user bounce between old and new versions, a multi-step flow can behave differently on each step. Send the same opaque, non-sensitive identifier in `Gregale-Version-Key` on every request for that user:
+With a split of 25%, one person can see the new page first and the old page next. If that
+matters, send the same ID with every request of that person:
 
 ```bash
-curl -fsS -H 'Gregale-Version-Key: demo-user-01' 'https://<your-app-hostname>/checkout'
+curl -H 'Gregale-Version-Key: customer-4821' https://my-api.gregale.app/checkout
 ```
 
-For a fixed split between two live revisions, the same key selects the same revision. As you increase the candidate weight across the **same two revisions**, users already on the candidate stay there and new users join. A rollback, replacement candidate, or smaller candidate weight can move users. This is a routing hint, not authentication, and it cannot select a particular deployment. Don't use raw email addresses or session tokens as routing keys.
+We tested this with 32 made-up customers at 25% and 60%. In that test
+no sampled key switched at a fixed split, and everybody who already had the new version kept
+it when the share went up. The [test script](/examples/sticky-canary-cohorts.zip) is yours to
+run on a throwaway app.
+[Keep each user on one version](/articles/keep-user-on-one-version-during-canary) has the
+code for a website.
 
-### Verify the split with a disposable app
+## What a canary can't do
 
-Download the [sticky canary starter](/examples/sticky-canary-cohorts.zip). From an extracted copy, with Python 3.9+, the Gregale CLI and an account-level `FAAS_TOKEN` with deploy access for a disposable workspace, run:
-
-```bash
-python3 drill.py
-```
-
-The script creates a synthetic public app and checks the creation receipt before changing access. It deploys v1 and stages v2 at zero traffic, then sets two **manual** test splits, 25% and 60% to v2. At each split it checks the exact traffic weights and waits for a newer traffic-policy revision to be applied by the serving gateways. It then sends three requests for each of 32 synthetic keys and checks that the policy revision did not change. The app returns its own version marker at `/checkout`. The test fails if a key switches versions at a fixed, verified split or if a v2 key moves back to v1 as the split widens. It reports an inconclusive result if it cannot confirm policy convergence, either split does not show both versions, or no additional sampled key moves to v2.
-
-This checks routing affinity, not the automatic health gates, timings, or expected percentage in a small sample. It does not cover browser cookies or routing across multiple apps. The script prints a private receipt directory and removes the disposable app. To retry cleanup after interruption, use an account-level token for the same test workspace and run `python3 drill.py cleanup /path/to/receipts`. Cleanup checks the saved workspace identity before treating a not-found response as evidence.
-
-In our hosted drill, no sampled key switched at a fixed split. Every key already on v2 stayed on v2 as its traffic weight widened, and additional keys moved from v1 to v2.
-
-## The rest of the release toolkit
-
-See how [Gregale checks a release before and during rollout](/solutions/safe-production-deploys)
-when a deployment also changes a database or a service binding.
-
-- **Manual rollback in seconds.** `gregale rollback` reuses the previous
-  build instead of rebuilding, waits until it actually serves again, and
-  reports how long it took. Every rollback, automatic or manual, has a receipt.
-- **A copy of the database from before the release.** Rolling back code
-  doesn't undo a migration. On paid plans you can [restore managed Postgres to
-  a second before it ran](/articles/managed-postgres-scale-to-zero-point-in-time-restore),
-  as a new database next to the live one.
-- **Sticky users.** Send a `Gregale-Version-Key` header to keep one user on
-  one version at a fixed split. [Try the cohort drill](#keep-users-on-the-same-version-during-a-canary-deploy).
-- **Dark deploys.** `--no-traffic` stages a new version beside the live one
-  without sending it any requests.
-- **A URL for one deployment.** Point an alias at one exact deployment to
-  test or share it while production traffic stays where it is. See
-  [deployment aliases](/articles/stable-url-for-one-deployment-alias).
-- **Approvals, freezes and schedules.** Require approvals before a release
-  goes out, freeze releases for a window (or automatically after a rollback),
-  and schedule a release for 02:00. See [Release controls](/docs/release-controls).
-- **In preview:** release gates that abort or roll back a release on SLO burn
-  rate, new error groups, a synthetic check, AI call cost or a business metric
-  such as orders per minute; alert rules that hold or roll back a rollout; and,
-  on Pro and Scale, mirroring a share of live requests to a dark version to
-  compare its answers before it serves anyone.
+- **Find a rare or silent bug.** One error in a thousand requests, or a wrong total with a
+  `200`, needs your own tests.
+- **Undo a database change.** The old code comes back, but a changed table stays changed.
+  [Restore the database to a second before](/articles/managed-postgres-scale-to-zero-point-in-time-restore)
+  if you need that.
+- **Be right every time.** In another test that day, Gregale stopped a good release, because
+  5 of its first 26 test requests failed while it was starting. We deployed again, and it went
+  through.
+- **Cover everything you run.** The first deploy of an app, pull request previews, workers and
+  jobs start directly.
 
 ## How other platforms compare
 
-| Platform                          | Percentage canary built in                                                                       | Automatic rollback on errors                                                                                                                                                                   | What you set up                                        |
-| --------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| **Gregale**                       | Yes, on by default for production releases (1% → 10% → 50% → 100%; beta)                         | Yes: 5xx rate, crash loops, p95 latency                                                                                                                                                        | Nothing; optional probe paths                          |
-| **Heroku**                        | No. Preboot runs old and new dynos side by side for a few minutes before switching               | No; `heroku rollback` is manual                                                                                                                                                                | Enable preboot per app                                 |
-| **Render**                        | No. Zero-downtime deploys with health checks                                                     | A failed health check keeps the old version live; after that, rollback is one-click or API. Render's own guide builds canaries with Cloudflare traffic weights and an external workflow engine | DNS-level traffic weights, a workflow tool, monitoring |
-| **Railway**                       | No. Checks a health endpoint before switching                                                    | A failed health check aborts the deploy; no rollback on errors after it                                                                                                                        | Health check path                                      |
-| **Fly.io**                        | Partly. `--strategy canary` boots one new Machine, health-checks it, then does a rolling restart | Health checks gate the deploy; no error-rate rollback after it                                                                                                                                 | Health checks in `fly.toml`                            |
-| **Google Cloud Run**              | Manual percentage split between revisions; Cloud Deploy adds canary phases                       | Rollback is a manual traffic shift, or your own pipeline logic                                                                                                                                 | A Cloud Deploy pipeline and verify jobs, or scripts    |
-| **AWS (ECS/Lambda + CodeDeploy)** | Yes, canary and linear deployment configurations                                                 | Yes, on CloudWatch alarms you define                                                                                                                                                           | CodeDeploy application, deployment groups, alarms      |
+| Platform             | A small share of visitors first                                         | Goes back by itself when errors rise                                                  |
+| -------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Gregale**          | Yes, for every production release                                       | Yes                                                                                   |
+| **Heroku**           | No. Preboot starts the new dynos first, then switches everybody         | No. `heroku rollback` is a command you run                                            |
+| **Render**           | No. Its own guide builds it with Cloudflare weights and a workflow tool | A failed health check keeps the old version. After that, you roll back                |
+| **Railway**          | No                                                                      | A failed health check stops the deploy. Later, it restarts copies that stop answering |
+| **Fly.io**           | Partly. One new Machine is checked first, then the others follow        | Health checks guard the deploy                                                        |
+| **Google Cloud Run** | Yes, you set the percentage for each version                            | You move the traffic back, or build a pipeline that does                              |
+| **AWS CodeDeploy**   | Yes, such as 10% first and the rest five minutes later                  | Yes, on alarms that you create                                                        |
 
-Checked against each vendor's public documentation on November 24, 2026:
+Checked against each vendor's public documentation on December 26, 2026:
 [Heroku preboot](https://devcenter.heroku.com/articles/preboot),
 [Heroku releases](https://devcenter.heroku.com/articles/releases),
-[Render canary guide](https://render.com/blog/blue-green-deployments-on-render-with-canary-traffic-splitting),
-[Railway feature request](https://station.railway.com/feedback/rolling-releases-canary-deployments-6c105072),
-[Fly.io deploys](https://fly.io/docs/launch/deploy/),
-[Cloud Run traffic migration](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration),
-[Cloud Deploy canary](https://docs.cloud.google.com/deploy/docs/deployment-strategies/canary/cloud-run),
-[AWS CodeDeploy deployment configurations](https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html).
+[Render](https://render.com/blog/blue-green-deployments-on-render-with-canary-traffic-splitting),
+[Railway](https://docs.railway.com/deployments/healthchecks),
+[Fly.io](https://fly.io/docs/launch/deploy/),
+[Cloud Run](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration),
+[AWS CodeDeploy](https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html).
 
-## Pricing
+## What it costs
 
-Canary rollouts and automatic rollback are included on every Gregale plan,
-including Free. Gregale's plans are Free, Hobby, Pro and Scale; see
-[Gregale pricing](/pricing). The quiet-app probes are ordinary requests and
-count as running time: about 0.09 GB-RAM-hours for a quiet rollout of a
-256 MB app.
+Nothing extra, on Free, Hobby ($10 a month), Pro ($30) and Scale ($99). Gregale's own test
+requests keep the app awake during a release. For an app with 256 MB that is about 0.09
+GB-RAM-hours. See [pricing](/pricing).
 
-To try a version yourself while it has no traffic at all, see [how to test a new version in production before users get it](/articles/test-new-version-in-production-before-users).
+## Related
 
-If people see both versions in turn, read [how to keep each user on one version during a canary](/articles/keep-user-on-one-version-during-canary).
-
-To stop new releases for a weekend, or after a rollback, see [deploy freezes, approvals and schedules](/articles/deploy-freezes-release-approvals-schedules).
+- [Check a new version yourself before anybody gets it](/articles/test-new-version-in-production-before-users)
+- [Confirm which version is live](/articles/verify-production-deployment)
+- [Close only the checkout for a while](/articles/checkout-maintenance-without-taking-website-offline)
+- [A fixed address for one version](/articles/stable-url-for-one-deployment-alias)
+- [Stop new releases for a weekend](/articles/deploy-freezes-release-approvals-schedules)
+- [All the checks around a release](/solutions/safe-production-deploys)

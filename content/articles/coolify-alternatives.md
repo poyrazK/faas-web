@@ -36,6 +36,27 @@ your own Ubuntu VPS:
 | Hatchbox      | Closed                                    | $15 a month per server, unlimited apps                     | From its own hosted service                | Yes       |
 | Laravel Forge | Closed                                    | From $12 a month; Hobby covers 1 server you bring          | From its own hosted service                | Yes       |
 
+### If you already run Dokploy
+
+Dokploy has three prices now: free on your own server, Connect from $4.50 a month for each
+server with the dashboard hosted for you, and Cloud with a server included from $19.99. Some
+reasons to leave are gone. Previews work from any branch of any Git provider, builds can run on
+another server, and with two servers in a cluster an app runs in two copies.
+
+For five APIs with 256 MB each and one small Postgres database, a month costs:
+
+| Where                     | Used 3 hours a day | Busy day and night |
+| ------------------------- | ------------------ | ------------------ |
+| **Dokploy, self-hosted**  | $24 for the server | $24                |
+| **Dokploy Cloud Starter** | $39.99             | $39.99             |
+| **Fly.io**                | About $6.50        | $15.23             |
+| **Gregale**               | $10                | $30 on Pro         |
+| **Render**                | $41.30             | $41.30             |
+
+A server wins when it's busy. A platform that stops counting wins when it's quiet. The table
+leaves out your own time for updates and backups. Prices are from December 2026; the server is a
+DigitalOcean Droplet with 2 vCPUs and 4 GB.
+
 ## Which free, self-hosted alternative is open source down to the server agent?
 
 **Komodo.** It has a central server and a small agent called Periphery that runs
@@ -169,7 +190,7 @@ yourself.
   server](/articles/railway-vs-coolify-outgrowing-one-server).
 - **Render:** the easiest bill to predict of the four, with a fixed price per
   service.
-- **Fly.io:** Machines in many regions, close to your users.
+- **Fly.io:** Machines in several regions, close to your users.
 - **Northflank:** can run on its own cloud or in your own cloud account, which
   is the nearest managed option to owning the servers.
 
@@ -211,9 +232,9 @@ with Postgres and named volumes, because they don't move with your Dockerfile.
 ## Related pages
 
 - [Gregale vs Coolify](/vs/coolify)
+- [Gregale vs a VPS](/vs/vps)
 - [Coolify or Easypanel](/articles/coolify-vs-easypanel): licenses, backups and
   updates
-- [Dokploy alternatives](/articles/dokploy-alternatives)
 - [Docker Swarm alternatives without
   Kubernetes](/articles/docker-swarm-alternatives-without-kubernetes)
 - [Deploying Rails with Kamal](/articles/kamal-rails-deploy)

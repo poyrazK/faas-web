@@ -49,7 +49,7 @@ export function freeApiExamples(free: CatalogPlan) {
       return {
         requestsPerDay,
         calculatorPath:
-          '/articles/free-backend-hosting-tiers-compared?estimate=' + estimate + '#hosting-cost',
+          '/articles/free-docker-container-hosting?estimate=' + estimate + '#hosting-cost',
         runningHours: hours,
         gbRamHours: usage,
         withinFreeCompute: usage <= free.includedGbHours,

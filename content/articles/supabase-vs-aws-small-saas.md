@@ -101,7 +101,7 @@ Pro's included storage.
 
 Related: [Lambda or Fargate for batch jobs](/articles/lambda-vs-fargate-batch-jobs-cost),
 [managed Postgres pricing compared](/articles/managed-postgres-pricing-compared) and
-[private object storage without IAM work](/articles/private-object-storage-without-s3-iam).
+[private object storage without IAM work](/articles/direct-browser-uploads-resumable-multipart-storage).
 
 Sources: AWS price lists for RDS, Cognito, S3, Lambda, API Gateway and VPC,
 us-east-1, published by 18 December 2026; [Cognito

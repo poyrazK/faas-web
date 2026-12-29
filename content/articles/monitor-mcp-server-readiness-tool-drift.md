@@ -171,6 +171,30 @@ Gregale is that the same digest gates the deploy, so a version whose
 catalog doesn't list never takes traffic. MCP-Scan protects the person
 using a server; the Gregale checks protect the people running one.
 
+## When a tool call is cut off
+
+A slow tool fails with `503 request_budget_exceeded`. That is the app's time limit for one request,
+not a broken server. Set it by hand, up to the plan's maximum: 60 seconds on Hobby, 300 on Pro and
+900 on Scale.
+
+```sh
+gregale app update my-mcp --request-timeout 900
+```
+
+The first `gregale mcp server deploy` already sets 60 seconds on Hobby and 300 on Pro and Scale. A
+tool that streams progress is less likely to hit a limit in the client too, so send progress
+notifications, and don't buffer the whole answer in middleware.
+
+If a deploy stops because `tools/list` failed,
+[the old version keeps serving](/articles/mcp-server-hosting#what-happens-if-a-new-release-cannot-list-its-tools).
+Run the same check against your own machine, then read the app's log. A server behind OAuth needs
+`--token-env MCP_ACCESS_TOKEN` on the deploy, because the check has no token of its own.
+
+```sh
+gregale mcp server doctor --url http://127.0.0.1:8080/mcp --legacy
+gregale logs my-mcp --follow
+```
+
 ## Limits
 
 - **Nothing calls your tools.** Readiness and monitoring list the catalog

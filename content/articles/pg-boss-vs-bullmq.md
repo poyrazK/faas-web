@@ -102,13 +102,13 @@ Retries of a job that always failed, 3 retries with backoff:
 
 Checked 20 December 2026, against both projects' READMEs:
 
-| Situation                                              | Pick                                                                                                                     |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Jobs must commit or roll back with your data           | pg-boss                                                                                                                  |
-| A few jobs a second, no Redis in the stack             | pg-boss                                                                                                                  |
-| Sub-second pickup at hundreds of jobs a second         | BullMQ                                                                                                                   |
-| Rate limits, deduplication windows, parent-child flows | BullMQ                                                                                                                   |
-| Steps that must survive restarts and resume mid-way    | A workflow engine; see [moving from Celery or BullMQ to durable workflows](/articles/celery-bullmq-to-durable-workflows) |
+| Situation                                              | Pick                                                                                                                              |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Jobs must commit or roll back with your data           | pg-boss                                                                                                                           |
+| A few jobs a second, no Redis in the stack             | pg-boss                                                                                                                           |
+| Sub-second pickup at hundreds of jobs a second         | BullMQ                                                                                                                            |
+| Rate limits, deduplication windows, parent-child flows | BullMQ                                                                                                                            |
+| Steps that must survive restarts and resume mid-way    | A workflow engine; see [moving a BullMQ flow to a durable workflow](/articles/durable-workflows-nodejs#moving-a-bullmq-flow-over) |
 
 ## On Gregale
 

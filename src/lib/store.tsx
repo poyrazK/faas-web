@@ -144,6 +144,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return (deploymentsQuery.data?.items ?? []).map((d) => toDeployment(d, bySlug));
   }, [apps, deploymentsQuery.data]);
 
+  // A failed refresh keeps the last good lists on screen; only a list that was
+  // never read is an error.
+  const appsError = appsQuery.data ? null : appsQuery.error;
+  const deploymentsError = deploymentsQuery.data ? null : deploymentsQuery.error;
+
   const value = useMemo<DataValue>(
     () => ({
       workflows,
@@ -152,8 +157,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       // rather than waiting on a Prometheus round-trip that may be degraded.
       loading: appsQuery.isPending || deploymentsQuery.isPending || latestAppDeployments.isPending,
       error:
-        appsQuery.error ??
-        deploymentsQuery.error ??
+        appsError ??
+        deploymentsError ??
         (latestAppDeployments.data ? null : latestAppDeployments.error) ??
         null,
       getWorkflow: (id) => workflows.find((f) => f.id === id),
@@ -193,9 +198,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       workflows,
       deployments,
       appsQuery.isPending,
-      appsQuery.error,
+      appsError,
       deploymentsQuery.isPending,
-      deploymentsQuery.error,
+      deploymentsError,
       latestAppDeployments.isPending,
       latestAppDeployments.data,
       latestAppDeployments.error,

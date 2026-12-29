@@ -119,7 +119,7 @@ one thing safely", our code-first workflows cover it without LangGraph. They are
 a preview on Hobby and above, and can wait 30 days on Hobby.
 
 Related: [add human approval to an AI agent's
-workflow](/articles/ai-agent-workflow-human-approval), [continue a LangGraph run
+workflow](/articles/workflow-human-approval-step#approvals-inside-an-ai-agent), [continue a LangGraph run
 from Postgres](/articles/langgraph-postgres-checkpointer-resume) and [LangGraph
 vs CrewAI for approvals](/articles/langgraph-vs-crewai-approval).
 

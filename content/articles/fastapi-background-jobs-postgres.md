@@ -142,6 +142,6 @@ checked against each vendor's own pages on November 25, 2026:
 [Fly.io Managed Postgres](https://fly.io/docs/mpg/),
 [Heroku pricing](https://www.heroku.com/pricing/).
 
-[Keep Next.js on Vercel and deploy only FastAPI](/articles/deploy-fastapi-backend-nextjs-vercel).
+[Keep Next.js on Vercel and deploy only FastAPI](/articles/connect-vercel-preview-to-backend-pr#production-one-fixed-address).
 
 [Use Supabase Auth and Postgres with a hosted FastAPI API](/articles/host-python-fastapi-with-supabase).

@@ -159,3 +159,5 @@ Node.js 26.5.0, node-postgres 8 and PostgreSQL 16.15.
 In [our refund workflow](/articles/build-refund-approval-that-waits-days), the payment call arrived twice, and this key was what saved the money.
 
 For the calling side, with deadlines and retries between two of your own services, see [how to retry without charging twice](/articles/timeouts-retries-between-services-without-charging-twice).
+
+One event for several apps needs the same care: each of them can see it twice. See [events between your apps](/features/events).

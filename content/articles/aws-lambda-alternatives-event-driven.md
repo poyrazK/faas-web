@@ -80,7 +80,7 @@ then delivered with retries when it wakes. A request can run 1 minute on
 Hobby, 5 on Pro and 15 on Scale. There's no SQS, S3 or DynamoDB trigger;
 those event sources stay on AWS or move to webhooks.
 
-Related: [AWS Lambda timeout limit](/articles/aws-lambda-timeout-limit),
+Related: [Gregale vs AWS Lambda](/vs/aws-lambda), [AWS Lambda timeout limit](/articles/aws-lambda-timeout-limit),
 [Lambda provisioned concurrency cost](/articles/lambda-provisioned-concurrency-cost),
 [TypeScript hosting beyond cloud functions](/articles/typescript-hosting-beyond-cloud-functions) and
 [move off AWS Fargate for a small ECS service](/articles/move-off-aws-fargate-small-ecs-service).

@@ -51,6 +51,7 @@ const {
 } = await import('../src/lib/research.ts');
 const { ARTICLES, ARTICLES_DESCRIPTION, ARTICLES_TITLE, plainFaq } =
   await import('../src/lib/articles.ts');
+const { GOOGLE_HIDDEN_ARTICLES } = await import('../src/lib/google-hidden-articles.ts');
 const { ABOUT_DESCRIPTION, ABOUT_ROUTE, ABOUT_TITLE, founderPersons, founderRefs } =
   await import('../src/lib/founders.ts');
 const { FEATURES, FEATURES_DESCRIPTION, FEATURES_TITLE, featureMarkdown } =
@@ -146,6 +147,13 @@ const CURL_LANGUAGE_BY_ROUTE = new Map(
   CURL_LANGUAGE_PAGES.map((page) => [curlLanguageRoute(page), page])
 );
 const CURL_CONVERTER_ROUTES = [CURL_CONVERTER_ROUTE, ...CURL_LANGUAGE_BY_ROUTE.keys()];
+// The listed guides, plus the per-schedule and per-language variants of the two
+// tools: Google gets the tool's own page, /tools/cron or /tools/curl-converter.
+const GOOGLE_HIDDEN_ROUTES = new Set([
+  ...GOOGLE_HIDDEN_ARTICLES.map((slug) => `/articles/${slug}`),
+  ...CRON_PAGE_BY_ROUTE.keys(),
+  ...CURL_LANGUAGE_BY_ROUTE.keys(),
+]);
 
 const PRICING_ROUTE = '/pricing';
 /** Pages that also have a Markdown copy outside the docs, articles, research, features,
@@ -1064,6 +1072,10 @@ for (const route of ROUTES) {
   if (!INDEXABLE.includes(route)) {
     perRoute.push('<meta name="robots" content="noindex, follow" />');
   }
+  // Only Google reads this name, so every other crawler still indexes the page.
+  if (GOOGLE_HIDDEN_ROUTES.has(route)) {
+    perRoute.push('<meta name="googlebot" content="noindex" />');
+  }
 
   // The About page: the founders as Person nodes, so the article bylines and
   // the organisation's founder field resolve to a real page about them.
@@ -1128,13 +1140,14 @@ for (const route of ROUTES) {
             'Firecracker microVM isolation per app',
             'Automatic 1% to 100% canary releases with 5xx rollback',
             'Sub-2-second between-request idle pause billing with memory snapshot wake',
-            'Coordinated code and managed PostgreSQL point-in-time rollback in one command',
+            'Managed PostgreSQL with restore to any second of the last 7 days into a separate copy',
+            'Redis-compatible cache, S3-compatible object storage and a Postgres Data API',
             'Scoped AI coding agent keys with human approval gates, dry-run cost previews and 7-day non-code undo',
             'Scale-to-zero WebSockets and SSE via Managed Realtime heartbeat offload',
             'Pre-wake Edge WAF, proof-of-work bot challenge and hard monthly spend caps',
-            'Zero-secret outbound API relay with default SSRF egress denylist',
-            'Hosted Streamable HTTP MCP servers with pre-cutover tools/list checks and catalog drift watch',
-            'Per-PR preview environments and hosted OAuth MCP control plane',
+            'Deploy scans for live credentials and known vulnerabilities, and a default SSRF egress denylist',
+            'Remote MCP servers over Streamable HTTP in Node.js, Python and Go',
+            'Per-PR preview environments, error tracking by release, feature flags and scenario tests',
           ],
         },
         // The "A few practical questions" cards, from the same strings.
@@ -1172,7 +1185,7 @@ for (const route of ROUTES) {
           '@id': `${absolute(route)}#article`,
           headline: `Gregale vs ${comparison.competitor}`,
           description: description ?? comparison.summary,
-          datePublished: COMPARISONS_CHECKED,
+          datePublished: comparison.publishedOn ?? COMPARISONS_CHECKED,
           dateModified: comparison.checkedOn ?? COMPARISONS_CHECKED,
           mainEntityOfPage: absolute(route),
           ...(OG_IMAGE_URL ? { image: OG_IMAGE_URL } : {}),

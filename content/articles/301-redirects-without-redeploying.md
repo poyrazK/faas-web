@@ -45,6 +45,32 @@ If your app requires authentication, use its normal credentials for each owned U
 
 If the mapping is wrong, fix the rule or remove that exact rule with `gregale edge rule delete RULE_ID --app "$APP"`. That stops it at the edge, but a previously cached permanent redirect can outlive the rule. On a real site move, also update internal links, canonicals and the sitemap to use the final URLs.
 
+## Undo a redirect that went wrong
+
+Fix it where it lives. A rule at the edge doesn't need a new build or a rollback of the app. First look at
+what is sent, without following it:
+
+```sh
+curl -sS -D - -o /dev/null https://example.com/docs
+```
+
+If only one redirect is wrong, change that rule. Every change also saves a version of the whole rule set, so you can go
+back to one:
+
+```sh
+gregale edge rule history --app my-site
+gregale --json edge rule history --app my-site --version 12
+gregale edge rule rollback --app my-site --to 12
+```
+
+**Compare before you restore.** A version holds all the rules. Going back to version 12 removes a rule that you
+made in version 13, and [login or rate-limit rules](/features/front-door-rules) change back too. The restore becomes a new version, so
+nothing is lost.
+
+A browser that saw a `301` or `308` can keep it after your fix. That's why we test with a `302` first. The
+[runnable test](/examples/edge-rule-rollback.zip) breaks a redirect on a throwaway app, restores the rules and
+checks that the same deployment still serves all traffic.
+
 ## How other platforms compare
 
 | Platform                          | Adding a permanent redirect                                                                                                                                                                                                            |
@@ -78,5 +104,3 @@ We deployed the sample once to a disposable private Gregale app on Scale. Authen
 The deployment list was unchanged, and the same deployment UUID remained at 100% traffic after the rule took effect. We checked one hop on the Gregale app hostname; we did not test anonymous ingress, a custom-domain migration, or indexing.
 
 For a custom hostname that isn’t ready, see [how to diagnose pending DNS or HTTPS](/articles/custom-domain-stuck-pending-dns-ssl).
-
-If a redirect goes to the wrong destination, [fix the rule or restore a saved rule set](/articles/undo-bad-redirect-without-redeploying) without rolling back your app.
