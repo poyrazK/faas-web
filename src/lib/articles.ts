@@ -493,17 +493,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Find whether a cron was skipped, queued, or failed, and compare how Render, Railway, Vercel, Heroku and Cloud Scheduler handle overlaps and missed runs.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-28',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Why did my cron job not run?',
         answer:
-          'Check the expression, timezone, enabled state, and scheduled occurrences. A schedule can deliberately skip a time when a previous invocation is still active.',
+          'Look at the run history first. No row means the cron is off, uses another timezone, or was skipped because the run before it was still going. A row with failed or timeout names the reason.',
       },
       {
         question: 'How can I tell if a cron was skipped or failed?',
         answer:
-          'On Gregale, cron occurrences shows scheduler decisions for scheduled times; cron runs shows executions that started and their outcomes. A skip does not necessarily create a run.',
+          'On Gregale, cron runs lists every run that started and how it ended, so a failure has a row and a skipped time has none. For a cron with a schedule policy, cron occurrences also lists the skipped times with the reason.',
       },
       {
         question: 'Does manually running a cron change its schedule?',
@@ -519,6 +519,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Should every failed cron job retry?',
         answer:
           'No. Retry a temporary failure when another attempt can succeed. Stop on permanent input errors. Hold and reconcile work when it may already have taken effect.',
+      },
+      {
+        question: 'Why does my cron job say success when nothing happened?',
+        answer:
+          'The app answered, but the job did not run or did not finish. In our test, a redirect to a login page and a 202 answer with work left to do were both recorded as success. Call the exact path with POST, and finish the work before you answer.',
       },
     ],
   },
@@ -553,7 +558,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Roll out API request validation in observe, warn and block modes. Test malformed and valid JSON against one route on Gregale.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'How do I add JSON Schema request validation without breaking existing clients?',
@@ -563,12 +568,17 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What happens when a request fails edge validation?',
         answer:
-          'Observe and warn let the request reach the app, with a warning header in warn mode. Block returns HTTP 422 with request validation errors.',
+          'Observe and warn let the request reach the app, with a warning header in warn mode. Block returns HTTP 422 with the first problem it found. A content type that is not on the list gets HTTP 415 in every mode.',
       },
       {
         question: 'Does edge JSON Schema validation replace application checks?',
         answer:
           'No. Keep authorization, business rules and validation for entry points not covered by the edge rule in the application.',
+      },
+      {
+        question: 'Do rejected requests wake a sleeping app or cost money?',
+        answer:
+          'No. We sent 20 bad or oversized requests to a sleeping Gregale app. The edge refused them all, and the app stayed asleep with 0 billed seconds.',
       },
     ],
   },
@@ -11373,7 +11383,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Workers Free allows 100,000 requests a day and 10 ms of CPU per request. What fits in that, the error at each limit, and what the $5 Paid plan adds.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-03',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Is Cloudflare Workers free?',
@@ -11395,6 +11405,11 @@ export const ARTICLES: readonly Article[] = [
         answer:
           '$5 a month, including 10 million requests and 30 million CPU milliseconds. Past that, requests cost $0.30 per million and CPU time $0.02 per million milliseconds, with no egress charges.',
       },
+      {
+        question: 'What can a Worker do in 10 ms of CPU time?',
+        answer:
+          'Check a signed token, validate a small JSON body or render a short page: in our Node.js test each took under 0.1 ms. A bcrypt password check took 55 ms and PBKDF2 with 600,000 rounds 77 ms, so password hashing needs the paid plan or another service.',
+      },
     ],
   },
   {
@@ -11403,7 +11418,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Vercel runs FastAPI, Flask, Django, Go servers and, in beta, any Dockerfile. What doesn’t work, the limits they share and what a container really costs.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-25',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Can Vercel run Python?',
@@ -11429,6 +11444,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does Vercel support WebSockets?',
         answer:
           'Yes, on every plan. A connection stays on one function instance and closes when the function reaches its maximum duration, so clients should reconnect.',
+      },
+      {
+        question: 'Can I use SQLite on Vercel or another serverless host?',
+        answer:
+          'Not for data you want to keep. On Vercel the file is gone when the instance stops. On Gregale our rows stayed while the app paused and woke up, but the next release started with an empty file. Use a managed database on both.',
       },
     ],
   },
@@ -11596,7 +11616,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Cloud Run, Azure Container Apps, Fly.io, Koyeb and Modal scale to zero; Render Free and Heroku Eco sleep. Compare idle timeouts and the next request.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-28',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Does Google Cloud Run scale to zero?',
@@ -11632,6 +11652,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Why does my scale-to-zero app never stop billing?',
         answer:
           'Because it is never quiet for long enough. Fly.io stops a Machine after several idle minutes, Railway sleeps a service 5 to 10 minutes after its last outbound traffic, Koyeb scales Standard Instances to zero after 5 minutes and Render Free spins down after 15. A webhook, poller or uptime check every minute keeps the app running and billed all month. Gregale pauses an app about a second after each request instead, and paused seconds are not billed.',
+      },
+      {
+        question: 'What keeps an app from scaling to zero?',
+        answer:
+          'Open streams and WebSockets on every host, and regular traffic on hosts that wait for minutes of silence. In our test on Gregale, one open browser stream was billed for the whole 510 seconds, an uptime check once a minute for 19 seconds, and an app nobody used for 4 seconds.',
       },
     ],
   },
@@ -12964,7 +12989,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Build an exact Git commit by SHA on Gregale, stage it before serving traffic, and know when to roll back an existing release instead.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Can I deploy a Git commit that was never deployed before?',
@@ -12980,6 +13005,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'How can I verify a pinned commit before it serves traffic?',
         answer:
           'For an eligible request-mode app, stage the reviewed commit at 0% or deploy a detached checkout with --source=head --no-traffic. Verify the candidate by deployment ID and check the traffic table before promoting it.',
+      },
+      {
+        question: 'Is an old commit rebuilt exactly as it was?',
+        answer:
+          'Only the source is the same. The build uses today’s tools: in our test a 2023 commit that asked for Node >=14 got Node 24. Keep a lock file, an exact runtime version and base images pinned by digest in Git if you need the same build again.',
       },
     ],
   },
@@ -13690,7 +13720,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Porter, Qovery, Render, Railway, Fly.io, Cloud Run, Koyeb, DigitalOcean and Gregale compared: own-cloud fees, the same app’s cost, releases and regions.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-24',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'What is the best Northflank alternative?',
@@ -13721,6 +13751,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Which Northflank alternative stops billing when an app is idle?',
         answer:
           'Gregale pauses an app about a second after its last request and stops billing. Google Cloud Run and Koyeb can scale to zero, and Fly.io Machines can stop when idle.',
+      },
+      {
+        question: 'How long does it take to replace a leaked key in all apps?',
+        answer:
+          'On Gregale, one command changed a key that four apps shared, and all four used the new one after 4.2 seconds. Make the new key at its provider first and delete the old one there. A new value in the host alone does not cancel the leaked key.',
       },
     ],
   },
@@ -15012,12 +15047,12 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Pull a private image from GHCR, Amazon ECR, Docker Hub, Artifact Registry or ACR with one stored credential, and no 12-hour ECR refresh. Vs Render and Railway.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'How do I deploy a private GHCR image on Gregale?',
         answer:
-          'Create a classic GitHub personal access token with read:packages, store it with printf "%s\\n" "$TOKEN" | gregale registry set --app my-api --registry ghcr.io --user my-github-user --password-stdin, then run gregale deploy --image ghcr.io/acme/api@sha256:<digest>.',
+          'Log in with docker login ghcr.io and a classic GitHub token that has read:packages. Then run gregale deploy --name my-api --image ghcr.io/acme/api@sha256:<digest> --docker-config ~/.docker. It creates the app, saves the login and deploys.',
       },
       {
         question: 'Do I have to refresh ECR credentials every 12 hours?',
@@ -15038,6 +15073,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can a Dockerfile build use a private base image?',
         answer:
           'Yes. A Dockerfile build uses the app’s registry credentials for its FROM images. For ECR base images, store an ECR password with the username AWS, because an ECR access key can’t be used for FROM images.',
+      },
+      {
+        question: 'What happens to a running app when the registry token expires?',
+        answer:
+          'Nothing until the next deploy. Gregale keeps its own copy of a deployed image. We deleted the login and then the whole registry, restarted the app from zero both times, and it came back. A new deploy without a valid login fails, and the old version keeps serving.',
       },
     ],
   },
@@ -16411,7 +16451,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Pusher bills connections, from $49 a month. Ably bills monthly users, from $29. Delivery, limits and cost examples, plus seven alternatives such as Centrifugo.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-25',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Is Ably better than Pusher?',
@@ -16437,6 +16477,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can WebSockets stay open while my backend sleeps?',
         answer:
           'Yes, if another service holds them. Pusher, Ably and Cloudflare Durable Objects do that. Gregale managed realtime, in beta on paid plans from $10 a month, does it for apps on Gregale, with 200 connections on Hobby.',
+      },
+      {
+        question: 'How do I get messages that were sent while the client was offline?',
+        answer:
+          'Store every message with a rising id, and after a reconnect ask your API for everything after the last id. Wait until the channel is subscribed and hold new messages until the answer is there. Without that, our client lost 214 of 300 messages when the API was slow.',
       },
     ],
   },
@@ -17125,7 +17170,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Set per-route request body limits at the Gregale edge and verify a 413 on one endpoint while the same file passes another.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-04',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Can two API routes have different upload size limits?',
@@ -17141,6 +17186,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does an upload size limit validate file content?',
         answer:
           'No. It limits body size. Keep file type, authorization and content checks in your application or direct upload flow.',
+      },
+      {
+        question: 'Does an upload limit count compressed or uncompressed bytes?',
+        answer:
+          'It counts the bytes that are sent. In our test, 1 MiB of zeros compressed to 1,051 bytes passed a 64 KiB limit. If your framework unpacks request bodies, set a second limit on the unpacked size there.',
       },
     ],
   },

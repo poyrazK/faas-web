@@ -55,8 +55,34 @@ data. The misuse that customers have reported so far involved AI provider keys.
 2. **Read each provider's usage and access log** from October 30 until the day you
    rotated.
 3. **Change database passwords,** then restart the apps that use them.
-4. **Ask the next host the same questions,** including us: who can read a stored
-   secret, is there a log of who did, and how quickly can you replace all of them?
+4. **Ask the next host the same questions,** including us: can a stored value be read
+   back, is there a log of changes, and how quickly can you replace a key everywhere?
+
+### How we answer those questions
+
+We tried it on Gregale on December 29, 2026, with one key shared by four live apps:
+
+| Question                           | What we saw                                                                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| How long does a key change take?   | One command. The first app used the new key after 2.1 seconds, all four after 4.2                                                       |
+| Can a stored value be read back?   | No. The CLI shows names, versions, dates and a hash. But whoever may deploy code to an app can make the app print its keys, on any host |
+| Is there a log?                    | Yes. Every set, link and rotation has an entry with the time, the key's name and the account, without the value                         |
+| Does the old value stay somewhere? | Yes, for 30 days, so that you can undo a mistake. After a leak, destroy it with one more command                                        |
+
+```bash
+gregale secret-group create ai-keys
+printf 'AI_API_KEY=%s\n' "$AI_API_KEY" | gregale secret-group set ai-keys --from-stdin
+gregale secret-group link ai-keys --app api
+gregale secret-group link ai-keys --app worker
+
+# the day you have to change it everywhere
+printf 'AI_API_KEY=%s\n' "$NEW_KEY" | gregale secret-group rotate ai-keys --from-stdin --restart
+gregale secret-group version purge ai-keys AI_API_KEY --yes
+```
+
+Don't leave out `--restart`. Without it, a running app keeps the old key until its next
+start, and the command tells you which apps those are. More about this in
+[secret groups](/docs/secret-groups).
 
 ## Which alternatives run in your own cloud account?
 
@@ -251,6 +277,24 @@ object storage connect to an app with one command each.
   MongoDB or Redis, and no way to run in your own cloud account. If you need any of
   those, pick another tool from this page.
 
+### We released a bug on purpose
+
+A small API on Gregale got 10 requests a second. We then released a version with a typo that broke
+its only useful route. The start page still worked, so every health check was green. We did it twice
+on December 29, 2026, and touched nothing after the release:
+
+| How the bug was released                        | Failed requests                      | How it ended                                          |
+| ----------------------------------------------- | ------------------------------------ | ----------------------------------------------------- |
+| The default: a small share of the traffic first | 65 of about 1,200 in those 2 minutes | Rolled back by itself 2 minutes after the first error |
+| To everyone at once, with automatic rollback    | 749, every single request            | Rolled back by itself after 75 seconds                |
+
+The second row is what a release looks like on a host that switches all traffic at once, and that is
+the good case. Without an automatic rollback, the errors go on until somebody notices. On Northflank
+you can build the first row too, but you raise the traffic share by hand.
+
+The gradual release has a limit you should know: the broken version stayed up longer, because a
+small share of the traffic needs more time to prove that something is wrong.
+
 ## How to try one before you move
 
 1. **Pick one service without a disk.** Leave the rest on Northflank.
@@ -259,7 +303,8 @@ object storage connect to an app with one command each.
 3. **Deploy the same image.** Northflank builds a normal container image, so you can
    often skip the build step in the test.
 4. **Break something on purpose.** Release a version that returns errors, and time how
-   long it takes until users get the old one again.
+   long it takes until users get the old one again. [Our own result](#we-released-a-bug-on-purpose)
+   is above.
 5. **Compare one full week of cost,** with egress and disks. For your own cloud, add the
    provider's bill.
 6. **Move the database last.** A dump and restore needs a pause in writes. Keep the old

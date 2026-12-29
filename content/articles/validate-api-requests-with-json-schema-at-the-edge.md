@@ -1,4 +1,4 @@
-**Start validating API requests at the edge in observe mode, then warn, then block.** Gregale lets you try a JSON Schema on a single route before it starts rejecting existing clients. A schema-valid request still goes to the application; an invalid one in block mode gets a 422 with validation details.
+**Start validating API requests at the edge in observe mode, then warn, then block.** Gregale lets you try a JSON Schema on a single route before it starts rejecting existing clients. A schema-valid request still goes to the application; an invalid one in block mode gets a 422 with validation details. One thing is enforced in every mode: a request whose content type isn't on the rule's list gets an HTTP 415, even in observe mode.
 
 | Mode      | What a client sending an invalid JSON body sees                                 | When to use it                                                         |
 | --------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -19,7 +19,61 @@ Our synthetic `POST /api/quotes` accepts a JSON object containing a positive int
 }
 ```
 
-Create a [validate rule](/docs/edge-rules#validate) for the intended hostname, path, and HTTP method. Set `validate_mode` to `observe`, put the schema in `action.schema`, and declare the content types the route accepts. Start with a narrow route instead of applying one schema across an entire API. A request with a content type outside the rule's list can get HTTP 415; test legitimate media types separately rather than assuming observe mode makes a new content-type restriction harmless.
+Save it as `quote.schema.json` and create a [validate rule](/docs/edge-rules#validate) for that path and method:
+
+```bash
+gregale edge rule create --app my-api --kind validate \
+  --match-host @app --match-path /api/quotes --match-method POST \
+  --validate-schema @quote.schema.json --validate-content-type application/json \
+  --validate-mode observe
+```
+
+Start with one narrow route instead of applying one schema across an entire API.
+
+## Nineteen request bodies, three modes
+
+On December 29, 2026 we put the same schema on three routes of one app, one for each mode, and sent every body to all three. The schema also had an optional `note` of at most 20 characters.
+
+| Body or content type                                 | `observe` | `warn`             | `block` |
+| ---------------------------------------------------- | --------- | ------------------ | ------- |
+| `{"quantity":2}`                                     | 200       | 200                | 200     |
+| `{"quantity":2.0}`                                   | 200       | 200                | 200     |
+| `application/json; charset=utf-8`                    | 200       | 200                | 200     |
+| `"two"`, `"2"`, `0` or `null` as the quantity        | 200       | 200 with a warning | 422     |
+| Quantity missing, or a field the schema doesn't list | 200       | 200 with a warning | 422     |
+| The same field twice, `{"quantity":2,"quantity":-5}` | 200       | 200 with a warning | 422     |
+| An array, an empty body or broken JSON               | 200       | 200 with a warning | 422     |
+| Correct JSON that starts with a byte order mark      | 200       | 200 with a warning | 422     |
+| `text/plain`, a form post or no content type         | **415**   | **415**            | 415     |
+| `application/vnd.api+json`                           | **415**   | **415**            | 415     |
+
+What to take from it:
+
+- **Observe mode still refuses content types.** Small scripts often post JSON without a type, or as `text/plain`, and they would get a 415 from the first minute. To change nothing at all, create the rule with `--mode log`. Ours let the same `text/plain` request through and only counted it. Then list every type you accept, one `--validate-content-type` for each.
+- **`2.0` counts as an integer** in JSON Schema, and the app receives it exactly as it was sent.
+- **A file saved by some Windows editors fails.** They add an invisible byte order mark in front of the JSON.
+- **The answer names one problem at a time.** A body with two wrong fields listed only the first one. A client that fixes it may get a second 422.
+
+A refused body gets an answer like this one. `field` is where the problem is, and `got` says what was wrong with it:
+
+```json
+{
+  "title": "Invalid request",
+  "status": 422,
+  "code": "request_validation_failed",
+  "errors": [{ "field": "/quantity", "expected": "type", "got": "got string, want integer" }]
+}
+```
+
+Count what a rule would have refused before you switch it on:
+
+```bash
+gregale edge rule summary --app my-api --range 24h
+```
+
+Ours answered `12 block, 12 observe, 12 warn` for the first 57 requests: the twelve bad bodies, once for each mode. The 415 answers aren't part of that count.
+
+**A refused request doesn't wake the app.** We sent 20 bad or oversized requests to an app that was asleep. It stayed asleep and was billed for 0 seconds. Ten good requests to the same app came to 17 billed seconds. So on an app that scales to zero, block mode also keeps junk traffic off the bill.
 
 ## See what changes before you enforce it
 

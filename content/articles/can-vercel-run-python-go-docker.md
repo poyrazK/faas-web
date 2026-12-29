@@ -101,6 +101,44 @@ of memory, plus the CPU it really uses.
 A Daemon is the exception. It never stops, so its memory is billed for every hour
 of the month: 2 GB is about $15.
 
+## Seven habits that decide where a backend fits
+
+The left column is what most often stops a move to serverless functions. We tried each one on Gregale on
+December 29, 2026: a FastAPI app from source, a Go server from source, and a Dockerfile with ffmpeg.
+Each app had 512 MB.
+
+| What the backend does                     | Vercel, from its docs                     | Gregale, what we saw                                                                              |
+| ----------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Takes a 48 MB upload through the API      | 4.5 MB, or 20 MiB in beta                 | Arrived complete, checked with SHA-256. Needs Pro; Hobby takes 25 MiB                             |
+| Holds a request open for 150 seconds      | Works, up to 300 s on Hobby               | Stopped at 30 s by default, worked with `--request-timeout 180`. Needs Pro; Hobby allows 1 minute |
+| Holds a WebSocket longer than 5 minutes   | Closes at the function's maximum duration | Still open after 330 seconds, when we closed it                                                   |
+| Works on for 20 s after it has answered   | `waitUntil` in Node.js; Queues for Python | By default it stood still: 2 of 20 steps after 30 s. With `pause: when_idle`, all 20              |
+| Runs ffmpeg                               | In a container, in beta                   | A 60-second 720p clip took 13.8 seconds                                                           |
+| Keeps a SQLite file between requests      | Gone when the instance stops              | 23 rows stayed through several pauses                                                             |
+| Keeps a SQLite file through a new release | Gone                                      | **Gone too: 0 rows**                                                                              |
+
+The last two rows are a trap on both. SQLite looks fine for days, and the next release empties it.
+Use a managed database, wherever you host.
+
+The background row needs one setting in `gregale.yaml`, and then the app is billed for its idle
+minutes too:
+
+```yaml
+lifecycle:
+  pause: when_idle
+```
+
+### How long the first deploy took
+
+| Backend                           | From source to live |
+| --------------------------------- | ------------------- |
+| FastAPI, from `requirements.txt`  | 25 seconds          |
+| Go 1.24 `net/http`, from `go.mod` | 39 seconds          |
+| Dockerfile that installs ffmpeg   | 83 seconds          |
+
+`gregale deploy` found the framework and the start command for the first two. There was no
+Dockerfile and nothing to configure.
+
 ## When Vercel is the right choice
 
 - **Your frontend is already on Vercel** and the backend is a Python, Go or
@@ -154,6 +192,6 @@ or [Does Vercel have cold starts?](/articles/does-vercel-have-cold-starts)
 ## What we verified
 
 Vercel’s runtimes, limits, prices and quotas come from its docs on December 25, 2026. That day the Go and Container runtimes and Daemons were in beta. We didn’t
-deploy to Vercel for this page. Gregale’s plans and limits are from its plans
-page, and its restore times from
-[cold start times by language](/articles/cold-start-times-by-language).
+deploy to Vercel for this page. The Gregale results are from December 29, 2026, on a Scale account.
+Smaller plans have lower limits, which the table names; the rest are on the [plans page](/docs/plans). Its restore
+times are from [cold start times by language](/articles/cold-start-times-by-language).

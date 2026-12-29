@@ -19,7 +19,7 @@ other ways.**
 | Sockets that stay open while the backend sleeps         | Any hosted service here; [Gregale](#gregale-managed-realtime) includes it with the backend |
 
 _Gregale publishes this page. Prices and limits come from each vendor's own pages, checked
-on December 25, 2026. We didn't load-test Pusher or Ably._
+on December 25, 2026. We tested Soketi, Centrifugo and our own realtime service on December 29, 2026. We didn't test Pusher or Ably._
 
 ## Pusher vs Ably
 
@@ -75,6 +75,83 @@ too: 1 million a day is about 9,900 posts in rooms of 100 people.
 | **Cloudflare Durable Objects** | Workers Free: 100,000 requests a day                           | Requests and active time, not sleeping sockets        | You write that part           | No, but you write the hub |
 | **AWS API Gateway WebSockets** | 1 million messages and 750,000 connection minutes free, 1 year | Messages and connection minutes                       | You write that part           | No                        |
 | **Gregale managed realtime**   | Gregale Hobby, $10 a month with 200 connections                | Traffic past the plan's allowance                     | Preview, released per account | No                        |
+
+## We cut the connection: what came back?
+
+One client joined a room and got 5 messages. Then we cut its connection, sent 20 more, let it
+reconnect, and sent 3 more:
+
+| Service                                | Before the cut | Sent while offline | After reconnecting |
+| -------------------------------------- | -------------- | ------------------ | ------------------ |
+| Centrifugo 6.10.6, history switched on | 5 of 5         | **20 of 20**       | 3 of 3             |
+| Soketi 1.6.1                           | 5 of 5         | **0 of 20**        | 3 of 3             |
+| Gregale managed realtime, beta         | 5 of 5         | **0 of 20**        | 3 of 3             |
+
+Everything that did arrive was in order. The zeros aren't bugs. Soketi follows Pusher's protocol,
+which has no memory, and our own recovery is still in preview. The point is that nothing tells the
+user: the room looks fine, and 20 messages are missing.
+
+### Load what was missed, and watch the order
+
+The usual fix is to store each message first, then publish it, and let the client ask your API for
+everything after the last one it has. It works with any service on this page. But the obvious
+version has a hole. We sent 300 messages to three clients and cut all of them six times:
+
+| What the client does after a reconnect                    | Messages lost, fast API | Lost, API half a second slower |
+| --------------------------------------------------------- | ----------------------- | ------------------------------ |
+| Nothing                                                   | 214 of 300              | 213 of 300                     |
+| Asks the API as soon as it is connected                   | 0                       | **214 of 300**                 |
+| Waits for the subscription, holds new messages, then asks | 0                       | 0                              |
+
+The middle version passes every test on a fast laptop. With a slow API, a new message arrives before
+the answer does. The client then remembers the new, higher number and throws the older messages away
+as duplicates. This is the version that lost nothing:
+
+```js
+let last = 0; // the highest message id on screen
+let ready = false;
+const held = [];
+
+const show = (m) => {
+  if (m.id <= last) return;
+  last = m.id;
+  render(m);
+};
+
+const channel = client.subscribe('room-42');
+channel.bind('message', (m) => (ready ? show(m) : held.push(m)));
+
+client.connection.bind('state_change', ({ current }) => {
+  if (current !== 'connected') ready = false;
+});
+
+channel.bind('pusher:subscription_succeeded', async () => {
+  const res = await fetch(`/api/rooms/42/messages?after=${last}`);
+  (await res.json()).forEach(show);
+  held.splice(0).forEach(show);
+  ready = true;
+});
+```
+
+It uses `pusher-js`, so it runs with Pusher, Soketi and Reverb. It needs message ids that only go up.
+
+## What twenty quiet connections cost
+
+We opened 20 connections to each server, sent nothing for seven minutes, and looked at the bill:
+
+|                                          | Soketi or Centrifugo, run as an app on Gregale     | Gregale managed realtime                  |
+| ---------------------------------------- | -------------------------------------------------- | ----------------------------------------- |
+| Billed time in 423 seconds               | 420 seconds                                        | 0 seconds                                 |
+| The same for a month, 512 MB on Hobby    | $18.54 with the plan                               | $10, the plan                             |
+| Replacing the app with 20 clients online | The restart waited until we closed the connections | New version live, all 20 stayed connected |
+
+A socket server is awake as long as one person has a tab open. If the service holds the sockets, the
+backend sleeps, and you can release a new version without cutting anyone off.
+
+Soketi, Reverb and Centrifugo are free programs, but the server they run on isn't. If you choose one
+of them, put it on a host with a fixed price. A small server that never sleeps costs
+[$4 to $7 a month](/articles/northflank-alternatives#what-the-same-app-costs) at Fly.io,
+DigitalOcean or Render, which is less than on Gregale.
 
 ## The alternatives
 
@@ -154,10 +231,10 @@ request. You pay for the app only while it runs, with no price per connection or
 ## Which one for chat?
 
 Ably or Pusher only move the messages. You still build storage, read receipts, moderation
-and push notifications. Store each message in your database first, then publish it. Then a
-lost event is only a delay, because the client loads the rest from your API when it
-reconnects. With that in place, Pusher, Reverb or Gregale is enough for support chat. For
-group chat across regions, ordering is worth Ably's price.
+and push notifications. Store each message in your database first, then publish it, and
+[load what was missed](#load-what-was-missed-and-watch-the-order) after a reconnect. With
+that in place, Pusher, Reverb or Gregale is enough for support chat. For group chat across
+regions, ordering is worth Ably's price.
 
 ## Do you need WebSockets at all?
 
@@ -173,8 +250,17 @@ APIs handle.
 3. **Try the short way first.** Soketi and Reverb accept Pusher clients, and Ably has a
    Pusher adapter, so a test may be a change of host and key.
 4. **Publish to both for a week** and connect 5% of clients to the new one.
-5. **Pull a network cable.** Send 20 messages while a client is offline, reconnect, and count
-   what arrives. That test tells you more than any table here.
+5. **Repeat our cable test with your own app.** Send 20 messages while a client is offline,
+   reconnect, and count what the user sees. Then do it again with half a second of delay in
+   your API.
+
+## How we tested
+
+Soketi 1.6.1 and Centrifugo 6.10.6 ran from their public images on Gregale, each with 512 MB, with
+`pusher-js` 8.6 and `centrifuge` 5.9 as clients. Each message had a number, and we counted what
+arrived. The cost test read the billed seconds before and after. The 300-message test ran against
+Soketi with a small Node.js API that stored every message before it published it. We cut each client
+for 1.5 seconds six times in about 20 seconds, which is much harsher than a normal day.
 
 ## Sources
 

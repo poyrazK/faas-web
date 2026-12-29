@@ -15,6 +15,7 @@ while the app is at zero, and how long the first request then waits.
 | You're on Azure                                             | [Azure Container Apps](#does-azure-container-apps-scale-to-zero)                                                            |
 | A test app that may take a minute to wake                   | [Render](#does-render-scale-to-zero)                                                                                        |
 | What it costs in dollars                                    | [Three monthly bills, worked out](#three-monthly-bills-worked-out)                                                          |
+| Your app never goes to sleep                                | [What keeps an app awake](#what-keeps-an-app-awake-four-habits-measured)                                                    |
 
 _Gregale publishes this page. Each platform’s behavior comes from its own
 docs, checked on December 25, 2026:
@@ -202,6 +203,35 @@ Assumptions: 264 MB on Gregale Free and 520 MB on Hobby; 1 vCPU and 512 MiB on C
 Machine with a 1 GB root file system on Fly.io; 256 MB and 0.05 vCPU on Railway; a nano instance
 on Koyeb._
 
+## What keeps an app awake? Four habits, measured
+
+On December 29, 2026 we ran four copies of the same small app on Gregale for eight and a half
+minutes, each with one habit, and read the billed seconds. The last column is what other hosts'
+docs say about the same habit:
+
+| What was going on                        | Billed on Gregale   | On other hosts                                                                 |
+| ---------------------------------------- | ------------------- | ------------------------------------------------------------------------------ |
+| Nothing, only our first and last request | 4 of 510 seconds    | Sleeps after 5 to 15 quiet minutes on Koyeb, Railway and Render Free           |
+| An uptime check once a minute            | 19 seconds          | Never sleeps on Koyeb, Railway or Render Free; Cloud Run bills only the checks |
+| The app sends telemetry every 10 seconds | 4 seconds           | Never sleeps on Railway, which looks at outbound traffic                       |
+| One browser tab with a live stream open  | **All 510 seconds** | Billed on Cloud Run too: an open stream is a request that hasn't ended         |
+
+Three things to check in your own app before you count on scale to zero:
+
+- **Look for open streams.** Server-sent events and WebSockets cost the same as steady traffic. One
+  forgotten tab keeps the app awake all night. Close idle streams after a few minutes, or let
+  [a service hold the connections](/articles/pusher-ably-alternatives-websockets-scale-to-zero).
+- **Send telemetry before you answer.** It didn't keep our app awake, but there is another side to
+  that: the app was paused, so one of about 50 sends got out. A timer inside an app that sleeps is
+  not a schedule. Use a [cron](/docs/crons) for work that has to happen.
+- **Don't keep anything in memory.** In a longer run of the same test, the two copies that nobody
+  visited for ten minutes were started again from zero. What they remembered was gone. That can
+  happen on every host in this list.
+
+In that longer run, the first request after the quiet ten minutes took 0.64 and 0.76 seconds from our
+desk. The copies that were awake answered in about half a second, so waking up added 0.1 to 0.3
+seconds.
+
 ## Why the timing of requests changes the bill
 
 An app has to be silent for minutes before most platforms stop charging. Webhooks, polling
@@ -226,8 +256,9 @@ Fly.io, Railway or Render.
 
 ## What we verified
 
-Each platform’s docs on December 25, 2026. We didn’t deploy to these platforms
+Each platform’s docs on December 25, 2026. We didn’t deploy to the other platforms
 for this page, so wake times are the ones their docs state; where a platform
-publishes none, the table says so. Gregale’s idle timeouts come from its
+publishes none, the table says so. The four habits ran on Gregale only, on December 29,
+2026, with 512 MB per app. Gregale’s idle timeouts come from its
 plans page, and its restore times from
 [cold start times by language](/articles/cold-start-times-by-language).

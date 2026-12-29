@@ -1,16 +1,55 @@
-To **deploy a specific Git commit without changing your branch**, use the full 40-character commit SHA as the deployment ref. On an existing Gregale app, open **Deploy → Review first**, enter the repository and SHA in **Ref**, then click **Review**. You can build an older commit even if it never had a deployment. You do not need to reset, force-push, or rebind the production branch.
+To **deploy a specific Git commit without changing your branch**, give the deploy the commit's SHA. For a public GitHub repository, or a private one that you connected, that is one command:
+
+```bash
+gregale deploy --repo OWNER/REPO --ref FULL_COMMIT_SHA --name my-api --no-traffic
+```
+
+`--no-traffic` builds the commit and gives it a preview address, while your users keep the current version. You can build a commit that never had a deployment, and nothing moves in Git: no reset, no force-push, no new branch. In the dashboard, the same thing is **Deploy → Review first** with the SHA in **Ref**.
 
 A manual deployment and your branch's auto-deploy rules are separate. On a connected app, deploying a SHA does not change which branch triggers future deployments. The next eligible push can still trigger a new deployment.
 
 ## Build an older commit or roll back an existing release?
 
-| What you want                                      | What to use                                                                                                                                           |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build a Git commit that was never deployed         | Deploy by full commit SHA. Gregale builds a new revision from that source.                                                                            |
-| Return to a previously built and retained revision | Use a [rollback](/docs/rollouts). It reuses the existing deployment instead of rebuilding its Git commit.                                             |
-| Decide which revision is serving now               | Check [production traffic and the exact deployment](/articles/verify-production-deployment). The latest build is not necessarily the serving release. |
+| What you want                                      | What to use                                                                                                                                           | Time in our test                                |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Build a Git commit that was never deployed         | Deploy by full commit SHA. Gregale builds a new revision from that source.                                                                            | 37 s to a preview, then 1.4 s to switch traffic |
+| Return to a previously built and retained revision | Use a [rollback](/docs/rollouts). It reuses the existing deployment instead of rebuilding its Git commit.                                             | 4.2 s                                           |
+| Decide which revision is serving now               | Check [production traffic and the exact deployment](/articles/verify-production-deployment). The latest build is not necessarily the serving release. |                                                 |
 
-Rebuilding an old SHA uses today's build inputs outside Git unless you pinned them: lock dependencies and pin base images by digest when byte-for-byte repeatability matters. Neither deploying an old SHA nor switching traffic on its own undoes a database migration.
+Neither one undoes a database migration.
+
+## What you can write as the ref
+
+We tried eight kinds of ref against one public repository on December 29, 2026. The dry run (`--dry-run`) reads the source and shows the plan without building anything:
+
+| Ref                                     | Result                                                    |
+| --------------------------------------- | --------------------------------------------------------- |
+| Full 40-character commit SHA            | Works, and always means the same code                     |
+| Short SHA, 7 characters                 | Works, but may stop being unique as the repository grows  |
+| Branch name, or `refs/heads/main`       | Works, and means whatever is on the branch at that moment |
+| Last commit of an open pull request     | Works                                                     |
+| **A commit that exists only in a fork** | **Works, although nobody merged it**                      |
+| A SHA that doesn't exist                | Refused: `GitHub could not fetch the requested commit`    |
+| A branch that doesn't exist             | Refused: `GitHub returned an invalid source archive`      |
+
+**Be careful with the fork row.** GitHub keeps a repository and its forks in one network, so it hands out a fork's commit under the original repository's name. A SHA proves which code you get. It doesn't prove who wrote it. If a SHA reaches you in a chat or an issue, check first that it is on your branch:
+
+```bash
+git fetch origin
+git merge-base --is-ancestor "$SHA" origin/main && echo "on main"
+```
+
+## An old commit is not an old build
+
+The source is the same as back then. The rest of the build is from today. We took one small Express repository and deployed three of its old commits:
+
+| Commit from   | Node version it asks for | What was used | Result                                                    |
+| ------------- | ------------------------ | ------------- | --------------------------------------------------------- |
+| January 2023  | `>=14`                   | Node 24.24    | Runs. Express 4.18.2, from the commit's `yarn.lock`       |
+| June 2021     | `>=14`                   | Node 24.24    | Runs                                                      |
+| December 2019 | `>=10 <11`               | Node 10.24    | Builds, but doesn't start: Gregale needs Node 12 or newer |
+
+So the lock file held the packages in place, and the open range `>=14` moved the app ten major versions of Node forward. If you want to rebuild a release exactly, keep three things in Git: the lock file, an exact runtime version, and base images by digest.
 
 ## From the Gregale dashboard
 
@@ -25,7 +64,7 @@ Use **Review first** when you want to avoid changing setup on an unbound app. **
 
 ## From a clean Git checkout
 
-No GitHub App installation is needed for this CLI path: Gregale builds the committed source you upload from your machine. [Download the fixture](/examples/deploy-specific-git-commit.zip) to practice on a disposable app. Its current commit returns `{"version":"main"}` at `/version`; the older commit returns `{"version":"older"}`.
+Use this path when the commit isn't on GitHub, or when you have it in front of you. Gregale builds the committed source you upload from your machine, so it needs no GitHub App. [Download the fixture](/examples/deploy-specific-git-commit.zip) to practice on a disposable app. Its current commit returns `{"version":"main"}` at `/version`; the older commit returns `{"version":"older"}`.
 
 After extracting the ZIP, run this inside the fixture directory with Git, `curl`, `jq`, OpenSSL, and the [Gregale CLI](/docs/install). Export `FAAS_TOKEN` for a disposable workspace with permission to create and deploy apps. Use the same token for the guard and the CLI.
 
@@ -72,4 +111,4 @@ gregale release traffic status "$APP"
 
 Confirm the candidate gets 100%. If the app has a reachable stable URL, request `/version` through that URL using its normal access controls. An exact-deployment check and a stable URL request answer different questions. Clean up the disposable app when you are done.
 
-**What was tested:** The downloadable CLI fixture was run on a disposable Gregale app. The deployed commit IDs and returned version markers matched, and guarded promotion moved the older revision from 0% to 100%. The dashboard walkthrough describes the reviewed-source flow; the hosted fixture did not exercise a connected GitHub account.
+**What was tested:** On December 29, 2026 we ran the eight refs and the three old commits against [Render's public Express example](https://github.com/render-examples/express-hello-world) with `gregale deploy --repo`, promoted the 2023 commit and rolled back again. The downloadable fixture ran on a disposable app before that: the commit IDs and version markers matched, and guarded promotion moved the older revision from 0% to 100%. We only dry-ran the commit from the fork. The dashboard steps describe the reviewed-source flow, which we didn't time.

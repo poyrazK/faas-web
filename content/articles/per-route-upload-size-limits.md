@@ -1,7 +1,9 @@
-Put the upload limit on the route, not across the whole API. On Gregale,
-a `limit` edge rule can allow a 256 KiB batch import while rejecting an
-avatar request over 64 KiB. A request over the active cap gets
-[HTTP 413](/articles/413-request-entity-too-large) `request_too_large`. You can change the rule without a new deployment.
+**Put the upload limit on the route, not across the whole API.** On Gregale, a `limit` edge rule
+can allow a 256 KiB batch import while rejecting an avatar request over 64 KiB. A request over the
+active cap gets [HTTP 413](/articles/413-request-entity-too-large) `request_too_large` and never
+reaches your code. You can change the rule without a new deployment. The limit is exact to the byte,
+but it has four gaps that surprise people: other methods, compressed bodies, multipart forms and
+overlapping rules. [We tested each one](#where-a-size-limit-leaks).
 
 [Download the runnable example](/examples/route-upload-limits.zip).
 It uses two routes on the same disposable app. It doesn't store the uploads.
@@ -31,29 +33,84 @@ request earlier. A Gregale rule doesn't raise those limits.
 
 ## 2. Test the same bytes on both routes
 
-The example uses fixed-length binary bodies. The same 128 KiB file must get
-413 on `/avatar` and 200 on `/import`. The receiving app returns the byte
-count and SHA-256 so an empty response handler or a truncated body won't look
-like a successful upload.
+Send the same file to both routes. It has to pass on one and fail on the other. This is what a live
+app answered on December 29, 2026:
 
-| Request body | Route     | Expected with the rules |
-| ------------ | --------- | ----------------------- |
-| 64 KiB       | `/avatar` | 200, exact bytes        |
-| 128 KiB      | `/avatar` | 413                     |
-| 128 KiB      | `/import` | 200, exact bytes        |
-| 256 KiB + 1  | `/import` | 413                     |
+| Request body            | Route     | Answer                 |
+| ----------------------- | --------- | ---------------------- |
+| 65,536 bytes (64 KiB)   | `/avatar` | 200, every byte intact |
+| 65,537 bytes            | `/avatar` | 413                    |
+| 131,072 bytes (128 KiB) | `/avatar` | 413                    |
+| 131,072 bytes           | `/import` | 200, every byte intact |
+| 262,144 bytes (256 KiB) | `/import` | 200, every byte intact |
+| 262,145 bytes           | `/import` | 413                    |
 
-To inspect a rejection yourself, use a synthetic file and curl:
+The app returned the byte count and a SHA-256 of what it got, so an empty handler or a cut-off body
+couldn't look like a success. To try it yourself, use a file you made up:
 
 ```sh
+head -c 131072 /dev/urandom > synthetic.bin
 curl -sS -i -H 'Content-Type: application/octet-stream' \
   --data-binary @synthetic.bin https://YOUR-APP.gregale.app/avatar
 ```
 
-Inspect the response body as well as the status. The drill checks Gregale's
-`request_too_large` problem and the app's own receipt separately. It also sends
-oversized bodies before the rules are set, then checks that the same original
-deployment is still at 100% afterward.
+Read the body too, not only the status. It names the limit and the size it saw:
+
+```json
+{
+  "title": "Request body too large",
+  "status": 413,
+  "code": "request_too_large",
+  "limit": 65536,
+  "observed": 65537
+}
+```
+
+## Where a size limit leaks
+
+We then tried to get past the 64 KiB rule on `/avatar`, or to trip over it by accident:
+
+| What we sent                                        | Answer                       |
+| --------------------------------------------------- | ---------------------------- |
+| A file of exactly 64 KiB in a multipart form        | 413: the form made it 65,746 |
+| 128 KiB with `PUT` instead of `POST`                | **200**                      |
+| 1 MiB of zeros, compressed with gzip to 1,051 bytes | **200**                      |
+| 128 KiB in chunks, without a `Content-Length`       | 413                          |
+| 128 KiB to `/avatar/`, with a slash at the end      | 413                          |
+
+- **List every method.** A rule for `POST` says nothing about `PUT` or `PATCH`. Repeat
+  `--match-method`, or leave it out to cover all of them.
+- **The limit counts bytes on the wire.** Our app received 1,051 bytes, and unpacking them would give
+  1 MiB. If your framework unpacks request bodies, set a limit on the unpacked size there.
+- **Leave room for the form.** Ours added 210 bytes for one file with a short name. Allow a few
+  kilobytes more than the largest file, and check the file's own size in the app.
+
+### When two rules match the same path
+
+We put 64 KiB on `/wide/**` and 256 KiB on `/wide/import`, both with the default priority. A 128 KiB
+request to `/wide/import` got a 413: the wide rule decided. With priorities it worked. The lower
+number wins:
+
+```sh
+gregale edge rule create --app my-api --kind limit --match-host @app \
+  --match-path '/api/**' --match-method POST --limit-max-body-bytes 65536 --priority 200
+
+gregale edge rule create --app my-api --kind limit --match-host @app \
+  --match-path /api/import --match-method POST --limit-max-body-bytes 262144 --priority 10
+```
+
+### A refused upload doesn't wake the app
+
+We sent 20 requests that were too large, or that broke a schema rule, to an app that was asleep. The
+edge refused all 20, the app stayed asleep, and it was billed for 0 seconds. Ten normal requests to
+the same app came to 17 billed seconds. A script that posts huge files at your API can't run up the
+app's compute time that way.
+
+### A 413 doesn't save the sender any time
+
+We posted 25 MiB to the 256 KiB route. The refusal came after 22 seconds, when our connection had
+sent the whole file. So check the size in the browser as well, before the upload starts. That check
+is for the user's comfort. The rule is the one that protects the app.
 
 ## 3. Run the drill on a disposable app
 
