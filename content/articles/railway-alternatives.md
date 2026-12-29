@@ -34,12 +34,49 @@ own pricing page or docs, checked on December 24, 2026._
 - **Compute stays on.** Outside the Free plan, a service runs and bills all the
   time unless you turn on
   [Serverless](https://docs.railway.com/reference/app-sleeping) and redeploy. It
-  can then sleep after 5 to 10 minutes without outbound traffic, and an open
-  database connection can keep it awake.
+  can then sleep after 5 to 10 minutes without outbound traffic, and
+  [an open database connection keeps it awake](#an-open-database-connection-keeps-a-quiet-service-running).
 - **A bad release reaches everyone.** Once its
   [health check](https://docs.railway.com/deployments/healthchecks) passes, a new
   version takes all traffic. You
   [roll back from the dashboard](https://docs.railway.com/deployments/deployment-actions).
+
+### An open database connection keeps a quiet service running
+
+Railway decides by outbound packets whether a service is idle. Its
+[Serverless docs](https://docs.railway.com/deployments/serverless) name what counts: database connections that
+are kept open, a connection pooler, framework telemetry, a time check, and traffic to your other services on the
+private network. So an ordinary API with a connection pool may never sleep, not even at night. The metrics tab
+shows only public traffic, so you won't see the cause there. The first request after a sleep can also return a
+502, so set your uptime monitor to try twice.
+
+Whether your app holds a connection depends on the library, and most people never chose:
+
+| Library              | What it does with idle connections, by default | How to let them go                     |
+| -------------------- | ---------------------------------------------- | -------------------------------------- |
+| node-postgres (`pg`) | Closes them after 10 seconds                   | Don't set `min` or a long idle timeout |
+| Go `database/sql`    | Keeps 2 open                                   | `db.SetConnMaxIdleTime(...)`           |
+| SQLAlchemy           | Keeps up to 5 open                             | `poolclass=NullPool`                   |
+| HikariCP (Java)      | Keeps the whole pool open, 10 connections      | `minimumIdle=0` and an `idleTimeout`   |
+
+The same habit costs money on Gregale, so that is where we measured it, on December 29, 2026. A small Node API
+with a managed PostgreSQL database got one request with one query every five minutes. First its pool held on to
+its connections. Then we let the pool close them after half a second, with `idleTimeoutMillis: 500`. That has
+to be shorter than the second after which Gregale pauses an idle app:
+
+| While one request came every 5 minutes | Pool holds connections                | Pool closes them after 0.5 s                |
+| -------------------------------------- | ------------------------------------- | ------------------------------------------- |
+| App time billed                        | About 230 seconds an hour             | About 36 seconds an hour                    |
+| Database awake                         | About 50 minutes an hour              | 27 minutes an hour                          |
+| Time for the query                     | 16 ms, or 1 second after it had slept | 0.7 to 0.9 seconds, because it starts first |
+
+Each run lasted about 20 minutes, and we scaled the numbers to an hour. Letting go of the connections cut the app's
+time to a sixth and the database's to about half. What you pay for it is a slower first query. And a query every
+five minutes still keeps a database awake almost half the time, so if an uptime check is the only caller at
+night, point it at a path that doesn't ask the database anything.
+
+Don't move for this alone if you have one small service. An app that uses 100 MB costs about $1 a month in
+memory on Railway, awake or not. It starts to count with ten quiet services, or with one that holds 1 GB.
 
 ### When to stay on Railway
 
@@ -242,6 +279,19 @@ Railway setting step by step; see also the
 [the Railway configuration migration guide](/articles/railway-json-config-as-code-deprecated)
 shows where each field goes in `gregale.yaml`.
 
+We tried it on December 29, 2026 with a small Node service and its `railway.json`. Gregale doesn't read that
+file, and most of it wasn't needed: the start command came from `package.json`, and Gregale found the `/health`
+path in the code. Only the migration in `preDeployCommand` has to be written down again, in `gregale.yaml`:
+
+```yaml
+access: public
+release:
+  command: npm run migrate
+```
+
+With the migration included, the service was live after 68 seconds. Without `access: public`, an app on a paid
+plan answers only requests that carry a Gregale API key.
+
 In commands, from the app's repository:
 
 ```bash
@@ -254,7 +304,8 @@ gregale add postgres --app my-api --region <region>
 
 ## Sources
 
-Checked against each vendor's own pages on December 24, 2026:
+Checked against each vendor's own pages on December 24, 2026, and Railway's Serverless page again on
+December 29:
 [Railway pricing](https://railway.com/pricing),
 [Railway plans](https://docs.railway.com/reference/pricing/plans),
 [Railway regions](https://docs.railway.com/deployments/regions),

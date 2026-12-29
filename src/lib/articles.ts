@@ -13399,7 +13399,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Eight Railway alternatives by need: fixed prices, more regions, your own cloud or self-hosting. With worker, database and cost tables, and when to stay.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-24',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'What is the best Railway alternative?',
@@ -13425,6 +13425,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does Railway have a spending limit?',
         answer:
           'Yes. You can set a hard limit on usage, and Railway takes all your workloads offline when you reach it. On Gregale, paid plans start with a cap on overage already set.',
+      },
+      {
+        question: 'Why does my Railway service not sleep when Serverless is on?',
+        answer:
+          'Something in it still sends packets. Railway counts open database connections, connection poolers, telemetry, time checks and traffic to your other services, and a service sleeps only 5 to 10 minutes after the last one. Go, SQLAlchemy and HikariCP keep database connections open by default. The setting also needs a new deployment before it works.',
       },
       {
         question: 'Is there a Railway alternative with automatic rollback?',
