@@ -5711,9 +5711,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'queue-worker-cost-when-idle',
     title: 'What a queue worker costs when no jobs arrive',
     summary:
-      'An idle worker polling Postgres used 1.95 s of CPU an hour. Memory is what you pay for; polling costs latency and database queries.',
+      'What an idle queue worker costs in CPU, memory and waiting time, measured on a laptop and on a live platform, and two ways to pay nothing while no jobs arrive.',
     publishedOn: '2026-12-20',
-    updatedOn: '2026-12-20',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Does polling the database every second use much CPU?',
@@ -5734,6 +5734,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Is LISTEN/NOTIFY reliable enough for a job queue?',
         answer:
           "Use it to wake the worker, not as the only signal. Notifications aren't stored, so a worker that's reconnecting misses them; keep a fallback poll every 30 to 60 seconds.",
+      },
+      {
+        question: 'Why does my LISTEN/NOTIFY worker pick up jobs late on a managed database?',
+        answer:
+          "The connection string probably goes through a pooler in transaction mode, which doesn't pass notifications on. In our test on December 29, 2026, three jobs waited 7, 16 and 29 seconds for the fallback check. Use a direct connection, or check the table every second or two.",
       },
     ],
   },
@@ -12265,14 +12270,14 @@ export const ARTICLES: readonly Article[] = [
     slug: FASTAPI_JOBS_SLUG,
     title: 'Where to host a FastAPI app with background jobs and Postgres',
     summary:
-      'Which background work belongs in BackgroundTasks, crons, jobs or a worker, a Compose setup that runs the API, the worker and managed Postgres on Gregale, and how Render, Railway, Fly.io and Heroku compare.',
+      'When to use BackgroundTasks, a cron or a worker with Postgres for FastAPI, and where to host all three. Tested: which jobs get lost, wait or run twice.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-11-25',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Where should I host a FastAPI app with background jobs and Postgres?',
         answer:
-          'On a platform that runs the API, a worker and managed Postgres together and deploys them as one unit. Gregale does this from a Compose file on Hobby and up, runs migrations before each release and rolls a bad release back on its own (in beta). Render, Railway, Fly.io and Heroku also run a web service, a worker and Postgres side by side.',
+          'On a platform that runs the API, a worker and managed Postgres side by side. Gregale does this from a Compose file on Hobby and up and runs your migrations before each release. Render, Railway, Fly.io and Heroku also run a web service, a worker and Postgres side by side.',
       },
       {
         question: 'Do I need Redis for FastAPI background jobs?',
@@ -12283,6 +12288,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does a background worker scale to zero on Gregale?',
         answer:
           'No. A worker service runs, and is billed, all the time, as it does on other platforms. The API pauses between requests, crons wake the app on a schedule, and jobs (in beta) run only while they work, so move scheduled or batch work there if the worker would mostly wait.',
+      },
+      {
+        question: 'Do FastAPI BackgroundTasks finish on a host that scales to zero?',
+        answer:
+          'On Gregale, a task that computes or waits for a network answer finished in our test of December 29, 2026. A task that slept for a second at a time was paused after 2 of 20 steps. Set lifecycle.pause to when_idle, or give such work to a worker.',
       },
     ],
   },
@@ -12761,9 +12771,9 @@ export const ARTICLES: readonly Article[] = [
     comparison: ['cloud-run', 'heroku', 'koyeb'],
     title: 'Where to host a gRPC API in 2026, and which hosts scale it to zero',
     summary:
-      'Which hosts pass gRPC through to your server, from Cloud Run and Fly.io to Render, Railway, Heroku and Koyeb, and which wake on a gRPC call. Tested on Gregale.',
+      'Which hosts pass gRPC through, from Cloud Run and Fly.io to Render and Koyeb, which wake on a call, and what a release or a large message does to a client.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-05',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Which hosting platforms support gRPC?',
@@ -12789,6 +12799,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can I call a gRPC service from another service on Gregale?',
         answer:
           'Yes. Other apps in the account reach it at APP.svc.gregale:10081 with a plaintext channel. In the production run, a health check over that address took 39 ms and a unary call 8 ms.',
+      },
+      {
+        question: 'What happens to open gRPC streams when I deploy a new version?',
+        answer:
+          'On Gregale, a stream that was open during a normal release finished on the old version, all 100 messages, in our test of December 29, 2026. With --rollout immediate, the stream ended early with UNKNOWN. Write clients so they can open a new stream and continue.',
       },
     ],
   },
@@ -14974,9 +14989,9 @@ export const ARTICLES: readonly Article[] = [
     slug: STORED_WORKFLOW_RECOVERY_SLUG,
     title: 'Diagnose and recover failed stored workflows and missed schedules safely',
     summary:
-      'Inspect failed DAG blockers with `gregale workflow diagnose`, resume mid-run preserving completed steps (`expected_resume_count`, up to 16 resumptions), opt into `catch_up: latest` schedules and run rate-limited recovery batches.',
+      'Resume workflows that stopped when a provider went down, without charging anyone twice, and decide what happens to missed schedules. Tested with a real outage.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-28',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Does resuming a failed stored workflow re-run already completed steps?',
@@ -14998,6 +15013,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'What happens when a scheduled workflow is still running at its next fire?',
         answer:
           'With overlap: skip, the default, Gregale skips that minute and records it as skipped_overlap in gregale workflow schedule history. overlap: allow lets runs overlap up to the app’s concurrent-run limit.',
+      },
+      {
+        question: 'Can I fix my code and then resume the failed workflow run?',
+        answer:
+          'No. A resumed run stays on the code it started with. We deployed a new version and resumed an old run on December 29, 2026: it finished on the old code. Resume after an outage; after a bug, deploy the fix and start a new run.',
       },
     ],
   },
@@ -15686,9 +15706,9 @@ export const ARTICLES: readonly Article[] = [
     slug: DEPLOY_DIFF_SLUG,
     title: 'Preview deploy diffs, SBOM changes and environment drift in CI',
     summary:
-      'Preview config changes and quota breaks before deploying, compare staging and production environment variables, and diff releases without plaintext secrets.',
+      'See what a deploy would change before you run it, compare two releases or staging with production, and which broken deploys the check misses.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-12',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Does POST /v1/apps/{slug}/diff create any release or require MFA?',
@@ -15704,6 +15724,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does POST /v1/apps/{slug}/diff replace OpenAPI breaking-change checks?',
         answer:
           'No. App deploy diff reports quota breaks and text-level runtime or env warnings; response schema compatibility is checked via /v1/apps/{slug}/openapi/diff.',
+      },
+      {
+        question: 'Does gregale deploy --diff catch broken code?',
+        answer:
+          'No. It checks settings, limits and misspelled keys. In our test on December 29, 2026, an app with a syntax error was called ready to deploy; the real deploy then failed after 46 seconds and the old version kept serving. Run your tests and gregale doctor --strict next to it.',
       },
     ],
   },
@@ -16169,9 +16194,9 @@ export const ARTICLES: readonly Article[] = [
     slug: BLOCK_COUNTRIES_SLUG,
     title: 'Block countries and IP ranges at the edge, without code',
     summary:
-      'Refuse requests from chosen countries or IP ranges at Gregale’s gateway with one command, or keep them in a list rules share. Tested from a blocked country.',
+      'Refuse requests from chosen countries or IP ranges at the edge with one command. We tried over 20 ways to get past the rule from a blocked country.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'How do I block a country on Gregale?',
@@ -16198,15 +16223,20 @@ export const ARTICLES: readonly Article[] = [
         answer:
           'No. A VPN or proxy in an allowed country gets through. Country blocking filters on network location, not on identity.',
       },
+      {
+        question: 'Can a visitor get past a country block by changing the URL or headers?',
+        answer:
+          'Not in our test on December 29, 2026. Encoded letters, extra slashes, dots and capital letters in the path all ended in 403, and so did 8 headers that claim another address or country. A VPN or a server in an allowed country does get through.',
+      },
     ],
   },
   {
     slug: OWASP_WAF_SLUG,
     title: 'Add an OWASP Core Rule Set WAF to your API without code',
     summary:
-      'Block SQL injection, XSS and path traversal at Gregale’s gateway with the OWASP Core Rule Set: observe, tune, then block. Tested in production, vs Vercel.',
+      'Block SQL injection, XSS and path traversal with the OWASP Core Rule Set at the edge, and get false positives down: 85 test requests, four settings.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'How do I add a WAF to an API on Gregale?',
@@ -16226,12 +16256,17 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I fix a WAF false positive?',
         answer:
-          'Run gregale edge rule waf-review to see which CRS rule fired on which path, then exclude that rule with gregale edge rule waf-exclude RULE_ID --add 942100. Keep the rule in observe or warn mode until the review shows no legitimate traffic would be blocked.',
+          'Run gregale edge rule waf-review to see which CRS rule fired on which path, then exclude that rule with gregale edge rule waf-exclude RULE_ID --add 942100, with commas between several IDs. Keep the rule in observe or warn mode until the review shows no legitimate traffic would be blocked.',
       },
       {
         question: 'Does Vercel or Railway have an OWASP WAF?',
         answer:
           'Vercel’s OWASP core ruleset is on Enterprise, and on Pro only for a Priority project. Railway’s WAF is Under Attack Mode, a browser check that turns away non-browser clients, so it doesn’t suit an API. Checked December 9, 2026.',
+      },
+      {
+        question: 'How many false positives does the OWASP Core Rule Set cause?',
+        answer:
+          'With the default settings, 10 of our 50 ordinary requests were refused on December 29, 2026, such as a password full of symbols. With the free-text routes in observe mode and four rules excluded, it was 2 of 50, and 30 of 35 attacks were still stopped.',
       },
     ],
   },
@@ -16491,7 +16526,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Runpod, Beam, Baseten, Replicate, Cloud Run and Koyeb compared with Modal on GPU prices and idle billing, plus app hosts for Python APIs without a GPU.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-25',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'What is the best alternative to Modal for GPUs?',
@@ -16512,6 +16547,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can I move a FastAPI app from Modal to another host?',
         answer:
           'Yes. The FastAPI object inside the decorated function is a normal app. Put its packages in requirements.txt, copy the secrets into environment variables, replace Modal volumes with a database or object storage, and start it with uvicorn.',
+      },
+      {
+        question: 'Can I run an embedding model without a GPU?',
+        answer:
+          'Often, yes. all-MiniLM-L6-v2 as an int8 ONNX model took 12 ms for one text and 162 ms for 64 on a CPU in our test of December 29, 2026, in an app with 512 MB. Language models and image models still need a GPU.',
       },
     ],
   },
@@ -16861,7 +16901,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Fix browser CORS errors with one command: the edge answers preflights and adds CORS headers, with no change to your API. Compared with Vercel, Render, Railway.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-12-28',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'How do I fix a CORS error without changing my backend?',
@@ -16887,6 +16927,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does a shared CORS preset apply to every API?',
         answer:
           'No. It only applies to edge rules referencing the preset. It does not replace authorization.',
+      },
+      {
+        question: 'Does a CORS error mean that the request was not carried out?',
+        answer:
+          'No. For a plain GET or a form POST, the browser sends the request and only hides the answer. In our test on December 29, 2026, the app had carried out a form POST that the page saw as failed. A JSON POST is stopped earlier, at the preflight.',
       },
     ],
   },
@@ -17198,9 +17243,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'private-cron-endpoint',
     title: 'Run a private cron endpoint without exposing it to the internet',
     summary:
-      'Schedule an HTTP task on an internal-only Gregale worker and verify that public requests are denied while the internal scheduled run succeeds.',
+      "Schedule an HTTP task on an app that the internet can't reach. Who gets in and who doesn't, tested, and what a run every minute costs.",
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-06',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'How do I keep a cron endpoint private on Gregale?',
@@ -17216,6 +17261,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'How do I tell whether the private cron actually ran?',
         answer:
           'Check its run history and match the successful run ID to the completed invocation and handler result. A saved cron configuration is not proof that the handler ran.',
+      },
+      {
+        question: 'Can my other apps call an internal-only cron endpoint?',
+        answer:
+          'Yes. internal_only means private to your account. In our test on December 29, 2026, another app in the same account got 200 at the internal address, while its call to the public address got 403. Make the handler safe to run twice.',
       },
     ],
   },

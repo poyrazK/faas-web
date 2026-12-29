@@ -6,8 +6,9 @@ request can't wake a sleeping service, while on Gregale the first gRPC call
 wakes a parked server. In the production run below, a Python gRPC server
 answered that call in about a second.
 
-**[Follow the run](#verified-on-gregale-december-5-2026)**, or jump to
-[the deploy steps](#deploy-a-grpc-server-on-gregale).
+**[Follow the run](#verified-on-gregale-december-5-2026)**, see
+[what a release, a large message and a quiet connection do to a client](#what-breaks-a-grpc-client-in-production),
+or jump to [the deploy steps](#deploy-a-grpc-server-on-gregale).
 
 ## Which platforms serve gRPC
 
@@ -75,6 +76,37 @@ fresh VM of the app, a plaintext `grpcio` channel to
 39 ms and the `SayHello` reply in 8 ms; the empty name came back as
 `INVALID_ARGUMENT` there too.
 
+## What breaks a gRPC client in production
+
+A first call that works says little about month three. On December 29, 2026 we
+ran a second Python server and tried what usually goes wrong later, again from
+a laptop in Turkey:
+
+| What we did                                        | What the client saw                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Released a new version while a stream was open     | **The stream finished on the old version, all 100 messages.** No call failed               |
+| Released with `--rollout immediate` instead        | The open stream ended after 38 messages: `UNKNOWN`, `Stream removed`. No other call failed |
+| Sent a 3.9 MB message                              | `OK`, in 15.7 seconds on our line                                                          |
+| Sent a 4.1 MB message                              | `RESOURCE_EXHAUSTED`. This is grpcio's own limit of 4 MB, not the platform's               |
+| Sent 12 KB of metadata                             | `OK`                                                                                       |
+| Set a deadline of 50 ms                            | `DEADLINE_EXCEEDED`, as it should                                                          |
+| Left a connection silent for 95 seconds            | Still open. The next call took 159 ms                                                      |
+| Left it silent for 2 minutes, with keepalive pings | Closed. The next call reconnected by itself and took 623 ms                                |
+
+Three habits follow from this:
+
+- **Release the normal way when clients hold streams.** By default Gregale moves
+  traffic to a new version in steps and lets the old one finish. `immediate`
+  replaces it at once. Whatever you choose, write the client so that it opens a
+  new stream and says which message it had last.
+- **Raise the message limit on both sides, or send less.** In Python that is
+  `grpc.max_receive_message_length`, on the server for requests and on the client
+  for answers. For files, a stream of small chunks or an upload to object storage
+  works better than one large message.
+- **Expect a slower first call after a pause.** A connection that has been quiet for
+  about two minutes is gone, even with keepalive pings. The client reconnected on its
+  own, but give that call a deadline that leaves room for it.
+
 ## Deploy a gRPC server on Gregale
 
 Have the server listen on `$PORT` without TLS, and serve
@@ -137,7 +169,7 @@ replica gets all the traffic](/articles/grpc-load-balancing) before you scale ou
 
 ## Sources
 
-Gregale facts come from the production run above, the
+Gregale facts come from the two production runs above, the
 [networking docs](/docs/networking), the
 [container compatibility docs](/docs/container-compatibility), the
 [multi-service docs](/docs/multi-service), the [plans](/docs/plans) and the

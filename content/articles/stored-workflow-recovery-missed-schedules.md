@@ -1,8 +1,16 @@
-**Diagnose, preview, and safely resume failed multi-step workflows—and catch up on missed schedules cleanly—without re-running completed steps or writing ad-hoc backfill scripts.** When a downstream payment or webhook provider goes down for an hour, Gregale lets you inspect exact blockers, preserve completed steps, and drain controlled recovery batches.
+**When a provider goes down in the middle of a multi-step workflow, resume the failed runs. Don't
+start them again. A resume keeps the steps that succeeded, so nobody is charged twice, and continues
+at the one that failed.** On Gregale you can check first whether a run can continue, resume one run,
+or recover a whole outage at a pace your provider can take. For schedules that were missed, you choose
+between skipping them and running the newest one. We
+[caused an outage on purpose](#an-outage-from-start-to-finish) to see each step.
 
-## Why workflow failures turn into manual incident scripts
+## Why this goes wrong without a plan
 
-In simple queue setups, a transient third-party outage leaves hundreds of multi-step workflows half-finished in a dead-letter table. Re-running from the start risks charging cards or provisioning resources twice, while editing raw database state to skip completed steps risks corrupting production data. Meanwhile, missed cron schedules either get lost silently or trigger a thundering herd when systems recover.
+An hour of downtime at a shipping provider leaves a few hundred orders paid but not shipped. Running
+them again from the start charges the cards again. Editing the database by hand to skip the finished
+steps works until somebody makes a mistake in row 214. And when the schedules come back, every missed
+run may want to start at once.
 
 ## Inspect, verify safety, and resume failed workflow runs
 
@@ -14,8 +22,43 @@ gregale workflow resume 00000000-0000-4000-8000-000000000001 \
   --expected-resume-count 0 --idempotency-key invoice-batch-resume-1
 ```
 
+Use the count that `diagnose` prints. If somebody else resumed the run in the meantime, yours is
+refused.
+
 - **Preserves completed work:** Successful steps keep their stored results and batch progress resumes at the failed item, up to `16` resumptions per run, pinned to the original handler deployment rather than new unreviewed code.
 - **Safety fences before execution:** Compare-and-swap generation fencing (`expected_resume_count`) stops duplicate concurrent continuations, while typed diagnostic blockers (such as `unsafe_mutation`, `pinned_deployment_unavailable`, or `active_run_quota`) refuse resuming mutations without declared provider idempotency.
+
+## An outage from start to finish
+
+On December 29, 2026 we ran a workflow with four steps: reserve the stock, charge the card, ship,
+send the receipt. Then we made the shipping provider answer 503 and placed five orders.
+
+| What we did                                           | What happened                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------- |
+| Five orders while shipping was down                   | All five runs stopped at "ship" within 6 seconds, after 2 attempts each     |
+| Asked `diagnose` about one of them                    | Can be resumed; would run "ship" again and keep "reserve" and "charge"      |
+| Resumed it while the provider was still down          | It stopped at "ship" again. Nothing else ran                                |
+| Sent the same resume a second time                    | Refused: "Workflow resume conflict"                                         |
+| Brought the provider back and recovered four together | All four finished within 2 seconds                                          |
+| Counted the calls for the first order                 | "ship" 4 times with 503, then once with 200. **"charge" exactly once**      |
+| Deployed new code, then resumed the fifth run         | It finished **on the old code**, while visitors already got the new version |
+
+The recovery took two commands. The first lists the stopped runs with their counts, the second
+resumes the ones you name:
+
+```sh
+gregale workflow stored recovery-preview --app shop --name ship-order --from ... --until ...
+gregale workflow stored recover --app shop --name ship-order \
+  --run RUN_1:0 --run RUN_2:0 --run RUN_3:1 --idempotency-key outage-1
+```
+
+Two lessons from it:
+
+- **A resume repairs an outage, not a bug.** A run stays on the code it started with. If your own
+  step was wrong, deploy the fix and start a new run.
+- **Every attempt at a step carries the same idempotency key.** All five calls to "ship" for that
+  order had one key. Pass it on to your provider, and an order that was accepted just before the
+  connection broke isn't shipped twice.
 
 ## Recover missed schedules and batch outages under rate limits
 

@@ -3,20 +3,26 @@ backend: `gregale edge cors allow my-api https://app.example.com`. Gregale's
 edge answers the browser's preflight and adds the CORS headers to your app's
 responses.** The preflight `OPTIONS` request is answered with `204` at the
 edge, so it never wakes your app or reaches your code. Edge rules, CORS rules
-included, are in beta on every plan, Free included.
+included, are in beta on every plan, Free included. We tried it from a real
+browser against an app that knows nothing about CORS:
+[what the browser said before and after](#before-and-after-in-a-real-browser).
 
 ## Fix it
+
+Pick the one command that fits:
 
 ```bash
 # Let your frontend call the API
 gregale edge cors allow my-api https://app.example.com
 
-# Several origins, and cookies or an Authorization header from the browser
-gregale edge cors allow my-api https://app.example.com https://admin.example.com --credentials
+# Or: several origins, local development, and cookies from the browser
+gregale edge cors allow my-api https://app.example.com https://admin.example.com http://localhost:3000 --credentials
+```
 
-# Allow one more request header your frontend sends
-gregale edge cors allow my-api https://app.example.com --credentials --allow-header X-Request-Id
+An app has one CORS rule per address, so a second `allow` is refused with "already covers host". To
+add an origin later, delete the rule and create it again with the full list:
 
+```bash
 gregale edge cors list my-api
 gregale edge cors delete <rule-id>
 ```
@@ -30,17 +36,55 @@ The defaults cover most APIs:
 | `Access-Control-Max-Age` | 600 seconds (`--max-age`, at most 86400)                                                 |
 | Host                     | The app's first verified custom domain, or its own address when it has none (`--host`)   |
 
+**`--allow-header` replaces the default headers, it doesn't add to them.** When we allowed only
+`X-Request-Id`, that header worked and every JSON `POST` broke, because `Content-Type` was no longer
+on the list. Name every header your frontend sends:
+
+```bash
+gregale edge cors allow my-api https://app.example.com \
+  --allow-header Content-Type --allow-header Authorization --allow-header X-Request-Id
+```
+
 ## Match the error to the fix
 
-| What the browser console says                                                                         | Fix                                                                             |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| No `Access-Control-Allow-Origin` header is present on the requested resource                          | Allow the page's origin, exactly as the browser sends it: scheme, host and port |
-| Response to preflight request doesn't pass access control check                                       | Your app doesn't answer `OPTIONS`; the CORS rule answers it at the edge         |
-| The value of `Access-Control-Allow-Origin` must not be the wildcard `*` when credentials are included | List the origins and add `--credentials`                                        |
-| Request header field `x-request-id` is not allowed                                                    | Add `--allow-header X-Request-Id`                                               |
+These are Chrome's words, shortened:
+
+| What the browser console says                                                                      | Fix                                                                             |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| No 'Access-Control-Allow-Origin' header is present on the requested resource                       | Allow the page's origin, exactly as the browser sends it: scheme, host and port |
+| Response to preflight request doesn't pass access control check                                    | Your app doesn't answer `OPTIONS`; the CORS rule answers it at the edge         |
+| The value of 'Access-Control-Allow-Credentials' is '' which must be 'true'                         | The page sends cookies; create the rule with `--credentials`                    |
+| The value of 'Access-Control-Allow-Origin' must not be the wildcard '\*' when credentials are sent | List the origins and add `--credentials`                                        |
+| Request header field x-request-id is not allowed by Access-Control-Allow-Headers                   | Name it with `--allow-header`, together with the headers you already use        |
 
 A CORS error is the browser's rule, not your server's: the same request
 from `curl` works. That is why the fix belongs in front of the app.
+
+## Before and after in a real browser
+
+On December 29, 2026 we deployed an API that sends no CORS headers and answers `OPTIONS` with 405.
+From a page on another origin, we called it with `fetch` in Chrome, and counted in the app which
+calls arrived.
+
+| Call from the page           | Without a rule                              | With one `cors allow` |
+| ---------------------------- | ------------------------------------------- | --------------------- |
+| `GET`                        | Blocked, **but the app had answered it**    | Works                 |
+| Form `POST`                  | Blocked, **but the app had carried it out** | Works                 |
+| JSON `POST`                  | Blocked at the preflight; never arrived     | Works                 |
+| The app answers 404 or 500   | The page sees only "Failed to fetch"        | Status and body       |
+| The API key is missing (401) | The page sees only "Failed to fetch"        | Status and body       |
+| A rate limit answers (429)   | The page sees only "Failed to fetch"        | Status and body       |
+
+The rule worked half a second after the command returned. We then sent 20 preflights, and the app's
+count of `OPTIONS` requests didn't move: all 20 were answered at the edge.
+
+Two things to take from the table:
+
+- **A CORS error doesn't mean that nothing happened.** The browser sends a plain `GET` or a form
+  `POST` first and hides the answer afterwards. If your page retries a "failed" form, the order
+  can be placed twice. It also means that CORS doesn't protect an API; a key or a login does.
+- **"Failed to fetch" often hides an ordinary error.** Once the rule is there, the page can read the
+  real 401, 429 or 500.
 
 ## Full control with an edge rule
 
