@@ -66,14 +66,14 @@ to be shorter than the second after which Gregale pauses an idle app:
 
 | While one request came every 5 minutes | Pool holds connections                | Pool closes them after 0.5 s                |
 | -------------------------------------- | ------------------------------------- | ------------------------------------------- |
-| App time billed                        | About 230 seconds an hour             | About 36 seconds an hour                    |
+| App time billed                        | About 230 seconds an hour             | About 43 seconds an hour                    |
 | Database awake                         | About 50 minutes an hour              | 27 minutes an hour                          |
 | Time for the query                     | 16 ms, or 1 second after it had slept | 0.7 to 0.9 seconds, because it starts first |
 
-Each run lasted about 20 minutes, and we scaled the numbers to an hour. Letting go of the connections cut the app's
-time to a sixth and the database's to about half. What you pay for it is a slower first query. And a query every
-five minutes still keeps a database awake almost half the time, so if an uptime check is the only caller at
-night, point it at a path that doesn't ask the database anything.
+The first column comes from a 22-minute run, the second from five single requests, both scaled to an hour.
+Letting go of the connections cut the app's time to a fifth and the database's to about half. What you pay for
+it is a slower first query. A query every five minutes still keeps the database awake almost half the time. So
+if an uptime check is the only caller at night, point it at a path that doesn't ask the database anything.
 
 Don't move for this alone if you have one small service. An app that uses 100 MB costs about $1 a month in
 memory on Railway, awake or not. It starts to count with ten quiet services, or with one that holds 1 GB.
