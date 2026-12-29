@@ -898,7 +898,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Most of a Replit bill is Agent work, not hosting. What Core and Pro include, how effort-based pricing and the database bill, and how to spend less.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-28',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Why is Replit so expensive?',
@@ -919,6 +919,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'How much does it cost to host an app on Replit?',
         answer:
           'Autoscale has a $2 monthly base fee for each app, plus $0.60 per million compute units and $0.40 per million requests. Replit’s own examples come to $2.39 a month for a small website and $4.50 for an API with 300,000 requests. A Reserved VM starts at $15 a month. A production PostgreSQL database costs $0.16 per compute hour while active, plus $0.35 per GiB a month.',
+      },
+      {
+        question: 'Why is my Replit database so expensive?',
+        answer:
+          'Because it is billed for every hour it is active, at $0.16, and it stays active for 5 minutes after each query. One query every few minutes, from a health check, a cron job or steady visitors, keeps it on all month: 730 hours, or about $117.',
       },
       {
         question: 'What is the best Replit alternative?',
@@ -963,7 +968,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Cloud Run requests time out after 5 minutes by default and 60 at most; job tasks run up to 7 days. Change the limit and find which timeout caused a 504.',
     publishedOn: '2026-12-03',
-    updatedOn: '2026-12-25',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'What is the maximum timeout for Cloud Run?',
@@ -1001,6 +1006,11 @@ export const ARTICLES: readonly Article[] = [
           'Cloud Run closes the connection and returns HTTP 504. The container keeps running and may go on working on the request, so a handler should track the time it has left and stop cleanly.',
       },
       {
+        question: 'How do I know that a long streamed response arrived complete?',
+        answer:
+          'Don’t rely on the status code. It is sent before the stream starts, so a stream that hits a time limit can still end as a 200, as it did in our 17-minute test. Write a last line such as DONE and check for it in the client.',
+      },
+      {
         question: 'How long can a Cloud Run container take to start?',
         answer:
           '4 minutes by default. You can raise that to 10 minutes, or 30 with GPUs, by configuring a startup probe. The request timeout doesn’t change the startup limit.',
@@ -1013,7 +1023,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       '502 Bad Gateway: a server in front of the site got a broken answer from the app. What visitors can do, what each nginx log line means, and how to fix it.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-24',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'How do I fix a 502 Bad Gateway error?',
@@ -1044,6 +1054,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'What is the difference between 502 and 504?',
         answer:
           'A 502 is a broken answer or connection and usually comes fast. A 504 means that the proxy waited for its full time limit and got nothing.',
+      },
+      {
+        question: 'Can a page load with status 200 and still be broken?',
+        answer:
+          'Yes. If the app stops after it has started to answer, the status is already sent. In our test an answer without a Content-Length arrived as a 200 with only the first 300 bytes. Send a length, or end long answers with a marker the client checks.',
       },
       {
         question: 'What is the difference between Cloudflare 502 and 521?',
@@ -1912,7 +1927,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Exit code 137 means SIGKILL (128 + 9), usually from the out-of-memory killer. How to confirm it was memory, and fix it with more memory or less use.',
     publishedOn: '2026-12-08',
-    updatedOn: '2026-12-08',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'What does exit code 137 mean?',
@@ -1923,6 +1938,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Is exit code 137 always out of memory?',
         answer:
           'No, but usually. kill -9, docker kill and a stop that runs past its grace period send SIGKILL too. docker inspect’s State.OOMKilled or Kubernetes’ OOMKilled reason confirms memory.',
+      },
+      {
+        question: 'Does Gunicorn’s “Perhaps out of memory?” prove that memory ran out?',
+        answer:
+          'No. Gunicorn prints it for every worker that ends with signal 9. In our test it printed the same line when we killed a worker by hand with 154 MB free. Look for the kernel’s “Out of memory: Killed process” line.',
       },
       {
         question: 'What is the difference between exit codes 137 and 143?',
@@ -10797,8 +10817,13 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Uvicorn could not import your app from the module:attribute string. What each of its three messages means and how to fix the path, name or directory.',
     publishedOn: '2026-12-19',
-    updatedOn: '2026-12-19',
+    updatedOn: '2026-12-29',
     faq: [
+      {
+        question: 'Why does Error loading ASGI app appear only after a deploy?',
+        answer:
+          'The host often writes the start command for you and guesses main:app. In our test, a variable called api, an app factory and a src folder each failed that way. Set the start command yourself, for example uvicorn main:api --host 0.0.0.0 --port $PORT.',
+      },
       {
         question: 'What does Error loading ASGI app mean?',
         answer:
@@ -10857,7 +10882,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Render found nothing listening on your web service. Bind to 0.0.0.0 on PORT, open the port before slow startup work, or run the process as a worker.',
     publishedOn: '2026-12-19',
-    updatedOn: '2026-12-19',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'What does No open ports detected mean on Render?',
@@ -10873,6 +10898,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Why does my app work locally but fail on Render?',
         answer:
           "Most dev servers bind to localhost, which only accepts connections from the same machine. Render's port scan and proxy connect from outside, so bind to 0.0.0.0.",
+      },
+      {
+        question: 'What if my app needs a long time to start?',
+        answer:
+          'Open the port first and do the slow work after it. In our test, an app that warmed up for 40 seconds before listening failed a 30-second startup limit, and the same app passed with the limit at 60 seconds.',
       },
       {
         question: "What if my service doesn't serve HTTP?",
@@ -13369,7 +13399,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Eight Railway alternatives by need: fixed prices, more regions, your own cloud or self-hosting. With worker, database and cost tables, and when to stay.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-24',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'What is the best Railway alternative?',
@@ -13395,6 +13425,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Does Railway have a spending limit?',
         answer:
           'Yes. You can set a hard limit on usage, and Railway takes all your workloads offline when you reach it. On Gregale, paid plans start with a cap on overage already set.',
+      },
+      {
+        question: 'Why does my Railway service not sleep when Serverless is on?',
+        answer:
+          'Something in it still sends packets. Railway counts open database connections, connection poolers, telemetry, time checks and traffic to your other services, and a service sleeps only 5 to 10 minutes after the last one. Go, SQLAlchemy and HikariCP keep database connections open by default. The setting also needs a new deployment before it works.',
       },
       {
         question: 'Is there a Railway alternative with automatic rollback?',
@@ -13492,7 +13527,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Fly.io is closing 11 of its 17 regions in early 2027. Which of 8 hosts cover them, what each costs, and what your fly.toml says about the move.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-28',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'What is the best Fly.io alternative?',
@@ -13503,6 +13538,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Which Fly.io regions are closing in 2027?',
         answer:
           'Amsterdam, Chicago, Dallas, Johannesburg, Los Angeles, Paris, São Paulo, Secaucus, Stockholm, Sydney and Toronto. Fly.io keeps San Jose, Ashburn, London, Frankfurt, Singapore and Tokyo. Managed Postgres clusters start moving on January 15, 2027 and other workloads on February 1, and Fly.io expects to finish by the end of March.',
+      },
+      {
+        question: 'Will my app get slower when Fly.io moves it to another region?',
+        answer:
+          'A little, if the app and its database move together: each request travels further once. Much more if only one of them moves, because every query then makes the trip. In our test, a page with 20 queries took 0.6 seconds with the database close to the app and 6.2 seconds when all 20 calls crossed the Atlantic.',
       },
       {
         question: 'Does Fly.io still have a free plan?',
@@ -13609,7 +13649,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Netlify and Cloudflare Workers for the frontend, Render, Railway, Fly.io, Google Cloud Run, Northflank, DigitalOcean and Gregale for the backend: what each costs a team of five, and how to move only the backend off Vercel.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'What is the best alternative to Vercel?',
@@ -13625,6 +13665,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can I host the frontend on Vercel and the backend somewhere else?',
         answer:
           'Yes, and it is the usual first step. Run the API, worker and database on another host, then add a rewrite in next.config.js so the browser still calls your own domain. Pick a region near your Vercel functions, which run in Washington, D.C. unless you change it.',
+      },
+      {
+        question: 'Does a rewrite to another backend remove Vercel’s time limits?',
+        answer:
+          'Not completely. The function limit no longer applies, but Vercel waits at most 120 seconds for the other server, and next start on your own server waits 30 seconds by default. For slower work, start a job and poll for the result, or call the backend’s own address.',
       },
       {
         question: 'Can I run Next.js without Vercel?',
@@ -13804,7 +13849,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'App Runner closed to new customers on April 30, 2026. What to use instead, on AWS and outside it, what each costs for one small service, and how to move without downtime.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-28',
+    updatedOn: '2026-12-29',
     faq: [
       {
         question: 'Is AWS App Runner still available?',
@@ -13830,6 +13875,11 @@ export const ARTICLES: readonly Article[] = [
         question: 'Can ECS Express Mode build from source code?',
         answer:
           'No. It deploys a container image. If App Runner builds from your repository today, you first need a step that builds an image and pushes it to a registry.',
+      },
+      {
+        question: 'Why does my idle App Runner service show CPU charges?',
+        answer:
+          'Often because of an uptime check. App Runner bills at least one minute of CPU each time an idle instance starts to handle requests. A check every five minutes adds up to 146 CPU-hours a month, which is $9.34 for 1 vCPU and $2.34 for 0.25 vCPU in US East.',
       },
       {
         question: 'Does pausing App Runner save money?',

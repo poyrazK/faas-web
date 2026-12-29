@@ -26,7 +26,8 @@ own pricing page or docs, checked on December 25, 2026._
   Pro allows 800 seconds, or 1,800 in beta.
   [Vercel function timeout](/articles/vercel-function-timeout-limit) lists the limit for
   each plan.
-- **Uploads fail with a 413.** A function takes request bodies up to 4.5 MB.
+- **Uploads fail with a 413.** A function takes request bodies up to 4.5 MB, or 20 MiB in a
+  public beta that needs 4 GB of function memory.
   [Send large files straight to storage](/articles/fix-vercel-function-payload-too-large)
   before you change hosts for this.
 - **You need a process that never stops.** A queue consumer or a bot has no request to
@@ -63,11 +64,14 @@ This is the usual first step, because pages, previews and domains stay as they a
    module.exports = {
      async rewrites() {
        return [
-         { source: '/api/export/:path*', destination: 'https://api.example.com/export/:path*' },
+         { source: '/api/reports/:path*', destination: 'https://api.example.com/reports/:path*' },
        ];
      },
    };
    ```
+
+   A rewrite has a time limit of its own, 120 seconds on Vercel. A slower route needs
+   [one of these two ways around it](#what-we-measured-when-we-split-a-nextjs-app).
 
 4. **Put the backend near your functions.** Vercel functions run in Washington, D.C.
    (`iad1`) unless you change the region, and server components call your API from there.
@@ -76,6 +80,33 @@ This is the usual first step, because pages, previews and domains stay as they a
    shows one way.
 
 Calls between the two hosts cross the public internet, so check a token on every request.
+
+### What we measured when we split a Next.js app
+
+On December 29, 2026 we deployed a small Next.js 16.5 app to Gregale, our platform, and ran a
+second copy of it on our own computer as the frontend, with `/api` rewritten to the first one.
+We didn't deploy the frontend to Vercel; its limits below are from its docs.
+
+| What we tried                    | Straight to the backend               | Through the rewrite                           | Vercel's own limit                 |
+| -------------------------------- | ------------------------------------- | --------------------------------------------- | ---------------------------------- |
+| Sign-in cookie from the API      | Set for the backend's address         | Set for the frontend's address, and sent back |                                    |
+| A stream with one line a second  | Arrives line by line                  | Arrives line by line                          |                                    |
+| A 10 MB upload                   | 200                                   | 200                                           | 4.5 MB in a function               |
+| A 50 MB upload                   | 200, in 32 seconds                    | Not tried                                     | 4.5 MB in a function               |
+| An export that takes 130 seconds | 200                                   | **500 after 30 seconds**, from `next start`   | 120 seconds for a rewrite          |
+| An export that takes 330 seconds | 200, with the limit set to 15 minutes | Not tried                                     | 300 seconds in a function on Hobby |
+
+**The slow export is the trap.** People move it because a function is too short for it, put a
+rewrite in front, and it fails again, because the frontend stops waiting. Two ways around it:
+
+- **Start the work and ask for the result.** The first call answers at once with an ID, and the
+  page asks for the file every few seconds. No limit applies, and a closed tab doesn't matter.
+- **Call the backend's own address** for that one route, such as `api.example.com`, and set CORS
+  for it.
+
+The app itself moved without a code change. It went live in 96 seconds, build included, and used
+92 MB of its 512 MB. What we lost was the CDN: from Istanbul, the page took between 0.8 and 1.0
+seconds from the server near Montreal.
 
 ## What the same app costs a team of five
 
@@ -222,7 +253,8 @@ You can. The Next.js docs say a Node.js server or a Docker container supports al
 features, and `next/image` works with no setup under `next start`. Four things that Vercel
 did for you become yours:
 
-- **A CDN.** Without one, every visitor loads pages from the server's region.
+- **A CDN.** Without one, every visitor loads pages from the server's region. In
+  [our test](#what-we-measured-when-we-split-a-nextjs-app) that was up to a second from Istanbul to Montreal.
 - **The cache, once you run two copies.** Regenerated pages are stored on the local disk
   of one instance. With several, configure a shared cache.
 - **One key for Server Functions.** Every instance must use the same encryption key, or
@@ -258,6 +290,7 @@ Checked against each vendor's own pages on December 25, 2026:
 [Vercel Pro plan and seats](https://vercel.com/docs/plans/pro-plan),
 [Vercel terms for the Hobby plan](https://vercel.com/legal/terms),
 [Vercel function limits](https://vercel.com/docs/functions/limitations),
+[Vercel's limit for proxied requests](https://vercel.com/docs/limits) (checked on December 29),
 [Deploying Next.js](https://nextjs.org/docs/app/getting-started/deploying),
 [Self-hosting Next.js](https://nextjs.org/docs/app/guides/self-hosting),
 [Netlify pricing](https://www.netlify.com/pricing/),

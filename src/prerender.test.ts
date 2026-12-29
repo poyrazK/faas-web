@@ -1057,7 +1057,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'railway-alternatives',
         vs: 'railway',
         doc: 'migrate-from-railway',
-        date: '2026-12-24',
+        date: '2026-12-29',
       },
       {
         slug: 'heroku-alternatives',
@@ -1071,14 +1071,14 @@ describeBuilt('prerendered pages', () => {
         doc: 'migrate-from-render',
         date: '2026-12-28',
       },
-      { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-12-28' },
+      { slug: 'flyio-alternatives', vs: 'fly', doc: 'migrate-from-fly', date: '2026-12-29' },
       {
         slug: 'cloud-run-alternatives',
         vs: 'cloud-run',
         doc: 'migrate-from-cloud-run',
         date: '2026-12-28',
       },
-      { slug: 'vercel-alternatives', vs: 'vercel', doc: 'migrate-from-vercel', date: '2026-12-25' },
+      { slug: 'vercel-alternatives', vs: 'vercel', doc: 'migrate-from-vercel', date: '2026-12-29' },
       {
         slug: 'northflank-alternatives',
         vs: 'northflank',
@@ -1101,7 +1101,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'aws-app-runner-alternatives',
         vs: 'aws',
         doc: null,
-        date: '2026-12-28',
+        date: '2026-12-29',
       },
     ];
     for (const { slug, vs, doc, date } of cases) {

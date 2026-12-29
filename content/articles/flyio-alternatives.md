@@ -50,9 +50,34 @@ Check three things before you accept the move or leave:
 2. **Whether the data may leave the country.** A move from São Paulo to San
    Jose or from Toronto to Ashburn changes where personal data is stored. Your
    contracts may not allow that.
-3. **What the extra distance costs.** Measure one page that makes several
-   database calls from a user's location. An app and its database that move
-   together keep fast queries; only the user's side gets slower.
+3. **What the extra distance costs.** It depends on what is far away from what,
+   as [the test below](#what-distance-costs-a-page-with-20-queries) shows.
+
+On December 14, 2026 a Fly.io employee [added](https://community.fly.io/t/2027-region-consolidation/29308?page=2)
+that it plans to keep edges in São Paulo, Johannesburg and Sydney. Visitors there would still
+connect to Fly.io nearby, but the app itself runs in one of the six regions.
+
+### What distance costs: a page with 20 queries
+
+If your region closes, either the app and the database move together, or only one of them does.
+The difference is large. We measured it on December 29, 2026 from a laptop in Istanbul, with an
+app and a PostgreSQL database in North America on Gregale, our hosting platform. The page needs
+20 small queries:
+
+| Where the 20 round trips happen                         | Time for one page (median of 5) |
+| ------------------------------------------------------- | ------------------------------- |
+| Between the app and its database, 15.5 ms each          | **0.6 seconds**                 |
+| Between the laptop and North America, 0.31 seconds each | **6.2 seconds**                 |
+
+In the second row each round trip is an HTTP request that asks for one item, one after another.
+The first page also crosses the ocean, but only once. So a far-away app costs your visitors a
+fraction of a second, and a far-away database costs them that same delay for every query. Two
+rules follow from it:
+
+- **Move the app and its database in the same week,** to the same city. Fly.io starts with Managed
+  Postgres in January and with Machines in February, so check that yours aren't apart in between.
+- **Count the queries on your busiest page before the move.** With two or three, you can live with
+  some distance for a while. With 20, you can't.
 
 ## Other reasons teams leave Fly.io
 
@@ -262,7 +287,11 @@ again after 20 minutes of quiet. Then break a release on purpose and roll it bac
 
 ### Moving to Gregale
 
-If the app builds from a Dockerfile, Gregale runs that image and sets `PORT`.
+If the app builds from a Dockerfile, Gregale runs that image and sets `PORT`. We tried it with
+Fly.io's own demo image, `flyio/hellofly`, without any change. It was live in 20 seconds,
+Gregale read port 8080 from the image, and the page still said "Hello from Fly". After 11 minutes
+without a visitor the app was asleep, and the next request took 1.04 seconds from Istanbul. The one
+right after it, with the app awake, took 1.08.
 `release_command` and health checks have direct equivalents in `gregale.yaml`,
 and idle stopping is the default, so `auto_stop_machines` needs no translation.
 [Migrate from Fly.io](/docs/migrate-from-fly) goes through `fly.toml` line by
@@ -280,7 +309,7 @@ gregale add postgres --app my-api --region <region>
 ## Sources
 
 Checked against each vendor's own pages on December 24, 2026:
-[Fly.io region consolidation](https://community.fly.io/t/2027-region-consolidation/29308),
+[Fly.io region consolidation](https://community.fly.io/t/2027-region-consolidation/29308) (read again on December 29),
 [Fly.io regions](https://fly.io/docs/reference/regions/),
 [Fly.io pricing](https://fly.io/pricing/),
 [Fly.io resource pricing](https://fly.io/docs/about/pricing/),

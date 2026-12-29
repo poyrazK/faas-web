@@ -276,12 +276,41 @@ Lambda’s 30-minute limit.
 
 ## Where Gregale fits
 
-Cloud Run allows more time than Gregale does. Gregale’s HTTP request timeouts
-are 30 seconds on Free, 1 minute on Hobby, 5 minutes on Pro and 15 minutes on
-Scale. If your problem is a request or a job that needs more time, stay on Cloud
-Run. If you’re leaving Cloud Run for other reasons,
-[Cloud Run alternatives](/articles/cloud-run-alternatives) compares seven
-platforms on free tiers, idle billing and Postgres.
+Cloud Run allows more time than Gregale does. The longest request timeout you can set on Gregale is
+30 seconds on Free, 1 minute on Hobby, 5 minutes on Pro and 15 minutes on Scale, and the default is
+30 seconds on every plan. If your problem is a request or a job that needs more time, stay on Cloud
+Run. If you’re leaving Cloud Run for other reasons, [Cloud Run
+alternatives](/articles/cloud-run-alternatives) compares seven platforms on free tiers, idle billing
+and Postgres.
+
+### What we saw when requests ran long
+
+On December 29, 2026 we held requests open on a small Node.js app on Gregale.
+First with the 30-second default, then with
+`gregale app update my-app --request-timeout 900`:
+
+| Request                                   | Limit      | Result                                                  |
+| ----------------------------------------- | ---------- | ------------------------------------------------------- |
+| Silent for 20 seconds, then an answer     | 30 seconds | 200                                                     |
+| Silent for 45 seconds                     | 30 seconds | 503 after 30.5 seconds, `request_budget_exceeded`       |
+| Silent for 1, 2 and 5 minutes             | 15 minutes | 200 each time                                           |
+| A line every 10 seconds, for 1 minute     | 30 seconds | 200, complete: the limit is for the start of the answer |
+| A line every 20 seconds, for 14.5 minutes | 15 minutes | 200, complete                                           |
+| A line every 20 seconds, for 17 minutes   | 15 minutes | **Cut after 15 minutes, still a 200**                   |
+
+Two of these apply to long requests on any host:
+
+- **A stream that is cut can look finished.** The last request ended with a
+  200 and without an error in `curl`. End your streams with a last line, such as `DONE`,
+  and treat an answer without it as incomplete.
+- **Work after the timeout isn’t safe.** Google says the container may go on with
+  the request, but with [request-based billing](https://docs.cloud.google.com/run/docs/configuring/billing-settings)
+  it gets CPU only while it handles requests. On Gregale the app pauses about a second after
+  its last request: our 45-second export finished only after another request had woken
+  the app. Move work that has to finish out of the request, or set
+  `lifecycle.pause: when_idle`.
+
+### Open connections
 
 Open connections are where Gregale works differently. Its
 [managed realtime service](/features/realtime-scale-to-zero) holds the client’s
@@ -297,7 +326,7 @@ concurrent connections per account, Pro 1,000 and Scale 5,000. See
 We read every Cloud Run limit on this page in Google’s docs on December 25, 2026. Billing and prices were checked on December 3, 2026. Gunicorn’s default
 comes from its [worker timeout setting](https://gunicorn.org/reference/settings/#timeout).
 We didn’t run a 60-minute request or a 7-day job for this page. Gregale’s limits
-are from its plans page.
+are from its plans page, and the long requests in the last table ran on Gregale on December 29, 2026.
 
 Two nearby limits: [Cloud Run’s concurrency setting under
 load](/articles/cloud-run-concurrency-setting) measures how queueing turns into
