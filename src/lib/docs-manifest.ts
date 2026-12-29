@@ -629,6 +629,13 @@ export const DOC_SECTIONS: DocSection[] = [
           'Release every service of a project together, with readiness checks and schema contracts.',
       },
       {
+        slug: 'project-environments',
+        source: 'docs/project-environments.md',
+        title: 'Project environments',
+        summary:
+          'Run a staging copy of a project next to production, test a release there, then promote it (beta).',
+      },
+      {
         slug: 'environment-promotion',
         source: 'docs/environment-promotion.md',
         title: 'Promote between environments',
