@@ -18,8 +18,8 @@ We ran the same Node.js server twice, once with a hardcoded loopback bind
 and once on `$PORT` with no host:
 
 ```text
-node  61178 poyrazk  12u  IPv4 0xfceb…  0t0  TCP 127.0.0.1:3000 (LISTEN)
-node  61180 poyrazk  12u  IPv6 0x672f…  0t0  TCP *:10000 (LISTEN)
+node  61178 you  12u  IPv4 0xfceb…  0t0  TCP 127.0.0.1:3000 (LISTEN)
+node  61180 you  12u  IPv6 0x672f…  0t0  TCP *:10000 (LISTEN)
 ```
 
 The first fails Render's check; the second passes. `127.0.0.1` or
@@ -83,27 +83,59 @@ message: a stack trace, `ModuleNotFoundError` or a missing environment
 variable is the real error. For Uvicorn import failures see
 [Error loading ASGI app](/articles/error-loading-asgi-app).
 
+## Seven port mistakes, and what a deploy says about each
+
+"No open ports" is one message for very different mistakes. To see them apart, on 29
+December 2026 we made each one on purpose and released it to a live app on Gregale, our
+hosting platform:
+
+| What we broke                                   | What the deploy said                                            | Failed after |
+| ----------------------------------------------- | --------------------------------------------------------------- | ------------ |
+| `listen(3000, '127.0.0.1')` written in the code | Your app is listening on 127.0.0.1                              | 55 s         |
+| The same address, from a variable               | Your app is listening on 127.0.0.1                              | 61 s         |
+| Port 4000, when `PORT` was 3000                 | Your app isn't accepting traffic on the port we expect          | 58 s         |
+| A worker with no web server                     | Nothing listened on :3000 within the 30s startup deadline       | 59 s         |
+| 40 seconds of warm-up before `listen()`         | The same message                                                | 59 s         |
+| 100 seconds of warm-up before `listen()`        | The same message                                                | 57 s         |
+| A missing file, so the process ended at once    | Your app crashed, with `ERR_MODULE_NOT_FOUND` and the file name | 31 s         |
+
+The times include the build. Three lessons:
+
+- **A crash fails sooner than a missing port.** If the deploy ends quickly, look for a stack
+  trace, not for a port.
+- **"Nothing listened" has two meanings.** The worker would never have opened a port. The
+  slow app would have, 10 seconds later. Only your own log tells them apart, so print one
+  line when the server starts to listen.
+- **The slow app needed more time or less work.** With `startup_deadline_s: 60` in
+  `gregale.yaml`, the same 40-second version went live. The limit is 30 seconds by default,
+  up to 60 on Pro and 120 on Scale. Opening the port first works on every host.
+
+The worker went live when we released it as a worker, with `--execution-mode worker`. That
+is the same advice Render gives.
+
+All seven failed before they got any visitors. The old version answered one request a
+second all the time, and none of them failed.
+
 ## The same check on other platforms
 
 Every platform that routes HTTP to a container needs the app on an
 interface it can reach, and each names the failure differently. Checked 19
 December 2026:
 
-| Platform         | Port the app should use                                                                          | What a missing port looks like                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Render           | `0.0.0.0` and `PORT`, default `10000`; other ports usually detected                              | `No open ports detected`, deploy fails                                                               |
-| Heroku           | The assigned `$PORT`                                                                             | `R10 - Boot timeout`: a web process took longer than 60 seconds to bind to its assigned `$PORT`      |
-| Google Cloud Run | `PORT`, default `8080`; the ingress container should not listen on `127.0.0.1`                   | `The user provided container failed to start and listen on port defined by PORT=8080`                |
-| Fly.io           | `0.0.0.0` on `internal_port` from `fly.toml`                                                     | `WARNING The app is not listening on the expected address`                                           |
-| Gregale          | `0.0.0.0` and `PORT`; taken from the deployment, else the image's single exposed port, else 8080 | Rejected before upload where detectable; `gregale doctor --boot` names a loopback bind or wrong port |
+| Platform         | Port the app should use                                                                          | What a missing port looks like                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Render           | `0.0.0.0` and `PORT`, default `10000`; other ports usually detected                              | `No open ports detected`, deploy fails                                                                                          |
+| Heroku           | The assigned `$PORT`                                                                             | `R10 - Boot timeout`: a web process took longer than 60 seconds to bind to its assigned `$PORT`                                 |
+| Google Cloud Run | `PORT`, default `8080`; the ingress container should not listen on `127.0.0.1`                   | `The user provided container failed to start and listen on port defined by PORT=8080`                                           |
+| Fly.io           | `0.0.0.0` on `internal_port` from `fly.toml`                                                     | `WARNING The app is not listening on the expected address`                                                                      |
+| Gregale          | `0.0.0.0` and `PORT`; taken from the deployment, else the image's single exposed port, else 8080 | One of the [messages above](#seven-port-mistakes-and-what-a-deploy-says-about-each); the deploy fails and the old version stays |
 
 ## Ports on Gregale
 
 Gregale has the same rule: [listen on `0.0.0.0:$PORT`](/docs/container-troubleshooting).
 For an image, it takes the port from the deployment, otherwise the image's
-single exposed TCP port, otherwise 8080. Source builds that bind only to
-localhost, or that start a development server, are rejected before upload
-where [the build](/docs/build) can tell.
+single exposed TCP port, otherwise 8080. If your code names `localhost` or
+`127.0.0.1`, `gregale deploy --dry-run` warns you before you upload anything.
 
 For a container image, check the port locally before you deploy. The boot
 check runs the image the way Gregale starts it:

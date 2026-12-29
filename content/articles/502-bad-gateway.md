@@ -177,6 +177,37 @@ balancer that is the deregistration delay.
 > **On Gregale:** a new version gets traffic only after it answers its health check.
 > See [deployment health checks](/articles/deployment-health-checks).
 
+## Twelve broken answers on a live server
+
+nginx isn't the only server that sits in front of an app. On December 29, 2026 we put small test
+apps on Gregale, our hosting platform, and broke their answers on purpose. This is what the caller
+got:
+
+| What the app did                             | What the caller got                                             |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| Closed the connection without an answer      | 502, "the app closed the connection or did not send a response" |
+| Reset the connection                         | The same 502                                                    |
+| Sent text that isn't HTTP                    | The same 502                                                    |
+| Sent a broken header line                    | The same 502                                                    |
+| Ended its own process during the request     | The same 502; the request right after it got a 200              |
+| Threw an error nobody caught                 | 502, "the app is not accepting connections on its port"         |
+| Got the next request while it was restarting | The same 502                                                    |
+| Used up its memory                           | 503, `bad_gateway`                                              |
+| Took longer than the time limit              | 503, `request_budget_exceeded`, after 30 seconds                |
+| Returned a 502 of its own                    | Its own 502, with its own JSON                                  |
+| Sent a 40 KB cookie                          | 200. Our nginx sent a 502 for this until we raised its limits   |
+| Stopped halfway through the answer           | **200, with half of the answer**                                |
+
+**The last row is the one to remember.** When an answer has already started, no server can turn it
+into a 502. If the app sent a `Content-Length`, `curl` noticed that bytes were missing. Without
+one, the caller got a 200 and 300 bytes, and nothing looked wrong. So give exports and downloads a
+length, or end them with a last line that your client checks for.
+
+**We couldn't cause the keep-alive 502 here.** Node.js closes an idle connection after 5 seconds, so
+we sent 198 form posts and 66 `GET` requests, each 4.95 to 5.05 seconds after the one before. All
+264 got a 200. Behind your own proxy, [cause 3](#3-the-app-closes-idle-connections-first) still
+decides.
+
 ## 502, 503, 504 or a Cloudflare code?
 
 | Status                                                               | What happened                                                        |
@@ -202,9 +233,9 @@ balancer that is the deregistration delay.
   connection.
 - **WordPress and PHP:** the process that runs PHP, usually PHP-FPM, is stopped or busy.
   Restart it, then turn off the plugin you changed last.
-- **Gregale:** it sends 503 instead, with the code `bad_gateway` or `app_unavailable` in the
-  body and in the `X-Faas-Error-Code` header. That way the body and request ID also get
-  through Cloudflare. See [Gregale's error reference](/docs/errors).
+- **Gregale:** 502 when the app breaks the connection or isn't listening, with a sentence that says
+  which of the two it was. 503 when the app ran out of memory or time, with a code in the body and
+  in the `X-Faas-Error-Code` header. See [Gregale's error reference](/docs/errors).
 
 On Gregale's paid plans, a 502 that your app returns opens its own issue, apart from your
 500s, because the cause is often a service that the app calls. See
@@ -216,10 +247,11 @@ Every other code is in the [HTTP status codes reference](/articles/http-status-c
 
 ## What we tested
 
-On December 24, 2026 we ran nginx 1.31.11 on a Mac in front of small test servers that failed
-in 18 different ways: refused, closed, reset, too big, invalid, wrong protocol, no name and
-others. On Linux the refused error has number 111, on macOS 61. We did not test AWS, Caddy,
-Apache or PHP-FPM. What we say about them is from their documentation.
+On December 24, 2026 we ran nginx 1.31.11 on a Mac in front of small test servers that failed in 18
+different ways: refused, closed, reset, too big, invalid, wrong protocol, no name and others. On
+December 29 we ran the twelve failures in the second table on a live Gregale app. On Linux the
+refused error has number 111, on macOS 61. We did not test AWS, Caddy, Apache or PHP-FPM. What we
+say about them is from their documentation.
 
 Sources, checked on December 24, 2026:
 [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#name-502-bad-gateway),

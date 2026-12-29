@@ -31,6 +31,58 @@ sudo dmesg -T | grep -i -E 'out of memory|killed process'
 `docker stats` and `kubectl top pod` show memory use over time; watch it climb
 before the kill.
 
+## We filled a 256 MB app until it was killed
+
+On 29 December 2026 we deployed a small Flask app with one Gunicorn worker to Gregale, our
+hosting platform, gave it 256 MB, and let each request keep 20 MB more:
+
+| Requests so far | Memory of the worker | Still free |
+| --------------- | -------------------- | ---------- |
+| 0               | 36 MB                | 155 MB     |
+| 1               | 56 MB                | 132 MB     |
+| 4               | 118 MB               | 69 MB      |
+| 7               | 177 MB               | 12 MB      |
+| 8               | Killed at 184 MB     |            |
+
+**A 256 MB app never has 256 MB for itself.** The system showed 229 MB in total, and the
+platform reported a peak of 199 MB at the kill. Plan with about three quarters of the number
+you pay for.
+
+The caller of the eighth request got a 503. The next request waited 2.5 seconds for a fresh
+copy of the app and then got a 200. Three lines in the log told the story:
+
+```text
+Out of memory: Killed process 585 (gunicorn) total-vm:515552kB, anon-rss:188860kB
+app out of memory: the kernel killed a workload process (peak 199 MB)
+[ERROR] Worker (pid:585) was sent SIGKILL! Perhaps out of memory?
+```
+
+**Don't trust the last line alone.** We then killed a worker by hand while 154 MB was free, and
+Gunicorn printed the same "Perhaps out of memory?". It only knows that the signal was 9. The
+kernel's `Out of memory: Killed process` line is the proof, and without it something else sent
+the signal.
+
+### Two ways to run out without a leak
+
+**Too many workers.** The same app, 256 MB, no traffic:
+
+| Gunicorn workers | Free memory                                               |
+| ---------------- | --------------------------------------------------------- |
+| 1                | 155 MB                                                    |
+| 2                | 133 MB                                                    |
+| 4                | 92 MB                                                     |
+| 6                | 46 MB                                                     |
+| 8                | 8 MB                                                      |
+| 12               | None: workers were killed about 2 seconds after the start |
+
+This app does nothing. A real one with a database client and an ORM needs several times as much
+for each worker, so the limit comes sooner.
+
+**Files in `/tmp`.** With the worker at 98 MB, a 60 MB file written to `/tmp` took 60 MB of the free
+memory, and a second one got the worker killed. The same files in `/var/tmp` changed nothing: three
+of them left the free memory at 152 MB, because that folder is on disk. Check yours with `df -h
+/tmp`. If it says `tmpfs`, your files are memory.
+
 ## Fix it
 
 1. **Give it more memory.** Raise the container's limit (`--memory`, or
@@ -44,11 +96,10 @@ before the kill.
    container's limit gets killed instead of collecting garbage. In Node.js set
    `--max-old-space-size` (see [JavaScript heap out of memory](/articles/javascript-heap-out-of-memory));
    in Java, `-XX:MaxRAMPercentage`.
-4. **Count every process.** Workers multiply memory: four Gunicorn workers use
-   about four times one worker's memory. Fewer workers or threads may be the
-   cheapest fix.
-5. **Remember in-memory filesystems.** Files written to a tmpfs, such as
-   `/dev/shm` and, on some systems, `/tmp`, count as memory.
+4. **Count every process.** Each worker adds its own memory, as the table above
+   shows. Fewer workers with more threads may be all you need.
+5. **Move large files off in-memory folders.** `/dev/shm` always is one, and `/tmp`
+   often is.
 
 ## Running the app on Gregale
 
@@ -56,10 +107,8 @@ Each instance of an app has a fixed amount of RAM, the app's RAM setting, up
 to the plan's ceiling: 256 MB on Free, 512 MB on Hobby, 1024 MB on Pro and
 2048 MB on Scale. There's no swap: past that size, the process is killed.
 
-`gregale debug status APP` lists the app's recent out-of-memory kills, each
-with the memory peak, the RAM size, the deployment and the outcome: the
-deployment failed if it wasn't live yet, or the instance was replaced if a
-live release kept serving on a new one. Raise the RAM with
+`gregale app health APP --explain` shows the out-of-memory kills of the last 24 hours, with the
+memory peak and the limit. `gregale logs APP` has the kernel's line. Raise the RAM with
 `gregale app update APP --ram MB`, and alert on kills:
 
 ```sh
@@ -71,8 +120,8 @@ gregale alert create --app shop --name "Out of memory" \
 To catch it before deploying, `gregale deploy check --image IMAGE --boot` runs
 the image locally with the same memory and no swap, and reports
 `boot_oom_killed`. On Gregale `/tmp` and `/dev/shm` are RAM-backed, up to half
-the instance's RAM, so large scratch files belong in the working directory
-instead. See [out-of-memory alerts](/docs/alerts#out-of-memory-kills) and
+the instance's RAM, so large scratch files belong in `/var/tmp` instead. An app
+built from source can't write to its own folder. See [out-of-memory alerts](/docs/alerts#out-of-memory-kills) and
 [running containers on Gregale](/docs/container-compatibility).
 
 Builds run in their own microVM with 2048 MB. A build that runs out of memory
@@ -89,6 +138,7 @@ equivalent.
 Sources: the [signal manual page](https://man7.org/linux/man-pages/man7/signal.7.html),
 Kubernetes' [memory resources task](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/)
 and Docker's [resource constraints](https://docs.docker.com/engine/containers/resource_constraints/),
-checked on 8 December 2026.
+checked on 8 December 2026. The memory tests ran on Gregale on 29 December 2026
+with Gunicorn 27.0.1.
 
 To choose the right size, see [how much memory your app needs](/articles/how-much-memory-does-my-app-need).

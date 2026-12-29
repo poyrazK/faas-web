@@ -143,7 +143,34 @@ An API that answers 10,000 requests a day, all within the same three hours, with
 
 On Replit this app uses almost all of Core's credits, before any AI work. The sizes aren't equal: Fly.io's and
 Render's databases have 256 MB of memory. Railway bills for real use, and an app this small usually stays near
-its $5 minimum. This is a calculation from the vendors' prices, not a measurement.
+its $5 minimum. The prices are calculated from each vendor's list.
+
+### The same 10,000 requests, spread over the whole day
+
+The three hours in that table matter more than the 10,000 requests. On December 29, 2026 we sent this
+traffic at two speeds to a small Flask API with 512 MB on Gregale, and compared the billed time:
+
+|                              | All within three hours                 | Spread over 24 hours                                            |
+| ---------------------------- | -------------------------------------- | --------------------------------------------------------------- |
+| One request every            | 1.1 seconds                            | 8.6 seconds                                                     |
+| Our test                     | 1,111 requests in 20 minutes           | 34 requests in 5 minutes                                        |
+| Billed                       | 1,206 seconds: the app never went idle | 46 seconds: it paused in between, about 1.4 seconds per request |
+| At 10,000 a day, for a month | 46 GB-RAM-hours                        | 58 GB-RAM-hours                                                 |
+
+No request failed. Spreading the requests out costs a quarter more app time. The database is where the pace
+really shows. Three busy hours a day keep it awake for about 92 hours a month. A visitor every few seconds,
+day and night, keeps it awake for all 730:
+
+| Platform                      | Within three hours | Spread over the day                                                                 |
+| ----------------------------- | ------------------ | ----------------------------------------------------------------------------------- |
+| **Replit**                    | $19.65             | **About $122**, of which $117 is the database                                       |
+| **Fly.io**                    | $4.93              | About $8, because the app never stops                                               |
+| **Gregale** Hobby             | $10                | Doesn't fit: the plan's database allowance lasts for about 100 hours awake, not 730 |
+| **DigitalOcean App Platform** | $12                | $12                                                                                 |
+| **Render**                    | $13.30             | $13.30                                                                              |
+
+If your visitors come in bursts, pay for use. If a few arrive every minute around the clock, choose a fixed
+monthly price, above all for the database.
 
 ## Which part of Replit do you want to replace?
 
@@ -175,6 +202,20 @@ gregale app health my-api --errors
 
 The [Replit migration guide](/docs/migrate-from-replit) covers the database too.
 
+### What happened to a Replit project on another host
+
+We made a small Flask project the way Replit lays one out, with `.replit`, `replit.nix`, `pyproject.toml` and
+port 5000 in the code, and deployed it to Gregale on December 29, 2026:
+
+- **`.replit` and `replit.nix` only count on Replit.** The run command in `.replit` was ignored. Gregale found
+  Flask in `pyproject.toml` and started `gunicorn main:app` by itself. If your code needs a system library from
+  `replit.nix`, install it in a `Dockerfile`.
+- **`uv.lock` has to be in the repository.** Without it our first deploy failed with `gunicorn: not found`,
+  because the packages weren't installed. After `uv lock` and a second deploy, the app was live in 32 seconds.
+- **The fixed port 5000 gave a warning, not an error.** Gunicorn took its port from `PORT`. If you start the app
+  with `python main.py`, change the port in the code.
+- **`REPL_SLUG` was empty.** Code that builds links from it needs a variable of your own.
+
 ## When Replit is still the right choice
 
 - **You build with the Agent and want building and hosting in one place**,
@@ -189,4 +230,6 @@ The [Replit migration guide](/docs/migrate-from-replit) covers the database too.
 Replit’s plans, prices, billing rules and cost examples come from its pricing
 page and docs on December 25, 2026. We read about the August 2026 price cut on
 December 3. We didn’t use Replit Agent for this page, and Replit doesn’t publish
-a price per checkpoint. Gregale’s plans are from its plans page.
+a price per checkpoint. Gregale’s plans are from its plans page. We ran the two
+traffic tests and the test deploy on December 29, 2026, on Gregale only. The
+prices for the other platforms are calculations.

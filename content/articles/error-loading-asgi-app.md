@@ -42,6 +42,44 @@ package your code imports, Uvicorn re-raises Python's own error. A
 an import string problem: see
 [ModuleNotFoundError: No module named](/articles/modulenotfounderror-no-module-named).
 
+## Seven deploys of one FastAPI app, and what each printed
+
+A deploy adds a second place where the string can go wrong: the host may write the
+command for you. On 29 December 2026 we deployed the same small app to Gregale, our
+hosting platform, in seven layouts. Only one of them had a start command:
+
+| Project                                                   | Command that ran           | Result                                                             |
+| --------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------ |
+| `main.py` with `app = FastAPI()`                          | `uvicorn main:app`         | Live                                                               |
+| `service/web.py` with `app = FastAPI()`                   | `uvicorn service.web:app`  | Live                                                               |
+| `main.py` with `api = FastAPI()`                          | `uvicorn main:app`         | `Attribute "app" not found in module "main".`                      |
+| `main.py` with a `create_app()` factory                   | `uvicorn main:app`         | `Attribute "app" not found in module "main".`                      |
+| `src/api/main.py`, which has `from api.db import …` in it | `uvicorn src.api.main:app` | `ModuleNotFoundError: No module named 'api'`                       |
+| `main.py`, which reads a variable that isn't set          | `uvicorn main:app`         | `KeyError: 'DATABASE_URI'`, and no "Error loading ASGI app" at all |
+| `main.py`, with a typo in our own start command           | `uvicorn mian:app`         | `Could not import module "mian".`                                  |
+
+Two things to take from it:
+
+- **The host finds your file more easily than your variable.** It found the app in a
+  package without help. A variable that isn't called `app`, a factory or a `src/`
+  layout needs a command from you.
+- **The last line decides, not the first.** Three of these five failures say "Error
+  loading ASGI app". The other two are Python errors from inside the project, and
+  changing the import string doesn't fix them.
+
+One line in `gregale.yaml` fixed the three layouts. Each went live in about 41 seconds:
+
+```yaml
+hosting:
+  start: uvicorn main:api --host 0.0.0.0 --port $PORT
+  # factory:     uvicorn main:create_app --factory --host 0.0.0.0 --port $PORT
+  # src layout:  uvicorn api.main:app --app-dir src --host 0.0.0.0 --port $PORT
+```
+
+Visitors didn't see the five broken releases. We sent two requests a second to the app
+all the time, and all 838 got a 200, because the version that worked kept answering.
+On a host that stops the old version first, each of these is an outage.
+
 ## Common causes
 
 ### 1. Uvicorn runs from a different directory
@@ -119,27 +157,26 @@ loads.
 The error usually appears after a deploy because the platform's start
 command doesn't match the project. Checked 19 December 2026:
 
-| Platform                | How the app is located                                                                                                                      | What to change                                                             |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Uvicorn                 | The `module:attribute` string you pass; `--app-dir` adds an import root; `--factory` for app factories                                      | The command                                                                |
-| Vercel                  | An `app` defined at the top level of `app.py`, `index.py`, `server.py`, `main.py`, `wsgi.py` or `asgi.py`                                   | `tool.vercel.entrypoint` in `pyproject.toml`, such as `backend.server:app` |
-| Heroku, Render, Railway | The start command or `Procfile` line you write                                                                                              | That command, including `--host 0.0.0.0` and the platform's port           |
-| Gregale                 | Finds the module that creates `FastAPI()` and starts `uvicorn main:app --host 0.0.0.0 --port $PORT`; falls back to `app:app` with a warning | `hosting.start` in `gregale.yaml`                                          |
+| Platform                | How the app is located                                                                                        | What to change                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Uvicorn                 | The `module:attribute` string you pass; `--app-dir` adds an import root; `--factory` for app factories        | The command                                                                |
+| Vercel                  | An `app` defined at the top level of `app.py`, `index.py`, `server.py`, `main.py`, `wsgi.py` or `asgi.py`     | `tool.vercel.entrypoint` in `pyproject.toml`, such as `backend.server:app` |
+| Heroku, Render, Railway | The start command or `Procfile` line you write                                                                | That command, including `--host 0.0.0.0` and the platform's port           |
+| Gregale                 | Finds the module that creates `FastAPI()` and starts its `app` variable with Uvicorn on `0.0.0.0` and `$PORT` | `hosting.start` in `gregale.yaml`                                          |
 
 ## Fix it on Gregale
 
 Gregale [deploys FastAPI from source](/docs/deploy-fastapi): it installs your
-dependencies, looks for the module that creates `FastAPI()` and infers the
-Uvicorn command. When it can't find one, it falls back to `app:app` and
-warns, and a project whose app is `main:app` then fails with `Could not
-import module "app"`. Check what detection found before you deploy:
+dependencies, looks for the module that creates `FastAPI()` and starts it with
+Uvicorn. It expects the variable to be called `app`. See what it found before you
+deploy:
 
 ```sh
 gregale deploy --dry-run
-gregale scan --explain
 ```
 
-To skip inference, set the command yourself:
+If your variable has another name, or the app comes from a factory or a `src/` folder,
+set the command yourself:
 
 ```yaml
 # gregale.yaml
@@ -151,8 +188,9 @@ hosting:
 Keep `--host 0.0.0.0` and `--port $PORT`; Uvicorn's default
 `127.0.0.1:8000` can't be reached from outside the instance. List `uvicorn`
 in your dependencies, and start it directly rather than through `uv run` or
-`poetry run`. If a deploy still fails to start, `gregale logs my-api
---latest-failure` shows the traceback from the failed release.
+`poetry run`. If the app still doesn't start, the deploy stops and prints the last lines
+of your app's output. In our seven deploys the reason was there every time.
+`gregale logs my-api --latest-failure` shows the whole traceback.
 
 Related: [ModuleNotFoundError: No module named](/articles/modulenotfounderror-no-module-named),
 [attempted relative import with no known parent package](/articles/attempted-relative-import-with-no-known-parent-package),
@@ -163,5 +201,5 @@ Sources: Uvicorn's [settings reference](https://uvicorn.dev/settings/) and
 its [`importer.py`](https://github.com/Kludex/uvicorn/blob/main/uvicorn/importer.py),
 Vercel's [FastAPI guide](https://vercel.com/docs/frameworks/backend/fastapi)
 and Python's [module search path](https://docs.python.org/3/library/sys_path_init.html),
-checked 19 December 2026. Error output reproduced locally with Uvicorn 0.58.0
-on Python 3.15.0.
+checked 19 December 2026. The first table is from our own machine, with Uvicorn 0.58.0
+on Python 3.15.0. The seven deploys ran on Gregale on 29 December 2026.

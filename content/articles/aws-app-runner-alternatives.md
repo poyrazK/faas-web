@@ -97,11 +97,32 @@ aws apprunner describe-service --service-arn "$SERVICE_ARN" \
 
 - A paused service answers nobody, and files on its local disk are gone when it
   resumes. Start it well before the first person arrives.
-- Look for uptime checks at night. App Runner bills at least a minute of CPU each
-  time an idle instance starts working, so a check every five minutes can cost
-  about as much as the pause saves.
+- Look for uptime checks at night. They can cost more than the pause saves, as
+  [the next section](#what-an-uptime-check-costs) shows.
 - Don't move for a small bill alone. Sixteen hours of work at $100 an hour takes
   years to earn back from a $30 service. Move for features App Runner won't get.
+
+### What an uptime check costs
+
+App Runner has a rule that is easy to miss on its
+[pricing page](https://aws.amazon.com/apprunner/pricing/): each time an idle instance starts to handle
+requests, you pay for at least one minute of CPU. A check every five minutes therefore costs 12 minutes of CPU
+an hour, 146 hours a month, even if every answer takes 20 milliseconds.
+
+We measured the same thing on Gregale on December 29, 2026. AWS's own sample image got one request every five
+minutes for an hour, and we read the billed time. All 13 checks were answered, most in about a second and the
+slowest in 4.4 seconds:
+
+| Where                                              | What one check costs              | A check every 5 minutes, for a month         |
+| -------------------------------------------------- | --------------------------------- | -------------------------------------------- |
+| **AWS App Runner**, 1 vCPU                         | At least one minute of CPU        | **$9.34**                                    |
+| **AWS App Runner**, 0.25 vCPU                      | At least one minute of CPU        | **$2.34**                                    |
+| **Gregale**, 512 MB                                | 2.2 seconds of app time, measured | About 3 of Hobby's 200 GB-RAM-hours          |
+| **Google Cloud Run**                               | The request, rounded up to 100 ms | Next to nothing                              |
+| **ECS Express Mode**, **Render**, **DigitalOcean** | Nothing extra                     | Nothing extra: the app runs all month anyway |
+
+If you pay for CPU although nobody uses the service, look for a monitor first. Checking every 15 minutes
+instead of every five cuts this cost to a third.
 
 ## At a glance
 
@@ -250,8 +271,16 @@ For Gregale, an image that listens on `PORT` runs as it is:
 
 ```bash
 gregale deploy check --image registry.example.com/team/api@sha256:<digest>
-gregale deploy --image registry.example.com/team/api@sha256:<digest>
+gregale deploy --name my-api --image registry.example.com/team/api@sha256:<digest>
+gregale app my-api --no-require-authn
 ```
+
+The last command opens the address to everyone. Without it, a new app on a paid plan answers only requests with
+a Gregale API key.
+
+We tried this with AWS's own App Runner sample, `public.ecr.aws/aws-containers/hello-app-runner`, and changed
+nothing in it. It was live in 89 seconds, most of that for copying the 322 MB image, and Gregale read port 8000
+from the image. The page still says "Congratulations, your service has successfully deployed on AWS App Runner."
 
 The [App Runner migration walkthrough](/articles/migrate-aws-app-runner-service)
 compares the answers of both services before you move any visitors.
@@ -275,5 +304,5 @@ Checked against each vendor's own pages on December 24, 2026:
 [Fly.io pricing](https://fly.io/docs/about/pricing/),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
 [Northflank pricing](https://northflank.com/pricing),
-[Gregale pricing](/pricing). We worked out the monthly costs from these prices and
-didn't run the service on every platform.
+[Gregale pricing](/pricing). We read the App Runner prices again on December 29. We worked
+out the monthly costs from these prices. The test with the sample image ran on Gregale only.
