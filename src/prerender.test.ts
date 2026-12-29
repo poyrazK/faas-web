@@ -1083,7 +1083,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'northflank-alternatives',
         vs: 'northflank',
         doc: 'migrate-from-northflank',
-        date: '2026-12-24',
+        date: '2026-12-29',
       },
       {
         slug: 'coolify-alternatives',
@@ -1639,8 +1639,8 @@ describeBuilt('prerendered pages', () => {
     const faq = graph.find((node: { '@type': string }) => node['@type'] === 'FAQPage');
 
     expect(html).toContain(`rel="canonical" href="https://gregale.dev${route}"`);
-    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-28' });
-    expect(faq.mainEntity.length).toBe(7);
+    expect(graph[0]).toMatchObject({ '@type': 'Article', dateModified: '2026-12-29' });
+    expect(faq.mainEntity.length).toBe(8);
     expect(existsSync(`dist${route}.md`)).toBe(true);
     expect(readFileSync('dist/sitemap.xml', 'utf8')).toContain(
       `<loc>https://gregale.dev${route}</loc>`

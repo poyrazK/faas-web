@@ -1,32 +1,83 @@
-**To deploy a private image on Gregale, store a read-only credential for
-its registry on the app, then deploy the image by digest.** It's one
-command for GHCR, Amazon ECR, Docker Hub, Google Artifact Registry, Azure
-Container Registry or any other OCI registry. If you're already logged in
-with `docker login`, Gregale can reuse that credential instead. For ECR,
-Gregale takes an IAM access key and exchanges it for ECR's 12-hour password
-each time it pulls, so nothing needs refreshing. Registry credentials are on
-Hobby ($10 a month) and above. This page covers each registry, private base
-images in a Dockerfile build, and how Render, Railway and Fly.io handle
-private images.
+**To deploy a private image on Gregale, give the first deploy your registry login and the image's
+digest. The login is saved on the app, so later deploys don't ask again.** It works for GHCR, Amazon
+ECR, Docker Hub, Google Artifact Registry, Azure Container Registry and any other OCI registry. For
+ECR, Gregale takes an IAM access key and exchanges it for ECR's 12-hour password each time it pulls,
+so nothing needs refreshing. Registry logins are on Hobby ($10 a month) and above. We also ran every
+common mistake on a live app, and [this table](#what-each-mistake-looks-like) shows how each one ends.
 
-## Save the credential and deploy
+## Deploy the first time
+
+If `docker pull` already works on your machine, one command creates the app, saves the login and
+deploys:
+
+```sh
+docker buildx imagetools inspect ghcr.io/acme/api:1.4.2   # prints the digest
+gregale deploy --name my-api --image ghcr.io/acme/api@sha256:<digest> --docker-config ~/.docker
+```
+
+In our test the app was live 16.5 seconds after we pressed Enter. The image was small, 3 MB.
+
+To type the login yourself, or to change it later, store it on the app. The app must exist by then,
+or the command answers `no app named "my-api"`:
 
 ```sh
 printf '%s\n' "$REGISTRY_TOKEN" | gregale registry set --app my-api \
   --registry ghcr.io --user my-github-user --password-stdin
-gregale deploy check --image ghcr.io/acme/api@sha256:<digest>
-gregale deploy --image ghcr.io/acme/api@sha256:<digest>
+gregale deploy --name my-api --image ghcr.io/acme/api@sha256:<digest>
 ```
 
 `--password-stdin` keeps the token out of your shell history and process
-list. Without it, the CLI prompts for the secret. `deploy check` (or
-`deploy --dry-run`) confirms the image resolves before anything changes.
-Pin production images by digest, not by a tag that can move.
+list. Without it, the CLI prompts for the secret.
 
 The image must be Linux/amd64 and listen on `0.0.0.0:$PORT`. A
 multi-platform image resolves to its Linux/amd64 variant. Entrypoint,
 command, environment, user, health check and exposed ports come from the
 image's own metadata.
+
+## What each mistake looks like
+
+On December 29, 2026 we ran our own private registry, put an AMD64 and an ARM64 image in it, and
+deployed them in every wrong way we could think of. We also tried a GHCR image that we can't read.
+
+| What we did                             | What happened                                                                    | How fast |
+| --------------------------------------- | -------------------------------------------------------------------------------- | -------- |
+| Right login, right digest               | Live                                                                             | 16.5 s   |
+| No login                                | Failed. The reason, `401`, is in the deployment's details                        | 2 to 4 s |
+| Wrong password                          | Failed, `401`, the same way                                                      | 3.7 s    |
+| GHCR, with no login or with a wrong one | Failed, `token endpoint returned 403`                                            | 4 to 5 s |
+| A digest that doesn't exist             | Failed: `the image or tag does not exist, or it is private`                      | 1.7 s    |
+| An image built only for ARM64           | Failed: `cannot select linux/amd64 image`, and it lists the platforms it found   | 1.9 s    |
+| A tag, `api:1.4.2`, without a digest    | Refused before anything starts. The answer has the command that finds the digest | 0.1 s    |
+| We deleted the login and deployed again | Failed. The old version kept serving                                             | 2.2 s    |
+
+**Read the reason in the deployment, not in the summary.** For a login problem, the deploy command
+only said that it could not finish preparing the deployment. The real reason was one command away:
+
+```sh
+gregale deployment get <deployment-id>   # look for the line that starts with error:
+```
+
+**A dry run doesn't test the login.** `gregale deploy --dry-run` compares settings and never asks the
+registry. We gave it an image that doesn't exist, and it found nothing to block. To check the login,
+the digest and the platform before you deploy, run this. It uses the login on your machine, not the
+one saved on the app:
+
+```sh
+gregale doctor --image ghcr.io/acme/api@sha256:<digest> --docker-config ~/.docker
+```
+
+An ARM64-only image is the usual result of `docker build` on a Mac with an Apple chip. Build with
+`docker buildx build --platform linux/amd64`.
+
+## What happens when the token expires
+
+Nothing, until the next deploy. We deleted the saved login and restarted the app from zero: it was
+back in 7.4 seconds. Then we deleted the whole registry and restarted again, and the app answered as
+before. Gregale keeps its own copy of a deployed image, so a restart or a wake never pulls it again.
+
+So you can give the token a short life. An expired one can't take a running app down, but it does
+stop your next release. Ask another host the same question before you rely on it: if a restart pulls
+the image again, an expired token turns a restart into an outage.
 
 ## Reuse your docker login
 

@@ -1,34 +1,89 @@
-**If your cron job did not run on Gregale, check its scheduled occurrences before checking application logs.** A scheduled occurrence says what the scheduler decided about a particular time. Run history says what happened to an execution that started. An overlap skip is not a failed app request, and a failed request is not proof that the schedule was missed.
+**Start with the run history: `gregale cron runs CRON_ID`. No row means the time was skipped or the cron is off. A row that says `failed` or `timeout` names the reason. The hard one is a row that says `success` when nothing happened: the app answered, but the work behind the answer never ran.** We broke a cron in twelve ways on a live app to see what each one looks like.
 
-| What you see                                                   | Where to look                                         | What to do next                                                                                                             |
-| -------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| No execution at the expected time                              | `gregale cron get`, then `gregale cron occurrences`   | Check the expression, timezone, whether the cron is enabled, and any recorded skip or hold.                                 |
-| A scheduled time was skipped while the previous run was active | `gregale cron occurrences`                            | Check how long the earlier work takes. Raise the interval or keep skipping overlapping work if running twice is unsafe.     |
-| An execution reports an HTTP error or timeout                  | `gregale cron runs`                                   | Check the handler for the configured path and inspect the app logs. Gregale sends `POST`, not `GET`.                        |
-| The handler works now, but a scheduled run is still missing    | `gregale cron run ID --wait` for a safe one-off check | A manual run doesn't move the schedule or prove an earlier occurrence ran. Use a domain-specific backfill for missing work. |
+| What you see                         | Most likely cause                                                        | Go to                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| No row at the expected time          | Cron off, wrong timezone, or the run before it was still going           | [No run at all](#no-run-at-all)                                       |
+| `failed` with an HTTP status         | Wrong path, `GET` instead of `POST`, CSRF check, or an error in the code | [Twelve broken crons](#twelve-broken-crons-and-what-the-history-said) |
+| `timeout`                            | The handler needed more than the time limit                              | [Timeouts](#a-timeout-doesnt-mean-the-work-stopped)                   |
+| `success`, but no email, file or row | A redirect, or work that continued after the answer                      | [Success, but nothing happened](#success-but-nothing-happened)        |
 
-## Check the schedule before retrying the job
+## Twelve broken crons, and what the history said
 
-Start with the exact cron ID so you don't inspect a different schedule for the same app.
+We ran these on Gregale on December 29, 2026, most of them once a minute. A Gregale cron sends a `POST` to a path in your app.
+
+| What we broke                                   | What `gregale cron runs` said                    | The fix                                                                  |
+| ----------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ |
+| The path doesn't exist                          | `failed`, `application returned HTTP 404`        | Correct the path: `gregale cron update ID --path /jobs/nightly`          |
+| The route only answers `GET`                    | `failed`, `HTTP 405`                             | Add `POST` to the route                                                  |
+| The framework wants a CSRF token                | `failed`, `HTTP 403`                             | Exclude the job route from the CSRF check, and check the caller yourself |
+| The code throws an error                        | `failed`, `HTTP 500`, with the start of the body | Read the app's log for that minute                                       |
+| The handler takes 45 seconds                    | `timeout` after 30 s                             | Raise the limit, or split the work into smaller runs                     |
+| The path answers 308 to add a slash             | **`success`**                                    | Use the final path, with the slash                                       |
+| The path answers 302 to the login page          | **`success`**                                    | Let the job route through without a login, and check the caller          |
+| The handler answers 202 and works on afterwards | **`success`** in 49 ms                           | Finish the work before you answer                                        |
+| The run before it is still going                | One run every two minutes, no row for the others | Make the job shorter or the interval longer                              |
+| The cron is disabled                            | No rows, and a manual run is refused             | `gregale cron update ID --enable`                                        |
+| A schedule with six fields, or `@daily`         | Refused when you create it                       | Use five fields: `0 0 * * *`                                             |
+| A date that never comes, `0 0 31 2 *`           | Refused: `never fires`                           | Correct the day or the month                                             |
+
+## Success, but nothing happened
+
+Three of the twelve looked healthy. This is the group that costs days, because no alert goes off.
+
+**Redirects.** Many frameworks send `/jobs/report` to `/jobs/report/`, or send a visitor without a session to `/login`. A browser follows that. A cron doesn't: it got the 308 or the 302, wrote down `success`, and the job route was never called. Test the exact path with the same method, and look for a 3xx:
 
 ```bash
-gregale cron list --app my-api
-gregale cron get "$CRON_ID"
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -X POST https://my-api.gregale.app/jobs/report
+```
+
+**Work after the answer.** Our handler answered `202 Accepted` at once and then did 20 steps, one each second. The history said `success` after 49 ms. The app pauses about a second after its last request, so the work stopped too. Forty-four seconds later, 3 of the 20 steps were done. The rest crept forward only when another request woke the app. The same thing happens on every host that stops an app between requests. Finish the work first, then answer. If you can't, [tell the platform when the app may pause](/docs/scale-to-zero#paused-between-requests).
+
+A good habit covers both: let the job write one row when it finishes, and set an alert on that row's age.
+
+## A timeout doesn't mean the work stopped
+
+A run may take 30 seconds unless you raise the app's request time limit. Our 45-second handler was recorded as `timeout` after 30 seconds, five times in a row. But the app's own log showed that every one of them finished, 47 to 60 seconds after its start. If you run it again after a timeout, the work may happen twice.
+
+We raised the limit, and the next run was a `success` after 45 seconds, without a new deploy:
+
+```bash
+gregale app update my-api --request-timeout 120
+```
+
+How high you can go depends on your [plan](/docs/plans).
+
+## No run at all
+
+1. **Is it on, and when does it run next?** `gregale cron get ID` shows whether it is enabled, and `gregale cron next --app my-api` prints the next time in the cron's own timezone. The default timezone is UTC.
+2. **Do you use a day of the month and a weekday together?** `0 9 1 * 1` doesn't mean "Monday the 1st". Cron runs it on every 1st and also on every Monday. Our preview showed January 1, 2027, a Friday.
+3. **Is there a live release?** Without one the cron is suspended, and it starts again with the next deploy that succeeds.
+4. **Was the run before it still going?** See below.
+
+### Find the run that blocked an overlap
+
+We scheduled a 90-second job once a minute in three ways:
+
+| Setting                                     | What happened                         | Where you can see it                      |
+| ------------------------------------------- | ------------------------------------- | ----------------------------------------- |
+| Nothing                                     | A new run every minute, two at a time | `cron runs`                               |
+| `--skip-if-running`                         | One run every two minutes             | Nowhere: the skipped minute has no row    |
+| `--schedule-policy` with `"overlap":"skip"` | One run every two minutes             | `cron occurrences` says `skipped_overlap` |
+
+So use the policy when you need to explain a gap later:
+
+```bash
+gregale cron create --app my-api --schedule '* * * * *' --path /jobs/sync \
+  --schedule-policy '{"version":1,"overlap":"skip","missed_runs":"skip"}'
 gregale cron occurrences "$CRON_ID" --limit 10
-gregale cron runs "$CRON_ID"
 ```
 
-Look at the timestamps in the schedule's timezone. Use occurrence history for the scheduler's decision, run history for the outcome, and the invocation ID to connect an execution to your own logs. Don't expect a skipped time to produce an app log entry. After downtime, Gregale can run the latest missed occurrence instead of replaying the entire backlog. Check the schedule policy and decide whether your application needs to backfill the missing work.
-
-## Find the run that blocked an overlap
-
-The example also schedules an 85-second command once a minute with `--skip-if-running`. Command crons require app Tasks in the workspace. Let the first occurrence start, then look at the decision for the next minute:
-
-```bash
-gregale cron occurrences "$COMMAND_CRON_ID" --limit 10
+```text
+scheduled-for         started-at            status           reason
+2026-12-29T14:04:00Z  -                     skipped_overlap  an earlier invocation for this cron is still active
+2026-12-29T14:03:00Z  2026-12-29T14:03:01Z  succeeded
 ```
 
-A `skipped_overlap` row explains why the scheduled time did not start another task. Its `blocking_occurrence_id` points to the earlier occurrence. Inspect that occurrence for the task ID. The script checks that the skipped row has no app-task ID, then disables the temporary command schedule. A failed app execution looks different: it has a run with an outcome and an error, as in the HTTP example below.
+For a cron without a policy, `cron occurrences` stays empty. That doesn't mean that nothing ran.
 
 ## The cron runs, but the app answers 404
 
@@ -48,17 +103,11 @@ can't do the work, pause the cron. A retry doesn't help, because the route is st
 missing. You can replay the case with [this drill](/examples/cron-rollback-404.zip): one
 app, two releases and one cron.
 
-## Make a job fail, then verify the fix
+## Test a fix without waiting for the next run
 
-[Download the stateless Python starter](/examples/cron-run-history.zip). The same files are on GitHub as [gregale-dev/cron-job-not-running](https://github.com/gregale-dev/cron-job-not-running). It has no database, credentials, or external dependencies at runtime. Use the [Gregale CLI](/docs/install), Bash, `jq`, `curl`, and `openssl`. Export a test-workspace `GREGALE_TOKEN` that can create, deploy, inspect, and delete a disposable app and its schedules. From the extracted folder:
+`gregale cron run ID --wait` sends the same request now and waits for the result. It doesn't move the schedule. Treat it as a real run: if the job sends email or charges a card, it will. After a timeout, check the history before you try again.
 
-```bash
-bash run-demo.sh
-```
-
-The script creates a new private app with a randomized name, deploys the starter, and creates a cron pointed at `POST /jobs/fail`. The route deliberately returns HTTP 500 only for cron invocations. A manual run with `--wait` reports the failure; `cron runs` records what the app returned. The script then points the same cron to `/jobs/ok` and verifies that a second manual run succeeds. The job isn't made safe by retrying: the same request now goes to a healthy handler.
-
-A manual run is useful for testing a fix, but treat it as a real invocation. A timed-out CLI wait does not tell you the job never ran. Check run history before retrying a job that emails customers, imports data, or charges a card. Give the job a durable business key for the period or batch it processes so that backfills don't repeat work.
+To practice on an app you can throw away, [download the example](/examples/cron-run-history.zip) or get it [from GitHub](https://github.com/gregale-dev/cron-job-not-running). It makes a job fail with a 500, points the same cron at a route that works, and checks the second run.
 
 ## Retry only what can succeed
 
@@ -95,7 +144,7 @@ When every try has failed, [find the failed work and run it again](/features/fai
 
 | Platform                   | Overlaps, skipped runs and run history                                                                                                                                                         |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale**                | Occurrence history records the scheduler's decision for each scheduled time, including `skipped_overlap` with the blocking occurrence; run history records what the app returned               |
+| **Gregale**                | Run history records what the app returned. With a schedule policy, occurrence history also records every skipped time and why                                                                  |
 | **Render**                 | At most one run of a cron job is active: the next scheduled run waits for it, an active run is stopped after 12 hours, and the Runs page keeps history and logs per run                        |
 | **Railway**                | The next run is skipped while the previous execution is still `Active`; runs must be at least 5 minutes apart and can start a few minutes late                                                 |
 | **Vercel**                 | Cron Jobs can start a second run while the first is still going and don't retry a failed one; Schedules, in beta, add per-schedule history and skip a run they can't deliver before it expires |
