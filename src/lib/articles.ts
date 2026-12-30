@@ -589,7 +589,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Return sample JSON from the Gregale edge on a PR preview, test loading and error states, then switch the same route back to the app.',
     publishedOn: '2026-12-04',
-    updatedOn: '2026-12-07',
+    updatedOn: '2026-12-30',
     faq: [
       {
         question: 'How can I mock an API for frontend development without a mock server?',
@@ -14079,24 +14079,24 @@ export const ARTICLES: readonly Article[] = [
     slug: OPENAPI_GATE_SLUG,
     title: 'Catch breaking OpenAPI changes before they get deployed',
     summary:
-      'Validate OpenAPI changes with `gregale api spec preview`, `diff` and hash-pinned `apply`—exiting `2` on breaks and `3` on `UNKNOWN` schema changes while blocking promotion—and probe up to ten `x-gregale-hosting-check: true` GET routes on the exact candidate.',
+      'Diff your OpenAPI spec with gregale api spec diff, exiting 2 on a confirmed break and 3 on an ambiguous one, and probe up to ten x-gregale-hosting-check: true GET routes on the exact candidate before it goes live.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-30',
     faq: [
       {
         question: 'How can I catch breaking API changes before they get deployed?',
         answer:
-          'Diff your OpenAPI spec on every deploy and stop the release on a break. Gregale does this with `gregale api spec preview` and `gregale api spec diff`: a confirmed break, such as dropping a required response field, exits with code `2` and blocks promotion, and an ambiguous schema edit exits `3`. It can also probe up to ten read-only routes on the new version before traffic moves.',
+          'Import your OpenAPI description with `gregale api spec import`, then diff a change against it with `gregale api spec diff`: a confirmed break, such as dropping a required response field, exits with code `2` and blocks promotion, and an ambiguous schema edit exits `3`. It can also probe up to ten read-only routes on the new version before traffic moves.',
       },
       {
-        question: 'How does Gregale block breaking OpenAPI changes before deployment?',
+        question: 'Does Gregale read my OpenAPI file automatically on every deploy?',
         answer:
-          'Run `gregale api spec preview`, `diff` and hash-pinned `apply --confirm --preview-sha256`. Confirmed breaks such as dropping a `required` response field exit with code `2`, while ambiguous `oneOf`, `anyOf`, `enum`, or `format` edits report `UNKNOWN` with exit code `3` and block promotion.',
+          'No. The gate only compares against the description you last imported or applied; it doesn’t read a file out of your source tree. Update the description in the same commit as the code, or a real break can deploy unnoticed because there is nothing new to compare against.',
       },
       {
-        question: 'How do pre-promotion OpenAPI route checks handle authenticated endpoints?',
+        question: 'Does the diff catch every breaking change?',
         answer:
-          'Mark up to ten static, read-only `GET` operations with `x-gregale-hosting-check: true`. Gregale probes the exact new candidate and treats `2xx`, `3xx`, `401`, and `403` as passes while failing `404`, `429`, and `5xx`, proving auth-gated routes exist without storing test credentials.',
+          'No. In our tests it caught removed and retyped response fields, removed operations and a new enum value. It did not flag a new required query parameter or request-body field, which breaks callers just as much, so review those by eye.',
       },
       {
         question: 'Do OpenAPI checks replace runtime canary rollouts?',
@@ -14550,9 +14550,9 @@ export const ARTICLES: readonly Article[] = [
     slug: COMPANIONS_SLUG,
     title: 'Run OpenTelemetry, Datadog and proxy sidecars on a PaaS without Kubernetes',
     summary:
-      'Declare built-in `opentelemetry`, `sentry` or `datadog-dogstatsd` presets or custom `@sha256` sidecars in `gregale.yaml` with loopback discovery, startup probes, Unix socket directories and per-companion `env_secrets` allowlists.',
+      'Declare built-in opentelemetry, sentry or datadog-dogstatsd presets or custom @sha256 sidecars in gregale.yaml with loopback discovery, startup probes, Unix socket directories and per-companion env_secrets allowlists.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-30',
     faq: [
       {
         question: 'How many sidecars can run alongside my app in one microVM?',
@@ -14567,7 +14567,12 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Are companion ports exposed publicly or only on loopback?',
         answer:
-          'Declaring `port` binds loopback discovery (`FAAS_WORKLOAD_<NAME>_ADDR`) and opens `<app>--<companion>.<apps domain>` publicly. Omit `port` to use shared Unix sockets without opening a hostname, or protect `@app` hosts with edge rules.',
+          'Declaring `port` binds loopback discovery (`FAAS_WORKLOAD_<NAME>_ADDR`) and also makes the helper reachable from the internet at `<app>--<companion>.<apps domain>`, so a helper with a port has to check its callers itself. Omit `port` to use shared Unix sockets without opening a hostname, or protect `@app` hosts with edge rules.',
+      },
+      {
+        question: 'Can I put my own proxy in front of my app’s real address?',
+        answer:
+          'Yes, set `primary_ingress: true` on a companion and it takes over the app’s normal hostname. We put Caddy in front of a test app this way and every request to the app’s own address came through it, headers included.',
       },
     ],
   },
@@ -14647,14 +14652,14 @@ export const ARTICLES: readonly Article[] = [
     slug: OTEL_TRACING_SLUG,
     title: 'See which deploy made your SQL queries slower, with built-in OpenTelemetry',
     summary:
-      'Add `tracing: { enabled: true }` in `gregale.yaml` for zero-code Node and Python OpenTelemetry spans, in-instance OTLP receivers for Go/containers, normalized SQL queries, PII log redaction and automatic deploy-to-deploy `failure_regression` alerts.',
+      'Add tracing: { enabled: true } in gregale.yaml for zero-code Node and Python OpenTelemetry spans, in-instance OTLP receivers for Go/containers, normalized SQL queries, PII log redaction and automatic deploy-to-deploy failure_regression alerts.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-30',
     faq: [
       {
         question: 'How do I find out which deploy made my database queries slower?',
         answer:
-          'Trace your queries and compare them deploy by deploy. On Gregale, `tracing: { enabled: true }` in `gregale.yaml` records SQL query spans for Node.js and Python apps with no exporter or API key, and Gregale flags SQL latency and failure regressions from one deploy to the next. Go and Docker apps can send OpenTelemetry spans to a local receiver.',
+          'Trace your queries and compare them deploy by deploy. On Gregale, `tracing: { enabled: true }` in `gregale.yaml` records SQL query spans for Node.js and Python apps with no exporter or API key, and Gregale flags SQL latency and failure regressions from one deploy to the next, naming the query it suspects. Go and Docker apps can send OpenTelemetry spans to a local receiver.',
       },
       {
         question: 'Do I need to install an OpenTelemetry exporter or API key to trace requests?',
@@ -14740,29 +14745,29 @@ export const ARTICLES: readonly Article[] = [
     slug: SYNTHETIC_CHECKS_SLUG,
     title: 'Uptime monitoring for a scale-to-zero API without keeping it awake',
     summary:
-      'Run external 5-, 15-, or 60-minute `GET`/`HEAD` uptime and p95-latency probes (`Gregale-Synthetics/1`) on Hobby+ apps with consecutive-failure alerts and exact per-plan GB-RAM-hour wake-cost tables.',
+      'What an uptime check every five minutes really costs a sleeping API, measured, and why a monitor on /healthz can say “ok” for a broken app.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-30',
     faq: [
       {
         question: 'If my API scales to zero, will uptime monitoring keep it awake all the time?',
         answer:
-          'It can. Every probe that reaches the app wakes it and resets its idle timer, so checks that run more often than the idle timeout keep it awake. On Gregale, a 5-minute check keeps Pro (300 s idle timeout) and Scale (600 s) apps warm around the clock, while 15- or 60-minute checks let them park between probes. Hobby apps park after 60 s, so they park between 5-minute checks too.',
+          'Not by default on Gregale. An idle app is paused about a second after it answers, and paused time isn’t billed: a check every five minutes cost our test app 2 to 4 seconds of running time each. An app set to `pause: when_idle`, or one kept busy by timers, does keep running if checks come more often than its idle timeout.',
       },
       {
-        question: 'Do built-in synthetic checks wake a parked scale-to-zero app?',
+        question: 'Why does my uptime monitor say a broken app is healthy?',
         answer:
-          'Yes. Probes travel through real DNS, TLS and the public edge (`User-Agent: Gregale-Synthetics/1`), so they wake a parked app and keep it up for the plan’s idle timeout (60 s Hobby, 300 s Pro, 600 s Scale).',
+          'It may be watching the health path. Gregale answers that path, `/healthz` by default, at the edge so that monitors don’t wake sleeping apps. In our test it said `ok` while the app returned `500` on every page. Watch another path with `GET`, or run `gregale app update my-api --health-path-wakes` on Pro or Scale.',
       },
       {
-        question: 'Why does a 5-minute check keep Pro and Scale apps continuously warm?',
+        question: 'Do Gregale’s built-in checks wake a sleeping app?',
         answer:
-          'Pro (300 s) and Scale (600 s) have idle timeouts at or above 5 minutes, so probing every 5 minutes resets the idle timer before the app parks (~726 GB-h/mo on Pro, ~1,446 GB-h/mo on Scale). Choose 15- or 60-minute intervals when you want the app to park between probes.',
+          'Yes. They go through DNS, TLS and the public edge like a visitor, always reach the app itself, and count as normal requests with the user agent `Gregale-Synthetics/1`.',
       },
       {
         question: 'How many synthetic checks can an app run and on which plans?',
         answer:
-          'Up to 5 checks per public app on Hobby, Pro and Scale; Free plans and internal-only apps (`409`) pause or disallow scheduled synthetic checks.',
+          'Up to 5 checks per public app on Hobby, Pro and Scale, every 5, 15 or 60 minutes. The feature is in beta and reaches accounts one by one. Checks stop while an app is internal or on the Free plan.',
       },
     ],
   },
@@ -14770,14 +14775,14 @@ export const ARTICLES: readonly Article[] = [
     slug: STATIC_EGRESS_IP_SLUG,
     title: 'Static egress IP on scale-to-zero without a NAT Gateway',
     summary:
-      'Bind a dedicated outbound static IP per app and region with `gregale app static-egress-ip set` so banks, payment processors and allowlisted databases see one stable IP even while compute scales to zero.',
+      'Bind a dedicated outbound static IP per app and region with gregale app static-egress-ip set so banks, payment processors and allowlisted databases see one stable IP even while compute scales to zero.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-30',
     faq: [
       {
         question: 'How do I assign a static outbound IP for IP allowlisting on Gregale?',
         answer:
-          'Run `gregale app APP_ID static-egress-ip set 203.0.113.42` (`show` and `clear` inspect or remove it). The address applies to outbound connections from that app in its region without changing inbound routing.',
+          'Ask Gregale support to assign your account an address, then run `gregale app APP_ID static-egress-ip set ADDRESS` (`show` and `clear` inspect or remove it). It is included in the Scale plan, one address per app, and applies to outbound connections from that app in its region without changing inbound routing.',
       },
       {
         question: 'Do I need to configure a VPC or NAT Gateway to get a static egress IP?',
@@ -14785,9 +14790,9 @@ export const ARTICLES: readonly Article[] = [
           'No. Gregale allocates and routes the outbound static address at the platform level per app and region without VPC subnets or NAT gateway instances.',
       },
       {
-        question: 'Is static egress available on every plan and region?',
+        question: 'Will my outbound address change without pinning one?',
         answer:
-          'No. Static egress is plan- and region-dependent, and the API reports availability and any charge before allocation. Do not hard-code the address in application configuration.',
+          'It can. It stayed the same across eight restarts in our test, but it belongs to the machine your app runs on, not to your app, and changes if the app is later placed elsewhere, so it isn’t safe to put in a partner’s allowlist. Pin one if you need a fixed public address that belongs to your app alone.',
       },
     ],
   },
@@ -15283,7 +15288,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Mirror a sample of live requests to a dark-deployed release, compare status codes, JSON shape, values, latency and crashes, and discard the copies’ responses.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-30',
     faq: [
       {
         question: 'What is traffic mirroring?',
@@ -15293,7 +15298,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I mirror traffic to a new release on Gregale?',
         answer:
-          'Stage the release with `gregale deploy --no-traffic`, then run `gregale release mirror create --app my-api --source v43 --mirror v44 --percent 10` and read the result with `gregale release mirror summary`. Without `--percent`, 5% of requests are copied.',
+          'Stage the release with `gregale deploy --no-traffic`, then run `gregale release mirror create --app my-api --source v43 --mirror v44 --percent 10` and read the result with `gregale release mirror summary`. Give the candidate enough `--max-concurrency` for your traffic first; the default of 1 rejects most copies.',
       },
       {
         question: 'Does mirroring send POST requests or credentials to the new version?',
@@ -15374,16 +15379,16 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: DEPLOY_GUARD_SLUG,
-    title: 'Block deploys of vulnerable or unsigned images with a per-app policy',
+    title: 'Blocking insecure deploys: what a per-app policy stops today',
     summary:
-      'Enforce mode refuses a deploy unless the exact image has a fresh, clean scan and a trusted signature, and quarantines a live app whose evidence regresses.',
+      'What a per-app security policy does today, tested on a live app: enforce mode stops risky settings, but it also refuses clean apps that Gregale builds from source.',
     publishedOn: '2026-11-27',
-    updatedOn: '2026-11-27',
+    updatedOn: '2026-12-30',
     faq: [
       {
         question: 'How do I stop vulnerable images from being deployed on Gregale?',
         answer:
-          'Set the app’s policy with `gregale app my-api security --security-policy=enforce`. Deploys then fail before snapshotting unless the image has a fresh, complete scan matched to the deployment with no high, critical or unknown-severity findings.',
+          'Read the posture report with `gregale app my-api security --posture`, which scores findings such as anonymous access and scans your image for known vulnerabilities on every deploy. `--security-policy=enforce` is meant to refuse an unclean deploy outright, but it isn’t usable yet for an app Gregale builds from source: it refused our clean app too.',
       },
       {
         question: 'Why is a scanner in CI not enough?',
@@ -15393,12 +15398,12 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'What are the off, warn and enforce policies?',
         answer:
-          '`off`, the default, reports findings without affecting deploys. `warn` keeps deploys flowing while making the policy explicit. `enforce` rejects new deploys while high-severity findings remain and requires scan evidence and a trusted signature for OCI images.',
+          '`off`, the default, reports findings without affecting deploys. `warn` makes the policy explicit and still lets every deploy through. `enforce` is meant to reject a deploy with high-severity findings and require a trusted signature; for a source-built app it currently rejects a clean deploy too, since Gregale’s own build signature isn’t in place yet.',
       },
       {
-        question: 'What happens if a live app’s security evidence regresses?',
+        question: 'Will Gregale catch a secret committed to my code?',
         answer:
-          'Gregale parks the enforce-mode app and quarantines the deployment, refusing its traffic with `security_posture_blocked`. Deploy a newer image and call the recover endpoint, which needs deploy-write scope and MFA.',
+          'Not reliably. We planted a key shaped like a live Stripe key and it deployed and ran both times, unflagged. Use a secret scanner on your source before you commit, in addition to anything Gregale reports.',
       },
     ],
   },
@@ -16276,7 +16281,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Make browsers solve a small proof of work at Gregale’s gateway and refuse scripts with 403, no CAPTCHA. Tested in production, vs Anubis, Cloudflare, Vercel.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-28',
+    updatedOn: '2026-12-30',
     faq: [
       {
         question: 'How do I block scrapers without a CAPTCHA on Gregale?',
@@ -16307,31 +16312,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: EXCLUSIVE_OPS_SLUG,
-    title: 'Prevent concurrent jobs without Redis: exclusive policies',
+    title: 'A distributed lock without Redis: tested Postgres locks',
     summary:
-      'Replace Redis/Redlock and advisory locks with Gregale Exclusive Operation Policies supporting queue, reject, and join_existing contention at trigger admission.',
+      'Prevent a job from running twice using a Postgres transaction lock, a lease row, or a cron’s own skip option, tested live against ten and thirty requests at once.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-30',
     faq: [
       {
-        question: 'How do Gregale Exclusive Operation Policies stop duplicate jobs without Redis?',
+        question: 'How do I stop a job from running twice without Redis?',
         answer:
-          'Account-level policies (/v1/account/operation-policies or gregale job lock-policy set) serialize triggers and recurring Jobs using queue, reject, or join_existing before duplicate containers start.',
+          'If your app already has Postgres, take a transaction lock (`pg_try_advisory_xact_lock`) for work that takes seconds, or a lease row for work that takes longer. In our tests both let exactly one of ten or thirty simultaneous runs through; a session lock over a pooled connection let all of them through.',
       },
       {
-        question: 'How is security scope enforced on exclusive operation keys?',
+        question: 'Why doesn’t pg_advisory_lock work over a pooled connection?',
         answer:
-          'Account and platform-tenant scope are derived strictly from authenticated platform context—the business key only partitions concurrency within that scope and never selects a security boundary.',
+          'A pooler in transaction mode can send two statements from your app to two different database connections. A session-level advisory lock belongs to one specific connection, so callers can all be told they hold it at once. Use the `xact` variants, which are tied to a transaction instead.',
       },
       {
-        question: 'When does join_existing merge incoming work requests?',
+        question: 'How do I make a scheduled job skip a run that is still in progress?',
         answer:
-          'When two triggers or work intents share both the coordination key and matching equivalence_key (up to 128 chars), join_existing joins the active run instead of starting a second execution.',
+          'Add `--skip-if-running` to `gregale cron create`. In our test it never started a new run while the previous one was still going, for that one cron; it does not coordinate separate crons or manual triggers.',
       },
       {
-        question: 'What happens if I retire an exclusive operation policy?',
+        question: 'Does a lock stop the same event from being processed twice?',
         answer:
-          'Active operations or trigger bindings block deletion with 409 Conflict. Once idle, DELETE /v1/account/operation-policies/{name} releases the active-policy quota slot while permanently reserving the name and preserving ownership history.',
+          'No. A lock only stops overlap: once the work finishes, the same key can run again. If an event can arrive more than once, for example a repeated webhook, record its ID under a unique constraint and skip it the second time.',
       },
     ],
   },

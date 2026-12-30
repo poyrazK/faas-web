@@ -55,6 +55,25 @@ now serve whatever response its endpoint implements. Verify that response
 before asking reviewers to rely on it. The script compares the HTML before
 and after and confirms the same deployment serves the preview.
 
+## What happened when we ran it
+
+We ran these commands on December 30, 2026, on a preview of a small Node.js app
+that has no orders endpoint. Creating the preview from its branch took 89
+seconds.
+
+| The answer                         | The request                                            |
+| ---------------------------------- | ------------------------------------------------------ |
+| `404` from the app                 | `GET /api/orders` before the rule existed              |
+| `200` with the sample order        | The same request with the rule on                      |
+| `404` from the app                 | `POST /api/orders` with the rule on: only GET matches  |
+| `503` with the planned error       | `GET /api/orders` after switching the rule to an error |
+| `404` from the app                 | `GET /api/orders` after `--disable`                    |
+| Refused: preview applications only | Creating the same rule on the production app           |
+
+The app's own log shows the three requests it answered. The sample order and
+the `503` came from the edge and never reached the app, so a working mock tells
+you nothing about whether the backend works.
+
 ## When to use an edge mock
 
 Use it for a fixed success, empty or error response on a shared preview.

@@ -1459,7 +1459,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'openapi-breaking-change-deploy-gate',
         doc: 'api-hosting-openapi',
-        modified: '2026-12-01',
+        modified: '2026-12-30',
       },
       {
         slug: 'durable-code-workflows-scale-to-zero',
@@ -1472,14 +1472,18 @@ describeBuilt('prerendered pages', () => {
         doc: 'internal-services',
         modified: '2026-12-26',
       },
-      { slug: 'sidecar-companions-without-kubernetes', doc: 'companions' },
+      {
+        slug: 'sidecar-companions-without-kubernetes',
+        doc: 'companions',
+        modified: '2026-12-30',
+      },
       {
         slug: 'pull-queue-workers-workload-identity',
         doc: 'queue-pull-leases',
         modified: '2026-12-01',
       },
       { slug: 'hard-cloud-spend-caps', doc: 'cost-controls', modified: '2026-12-26' },
-      { slug: 'zero-code-otel-sql-regression-tracing', doc: 'tracing', modified: '2026-12-01' },
+      { slug: 'zero-code-otel-sql-regression-tracing', doc: 'tracing', modified: '2026-12-30' },
       {
         slug: 'autoscale-from-zero-kafka-lag-custom-metrics',
         doc: 'scaling-policy',
@@ -1493,9 +1497,13 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'synthetic-uptime-checks-scale-to-zero',
         doc: 'synthetic-checks',
-        modified: '2026-12-01',
+        modified: '2026-12-30',
       },
-      { slug: 'static-egress-ip-scale-to-zero', doc: 'static-egress-ip' },
+      {
+        slug: 'static-egress-ip-scale-to-zero',
+        doc: 'static-egress-ip',
+        modified: '2026-12-30',
+      },
       {
         slug: 'atomic-multi-service-releases',
         doc: 'project-releases',

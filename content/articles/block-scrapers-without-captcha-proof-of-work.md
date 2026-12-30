@@ -85,10 +85,10 @@ without JavaScript sees a request ID on the challenge page. Look it up with
 `gregale edge rule events --app my-site --request-id ID` and exempt that
 address with a condition on the rule.
 
-## Verified on Gregale, December 9, 2026
+## Verified on Gregale
 
-A Node.js app serving an HTML page at `/` and JSON at `/api/x`, on
-production, with CLI rc.398. The rule matched `/*` with the
+**December 9, 2026.** A Node.js app serving an HTML page at `/` and JSON at
+`/api/x`, on production, with CLI rc.398. The rule matched `/*` with the
 `verified_bot missing` condition. The app was deleted afterwards.
 
 | Test                                                       | Result                                                                                                                                         |
@@ -104,9 +104,21 @@ production, with CLI rc.398. The rule matched `/*` with the
 | `--challenge-difficulty 23`                                | Refused: `difficulty must be in 10..22 leading zero bits`                                                                                      |
 | `gregale edge rule summary`                                | `2 pages served, 1 solved, 1 non-browser refused, 2 passed on an earlier solve`                                                                |
 
-Not tested in this run: verified API key and JWT bypass, a verified search
-crawler, and the automatic difficulty rise under attack. Those come from
-the [security docs](/docs/security#browser-challenge).
+**December 30, 2026.** We let a different app fall asleep, then sent it 60
+requests from a plain script. Every one came back `403`, and the app never
+woke. Then we wrote a script with no browser at all, only an HTTP
+client that solved the same calculation the page does. It got a pass and
+reached the app every time, because the challenge raises the price of
+automation rather than identifying it: solving took 15 to 500 milliseconds
+at the default difficulty of 16, and 1.6 to 6.3 seconds at the maximum of 22. One thing helped without any extra work: a script built on Node's own
+`fetch()` always sends a browser's `Sec-Fetch-Mode` header set to `cors`,
+which alone gets it refused, before it even sees the page. A scraper built
+to look like a page load, rather than a script calling an API, gets past
+that and pays the solve cost instead.
+
+Not tested: verified API key and JWT bypass, a verified search crawler, and
+the automatic difficulty rise under attack. Those come from the
+[security docs](/docs/security#browser-challenge).
 
 ## How other options compare
 
