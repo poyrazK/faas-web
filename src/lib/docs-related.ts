@@ -25,6 +25,7 @@ export const GUIDE_API_GROUPS: Readonly<Record<string, readonly { id: string; ti
     ],
     'project-releases': [{ id: 'projects', title: 'Projects API' }],
     'environment-promotion': [{ id: 'projects', title: 'Projects API' }],
+    'project-environments': [{ id: 'projects', title: 'Projects API' }],
     'multi-service': [{ id: 'projects', title: 'Projects API' }],
     functions: [{ id: 'invocations', title: 'Invocations API' }],
     'event-driven': [
