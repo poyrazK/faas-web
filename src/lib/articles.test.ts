@@ -2140,13 +2140,17 @@ describe('articles', () => {
     expect(roleDoc).toContain('42501');
     expect(customRolesDoc).toContain('postgres_bypass_rls_conflict');
 
+    // The exclusive-operations feature stays documented, but is not yet a
+    // customer feature, so the guide covers Postgres locks instead.
     const excl = body('distributed-lock-without-redis-exclusive-operations');
     expect(openapi).toContain('/v1/account/operation-policies:');
     expect(openapi).toContain('/v1/account/operation-trigger-bindings/{source}/{id}:');
     expect(cliDoc).toContain('gregale job lock-policy set');
-    expect(excl).toContain('gregale job lock-policy set');
-    expect(excl).toContain('join_existing');
-    expect(excl).toContain('equivalence_key');
+    expect(excl).not.toContain('gregale job lock-policy set');
+    expect(excl).toContain('pg_try_advisory_xact_lock');
+    expect(excl).toContain('pg_try_advisory_lock');
+    expect(excl).toContain('--skip-if-running');
+    expect(excl).toContain('crypto.randomUUID()');
 
     const flags = body('built-in-feature-flags-without-launchdarkly');
     expect(openapi).toContain('/v1/projects/{slug}/environments/{environment}/flags:');

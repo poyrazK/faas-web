@@ -93,8 +93,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Call a version “candidate” or “previous” and open it at its own address, while customers keep the normal one. We tested how long such an address works.',
   '/articles/static-egress-ip-scale-to-zero':
     'Give an app a dedicated static outbound IP per region so banks, payment processors and database allowlists see one IP, even while it scales to zero.',
-  '/articles/synthetic-uptime-checks-scale-to-zero':
-    'Will uptime monitoring keep a scale-to-zero API awake? Gregale checks run every 5, 15 or 60 minutes and show the wake cost, so you can let the app park.',
   '/articles/test-migration-postgres-branch-ttl':
     'Branch a managed Postgres database from any point in the 7-day restore window, test migrations on real rows, and let a TTL delete the branch.',
   '/articles/undo-ai-agent-changes':
@@ -103,6 +101,10 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Vercel alternatives for the frontend (Netlify, Cloudflare) and the backend (Render, Railway, Gregale), what each costs a team of five, and how to move.',
   '/articles/what-breaks-when-app-scales-to-zero':
     'Local files, /tmp, in-memory sessions, timers and startup connections don’t survive a park. Gregale refuses stateful images and flags writes that will be lost.',
+  '/articles/block-insecure-deploys-security-policy':
+    'Report security findings on every deploy, scored out of 100, and see what enforce mode blocks today: tested live, with its current limits spelled out.',
+  '/articles/distributed-lock-without-redis-exclusive-operations':
+    'A Postgres transaction lock or a lease row stops two copies of a job from running at once, tested live against ten and thirty simultaneous requests.',
   '/articles/zero-code-otel-sql-regression-tracing':
     'Find which deploy made your database queries slower: one line in gregale.yaml traces SQL for Node and Python and flags deploy-to-deploy regressions.',
 };

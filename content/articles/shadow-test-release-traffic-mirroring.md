@@ -7,7 +7,11 @@ version with `gregale deploy --no-traffic`, then
 Callers always get the serving version's response. A summary counts the
 copied requests that answered with a different status code, a different JSON
 shape or, if you ask for it, a different value, and compares latency and
-crashes. Traffic mirroring is in preview, on the Pro and Scale plans.
+crashes. Traffic mirroring is in preview, on the Pro and Scale plans,
+and reaches accounts one by one, so it may not be on for yours yet.
+
+We staged a version with planted bugs next to a live one and mirrored real
+requests to it on December 30, 2026, to see what it actually catches.
 
 ## What tests and canaries miss
 
@@ -32,7 +36,7 @@ gregale release mirror summary --app my-api --id RULE_ID --window 24h
 
 1. `--no-traffic` stages the new revision, waits until it is ready, and keeps
    production on the current one. It prints the revision's preview URL and
-   the command that promotes it later.
+   the command that promotes it later. Ours took 49 to 59 seconds.
 2. `mirror create` copies 10% of the requests v43 serves to v44. Without
    `--percent`, the sample is 5%.
 3. `mirror summary` reports on the last hour, or on the window you name:
@@ -66,6 +70,41 @@ gregale release traffic promote --app my-api --release v44 --if-serving v43
 `--if-serving v43` makes the promotion fail with `traffic_serving_changed`
 if another release took over production in the meantime.
 
+## Give it room: `--max-concurrency` first
+
+The candidate's default `max_concurrency` is 1, and it needs its own room to
+run copies next to nothing else. With the default, every one of our first 200
+copies was rejected before it even reached the app, so nothing was compared.
+`mirror create` prints a warning about this. Raise it first:
+
+```bash
+gregale app scale my-api --max-concurrency 2
+```
+
+Even with room for two, a copy that arrives while another is still running can
+be rejected. At roughly 6 to 10 requests a second we still lost 30 to 70% of
+the copies; at around 1.5 requests a second, none were lost. Give the
+candidate enough concurrency for your traffic before you trust the numbers.
+
+## What we caught, and what we didn't
+
+We planted four bugs in the staged version and compared the results:
+
+| Bug planted                   | Caught by                           | Not caught by        |
+| ----------------------------- | ----------------------------------- | -------------------- |
+| Returns `500`                 | Status, shape, value and crash rate | —                    |
+| A number returned as a string | Shape and value                     | Status               |
+| A numeric field off by one    | Value (needs `--include-body`)      | Status, shape        |
+| 400 ms slower, same answer    | Latency only (p99 diff was 404 ms)  | Status, shape, value |
+
+An endpoint with no planted bug compared clean: 0 differences. Always pass
+`--include-body` if a wrong number would matter, and watch the p99 latency
+column, not just the pass or fail count.
+
+Mirroring didn't slow our real callers. The median response time was 154 ms
+before we started mirroring and 157 to 158 ms while it ran, on 200 requests
+that all came back `200` from the serving version throughout.
+
 ## What is copied, and what is not
 
 - **Reads only, by default.** POST, PUT, PATCH and DELETE requests are not
@@ -76,11 +115,17 @@ if another release took over production in the meantime.
 - **No credentials.** `Authorization`, `Cookie`, `Set-Cookie`, `X-API-Key`,
   `Proxy-Authorization` and `WWW-Authenticate` are always removed from the
   copy, and `--redact-header NAME` removes any other header, such as a
-  custom session token. The candidate therefore sees each copied request as
-  an anonymous caller would; read differences on authenticated routes with
+  custom session token. We confirmed this on a login-protected endpoint: every
+  one of ten copied requests got a `401` from the candidate, exactly because
+  the credential never arrived. Read differences on authenticated routes with
   that in mind.
 - **Small, quick requests.** Requests with bodies over 64 KiB are not
   copied, and a copy gets at most 5 seconds.
+- **A fresh instance per copy.** The candidate doesn't share a warm instance
+  across copies the way your live traffic does. During our test the summary
+  noted that 93 earlier instances had already run in the same window. Expect
+  more cold starts, and more running time billed, than your steady traffic
+  would suggest.
 
 ## Replay the requests a sample might miss
 
@@ -94,7 +139,19 @@ gregale release mirror replay --app my-api --id RULE_ID --file corpus.json
 
 A replay sends up to 100 saved requests, 8 MiB in all. POST, PUT, PATCH and
 DELETE requests in the file need `--allow-unsafe-methods` on the command
-line; the flag in the file alone is ignored.
+line; the flag in the file alone is ignored, and we got back `requests[0]:
+method POST requires allow_unsafe_methods=true` when we forgot it. Replay runs its requests in the
+background and slowly: ours got through about one a minute, and some of the 20
+were rejected. Save it for the requests a live sample would not reach, not as a
+substitute for one.
+
+## When the candidate is ready
+
+Once the bugs above were fixed, a third release compared clean: 79 of 79
+requests matched on status, shape and value, with a 4 ms mean and 14 ms p99
+latency difference. That's when we promoted, with `--if-serving` pinned to the
+version we compared against so an unrelated release in the meantime would have
+stopped the promotion instead of going through on top of it.
 
 ## Limits
 
@@ -104,7 +161,8 @@ line; the flag in the file alone is ignored.
 - Both revisions must be live, and they must be different revisions of the
   same app.
 - The candidate wakes to answer the copies, and its running time is billed
-  like any other instance. A higher `--percent` keeps it awake for longer.
+  like any other instance. A higher `--percent`, or too little
+  `--max-concurrency`, keeps more instances running for longer.
 
 ## How other platforms handle it
 
@@ -121,6 +179,7 @@ On Gregale the copy and the comparison are one rule on the release.
 Sources, checked 2026-11-27:
 [Cloud Run rollouts, rollbacks and traffic migration](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration),
 [Istio traffic mirroring](https://istio.io/latest/docs/tasks/traffic-management/mirroring/).
+Bug results come from our own production test, December 30, 2026.
 
 ## Pricing
 

@@ -1,14 +1,13 @@
 **To keep a vulnerable or unsigned image out of production, put the check in
 the deploy itself, not in one CI step: the platform should refuse a release
-unless the scan of that exact image is fresh, complete and clean, and its
-signature comes from a publisher you trust.** On Gregale,
-`gregale app my-api security --security-policy=enforce` does this for one
-app. Its deploys are rejected while the app has high-severity configuration
-findings, such as anonymous access or credentialed wildcard CORS. An image
-is promoted only with a fresh, complete scan of that exact image and no high,
-critical or unknown-severity findings, or the deployment fails before it is
-snapshotted; an OCI image also needs a trusted signature. Deploy scans are in
-beta, on every plan.
+unless the scan of that exact image is fresh, complete and clean.** On
+Gregale, `gregale app my-api security --security-policy=enforce` is meant to
+do this for one app, on top of a security posture report and an abuse scan
+that already run on every deploy today. We tested all three modes on
+December 30, 2026, and the last one, `enforce`, isn't ready yet for apps
+Gregale builds from source: it refused a clean app along with an insecure
+one. Read this before you turn it on. Deploy scans are in beta, on every
+plan.
 
 ## Why a scan in CI is not enough
 
@@ -23,17 +22,13 @@ reference has to match the image being promoted, so the artifact that was
 scanned is the artifact that serves. Because the check runs inside the
 deploy, it applies however the deploy was started.
 
-## Three policies
+## Three policies, and what each one does today
 
-| Policy          | What it does                                                                                                       |
-| --------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `off` (default) | Reports findings without affecting deploys                                                                         |
-| `warn`          | Keeps deploys flowing while making the policy explicit, for a staged rollout                                       |
-| `enforce`       | Rejects new deploys while high-severity findings remain, and gates image promotion on scan evidence and signatures |
-
-Changing the policy is an administrator action behind MFA.
-
-## Turn it on without breaking deploys
+| Policy          | What it does                                                                                    | Works today?       |
+| --------------- | ----------------------------------------------------------------------------------------------- | ------------------ |
+| `off` (default) | Reports findings without affecting deploys                                                      | Yes                |
+| `warn`          | Keeps deploys flowing while making the policy explicit, for a staged rollout                    | Yes                |
+| `enforce`       | Rejects deploys while high-severity findings remain, and gates image promotion on scan evidence | Partly — see below |
 
 ```bash
 gregale app my-api security --posture                    # read the report, e.g. in CI
@@ -41,72 +36,81 @@ gregale app my-api security --security-policy=warn
 gregale app my-api security --security-policy=enforce
 ```
 
-1. **Read the report.** Every app has a read-only security posture report at
-   `GET /v1/apps/{slug}/security`; `--posture` prints it. Run it in CI
-   before you turn enforcement on.
-2. **Fix what it finds.** Configuration findings cover settings such as
-   anonymous access and CORS. Findings about the images that are live right
-   now use `image_scan_*` codes and flag scan evidence that is missing,
-   incomplete, stale or blocking. They stay visible while you deploy a
-   replacement, so a clean image can be admitted to take over from the one
-   that is serving.
-3. **Warn, then enforce.**
+We moved an app from `off` to `warn` to `enforce` with one command each.
 
-## What `enforce` checks at deploy time
+## What `enforce` actually did to our app
 
-- **Configuration.** No high-severity findings, such as anonymous access or
-  credentialed wildcard CORS.
-- **Scan evidence.** A fresh, complete scan whose recorded image reference
-  matches the deployment. A failed, incomplete or unmatched scan, or one with
-  any high, critical or unknown-severity finding, fails the deployment before
-  snapshotting.
-- **Provenance.** OCI images need a trusted signature, so even a clean image
-  cannot be promoted when nobody can say who published it.
+We first set `enforce` on an app that allowed anonymous requests, which the
+posture report calls a high-severity finding. The deploy was refused within
+three seconds: `security_policy=enforce and high-severity findings remain:
+anonymous_access`. That part works, and nothing was deployed.
 
-None of this replaces patching your dependencies or reviewing your code. It
-makes sure that what you decided not to ship does not ship anyway.
+Then we required login and tried again, with nothing left to flag. The
+deploy still failed, twice in a row, after 13 to 15 seconds each time, with
+`approved build publication unavailable` and a suggestion to retry. Retrying
+didn't help, because this isn't a fluke: enforcing a deploy also requires a
+trusted signature on the build, and Gregale doesn't sign its own source
+builds yet, so every app built from source fails this check right now,
+finding or no finding. If you only need to block risky configuration, stay on
+`warn` for a source-built app and act on the report yourself until this is
+fixed. For a prebuilt image, `enforce` asks for a signature from a key you
+registered with `gregale registry key create <app> <name> <public-key.pem>`.
+An unsigned image was refused in two seconds, as it should be. We haven't
+tested a signed one.
 
-## After the deploy: quarantine
+## The report that already works: security posture
 
-Evidence can go bad after a release is live. When it regresses, for example
-because a trusted publisher was removed or its key no longer validates the
-live image, Gregale parks the enforce-mode app and quarantines the deployment
-instead of grandfathering it. A quarantined deployment does not boot from any
-source: public traffic, service-to-service calls,
-crons, warm pools and app tasks are refused with `security_posture_blocked`.
+Every app has a read-only security posture report at
+`GET /v1/apps/{slug}/security`; `--posture` prints it. Run it in CI
+regardless of which policy you choose; it doesn't touch your deploys. Our
+test app scored 50 to 55 out of 100 while it answered requests from anyone,
+and 80 once we required a login.
 
-To recover, deploy a newer image and call
-`POST /v1/apps/{slug}/security/recover` with that deployment's ID. Traffic
-comes back only when every live canary has fresh, complete, digest-matched
-scan evidence with no high, critical or unknown findings. Recovery needs
-deploy-write scope and MFA, and it is audited. From then on, a lightweight
-sweep checks the live deployment between full rescans and parks the app again
-if the evidence expires, the image digest changes or a blocking finding
-appears.
+Configuration findings cover settings such as anonymous access or credentialed
+wildcard CORS. Findings about the image that is live right now use
+`image_scan_*` codes and flag scan evidence that is missing, incomplete,
+stale or blocking.
 
-That is a trade: an enforce-mode app stops serving rather than run an image
-whose evidence no longer holds. Keep `warn` on apps where availability has to
-win.
+If an app already running under `enforce` loses its clean evidence later, for
+example because a trusted publisher was removed, Gregale's docs describe
+parking it and refusing its traffic with `security_posture_blocked` until a
+newer image is deployed and `POST /v1/apps/{slug}/security/recover` clears
+it. Recovery needs deploy-write scope and MFA. We didn't trigger this path in
+our test.
 
-## On every app: abuse tooling
+## Scans that already run, whatever the policy says
 
-Whatever the policy, every image build is scanned for abuse tooling before it
-runs. An image that carries a cryptocurrency miner, a mass port scanner or a
-flood tool fails to deploy with `image_abuse_detected`, and the error names
-the rule and the file. Mining pool addresses and proxy or tunnel servers are
-recorded for review but do not block the deploy.
+Deploy scans run on every build and on every plan, whether or not you turn on
+`enforce`. We deployed the same app twice, once clean and once with two npm
+packages that have known vulnerabilities (`lodash` and an old `minimist`).
+The report found 14 issues on the second one, including two critical, and
+the app still went live about a minute later, because the default policy only
+reports. `warn` wouldn't have stopped it either: it keeps deploys flowing.
+Blocking is the job of `enforce`, with the limits above.
+
+Every image build is also scanned for abuse tooling before it runs. An image
+that carries a cryptocurrency miner, a mass port scanner or a flood tool
+fails to deploy with `image_abuse_detected`, and the error names the rule and
+the file.
+
+**Don't rely on this to catch a leaked key, though.** We put a key shaped
+exactly like a live Stripe secret key into our app's source and deployed it
+twice; both times it went live with nothing flagged. Treat this scan as a second pair of eyes on
+images and packages, and use a secret scanner on your source before you
+commit, not as a replacement for one.
 
 ## How other platforms handle it
 
-| Platform                                   | Where the gate runs                                                                                                         | How vulnerabilities block a release                                                                                                   |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gregale**                                | In the deploy, per app, with `--security-policy=enforce`                                                                    | Built in: a fresh scan matched to the deployed image; high, critical or unknown findings fail it; OCI images need a trusted signature |
-| Google Cloud Run with Binary Authorization | At deploy: a noncompliant revision fails and the service keeps its last healthy revision; a logged breakglass can bypass it | Through attestations you create, for example from Artifact Analysis vulnerability results in your build pipeline                      |
-| A scanner step in CI                       | In the pipelines that run it                                                                                                | Whatever the step checks; a deploy that skips the pipeline skips the check                                                            |
+| Platform                                   | Where the gate runs                                                                                                         | How vulnerabilities block a release                                                                              |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Gregale**                                | In the deploy, per app, with `--security-policy=enforce`                                                                    | A fresh scan matched to the image, and a trusted signature; for source builds this isn't usable yet, see above   |
+| Google Cloud Run with Binary Authorization | At deploy: a noncompliant revision fails and the service keeps its last healthy revision; a logged breakglass can bypass it | Through attestations you create, for example from Artifact Analysis vulnerability results in your build pipeline |
+| A scanner step in CI                       | In the pipelines that run it                                                                                                | Whatever the step checks; a deploy that skips the pipeline skips the check                                       |
 
 Sources, checked 2026-11-27:
 [Binary Authorization for Cloud Run](https://docs.cloud.google.com/binary-authorization/docs/run/enabling-binauthz-cloud-run),
 [Binary Authorization overview](https://docs.cloud.google.com/binary-authorization/docs/overview).
+Gregale's own results come from our production test, December 30, 2026.
 
 ## Pricing
 
