@@ -102,7 +102,7 @@ Usage, invoices and history stay too, because you need them for your books. **Yo
 not part of this.** Export and delete the customer's rows yourself.
 
 The CLI has no command for these two calls yet. We didn't run them for this guide; the description
-comes from [our API reference](/docs/api-reference).
+comes from [our API reference](/docs/api/platform-tenants).
 
 ## What else hangs on the customer
 

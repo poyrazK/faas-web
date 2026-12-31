@@ -2,8 +2,8 @@
 There is no Docker Desktop to install.** You save a file, and a few seconds later the change is
 live at an HTTPS address. When you stop working, the environment goes away by itself.
 
-This feature reaches accounts one by one, so it may not be on for yours yet. `gregale dev`
-tells you if it isn't. `gregale dev --local` works without it.
+This feature reaches accounts one by one, so it may not be on for yours yet. To run the project on
+your own machine instead, use `gregale dev --local`.
 
 We used it on December 31, 2026, with a small Express app on a Mac:
 
