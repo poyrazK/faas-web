@@ -8,7 +8,7 @@
 
 .feature-categories {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   padding: 5px;
   margin-bottom: 8px;
   border-radius: 8px;
@@ -94,6 +94,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 0.5rem;
   min-height: 8.75rem;
   min-width: 0;
   padding: 1.1rem;
@@ -136,13 +137,34 @@
 .feature-choice .feature-number {
   opacity: 0.65;
 }
-.feature-choice-arrow {
-  width: 21px;
-  height: 21px;
-  opacity: 0;
+.feature-choice-line {
+  color: #93a39a;
+  font-size: 13px;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
-.feature-choice[aria-selected='true'] .feature-choice-arrow {
-  opacity: 1;
+.feature-choice:hover .feature-choice-line {
+  color: #c9d4ce;
+}
+.feature-choice[aria-selected='true'] .feature-choice-line {
+  color: var(--muted-foreground);
+}
+
+.feature-code {
+  overflow-x: auto;
+  padding: 1rem 1.1rem;
+  border: 1px solid #d5dfd9;
+  border-radius: 7px;
+  background: #f4f7f5;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.feature-code [data-comment] {
+  color: var(--muted-foreground);
 }
 
 .feature-detail {
@@ -178,26 +200,6 @@
   gap: 1rem;
 }
 
-.feature-availability {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--brand);
-  font-size: 12px;
-}
-
-.feature-availability::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.feature-availability[data-availability='In development']::before {
-  background: transparent;
-}
 .feature-detail h3 {
   margin-top: 1.6rem;
   font-size: 29px;
@@ -469,6 +471,12 @@
 }
 
 @media (max-width: 699px) {
+  .feature-categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .feature-categories button:first-child {
+    grid-column: 1 / -1;
+  }
   .feature-categories button {
     flex-direction: column;
     gap: 4px;
@@ -489,6 +497,7 @@
     margin-top: 0;
     margin-left: 6px;
     padding: 1.25rem;
+    scroll-margin-top: 6rem;
   }
   .feature-detail-content {
     min-height: 25rem;
