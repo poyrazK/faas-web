@@ -5,7 +5,7 @@ import posthog from 'posthog-js';
 // registers `initSessionRecording`, so replay sat at `lazy_loading` forever.
 import 'posthog-js/dist/posthog-recorder';
 import 'posthog-js/dist/dead-clicks-autocapture';
-import { attachTransport, privacySignal, scrubEvent } from './telemetry';
+import { privacySignal, scrubEvent, type TelemetryTransport } from './telemetry';
 
 /**
  * The PostHog half of `telemetry.ts`, loaded lazily by `installTelemetry` and
@@ -32,8 +32,8 @@ const UI_HOST = 'https://us.posthog.com';
 /** The masked selector for replay: the console shell and setup flows. */
 export const PRIVATE_TEXT_SELECTOR = '.console *, [data-private], [data-private] *';
 
-export function startPostHog(key: string) {
-  if (!key || privacySignal()) return;
+export function startPostHog(key: string): TelemetryTransport | null {
+  if (!key || privacySignal()) return null;
 
   posthog.init(key, {
     api_host: API_HOST,
@@ -61,10 +61,10 @@ export function startPostHog(key: string) {
     before_send: (event) => (event ? scrubEvent(event) : null),
   });
 
-  attachTransport({
+  return {
     capture: (name, props, at) => posthog.capture(name, props, { timestamp: new Date(at) }),
     identify: (accountId, props) => posthog.identify(accountId, props),
     reset: () => posthog.reset(),
     replay: (on) => (on ? posthog.startSessionRecording() : posthog.stopSessionRecording()),
-  });
+  };
 }

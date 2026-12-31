@@ -54,7 +54,10 @@ if (featureFlags.productAnalytics) {
   router.subscribe('onResolved', (event) =>
     notePath(event.toLocation.pathname, event.toLocation.searchStr)
   );
-  installTelemetry(import.meta.env.VITE_POSTHOG_KEY);
+  installTelemetry({
+    posthog: import.meta.env.VITE_POSTHOG_KEY,
+    gregale: import.meta.env.VITE_GREGALE_EVENTS_KEY,
+  });
 }
 
 declare module '@tanstack/react-router' {
