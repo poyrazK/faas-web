@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
 import { ProductionRunSection } from '@/components/production-run';
 import { articleDate } from '@/lib/articles';
-import { START_FREE_CTA } from '@/lib/platform-claims';
+import { START_CTA } from '@/lib/platform-claims';
 import { SOLUTIONS_TITLE } from '@/lib/solutions';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
@@ -68,7 +68,7 @@ function SolutionPage() {
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <Button asChild variant="cta" className="h-10 rounded-full px-5">
-            <SweepLink to="/signup">{START_FREE_CTA}</SweepLink>
+            <SweepLink to="/signup">{START_CTA}</SweepLink>
           </Button>
           {solution.pricingCta && (
             <Button asChild variant="outline" className="h-10 rounded-full px-5">

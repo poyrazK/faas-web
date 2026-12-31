@@ -48,9 +48,18 @@ export const Route = createFileRoute('/dashboard')({
     const inspectingApp = /^\/dashboard\/apps\/(?!new(?:\/|$))[^/]+(?:\/.*)?$/.test(
       location.pathname
     );
+    // "Choose Pro" on the pricing page sends a new account here before its first deploy.
+    // A team creates its organization first, in Settings.
+    const choosingPlan =
+      location.pathname === '/dashboard/plans' ||
+      (location.pathname === '/dashboard/settings' &&
+        ['organization', 'members'].includes(
+          validateSettingsSearch(location.search).section ?? ''
+        ));
     if (
       !featureFlags.onboardingV2 &&
       !hasOnboarded() &&
+      !choosingPlan &&
       !returningFromOnboardingGitHub &&
       !inspectingApp
     ) {

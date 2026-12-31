@@ -2,11 +2,12 @@ import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { Nav } from '@/components/landing/nav';
 import { Footer } from '@/components/landing/footer';
 import { Button } from '@/components/ui/button';
+import { PlanCta } from '@/components/plan-cta';
 import { SweepLink } from '@/components/sweep-link';
 import { alternativesArticle, comparisonArticles, comparisonGuides } from '@/lib/articles';
 import { type Comparison } from '@/lib/compare';
 import { comparisonPageTitle } from '@/lib/collection-meta';
-import { START_FREE_CTA } from '@/lib/platform-claims';
+import { START_CTA } from '@/lib/platform-claims';
 import { pageHead } from '@/lib/seo';
 import { metaDescriptionFor } from '@/lib/meta-descriptions';
 
@@ -66,7 +67,7 @@ function ComparisonPage() {
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-2">
           <Button asChild variant="cta" className="h-10 rounded-full px-5">
-            <SweepLink to="/signup">{START_FREE_CTA}</SweepLink>
+            <SweepLink to="/signup">{START_CTA}</SweepLink>
           </Button>
           <Button asChild variant="outline" className="h-10 rounded-full px-5">
             <Link to="/docs/$slug" params={{ slug: comparison.migrateDoc }}>
@@ -163,7 +164,9 @@ function ComparisonPage() {
           ))}
         </section>
 
-        <p className="mt-16 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+        <PlanCta className="mt-16" />
+
+        <p className="mt-10 max-w-3xl text-xs leading-relaxed text-muted-foreground">
           {comparison.generic
             ? `Figures for ${comparison.competitor}`
             : `${comparison.competitor} figures`}{' '}

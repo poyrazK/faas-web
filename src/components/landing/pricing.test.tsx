@@ -15,13 +15,34 @@ function renderPricing() {
 }
 
 describe('pricing', () => {
-  it('links signup, console plans and the billing guide', async () => {
+  it('gives every paid plan its own button and keeps Free as one line', async () => {
+    renderPricing();
+    const pricing = await screen.findByRole('region', { name: 'Plans and pricing' });
+    const links = within(pricing);
+    for (const plan of ['Hobby', 'Pro', 'Scale']) {
+      const href = links.getByRole('link', { name: `Choose ${plan}` }).getAttribute('href')!;
+      const url = new URL(href, 'https://gregale.dev');
+      expect(url.pathname).toBe('/signup');
+      expect(url.searchParams.get('next')).toBe('/dashboard/plans');
+    }
+    const free = within(links.getByRole('article', { name: 'Free' }));
+    expect(free.getByRole('link', { name: 'Try it on Free' })).toHaveAttribute('href', '/signup');
+    expect(free.getByRole('link', { name: 'See what fits' })).toHaveAttribute(
+      'href',
+      '/pricing#free-api-compute'
+    );
+  });
+
+  it('links a founder, console plans and the billing guide', async () => {
     renderPricing();
     const pricing = await screen.findByRole('region', { name: 'Plans and pricing' });
     expect(pricing).toHaveAttribute('id', 'pricing');
     const links = within(pricing);
-    expect(links.getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/signup');
-    expect(links.getByRole('link', { name: 'View plans in console' })).toHaveAttribute(
+    expect(links.getByRole('link', { name: 'Talk to a founder' })).toHaveAttribute(
+      'href',
+      '/contact'
+    );
+    expect(links.getByRole('link', { name: 'Change plan in the console' })).toHaveAttribute(
       'href',
       '/dashboard/plans'
     );
@@ -38,6 +59,7 @@ describe('pricing', () => {
     const pricing = await screen.findByRole('region', { name: 'Plans and pricing' });
     const cards = within(pricing).getAllByRole('article');
     const labels = [
+      'Team members',
       'Deployed apps',
       'PR preview environments',
       'Developer apps',
@@ -52,24 +74,20 @@ describe('pricing', () => {
     ];
     const expected = [
       {
-        name: 'Free',
-        price: '$0',
-        limits: ['1', '1', '1', '1', '256 MB', '20', '—', '—', '256 MB', '1m', '30s'],
-      },
-      {
         name: 'Hobby',
         price: '$10',
-        limits: ['5', '2', '2', '2', '512 MB', '200', '1', '1 GiB', '512 MB', '1m', '1m'],
+        limits: ['10', '5', '2', '2', '2', '512 MB', '200', '1', '1 GiB', '512 MB', '1m', '1m'],
       },
       {
         name: 'Pro',
         price: '$30',
-        limits: ['25', '5', '5', '5', '1024 MB', '1000', '3', '5 GiB', '1024 MB', '5m', '5m'],
+        limits: ['50', '25', '5', '5', '5', '1024 MB', '1000', '3', '5 GiB', '1024 MB', '5m', '5m'],
       },
       {
         name: 'Scale',
         price: '$99',
         limits: [
+          '200',
           '100',
           '20',
           '10',
@@ -85,6 +103,10 @@ describe('pricing', () => {
       },
     ];
     expect(cards).toHaveLength(4);
+    expect(cards[3]).toHaveAttribute('aria-label', 'Free');
+    expect(cards[3]).toHaveTextContent(
+      /Free, \$0\..*One app with 256 MB of memory and 20 GB-RAM-hours a month/
+    );
     expected.forEach((plan, index) => {
       const card = cards[index];
       expect(card).toHaveAttribute('aria-label', plan.name);

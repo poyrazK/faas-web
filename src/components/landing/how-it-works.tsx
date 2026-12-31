@@ -1,3 +1,5 @@
+import { Link } from '@tanstack/react-router';
+import { IDLE_BILLING_CLAIM, IDLE_BILLING_DOC_SLUG } from '@/lib/platform-claims';
 import { Reveal } from './reveal';
 import { WakePulse } from './shaders/wake-pulse';
 
@@ -29,7 +31,14 @@ export function HowItWorks() {
                 <p className="mt-5 max-w-sm text-base leading-relaxed text-muted-foreground">
                   With scale-to-zero enabled, Gregale parks idle instances and wakes them when
                   traffic returns. The first request waits for the wake; later requests use the
-                  running instance.
+                  running instance.{' '}
+                  <Link
+                    to="/docs/$slug"
+                    params={{ slug: IDLE_BILLING_DOC_SLUG }}
+                    className="font-medium text-foreground underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
+                  >
+                    {IDLE_BILLING_CLAIM}
+                  </Link>
                 </p>
               </Reveal>
             </div>

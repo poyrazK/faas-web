@@ -21,7 +21,8 @@ export const RESTORE_DOC_SLUG = 'scale-to-zero';
 export const INSTALL_COMMAND = 'npm install -g gregale@rc';
 export const INSTALL_DOC_SLUG = 'install';
 
-export const START_FREE_CTA = 'Start free';
+/** The main button everywhere. It names no plan: visitors choose one on /pricing. */
+export const START_CTA = 'Get started';
 
 /**
  * The idle ladder's billing effect (faas ADR-20261107122928; docs

@@ -17,7 +17,7 @@ const QUESTIONS: readonly CardItem[] = [
     panel: (
       <Panel
         title="Start with hosting"
-        rows={['Sign up on Free', 'Deploy from source or GitHub', 'Live URL with TLS']}
+        rows={['Create an account', 'Deploy from source or GitHub', 'Live URL with TLS']}
       />
     ),
   },
@@ -83,7 +83,7 @@ const QUESTIONS: readonly CardItem[] = [
     panel: (
       <Panel
         title="Plans and billing"
-        rows={['Free to start', 'Plans from the catalog', 'Included usage per plan']}
+        rows={['One monthly price per plan', 'Compute included', 'A spend cap you set']}
       />
     ),
   },

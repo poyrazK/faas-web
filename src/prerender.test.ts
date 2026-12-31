@@ -38,7 +38,7 @@ const PAGES = [
   {
     route: '/pricing',
     file: 'dist/pricing/index.html',
-    title: 'Gregale Pricing: Free Tier, Compute &amp; Managed Postgres',
+    title: 'Gregale Pricing: Hobby, Pro &amp; Scale Plans for Teams',
   },
   {
     route: '/status/incidents/:id',
@@ -1004,10 +1004,12 @@ describeBuilt('prerendered pages', () => {
       }
       expect(html).toContain('id="vendors-title"');
       if (feature.group) {
-        for (const id of ['problem', 'proof', 'limits', 'elsewhere', 'start']) {
+        for (const id of ['problem', 'proof', 'limits', 'elsewhere']) {
           expect(html, `${slug}: ${id}`).toContain(`id="${id}-title"`);
         }
-        expect(html.slice(html.indexOf('id="start-title"'))).toContain('href="/signup"');
+        const plans = html.split('aria-label="Plans"')[1]?.split('</aside>')[0];
+        for (const href of ['/signup', '/pricing', '/contact'])
+          expect(plans, `${slug}: plans`).toContain(`href="${href}"`);
       }
       expect(md).toMatch(/\n## How .+\n\n\| Platform \| How it works \|/);
       expect(faq.mainEntity.length).toBeGreaterThan(0);
@@ -3067,7 +3069,7 @@ describeBuilt('prerendered pages', () => {
     )['@graph'][1];
     expect(JSON.stringify(faq)).toContain('5,319 requests a day');
     expect(JSON.stringify(faq)).toContain('22.56 GB-RAM-hours');
-    expect(html).toContain('href="#free-api-compute"');
+    expect(html).toContain('href="/pricing#free-api-compute"');
     expect(section).toContain('href="/pricing.json"');
     expect(model.examples).toHaveLength(3);
     for (const row of model.examples) {

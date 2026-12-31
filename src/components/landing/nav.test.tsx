@@ -26,7 +26,7 @@ describe('Nav', () => {
     expect(nav).toHaveTextContent('Pricing');
     expect(nav).toHaveTextContent('Docs');
     expect(screen.getByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/login');
-    expect(screen.getByRole('link', { name: /start free/i })).toHaveAttribute('href', '/signup');
+    expect(screen.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/signup');
   });
 
   it('keeps the home link on the mark', async () => {

@@ -12,7 +12,7 @@ import { CopyIconButton } from '@/components/ui/copy-button';
 import { SweepLink } from '@/components/sweep-link';
 import { INTEGRATIONS_TITLE, INTEGRATIONS_DESCRIPTION } from '@/lib/collection-meta';
 import { INTEGRATIONS, MCP_ENDPOINT, type Integration } from '@/lib/integrations';
-import { START_FREE_CTA } from '@/lib/platform-claims';
+import { START_CTA } from '@/lib/platform-claims';
 import { pageHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/integrations/')({
@@ -43,7 +43,7 @@ function IntegrationsIndex() {
           <div className="mt-7 flex flex-wrap items-center gap-5">
             <Button asChild variant="cta" className="h-11 rounded-full px-6">
               <SweepLink to="/signup">
-                {START_FREE_CTA}
+                {START_CTA}
                 <ArrowRight aria-hidden="true" />
               </SweepLink>
             </Button>

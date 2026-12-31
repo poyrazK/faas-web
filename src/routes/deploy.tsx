@@ -137,7 +137,7 @@ function DeployPage() {
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <Button asChild variant="cta" className="h-10 rounded-full px-5">
                     <Link to="/signup" search={{ next: nextPath }}>
-                      Deploy on Gregale — Start free
+                      Deploy on Gregale
                       <ArrowRight aria-hidden="true" className="ml-1.5 size-4" />
                     </Link>
                   </Button>

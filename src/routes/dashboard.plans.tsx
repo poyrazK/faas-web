@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute } from '@tanstack/react-router';
 import { Check } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
 import { useAuthenticatorStepUp } from '@/components/auth/use-authenticator-step-up';
@@ -345,6 +345,26 @@ function PersonalPlans() {
           {planAnswer(account).sentence}
         </p>
       )}
+      <p className="max-w-[44rem] text-sm leading-relaxed text-muted-foreground">
+        Buying for a team? This plan is for your personal account, which can&apos;t have other
+        members.{' '}
+        <Link
+          to="/dashboard/settings"
+          search={{ section: 'organization' }}
+          className="text-brand underline underline-offset-4"
+        >
+          Create an organization
+        </Link>{' '}
+        first, then{' '}
+        <Link
+          to="/docs/$slug"
+          params={{ slug: 'account-invite-members' }}
+          className="text-brand underline underline-offset-4"
+        >
+          give it a plan and invite people
+        </Link>
+        .
+      </p>
       <AppCapacity />
 
       {awaiting && requested && (

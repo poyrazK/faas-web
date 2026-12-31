@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
 import { FEATURE_SECTIONS, type Feature } from '@/lib/features';
 import { FEATURES_DESCRIPTION, FEATURES_TITLE } from '@/lib/collection-meta';
-import { START_FREE_CTA } from '@/lib/platform-claims';
+import { START_CTA } from '@/lib/platform-claims';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
 import { pageHead } from '@/lib/seo';
@@ -30,7 +30,7 @@ function FeaturesIndex() {
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-4 text-sm">
           <Button asChild variant="cta" className="h-10 rounded-full px-5">
-            <SweepLink to="/signup">{START_FREE_CTA}</SweepLink>
+            <SweepLink to="/signup">{START_CTA}</SweepLink>
           </Button>
           <Link
             to="/pricing"

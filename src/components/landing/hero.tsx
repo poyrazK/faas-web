@@ -4,13 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'iconoir-react';
 import { SweepLink } from '@/components/sweep-link';
 import { RestoreTarget } from '@/components/restore-target';
-import {
-  IDLE_BILLING_CLAIM,
-  IDLE_BILLING_DOC_SLUG,
-  PLATFORM_AVAILABILITY,
-  RESTORE_CONTEXT,
-  START_FREE_CTA,
-} from '@/lib/platform-claims';
+import { PLATFORM_AVAILABILITY, RESTORE_CONTEXT, START_CTA } from '@/lib/platform-claims';
 import { DeployTerminal } from './deploy-terminal';
 import { EASE } from './reveal';
 import { HeroLight } from './hero-light';
@@ -81,14 +75,8 @@ export function Hero() {
             style={{ animationDelay: '0.12s' }}
           >
             Deploy from a folder or GitHub. Add Postgres, file storage, a cache and background work
-            when you need them. New versions start with 1% of your traffic.{' '}
-            <Link
-              to="/docs/$slug"
-              params={{ slug: IDLE_BILLING_DOC_SLUG }}
-              className="font-medium text-[#212121] underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
-            >
-              {IDLE_BILLING_CLAIM}
-            </Link>
+            when you need them. New versions start with 1% of your traffic, and every app runs in
+            its own virtual machine.
           </p>
 
           <CompatibilityEntry />
@@ -99,12 +87,18 @@ export function Hero() {
             >
               Read the docs
             </Link>
+            <Link
+              to="/pricing"
+              className="rounded text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              See plans
+            </Link>
             <SweepLink
               to="/signup"
               cta="hero"
               className="group inline-flex items-center gap-2 rounded font-medium text-brand hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-brand"
             >
-              {START_FREE_CTA}
+              {START_CTA}
               <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </SweepLink>
           </div>

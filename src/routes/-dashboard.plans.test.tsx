@@ -28,6 +28,10 @@ vi.mock('@/lib/api/billing-identity', () => ({
 }));
 
 vi.mock('@/components/dashboard/app-capacity', () => ({ AppCapacity: () => null }));
+vi.mock('@tanstack/react-router', async (original) => ({
+  ...(await original<typeof import('@tanstack/react-router')>()),
+  Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
+}));
 vi.mock('@/lib/auth', () => ({
   useAuth: () => ({
     account: mocks.account,

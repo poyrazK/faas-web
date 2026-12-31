@@ -1,4 +1,4 @@
-import { START_FREE_CTA } from '@/lib/platform-claims';
+import { START_CTA } from '@/lib/platform-claims';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { ArrowRight, ArrowUpRight, Check } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
@@ -251,7 +251,7 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
     title: 'Account',
     links: [
       { label: 'Console', href: '/dashboard', route: '/dashboard' },
-      { label: START_FREE_CTA, href: '/signup', route: '/signup' },
+      { label: START_CTA, href: '/signup', route: '/signup' },
       { label: 'Sign in', href: '/login', route: '/login' },
     ],
   },
@@ -423,8 +423,8 @@ export function Footer() {
               have landed. */}
           <Reveal delay={0.45}>
             <p className="relative mx-auto mt-4 max-w-md text-balance text-muted-foreground">
-              Deploy your API today. Bring the services and background work around it onto Gregale
-              as you grow.
+              Move one service first. Bring the rest of your backend over when it has proved itself
+              with your team.
             </p>
 
             <div className="relative mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -435,7 +435,7 @@ export function Footer() {
                 className="group h-11 gap-2 rounded-full px-7"
               >
                 <SweepLink to="/signup" cta="footer">
-                  {START_FREE_CTA}
+                  {START_CTA}
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </SweepLink>
               </Button>

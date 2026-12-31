@@ -4,9 +4,7 @@ import { ArrowLeft } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
 import type { Article } from '@/lib/articles';
 import { ARTICLES_TITLE, articleDate } from '@/lib/collection-meta';
-import { START_FREE_CTA } from '@/lib/platform-claims';
-import { Button } from '@/components/ui/button';
-import { SweepLink } from '@/components/sweep-link';
+import { PlanCta } from '@/components/plan-cta';
 import { pageHead } from '@/lib/seo';
 import { metaDescriptionFor } from '@/lib/meta-descriptions';
 import { pageTitleFor } from '@/lib/page-titles';
@@ -158,13 +156,7 @@ function ArticlePage() {
           ))}
         </dl>
       </section>
-      <div className="mt-12">
-        <Button asChild variant="cta" className="h-10 rounded-full px-5">
-          <SweepLink to="/signup" cta="article">
-            {START_FREE_CTA}
-          </SweepLink>
-        </Button>
-      </div>
+      <PlanCta place="article" className="mt-12" />
     </article>
   );
 }

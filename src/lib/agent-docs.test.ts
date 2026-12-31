@@ -259,9 +259,11 @@ describe('site pages as Markdown', () => {
   it('quotes every plan price and the pricing questions from the catalog', () => {
     const page = pricingPage(CATALOG, pricingDescription(CATALOG), pricingFaq(CATALOG), SITE);
     expect(page).toContain(`> ${pricingDescription(CATALOG)}`);
-    const rows = page.split('\n').filter((line) => line.startsWith('| '));
+    const [plans, fit] = page.split('## Which plan fits your team?');
+    const rows = plans.split('\n').filter((line) => line.startsWith('| '));
     expect(rows.length).toBe(CATALOG.plans.length + 1);
-    for (const row of rows) expect(row.split('|').length).toBe(14);
+    for (const row of rows) expect(row.split('|').length).toBe(15);
+    expect(fit).toContain('| An API and a worker, 512 MB each | $36.56* | $30 | $99 |');
     for (const plan of CATALOG.plans) {
       expect(page).toContain(
         `| ${plan.name} | ${formatCatalogPrice(plan.monthly, CATALOG.currency)} |`

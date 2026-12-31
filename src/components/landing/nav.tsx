@@ -1,4 +1,4 @@
-import { START_FREE_CTA } from '@/lib/platform-claims';
+import { START_CTA } from '@/lib/platform-claims';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, useRouterState } from '@tanstack/react-router';
@@ -209,7 +209,7 @@ export function Nav() {
             className="group ml-0.5 h-9 gap-1.5 rounded-full pl-4 pr-3 text-[13.5px] font-semibold"
           >
             <SweepLink to="/signup" cta="nav">
-              {START_FREE_CTA}
+              {START_CTA}
               <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </SweepLink>
           </Button>

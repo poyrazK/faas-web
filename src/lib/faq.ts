@@ -1,5 +1,12 @@
 import { freeApiExamples } from './compute-estimates.ts';
 import { formatCatalogPrice, type CatalogPlan } from './plan-catalog-parser.ts';
+import {
+  PLAN_MEMBERS,
+  breakEvenGbHours,
+  startingSpendCap,
+  teamPlan,
+  teamPlanHolds,
+} from './plan-fit.ts';
 
 /**
  * Question-and-answer copy shown on public pages, kept in plain TypeScript.
@@ -43,7 +50,7 @@ export const LANDING_FAQ = [
   {
     question: 'What does it cost?',
     answer:
-      'Start on Free. Plan prices and included usage come from the platform catalog, listed on the pricing page.',
+      'You pay a monthly price that includes compute, Postgres and pull request previews. Past the included compute you pay for what you use, up to a spend cap you set. We recommend Pro for a team in production. You can try one app on Free.',
   },
 ] as const satisfies readonly FaqEntry[];
 
@@ -57,9 +64,10 @@ export function cheapestPaidPlan(catalog: Catalog): CatalogPlan {
 /** The pricing page's meta description, which its Markdown copy also opens with. */
 export function pricingDescription(catalog: Catalog): string {
   const usd = (amount: number) => formatCatalogPrice(amount, catalog.currency);
+  const paid = catalog.plans.filter((plan) => plan.monthly > 0);
   return (
-    `Gregale plans start free; paid plans from ${usd(cheapestPaidPlan(catalog).monthly)} a month. ` +
-    `Compute is billed per GB-RAM-hour at ${usd(catalog.overagePerGbHour)} beyond each plan's allowance, with a spend cap.`
+    `Gregale plans cost ${usd(cheapestPaidPlan(catalog).monthly)} to ${usd(Math.max(...paid.map((plan) => plan.monthly)))} a month and include compute, ` +
+    `Postgres and pull request previews. More compute is ${usd(catalog.overagePerGbHour)} per GB-RAM-hour, up to your spend cap.`
   );
 }
 
@@ -74,13 +82,23 @@ export function pricingFaq(catalog: Catalog): FaqEntry[] {
   const cheapest = cheapestPaidPlan(catalog);
   const model = freeApiExamples(free);
   const busy = model.examples.at(-1)!;
+  const paid = catalog.plans.filter((plan) => plan.monthly > 0);
+  const team = teamPlan(catalog);
+  const largest = catalog.plans[catalog.plans.length - 1];
   return [
     {
-      question: 'Is there a free plan?',
+      question: 'Which plan should a team choose?',
       answer:
-        `Yes. ${free.name} costs ${usd(free.monthly)} and runs ${free.deployedApps} deployed ${free.deployedApps === 1 ? 'app' : 'apps'} ` +
-        `with ${free.ramMb} MB of RAM and ${free.includedGbHours} GB-RAM-hours of compute a month. ` +
-        `It stops at its included allowance instead of billing overage, so it never charges you.`,
+        `We recommend ${team.name} for a team in production. It costs ${usd(team.monthly)} a month for ${teamPlanHolds(catalog)}. ` +
+        `${cheapest.name} costs ${usd(cheapest.monthly)} a month and fits one product with a few small services. ` +
+        `${largest.name} raises every limit, and costs less than ${team.name} once you use more than about ` +
+        `${breakEvenGbHours(catalog, team, largest).toLocaleString('en-US')} GB-RAM-hours a month.`,
+    },
+    {
+      question: 'Do you charge per person?',
+      answer:
+        `No. The price covers the whole organization: up to ${paid.map((plan) => `${PLAN_MEMBERS[plan.name]} people on ${plan.name}`).join(', ')}. ` +
+        'Create the organization first and choose the plan for it, because a personal account cannot have other members.',
     },
     {
       question: 'How is compute billed?',
@@ -88,6 +106,19 @@ export function pricingFaq(catalog: Catalog): FaqEntry[] {
         `For one app instance without sidecars, multiply running hours by (configured MB + ${model.overheadMb} MB) ÷ 1,024. ` +
         `Gregale bills a ${free.ramMb} MB instance at ${model.meteredMb} MB. CPU is included. On paid plans, extra compute costs ` +
         `${usd(catalog.overagePerGbHour)} per GB-RAM-hour, up to a spend cap you control.`,
+    },
+    {
+      question: 'What happens when we use more than the plan includes?',
+      answer:
+        `Extra compute is billed at ${usd(catalog.overagePerGbHour)} per GB-RAM-hour until you reach your spend cap. ` +
+        `The cap starts at ${paid.map((plan) => `${usd(startingSpendCap(catalog, plan))} on ${plan.name}`).join(', ')}, and you can change it. ` +
+        'At the cap your apps stop and new requests get an error, so the bill cannot grow further. Set an alert before that point.',
+    },
+    {
+      question: 'Can we change the plan later?',
+      answer:
+        'Yes. An upgrade starts as soon as the payment for the rest of the month goes through. ' +
+        'A downgrade starts at the end of the billing period, once your apps, databases and files fit the smaller plan.',
     },
     {
       question: 'Do I pay while my app is idle?',
@@ -98,39 +129,27 @@ export function pricingFaq(catalog: Catalog): FaqEntry[] {
         'An app doing background work keeps running, and billed, while it works.',
     },
     {
-      question: 'How many API requests can I run on Gregale Free?',
-      answer:
-        `Free stops at ${free.includedGbHours} GB-RAM-hours of monthly compute. ` +
-        (model.maxDailyRequestsAtExampleRate === null
-          ? 'The allowance covers a full month for one instance. '
-          : `At ${model.billedSecondsPerRequest} billed seconds per isolated request on one ${free.ramMb} MB instance, that works out to ${model.maxDailyRequestsAtExampleRate.toLocaleString('en-US')} requests a day over ${model.days} days with no other usage. `) +
-        'Bursts can share running time. Background work uses more of the allowance.',
-    },
-    {
-      question: `Will ${busy.requestsPerDay.toLocaleString('en-US')} API requests a day fit Gregale Free?`,
-      answer:
-        `At ${model.billedSecondsPerRequest} billed seconds per isolated request for ${model.days} days, a ${model.configuredMb} MB instance runs for ${busy.runningHours} hours. ` +
-        `That uses ${busy.gbRamHours.toFixed(2)} GB-RAM-hours, ${busy.withinFreeCompute ? 'within' : 'above'} the ${free.includedGbHours} included on Free. ` +
-        'Check outbound traffic and request timeouts separately.',
-    },
-    {
       question: 'Are builds charged?',
       answer:
         'No. Builds are free. Each plan includes build minutes per month, and deploying a ' +
         'prebuilt image uses none.',
     },
     {
-      question: 'What does the cheapest paid plan cost?',
-      answer:
-        `${cheapest.name} costs ${usd(cheapest.monthly)} a month for up to ${cheapest.deployedApps} ` +
-        `deployed apps with ${cheapest.ramMb} MB of RAM each and ${cheapest.includedGbHours} ` +
-        'included GB-RAM-hours.',
-    },
-    {
       question: 'Do prices include tax?',
       answer:
         'Prices are monthly in US dollars, before tax. The billing provider adds any sales tax ' +
         'or VAT that applies where you live at checkout.',
+    },
+    {
+      question: 'Is there a free plan?',
+      answer:
+        `Yes, for a trial. ${free.name} runs ${free.deployedApps} deployed ${free.deployedApps === 1 ? 'app' : 'apps'} ` +
+        `with ${free.ramMb} MB of RAM and ${free.includedGbHours} GB-RAM-hours of compute a month. ` +
+        'It stops there instead of billing you. ' +
+        (model.maxDailyRequestsAtExampleRate === null
+          ? 'That covers a full month for one instance.'
+          : `At ${model.billedSecondsPerRequest} billed seconds per isolated request, that is ${model.maxDailyRequestsAtExampleRate.toLocaleString('en-US')} requests a day. ` +
+            `${busy.requestsPerDay.toLocaleString('en-US')} a day would use ${busy.gbRamHours.toFixed(2)} GB-RAM-hours, ${busy.withinFreeCompute ? 'within' : 'above'} the allowance.`),
     },
   ];
 }

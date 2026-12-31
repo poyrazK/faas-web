@@ -137,11 +137,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'and how to move a Heroku app without code changes.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: 'No free plan. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Heroku Basic dyno: $7 a month, 0.5 GB, always on. Eco is $5 a month, for personal accounts only.',
@@ -180,6 +175,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'United States and Europe on the Common Runtime; Private Spaces add ten regions.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'No free plan. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle.',
         },
       ],
       theyFit: [
@@ -250,16 +250,9 @@ export function comparisons(catalog: Catalog): Comparison[] {
       competitor: 'Render',
       checkedOn: '2026-12-25',
       summary:
-        'Gregale vs Render: free tier spin-down, instance pricing, safe releases and databases ' +
+        'Gregale vs Render: instance pricing, idle apps, safe releases and databases ' +
         'compared, and how to move a Render web service.',
       rows: [
-        {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them:
-            'Free web services (512 MB) spin down after 15 minutes without traffic and take about ' +
-            'a minute to spin back up. 750 free instance hours a month per workspace.',
-        },
         {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
@@ -299,6 +292,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Static sites',
           gregale: 'Not a focus: Gregale runs APIs, services and background work.',
           them: 'Free static sites.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them:
+            'Free web services (512 MB) spin down after 15 minutes without traffic and take about ' +
+            'a minute to spin back up. 750 free instance hours a month per workspace.',
         },
       ],
       theyFit: [
@@ -373,13 +373,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
       summary: `Railway Hobby includes $5 of usage. Gregale ${g.hobby.name} costs ${g.usd(g.hobby.monthly)} a month and includes managed Postgres. Compare compute, idle time and rollbacks.`,
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them:
-            'Railway Free: $0 with $5 of usage a month. Services sleep after 5 to 10 minutes without outbound ' +
-            'traffic. Up to 1 vCPU and 0.5 GB per service.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Railway Hobby costs $5 a month with $5 of usage included. At $8 of usage, the total is $8 before tax.',
@@ -416,6 +409,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'Four: California, Virginia, Amsterdam and Singapore. The Free plan has no region choice.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them:
+            'Railway Free: $0 with $5 of usage a month. Services sleep after 5 to 10 minutes without outbound ' +
+            'traffic. Up to 1 vCPU and 0.5 GB per service.',
         },
       ],
       theyFit: [
@@ -489,16 +489,9 @@ export function comparisons(catalog: Catalog): Comparison[] {
       competitor: 'Fly.io',
       checkedOn: '2026-12-25',
       summary:
-        'Gregale vs Fly.io: free plan, Machine pricing, auto-stop and canary releases compared, and ' +
+        'Gregale vs Fly.io: Machine pricing, auto-stop and canary releases compared, and ' +
         'what moving an app to Gregale involves.',
       rows: [
-        {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them:
-            'Fly.io Free plan: $5 of usage every month once you add a card, up to 3 Machines. ' +
-            'Without a card, $1 of credit that lasts 7 days.',
-        },
         {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
@@ -546,6 +539,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them:
             'Six that stay: Ashburn, San Jose, London, Frankfurt, Tokyo and Singapore. Fly.io is ' +
             'closing its other regions in 2027 and moving their apps to these.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them:
+            'Fly.io Free plan: $5 of usage every month once you add a card, up to 3 Machines. ' +
+            'Without a card, $1 of credit that lasts 7 days.',
         },
       ],
       theyFit: [
@@ -623,13 +623,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'rollbacks, managed PostgreSQL and preview environments compared.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them:
-            '180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month in ' +
-            'Tier 1 regions (with a Google Cloud billing account attached).',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them:
@@ -683,6 +676,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'Dozens of Google Cloud regions worldwide with global Cloud Load Balancing.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them:
+            '180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month in ' +
+            'Tier 1 regions (with a Google Cloud billing account attached).',
         },
       ],
       theyFit: [
@@ -755,13 +755,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'daemons, Postgres and gradual releases, and how to move an app.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them:
-            'Vercel Hobby is $0 (non-commercial) with 4 Active CPU hours, 360 GB-hours of ' +
-            'Provisioned Memory and 1 million invocations a month.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Vercel Pro is $20 a month with 1 developer seat and $20 of usage credit. Each extra developer seat is $20; viewer seats are free.',
@@ -823,6 +816,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Longest request',
           gregale: 'Up to 30 seconds on Free, 1 minute on Hobby, 5 on Pro and 15 on Scale.',
           them: '300 seconds on Hobby; up to 800 on Pro, or 1,800 in beta.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them:
+            'Vercel Hobby is $0 (non-commercial) with 4 Active CPU hours, 360 GB-hours of ' +
+            'Provisioned Memory and 1 million invocations a month.',
         },
       ],
       theyFit: [
@@ -904,14 +904,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'billing and wake, Postgres, regions and gradual releases compared.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them:
-            'None for new organizations since February 2026: they must subscribe to Pro. An ' +
-            'organization can still run 1 Free web service (0.1 vCPU, 512 MB, sleeps after an hour ' +
-            'without traffic) and 1 free Postgres (5 compute hours a month, 1 GB).',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them:
@@ -964,6 +956,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'Frankfurt, Paris, Washington, D.C., Singapore, Tokyo and AWS N. Virginia; San Francisco in preview.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them:
+            'None for new organizations since February 2026: they must subscribe to Pro. An ' +
+            'organization can still run 1 Free web service (0.1 vCPU, 512 MB, sleeps after an hour ' +
+            'without traffic) and 1 free Postgres (5 compute hours a month, 1 GB).',
         },
       ],
       theyFit: [
@@ -1035,13 +1035,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'regions, databases, previews and gradual releases compared.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them:
-            'Northflank Sandbox: $0 for 2 services, 2 jobs and 1 database that never sleep. It needs a ' +
-            'payment method on file, and allows 1 cluster in your own cloud.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them:
@@ -1095,6 +1088,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'More than a dozen Northflank Cloud regions on five continents, plus your own AWS, Google Cloud, Azure or other cluster.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them:
+            'Northflank Sandbox: $0 for 2 services, 2 jobs and 1 database that never sleep. It needs a ' +
+            'payment method on file, and allows 1 cluster in your own cloud.',
         },
       ],
       theyFit: [
@@ -1170,11 +1170,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'Gregale vs Coolify: running your own server against a managed platform. Costs, idle apps, backups, isolation and releases compared, and who does the upkeep.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: 'Self-hosted Coolify is $0 open-source software; you still pay for your own VPS (Hetzner, DigitalOcean, AWS).',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Coolify Cloud starts at $5 a month for up to 2 servers (+$3 per extra server), plus your underlying VPS cost.',
@@ -1218,6 +1213,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'Anywhere you connect a Linux server (Hetzner, DigitalOcean, Vultr, AWS, bare metal).',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'Self-hosted Coolify is $0 open-source software; you still pay for your own VPS (Hetzner, DigitalOcean, AWS).',
         },
       ],
       theyFit: [
@@ -1280,11 +1280,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'Gregale vs Cloudflare Workers: JavaScript at the edge against a normal server in a microVM. Limits, Python and Docker, Postgres, WebSockets and prices compared.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: 'Workers Free: $0 a month for 100,000 requests/day with 10 ms CPU time per invocation (no Containers on Free).',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Workers Paid: $5 a month minimum with 10M requests and 30M CPU ms included ($0.30/M extra requests, $0.02/M extra CPU ms); Containers bill extra CPU, RAM and disk.',
@@ -1328,6 +1323,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'Global Anycast network across 300+ Cloudflare edge locations.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'Workers Free: $0 a month for 100,000 requests/day with 10 ms CPU time per invocation (no Containers on Free).',
         },
       ],
       theyFit: [
@@ -1397,11 +1397,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'AWS App Runner is closed to new customers. What it still costs, how Gregale differs on idle billing, Postgres and releases, and when to stay on AWS.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: 'None, and AWS App Runner has been closed to new customers since April 30, 2026; AWS recommends Amazon ECS Express Mode instead. Existing customers can keep using App Runner.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Minimum instance is 0.25 vCPU / 0.5 GB: provisioned memory bills continuously at ~$0.007/GB-hour (US/EU) plus ~$0.064/vCPU-hour while handling requests, optional source build-minute fees and automated deployment fees.',
@@ -1445,6 +1440,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'Selected AWS regions globally, directly inside your AWS account VPC.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'None, and AWS App Runner has been closed to new customers since April 30, 2026; AWS recommends Amazon ECS Express Mode instead. Existing customers can keep using App Runner.',
         },
       ],
       theyFit: [
@@ -1515,11 +1515,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'Gregale vs DigitalOcean App Platform: a flat monthly price per container against paying only while an app serves. Postgres, regions and releases compared.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: 'Up to 3 static sites ($0 a month, 1 GiB transfer/app); no free tier for backend services or containers.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Shared CPU container starts at $5 a month (1 shared vCPU, 512 MiB RAM, 50 GiB transfer); dedicated CPU starts at $29 a month (1 dedicated vCPU, 512 MiB RAM).',
@@ -1563,6 +1558,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'Twelve for services, across North America, Europe, Asia and Australia.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'Up to 3 static sites ($0 a month, 1 GiB transfer/app); no free tier for backend services or containers.',
         },
       ],
       theyFit: [
@@ -1648,11 +1648,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'Gregale vs Replit: build with the Agent, host from Git. What Replit’s plans, publishing and database cost, and what changes when the app runs on Gregale.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: 'None for new accounts since November 2026, when the Starter plan closed. New builders can try Replit Core free for 3 days.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Replit Core is $20 a month, or $18 billed yearly, with $20 of credits a month that don’t roll over. Agent work, publishing and the production database all draw on them.',
@@ -1691,6 +1686,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Local disk',
           gregale: g.rows.disk,
           them: 'Published apps should keep files in Replit’s App Storage or the database.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'None for new accounts since November 2026, when the Starter plan closed. New builders can try Replit Core free for 3 days.',
         },
       ],
       theyFit: [
@@ -1768,11 +1768,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'A PostgreSQL database with sign-in, file storage, live updates and an automatic API. Your own code runs in short Edge Functions.',
         },
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: 'Two projects with a 500 MB database each, 50,000 monthly users and 5 GB of traffic. A project is paused after one week without use.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Pro starts at $25 a month with one project, 8 GB of disk, 100,000 monthly users and 250 GB of traffic. More projects start at $10 a month each.',
@@ -1817,6 +1812,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'You choose one of 17 regions for each project, in the Americas, Europe and Asia-Pacific.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'Two projects with a 500 MB database each, 50,000 monthly users and 5 GB of traffic. A project is paused after one week without use.',
         },
       ],
       theyFit: [
@@ -1887,11 +1887,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'Gregale vs Netlify: a home for your backend against a home for your site. Credits, time limits, long-running servers and releases compared.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: '300 credits a month. When they are used up, all projects of the team are paused until the next month.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Personal costs $9 a month with 1,000 credits. Pro starts at $20 a month with 3,000 credits and any number of team members.',
@@ -1936,6 +1931,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'Pages are served from a worldwide network. Functions run in one of 12 regions, in Ohio unless you choose another.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: '300 credits a month. When they are used up, all projects of the team are paused until the next month.',
         },
       ],
       theyFit: [
@@ -2022,11 +2022,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'Gregale vs a VPS: renting your own server against letting somebody run it. The price, the evenings it takes, and when the server is the better choice.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: 'None. You rent the server from the first hour.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'At DigitalOcean, $4 a month for 512 MB, $6 for 1 GB and $24 for 4 GB. One server can hold several apps and the database.',
@@ -2075,6 +2070,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'Any city where a company rents servers.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'None. You rent the server from the first hour.',
         },
       ],
       theyFit: [
@@ -2157,11 +2157,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'Gregale vs Kubernetes for a small team: what you get without a cluster, what a cluster costs before your first app, and when you do need one.',
       rows: [
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: 'The software costs nothing. Google gives $74.40 of credit a month, enough for the fee of one small cluster. The machines are extra.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'At AWS and Google, $0.10 an hour for each cluster, about $73 a month, before the first machine. AWS asks $0.60 an hour when your version is too old.',
@@ -2215,6 +2210,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'Everywhere, on any cloud or in your own building.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'The software costs nothing. Google gives $74.40 of credit a month, enough for the fee of one small cluster. The machines are extra.',
         },
       ],
       theyFit: [
@@ -2303,11 +2303,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'A set of Google services that a mobile or web app calls directly: a document database, sign-in, files, push messages and functions.',
         },
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: 'Spark has daily amounts for each product, such as 50,000 reads and 20,000 writes in Firestore. A product that is used up is off until the next period. Functions and App Hosting are not part of it.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Blaze has no monthly price. You pay for what each product uses beyond the free amounts, on a Google Cloud bill.',
@@ -2347,6 +2342,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'You choose a region for each function and database, in many parts of the world.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'Spark has daily amounts for each product, such as 50,000 reads and 20,000 writes in Firestore. A product that is used up is off until the next period. Functions and App Hosting are not part of it.',
         },
       ],
       theyFit: [
@@ -2431,11 +2431,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'A service that runs your code when something happens in AWS. You connect it with other services for the database, the logs and the rest.',
         },
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: '1 million requests and 400,000 GB-seconds a month at no charge. The services around it have their own prices.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'There is no plan. You pay $0.20 for each million requests and for the memory and time of each run.',
@@ -2480,6 +2475,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'AWS has 40 regions around the world.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: '1 million requests and 400,000 GB-seconds a month at no charge. The services around it have their own prices.',
         },
       ],
       theyFit: [
@@ -2568,11 +2568,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'Deno said on October 9, 2026 that its team joins Cloudflare. Deno Deploy runs for about six more months and ends in April 2027. Paying customers get help with a move to Cloudflare Workers.',
         },
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: '1 million requests, 10 hours of processor time, 150 GiB-hours of memory and 20 GiB of traffic a month, for 10 apps.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Pro costs $20 a month with 5 million requests, 50 hours of processor time, 750 GiB-hours of memory, 200 GiB of traffic and 50 apps.',
@@ -2612,6 +2607,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Local disk',
           gregale: g.rows.disk,
           them: 'Each copy of an app has its own files. They are not shared.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: '1 million requests, 10 hours of processor time, 150 GiB-hours of memory and 20 GiB of traffic a month, for 10 apps.',
         },
       ],
       theyFit: [
@@ -2685,11 +2685,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'A platform made by the Laravel team. It knows queues, the scheduler and Octane, and also runs Symfony, Node.js, Python, Rails, Go and Rust apps.',
         },
         {
-          topic: 'Free plan',
-          gregale: g.rows.free,
-          them: 'None. The first month of Starter is free.',
-        },
-        {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Starter costs $5 a month plus use, with $5 of credit. Growth costs $20 a month plus use and adds autoscaling and unlimited previews.',
@@ -2735,6 +2730,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Regions',
           gregale: g.rows.regions,
           them: 'Nine, in North America, Europe and Asia-Pacific.',
+        },
+        {
+          topic: 'Free plan',
+          gregale: g.rows.free,
+          them: 'None. The first month of Starter is free.',
         },
       ],
       theyFit: [

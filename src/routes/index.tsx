@@ -5,6 +5,7 @@ import { OAuthHandoff } from '@/components/auth/oauth-handoff';
 import { MotionConfig } from 'motion/react';
 import { Nav } from '@/components/landing/nav';
 import { Hero } from '@/components/landing/hero';
+import { TeamValue } from '@/components/landing/team-value';
 import { HowItWorks } from '@/components/landing/how-it-works';
 import { Process } from '@/components/landing/process';
 import { FeatureExplorer } from '@/components/landing/feature-explorer';
@@ -36,9 +37,10 @@ function LandingPage() {
         <Nav />
         <main id="main">
           <Hero />
-          <HowItWorks />
+          <TeamValue />
           <Process />
           <FeatureExplorer />
+          <HowItWorks />
           <PracticalQuestions />
           <Pricing />
         </main>
