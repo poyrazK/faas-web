@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, createFileRoute } from '@tanstack/react-router';
-import { Check } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
-import { useAuthenticatorStepUp } from '@/components/auth/use-authenticator-step-up';
 import { PageHeader } from '@/components/dashboard/primitives';
 import { BillingPortalButton } from '@/components/dashboard/billing-portal-button';
 import { AppCapacity } from '@/components/dashboard/app-capacity';
@@ -12,72 +10,20 @@ import { useChangePlan, useCancelBilling, useRetryBilling } from '@/lib/api/quer
 import { useAuth, type Plan } from '@/lib/auth';
 import { Panel } from '@/components/dashboard/primitives';
 import { useConfirm } from '@/components/ui/confirm';
-import { ApiError } from '@/lib/api/errors';
-import { goToExternal } from '@/lib/external-navigation';
 import { consoleHead } from '@/lib/seo';
 import { SpendCap } from '@/components/dashboard/spend-cap';
 import { useWorkspaceTarget } from '@/lib/api/workspace-apps';
 import { useBillingStatus } from '@/lib/api/billing-identity';
-import { OrgPlanSummary } from '@/components/dashboard/org-billing';
+import { OrgPlan } from '@/components/dashboard/org-plan';
+import { PlanCards } from '@/components/dashboard/plan-cards';
+import { usePlanChange } from '@/components/dashboard/use-plan-change';
 import { CheckoutSalespersonCode } from '@/components/dashboard/checkout-salesperson-code';
-import { planAnswer } from '@/components/dashboard/plan-words';
-import { PLAN_CATALOG } from '@/lib/plan-catalog';
+import { planAnswer, planName, switchTerms } from '@/components/dashboard/plan-words';
 
 export const Route = createFileRoute('/dashboard/plans')({
   component: PlansPage,
   head: () => consoleHead('plans'),
 });
-
-/**
- * Plan selection, against `PATCH /v1/account/plan`.
- *
- * **No prices are shown here.** The API exposes the four plans and their
- * quotas but not what they cost, and the page it replaced listed invented
- * dollar figures. Quoting a number the server cannot confirm is the one thing a
- * billing screen must not do, so the page links to the published pricing.
- *
- * Switching plans changes a live subscription and can bill immediately, so it
- * goes through a confirmation rather than firing on click.
- */
-const PLANS: { id: Plan; name: string; blurb: string; includes: string[] }[] = [
-  {
-    id: 'free',
-    name: 'Free',
-    blurb: 'For trying the platform on real workloads.',
-    includes: ['Scale to zero', 'Community support'],
-  },
-  {
-    id: 'hobby',
-    name: 'Hobby',
-    blurb: 'For side projects that need to stay up.',
-    includes: ['Custom domains', 'Log archive', 'Streaming responses'],
-  },
-  {
-    id: 'pro',
-    name: 'Pro',
-    blurb: 'For teams shipping to production.',
-    includes: [
-      'Higher concurrency',
-      'Per-route metrics',
-      'CPU autoscaling',
-      'Longer log retention',
-    ],
-  },
-  {
-    id: 'scale',
-    name: 'Scale',
-    blurb: 'Committed capacity and the longest retention.',
-    includes: ['Reserved capacity', 'Highest quotas', '90-day log retention'],
-  },
-];
-
-/** The managed PostgreSQL a plan includes, from the published catalog. */
-function postgresIncluded(id: Plan): string[] {
-  const postgres = PLAN_CATALOG.plans.find((plan) => plan.name.toLowerCase() === id)?.postgres;
-  if (!postgres) return [];
-  const databases = `${postgres.databases} database${postgres.databases === 1 ? '' : 's'}`;
-  return [`Postgres: ${databases}, ${postgres.storageGib} GiB`];
-}
 
 /** Subscription controls the billing portal buries: retry a failed charge
  * without leaving the console, or schedule a cancel that keeps the account
@@ -169,19 +115,11 @@ function BillingControlsPanel() {
   );
 }
 
-/** How often, and for how long, the page re-reads the account while a
- * provider-deferred plan change is outstanding. `GET /v1/account` never
- * reports the pending state, so the plan flipping is the only signal. */
-const PENDING_POLL_MS = 15_000;
-const PENDING_POLL_WINDOW_MS = 3 * 60_000;
-
 const PLAN_TONE = {
   good: 'var(--status-good)',
   warning: 'var(--status-warning)',
   critical: 'var(--status-critical)',
 } as const;
-
-const planName = (id: Plan) => PLANS.find((p) => p.id === id)?.name ?? id;
 
 /**
  * A company workspace shows the organization's plan and its own spend cap
@@ -194,119 +132,55 @@ function PlansPage() {
   if (!org) return <PersonalPlans />;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Plans" />
-      <OrgPlanSummary org={org} label={label} />
+      <PageHeader
+        title="Plans"
+        actions={
+          <Button asChild size="sm" variant="outline">
+            <a href="/docs/plans">View pricing</a>
+          </Button>
+        }
+      />
+      <OrgPlan key={org} org={org} label={label} />
       <SpendCap />
     </div>
   );
 }
 
+/**
+ * Plan selection for the signed-in account, against `PATCH /v1/account/plan`.
+ * Switching plans changes a live subscription and can bill immediately, so it
+ * goes through a confirmation rather than firing on click.
+ */
 function PersonalPlans() {
-  const { toast } = useToast();
   const { account, refreshAccount } = useAuth();
-  const stepUp = useAuthenticatorStepUp();
   const changePlan = useChangePlan();
   const [pending, setPending] = useState<Plan | null>(null);
   const [salespersonCode, setSalespersonCode] = useState('');
   const [salespersonError, setSalespersonError] = useState<string | null>(null);
-  // A deferred change (202) leaves the account on its old plan, so the page
-  // remembers what was asked for until the account catches up.
-  const [requested, setRequested] = useState<{ plan: Plan; effectiveAt?: string } | null>(null);
 
   const current = account?.plan;
   const isCheckout = current === 'free' && pending !== null && pending !== 'free';
-  const awaiting = requested !== null && requested.plan !== current;
-
-  // Once the account reports the requested plan the note has done its job.
-  if (requested && requested.plan === current) setRequested(null);
-  useEffect(() => {
-    if (!awaiting) return;
-    const reread = () => void refreshAccount().catch(() => {});
-    const timer = window.setInterval(reread, PENDING_POLL_MS);
-    const stop = window.setTimeout(() => window.clearInterval(timer), PENDING_POLL_WINDOW_MS);
-    window.addEventListener('focus', reread);
-    return () => {
-      window.clearInterval(timer);
-      window.clearTimeout(stop);
-      window.removeEventListener('focus', reread);
-    };
-  }, [awaiting, refreshAccount]);
-
-  const apply = (plan: Plan, retried = false, code = ''): Promise<void> =>
-    changePlan
-      .mutateAsync(code ? { plan, salespersonCode: code } : plan)
-      .then(async (result) => {
-        await refreshAccount().catch(() => {});
-        if (result.pending) {
-          const target = (result.account.requested_plan as Plan | undefined) ?? plan;
-          const effectiveAt = result.account.effective_at;
-          setRequested({ plan: target, effectiveAt });
-          toast({
-            kind: 'info',
-            title: 'Plan change pending',
-            description:
-              `You stay on your current plan until the billing provider confirms ${planName(target)}.` +
-              (effectiveAt
-                ? ` It takes effect on ${new Date(effectiveAt).toLocaleDateString()}.`
-                : ''),
-          });
-        } else {
-          toast({ kind: 'success', title: `Now on the ${planName(plan)} plan` });
-        }
-      })
-      .catch(async (err: unknown) => {
-        // The session's step-up is older than five minutes: verify, then ask
-        // again — once, so a second refusal is reported rather than looped.
-        if (err instanceof ApiError && err.code === 'step_up_required') {
-          // A refusal straight after an accepted code is not the customer's to
-          // fix with another code; asking for one would read as a loop.
-          if (retried) {
-            toast({
-              kind: 'error',
-              title: 'Could not change plan',
-              description:
-                'Your code was accepted, but the change could not be confirmed. Try again in a moment.',
-            });
-            return;
-          }
-          if (await stepUp('Plan changes need multi-factor authentication.'))
-            return apply(plan, true, code);
-          toast({
-            kind: 'error',
-            title: 'Could not change plan',
-            description:
-              "Confirm it's you with your authenticator code, then retry the change. Plan changes need a recent confirmation.",
-          });
-          return;
-        }
-        if (err instanceof ApiError && err.code.startsWith('referral_')) {
-          setSalespersonError(err.message);
-          setPending(plan);
-          return;
-        }
-        // An upgrade that needs payment answers 402 with the provider page
-        // that takes it; that is the next step, not a failure.
-        if (err instanceof ApiError && err.billingUrl) {
-          goToExternal(err.billingUrl);
-          return;
-        }
-        // payment_required with no URL: billing has no portal configured and
-        // nothing hosted to send the customer to.
-        if (err instanceof ApiError && err.code === 'payment_required') {
-          toast({
-            kind: 'error',
-            title: 'Could not change plan',
-            description:
-              'Billing has no checkout or portal page for this account, so the change cannot be completed here. Contact support to change your plan.',
-          });
-          return;
-        }
-        toast({ kind: 'error', title: 'Could not change plan', error: err });
-      });
+  const { change, busy, notes } = usePlanChange({
+    current,
+    refresh: refreshAccount,
+    write: async (plan, { typed }) => {
+      const result = await changePlan.mutateAsync(typed ? { plan, salespersonCode: typed } : plan);
+      return {
+        pending: result.pending,
+        requestedPlan: result.account.requested_plan,
+        effectiveAt: result.account.effective_at,
+      };
+    },
+    onRefused: (err, plan) => {
+      if (!err.code.startsWith('referral_')) return false;
+      setSalespersonError(err.message);
+      setPending(plan);
+      return true;
+    },
+  });
 
   const confirm = () => {
     if (!pending) return;
-    const plan = pending;
     const code = isCheckout ? salespersonCode.trim().toUpperCase() : '';
     if (code && !/^[A-Z0-9]{6}$/.test(code)) {
       setSalespersonError('Enter a six-character salesperson code, or leave it blank.');
@@ -314,7 +188,7 @@ function PersonalPlans() {
     }
     setSalespersonError(null);
     setPending(null);
-    void apply(plan, false, code);
+    void change(pending, code);
   };
 
   return (
@@ -354,106 +228,45 @@ function PersonalPlans() {
           className="text-brand underline underline-offset-4"
         >
           Create an organization
-        </Link>{' '}
-        first, then{' '}
-        <Link
-          to="/docs/$slug"
-          params={{ slug: 'account-invite-members' }}
-          className="text-brand underline underline-offset-4"
-        >
-          give it a plan and invite people
         </Link>
-        .
+        , or switch to one in the workspace menu, and choose its plan there.
       </p>
       <AppCapacity />
 
-      {awaiting && requested && (
-        <div
-          role="status"
-          aria-label="Plan change pending"
-          className="surface rounded-[1.25rem] bg-card px-4 py-3 text-sm text-muted-foreground"
-        >
-          A change to the {planName(requested.plan)} plan was requested. You stay on{' '}
-          {current ? planName(current) : 'your current plan'} until the billing provider confirms it
-          {requested.effectiveAt
-            ? `; it takes effect on ${new Date(requested.effectiveAt).toLocaleDateString()}`
-            : ''}
-          .
-        </div>
-      )}
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {PLANS.map((plan) => {
-          const isCurrent = plan.id === current;
-          return (
-            <div
-              key={plan.id}
-              className="flex flex-col gap-4 surface rounded-[1.25rem] bg-card p-5 transition-colors"
-              style={
-                isCurrent
-                  ? { borderColor: 'color-mix(in oklab, var(--brand) 55%, transparent)' }
-                  : undefined
-              }
-            >
-              <div className="flex flex-col gap-1">
-                <span className="flex items-center gap-2">
-                  <h2 className="text-sm font-medium">{plan.name}</h2>
-                  {isCurrent && <span className="label-mono text-brand">current</span>}
-                </span>
-                <p className="text-xs text-muted-foreground">{plan.blurb}</p>
-              </div>
-
-              <ul className="flex flex-1 flex-col gap-1.5">
-                {[...postgresIncluded(plan.id), ...plan.includes].map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-xs text-muted-foreground">
-                    <Check className="mt-px h-3 w-3 shrink-0 text-brand" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-
-              {isCurrent && account?.limits ? (
-                <p className="text-xs text-muted-foreground">
-                  {account.limits.deployed_apps} apps · {account.limits.ram_mb} MB ·{' '}
-                  {account.limits.included_gb_hours} GB-h included
-                </p>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full"
-                  disabled={!current || changePlan.isPending}
-                  onClick={() => {
-                    setSalespersonError(null);
-                    setPending(plan.id);
-                  }}
-                >
-                  Switch to {plan.name}
-                </Button>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {notes}
+      <PlanCards
+        current={current}
+        disabled={!current || busy}
+        currentNote={
+          account?.limits && (
+            <>
+              {account.limits.deployed_apps} apps · {account.limits.ram_mb} MB ·{' '}
+              {account.limits.included_gb_hours} GB-h included
+            </>
+          )
+        }
+        onSwitch={(plan) => {
+          setSalespersonError(null);
+          setPending(plan);
+        }}
+      />
 
       <SpendCap />
 
       <Modal
         open={pending !== null}
         onClose={() => setPending(null)}
-        title={isCheckout ? `Upgrade to ${planName(pending)}` : `Switch to ${pending ?? ''}?`}
+        title={
+          isCheckout
+            ? `Upgrade to ${planName(pending)}`
+            : `Switch to ${pending ? planName(pending) : ''}?`
+        }
       >
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
-            {isCheckout ? (
-              'Your personal plan changes once payment is confirmed.'
-            ) : (
-              <>
-                This updates your subscription straight away and may charge your payment method.
-                Quotas change immediately — moving down a plan can put existing apps over the new
-                limits.
-              </>
-            )}
+            {isCheckout
+              ? 'Your personal plan changes once payment is confirmed.'
+              : current && pending && switchTerms(current, pending)}
           </p>
           {isCheckout && (
             <CheckoutSalespersonCode

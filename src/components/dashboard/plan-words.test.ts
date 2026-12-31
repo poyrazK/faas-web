@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planAnswer } from './plan-words';
+import { planAnswer, switchTerms } from './plan-words';
 
 describe('planAnswer', () => {
   it('names the plan and what it includes, with no price', () => {
@@ -25,5 +25,23 @@ describe('planAnswer', () => {
 
   it('says less when the limits are partial', () => {
     expect(planAnswer({ plan: 'free', limits: {} }).sentence).toBe("You're on the Free plan.");
+  });
+});
+
+describe('switchTerms', () => {
+  it('says an upgrade charges the difference before the plan starts', () => {
+    expect(switchTerms('hobby', 'pro')).toBe(
+      'The difference for the rest of this billing period, plus tax, is charged to the card on the subscription. Pro starts once that charge succeeds.'
+    );
+  });
+
+  it('says a downgrade waits for the end of the period', () => {
+    expect(switchTerms('scale', 'pro')).toMatch(
+      /^Pro starts when this billing period ends\. Scale stays in force until then\./
+    );
+  });
+
+  it('says Free ends the subscription', () => {
+    expect(switchTerms('pro', 'free')).toMatch(/^This ends the subscription/);
   });
 });

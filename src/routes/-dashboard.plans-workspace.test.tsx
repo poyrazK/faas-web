@@ -14,8 +14,13 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }));
 vi.mock('@/lib/api/workspace-apps', () => ({ useWorkspaceTarget: () => workspace }));
-vi.mock('@/components/dashboard/org-billing', () => ({
-  OrgPlanSummary: ({ label }: { label: string }) => <p>org plan for {label}</p>,
+// Who may change it, and how, is in org-plan.test.tsx.
+vi.mock('@/components/dashboard/org-plan', () => ({
+  OrgPlan: ({ org, label }: { org: string; label: string }) => (
+    <p>
+      org plan for {label} ({org})
+    </p>
+  ),
 }));
 vi.mock('@/components/dashboard/spend-cap', () => ({ SpendCap: () => <p>workspace spend cap</p> }));
 vi.mock('@/lib/auth', () => ({
@@ -43,11 +48,13 @@ afterEach(() => {
 });
 
 describe('Plans in a company workspace', () => {
-  it("shows the organization's plan and offers no personal plan switch", () => {
+  it("shows the organization's plan and none of the personal one", () => {
     workspace.org = 'acme';
     workspace.label = 'Acme';
     render(<PlansPage />);
-    expect(screen.getByText('org plan for Acme')).toBeInTheDocument();
+    expect(screen.getByText('org plan for Acme (acme)')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View pricing' })).toBeInTheDocument();
+    expect(screen.queryByText(/Buying for a team\?/)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Switch to/ })).toBeNull();
     // The cap follows the workspace (ADR-20261030093512); see spend-cap.test.tsx.
     expect(screen.getByText('workspace spend cap')).toBeInTheDocument();

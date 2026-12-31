@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import { ApiError, errorMessage } from '@/lib/api/errors';
 import { useOrgBillingStatus, useOrgUsage } from '@/lib/api/org-billing';
 import { useOrgApps } from '@/lib/api/workspace-apps';
+import { planName } from './plan-words';
 import { InlinePhase, Panel, queryPhase } from './primitives';
 
 /**
@@ -82,14 +84,18 @@ export function OrgUsage({ org, label }: { org: string; label: string }) {
   );
 }
 
-const PLAN_NAMES: Record<string, string> = {
-  free: 'Free',
-  hobby: 'Hobby',
-  pro: 'Pro',
-  scale: 'Scale',
-};
-
-export function OrgPlanSummary({ org, label }: { org: string; label: string }) {
+/** Which plan an organization is on; `children` says what the reader can do about it. */
+export function OrgPlanSummary({
+  org,
+  label,
+  actions,
+  children,
+}: {
+  org: string;
+  label: string;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
   const status = useOrgBillingStatus(org);
   const phase = queryPhase({ loading: status.isPending, error: status.error });
   const plan = status.data?.plan;
@@ -97,6 +103,7 @@ export function OrgPlanSummary({ org, label }: { org: string; label: string }) {
     <Panel
       title={`${label}'s plan`}
       help="The organization pays for its own apps. Its owner changes the plan."
+      actions={actions}
     >
       {status.error ? (
         <p role="status" className="text-sm text-muted-foreground">
@@ -106,9 +113,12 @@ export function OrgPlanSummary({ org, label }: { org: string; label: string }) {
         <InlinePhase phase={phase} error={status.error} onRetry={() => void status.refetch()} />
       )}
       {phase === 'ready' && plan && (
-        <p className="text-sm text-foreground">
-          {label} is on the {PLAN_NAMES[plan] ?? plan} plan.
-        </p>
+        <div className="flex max-w-[44rem] flex-col gap-1.5 text-sm">
+          <p className="text-foreground">
+            {label} is on the {planName(plan)} plan.
+          </p>
+          {children}
+        </div>
       )}
     </Panel>
   );

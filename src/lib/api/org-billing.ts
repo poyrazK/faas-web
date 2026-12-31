@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { api, unwrap } from './client';
 import { retryPolicy, useUsageSummary } from './queries';
@@ -65,6 +66,66 @@ export function useSetOrgOverageCap(org: string) {
         })
       ),
     onSuccess: (next) => qc.setQueryData(key(org, 'overage-cap'), next),
+  });
+}
+
+/** Reads the organization's plan again, on its billing page and in the workspace list. */
+export function useRefreshOrgPlan(org: string) {
+  const qc = useQueryClient();
+  return useCallback(
+    () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: key(org, 'status') }),
+        qc.invalidateQueries({ queryKey: ['orgs'], exact: true }),
+      ]),
+    [qc, org]
+  );
+}
+
+/**
+ * Change a company's plan. Owner only, like its spend cap (faas
+ * org_billing_routes.go, changeOrgPlan). A first paid plan answers 402 with a
+ * checkout page, and a 202 means the provider has yet to confirm the change.
+ * The caller owns the idempotency key so a retry after the step-up replays the
+ * same write.
+ */
+export function useChangeOrgPlan(org: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      plan,
+      key: idempotencyKey,
+    }: {
+      plan: components['schemas']['ChangePlanRequest']['plan'];
+      key: string;
+    }) => {
+      const result = await api.PATCH('/v1/orgs/{slug}/plan', {
+        params: { path: { slug: org } },
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: { plan },
+      });
+      const change = await unwrap(Promise.resolve(result));
+      return { change, pending: result.response.status === 202 };
+    },
+    // Seats, usage allowance and the workspace list all follow the plan.
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['orgs'] }),
+  });
+}
+
+/**
+ * Set the email a company's invoices go to. The provider keeps one customer
+ * per email, so an owner who already pays for a personal plan needs a second
+ * address before the company can check out (409 `billing_email_in_use`).
+ */
+export function useSetOrgBillingEmail(org: string) {
+  return useMutation({
+    mutationFn: (email: string) =>
+      unwrap(
+        api.PUT('/v1/orgs/{slug}/billing/email', {
+          params: { path: { slug: org } },
+          body: { billing_email: email },
+        })
+      ),
   });
 }
 

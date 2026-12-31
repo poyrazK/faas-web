@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmProvider } from '@/components/ui/confirm';
+import { activeOrgHeader, bindWorkspaceAccount, setActiveOrg } from '@/lib/workspace';
 import { DashboardSecondaryNavigation } from '@/components/dashboard/secondary-navigation';
 import { Route as Settings } from './dashboard.settings';
 import { Route as Team } from './dashboard.team';
@@ -411,6 +412,7 @@ describe('canonical Settings', () => {
   });
 
   it('validates organization creation, retains input on API failure and selects the created organization', async () => {
+    bindWorkspaceAccount('me');
     const { router } = await mount('/dashboard/settings?section=organization');
     await userEvent.click(screen.getByRole('button', { name: 'Create organization' }));
     const slug = screen.getByRole('textbox', { name: 'Slug' });
@@ -433,6 +435,12 @@ describe('canonical Settings', () => {
     expect(api.POST).toHaveBeenLastCalledWith('/v1/orgs', {
       body: { slug: 'new-studio', name: 'New studio' },
     });
+    // A new organization is on Free, so the plan comes before the first invite.
+    expect(screen.getByText(/New studio is ready/)).toHaveTextContent('holds the owner only');
+    await userEvent.click(screen.getByRole('link', { name: 'Choose a plan' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/plans'));
+    expect(activeOrgHeader()).toBe('new-studio');
+    setActiveOrg(null);
   });
 
   it('confirms soft deletion truthfully, retries errors and falls back to the remaining organization', async () => {
