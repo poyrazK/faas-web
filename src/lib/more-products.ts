@@ -53,6 +53,22 @@ export const AGENT_PRODUCTS: MoreProductSection = {
       doc: 'agent-undo',
     },
     {
+      title: 'Agent budgets',
+      category: 'AI',
+      plans: ALL_PLANS,
+      summary:
+        'Each agent has a monthly budget for servers that run all day. A change that goes past it waits until a person approves it.',
+      doc: 'agent-budget',
+    },
+    {
+      title: 'Sandboxes',
+      category: 'AI',
+      plans: ALL_PLANS,
+      summary:
+        'Give an agent or a test its own virtual machine to run commands, change files and open ports. It freezes when it goes quiet, and frozen time is free.',
+      doc: 'sandbox-beta',
+    },
+    {
       title: 'Versioned prompts',
       category: 'AI',
       plans: PAID_PLANS,
@@ -130,6 +146,38 @@ export const EXTRA_PRODUCTS: MoreProductSection = {
       summary:
         'Serve gRPC on your public address, with normal and streaming calls. Clients connect over TLS, and a call wakes a sleeping app.',
       doc: 'networking',
+    },
+    {
+      title: 'Security headers and CORS',
+      category: 'Networking',
+      plans: ALL_PLANS,
+      summary:
+        'Set security headers on every response and choose which frontends may call your API, without a code change or a release.',
+      doc: 'security-headers',
+    },
+    {
+      title: 'Request checks',
+      category: 'Networking',
+      plans: ALL_PLANS,
+      summary:
+        'Describe what a request must look like with a JSON Schema. A wrong one gets a clear 422 answer, and your app does not wake for it.',
+      doc: 'edge-request-validation',
+    },
+    {
+      title: 'Service bindings',
+      category: 'Networking',
+      plans: ALL_PLANS,
+      summary:
+        'See every service, database and bucket an app is connected to, and test from inside the app that it can reach them.',
+      doc: 'service-bindings',
+    },
+    {
+      title: 'Heavy routes',
+      category: 'Compute',
+      plans: PAID_PLANS,
+      summary:
+        'Find the route that needs the most memory and move it to an app of its own, so the rest of your app can run smaller.',
+      doc: 'route-splits',
     },
     {
       title: 'Allowed destinations',

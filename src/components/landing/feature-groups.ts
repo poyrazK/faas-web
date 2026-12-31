@@ -636,6 +636,20 @@ gregale billing costs --org acme --by deployer`,
         page: 'costs-by-app',
       },
       {
+        id: 'heavy-routes',
+        title: 'Heavy routes',
+        line: 'One export should not size the app.',
+        description:
+          'Find the route that needs the most memory and move it to an app of its own. The rest of your app can then run smaller. From the Hobby plan up.',
+        code: `# Which route needs the memory?
+gregale metric resources my-api --since 24h
+
+# Give it an app of its own
+gregale app scale my-api --suggest --apply-split`,
+        caption: 'You pay for the big size only when it runs.',
+        doc: 'route-splits',
+      },
+      {
         id: 'spend-cap',
         title: 'Spend cap',
         line: 'A limit you set on extra charges.',
@@ -692,6 +706,36 @@ gregale edge rule create --app my-api --kind throttle \\
         page: 'edge-security',
       },
       {
+        id: 'headers',
+        title: 'Security headers & CORS',
+        line: 'Set them without a code change.',
+        description:
+          'Stop other sites from putting your pages in a frame, and choose which frontends may call your API. Browser checks are answered while the app sleeps.',
+        code: `# No other site may frame these pages
+gregale edge rule create --app my-api --kind headers \\
+  --match-host @app --match-path '/**' \\
+  --headers-response-set 'X-Frame-Options:DENY'
+
+# This frontend may call the API
+gregale edge cors allow my-api https://app.example.com`,
+        caption: 'The same rule for every response.',
+        doc: 'security-headers',
+      },
+      {
+        id: 'request-checks',
+        title: 'Request checks',
+        line: 'Broken requests never reach the app.',
+        description:
+          'Describe what a request must look like with a JSON Schema. A wrong one gets a clear 422 answer, and your app does not wake for it.',
+        code: `# Check new users before the app sees them
+gregale edge rule create --app my-api --kind validate \\
+  --match-host @app --match-path /users \\
+  --match-method POST \\
+  --validate-schema @user.schema.json`,
+        caption: 'Watch first, then refuse.',
+        doc: 'edge-request-validation',
+      },
+      {
         id: 'egress',
         title: 'Allowed destinations',
         line: 'Your app connects only where you say.',
@@ -711,6 +755,20 @@ gregale edge rule create --app my-api --kind throttle \\
         caption: 'A declared caller reaches its dependency by name.',
         doc: 'internal-services',
         page: 'private-services',
+      },
+      {
+        id: 'bindings',
+        title: 'Service bindings',
+        line: 'What an app may use, in one list.',
+        description:
+          'See every service, database and bucket an app is connected to, and test from inside the app that it can reach them.',
+        code: `# Everything this app is connected to
+gregale app binding public-api
+
+# Can it reach all of them?
+gregale app binding verify public-api --all`,
+        caption: 'Checked where the app runs.',
+        doc: 'service-bindings',
       },
       {
         id: 'internal-tools',
@@ -766,10 +824,10 @@ gregale edge rule create --app shop --kind redirect \\
         line: 'Claude Code, ChatGPT, Codex, Cursor.',
         description:
           'Connect the agent you already use. It can deploy, read the logs and go back to an earlier release, inside your account and your limits.',
-        code: `# Finds the agents on your machine
-# and asks before it changes each one
-gregale mcp connect`,
-        caption: 'One command connects them.',
+        code: `# Claude Code. Other agents use the same address
+claude mcp add --transport http gregale \\
+  https://api.gregale.dev/mcp`,
+        caption: 'Nothing to install, and no key to copy.',
         doc: 'agents',
         hub: '/integrations',
       },
@@ -779,8 +837,9 @@ gregale mcp connect`,
         line: 'It asks before it touches production.',
         description:
           'Choose what an agent may do alone. A production deploy, a delete or a billing change can wait until a person says yes.',
-        code: `# Ask a person before any of these
-gregale mcp approval set delete,production,billing`,
+        code: `# This agent asks a person before any of these
+gregale key create shop-agent --agent \\
+  --approvals delete,production,billing`,
         caption: 'The agent waits. You decide.',
         doc: 'agent-approval-settings',
       },
@@ -789,14 +848,37 @@ gregale mcp approval set delete,production,billing`,
         title: 'Undo agent changes',
         line: 'Take back the last two hours.',
         description:
-          'See what one agent changed and take it back: settings, deploys, traffic and most things it created or deleted.',
-        code: `# Show what an undo would do
-gregale mcp connection undo AGENT_ID --since 2h --plan
-
-# Then do it
-gregale mcp connection undo AGENT_ID --since 2h`,
+          'Take back what an agent changed: settings, deploys, traffic and most things it created or deleted. You see the plan before anything moves.',
+        code: `# Say it to the agent you connected
+Undo everything you changed on Gregale in the last two hours. Show me the plan first.`,
         caption: 'The plan comes first.',
         doc: 'agent-undo',
+      },
+      {
+        id: 'agent-budgets',
+        title: 'Agent budgets',
+        line: 'Past the limit, it asks a person.',
+        description:
+          'An agent can add servers that run all day. Each agent has a monthly budget for that, and a change that goes past it waits for a person.',
+        code: `# No agent of the team may add more than $100 a month
+gregale org agent policy set --org acme \\
+  --agents allow --max-budget 100`,
+        caption: 'A person approves what costs more.',
+        doc: 'agent-budget',
+      },
+      {
+        id: 'sandboxes',
+        title: 'Sandboxes',
+        line: 'A computer of its own for risky code.',
+        description:
+          'Let an agent or a test run commands, change files and open ports in its own virtual machine. It freezes when it goes quiet, and frozen time is free.',
+        code: `# Start one
+gregale sandbox session create --kind ephemeral
+
+# Run something in it
+gregale sandbox session exec SANDBOX_ID -- uname -a`,
+        caption: 'Its own kernel, away from your apps.',
+        doc: 'sandbox-beta',
       },
       {
         id: 'ai-gateway',
