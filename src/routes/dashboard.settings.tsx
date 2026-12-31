@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { createFileRoute, Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { SegmentGroup, segmentClassName } from '@/components/dashboard/tabs';
 import { SettingsPanels } from '@/components/dashboard/settings-panels';
@@ -7,6 +8,7 @@ import { PersonalKeysBody } from '@/components/dashboard/personal-keys';
 import { OrgKeysPanel, OrgPanel } from '@/components/dashboard/org-panels';
 import { TeamMembersBody } from '@/components/dashboard/team-members';
 import {
+  ChooseOrganizationPlan,
   CreateOrganization,
   DeleteOrganization,
 } from '@/components/dashboard/organization-settings';
@@ -56,8 +58,12 @@ function OrganizationScope({
     ? undefined
     : members.data?.members.find((member) => member.email === user?.email)?.role;
   const organization = search.section === 'organization';
+  const [created, setCreated] = useState<{ slug: string; name: string } | null>(null);
   return (
     <div className="flex flex-col gap-6">
+      {organization && created && created.slug === active?.slug && (
+        <ChooseOrganizationPlan slug={created.slug} name={created.name || created.slug} />
+      )}
       <label className="flex max-w-sm flex-col gap-1.5">
         Active organization
         <Select
@@ -124,7 +130,14 @@ function OrganizationScope({
           )}
         </>
       )}
-      {organization && <CreateOrganization onCreated={(org) => onSelection({ org })} />}
+      {organization && (
+        <CreateOrganization
+          onCreated={(org) => {
+            setCreated(org);
+            onSelection({ org: org.slug });
+          }}
+        />
+      )}
     </div>
   );
 }

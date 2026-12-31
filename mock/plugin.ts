@@ -10476,18 +10476,53 @@ function requireOrgBillingRole(slug: string, roles: string[]) {
   return requireOrgRole(slug, forced ? [...roles, forced] : roles);
 }
 const ANY_MEMBER = ['owner', 'admin', 'developer', 'viewer', 'billing', 'member'];
+// A plan change waiting for the end of the period, by workspace slug.
+const scheduledOrgPlans = new Map<string, string>();
+const PERIOD_ENDS = db.iso(-12 * 86400e3);
 route('GET', '/v1/orgs/{slug}/billing/status', ({ params }) => {
-  requireOrgBillingRole(params.slug, ANY_MEMBER);
+  const org = requireOrgBillingRole(params.slug, ANY_MEMBER);
+  const scheduled = scheduledOrgPlans.get(params.slug);
   return {
     mode: 'live',
     enabled: true,
     provider: 'stripe',
-    plan: 'pro',
+    plan: org.plan,
     account_status: 'active',
-    customer_configured: true,
-    subscription_configured: true,
+    customer_configured: org.plan !== 'free',
+    subscription_configured: org.plan !== 'free',
     usage_reconciliation_enabled: true,
+    ...(scheduled === 'free'
+      ? { subscription_ends_at: PERIOD_ENDS }
+      : scheduled && { scheduled_plan: scheduled, scheduled_plan_at: PERIOD_ENDS }),
   };
+});
+// An upgrade applies at once, a downgrade waits for the end of the period, and
+// the plan in force undoes either (faas pkg/apid/apidserver changePlan). There
+// is no checkout here, so a first paid plan applies at once too.
+route('PATCH', '/v1/orgs/{slug}/plan', ({ params, body }) => {
+  const org = requireOrgBillingRole(params.slug, ['owner']);
+  const order = ['free', 'hobby', 'pro', 'scale'];
+  const plan = String(body.plan ?? '') as typeof org.plan;
+  if (!order.includes(plan)) throw new Problem(400, 'validation_failed');
+  if (plan !== org.plan && scheduledOrgPlans.get(params.slug) === 'free')
+    throw new Problem(409, 'billing_subscription_ending');
+  if (order.indexOf(plan) < order.indexOf(org.plan)) {
+    scheduledOrgPlans.set(params.slug, plan);
+    return status(202, {
+      org_id: org.id,
+      plan: org.plan,
+      plan_change_status: 'pending_provider_confirmation',
+      requested_plan: plan,
+      effective_at: PERIOD_ENDS,
+    });
+  }
+  scheduledOrgPlans.delete(params.slug);
+  org.plan = plan;
+  return { org_id: org.id, plan: org.plan };
+});
+route('PUT', '/v1/orgs/{slug}/billing/email', ({ params, body }) => {
+  requireOrgBillingRole(params.slug, ['owner']);
+  return { billing_email: String(body.billing_email ?? '') };
 });
 route('GET', '/v1/orgs/{slug}/usage', ({ params }) => {
   requireOrgBillingRole(params.slug, ANY_MEMBER);

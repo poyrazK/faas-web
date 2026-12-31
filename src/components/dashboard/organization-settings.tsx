@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useCreateOrg, useDeleteOrg } from '@/lib/api/queries';
 import { errorMessage } from '@/lib/api/errors';
 import { Button } from '@/components/ui/button';
@@ -6,8 +8,13 @@ import { Modal } from '@/components/ui/modal';
 import { FIELD, FieldError, fieldErrorProps, useFormValidation } from '@/components/ui/field';
 import { ActionDisclosure } from '@/components/ui/action-disclosure';
 import { useToast } from '@/components/ui/toast';
+import { setActiveOrg } from '@/lib/workspace';
 
-export function CreateOrganization({ onCreated }: { onCreated: (slug: string) => void }) {
+export function CreateOrganization({
+  onCreated,
+}: {
+  onCreated: (created: { slug: string; name: string }) => void;
+}) {
   const create = useCreateOrg();
   const [open, setOpen] = useState(false);
   const [slug, setSlug] = useState('');
@@ -46,7 +53,7 @@ export function CreateOrganization({ onCreated }: { onCreated: (slug: string) =>
             .mutateAsync({ slug, name: name.trim() })
             .then((created) => {
               setOpen(false);
-              onCreated(created.slug);
+              onCreated(created);
             })
             .catch(() => undefined);
         }}
@@ -90,6 +97,38 @@ export function CreateOrganization({ onCreated }: { onCreated: (slug: string) =>
         </Button>
       </form>
     </ActionDisclosure>
+  );
+}
+
+/**
+ * The next step after creating an organization: a new one is on Free, which
+ * holds its owner alone, so it needs a plan before anyone can be invited. The
+ * link works in that workspace, since Plans shows the active one's plan.
+ */
+export function ChooseOrganizationPlan({ slug, name }: { slug: string; name: string }) {
+  const qc = useQueryClient();
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-3 surface rounded-[1.25rem] bg-card px-4 py-3 text-sm"
+    >
+      <p className="min-w-0 flex-1 basis-64">
+        {name} is ready. It starts on Free, which holds the owner only. Choose a paid plan to invite
+        people.
+      </p>
+      <Button asChild size="sm">
+        <Link
+          to="/dashboard/plans"
+          onClick={() => {
+            setActiveOrg(slug);
+            // As in the workspace switcher: cached reads answered for another one.
+            void qc.invalidateQueries();
+          }}
+        >
+          Choose a plan
+        </Link>
+      </Button>
+    </div>
   );
 }
 
