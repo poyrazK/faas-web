@@ -144,22 +144,21 @@ Read the preview URL from the **Gregale GitHub App's comment on the pull request
 
 ### Verify what the preview is serving
 
-The example below is for a preview app, the kind with a `pr-<number>-…` address. In a copy of
-the environment, our app saw its commit (`FAAS_COMMIT_SHA`) but no pull request number. There,
-compare the commit with the one in the comment.
+The example below is for a preview app, the kind with a `pr-<number>-…` address. It compares the
+commit, `FAAS_COMMIT_SHA`, because our app saw that value in every kind of preview. In a copy of the
+environment, compare it with the commit in the comment.
 
-Use this read-only example with a public, synthetic preview whose code you trust. First, add an app-owned GET route that returns only the PR number and the serving commit. For Express, register this before any catch-all route. Prefer the [serving deployment's FAAS_COMMIT_SHA](/docs/trace-propagation#deployment-identity) to the PR's moving head:
+An earlier version of this example also used `GREGALE_PREVIEW` and `GREGALE_PR_NUMBER`. When we tried
+again on December 31, 2026, the preview of an app without a project had neither, so the check always
+failed there.
+
+Use this read-only example with a public, synthetic preview whose code you trust. First, add an app-owned GET route that returns only the serving commit. For Express, register this before any catch-all route. Prefer the [serving deployment's FAAS_COMMIT_SHA](/docs/trace-propagation#deployment-identity) to the PR's moving head:
 
 ```js
 app.get('/__preview', (_req, res) => {
-  const { GREGALE_PREVIEW, GREGALE_PR_NUMBER, FAAS_COMMIT_SHA } = process.env;
-  if (GREGALE_PREVIEW !== '1' || !GREGALE_PR_NUMBER || !FAAS_COMMIT_SHA) {
-    return res.sendStatus(404);
-  }
-  return res.set('Cache-Control', 'no-store').json({
-    pr_number: GREGALE_PR_NUMBER,
-    commit_sha: FAAS_COMMIT_SHA,
-  });
+  const { FAAS_COMMIT_SHA } = process.env;
+  if (!FAAS_COMMIT_SHA) return res.sendStatus(404);
+  return res.set('Cache-Control', 'no-store').json({ commit_sha: FAAS_COMMIT_SHA });
 });
 ```
 
@@ -193,10 +192,10 @@ head_sha() {
 }
 
 SHA="$(head_sha)" || fail "Could not read an open same-repository PR targeting $BASE"
-gh api --hostname github.com "repos/$REPO/commits/$SHA/check-runs?filter=latest&check_name=gregale-preview" |
+gh api --hostname github.com "repos/$REPO/commits/$SHA/check-runs?filter=latest&per_page=100" |
   jq -e --arg sha "$SHA" --arg app "$CHECK_APP" '
     any(.check_runs[];
-      .name == "gregale-preview" and .app.slug == $app and .head_sha == $sha
+      (.name | startswith("gregale-preview")) and .app.slug == $app and .head_sha == $sha
       and .status == "completed" and .conclusion == "success")' >/dev/null ||
   fail "The trusted preview check has not passed for this commit"
 
@@ -206,10 +205,10 @@ STATUS="$(curl -q --proto '=https' -sS --max-time 15 \
   -o "$BODY" -w '%{http_code}' "$PREVIEW_URL/__preview")" ||
   fail "The preview could not be reached"
 [[ "$STATUS" == 200 ]] || fail "The preview route did not return HTTP 200"
-jq -es --arg pr "$PR" --arg sha "$SHA" '
-  length == 1 and (.[0] | type == "object" and .pr_number == $pr and .commit_sha == $sha)
+jq -es --arg sha "$SHA" '
+  length == 1 and (.[0] | type == "object" and .commit_sha == $sha)
 ' "$BODY" >/dev/null ||
-  fail "The preview is serving a different PR or commit"
+  fail "The preview is serving a different commit"
 [[ "$(head_sha)" == "$SHA" ]] || fail "The PR head, base, or open status changed while checking the preview"
 
 jq -cn --arg url "$PREVIEW_URL" --arg pr "$PR" --arg base "$BASE" --arg sha "$SHA" \
@@ -219,7 +218,7 @@ jq -cn --arg url "$PREVIEW_URL" --arg pr "$PR" --arg base "$BASE" --arg sha "$SH
 
 Report the **preview URL, PR number, base branch, and full SHA** together. Say that the trusted GitHub check passed and the app reported a matching SHA. The route runs the PR's code, so the response is app-reported evidence, not independent proof when that code is untrusted. For platform-confirmed per-PR status, use the [Gregale preview environment receipt](/docs/pr-preview-ci) with an authorized preview-read credential and compare its head SHA and readiness. If you can't read the receipt, report that limitation rather than calling the deployment platform-confirmed.
 
-This is a point-in-time check, not a pin: the URL can move after another push. Do not use it to authorize a write. If an agent needs to make a test write, keep production data out of the preview and [check the expected PR and SHA in the same request as the write](/articles/connect-vercel-preview-to-backend-pr).
+This is a point-in-time check, not a pin: the URL can move after another push. Do not use it to authorize a write. If an agent needs to make a test write, keep production data out of the preview and [check the expected commit in the same request as the write](/articles/connect-vercel-preview-to-backend-pr).
 
 If the check is missing, neutral, or failed, read the trusted PR check or comment for the reason. If the URL responds on a different SHA, call it stale and stop; never fall back to the production URL. For private previews, preserve their access gates. For [CI without a stored deployment key](/docs/pr-preview-ci#wait-in-github-actions-without-a-stored-key), GitHub OIDC can obtain a preview-read bearer for status. That bearer is not an application credential.
 

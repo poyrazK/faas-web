@@ -1,54 +1,135 @@
-**Shipping B2B multi-tenant SaaS on a PaaS breaks down when onboarding, hostname binding, rate cards, and customer churn are scattered across ad-hoc API scripts that leave orphaned credentials behind on offboarding. Gregale's Platform Tenants API (`gregale api tenant`) provides atomic additive onboarding with `dry_run` preview, deterministic reconciliation plans, and single-transaction offboarding with hash verification and durable receipts.**
+**When a customer signs up, your SaaS has to do several things at once: create the customer in each
+app, prepare keys and connect their address. When they leave, all of it has to go again, and
+nothing may be forgotten.** Gregale keeps one record for each of your customers across your apps.
+You add a customer in one step that either works completely or changes nothing, and you can see
+every change before it happens.
 
-_(For DNS TXT/CNAME setup, wildcard certificates, and host-header tenant routing in app code, see [Custom domains for your SaaS customers](/articles/custom-domains-for-saas-customers).)_
+This feature reaches accounts one by one, so it may not be on for yours yet. Ask support if you
+want to try it.
 
-## 1. Atomic additive onboarding (`POST /v1/account/platform-tenants/apply`)
+We tested the first half in production on December 31, 2026, with a made-up customer and two apps:
 
-Instead of stitching four fragile calls in customer signup handlers, submit one retry-safe onboarding bundle combining:
+| What we did                                       | What happened                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------- |
+| Asked what would be created                       | A list of three things after 0.5 seconds. Nothing was saved   |
+| Did it                                            | The customer and its entry in both apps, in one step of 0.6 s |
+| Sent the same file a second time                  | "unchanged", with the same ids. No double customer            |
+| Sent the same customer with another name          | Refused. Nothing changed                                      |
+| Paused the customer                               | Status "suspended" at once                                    |
+| Sent the first file again for the paused customer | It stayed paused                                              |
 
-- `external_ref` (your customer ID, up to `256` chars) and `name`
-- `consumers` (API consumers linked to the tenant)
-- `surfaces` / `surface_ids` (declarative tenant hostname surfaces)
-- `dry_run: true` to validate the full plan without committing writes
+The last line matters more than it looks. A sign-up script that runs again by mistake must not switch
+a customer back on who hasn't paid.
 
-Omitted resources are never accidentally detached during onboarding apply, letting billing upgrades add new surfaces safely.
+## Add a customer
 
-## 2. Deterministic reconciliation preview (`POST .../reconciliation-plan`)
+Write down what the customer should have. `external_ref` is your own number for them:
 
-When your billing database drifts from platform state, preview exact changes read-only (`POST /v1/account/platform-tenants/{id}/reconciliation-plan`). Every resource in the desired bundle is classified into deterministic statuses (`create`, `link`, `keep`, `remove_candidate`, `unmanaged_retention`) without mutating production or detaching unmanaged objects.
-
-## 3. Single-transaction offboarding with `expected_plan_hash`
-
-Customer offboarding is two-phase so stale scripts can never revoke active customers by race condition:
-
-1. **Preview (`POST /v1/account/platform-tenants/{id}/offboarding-plan`):** Computes the tenant state, exact actions, and a `64`-hex `plan_hash` without locking or mutating state.
-2. **Apply (`POST /v1/account/platform-tenants/{id}/offboarding-plan/apply`):** Requires `{ "expected_plan_hash": "<sha256>" }` and an `Idempotency-Key` header. If the tenant changed since preview, Gregale rejects with **`409 Conflict`** and applies nothing.
-
-When hashes match, one database transaction atomically:
-
-- Suspends the tenant and disables delegated provisioning policies.
-- Revokes linked consumer keys and tenant-bound access tokens.
-- Detaches only **platform-managed** consumers, tenant surfaces, and hostnames (leaving manually created unmanaged resources untouched).
-- Persists an immutable secret-free **offboarding receipt** (`GET /v1/account/platform-tenants/{id}/offboardings`) while preserving usage metering, billing statements, and reconciliation history.
-
-## 4. Per-tenant commercial guardrails in CLI (`gregale api tenant`)
-
-```sh
-gregale api tenant plan list
-gregale api tenant rate-card list
-gregale api tenant spend-cap set ...
-gregale api tenant trial set ...
-gregale api tenant credit grant ...
-gregale api tenant statement finalize ...
+```json
+{
+  "external_ref": "customer-42",
+  "name": "Acme Ltd",
+  "consumers": [
+    { "app_id": "API_APP_ID", "external_ref": "customer-42", "name": "Acme Ltd" },
+    { "app_id": "REPORTS_APP_ID", "external_ref": "customer-42", "name": "Acme Ltd" }
+  ]
+}
 ```
 
-Account owners can also enforce tenant context at the edge proxy (`x-gregale-platform-tenant-required: true`) so requests missing a verified tenant token never reach application code.
+Look at the plan first, then do it:
 
-## Limits
+```sh
+gregale api tenant apply --file customer-42.json --dry-run
+gregale api tenant apply --file customer-42.json
+```
 
-- **Tenant Surfaces cluster flag (`FAAS_TENANT_SURFACES_ENABLED`):** Multi-hostname SAN surface endpoints (`/v1/apps/{slug}/tenant-surfaces`) return `503` when `FAAS_TENANT_SURFACES_ENABLED` is off on a cluster. Standard per-app exact custom domains and Pro/Scale wildcard domains (`gregale domain create`) are GA via [Custom domains for your SaaS customers](/articles/custom-domains-for-saas-customers).
-- **Async DNS & separate key minting:** DNS TXT verification and TLS certificate issuance remain asynchronous after `apply` returns; API keys and consumer credentials are minted separately (`gregale api tenant credentials apply`).
+Your sign-up code can do the same with `POST /v1/account/platform-tenants/apply` and `dry_run`. If
+the connection breaks, send it again. Things that you leave out of the file stay as they are, so
+you can add a second app later without repeating everything.
 
-## Sources
+## Give the customer a key
 
-API behaviors and schemas come from Gregale's OpenAPI specification (`tags: [platform-tenants]`, `tags: [tenant-surfaces]`), [Container compatibility headers](/docs/container-compatibility), and [CLI command tree](/docs/cli-command-tree).
+You make the key on your side and send Gregale only its fingerprint (a SHA-256 hash). So nobody at
+Gregale can read it, and it can't leak from our logs:
+
+```sh
+gregale api tenant credentials-apply --id TENANT_ID --file keys.json --dry-run
+```
+
+In our test, the preview accepted such a fingerprint. We stopped there and created no key. To replace
+a key, put the new one and the id of the old one into the same file. Both changes happen together.
+
+## Pause a customer
+
+```sh
+gregale api tenant suspend --id TENANT_ID
+gregale api tenant resume --id TENANT_ID
+```
+
+According to our docs, the customer's keys stop working in all your apps while they are paused, and
+work again afterwards. We checked the status, but we had no key to try it with.
+
+## Say goodbye to a customer
+
+This is the part where scripts go wrong. Somebody makes a list of what to delete, waits a day, and in
+the meantime the customer has got a new key. The old script doesn't know about it.
+
+Gregale does it in two steps. The first shows what would happen and returns a code for exactly this
+state:
+
+```http
+POST /v1/account/platform-tenants/{id}/offboarding-plan
+```
+
+The second carries it out, but only if nothing has changed since:
+
+```http
+POST /v1/account/platform-tenants/{id}/offboarding-plan/apply
+Idempotency-Key: goodbye-customer-42
+
+{"expected_plan_hash": "the code from the first step"}
+```
+
+If the customer got a key in between, you get a `409` and nothing is touched. Look at the new plan
+and decide again. If it fits, this happens in one go:
+
+- the customer is paused, and all their keys are revoked
+- everything that was created through this feature is taken away from them
+- things that you made by hand stay, and the plan lists them
+- you get a receipt that you can read again later
+
+Usage, invoices and history stay too, because you need them for your books. **Your own database is
+not part of this.** Export and delete the customer's rows yourself.
+
+The CLI has no command for these two calls yet. We didn't run them for this guide; the description
+comes from [our API reference](/docs/api-reference).
+
+## What else hangs on the customer
+
+Once the record exists, you can use it for more:
+
+| You want to                                 | Command                            |
+| ------------------------------------------- | ---------------------------------- |
+| See usage across all apps                   | `gregale api tenant usage`         |
+| Stop a customer at an amount for each month | `gregale api tenant spend-cap-set` |
+| Give a free trial                           | `gregale api tenant trial-set`     |
+| Put them on one of your plans               | `gregale api tenant set-plan`      |
+| Find customers who cost more than they pay  | `gregale api tenant ranking`       |
+
+We didn't test these for this guide.
+
+## Do you need this?
+
+**Not for your first ten customers.** A `customers` table, one key for each of them and a checklist
+are enough. It starts to help when you have more than one app, when people other than you sign up
+customers, or when somebody asks you to prove that access ended on a certain day.
+
+It also doesn't separate your data. For that, see
+[one schema for each customer](/articles/postgres-schema-per-tenant), or rules in the database as in
+[one server for all customers](/articles/mcp-server-per-customer-vs-multi-tenant).
+
+## Related
+
+- [A domain for every customer](/articles/custom-domains-for-saas-customers), which works for every
+  account
+- [What an idle SaaS costs](/pricing)

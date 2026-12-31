@@ -105,10 +105,10 @@ export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[]
         title: 'Pair a Vercel preview with its backend PR',
         article: 'connect-vercel-preview-to-backend-pr',
         repository: 'vercel-backend-pr-preview',
-        deploy: 'A FastAPI preview that must match the pull request and commit before a write.',
+        deploy: 'A FastAPI preview that must run the same commit before a write.',
         keep: 'Your frontend preview on Vercel.',
         verified:
-          'Local browser tests checked matching requests and rejection of missing or stale backends. Hosted pairing was not tested.',
+          'Real pull requests on December 31, 2026: a matching commit was accepted, and an old or missing backend was refused. The frontend ran locally with Vercel’s variables.',
       },
     ],
   },

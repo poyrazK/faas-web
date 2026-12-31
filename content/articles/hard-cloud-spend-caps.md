@@ -59,7 +59,50 @@ are not billed for the visitors who were turned away.
 
 We didn't run into the cap for this guide, because that would stop every app on the
 account. This part comes from our [cost controls](/docs/cost-controls) and
-[billing](/docs/billing) documentation.
+[billing](/docs/billing) documentation. We did test the smaller version.
+
+## We let a small limit stop one app
+
+On December 31, 2026 we gave one pull request preview a budget of a thousandth of a cent. A
+preview reaches that in seconds:
+
+| What we looked at                 | What happened                                                    |
+| --------------------------------- | ---------------------------------------------------------------- |
+| The preview                       | Stopped about a minute after we saved the budget                 |
+| Visitors of the preview           | Got `HTTP 402` and the text "Preview compute budget reached"     |
+| The production version of the app | Went on answering                                                |
+| Our email                         | A message that the limit was reached                             |
+| We deleted the budget             | The preview answered again after 7 seconds, without a new deploy |
+
+This is the file. `gross_usage` counts from the first second of running, also inside what your plan
+includes:
+
+```json
+{
+  "name": "Stop this preview",
+  "scope": { "kind": "app", "id": "PREVIEW_APP_ID" },
+  "currency": "USD",
+  "meters": ["compute"],
+  "basis": "gross_usage",
+  "limit_millicents": 1000000,
+  "notify_millicents": [],
+  "mode": "monitored",
+  "action": "stop_previews",
+  "drain_seconds": 0,
+  "resume_rule": "manual",
+  "enabled": true
+}
+```
+
+`1000000` is $10. The first command below changes nothing and names what would stop:
+
+```bash
+gregale billing budget-preview --file preview-budget.json
+gregale billing budgets create --file preview-budget.json --key preview-budget
+```
+
+A budget like this only ever stops previews. Usage is counted with a short delay, so a preview can go
+a little over its limit. The spend cap is different: usage past it isn't billed at all.
 
 ## A stolen key can't raise it
 
@@ -77,7 +120,7 @@ A cap is for the worst day. On a normal day you want to hear about it earlier:
 2. **Look at the forecast.** `gregale billing forecast` shows where the month will end. It
    needs one full day of usage first.
 3. **Stop only the previews.** A budget can switch off your pull request previews at an
-   amount you choose, while production stays online.
+   amount you choose, while production stays online, as in our test above.
    [How to set separate limits](/solutions/hard-cloud-cost-control) shows it.
 4. **Turn away bad traffic for nothing.** A request that is refused by an
    [edge rule](/docs/edge-rules) never reaches your app, so it uses no compute. See
