@@ -7,14 +7,14 @@ your own machine instead, use `gregale dev --local`.
 
 We used it on December 31, 2026, with a small Express app on a Mac:
 
-| What happened                                                      | What we did                          |
-| ------------------------------------------------------------------ | ------------------------------------ |
-| The app answered after 27 seconds, from Linux on `x64`             | Ran `gregale dev` for the first time |
-| Live after 3.3 to 5.5 seconds                                      | Saved a change, five times           |
-| The page answered `502`. The log showed the error                  | Saved a typing mistake               |
-| Back after 2.6 seconds, for a moment with the very first version   | Fixed it                             |
-| It stopped before the build and named the variable: `DATABASE_URL` | Read a variable that we hadn't set   |
-| Everything was gone after a second                                 | Ran `gregale dev --stop`             |
+| What we did                          | What happened                                                      |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| Ran `gregale dev` for the first time | The app answered after 27 seconds, from Linux on `x64`             |
+| Saved a change, five times           | Live after 3.3 to 5.5 seconds                                      |
+| Saved a typing mistake               | The page answered `502`. The log showed the error                  |
+| Fixed it                             | Back after 2.6 seconds, for a moment with the very first version   |
+| Read a variable that we hadn't set   | It stopped before the build and named the variable: `DATABASE_URL` |
+| Ran `gregale dev --stop`             | Everything was gone after a second                                 |
 
 ## Start
 

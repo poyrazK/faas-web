@@ -41,7 +41,10 @@ gregale postgres previews set shop-db copy
 
 The preview's own migrations run on that copy, so you also see how a migration behaves with
 real data. Think about who can open pull requests before you turn this on: their code can read
-the copy. The setting is in preview, and it needs the Hobby plan or higher.
+the copy.
+
+The setting is in preview and needs the Hobby plan or higher. It reaches accounts one by one, so
+it may not be on for yours yet. Until then, give previews the address of a test database in step 3.
 
 ### 3. Set test keys
 
