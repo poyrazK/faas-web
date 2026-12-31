@@ -34,6 +34,10 @@ gregale app APP_ID static-egress-ip clear
 app has pinned. On a plan or account without one yet, it says plainly that
 none are available rather than failing silently.
 
+We ran `show` on an account without an address, and that is what it said. We have not tested the
+pinning itself, because our test account has no address assigned. The rules below come from the
+[docs](/docs/static-egress-ip).
+
 - **Outbound only:** The address applies to outbound connections made by the
   selected app in its region and does not change inbound routing.
 - **One app per address:** each address can be pinned by one app at a time.

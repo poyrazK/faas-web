@@ -1,8 +1,27 @@
-Keep Supabase for login and data. Run Python on Gregale when you need a Python library or want to expose a FastAPI route. In this guide, FastAPI checks the existing Supabase session and reads Postgres through the Supabase Data API over HTTPS. The database still decides which rows the signed-in user may see. There’s no database password in the app and nothing to migrate from Supabase.
+**Keep Supabase for login and data, and run your Python on Gregale. The API passes the user's own
+token on to Supabase, so the database still decides which rows this user may see.** You need no
+database password in the app, and you move nothing away from Supabase.
 
-[Get the runnable example on GitHub](https://github.com/gregale-dev/fastapi-supabase-auth).
+We deployed the code below on December 31, 2026, exactly as it is printed here:
 
-This is for a Python HTTP service alongside your existing Supabase app. [Supabase Edge Functions](https://supabase.com/docs/guides/functions) remain a good home for Deno-compatible TypeScript; this is not a drop-in migration for those functions, triggers, or raw SQL connections.
+| Answer                                       | Who asked for the notes                          |
+| -------------------------------------------- | ------------------------------------------------ |
+| `200` with that note, in about half a second | User A, who owns one note                        |
+| `200` and an empty list                      | User B, with a valid login                       |
+| `401`                                        | Somebody without a token                         |
+| `401`                                        | User A with a token that had run out             |
+| `401`                                        | User A with a changed token                      |
+| `401`                                        | Somebody who used the publishable key as a token |
+
+**We had no Supabase project for this test.** We used a small stand-in: a real Postgres engine with the
+SQL from step 1, behind the two Supabase addresses that the code calls. That shows that the code and
+the rule for the rows work together. It doesn't show your own project's settings, so do step 4
+yourself.
+
+[Get the example on GitHub](https://github.com/gregale-dev/fastapi-supabase-auth). If your code is
+TypeScript for Deno, stay with
+[Supabase Edge Functions](https://supabase.com/docs/guides/functions). This guide is for the part
+that needs Python.
 
 ## 1. Create two test users and an isolated table
 
@@ -202,11 +221,26 @@ tell the API which branch belongs to which PR. Set `PREVIEW_TARGETS` for preview
 gregale env set --app YOUR_APP --env pr-preview --interactive
 ```
 
-The API picks its entry with `GREGALE_PR_NUMBER`, which Gregale sets, and never with a number from
-the browser. Refuse the request when there is no entry. A function in the database can check the
+The API reads the number from its own address, which looks like `pr-17-my-api.gregale.app`:
+
+```python
+def pull_request(request: Request) -> str:
+    match = re.fullmatch(r"pr-(\d+)-my-api\.gregale\.app", request.headers.get("host", ""))
+    if not match:
+        raise fail(500, "This is not a pull request preview")
+    return match.group(1)
+```
+
+We checked that this is safe to use. A request with the address of another preview never reached
+this one. But use only `Host`: anybody can send any `X-Forwarded-Host`, and the app gets it as it
+came.
+
+Refuse the request when the number has no entry. A function in the database can check the
 number again before it writes, so a wrong entry changes nothing. The
-[example](https://github.com/gregale-dev/supabase-pr-preview-fastapi) does both. We tested that
-check with three local Postgres copies and a simulated login, not with hosted Supabase branches.
+[example](https://github.com/gregale-dev/supabase-pr-preview-fastapi) does both. It reads the number
+from `GREGALE_PR_NUMBER`, a variable that the preview of a single app doesn't have today, so put the
+lines above in its place. We tested the check in the database with three local Postgres copies and a
+simulated login, not with hosted Supabase branches.
 
 ## Troubleshooting
 

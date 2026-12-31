@@ -352,7 +352,7 @@ describeBuilt('prerendered pages', () => {
         slug: 'preview-environments',
         doc: 'preview-environments',
         answer: 'automatically creates preview environments for eligible pull requests',
-        modified: '2026-12-26',
+        modified: '2026-12-31',
       },
       {
         slug: 'mcp-server-hosting',
@@ -1482,19 +1482,19 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'pull-queue-workers-workload-identity',
         doc: 'queue-pull-leases',
-        modified: '2026-12-01',
+        modified: '2026-12-31',
       },
-      { slug: 'hard-cloud-spend-caps', doc: 'cost-controls', modified: '2026-12-26' },
+      { slug: 'hard-cloud-spend-caps', doc: 'cost-controls', modified: '2026-12-31' },
       { slug: 'zero-code-otel-sql-regression-tracing', doc: 'tracing', modified: '2026-12-30' },
       {
         slug: 'autoscale-from-zero-kafka-lag-custom-metrics',
         doc: 'scaling-policy',
-        modified: '2026-12-01',
+        modified: '2026-12-31',
       },
       {
         slug: 'promote-staging-to-production-without-rebuilding',
         doc: 'environment-promotion',
-        modified: '2026-12-01',
+        modified: '2026-12-31',
       },
       {
         slug: 'synthetic-uptime-checks-scale-to-zero',
@@ -1504,7 +1504,7 @@ describeBuilt('prerendered pages', () => {
       {
         slug: 'static-egress-ip-scale-to-zero',
         doc: 'static-egress-ip',
-        modified: '2026-12-30',
+        modified: '2026-12-31',
       },
       {
         slug: 'atomic-multi-service-releases',
@@ -1538,11 +1538,15 @@ describeBuilt('prerendered pages', () => {
         doc: 'container-compatibility',
         modified: '2026-12-23',
       },
-      { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity', modified: '2026-12-14' },
+      { slug: 'antigravity-ide-mcp-server-deploy', doc: 'antigravity', modified: '2026-12-31' },
       { slug: 'stop-bot-traffic-cloud-bill-shock', doc: 'security', modified: '2026-12-26' },
       { slug: 'deploy-vibe-coded-app-to-production', doc: 'agents', modified: '2026-12-26' },
       { slug: 'host-python-fastmcp-server', doc: 'mcp-hosting', modified: '2026-12-24' },
-      { slug: 'remote-dev-environment-without-docker-desktop', doc: 'dev' },
+      {
+        slug: 'remote-dev-environment-without-docker-desktop',
+        doc: 'dev',
+        modified: '2026-12-31',
+      },
       { slug: 'password-protect-app-basic-auth-ip-allowlist', doc: 'auth', modified: '2026-12-26' },
       {
         slug: 'run-code-on-file-upload-bucket-trigger',

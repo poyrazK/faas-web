@@ -110,7 +110,12 @@ describe('will-it-run', () => {
       screen.getByRole('region', { name: 'Deployment guides and runnable examples' })
     ).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /^Read guide:/ })).toHaveLength(9);
-    expect(screen.getAllByRole('link', { name: /^View source on GitHub:/ })).toHaveLength(9);
+    expect(screen.getAllByRole('link', { name: /^View source on GitHub:/ })).toHaveLength(8);
+    expect(
+      screen.getByRole('link', {
+        name: 'Download example: Pair a Vercel preview with its backend PR',
+      })
+    ).toHaveAttribute('href', '/examples/vercel-backend-pr-preview.zip');
     expect(
       screen.getByRole('link', { name: 'Read guide: Use Python packages in n8n Cloud' })
     ).toHaveAttribute('href', '/articles/n8n-cloud-python-libraries-fastapi');

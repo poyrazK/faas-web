@@ -1,70 +1,72 @@
-**Three hosting platforms ship an official MCP server whose tools cover all
-three jobs: Gregale, Vercel and Dokploy.** An AI agent connected to one of
-them can deploy, read the app's logs and roll back to an earlier release
-through MCP tools alone. Render, Railway, DigitalOcean App Platform, Heroku,
-Google Cloud Run and Netlify have MCP servers that deploy but have no
-rollback tool. Fly.io's hosted server manages Machines, volumes and secrets
-but has no deploy or app-log tool, and Cloudflare's reaches its whole API
-through code the agent writes rather than through named tools.
+**Three hosting platforms have an MCP server that can do all three jobs: Gregale, Vercel and
+Dokploy.** An AI agent that is connected to one of them can deploy your app, read its logs and go
+back to an earlier release. The servers of Render, Railway, Fly.io, DigitalOcean, Heroku, Google
+Cloud Run and Netlify can deploy, but have no tool for going back.
 
-Checked against each vendor's MCP documentation and published server source
-on November 26, 2026. Tool names are the vendors' own.
+We make Gregale. On December 31, 2026 we shipped two versions of a small app through its MCP tools.
+The second had a mistake in it on purpose:
 
-## What each platform's MCP server can do
+| Step                                        |  Time | Tool                                              |
+| ------------------------------------------- | ----: | ------------------------------------------------- |
+| Show what would be deployed                 | 1.8 s | `gregale_plan_upload_deploy`                      |
+| Send it                                     | 4.2 s | `gregale_apply_upload_deploy`                     |
+| Wait until it's ready, with no visitors yet |  36 s | `gregale_wait_deployment`                         |
+| Ask the new version for a page              | 0.8 s | `gregale_verify_application_response`             |
+| Give it all visitors                        | 0.9 s | `gregale_promote_deployment`                      |
+| Find the error in the logs                  | 0.3 s | `gregale_get_logs`                                |
+| Plan the way back, then go                  | 2.7 s | `gregale_plan_rollback`, `gregale_apply_rollback` |
 
-| Platform                      | Server                                            | Deploy                                                                   | Read logs                                                        | Roll back                                                 |
-| ----------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------- |
-| **Gregale**                   | Hosted at `https://api.gregale.dev/mcp` (preview) | `gregale_plan_upload_deploy` or `gregale_plan_source_deploy`, then apply | `gregale_get_logs`                                               | `gregale_plan_rollback`, then `gregale_apply_rollback`    |
-| **Vercel**                    | Hosted at `https://mcp.vercel.com`                | `create_deployment`, `deploy_to_vercel`                                  | `get_runtime_logs`, `get_deployment_build_logs`                  | `request_rollback`                                        |
-| **Dokploy**                   | Runs beside your own Dokploy instance             | `application-deploy`                                                     | `application-readLogs`                                           | `rollback-rollback`, once registry-based rollbacks are on |
-| **Render**                    | Hosted at `https://mcp.render.com/mcp`            | `trigger_deploy`                                                         | `list_logs`                                                      | No tool                                                   |
-| **Railway**                   | Hosted at `https://mcp.railway.com`               | `redeploy`, `accept-deploy`                                              | Through the `railway-agent` tool; `get_logs` on the local server | No tool                                                   |
-| **DigitalOcean App Platform** | Hosted at `https://apps.mcp.digitalocean.com/mcp` | `apps-create-app-from-spec`, `apps-update`                               | `apps-get-logs`                                                  | No tool                                                   |
-| **Heroku**                    | Runs locally (`@heroku/mcp-server`)               | `deploy_to_heroku`                                                       | `get_app_logs`                                                   | No tool                                                   |
-| **Google Cloud Run**          | Hosted at `https://run.googleapis.com/mcp`        | `deploy_service_from_image`, `_from_archive`, `_from_file_contents`      | Google's separate Cloud Logging MCP server                       | No tool                                                   |
-| **Netlify**                   | `@netlify/mcp`                                    | `netlify-deploy-site`                                                    | Edge request analytics only                                      | No tool                                                   |
-| **Fly.io**                    | Hosted at `https://mcp.fly.io`                    | No deploy tool; `create_machine` starts a Machine from a configuration   | Machine events only                                              | No tool                                                   |
-| **Cloudflare**                | Hosted at `https://mcp.cloudflare.com/mcp`        | Through API code the agent writes                                        | The separate Workers Observability server                        | Through API code the agent writes                         |
+**Our check missed the mistake.** We had broken the page `/orders`, and the check looked only at the
+start page, which was fine. So the bad version went live, and six visitors got an error. The logs
+named the line, and the way back took under three seconds. One request after that still reached
+the bad version. Tell your agent to check the page that it changed, and not only the start page.
 
-"No tool" means the MCP server has none. Each of those platforms can still
-roll back from its dashboard, CLI or API, so an agent that needs to roll
-back falls back to the CLI, or asks you.
+## What each server can do
 
-## What else to check before you give an agent write access
+| Platform                      | Go back                                                 | Deploy                                                                   | Read logs                                              | Address                                 |
+| ----------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------ | --------------------------------------- |
+| **Gregale**                   | `gregale_plan_rollback`, then `gregale_apply_rollback`  | `gregale_plan_upload_deploy` or `gregale_plan_source_deploy`, then apply | `gregale_get_logs`                                     | `https://api.gregale.dev/mcp` (preview) |
+| **Vercel**                    | `request_rollback`                                      | `create_deployment`, `deploy_to_vercel`                                  | `get_runtime_logs`, `get_deployment_build_logs`        | `https://mcp.vercel.com`                |
+| **Dokploy**                   | `rollback-rollback`, when you keep images in a registry | `application-deploy`                                                     | `application-readLogs`                                 | Next to your own Dokploy                |
+| **Fly.io**                    | No tool                                                 | `deploy_app`, `launch_app`                                               | `get_app_logs`, `get_deployment_logs`                  | `https://mcp.fly.io`                    |
+| **Render**                    | No tool                                                 | `trigger_deploy`                                                         | `list_logs`                                            | `https://mcp.render.com/mcp`            |
+| **Railway**                   | No tool                                                 | `redeploy`, `accept-deploy`                                              | Through its agent tool; `get_logs` on the local server | `https://mcp.railway.com`               |
+| **DigitalOcean App Platform** | No tool                                                 | `apps-create-app-from-spec`, `apps-update`                               | `apps-get-logs`                                        | `https://mcp.digitalocean.com/mcp`      |
+| **Heroku**                    | No tool                                                 | `deploy_to_heroku`                                                       | `get_app_logs`                                         | On your computer (`@heroku/mcp-server`) |
+| **Google Cloud Run**          | No tool                                                 | `deploy_service_from_image` and two more                                 | In Google's separate logging server                    | `https://run.googleapis.com/mcp`        |
+| **Netlify**                   | No tool that we found                                   | In its deploy tools                                                      | No tool for app logs that we could confirm             | `@netlify/mcp`                          |
+| **Cloudflare**                | Through code that the agent writes                      | Through code that the agent writes                                       | In its separate observability server                   | `https://mcp.cloudflare.com/mcp`        |
 
-Deploy, logs and rollback are the minimum. These decide what happens when the
-agent gets it wrong:
+We read each vendor's documentation and published source on December 31, 2026. The names are their own.
 
-- **Who approves a production change.** Connecting Vercel's server gives the
-  agent the same access as your Vercel account, and Vercel's docs ask you to
-  turn on human confirmation in your MCP client. Railway marks destructive
-  tools so that clients which respect the hints ask first. Fly.io's server
-  grants access per organization, app and operation, and its Claude Code
-  plugin adds a confirmation hook. Gregale enforces
-  [approval rules for coding agents](/solutions/ai-coding-agent-guardrails).
-  Choosing **Deploy and manage apps** when connecting authorizes covered
-  deploys, promotions and checked rollbacks without another review link.
-  Organization requirements still apply. [Require a human review for
-  production](/articles/ai-agent-production-approval) if each change needs a decision.
-- **What reaches users first.** On Gregale, a deploy to an app that is
-  already serving is staged at 0% of traffic until the agent promotes it
-  with `gregale_promote_deployment`.
-- **What a rollback covers.** Every rollback tool above puts back an earlier
-  release. A database migration that ran with the bad release stays; see
-  [Roll back a bad migration](/articles/rollback-code-and-database).
-- **Everything else the agent changed.** Gregale's server lists the agent's
-  own changes, such as settings, scaling, variables and the resources it
-  created, with what undoing each would do (`gregale_plan_undo`), and undoes
-  them once you approve (`gregale_apply_undo`).
-- **What the platform is for.** Vercel's server fits frontend and Next.js
-  projects. Dokploy suits teams that run their own servers. Gregale is built
-  for backend APIs, workers, crons and MCP servers.
+"No tool" doesn't mean that the platform can't go back. All of them can, in the dashboard, the CLI or
+the API. It means that an agent with only the MCP server has to ask you. On Fly.io, an agent can also
+deploy an older image again.
 
-## Connect Gregale's MCP server
+This list gets old quickly. When we looked on November 26, 2026, Fly.io's server had no tool for
+deploying at all.
 
-[Choose a setup guide for Claude Code, ChatGPT, Codex, Cursor or VS Code](/integrations).
-These tools let a coding agent operate an app. To publish tools for your own
-users, see [remote MCP hosting and per-tool permissions](/articles/mcp-server-hosting#per-tool-permissions-for-a-remote-mcp-server).
+## Before you give an agent write access
+
+**Who says yes?** Vercel's server can do whatever your own user can do, and Vercel asks you to turn on
+a confirmation in your AI client. Railway marks dangerous tools, so that a good client asks first. On
+Gregale you choose when you connect. "Inspect only" can look and not touch: in our test, a read-only
+connection didn't even have the tools for deploying. "Deploy and manage apps" can deploy, promote and go
+back without asking again. If each release needs a person, see
+[how to require an approval](/articles/ai-agent-production-approval), and
+[all the rules you can set for coding agents](/solutions/ai-coding-agent-guardrails).
+
+**Who sees the new version first?** On Gregale, nobody. A new version of a running app gets no visitors
+until the agent promotes it. That gap is where a check belongs.
+
+**What doesn't come back?** A rollback brings back old code. A change to the database stays, on every
+platform in the table. See [going back after a bad migration](/articles/rollback-code-and-database).
+
+**What else did the agent change?** Settings, variables and new resources aren't part of a release.
+Gregale lists them with what an undo would do (`gregale_plan_undo`), and
+[takes them back](/articles/undo-ai-agent-changes) when you agree.
+
+## Connect an agent to Gregale
 
 In Claude Code:
 
@@ -72,32 +74,39 @@ In Claude Code:
 claude mcp add --transport http gregale https://api.gregale.dev/mcp
 ```
 
-ChatGPT and claude.ai add the same URL as a connector. When you connect,
-choose "Deploy and manage apps" so the agent can deploy, promote and roll
-back, or "Inspect only" to let it read apps, deployments and logs. An agent
-with nobody at a browser, such as one in CI, uses an agent key instead:
+ChatGPT and claude.ai take the same address as a connector. There are
+[steps for Codex, Cursor and VS Code](/integrations) too, and for
+[Antigravity](/articles/antigravity-ide-mcp-server-deploy). You sign in with the browser. Without a
+login, the server answers `401`.
+
+In a pipeline there is no browser. There, an agent uses its own key, and a person approves each deploy:
 
 ```sh
 gregale key create ci-agent --scopes agent,deploy:write --approvals all
 ```
 
+We measured with the server that is part of the CLI (`gregale mcp serve`). It has the same tools as
+the hosted one, and we didn't measure the hosted one separately.
+
+Do you want to publish tools for your own users instead? That is another job:
+[remote MCP hosting and permissions for each tool](/articles/mcp-server-hosting#per-tool-permissions-for-a-remote-mcp-server).
+
 ## Sources
 
-[Vercel MCP tools](https://vercel.com/docs/agent-resources/vercel-mcp/tools),
-[Dokploy MCP tools](https://github.com/Dokploy/mcp/blob/main/TOOLS.md),
-[Dokploy rollbacks](https://docs.dokploy.com/docs/core/applications/rollbacks),
-[Render MCP server](https://render.com/docs/mcp-server),
-[Railway MCP server](https://docs.railway.com/reference/mcp-server),
-[DigitalOcean MCP server](https://github.com/digitalocean-labs/mcp-digitalocean),
-[Heroku MCP server](https://github.com/heroku/heroku-mcp-server),
-[Cloud Run remote MCP server](https://docs.cloud.google.com/run/docs/use-cloud-run-mcp),
-[Netlify MCP server](https://github.com/netlify/netlify-mcp),
-[Fly MCP guide](https://mcp.fly.io/),
-[Cloudflare MCP server](https://github.com/cloudflare/mcp).
+[Vercel](https://vercel.com/docs/agent-resources/vercel-mcp/tools),
+[Dokploy tools](https://github.com/Dokploy/mcp/blob/main/TOOLS.md) and
+[rollbacks](https://docs.dokploy.com/docs/core/applications/rollbacks),
+[Fly.io](https://mcp.fly.io/),
+[Render](https://render.com/docs/mcp-server),
+[Railway](https://docs.railway.com/ai/mcp-server),
+[DigitalOcean](https://github.com/digitalocean-labs/mcp-digitalocean),
+[Heroku](https://github.com/heroku/heroku-mcp-server),
+[Cloud Run](https://docs.cloud.google.com/run/docs/use-cloud-run-mcp),
+[Netlify](https://github.com/netlify/netlify-mcp),
+[Cloudflare](https://github.com/cloudflare/mcp).
 
 ## Related
 
-- [Human approval before an AI agent changes production](/articles/ai-agent-production-approval)
-- [Undo what an AI agent changed in production](/articles/undo-ai-agent-changes)
-- [Best cloud platform for AI coding agents in 2026](/articles/best-cloud-for-ai-coding-agents)
-- Reference: [Connect an agent to Gregale](/docs/agents#connect-an-agent-to-gregale)
+- [Which cloud suits AI coding agents](/articles/best-cloud-for-ai-coding-agents)
+- [Limit what an agent can add to your bill](/articles/ai-agent-hosting-budget)
+- [Docs: connect an agent to Gregale](/docs/agents#connect-an-agent-to-gregale)

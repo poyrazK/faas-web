@@ -19,7 +19,7 @@ describe('deployment guide hub', () => {
     for (const guide of guides) {
       expect(published.has(guide.article), guide.article).toBe(true);
       expect(bodies[`../../content/articles/${guide.article}.md`], guide.article).toContain(
-        deploymentGuideSource(guide.repository)
+        deploymentGuideSource(guide)
       );
     }
   });
