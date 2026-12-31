@@ -2164,7 +2164,7 @@ describe('articles', () => {
     expect(openapi).toContain('/v1/account/platform-tenants/{id}/offboarding-plan/apply:');
     expect(openapi).toContain('FAAS_TENANT_SURFACES_ENABLED');
     expect(tenants).toContain('expected_plan_hash');
-    expect(tenants).toContain('FAAS_TENANT_SURFACES_ENABLED');
+    expect(tenants).toContain('gregale api tenant apply --file customer-42.json --dry-run');
 
     const audit = body('immutable-paas-audit-log-ai-coding-agents');
     expect(openapi).toContain('/v1/audit-events:');

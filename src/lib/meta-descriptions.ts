@@ -47,12 +47,8 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Three security headers from the start, and one command for a Content-Security-Policy. In our production test it stopped an injected script in a second.',
   '/articles/ai-agent-production-approval':
     'Which AI platforms ask a person before deploying, how to add an approval step, on AWS too, and what one agent key could and could not do in our test.',
-  '/articles/antigravity-ide-mcp-server-deploy':
-    'Connect Google Antigravity IDE to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own MCP server at $0 idle.',
   '/articles/atomic-multi-service-releases':
     'Release several services with one command, in the right order. A broken service holds back those that need it. Tested in production, with a rollback.',
-  '/articles/autoscale-from-zero-kafka-lag-custom-metrics':
-    'Scale workers on queue backlog without KEDA: Gregale scales apps up from zero on Kafka, NATS or SQS lag, custom metrics or schedules, with no Kubernetes.',
   '/articles/aws-app-runner-alternatives':
     'AWS App Runner closed to new customers. What to use instead: ECS Express Mode, Cloud Run, Render, Gregale and more, with monthly costs and steps to move.',
   '/articles/best-cloud-for-ai-coding-agents':
@@ -67,22 +63,14 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Name one address that says “ready”, and a broken version gets no visitors. In our test it was refused, and 100 of 100 visits got the old version.',
   '/articles/heroku-alternatives':
     'The best Heroku alternative by need, and what a web process, a worker and Postgres cost on Render, Railway, Fly.io, DigitalOcean, Gregale and Heroku itself.',
-  '/articles/hosting-mcp-server-deploy-logs-rollback':
-    'Gregale, Vercel and Dokploy ship MCP servers that can deploy, read logs and roll back; Render, Railway, Fly.io and 4 more each lack one of those tools.',
   '/articles/immutable-paas-audit-log-ai-coding-agents':
     'See what an AI agent changed in production and why, tell its changes from yours, and compare audit logs on GitHub, Railway, Render and Vercel.',
   '/articles/nodejs-api-and-worker':
     'Run a Node.js API, a worker and a Postgres job queue from one Compose file. A worker crash left the API untouched in our test. With six platforms’ prices.',
   '/articles/openapi-breaking-change-deploy-gate':
     'Catch breaking API changes before they deploy: Gregale diffs your OpenAPI spec, blocks promotion on a break and probes routes on the new version first.',
-  '/articles/promote-staging-to-production-without-rebuilding':
-    'Ship exactly what you tested in staging to production without rebuilding: Gregale promotes the same build and non-secret config and keeps prod secrets.',
-  '/articles/pull-queue-workers-workload-identity':
-    'Run queue workers in production without managing RabbitMQ or SQS: Gregale workers lease and ack messages from a managed queue and autoscale on its depth.',
   '/articles/rate-limit-api-per-ip-without-code':
     'One command stops callers who send too many requests. In our test 71 of 100 rapid requests got a 429, and a sleeping app stayed asleep. No code needed.',
-  '/articles/remote-dev-environment-without-docker-desktop':
-    'Run gregale dev for an isolated, auto-expiring cloud dev environment with hot reload, managed Postgres and production routing. No local Docker needed.',
   '/articles/restrict-outbound-traffic-egress-allowlist':
     'Tell Gregale which addresses your app may talk to. A pretend bad package tried to send a card key to another server, and nothing arrived. How to set it up.',
   '/articles/show-waking-up-page-during-cold-start':

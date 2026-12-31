@@ -717,23 +717,28 @@ export const ARTICLES: readonly Article[] = [
     slug: 'connect-vercel-preview-to-backend-pr',
     title: 'How to connect a Vercel preview to the right backend PR',
     summary:
-      'Pair a Next.js preview on Vercel with the same GitHub PR and commit on Gregale, and reject stale or missing FastAPI previews before writing test data.',
+      'Let each Vercel preview call the backend of its own pull request. We tried it with real pull requests: an old or missing backend was refused.',
     publishedOn: '2026-11-30',
-    updatedOn: '2026-12-28',
+    updatedOn: '2026-12-31',
     faq: [
       {
         question: 'How do I set a different backend URL for each Vercel preview?',
         answer:
-          'In a GitHub-connected monorepo, a server-side Next.js route can build the Gregale preview URL from the deployment’s pull request number and a fixed backend app slug. Verify the serving commit before a write.',
+          'Let a server-side Next.js route build the address from the number of the pull request, which Vercel provides. On Gregale, the backend preview of an app answers at pr-NUMBER-APP.gregale.app. Send the commit with the request, so that the backend can refuse when it runs another one.',
       },
       {
         question: 'Does a Vercel preview automatically get a separate backend database?',
         answer:
-          'No. A separate frontend or backend URL does not isolate data. Use an independently configured test datastore and test credentials, or a disposable fixture that never touches an external database.',
+          'No. A separate address does not separate the data. Give previews their own test database and test keys.',
       },
       {
         question: 'Do I need to move my Next.js frontend?',
-        answer: 'No. Keep the Vercel project and point it at the deployed FastAPI HTTPS URL.',
+        answer: 'No. It stays on Vercel. Only the backend runs on Gregale.',
+      },
+      {
+        question: 'Why does the preview say that the backend is on a different commit?',
+        answer:
+          'The backend preview keeps one address for the whole pull request, and it changes with each push. A frontend from an older commit is then refused. Open the Vercel address of the newest commit, and make sure that the push also changed the backend.',
       },
     ],
   },
@@ -11764,24 +11769,24 @@ export const ARTICLES: readonly Article[] = [
     slug: 'host-python-fastapi-with-supabase',
     title: 'Host a Python FastAPI API with Supabase Auth and Postgres',
     summary:
-      'Keep Supabase Auth and data. Deploy Python separately, use the existing user access token, and verify row-level isolation with two test users.',
+      'Keep Supabase for login and data and run FastAPI on Gregale. The code passes on the user’s token. In our test each user saw only their own rows.',
     publishedOn: '2026-11-30',
-    updatedOn: '2026-12-28',
+    updatedOn: '2026-12-31',
     faq: [
       {
         question: 'Do I need to move my Supabase database?',
         answer:
-          'No. This example queries the Supabase Data API over HTTPS using the signed-in user’s access token.',
+          'No. The API asks Supabase’s Data API over HTTPS with the token of the signed-in user. It needs no database password.',
       },
       {
         question: 'Should the FastAPI service use a Supabase service role key?',
         answer:
-          'No. Use the project publishable key and the user access token so row-level security can enforce the user’s permissions.',
+          'No. That key ignores the rules for rows. Use the publishable key together with the user’s own token, so the database decides what the user may see.',
       },
       {
         question: 'Can a FastAPI pull-request preview use its own Supabase branch?',
         answer:
-          'Yes. Bind the PR number to the Supabase branch project ref and publishable key, and verify that the database matches that PR before writing.',
+          'Yes. Keep a list that says which branch belongs to which pull request. The preview reads its number from its own address, for example pr-17-my-api.gregale.app, and refuses to answer when the list has no entry.',
       },
       {
         question: 'Can a Lovable app use FastAPI as its Python backend?',
@@ -11912,7 +11917,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Every pull request gets a running copy of your app, and on paid plans its own database copy. We deleted all products in one. Production kept them.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-26',
+    updatedOn: '2026-12-31',
     faq: [
       {
         question: 'Do I need a CI workflow for Gregale preview environments?',
@@ -12506,31 +12511,36 @@ export const ARTICLES: readonly Article[] = [
     slug: MCP_OPERATIONS_SLUG,
     title: 'Hosting platforms with an MCP server that deploys, reads logs and rolls back',
     summary:
-      "Gregale, Vercel and Dokploy ship official MCP servers whose tools let an AI agent deploy, read logs and roll back. Render, Railway, DigitalOcean, Heroku, Cloud Run and Netlify deploy over MCP but have no rollback tool, and Fly.io's hosted server has no deploy tool. Checked on November 26, 2026.",
+      'Gregale, Vercel and Dokploy have MCP servers that deploy, read logs and roll back. Seven other hosts lack a rollback tool. We timed a release with ours.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-15',
+    updatedOn: '2026-12-31',
     faq: [
       {
         question:
           'Which hosting platforms have an MCP server that lets an AI agent deploy, read logs and roll back?',
         answer:
-          "Gregale, Vercel and Dokploy, as of November 26, 2026. Render, Railway, DigitalOcean App Platform, Heroku, Google Cloud Run and Netlify can deploy over MCP but their servers have no rollback tool. Fly.io's hosted MCP server manages Machines, volumes and secrets but has no deploy or app-log tool.",
+          'Gregale, Vercel and Dokploy, as of December 31, 2026. The servers of Render, Railway, Fly.io, DigitalOcean App Platform, Heroku, Google Cloud Run and Netlify can deploy, but we found no rollback tool in them.',
       },
       {
         question: 'Can an AI agent roll back a Render or Railway app over MCP?',
         answer:
-          'Not with a tool: neither MCP server has one as of November 26, 2026. Both platforms can roll back from the dashboard, so the agent has to fall back to another route or ask you.',
+          'Not with a tool: neither server had one on December 31, 2026. Both platforms can go back in the dashboard, so the agent has to ask you.',
+      },
+      {
+        question: 'How long does a rollback over MCP take?',
+        answer:
+          '2.7 seconds in our test on Gregale, for the plan and the rollback together. Finding the error in the logs took 0.3 seconds.',
       },
       {
         question:
-          "Does an agent need my approval to deploy or roll back over Gregale's MCP server?",
+          'Does an agent need my approval to deploy or roll back over Gregale’s MCP server?',
         answer:
-          'It depends on your connection. Choosing Deploy and manage apps authorizes covered deploys, promotions and checked rollbacks at connection time. An organization can still require a review. Choose Inspect only for read access.',
+          'That depends on what you choose when you connect. “Deploy and manage apps” allows deploys, promotions and checked rollbacks without another question. An organization can still ask for a review of each one.',
       },
       {
-        question: "Can I give an agent read-only access to Gregale's MCP server?",
+        question: 'Can I give an agent read-only access to Gregale’s MCP server?',
         answer:
-          'Yes. Choose "Inspect only" when you connect, and the agent can list apps and deployments and read logs, metrics and health, but cannot deploy or roll back.',
+          'Yes. Choose “Inspect only” when you connect. The agent can read apps, deployments, logs and metrics, but it can’t deploy or roll back.',
       },
     ],
   },
@@ -14580,35 +14590,35 @@ export const ARTICLES: readonly Article[] = [
     slug: PULL_QUEUE_WORKERS_SLUG,
     title: 'Run queue workers in production without managing RabbitMQ or SQS',
     summary:
-      'Long-running workers consume Gregale queues without an HTTP listener using `leases`, `ack`, `nack` and `extend`, preview SDK auto-heartbeating (`consumeQueue`), `queue_depth` autoscaling and `gregale:queues` workload tokens that block staging/preview code.',
+      'A queue worker with no RabbitMQ, no SQS and no key inside. We crashed it in the middle of a job, and a new one finished the same job a second later.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-31',
     faq: [
       {
         question:
           'What’s the easiest way to run queue workers in production without managing RabbitMQ or SQS?',
         answer:
-          'Use a platform with a managed queue. On Gregale, a worker with no HTTP listener long-polls a pull queue, leases a batch of messages, keeps the lease alive while it works and acks when done, and the platform autoscales workers on queue depth. Where workload identity is enabled, workers authenticate with a short-lived token instead of stored keys, and staging or PR preview code cannot lease production messages.',
+          'Use a platform with a queue built in. On Gregale, the worker is a loop that asks the queue for a job and says when it is done. The number of workers follows the backlog, down to zero. Queues and workers are in beta on Hobby and higher.',
       },
       {
-        question: 'How do pull queue workers authenticate without storing API keys in the image?',
+        question: 'How do queue workers sign in without an API key in the image?',
         answer:
-          'Workers inside a Gregale microVM fetch a short-lived workload-identity token for `gregale:queues` from the guest loopback endpoint (where workload identity is enabled), keeping long-lived keys out of images.',
+          'A worker on Gregale asks the machine it runs on for a short-lived token that is only valid for `gregale:queues`. The SDK does this for you.',
+      },
+      {
+        question: 'What happens if a worker crashes in the middle of a job?',
+        answer:
+          'The job goes back to the queue, and another process does it again. In our test that took about a second. Because a job can run twice, save its id with the result and check it first.',
       },
       {
         question: 'Can a staging deploy or PR preview accidentally drain production queue jobs?',
         answer:
-          'No. Workload-identity queue leases only succeed for production deployments; staging or preview apps receive `401` if they try to lease production messages.',
-      },
-      {
-        question: 'What happens if a worker scales in or crashes mid-message?',
-        answer:
-          'The platform tracks lease ownership to avoid stopping busy instances first during scale-in, and if an instance stops or fails, its leases end so messages redeliver cleanly.',
+          'According to our docs, no: only the production version of a worker can take jobs with its token, and staging or preview versions get a 401. We didn’t test that part for this guide.',
       },
       {
         question: 'Which platforms scale queue workers automatically when the queue grows?',
         answer:
-          'On Kubernetes, KEDA scales a deployment on queue length, down to zero. On Gregale, a worker app declares how much backlog one instance should carry: queue_depth for jobs in Gregale’s own queues, or queue_lag for a backlog still waiting on Kafka, AMQP, NATS, Redis Streams or SQS. Gregale adds or removes instances to hold that target.',
+          'On Kubernetes, KEDA does it, down to zero. On Gregale, a worker names how many waiting jobs one copy should carry. Raise the app’s own limit too, or it stays at one worker.',
       },
     ],
   },
@@ -14618,7 +14628,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Gregale stops at a hard cap on every paid plan. Railway can if you set a limit. AWS and Vercel alert until you set up a stop, and Fly.io has no cap.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2026-12-31',
     faq: [
       {
         question:
@@ -14682,31 +14692,36 @@ export const ARTICLES: readonly Article[] = [
     slug: AUTOSCALE_LAG_SLUG,
     title: 'Scale workers on queue backlog or Kafka lag without KEDA or Kubernetes',
     summary:
-      'Scale Gregale apps up from zero on upstream Kafka/NATS/SQS `queue_lag`, API-pushed `custom` backlog metrics, or timezone-aware cron warm windows (`scaling.schedules`) with bounded saturation queues—without Kubernetes or KEDA.',
+      'Start more workers when jobs pile up, without KEDA. Three workers cleared our queue in 87 seconds, and five copies behind a NATS broker did not help.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-31',
     faq: [
       {
         question:
           'How can I scale my workers based on queue backlog without setting up KEDA on Kubernetes?',
         answer:
-          'Use a platform that scales on backlog for you. On Gregale, a `queue_lag` target scales workers on the backlog waiting in Kafka, NATS, Redis Streams or SQS, and on paid plans you can push your own `custom` metric through the API; apps scale up from zero to match. There is no Kubernetes or KEDA to run.',
+          'Use a platform that counts the backlog for you. On Gregale, a worker names how many waiting jobs one copy should carry, and Gregale starts and stops copies between zero and your maximum. It can count its own queue, the records waiting in Kafka, NATS or Redis Streams, or a number that you send.',
+      },
+      {
+        question: 'Why does my Gregale worker stay at one copy?',
+        answer:
+          'A new app may run one copy until you raise its limit. Run `gregale app scale my-worker --max-concurrency 3`. The maximum in gregale.yaml doesn’t change that limit, and there is no warning.',
       },
       {
         question:
           'What is the difference between queue_depth and queue_lag in Gregale autoscaling?',
         answer:
-          '`queue_depth` measures messages already inside Gregale’s own queue, whereas `queue_lag` measures backlog still waiting upstream on Kafka, NATS, Redis Streams or SQS brokers (such as summed partition offset lag). Scale broker-backed consumers on `queue_lag`.',
+          '`queue_depth` counts jobs in Gregale’s own queue. `queue_lag` counts records that still wait on your Kafka, NATS or Redis Streams broker.',
       },
       {
-        question: 'Can a parked app at zero instances wake and scale out from a custom metric?',
+        question: 'Do more copies make a Kafka or NATS consumer faster on Gregale?',
         answer:
-          'Yes, on paid plans. An external cron or database trigger can `PUT /v1/apps/$APP/custom-metrics/<name>` while your app is parked at zero, scaling replicas to match `ceil(value / target)`.',
+          'Not with one trigger. It has one batch on its way at a time to keep the order. In our test, 1,000 waiting records started five copies, and the speed stayed at about one record a second. Put slow work into a queue instead.',
       },
       {
-        question: 'How do scheduled warm windows work with reactive scaling targets?',
+        question: 'Can a custom metric start an app that has scaled to zero?',
         answer:
-          '`scaling.schedules` sets a cron + duration floor in any IANA timezone (raising `min_instances` during busy weekday hours while parking overnight), and reactive signals scale above that floor whenever demand spikes further.',
+          'Yes, on paid plans. Send the number to the custom metrics API, and Gregale starts as many copies as the number divided by your target, up to your maximum. This comes from our docs; we didn’t test it for this guide.',
       },
     ],
   },
@@ -14714,30 +14729,34 @@ export const ARTICLES: readonly Article[] = [
     slug: ENV_PROMOTION_SLUG,
     title: 'Ship exactly what you tested in staging to production without rebuilding',
     summary:
-      'Promote exact staging build artifacts and pinned non-secret config to production with `gregale environment promote --sync-config` while keeping production secrets separate, with dark health rounds, service-graph rewiring and migrations rolling out per account.',
+      'Move the build you tested in staging to production without building again. It took one second in our test, no request failed, and production kept its keys.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-01',
+    updatedOn: '2026-12-31',
     faq: [
       {
         question:
           'How do I promote the same build artifact from staging to production without rebuilding?',
         answer:
-          'Promote the build instead of rebuilding from Git. On Gregale, `gregale environment promote --from staging --to production --sync-config` reuses the exact staging build artifact and its pinned non-secret settings, while production keeps its own secrets and credentials.',
+          'On Gregale, run `gregale environment promote shop --from staging --to production --wait`. It puts the build that runs in staging live in production. In our test on December 31, 2026 that took one second, and 60 of 60 requests were answered.',
       },
       {
         question: 'Does promoting from staging to production rebuild the container image?',
-        answer:
-          'No. `gregale environment promote --from staging --to production --sync-config` reuses the tested staging build artifact and binds pinned non-secret variables without running a fresh build.',
+        answer: 'No. Staging and production ran the same image afterwards, with the same sha256.',
       },
       {
         question: 'Do staging secrets overwrite production secrets during promotion?',
         answer:
-          'Never. Production retains its own secrets, secret version pins, authentication credentials and service bindings while receiving only the promoted artifact and approved non-secret configuration.',
+          'No. Production keeps its own variables, secrets and databases. A new setting that you added in staging must be added to production too.',
       },
       {
-        question: 'Which verified promotion features require account enablement today?',
+        question: 'Can I undo a promotion?',
         answer:
-          'Health-verified (`--verify`) two-round dark cutovers, complete HTTP service-graph promotion, database migration expansion (`--migrate`) and push-worker promotion (`--workers`) are rolling out per account (contact support); `--release-secrets-file` and combined `--migrate --workers` are not available yet.',
+          'Yes. `gregale environment rollback` puts each service back to the version it had before, which took about a second in our test. It doesn’t undo changes in the database.',
+      },
+      {
+        question: 'Does a promotion run my database migration?',
+        answer:
+          'No. If a service has a release command, the promotion is refused and names the service. Run the migration on production yourself, then repeat with `--skip-release-command`.',
       },
     ],
   },
@@ -14777,7 +14796,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Bind a dedicated outbound static IP per app and region with gregale app static-egress-ip set so banks, payment processors and allowlisted databases see one stable IP even while compute scales to zero.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-30',
+    updatedOn: '2026-12-31',
     faq: [
       {
         question: 'How do I assign a static outbound IP for IP allowlisting on Gregale?',
@@ -15108,27 +15127,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'antigravity-ide-mcp-server-deploy',
-    title: 'Connect Antigravity IDE to an MCP server and deploy backends safely',
+    title: 'Deploy with Google Antigravity, and let it fix a bad release',
     summary:
-      'Wire Google Antigravity IDE or agy to Gregale’s hosted MCP server in one command, teach repos with AGENTS.md, or host your own Streamable HTTP MCP server at $0 idle.',
+      'Google Antigravity deployed our app, found the error in a broken release and rolled it back in 126 seconds. How to set it up, with or without MCP.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-14',
+    updatedOn: '2026-12-31',
     faq: [
       {
-        question: 'How do I connect Gregale’s MCP server inside Antigravity IDE?',
+        question: 'How do I connect Google Antigravity to Gregale?',
         answer:
-          'Run `gregale mcp connect --client antigravity` (or `--project` for `.agents/mcp_config.json`), then open Customizations → Installed and select Authenticate next to `gregale`, or run `/mcp` in `agy`.',
+          'Run `gregale init --agents` in your project. Antigravity reads the AGENTS.md file that it writes and then uses the Gregale CLI. To add Gregale’s MCP tools too, run `gregale mcp connect --client antigravity` and sign in once in the browser.',
       },
       {
-        question:
-          'Can Antigravity IDE deploy and inspect apps without my personal browser login in CI?',
+        question: 'Can Antigravity roll back a broken deploy?',
         answer:
-          'Antigravity MCP uses browser OAuth, while headless automation uses `GREGALE_TOKEN` created via `gregale key create <name> --agent --approvals all` with `--non-interactive --json`.',
+          'Yes. In our test on December 31, 2026, agy found the error in the logs, went back to the last version that had worked and tested the page again, in 126 seconds. The rollback itself took 16 seconds.',
       },
       {
-        question: 'Can I host my own custom MCP server on Gregale for Antigravity IDE?',
+        question: 'Can Antigravity deploy from CI without a browser login?',
         answer:
-          'Yes. Run `gregale mcp server init` (Node, Python, or Go), define explicit `auth.tool_scopes` in `gregale-mcp.json`, and deploy to Gregale with scale-to-zero between sessions.',
+          'Its MCP connection needs a browser. In a pipeline, give the CLI its own key with `gregale key create NAME --agent --approvals all`. A person then approves each deploy.',
+      },
+      {
+        question: 'Can I host my own MCP server for Antigravity on Gregale?',
+        answer:
+          'Yes, if the feature is on for your account; it reaches accounts one by one. `gregale mcp server init` creates a server in Node.js, Python or Go.',
       },
     ],
   },
@@ -15229,26 +15252,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: 'remote-dev-environment-without-docker-desktop',
-    title: 'Remote cloud dev environments without Docker Desktop or local KVM',
+    title: 'A remote dev environment without Docker Desktop',
     summary:
-      'Run `gregale dev` for an isolated, auto-expiring Firecracker dev environment with hot reload, managed PostgreSQL and production-identical routing — no local KVM or Docker needed.',
+      'Edit on your laptop and run on Linux in the cloud. In our test a saved change was live after 3 to 6 seconds. When it helps, and when it doesn’t.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-11-26',
+    updatedOn: '2026-12-31',
     faq: [
       {
         question: 'Do I need Linux, KVM, or Docker Desktop installed to use gregale dev?',
         answer:
-          'No. Builds and Firecracker microVMs run remotely on Gregale’s infrastructure while local source edits sync automatically.',
+          'No. The app is built and runs in the cloud. Your laptop only sends the files that you change.',
+      },
+      {
+        question: 'How fast is a change live?',
+        answer:
+          'After 3.3 to 5.5 seconds in our test with a small Express app. The first start took 27 seconds.',
       },
       {
         question: 'Do developer apps count against my production deployed apps quota?',
         answer:
-          'No. `gregale dev` has a separate developer-app allowance (1 on Free, 2 Hobby, 5 Pro, 10 Scale) and auto-expires after an idle lease (24h default, configurable per plan).',
+          'No. You can have 1 environment on Free, 2 on Hobby, 5 on Pro and 10 on Scale, next to your normal apps. They end by themselves 24 hours after the last change, or later if you choose so.',
       },
       {
         question: 'Can I attach managed PostgreSQL inside a remote dev session?',
         answer:
-          'Yes, on Hobby, Pro, and Scale plans pass `gregale dev --postgres` to provision a managed PostgreSQL database wired directly into the dev session.',
+          'Yes, on Hobby, Pro and Scale with `gregale dev --postgres`. Stopping the environment deletes that database, and Gregale asks first.',
       },
     ],
   },
@@ -16377,31 +16405,31 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     slug: PLATFORM_TENANTS_SLUG,
-    title: 'Multi-tenant SaaS onboarding and atomic offboarding',
+    title: 'Add and remove customers of a multi-tenant SaaS without leftovers',
     summary:
-      'Use Gregale Platform Tenants API and CLI for dry-run SaaS onboarding bundles, reconciliation plans, and single-transaction expected_plan_hash offboarding.',
+      'Add a customer to all your apps in one step that works completely or not at all, and remove them with a plan you check first. What we tested, and what not.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-09',
+    updatedOn: '2026-12-31',
     faq: [
       {
-        question: 'How does atomic SaaS customer onboarding work on Gregale?',
+        question: 'How do I add a new customer to several apps at once?',
         answer:
-          'POST /v1/account/platform-tenants/apply creates or reuses a tenant, consumers, tenant surfaces, and hostname intents in one retry-safe call—or validates them read-only with dry_run: true.',
+          'On Gregale, write the customer and the apps into one file and run `gregale api tenant apply --file customer.json --dry-run` to see the plan. Run it again without --dry-run to do it. It either works completely or changes nothing.',
       },
       {
-        question: 'How does offboarding avoid race conditions when revoking a customer?',
+        question: 'What happens if my sign-up script runs twice?',
         answer:
-          'Preview first via POST .../offboarding-plan to obtain a 64-hex plan_hash, then submit POST .../offboarding-plan/apply with expected_plan_hash and Idempotency-Key. A stale plan fails with 409 Conflict and leaves state unchanged.',
+          'Nothing changes. In our test, the second run answered “unchanged” with the same ids. It also didn’t switch a paused customer back on.',
       },
       {
-        question: 'What is preserved vs revoked during platform-tenant offboarding?',
+        question: 'How do I remove a customer without forgetting a key?',
         answer:
-          'Confirmed offboarding suspends the tenant, revokes linked consumer keys and tenant-bound tokens, and detaches only platform-managed consumers, surfaces, and hostnames—while retaining unmanaged resources, billing statements, usage history, and durable offboarding receipts.',
+          'Ask for the offboarding plan. It lists all keys and connections and returns a code for this state. Send that code back to carry it out. If anything has changed since, you get a 409 and nothing is touched.',
       },
       {
-        question: 'Are multi-hostname Tenant Surfaces enabled by default?',
+        question: 'Is a customer’s data deleted when I remove them?',
         answer:
-          'Tenant surface routes (/v1/apps/{slug}/tenant-surfaces) return 503 when FAAS_TENANT_SURFACES_ENABLED is off on a cluster. Per-app custom and wildcard domains (Pro/Scale) remain GA via gregale domain create.',
+          'No. Usage, invoices and history stay, and your own database is not part of it. Export and delete the customer’s rows yourself.',
       },
     ],
   },
@@ -17418,7 +17446,7 @@ const PULL_QUEUE_WORKERS_LINK = `[Run SQS-style pull queue workers with zero-sec
 const SPEND_CAPS_LINK = `[Which clouds have a hard spending cap](/articles/${SPEND_CAPS_SLUG}) compares six platforms and lists what stops and what waits at the cap.`;
 const OTEL_TRACING_LINK = `[One-line OpenTelemetry tracing with deploy-to-deploy SQL regression detection](/articles/${OTEL_TRACING_SLUG}) explains zero-code instrumentation, SQL normalization, PII redaction and OTLP forwarding.`;
 const AUTOSCALE_LAG_LINK = `[Autoscale containers from zero on Kafka lag, custom metrics and schedules](/articles/${AUTOSCALE_LAG_SLUG}) explains queue_lag vs queue_depth, pushed backlog metrics and cron warm windows.`;
-const ENV_PROMOTION_LINK = `[Promote tested staging artifacts to production without rebuilding](/articles/${ENV_PROMOTION_SLUG}) explains immutable artifact promotion, secret isolation and verified dark cutovers.`;
+const ENV_PROMOTION_LINK = `[Promote tested staging artifacts to production without rebuilding](/articles/${ENV_PROMOTION_SLUG}) shows how to move the build you tested to production, and how to go back.`;
 const SYNTHETIC_CHECKS_LINK = `[Synthetic uptime checks on scale-to-zero apps without accidental bills](/articles/${SYNTHETIC_CHECKS_SLUG}) explains external probe alerts, failure classes and exact per-plan wake costs.`;
 const STATIC_EGRESS_IP_LINK = `[Static egress IP on scale-to-zero without a NAT Gateway](/articles/${STATIC_EGRESS_IP_SLUG}) explains how to bind a dedicated outbound IP per app and region for partner allowlists.`;
 const ATOMIC_RELEASES_LINK = `[Release several services together, in the right order](/articles/${ATOMIC_RELEASES_SLUG}) shows what happens when one of them is broken, and how to take the whole release back.`;

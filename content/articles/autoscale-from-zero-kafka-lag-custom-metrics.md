@@ -1,27 +1,98 @@
-**Scale your workers on queue backlog without setting up KEDA on Kubernetes: Gregale scales backend apps and queue workers straight up from zero on external broker lag (`queue_lag`), pushed business `custom` metrics, or timezone-aware scheduled warm windows.**
+**Gregale starts more copies of a worker when work piles up, and stops them when the work
+is done. You don't need Kubernetes or KEDA for it.** It can count the jobs in its own
+queue, the records that wait in your Kafka, NATS or Redis Streams, or a number that you send
+yourself.
 
-## Why HTTP-only autoscaling breaks for async backlogs
+Before you choose, know this: more copies only help if they can share the work. We tested two
+of the three ways in production on December 31, 2026:
 
-An app handling zero incoming HTTP requests can still sit behind a million-message Kafka topic or thousands of pending `orders_pending` rows in Postgres. If autoscaling only watches live HTTP requests or CPU, workers stay parked at zero until an external cron or manual intervention wakes them.
+| Where the work waited           | How fast it went                               | How many copies ran                   |
+| ------------------------------- | ---------------------------------------------- | ------------------------------------- |
+| Gregale's queue, 40 jobs of 4 s | Done in 87 seconds. One worker would need 160  | 3 workers, which did 22, 9 and 9 jobs |
+| Gregale's queue, one single job | Started 0.7 seconds after we sent it           | From 0 to 1                           |
+| A NATS broker, 1,000 records    | About 1 record a second, with 1 copy or with 5 | From 1 to 5 within 4 seconds          |
 
-## Six independent scaling signals—and `queue_lag` vs `queue_depth`
+The last line surprised us. Gregale counted the backlog correctly and started four more
+copies. But a broker trigger gives your app one record at a time and waits for the answer, so
+that the order is kept. The new copies had nothing to do, and we paid for them.
 
-Declare `scaling.targets` directly in `gregale.yaml` and Gregale evaluates every signal independently, provisioning for whichever target asks for the most instances:
+## Which one to choose
 
-| Signal                | What it measures                                                             |
-| --------------------- | ---------------------------------------------------------------------------- |
-| `concurrent_requests` | In-flight requests per instance (best proxy for tail latency)                |
-| `rps`                 | Requests per second per instance                                             |
-| `cpu`                 | Max CPU percent across instances                                             |
-| `queue_depth`         | Backlog each worker should drain in Gregale's own queue                      |
-| `queue_lag`           | Backlog still waiting upstream on Kafka, NATS, Redis Streams, or SQS brokers |
-| `custom`              | Any fleet-total gauge metric pushed via API or OTLP (`delta` up-down/gauges) |
+| Your situation                                        | Use this                                                                                |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| You can choose where the jobs go                      | [Gregale's queue](/articles/pull-queue-workers-workload-identity), with `queue_depth`   |
+| Records must come from Kafka, NATS or Redis, in order | A broker trigger. Start with one copy                                                   |
+| Records come from a broker and take long              | A trigger that only puts each record into Gregale's queue, and workers that do the work |
+| Only your database knows how much is waiting          | A number that you send, with `custom`                                                   |
+| You know the busy hours                               | [A schedule](/articles/autoscale-requests-per-second-cpu-schedule)                      |
 
-Watch the distinction between `queue_depth` and `queue_lag`: a broker trigger pulls at most one batch per tick, so a 1,000,000-message Kafka backlog with batch size `64` reports `queue_depth = 64`. For Kafka, `queue_lag` sums topic high-watermark minus committed consumer offsets across partitions so retries and stalled partitions surface immediately.
+## Way 1: jobs in Gregale's queue
 
-## Scaling up from zero on pushed `custom` metrics
+This is the whole file from our test. `target: 10` means that one worker should have about ten
+jobs waiting:
 
-On paid plans, an external cron, database trigger, or upstream service can push fleet-total backlog gauges even while your app is completely parked at zero:
+```yaml
+schema_version: 1
+worker:
+  drain_timeout: 30s
+  scale:
+    min: 0
+    max: 3
+    metric: queue_depth
+    target: 10
+queue_bindings:
+  - name: jobs
+    queue_name: my-jobs
+    max_concurrency: 3
+```
+
+Then allow the app to have more than one copy. **Without this command it stays at one worker,
+whatever the file says:**
+
+```bash
+gregale app scale my-worker --max-concurrency 3
+gregale deploy
+```
+
+We forgot it. `gregale worker scale --max 3` answered "updated", and still one worker did all
+the jobs until we ran the command above. `gregale worker status my-worker` shows the real
+maximum. A plan has a maximum too: one running worker on Hobby, 3 on Pro and 10 on Scale.
+
+About two minutes after the last job, all three workers were gone.
+
+## Way 2: records in Kafka, NATS or Redis Streams
+
+A trigger reads the broker and calls your app with each record. This is in beta, on Pro and
+Scale. `queue_lag` counts what is still waiting on the broker:
+
+```yaml
+scaling:
+  min_instances: 0
+  max_instances: 5
+  targets:
+    - metric: queue_lag
+      value: 100
+```
+
+For Kafka, that is the distance between the newest record and the last one your group has
+finished, added up over all partitions. `queue_depth` would be the wrong choice here. A trigger
+takes only one batch at a time from the broker. With a million records waiting and a batch of
+64, `queue_depth` says 64.
+
+One trigger has one batch on its way at a time. Our app needed one second for each record, so it
+did one record a second. Five triggers on the same NATS consumer brought us to five a second, but
+one copy answered all of them, because a single copy can take many requests at once. If a record
+takes long, let the trigger hand it over to a queue and use way 1 for the slow part.
+
+Your app has to handle a record that arrives twice. That is normal with brokers: Gregale tells
+the broker that a record is done only after your app has answered with a `2xx`.
+
+We used NATS on a public test server. We didn't test Kafka or Redis Streams for this guide.
+
+## Way 3: a number you send
+
+Sometimes the backlog is a query, such as "orders without an invoice". Send that number once a
+minute, also while the app sleeps:
 
 ```bash
 curl -X PUT https://api.gregale.dev/v1/apps/$APP/custom-metrics/orders_pending \
@@ -29,33 +100,36 @@ curl -X PUT https://api.gregale.dev/v1/apps/$APP/custom-metrics/orders_pending \
   -d '{"value": 1284}'
 ```
 
-Paired with a `target` of `100` in `gregale.yaml`, Gregale calculates `ceil(1284 / 100) = 13` instances cleanly from zero. Custom metrics support up to `20` names on Hobby, `50` on Pro, and `200` on Scale, expire automatically past their freshness window so a crashed metric pusher scales the fleet down rather than stranding replicas, and support 15-day history (`gregale metric --custom`) plus OTLP ingestion (`delta` temporality recommended) in preview.
+With a target of `100`, 1,284 orders ask for 13 copies, up to your maximum. A number that isn't
+renewed expires, so a broken sender doesn't keep copies running for ever. An app can have
+`20` names on Hobby, `50` on Pro, and `200` on Scale.
 
-## Scheduled warm windows and bounded warm queues
+If the work behind the number doesn't reach your app as requests, the copies look idle and stop
+after a while. In that case, put the work into a queue.
 
-When traffic follows predictable business hours, skip cold wakes using cron + duration windows evaluated in any IANA timezone (daylight saving handled automatically):
+Sending a number needs an API key, and we didn't create one for this test. This part comes from
+the [scaling docs](/docs/scaling-policy).
 
-```yaml
-scaling:
-  min_instances: 0
-  timezone: Europe/Istanbul
-  schedules:
-    - cron: '0 8 * * 1-5'
-      duration: 12h
-      min_instances: 3
-  concurrency_overflow: queue
-```
+## When do you still want KEDA?
 
-Schedules only raise your warm floor during the declared window (`1m` to `7d`, billed like normal warm capacity) and park back to `0` overnight and on weekends. During sudden bursts past your concurrency cap, `concurrency_overflow: queue` buffers waiters cleanly (`32` waiters / `2s` on Hobby, `128` / `2s` on Pro, `512` / `2s` on Scale, `8` / `1s` on Free), adding `X-Gregale-Queue-Wait-Ms` and `Server-Timing: gregale_queue` headers before rejecting overflow with `429 concurrency_queue_full` or `503 concurrency_queue_timeout` plus `Retry-After`.
+If you already run Kubernetes, [KEDA](https://keda.sh) is a good answer. It knows far more
+sources than Gregale, and it can start one pod for each Kafka partition. The price is a cluster
+that somebody has to look after. Without a cluster, a queue and the ten lines above do the same
+job.
 
-## Tradeoffs and scaling nuances
+## Test it with your own work
 
-- **Conservative scale-down on non-RPS signals:** Apps scaling on `concurrent_requests`, `cpu`, `queue_depth`, `queue_lag`, or `custom` wait for each instance to cross its idle timeout (`30–600 s` by plan) before parking, avoiding flapping at the edge of a burst.
-- **Preventing park/wake churn on `custom` metrics:** If a pushed gauge reflects background work that does not generate invocations to keep instances busy, instances can idle out and wake again every timeout cycle; tie that work to a queue binding or use a scheduled `min_instances` window instead.
-- **No `p99_latency_ms` target:** Legacy `p99_latency_ms` targets return `422` pointing to `concurrent_requests`, which rises immediately when instances start queueing.
+1. Send 40 small jobs that each wait a few seconds.
+2. Run `gregale worker status my-worker` while they are waiting, and count the workers.
+3. Look at the log to see whether all copies got work, and not only one.
+4. Wait a few minutes and check that the number goes back to zero.
 
-Still choosing the broker? [RabbitMQ vs Kafka vs Redis Streams](/articles/rabbitmq-vs-kafka-vs-redis-streams) shows what each does with a slow subscriber.
+You pay for the time in which copies run, by the second. [Pricing](/pricing) has the amounts,
+and [a spend cap](/articles/hard-cloud-spend-caps) sets the most that a month can cost.
 
-For HTTP apps, [autoscale on requests per second, CPU or a schedule](/articles/autoscale-requests-per-second-cpu-schedule).
+## Related
 
-See [Tune scaling](/docs/scaling-policy), [How scaling to zero works](/docs/scale-to-zero), [Pull queue leases](/docs/queue-pull-leases), [Scale to zero without slow cold starts](/articles/scale-to-zero-without-cold-starts), and [Gregale pricing](/pricing).
+- [Scale on requests per second, CPU or a schedule](/articles/autoscale-requests-per-second-cpu-schedule)
+- [RabbitMQ, Kafka or Redis Streams?](/articles/rabbitmq-vs-kafka-vs-redis-streams)
+- [Scale to zero without slow starts](/articles/scale-to-zero-without-cold-starts)
+- Docs: [scaling](/docs/scaling-policy) and [pull queues](/docs/queue-pull-leases)

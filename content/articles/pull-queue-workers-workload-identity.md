@@ -1,46 +1,115 @@
-**Run queue workers in production without managing RabbitMQ or SQS: on Gregale, long-running workers with no HTTP listener consume background jobs using pull queue leases, automatic lease heartbeats, `queue_depth` autoscaling, and zero-secret workload identity.** On Gregale, worker loops long-poll for batches, process jobs cleanly on `SIGTERM`, and block staging or PR preview code from touching production queues.
+**You can run a queue worker on Gregale without RabbitMQ, SQS or a web server in the worker.**
+Gregale has a queue. Your worker asks it for a job, does the job and says "done". When nothing
+is waiting, no worker runs. Queues and workers are in beta, on Hobby and higher.
 
-> **Maturity note:** Pull queue HTTP lease endpoints run on production queues today. SDK pull consumers live under preview paths (`@gregale/sdk-node/preview/queues/runtime`, `faas_sdk.preview.queue_consumer`, and Go `Client.ConsumeQueue`), and pull bindings are not yet supported on staging environments (use push on staging). Workload-identity queue auth requires platform workload identity to be enabled on your installation (otherwise pass an API key with `queues:consume`).
+We ran a small Node.js worker in production on December 31, 2026, and made things go wrong:
 
-## Why push queues and DIY SQS consumers add friction
+| What happened                                                       | What we did                                         |
+| ------------------------------------------------------------------- | --------------------------------------------------- |
+| It started 0.7 seconds later                                        | Sent one job while no worker was running            |
+| A new process ran within a second and did the same job as attempt 2 | Stopped the process in the middle of a job          |
+| The job came back, and attempt 2 worked                             | Threw an error in the handler                       |
+| Done once. The SDK renewed the limit while the job ran              | Gave it a 15-second job with a 10-second time limit |
+| None there                                                          | Looked for a password or key in the worker          |
+| 3 workers did them in 87 seconds, each job once                     | Sent 40 jobs of 4 seconds each                      |
 
-HTTP push queues require every ML, video-transcoding, or batch worker to run and secure an HTTP server just to receive deliveries. Moving to AWS SQS fixes that, but forces you to manage IAM credentials inside containers, build visibility-timeout renewal loops so slow jobs do not get redelivered mid-flight, and coordinate autoscaling scale-in so active jobs are not killed mid-batch.
+## Set it up
 
-## Lease, heartbeat, and drain with SDK or HTTP pull bindings
-
-Create a pull queue binding on the worker app and pair it with a `queue_depth` scaling target:
-
-```bash
-curl -X POST "$GREGALE_API_URL/v1/apps/my-worker/queue-bindings" \
-  -H "Authorization: Bearer $KEY" \
-  -d '{"name":"jobs","queue_name":"jobs","mode":"pull","workload_class":"worker","max_concurrency":4}'
-```
-
-With the Node (`consumeQueue`), Python (`consume_queue`), or Go (`Client.ConsumeQueue`) consumers, Gregale long-polls up to `20` seconds per lease request, automatically extends each lease every third of its visibility timeout while the handler works, passes a cancellation signal (`AbortSignal` in Node, `message.lease_lost` in Python) if a lease drops, retries failed ack/nack calls, and stops leasing new messages on `SIGTERM` so in-flight work finishes inside the stop grace window:
+The worker is a loop with no HTTP server:
 
 ```js
-import { consumeQueue } from '@gregale/sdk-node/preview/queues/runtime';
+import { consumeQueue } from '@gregale/sdk-node/queues/runtime';
 
-consumeQueue({ app: 'my-worker', queue: 'jobs', concurrency: 4 }, async (message, { signal }) => {
-  await resize(message.payload, { signal });
-});
+consumeQueue(
+  { app: 'my-worker', queue: 'my-jobs', concurrency: 1 },
+  async (message, { signal }) => {
+    await resizeImage(message.payload, { signal });
+  }
+);
 ```
 
-Direct HTTP clients can drive `leases` (`wait_seconds` up to `20`), `leases:ack`, `leases:nack` (with optional `delay_seconds`), and `leases:extend` directly.
+If the function ends, the job is done. If it throws, the job comes back later. For Python there
+is `consume_queue` in `gregale.queue_consumer`, and Go has `Client.ConsumeQueue`. The paths need
+an SDK newer than 0.1.15; we used 0.1.18.
 
-## Zero-secret workload identity and scale-in protection
+`gregale.yaml` connects the worker to the queue:
 
-Inside a Gregale microVM, workers authenticate with a short-lived workload-identity token for audience `gregale:queues` from the guest's loopback token endpoint:
+```yaml
+schema_version: 1
+worker:
+  drain_timeout: 30s
+  scale:
+    min: 0
+    max: 3
+    metric: queue_depth
+    target: 10
+queue_bindings:
+  - name: jobs
+    queue_name: my-jobs
+    max_concurrency: 3
+```
 
-- **No API keys in images:** Production workers never embed long-lived queue tokens in `env` or Docker layers.
-- **Strict production-only guard:** Only production deployments can lease with their workload token—staging or PR preview deployments receive `401`, guaranteeing unreviewed branch code cannot drain production queues.
-- **Lease-aware scale-in:** Gregale tracks which worker instance holds each lease so pool scale-in avoids stopping busy instances mid-message. If an instance crashes or hits a network partition, its active leases terminate immediately for redelivery.
+```bash
+gregale deploy --name my-worker
+gregale app scale my-worker --max-concurrency 3
+gregale queue send --app my-worker --queue-name my-jobs --payload '{"image":"cat.png"}'
+gregale logs my-worker --follow
+```
 
-## Limits and operational tradeoffs
+Our deploy took 47 seconds. **Don't skip the second command.** A new app may run one copy, and
+`max: 3` in the file doesn't change that. We missed it at first, and one worker did everything.
+See [how workers scale with the backlog](/articles/autoscale-from-zero-kafka-lag-custom-metrics).
 
-- **Batch and visibility bounds:** One call leases up to `100` messages or `8 MiB` of payloads and headers (`leases:ack`/`nack`/`extend` accept up to `100` receipts), with up to `64` concurrent waiting long-poll calls per API server per account. Default visibility timeout is `30` seconds, capped by the plan's async invocation deadline; leases exceeding their attempt budget move to dead letters with `queue_lease_attempts_exhausted`.
-- **At-least-once semantics and staging:** Handlers must be idempotent, staging environments must use push bindings rather than pull today, and workers running outside Gregale still authenticate with a scoped `queues:consume` API key.
+## Why there is no key in the worker
 
-Staying on SQS? See [when a FIFO queue is worth it](/articles/sqs-fifo-vs-standard).
+A worker usually needs a password for its queue, and passwords end up in images and old
+settings. Here, the worker asks the machine it runs on for a token that is valid for a short
+time and only for `gregale:queues`. The SDK does that for you.
 
-See [Pull queue leases](/docs/queue-pull-leases), [Event-driven workloads](/docs/event-driven), [Tune scaling](/docs/scaling-policy), [Running a Node.js API and a worker together](/articles/nodejs-api-and-worker), and [Gregale pricing](/pricing).
+The token has a second use. According to our docs, only the production version of the worker can
+take jobs with it, and a staging or preview version gets a `401`. So a branch that nobody has
+reviewed can't take real jobs. We didn't test that part. Staging can't use this kind of queue
+yet: there, use one that [calls your app](/docs/event-driven).
+
+A worker outside Gregale needs an API key with the `queues:consume` scope.
+
+## What happens when a worker stops
+
+**It crashes.** The job goes back to the queue and another process gets it, as in our test.
+
+**You deploy a new version.** The old worker gets `SIGTERM`, takes no new jobs and may finish
+the one it has, for up to `drain_timeout`.
+
+**It hangs.** Nobody renews the time limit, so the job goes to another worker. After too many
+attempts it lands in a list of failed jobs with the reason `queue_lease_attempts_exhausted`.
+`gregale queue dlq` shows that list.
+
+In all three cases, **a job can run twice.** Think of a worker that charges a card and crashes
+before it says "done". Save the job's id with the result, and check it first. That is true for
+SQS and RabbitMQ as well.
+
+## The limits
+
+- One call takes up to `100` messages or `8 MiB`, and waits up to `20` seconds for work.
+- An account can have `64` calls waiting at the same time.
+- A job is hidden from other workers for 30 seconds unless you change it. The SDK renews that
+  every ten seconds.
+- One worker can run on Hobby, 3 on Pro and 10 on Scale.
+
+You can also use plain HTTP from any language: ask for a lease, then answer with `ack`, `nack` or
+`extend`. The [pull queue docs](/docs/queue-pull-leases) have each call.
+
+## When something else fits better
+
+- **You already use Postgres and have few jobs.** A table is enough:
+  [an API and a worker with a Postgres queue](/articles/nodejs-api-and-worker).
+- **Other systems read the same events.** Then you want a broker:
+  [RabbitMQ, Kafka or Redis Streams](/articles/rabbitmq-vs-kafka-vs-redis-streams).
+- **You are happy with SQS.** Stay there. See
+  [whether you need a FIFO queue](/articles/sqs-fifo-vs-standard).
+- **The job has several steps** that must not be lost. Look at
+  [background jobs with FastAPI and Postgres](/articles/fastapi-background-jobs-postgres).
+
+You pay for the seconds in which a worker runs. A queue without jobs keeps no worker awake.
+[Pricing](/pricing) lists the plans, and we compared
+[what an idle worker costs](/articles/queue-worker-cost-when-idle) on other hosts.

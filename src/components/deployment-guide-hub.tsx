@@ -55,11 +55,12 @@ export function DeploymentGuideHub() {
                       Read guide <ArrowRight aria-hidden="true" className="size-4" />
                     </Link>
                     <a
-                      href={deploymentGuideSource(guide.repository)}
-                      aria-label={`View source on GitHub: ${guide.title}`}
+                      href={deploymentGuideSource(guide)}
+                      aria-label={`${guide.download ? 'Download example' : 'View source on GitHub'}: ${guide.title}`}
                       className="inline-flex items-center gap-1 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                     >
-                      View source <ArrowUpRight aria-hidden="true" className="size-4" />
+                      {guide.download ? 'Download example' : 'View source'}{' '}
+                      <ArrowUpRight aria-hidden="true" className="size-4" />
                     </a>
                   </div>
                 </li>
