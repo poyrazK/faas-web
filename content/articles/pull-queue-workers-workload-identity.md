@@ -4,14 +4,14 @@ is waiting, no worker runs. Queues and workers are in beta, on Hobby and higher.
 
 We ran a small Node.js worker in production on December 31, 2026, and made things go wrong:
 
-| What we did                                         | What happened                                                       |
-| --------------------------------------------------- | ------------------------------------------------------------------- |
-| Sent one job while no worker was running            | It started 0.7 seconds later                                        |
-| Stopped the process in the middle of a job          | A new process ran within a second and did the same job as attempt 2 |
-| Threw an error in the handler                       | The job came back, and attempt 2 worked                             |
-| Gave it a 15-second job with a 10-second time limit | Done once. The SDK renewed the limit while the job ran              |
-| Looked for a password or key in the worker          | None there                                                          |
-| Sent 40 jobs of 4 seconds each                      | 3 workers did them in 87 seconds, each job once                     |
+| What happened                                                       | What we did                                         |
+| ------------------------------------------------------------------- | --------------------------------------------------- |
+| It started 0.7 seconds later                                        | Sent one job while no worker was running            |
+| A new process ran within a second and did the same job as attempt 2 | Stopped the process in the middle of a job          |
+| The job came back, and attempt 2 worked                             | Threw an error in the handler                       |
+| Done once. The SDK renewed the limit while the job ran              | Gave it a 15-second job with a 10-second time limit |
+| None there                                                          | Looked for a password or key in the worker          |
+| 3 workers did them in 87 seconds, each job once                     | Sent 40 jobs of 4 seconds each                      |
 
 ## Set it up
 

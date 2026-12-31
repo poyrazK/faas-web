@@ -6,6 +6,8 @@ type DeploymentGuide = {
   // The part of the article, when several guides share one.
   section?: string;
   repository: string;
+  // Points at a file on this site instead of the repository.
+  download?: string;
   deploy: string;
   keep: string;
   verified: string;
@@ -105,6 +107,7 @@ export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[]
         title: 'Pair a Vercel preview with its backend PR',
         article: 'connect-vercel-preview-to-backend-pr',
         repository: 'vercel-backend-pr-preview',
+        download: '/examples/vercel-backend-pr-preview.zip',
         deploy: 'A FastAPI preview that must run the same commit before a write.',
         keep: 'Your frontend preview on Vercel.',
         verified:
@@ -114,6 +117,9 @@ export const DEPLOYMENT_GUIDE_GROUPS: { title: string; guides: DeploymentGuide[]
   },
 ];
 
-export function deploymentGuideSource(repository: string) {
-  return `https://github.com/gregale-dev/${repository}`;
+export function deploymentGuideSource({
+  repository,
+  download,
+}: Pick<DeploymentGuide, 'repository' | 'download'>) {
+  return download ?? `https://github.com/gregale-dev/${repository}`;
 }

@@ -66,13 +66,13 @@ account. This part comes from our [cost controls](/docs/cost-controls) and
 On December 31, 2026 we gave one pull request preview a budget of a thousandth of a cent. A
 preview reaches that in seconds:
 
-| What we looked at                 | What happened                                                    |
-| --------------------------------- | ---------------------------------------------------------------- |
-| The preview                       | Stopped about a minute after we saved the budget                 |
-| Visitors of the preview           | Got `HTTP 402` and the text "Preview compute budget reached"     |
-| The production version of the app | Went on answering                                                |
-| Our email                         | A message that the limit was reached                             |
-| We deleted the budget             | The preview answered again after 7 seconds, without a new deploy |
+| What we looked at                 | What happened                                                         |
+| --------------------------------- | --------------------------------------------------------------------- |
+| The preview                       | Stopped about a minute after we saved the budget                      |
+| Visitors of the preview           | One `HTTP 500`, then `HTTP 402` with "Preview compute budget reached" |
+| The production version of the app | Went on answering                                                     |
+| Our email                         | A message that the limit was reached                                  |
+| We deleted the budget             | The preview answered again after 7 seconds, without a new deploy      |
 
 This is the file. `gross_usage` counts from the first second of running, also inside what your plan
 includes:

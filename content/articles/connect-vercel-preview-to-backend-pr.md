@@ -5,13 +5,13 @@ its commit with each request, so that the backend can say no when it runs a diff
 
 We tested the example below with real pull requests on December 31, 2026:
 
-| The situation                                              | What the frontend got                    |
-| ---------------------------------------------------------- | ---------------------------------------- |
-| Frontend and backend run the same commit                   | `200`, and the test row was written      |
-| We pushed a new commit, and an old frontend was still open | `503`, as soon as the new backend was up |
-| A frontend from the new commit                             | `200` again                              |
-| The backend doesn't exist                                  | `503`                                    |
-| The frontend was built for production                      | `503`, without calling any backend       |
+| What the frontend got                    | The situation                                              |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| `200`, and the test row was written      | Frontend and backend run the same commit                   |
+| `503`, as soon as the new backend was up | We pushed a new commit, and an old frontend was still open |
+| `200` again                              | A frontend from the new commit                             |
+| `503`                                    | The backend doesn't exist                                  |
+| `503`, without calling any backend       | The frontend was built for production                      |
 
 The backend preview was ready 27 seconds after we opened the pull request, and 44 seconds after
 the next push. The backend ran on Gregale. The Next.js part ran on our computer with the variables

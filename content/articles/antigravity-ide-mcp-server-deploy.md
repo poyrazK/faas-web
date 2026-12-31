@@ -9,8 +9,8 @@ in plain words:
 
 | What happened                                                           | Time  | What we asked                                                   |
 | ----------------------------------------------------------------------- | ----- | --------------------------------------------------------------- |
-| It checked the project, deployed it and read the answer of the live app | 101 s | "Deploy this project to Gregale and verify the app answers"     |
-| It found the error in the logs, rolled back and tested the page again   | 126 s | "The last deploy broke /checkout. Find the cause and roll back" |
+| It checked the project, deployed it and read the answer of the live app | 101 s | "Deploy this project to Gregale and verify the app answers"     |
+| It found the error in the logs, rolled back and tested the page again   | 126 s | "The last deploy broke /checkout. Find the cause and roll back" |
 
 It changed no files and touched no other app. The rollback itself took 16
 seconds. The rest was reading and checking.

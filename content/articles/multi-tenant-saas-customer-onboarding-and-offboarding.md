@@ -9,14 +9,14 @@ want to try it.
 
 We tested the first half in production on December 31, 2026, with a made-up customer and two apps:
 
-| What we did                                       | What happened                                                 |
-| ------------------------------------------------- | ------------------------------------------------------------- |
-| Asked what would be created                       | A list of three things after 0.5 seconds. Nothing was saved   |
-| Did it                                            | The customer and its entry in both apps, in one step of 0.6 s |
-| Sent the same file a second time                  | "unchanged", with the same ids. No double customer            |
-| Sent the same customer with another name          | Refused. Nothing changed                                      |
-| Paused the customer                               | Status "suspended" at once                                    |
-| Sent the first file again for the paused customer | It stayed paused                                              |
+| What happened                                                 | What we did                                       |
+| ------------------------------------------------------------- | ------------------------------------------------- |
+| A list of three things after 0.5 seconds. Nothing was saved   | Asked what would be created                       |
+| The customer and its entry in both apps, in one step of 0.6 s | Created it                                        |
+| "unchanged", with the same ids. No double customer            | Sent the same file a second time                  |
+| Refused. Nothing changed                                      | Sent the same customer with another name          |
+| Status "suspended" at once                                    | Paused the customer                               |
+| It stayed paused                                              | Sent the first file again for the paused customer |
 
 The last line matters more than it looks. A sign-up script that runs again by mistake must not switch
 a customer back on who hasn't paid.

@@ -6,15 +6,15 @@ Cloud Run and Netlify can deploy, but have no tool for going back.
 We make Gregale. On December 31, 2026 we shipped two versions of a small app through its MCP tools.
 The second had a mistake in it on purpose:
 
-| Step                                        | Tool                                              |  Time |
-| ------------------------------------------- | ------------------------------------------------- | ----: |
-| Show what would be deployed                 | `gregale_plan_upload_deploy`                      | 1.8 s |
-| Send it                                     | `gregale_apply_upload_deploy`                     | 4.2 s |
-| Wait until it's ready, with no visitors yet | `gregale_wait_deployment`                         |  36 s |
-| Ask the new version for a page              | `gregale_verify_application_response`             | 0.8 s |
-| Give it all visitors                        | `gregale_promote_deployment`                      | 0.9 s |
-| Find the error in the logs                  | `gregale_get_logs`                                | 0.3 s |
-| Plan the way back, then go                  | `gregale_plan_rollback`, `gregale_apply_rollback` | 2.7 s |
+| Step                                        |  Time | Tool                                              |
+| ------------------------------------------- | ----: | ------------------------------------------------- |
+| Show what would be deployed                 | 1.8 s | `gregale_plan_upload_deploy`                      |
+| Send it                                     | 4.2 s | `gregale_apply_upload_deploy`                     |
+| Wait until it's ready, with no visitors yet |  36 s | `gregale_wait_deployment`                         |
+| Ask the new version for a page              | 0.8 s | `gregale_verify_application_response`             |
+| Give it all visitors                        | 0.9 s | `gregale_promote_deployment`                      |
+| Find the error in the logs                  | 0.3 s | `gregale_get_logs`                                |
+| Plan the way back, then go                  | 2.7 s | `gregale_plan_rollback`, `gregale_apply_rollback` |
 
 **Our check missed the mistake.** We had broken the page `/orders`, and the check looked only at the
 start page, which was fine. So the bad version went live, and six visitors got an error. The logs
@@ -53,7 +53,8 @@ a confirmation in your AI client. Railway marks dangerous tools, so that a good 
 Gregale you choose when you connect. "Inspect only" can look and not touch: in our test, a read-only
 connection didn't even have the tools for deploying. "Deploy and manage apps" can deploy, promote and go
 back without asking again. If each release needs a person, see
-[how to require an approval](/articles/ai-agent-production-approval).
+[how to require an approval](/articles/ai-agent-production-approval), and
+[all the rules you can set for coding agents](/solutions/ai-coding-agent-guardrails).
 
 **Who sees the new version first?** On Gregale, nobody. A new version of a running app gets no visitors
 until the agent promotes it. That gap is where a check belongs.

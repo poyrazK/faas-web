@@ -4,14 +4,14 @@ database password in the app, and you move nothing away from Supabase.
 
 We deployed the code below on December 31, 2026, exactly as it is printed here:
 
-| Who asked for the notes                          | Answer                                       |
-| ------------------------------------------------ | -------------------------------------------- |
-| User A, who owns one note                        | `200` with that note, in about half a second |
-| User B, with a valid login                       | `200` and an empty list                      |
-| Somebody without a token                         | `401`                                        |
-| User A with a token that had run out             | `401`                                        |
-| User A with a changed token                      | `401`                                        |
-| Somebody who used the publishable key as a token | `401`                                        |
+| Answer                                       | Who asked for the notes                          |
+| -------------------------------------------- | ------------------------------------------------ |
+| `200` with that note, in about half a second | User A, who owns one note                        |
+| `200` and an empty list                      | User B, with a valid login                       |
+| `401`                                        | Somebody without a token                         |
+| `401`                                        | User A with a token that had run out             |
+| `401`                                        | User A with a changed token                      |
+| `401`                                        | Somebody who used the publishable key as a token |
 
 **We had no Supabase project for this test.** We used a small stand-in: a real Postgres engine with the
 SQL from step 1, behind the two Supabase addresses that the code calls. That shows that the code and
