@@ -5682,9 +5682,9 @@ export const ARTICLES: readonly Article[] = [
     slug: 'team-hosting-cost-api-worker-postgres',
     title: 'Team hosting cost for an API, worker and Postgres',
     summary:
-      'A team of four with production and staging: about $20 on Railway Pro, $30 on Gregale Pro, $65 on Render and $91 or more on Vercel.',
+      'A team of four with production and staging: about $20 on Railway Pro, $65 on Render, $91 or more on Vercel, and $30 or $100 on Gregale.',
     publishedOn: '2026-12-20',
-    updatedOn: '2026-12-28',
+    updatedOn: '2026-12-31',
     faq: [
       {
         question: 'How much does Vercel charge per team member?',
@@ -5708,7 +5708,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Which hosting platforms do not charge per seat?',
         answer:
-          'Netlify Pro, Render Pro, Railway, Fly.io pay-as-you-go and Supabase list no per-seat fee. Gregale charges per organization, not per seat.',
+          'Netlify Pro, Render Pro, Railway Pro, Heroku Teams and Supabase have no per-seat fee. Neither does Fly.io, but its Developer plan stops at 3 users and the Team plan is $250 a month. Gregale charges per organization, not per seat.',
       },
     ],
   },
