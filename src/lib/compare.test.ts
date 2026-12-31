@@ -3,6 +3,7 @@ import { COMPARISON_SLUGS, COMPARISONS_CHECKED, comparisons } from './compare';
 import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
 import { DOC_ENTRIES } from './docs-manifest';
 import { comparisonGuides } from './articles';
+import { PLAN_MEMBERS } from './plan-fit';
 
 const ALL = comparisons(PLAN_CATALOG);
 
@@ -59,6 +60,25 @@ describe('comparison pages', () => {
         expect(comparison.faq.some((entry) => entry.question.includes('release breaks'))).toBe(
           true
         );
+      });
+
+      it('says what a team of five pays, right after the lowest plan', () => {
+        const topics = comparison.rows.map((row) => row.topic);
+        expect(topics.indexOf('A team of five')).toBe(topics.indexOf('Lowest paid plan') + 1);
+        expect(topics.at(-1)).toBe('Free plan');
+        const row = comparison.rows.find((r) => r.topic === 'A team of five')!;
+        for (const plan of PLAN_CATALOG.plans.slice(1)) {
+          expect(row.gregale).toContain(plan.name);
+          expect(row.gregale).toContain(formatPlanPrice(plan.monthly));
+          expect(row.gregale).toContain(String(PLAN_MEMBERS[plan.name]));
+        }
+        expect(comparison.faq[1].question).toContain('What does a team of five pay');
+      });
+
+      it('never offers a database without its hours', () => {
+        const row = comparison.rows.find((r) => r.topic === 'Postgres' || r.topic === 'Databases');
+        expect(row?.gregale).toMatch(/hours awake a day, Pro for 10 and Scale for a database/);
+        expect(comparison.faq[1].answer).toMatch(/needs Scale at \$99/);
       });
 
       it('says billing stops about a second after the last request', () => {

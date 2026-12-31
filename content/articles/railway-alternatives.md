@@ -134,7 +134,9 @@ leaves 76 for the plan's other four apps.
 
 For a team, seats and staging matter more than the instance. Our model of an
 API, a worker and PostgreSQL in production and staging, for four developers,
-came to [about $20 on Railway Pro, $30 on Gregale Pro and $65 on Render](/articles/team-hosting-cost-api-worker-postgres).
+came to [about $20 on Railway Pro and $65 on Render](/articles/team-hosting-cost-api-worker-postgres).
+On Gregale it was $30 on Pro if the databases can sleep part of the day, and
+about $100 on Scale if the worker polls Postgres around the clock.
 
 ## The alternatives
 
