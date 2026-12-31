@@ -2,13 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { GlimmProvider } from 'glimm/react';
 import { describe, expect, it } from 'vitest';
 import { withRouter } from '@/test/router';
-import {
-  IDLE_BILLING_CLAIM,
-  IDLE_BILLING_DOC_SLUG,
-  RESTORE_CONTEXT,
-  RESTORE_DOC_SLUG,
-  RESTORE_TARGET,
-} from '@/lib/platform-claims';
+import { RESTORE_CONTEXT, RESTORE_DOC_SLUG, RESTORE_TARGET } from '@/lib/platform-claims';
 import { Hero } from './hero';
 
 const PALETTE = 'lagoon';
@@ -43,7 +37,7 @@ describe('Hero', () => {
 
   it('keeps the primary signup action and secondary docs action as real links', async () => {
     renderHero();
-    const cta = await screen.findByRole('link', { name: /start free/i });
+    const cta = await screen.findByRole('link', { name: 'Get started' });
     expect(cta).toHaveAttribute('href', '/signup');
     expect(screen.getByRole('link', { name: 'Read the docs' })).toHaveAttribute('href', '/docs');
   });
@@ -64,10 +58,12 @@ describe('Hero', () => {
     expect(outside).not.toMatch(/350\s*ms/);
   });
 
-  it('states the idle billing claim, linked to how pausing works', async () => {
+  it('sends a visitor who is comparing plans to the pricing page', async () => {
     renderHero();
-    const claim = await screen.findByRole('link', { name: IDLE_BILLING_CLAIM });
-    expect(claim).toHaveAttribute('href', `/docs/${IDLE_BILLING_DOC_SLUG}`);
+    expect(await screen.findByRole('link', { name: 'See plans' })).toHaveAttribute(
+      'href',
+      '/pricing'
+    );
   });
 
   it('hides the light field from assistive tech', async () => {

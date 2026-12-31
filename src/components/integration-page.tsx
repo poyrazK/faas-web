@@ -3,7 +3,7 @@ import { ArrowDown, ArrowRight, ArrowUpRight, Plus } from 'iconoir-react';
 import { SweepLink } from '@/components/sweep-link';
 import { Button } from '@/components/ui/button';
 import { CopyIconButton } from '@/components/ui/copy-button';
-import { START_FREE_CTA } from '@/lib/platform-claims';
+import { START_CTA } from '@/lib/platform-claims';
 import { ACCESS_GUIDE, DEMO_NOTICE, INTEGRATIONS, type Integration } from '@/lib/integrations';
 
 const textLink =
@@ -141,7 +141,7 @@ export function IntegrationPage({ guide }: { guide: Integration }) {
           <div className="mt-8 flex flex-wrap items-center gap-5">
             <Button asChild variant="cta" className="h-11 rounded-full px-6">
               <SweepLink to="/signup">
-                {START_FREE_CTA}
+                {START_CTA}
                 <ArrowRight aria-hidden="true" />
               </SweepLink>
             </Button>

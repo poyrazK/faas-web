@@ -7,7 +7,12 @@ const workspace = vi.hoisted(() => ({
   ready: true,
 }));
 vi.mock('@/components/dashboard/app-capacity', () => ({ AppCapacity: () => null }));
-vi.mock('@tanstack/react-router', () => ({ createFileRoute: () => (options: unknown) => options }));
+vi.mock('@tanstack/react-router', () => ({
+  createFileRoute: () => (options: unknown) => options,
+  Link: ({ to, search, children }: { to: string; search?: object; children: React.ReactNode }) => (
+    <a href={`${to}${search ? `?${new URLSearchParams({ ...search })}` : ''}`}>{children}</a>
+  ),
+}));
 vi.mock('@/lib/api/workspace-apps', () => ({ useWorkspaceTarget: () => workspace }));
 vi.mock('@/components/dashboard/org-billing', () => ({
   OrgPlanSummary: ({ label }: { label: string }) => <p>org plan for {label}</p>,
@@ -51,5 +56,13 @@ describe('Plans in a company workspace', () => {
     render(<PlansPage />);
     expect(screen.queryByText(/org plan for/)).toBeNull();
     expect(screen.getAllByRole('button', { name: /^Switch to/ }).length).toBeGreaterThan(0);
+    // Seats belong to an organization's plan, so a team must not buy this one.
+    expect(screen.getByText(/Buying for a team\?/)).toHaveTextContent(
+      "your personal account, which can't have other members"
+    );
+    expect(screen.getByRole('link', { name: 'Create an organization' })).toHaveAttribute(
+      'href',
+      '/dashboard/settings?section=organization'
+    );
   });
 });

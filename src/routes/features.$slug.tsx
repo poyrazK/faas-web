@@ -5,8 +5,9 @@ import { articleDate } from '@/lib/articles';
 import { ProductionRunSection } from '@/components/production-run';
 import { FEATURES_TITLE } from '@/lib/features';
 import { vendorsForFeature } from '@/lib/feature-vendors';
-import { START_FREE_CTA } from '@/lib/platform-claims';
+import { START_CTA } from '@/lib/platform-claims';
 import { templatesForFeature } from '@/lib/public-templates';
+import { PlanCta } from '@/components/plan-cta';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
 import { pageHead } from '@/lib/seo';
@@ -83,7 +84,7 @@ function FeaturePage() {
             {feature.pricingCta ? (
               <Link to="/pricing">{feature.pricingCta}</Link>
             ) : (
-              <SweepLink to="/signup">{START_FREE_CTA}</SweepLink>
+              <SweepLink to="/signup">{START_CTA}</SweepLink>
             )}
           </Button>
           {primaryDoc && (
@@ -357,31 +358,21 @@ function FeaturePage() {
       </section>
 
       {feature.group ? (
-        <section
-          aria-labelledby="start-title"
-          className="mt-12 rounded-2xl border border-border bg-muted/30 p-6 sm:p-8"
-        >
-          <h2 id="start-title" className="text-2xl font-medium tracking-tight">
-            Try it with your own app
-          </h2>
-          <p className="mt-2 text-pretty leading-relaxed text-muted-foreground">
-            {feature.pricingCta
-              ? 'Deploy your app on Free first, then upgrade when you want to add this product.'
-              : 'Everything on this page that is marked for all plans works on Free.'}
-          </p>
-          <div className="mt-5 flex flex-wrap items-center gap-4">
-            <Button asChild variant="cta" className="h-10 rounded-full px-5">
-              <SweepLink to="/signup">{START_FREE_CTA}</SweepLink>
-            </Button>
-            <Link
-              to="/features"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-brand underline-offset-4 hover:underline"
-            >
-              See all products
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          </div>
-        </section>
+        <>
+          <PlanCta
+            lead={
+              feature.plans.startsWith('Hobby') ? 'This is included on every paid plan.' : undefined
+            }
+            className="mt-12"
+          />
+          <Link
+            to="/features"
+            className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand underline-offset-4 hover:underline"
+          >
+            See all products
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        </>
       ) : null}
     </article>
   );

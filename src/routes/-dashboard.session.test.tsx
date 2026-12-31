@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   sessionExpired: false,
   renderShell: vi.fn(),
   session: null as null | { email: string },
+  onboarded: true,
 }));
 
 vi.mock('@tanstack/react-router', async (original) => ({
@@ -33,10 +34,15 @@ vi.mock('@/components/dashboard/shell', () => ({
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
 vi.mock('@/lib/auth', () => ({
   readSession: () => mocks.session,
-  hasOnboarded: () => true,
+  hasOnboarded: () => mocks.onboarded,
   hasOnboardingGitHubReturn: () => false,
   useAuth: () => ({ sessionExpired: mocks.sessionExpired }),
 }));
+
+vi.mock('@/lib/feature-flags', async (original) => {
+  const actual = await original<typeof import('@/lib/feature-flags')>();
+  return { ...actual, featureFlags: { ...actual.featureFlags, onboardingV2: false } };
+});
 
 const { Route } = await import('./dashboard');
 
@@ -46,6 +52,7 @@ beforeEach(() => {
   mocks.renderShell.mockReset();
   mocks.sessionExpired = false;
   mocks.session = null;
+  mocks.onboarded = true;
 });
 
 describe('Dashboard session', () => {
@@ -66,6 +73,24 @@ describe('Dashboard session', () => {
       to: '/login',
       search: { next: '/dashboard/apps/alpha?tab=Logs' },
     });
+  });
+
+  it('lets a new account choose a plan and create its organization before the first deploy', () => {
+    mocks.session = { email: 'ada@example.com' };
+    mocks.onboarded = false;
+    const open = (pathname: string, search = {}) => {
+      try {
+        Route.options.beforeLoad?.({ location: { pathname, search, href: pathname } } as never);
+        return null;
+      } catch (error) {
+        return (error as { options: { to: string } }).options.to;
+      }
+    };
+    expect(open('/dashboard/plans')).toBeNull();
+    expect(open('/dashboard/settings', { section: 'organization' })).toBeNull();
+    expect(open('/dashboard/settings', { section: 'members' })).toBeNull();
+    expect(open('/dashboard/settings')).toBe('/onboarding');
+    expect(open('/dashboard')).toBe('/onboarding');
   });
 
   it('sends a session that expires mid-use to sign in, keeping the current page', async () => {

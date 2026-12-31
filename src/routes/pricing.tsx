@@ -5,7 +5,14 @@ import { Pricing } from '@/components/landing/pricing';
 import { Footer } from '@/components/landing/footer';
 import { pricingDescription, pricingFaq } from '@/lib/faq';
 import { freeApiExamples } from '@/lib/compute-estimates';
-import { FREE_PLAN, PLAN_CATALOG } from '@/lib/plan-catalog';
+import { FREE_PLAN, PLAN_CATALOG, formatPlanPrice } from '@/lib/plan-catalog';
+import {
+  PLAN_MEMBERS,
+  memoryLabel,
+  teamCostExamples,
+  teamPlan,
+  teamPlanHolds,
+} from '@/lib/plan-fit';
 import { FASTAPI_COST_SLUG, PAAS_COST_MODEL_SLUG } from '@/lib/collection-meta';
 import { pageHead } from '@/lib/seo';
 
@@ -19,11 +26,103 @@ import { pageHead } from '@/lib/seo';
 export const Route = createFileRoute('/pricing')({
   head: () =>
     pageHead({
-      title: 'Gregale Pricing: Free Tier, Compute & Managed Postgres',
+      title: 'Gregale Pricing: Hobby, Pro & Scale Plans for Teams',
       description: pricingDescription(PLAN_CATALOG),
     }),
   component: PricingPage,
 });
+
+const PRO = teamPlan(PLAN_CATALOG);
+
+/** What typical team setups cost on each paid plan when they never pause. */
+function PlanFit() {
+  const rows = teamCostExamples(PLAN_CATALOG);
+  const caps = rows.some((row) => row.costs.some((entry) => entry.aboveStartingCap));
+  return (
+    <section
+      id="plan-fit"
+      aria-labelledby="plan-fit-title"
+      className="scroll-mt-20 border-t border-border"
+    >
+      <div className="mx-auto grid max-w-6xl gap-9 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-20">
+        <div>
+          <h2
+            id="plan-fit-title"
+            className="text-balance text-4xl font-medium leading-tight tracking-tight"
+          >
+            Which plan fits your team?
+          </h2>
+          <p className="mt-5 text-base leading-relaxed">
+            The more your apps run, the more a larger plan saves. The table shows what each plan
+            costs when your services are busy every hour of the month.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Most services aren&apos;t that busy. About a second after a request, an idle app pauses
+            and isn&apos;t billed until the next one.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Limits can decide too. {PRO.name} is the first plan with {memoryLabel(PRO.ramMb)} of
+            memory per app, more than one Postgres database and requests that run up to{' '}
+            {PRO.maxRequestTimeout.replace('m', ' minutes')}.
+          </p>
+        </div>
+        <div>
+          <table className="w-full border-collapse text-left text-sm tabular-nums">
+            <caption className="pb-4 text-left text-base font-medium">
+              Monthly cost with services that never pause
+            </caption>
+            <thead className="text-muted-foreground">
+              <tr className="border-y border-border">
+                <th scope="col" className="py-3 pr-2 font-normal">
+                  What you run
+                </th>
+                {rows[0].costs.map((entry) => (
+                  <th key={entry.plan} scope="col" className="py-3 pl-2 text-right font-normal">
+                    {entry.plan}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.name} className="border-b border-border">
+                  <th scope="row" className="py-4 pr-2 font-medium">
+                    {row.name}
+                    <span className="block font-normal text-muted-foreground">{row.size}</span>
+                  </th>
+                  {row.costs.map((entry) => (
+                    <td
+                      key={entry.plan}
+                      className={
+                        entry.best
+                          ? 'py-4 pl-2 text-right font-semibold text-brand'
+                          : 'py-4 pl-2 text-right text-muted-foreground'
+                      }
+                    >
+                      {entry.cost === null ? 'Too small' : formatPlanPrice(entry.cost)}
+                      {entry.aboveStartingCap ? '*' : ''}
+                      {entry.best ? <span className="sr-only"> (lowest)</span> : null}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Before tax, one copy of each service, 30 days. It counts the plan and its extra compute
+            only.
+            {caps ? ' * Needs a higher spend cap than the plan starts with.' : ''}
+          </p>
+          <p className="mt-5 text-sm">
+            <Link to="/contact" className="text-brand underline underline-offset-4">
+              Not sure? Talk to a founder
+            </Link>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function FreeApiCompute() {
   const model = freeApiExamples(FREE_PLAN);
@@ -130,20 +229,20 @@ function PricingPage() {
           <header className="mx-auto max-w-6xl px-4 pb-16 pt-36 sm:px-6 lg:pt-44">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-brand">Pricing</p>
             <h1 className="mt-6 max-w-3xl text-balance text-5xl font-medium leading-tight tracking-tight sm:text-6xl">
-              Gregale pricing: start free, pay for the compute you use.
+              Gregale pricing: plans for teams in production.
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-              {FREE_PLAN.name} includes one {FREE_PLAN.ramMb} MB app and {FREE_PLAN.includedGbHours}{' '}
-              GB-RAM-hours of compute per month. You use that allowance while your app runs. Paid
-              plans add memory, apps and preview environments.{' '}
-              <a className="text-brand underline underline-offset-4" href="#free-api-compute">
-                Check if your API fits on Free
+              {PRO.name} costs {formatPlanPrice(PRO.monthly)} a month for up to{' '}
+              {PLAN_MEMBERS[PRO.name]} people, with no charge per person. It holds{' '}
+              {teamPlanHolds(PLAN_CATALOG)}.{' '}
+              <a className="text-brand underline underline-offset-4" href="#plan-fit">
+                See which plan fits your team
               </a>
               .
             </p>
           </header>
           <Pricing />
-          <FreeApiCompute />
+          <PlanFit />
           <section aria-labelledby="pricing-faq-title" className="border-t border-border">
             <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
               <h2
@@ -182,10 +281,17 @@ function PricingPage() {
                 .
               </p>
               <div className="mt-8 border-t border-border pt-6">
-                <h3 className="text-sm font-medium text-foreground">
-                  Compare hosting costs and free tiers
-                </h3>
+                <h3 className="text-sm font-medium text-foreground">Compare hosting costs</h3>
                 <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                  <li>
+                    <Link
+                      to="/articles/$slug"
+                      params={{ slug: 'team-hosting-cost-api-worker-postgres' }}
+                      className="text-brand underline underline-offset-4"
+                    >
+                      What a team pays for an API, a worker and Postgres
+                    </Link>
+                  </li>
                   <li>
                     <Link
                       to="/articles/$slug"
@@ -226,6 +332,7 @@ function PricingPage() {
               </div>
             </div>
           </section>
+          <FreeApiCompute />
         </main>
         <Footer />
       </div>

@@ -57,6 +57,7 @@ import {
 import type { Comparison } from './compare.ts';
 import type { FaqEntry } from './faq.ts';
 import { formatCatalogPrice, type CatalogPlan } from './plan-catalog-parser.ts';
+import { PLAN_MEMBERS, teamCostExamples } from './plan-fit.ts';
 import { ABOUT_DESCRIPTION, ABOUT_TITLE, FOUNDERS, founderPath } from './founders.ts';
 import {
   PLATFORM_AVAILABILITY,
@@ -383,6 +384,7 @@ export function homePage(intro: string, faq: readonly FaqEntry[], siteUrl: strin
 
 interface PricingCatalog {
   currency: string;
+  overagePerGbHour: number;
   plans: CatalogPlan[];
 }
 
@@ -398,14 +400,16 @@ export function pricingPage(
 ): string {
   const price = (amount: number) => formatCatalogPrice(amount, catalog.currency);
   const model = freeApiExamples(catalog.plans[0]);
+  const examples = teamCostExamples(catalog);
   const table = [
-    '| Plan | Monthly | Deployed apps | PR preview environments | Developer apps | Concurrent instances | RAM / app | Included GB-RAM-hours | App egress / month | App layer | Idle timeout | Max request timeout |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|',
+    '| Plan | Monthly | Team members | Deployed apps | PR preview environments | Developer apps | Concurrent instances | RAM / app | Included GB-RAM-hours | App egress / month | App layer | Idle timeout | Max request timeout |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
     ...catalog.plans.map((plan) =>
       [
         '',
         plan.name,
         price(plan.monthly),
+        PLAN_MEMBERS[plan.name],
         plan.deployedApps,
         plan.previewEnvironments,
         plan.developerApps,
@@ -429,6 +433,22 @@ export function pricingPage(
     `Every limit, plan by plan: [Plans and limits](${markdownUrl(siteUrl, 'plans')}). ` +
       `The same plans as JSON: [pricing.json](${siteUrl}/pricing.json). ` +
       `Measured compute use and monthly estimates: [intermittent FastAPI cost study](${siteUrl}/research/${FASTAPI_COST_SLUG}.md).`,
+    '## Which plan fits your team?',
+    [
+      `| What runs all month without a pause | ${examples[0].costs.map((entry) => entry.plan).join(' | ')} |`,
+      `|---|${examples[0].costs.map(() => '---|').join('')}`,
+      ...examples.map(
+        (row) =>
+          `| ${row.name}, ${row.size} | ${row.costs
+            .map((entry) =>
+              entry.cost === null
+                ? 'too little memory'
+                : price(entry.cost) + (entry.aboveStartingCap ? '*' : '')
+            )
+            .join(' | ')} |`
+      ),
+    ].join('\n'),
+    'Monthly cost before tax: the plan and its extra compute, for 30 days. Paused time is not billed, so quieter services cost less. * Needs a higher spend cap than the plan starts with.',
     '## Will my API fit on Free?',
     `${model.formula}. A ${model.configuredMb} MB app includes ${model.overheadMb} MB of additional overhead for billing, giving ${model.meteredMb} MB. Free stops at ${model.includedGbRamHours} GB-RAM-hours with no overage charge.`,
     `${model.assumptions} The FastAPI study measured ${model.billedSecondsPerRequest} billed seconds per isolated request, including the delay before pausing. The following estimates use ${model.days} days.`,
@@ -478,7 +498,7 @@ export function integrationsIndexPage(siteUrl: string): string {
         `- [${guide.client}](${siteUrl}${guide.path}.md) · ${guide.status} · ${guide.demo.title}`
     ).join('\n'),
     `[Agent documentation](${siteUrl}/docs/agents.md)`,
-    `[Start free](${siteUrl}/signup)`,
+    `[Get started](${siteUrl}/signup)`,
     `Canonical URL: ${siteUrl}/integrations`,
   ]);
 }
@@ -506,7 +526,7 @@ export function integrationPage(guide: Integration, siteUrl: string): string {
       ({ name, prompt, check, result }) => `### ${name}\n\n> ${prompt}\n\n\`${check}\`\n\n${result}`
     ),
     questions(guide.faq),
-    `[Start free](${siteUrl}/signup)`,
+    `[Get started](${siteUrl}/signup)`,
     `[All integrations](${siteUrl}/integrations.md)`,
     `Canonical URL: ${siteUrl}${guide.path}`,
   ]);

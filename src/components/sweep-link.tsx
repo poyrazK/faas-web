@@ -22,14 +22,24 @@ export type SweepTo =
   | '/dashboard/apps/new'
   | '/onboarding';
 
-type SweepLinkProps = Omit<ComponentProps<typeof Link>, 'to'> & {
+type SweepLinkProps = Omit<ComponentProps<typeof Link>, 'to' | 'search'> & {
   to: SweepTo;
+  /** For /signup and /login: where to go once signed in. */
+  search?: { next?: string };
   sweepOptions?: SweepOptions;
   /** Marks a call to action for product analytics: where on the page it sits. */
   cta?: CtaPlace;
 };
 
-export function SweepLink({ to, sweepOptions, cta, children, onClick, ...rest }: SweepLinkProps) {
+export function SweepLink({
+  to,
+  search,
+  sweepOptions,
+  cta,
+  children,
+  onClick,
+  ...rest
+}: SweepLinkProps) {
   const { sweep } = useGlimm();
   const navigate = useNavigate();
 
@@ -38,6 +48,8 @@ export function SweepLink({ to, sweepOptions, cta, children, onClick, ...rest }:
     // tab", and crawlers all behave normally.
     <Link
       to={to}
+      // The router can't type `search` for a union of destinations.
+      search={search as ComponentProps<typeof Link>['search']}
       {...rest}
       onClick={(e) => {
         // Callers use this for side effects like closing a menu.
@@ -47,7 +59,7 @@ export function SweepLink({ to, sweepOptions, cta, children, onClick, ...rest }:
         // Let the browser handle modified clicks itself.
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
-        sweep(() => navigate({ to }), sweepOptions);
+        sweep(() => navigate({ to, search }), sweepOptions);
       }}
     >
       {children}
