@@ -221,6 +221,8 @@ export function buildApiReference(spec: unknown): ApiGroup[] {
    * apps), so it is not stranded in "Other".
    */
   const inferTag = (path: string): string => {
+    if (/^\/v1\/(task-|delegated-)?tool-/.test(path) && knownTags.has('mcp-management'))
+      return 'mcp-management';
     const segments = path.split('/').filter((segment) => segment && !segment.startsWith('{'));
     for (const segment of segments.slice(1).reverse()) {
       for (const candidate of [segment, segment.split('-')[0], `${segment.split('-')[0]}s`]) {
