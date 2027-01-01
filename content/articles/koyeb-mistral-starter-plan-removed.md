@@ -105,17 +105,23 @@ and only Northflank and Google Cloud Run also list GPUs.
 
 One service with 512 MB that runs all month, and the smallest paid Postgres:
 
-| Host                      | How it adds up                                                                    |                       A month |
-| ------------------------- | --------------------------------------------------------------------------------- | ----------------------------: |
-| Fly.io                    | Machine at $3.69, Managed Postgres Developer at $4                                |                         $7.69 |
-| DigitalOcean App Platform | Service at $5, development database at $7                                         |                           $12 |
-| Render                    | Service at $7, Postgres at $6                                                     |               $13 and storage |
-| Gregale                   | Hobby at $10 with Postgres included; $18.54 if the app is awake all month         |                 $10 to $18.54 |
-| Railway                   | Hobby at $5 with $5 of usage, which 512 MB all month uses up                      |            $5 and the overage |
-| Koyeb                     | Pro at $29, which covers the service; Postgres Small is $29.76 if it never sleeps | $29 to about $59, and storage |
+| Host                      | How it adds up                                                                                                      |                       A month |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------: |
+| Fly.io                    | Machine at $3.69, Managed Postgres Developer at $4                                                                  |                         $7.69 |
+| DigitalOcean App Platform | Service at $5, development database at $7                                                                           |                           $12 |
+| Render                    | Service at $7, Postgres at $6                                                                                       |               $13 and storage |
+| Gregale                   | Hobby at $10 with Postgres awake about 3 hours a day, Pro at $30 for about 10 hours, Scale at $99 for day and night |               $10, $30 or $99 |
+| Railway                   | Hobby at $5 with $5 of usage, which 512 MB all month uses up                                                        |            $5 and the overage |
+| Koyeb                     | Pro at $29, which covers the service; Postgres Small is $29.76 if it never sleeps                                   | $29 to about $59, and storage |
 
 Koyeb's compute is one of the lowest here: 1 GB of memory with half a CPU is $5.36 a month on an
 eco instance. The plan fee and the database make the difference.
+
+**For a team, compare the plans and not the machines.** Koyeb Pro holds 10 users. Five people with an API, a worker
+and a Small Postgres that never sleeps pay $54.12 a month there, before storage. The same setup is $45 on
+Render, where a second person needs the $25 workspace, and from $20 on Railway Pro. Fly.io goes the other
+way: its plan without a fee holds 3 users, and the next one is $250 a month with $150 of usage in it. Gregale Pro
+is $30 for up to 50 people, as long as the database rests for part of the day.
 
 ### Northflank or Koyeb?
 
@@ -228,14 +234,15 @@ string under Connection Details. Two ways to handle them:
 ## Pricing
 
 `gregale deploy --dry-run` shows what Gregale detects before anything is
-uploaded. Gregale Free covers 1 app with 256 MB and 20 GB-RAM-hours a month.
-Hobby costs $10 a month for 5 apps with 512 MB each and 200 GB-RAM-hours, and
-includes one managed PostgreSQL database. Compute is billed only while an
+uploaded. A team takes Pro: $30 a month for 25 apps with 1 GB each, 1,000 GB-RAM-hours and 50 people, with
+a database that can be awake about 10 hours a day. Hobby costs $10 a month for 5 apps with 512 MB each
+and 200 GB-RAM-hours, and includes one managed PostgreSQL database. Gregale Free covers 1 app with 256 MB
+and 20 GB-RAM-hours a month. Compute is billed only while an
 instance runs. See [Gregale pricing](/pricing) and [Gregale vs Koyeb](/vs/koyeb).
 
 ## Sources
 
-Checked on Koyeb's own pages on December 25, 2026:
+Checked on Koyeb's own pages on December 25, 2026, and the team plans of every host on January 1, 2027:
 [Koyeb is joining Mistral AI](https://www.koyeb.com/blog/koyeb-is-joining-mistral-ai-to-build-the-future-of-ai-infrastructure),
 [Koyeb pricing](https://www.koyeb.com/pricing),
 [Koyeb pricing FAQ](https://www.koyeb.com/docs/faqs/pricing),

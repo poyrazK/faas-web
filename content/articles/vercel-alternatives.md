@@ -18,7 +18,7 @@ most teams that is the smaller job.**
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on December 25, 2026._
+own pricing page or docs, checked on December 25, 2026; the team prices on January 1, 2027._
 
 ## Signs you have outgrown Vercel
 
@@ -113,32 +113,35 @@ seconds from the server near Montreal.
 A Next.js app, one worker and Postgres, 512 MB for each process, with five developers who
 all deploy:
 
-| Host    | How it adds up                                                                                           | A month                                        |
-| ------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Vercel  | 5 seats at $20, with $20 of usage included; a 1 GiB Daemon uses $15.48 of memory                         | $100, and a Marketplace database               |
-| Render  | Pro workspace at $25 with unlimited members, 2 instances at $7, Postgres at $6                           | $45 and storage                                |
-| Railway | Pro at $20 with unlimited seats and $20 of usage; two processes use $10 of memory, then CPU and Postgres | $20 while usage stays under $20                |
-| Gregale | Hobby at $10 seats 10 people and includes Postgres; one process awake all month brings it to $18.54      | $10 if both processes are idle most of the day |
+| Host    | How it adds up                                                                                                                 | A month                          |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| Vercel  | 5 seats at $20, with $20 of usage included; a 1 GiB Daemon uses $15.48 of memory                                               | $100, and a Marketplace database |
+| Render  | Pro workspace at $25 with unlimited members, 2 instances at $7, Postgres at $6                                                 | $45 and storage                  |
+| Railway | Pro at $20 with unlimited seats and $20 of usage; two processes use $10 of memory, then CPU and Postgres                       | $20 while usage stays under $20  |
+| Gregale | Pro holds 50 people, both processes all month, and a database awake up to about 10 hours a day; Scale has one that never rests | $30, or $99                      |
 
 Seats are the biggest line for Vercel here, and that flips for one developer: a single Pro
-seat is $20, and the usage credit covers a small app.
+seat is $20, and the usage credit covers a small app. Two more things change the order. On
+Fly.io the fourth person means the Team plan, $250 a month with $150 of usage in it. And
+on Gregale the database decides: if the worker asks it for jobs all day and night, plan with
+Scale, or start the worker from a request or a cron and stay on Pro.
 [Render or Vercel for a worker next to Next.js](/articles/render-vs-vercel-nextjs-background-worker)
 does the sum for the worker alone.
 
 ## Vercel alternatives in 2026 at a glance
 
-| Platform                      | Good for                       | Free option                                                                 | Lowest paid option                                                      | Charge per developer                 | Always-on processes                                   |
-| ----------------------------- | ------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------- |
-| **Vercel**                    | Next.js frontends              | Hobby, for personal or non-commercial use                                   | Vercel Pro: $20 a month with $20 of usage                               | $20 for each one who deploys         | Daemons, in public beta                               |
-| **Netlify**                   | Any frontend framework         | Netlify Free: 300 credits a month; a project pauses at the limit            | Netlify Personal: $9 a month with 1,000 credits                         | None on Pro ($20 a month)            | Netlify Server, in early access until January 7, 2027 |
-| **Cloudflare Workers**        | Edge code and static files     | Workers Free: 100,000 requests a day, 10 ms of CPU each                     | Workers Paid: $5 a month with 10 million requests and 30 million CPU ms | None listed                          | Containers and Durable Objects                        |
-| **Render**                    | Full stack at fixed prices     | Free web services (512 MB) that spin down after 15 minutes idle             | Render: $7 a month, 512 MB, always on                                   | None on Pro ($25 a month)            | Background workers                                    |
-| **Railway**                   | Several services and databases | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                        | None on Pro ($20 a month)            | Any service                                           |
-| **Gregale**                   | Backends that are often idle   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                                   | None: 10 members on Hobby, 50 on Pro | Worker services                                       |
-| **Fly.io**                    | Several regions                | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                 | None listed                          | Machines                                              |
-| **Google Cloud Run**          | Containers in Google Cloud     | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                                    | None                                 | Worker pools                                          |
-| **Northflank**                | Your own cloud account         | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                            | None                                 | Any service                                           |
-| **DigitalOcean App Platform** | Simple sites and APIs          | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                | None listed                          | Workers                                               |
+| Platform                      | Good for                       | Free option                                                                 | Lowest paid option                                                        | Charge per developer                              | Always-on processes                                   |
+| ----------------------------- | ------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------- |
+| **Vercel**                    | Next.js frontends              | Hobby, for personal or non-commercial use                                   | Vercel Pro: $20 a month with $20 of usage                                 | $20 for each one who deploys                      | Daemons, in public beta                               |
+| **Netlify**                   | Any frontend framework         | Netlify Free: 300 credits a month; a project pauses at the limit            | Netlify Personal: $9 a month with 1,000 credits                           | None on Pro ($20 a month)                         | Netlify Server, in early access until January 7, 2027 |
+| **Cloudflare Workers**        | Edge code and static files     | Workers Free: 100,000 requests a day, 10 ms of CPU each                     | Workers Paid: $5 a month with 10 million requests and 30 million CPU ms   | None listed                                       | Containers and Durable Objects                        |
+| **Render**                    | Full stack at fixed prices     | Free web services (512 MB) that spin down after 15 minutes idle             | Render: $7 a month, 512 MB, always on                                     | None on Pro ($25 a month)                         | Background workers                                    |
+| **Railway**                   | Several services and databases | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                          | None on Pro ($20 a month)                         | Any service                                           |
+| **Gregale**                   | Backends that are often idle   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps; Pro: $30 for 25 apps and 50 people | None: 10 people on Hobby, 50 on Pro, 200 on Scale | Worker services                                       |
+| **Fly.io**                    | Several regions                | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                   | None for up to 3 users, then Team, $250 a month   | Machines                                              |
+| **Google Cloud Run**          | Containers in Google Cloud     | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                                      | None                                              | Worker pools                                          |
+| **Northflank**                | Your own cloud account         | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                              | None                                              | Any service                                           |
+| **DigitalOcean App Platform** | Simple sites and APIs          | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                  | None listed                                       | Workers                                               |
 
 ## Hosts for the frontend
 
@@ -200,10 +203,9 @@ crons, WebSockets on Hobby and up, and a preview environment for every pull requ
 with it. A release starts with 1% of traffic, moves to 10%, 50% and 100%, and rolls back
 on its own if 5xx errors rise (in beta).
 
-- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
-  month, and stops at the allowance rather than billing you. Paid plans are
-  Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
-  each and 200 GB-RAM-hours, and seats 10 people.
+- **Pricing:** Hobby $10, Pro $30 and Scale $99 a month, the same for one developer or for all five. Pro
+  covers 25 apps with 1 GB each and 1,000 GB-RAM-hours, and keeps a database awake about 10 hours a
+  day. Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month.
 - **Better than Vercel when:** the backend is the product, it is quiet for much of the
   day, and several people or coding agents deploy it.
 - **Watch out for:** there is one region, near Montreal, and no global cache for pages. A

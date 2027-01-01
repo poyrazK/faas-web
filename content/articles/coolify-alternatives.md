@@ -8,7 +8,7 @@ are missing: it now has automatic security updates and an MCP server for AI
 agents.
 
 _Gregale publishes this page. Every price comes from the vendor's own pages, checked
-on December 24, 2026._
+on December 24, 2026, and the team plans on January 1, 2027._
 
 ## How much Coolify costs
 
@@ -45,17 +45,35 @@ another server, and with two servers in a cluster an app runs in two copies.
 
 For five APIs with 256 MB each and one small Postgres database, a month costs:
 
-| Where                     | Used 3 hours a day | Busy day and night |
-| ------------------------- | ------------------ | ------------------ |
-| **Dokploy, self-hosted**  | $24 for the server | $24                |
-| **Dokploy Cloud Starter** | $39.99             | $39.99             |
-| **Fly.io**                | About $6.50        | $15.23             |
-| **Gregale**               | $10                | $30 on Pro         |
-| **Render**                | $41.30             | $41.30             |
+| Where                     | Used 3 hours a day | Busy day and night                                                               |
+| ------------------------- | ------------------ | -------------------------------------------------------------------------------- |
+| **Dokploy, self-hosted**  | $24 for the server | $24                                                                              |
+| **Dokploy Cloud Starter** | $39.99             | $39.99                                                                           |
+| **Fly.io**                | About $6.50        | $15.23                                                                           |
+| **Gregale**               | $10                | $99 on Scale, because the database never rests; the five APIs alone fit Pro, $30 |
+| **Render**                | $41.30             | $41.30                                                                           |
 
 A server wins when it's busy. A platform that stops counting wins when it's quiet. The table
 leaves out your own time for updates and backups. Prices are from December 2026; the server is a
 DigitalOcean Droplet with 2 vCPUs and 4 GB.
+
+### What the panel costs when five people use it
+
+Some panels charge for teammates, and the price of a plan doesn't always say so. This is one server for a
+team of five, a $24 Droplet with 2 vCPUs and 4 GB unless the plan includes one:
+
+| Tool                      | Teammates                                                     | A month, with the server |
+| ------------------------- | ------------------------------------------------------------- | ------------------------ |
+| **Coolify, self-hosted**  | Unlimited teams and members                                   | $24                      |
+| **Coolify Cloud**         | Unlimited members; each extra team needs its own subscription | $29                      |
+| **Dokploy Cloud Starter** | Unlimited users on every Cloud plan                           | $39.99, server included  |
+| **Easypanel**             | More than one user starts with Growth, $23.99 per server      | $47.99                   |
+| **Laravel Forge**         | Only Business, $39, lets you share servers with teammates     | $63                      |
+| **Gregale Pro or Scale**  | 50 or 200 members, no charge per person, and no server        | $30 or $99               |
+
+Which Gregale plan it is depends on the database. Pro keeps one awake for about 10 hours a day. An app that
+queries it day and night needs Scale, and the same money rents four of these servers. What the table can't show is who of
+the five updates the machine, tests the backups and answers when it stops.
 
 ## Which free, self-hosted alternative is open source down to the server agent?
 
@@ -147,13 +165,13 @@ rule.
 
 ## Managed alternatives: no server at all
 
-| Platform       | Plans                                                                                              | How compute is billed                                    | When nobody uses the app                       |
-| -------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- |
-| **Gregale**    | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month. Gregale Hobby: $10 a month for 5 apps | Memory and time while the app runs, CPU included         | Pauses about a second after the last request   |
-| **Railway**    | $5 a month (Hobby), with $5 of usage                                                               | $10 per GB of memory and $20 per vCPU a month, by second | Sleeps if you turn on Serverless               |
-| **Render**     | $7 a month per web service (Starter)                                                               | A fixed price per service                                | Paid services keep running                     |
-| **Fly.io**     | $2.19 a month for a 256 MB Machine                                                                 | By the second while a Machine runs                       | Machines can stop and start again on a request |
-| **Northflank** | $12 a month for 0.5 vCPU and 1 GB                                                                  | By the second                                            | Keeps running                                  |
+| Platform       | Plans                                                                                                                                  | How compute is billed                                    | When nobody uses the app                       |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- |
+| **Gregale**    | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month. Gregale Hobby: $10 a month for 5 apps; Pro: $30 for 25 apps and 50 people | Memory and time while the app runs, CPU included         | Pauses about a second after the last request   |
+| **Railway**    | $5 a month (Hobby), with $5 of usage                                                                                                   | $10 per GB of memory and $20 per vCPU a month, by second | Sleeps if you turn on Serverless               |
+| **Render**     | $7 a month per web service (Starter)                                                                                                   | A fixed price per service                                | Paid services keep running                     |
+| **Fly.io**     | $2.19 a month for a 256 MB Machine                                                                                                     | By the second while a Machine runs                       | Machines can stop and start again on a request |
+| **Northflank** | $12 a month for 0.5 vCPU and 1 GB                                                                                                      | By the second                                            | Keeps running                                  |
 
 ### Gregale
 
@@ -161,9 +179,9 @@ Gregale runs each app in its own small virtual machine and gives you HTTPS,
 logs, managed Postgres and object storage. You deploy a folder, a Dockerfile or
 a Git repository. There is no server to patch.
 
-Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month. Paid plans
-are Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB each
-and 200 GB-RAM-hours.
+Plans are Hobby $10, Pro $30 and Scale $99 a month, and the whole team is in the price. Pro covers 25 apps
+with 1 GB each and 1,000 GB-RAM-hours, with a database that can be awake about 10 hours a day. Scale keeps
+one awake day and night. Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month.
 
 **The bill is not flat, but it has a ceiling.** You pay for the time apps run,
 and by default extra usage stops at one more allowance: $10 on Hobby. On
@@ -175,7 +193,7 @@ extra-usage price.
 **A VPS is the better price for busy apps.** Five 256 MB apps that run all day
 and night use about 940 GB-RAM-hours a month. On Hobby that would be $10 plus
 $37 of extra usage, so the default limit would stop it first. On Pro ($30) it
-fits in the 1,000 included. The same five apps fit on the $24 Droplet. Gregale
+fits in the 1,000 included, as long as no database has to stay awake with them. The same five apps fit on the $24 Droplet. Gregale
 gets interesting when apps are quiet most of the day, or when you don't want to
 own a server.
 
@@ -257,7 +275,7 @@ Read on December 24, 2026:
 [Kamal](https://kamal-deploy.org/),
 [Easypanel pricing](https://easypanel.io/pricing),
 [Hatchbox](https://hatchbox.io/),
-[Laravel Forge pricing](https://forge.laravel.com/pricing),
+[Laravel Forge pricing](https://laravel.com/forge/pricing),
 [DigitalOcean Droplet pricing](https://www.digitalocean.com/pricing/droplets),
 [Railway pricing](https://railway.com/pricing),
 [Render pricing](https://render.com/pricing),

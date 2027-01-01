@@ -12700,12 +12700,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Neon alternatives compared by scale to zero, wake time, branches and price: Xata, Aurora Serverless v2, Supabase, Prisma Postgres, PlanetScale, Gregale.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-28',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best alternative to Neon?',
         answer:
-          'It depends on what you would miss. Xata keeps scale to zero and branches, PlanetScale Postgres is the cheapest always-on database, and Supabase has branches with a full backend.',
+          'It depends on what you would miss. Xata keeps scale to zero and branches but is moving to ClickHouse, PlanetScale Postgres has the lowest price for a database that is always on, and Supabase has branches with a full backend.',
+      },
+      {
+        question: 'Is Xata still an alternative to Neon?',
+        answer:
+          'Yes, with a question mark. ClickHouse announced on November 9, 2026 that it is buying Xata. New sign-ups are open, but Xata plans to move its customers to ClickHouse’s managed Postgres later, without a date, and its pricing page no longer lists prices.',
       },
       {
         question: 'Which Postgres services scale to zero like Neon?',
@@ -13454,12 +13459,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Eight Railway alternatives by need: fixed prices, more regions, your own cloud or self-hosting. With worker, database and cost tables, and when to stay.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-29',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best Railway alternative?',
         answer:
           'It depends on why you are leaving. Render is the closest like-for-like move, Fly.io suits apps that must run in several regions, Northflank can run in your own cloud account, and Gregale suits small teams that want gradual releases with automatic rollback and apps that stop billing when idle.',
+      },
+      {
+        question: 'What does Railway cost for a team of five?',
+        answer:
+          'From $20 a month. Pro has unlimited seats and includes $20 of usage, and in our model an API, a worker and Postgres with a staging copy stay inside it. A Hobby workspace is for one developer. Render comes to $65 for the same two copies, and Gregale to $30 on Pro, or about $100 on Scale when a worker polls the database all day.',
       },
       {
         question: 'What is the biggest competitor of Railway?',
@@ -13500,12 +13510,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Render, Railway, Fly.io, DigitalOcean, Northflank, Google Cloud Run, AWS Elastic Beanstalk, Dokku, Coolify and Gregale compared with Heroku: which to pick, what a web process, worker and Postgres cost on each, and how to move without losing data.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best alternative to Heroku?',
         answer:
           'Render is the closest match: Git deploys, managed Postgres and a fixed price per instance. Railway suits several databases next to the app, Fly.io has the lowest price for processes that run all month, and Gregale suits small teams that want to keep the Procfile and stop paying while apps are idle.',
+      },
+      {
+        question: 'What does Heroku cost for a team of five?',
+        answer:
+          '$19 a month for two Basic dynos and the smallest Postgres. A Heroku Team of up to 25 members adds nothing, but it can’t use Eco dynos. The same stack is from $20 on Railway Pro, $45 on Render with its Pro workspace, and $30 on Gregale Pro with the database awake up to about 10 hours a day.',
       },
       {
         question: 'Is Heroku shutting down?',
@@ -13546,12 +13561,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       '8 Render alternatives compared: what each costs with a database, which Render features it replaces, and how to move the app before the data.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-28',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best Render alternative?',
         answer:
           'It depends on why you are leaving. Railway fits memory needs between Render’s sizes and usage billing, Fly.io and Google Cloud Run fit apps that need other regions, DigitalOcean App Platform has the lowest fixed price, Northflank can run in your own cloud account, and Gregale fits paid apps that are idle part of the day.',
+      },
+      {
+        question: 'What does Render cost for a team of five?',
+        answer:
+          'For an API, a worker and Postgres, $45 a month plus storage: $25 for the Pro workspace, which has no limit on people, two $7 instances and a $6 database. The same setup is $25 on DigitalOcean and from $20 on Railway Pro. On Gregale it is $30 on Pro while the database is awake up to about 10 hours a day, and $99 on Scale if it is busy day and night.',
       },
       {
         question: 'Which Render alternative does not charge for idle apps?',
@@ -13582,12 +13602,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Fly.io is closing 11 of its 17 regions in early 2027. Which of 8 hosts cover them, what each costs, and what your fly.toml says about the move.',
     publishedOn: '2026-11-24',
-    updatedOn: '2026-12-29',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best Fly.io alternative?',
         answer:
           'If your Fly.io region is closing, Google Cloud Run covers the most of those cities, and DigitalOcean App Platform covers Amsterdam, Toronto, Sydney and New York at a fixed price. Render and Railway fit teams that want Git deploys without managing Machines. Gregale fits small teams that want Firecracker isolation, gradual releases and idle apps that stop billing, in one region.',
+      },
+      {
+        question: 'What does Fly.io cost for a team of five?',
+        answer:
+          '$250 a month. The Developer plan has no monthly fee and holds up to 3 users, so a fourth person means the Team plan, which includes $150 of usage and has no limit on people. For comparison, Railway Pro starts at $20, and Render’s Pro workspace at $25 plus the instances. Gregale Pro is $30 for up to 50 people.',
       },
       {
         question: 'Which Fly.io regions are closing in 2027?',
@@ -13658,12 +13683,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Cloud Run alternatives by reason: Azure Container Apps and ECS Express Mode, Render, Railway, Fly.io, Northflank, DigitalOcean and Gregale, with real prices.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-28',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best Google Cloud Run alternative?',
         answer:
           'It depends on why you’re leaving. Render, Railway and Gregale put the app and its database in one place. Azure Container Apps is the closest match on another big cloud, Fly.io gives containers a real disk, and Northflank runs in your own cloud account.',
+      },
+      {
+        question: 'What does Cloud Run cost for a small team with a worker and a database?',
+        answer:
+          'About $21 a month at the low end: an API inside the free amount, a worker pool with 1 vCPU at $11.61, and the smallest Cloud SQL instance with 10 GB at $9.37. Google charges nothing per person. That database size has no SLA; the next one brings the total to about $39.',
       },
       {
         question: 'Can I run a Cloud Run container on another host?',
@@ -13704,12 +13734,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Netlify and Cloudflare Workers for the frontend, Render, Railway, Fly.io, Google Cloud Run, Northflank, DigitalOcean and Gregale for the backend: what each costs a team of five, and how to move only the backend off Vercel.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-29',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best alternative to Vercel?',
         answer:
           'For the frontend, Netlify: the same Git deploys and previews, with no charge per member on Pro. For a backend with Postgres and workers, Render for fixed prices, Railway for usage billing, or Gregale when the backend is idle most of the day.',
+      },
+      {
+        question: 'What does Vercel cost for a team of five?',
+        answer:
+          'Five developers who deploy are $100 a month on Pro, with $20 of usage in it, and the database is a separate bill. Viewers are free. With an API, a worker and Postgres included, Render is $45 plus storage, Railway from $20, and Gregale $30 on Pro or $99 on Scale if the database is busy day and night.',
       },
       {
         question: 'Is Netlify better than Vercel?',
@@ -13745,12 +13780,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Porter, Qovery, Render, Railway, Fly.io, Cloud Run, Koyeb, DigitalOcean and Gregale compared: own-cloud fees, the same app’s cost, releases and regions.',
     publishedOn: '2026-11-25',
-    updatedOn: '2026-12-29',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best Northflank alternative?',
         answer:
           'It depends on your cloud account. If apps must run in it, compare Porter and Qovery. If not, Render has a fixed price, Fly.io has several regions, and Gregale rolls bad releases back by itself and stops billing idle apps.',
+      },
+      {
+        question: 'Does Northflank charge per user?',
+        answer:
+          'No. Every plan has unlimited users, and two small services with a Postgres come to $23.97 a month. Some alternatives do count people: Qovery has 3 users on Starter and 10 on Growth, which is $899 a month billed yearly, and Fly.io needs its $250 Team plan from the fourth person.',
       },
       {
         question: 'Is Northflank legit?',
@@ -13791,12 +13831,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Dokploy, Komodo, Dokku, CapRover, Kamal, Forge and managed platforms next to Coolify: license, price per server, who hardens the VPS, and AI agent deploys.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-28',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'How much does Coolify cost?',
         answer:
           'Self-hosted Coolify is free, with every feature included. Coolify Cloud costs $5 a month for up to 2 connected servers plus $3 a month for each additional server, or 20% less billed yearly. Either way, you also pay for the servers your apps run on.',
+      },
+      {
+        question: 'What does Coolify cost for a team of five?',
+        answer:
+          'The same as for one person. Teams and members are unlimited, so you pay for the server, for example $24 a month for 4 GB at DigitalOcean, and $5 more if Coolify hosts the dashboard. Other panels do count people: Laravel Forge needs its $39 Business plan to share a server, and Easypanel its $23.99 Growth plan.',
       },
       {
         question:
@@ -13838,12 +13883,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Cloudflare Workers alternatives by the limit you hit: memory, CPU, Python, Docker or Postgres. Prices, limits and what one API costs on eight platforms.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-28',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best alternative to Cloudflare Workers?',
         answer:
           'It depends on the limit you hit. For Docker images and native packages, use Google Cloud Run, Fly.io or Gregale. For functions with a frontend, Vercel. For functions on AWS, Lambda. For edge code, Fastly Compute or Bunny.',
+      },
+      {
+        question: 'What does a team of five pay for Workers and Postgres?',
+        answer:
+          'Workers Paid is $5 a month for the account, with no charge per member. PostgreSQL comes from another company: $19.35 a month for Neon’s smallest size awake all month, or $25 for Supabase Pro. Gregale has both on one plan, for $30 on Pro if the database rests at night, or $99 on Scale if it doesn’t.',
       },
       {
         question: 'What are some free alternatives to Cloudflare Workers?',
@@ -13909,12 +13959,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'App Runner closed to new customers on April 30, 2026. What to use instead, on AWS and outside it, what each costs for one small service, and how to move without downtime.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-29',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'Is AWS App Runner still available?',
         answer:
           'Only to existing customers. AWS closed App Runner to new customers on April 30, 2026. Existing customers can keep using it and create new services, but AWS plans no new features.',
+      },
+      {
+        question: 'What does a small team pay after App Runner?',
+        answer:
+          'For an API, a worker and Postgres, about $60 a month on ECS Express Mode with a small RDS database, before addresses and traffic. AWS adds nothing per person. Outside AWS the same three parts are $25 on DigitalOcean, $45 on Render, and $30 on Gregale Pro if the database is awake up to about 10 hours a day.',
       },
       {
         question: 'Is AWS App Runner shutting down?',
@@ -14157,12 +14212,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Eleven workflow engines compared: who runs your code, what 10,000 and 100,000 orders cost, which licenses are open source, and a crash test in production.',
     publishedOn: '2026-12-06',
-    updatedOn: '2026-12-24',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best alternative to Temporal Cloud?',
         answer:
           'It depends on who should run your code. Trigger.dev, Cloudflare Workflows, AWS Lambda durable functions and Gregale run it for you. Inngest and Upstash Workflow call your app over HTTP where it already lives. Hatchet and DBOS are MIT licensed and can run on your own servers. If you use queries, updates or child workflows, staying on Temporal is usually less work.',
+      },
+      {
+        question: 'Does Temporal Cloud charge per user?',
+        answer:
+          'Its price list has no charge per user, and roles, SAML sign-in and audit logs are in the base plan. Some alternatives count people: DBOS Pro holds 2, and Inngest and Trigger.dev hold 5 on their free plans. Gregale includes 10 people on Hobby, 50 on Pro and 200 on Scale.',
       },
       {
         question: 'Which Temporal alternatives are open source?',
@@ -14192,12 +14252,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Hatchet, Inngest, DBOS, BullMQ, Temporal, n8n and Gregale compared with Trigger.dev: languages, who runs the code, the cost of the same job, self-hosting.',
     publishedOn: '2026-12-06',
-    updatedOn: '2026-12-28',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best alternative to Trigger.dev?',
         answer:
           'For Python or Go tasks, Hatchet or Inngest. For no new service, DBOS on your Postgres. For flows without code, n8n. For an API and its workflows in one app that sleeps between steps, Gregale.',
+      },
+      {
+        question: 'How many team members does Trigger.dev include?',
+        answer:
+          'Free and Hobby have 5. Pro, at $50 a month, has 25, and each extra person is $20. Inngest has 5 on Free and 15 on Pro, Hatchet 50 once you add a card, and DBOS Pro only 2. Gregale has 10 on Hobby, 50 on Pro and 200 on Scale.',
       },
       {
         question: 'How much does Trigger.dev cost?',
@@ -16559,12 +16624,17 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Runpod, Beam, Baseten, Replicate, Cloud Run and Koyeb compared with Modal on GPU prices and idle billing, plus app hosts for Python APIs without a GPU.',
     publishedOn: '2026-12-09',
-    updatedOn: '2026-12-29',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'What is the best alternative to Modal for GPUs?',
         answer:
           'Runpod if you have your own Docker image, Beam if you want the same style of Python code, Baseten to serve your own model to customers, Replicate or fal to call a model that is already packaged, and Google Cloud Run if you already use Google Cloud.',
+      },
+      {
+        question: 'What does Modal cost for a team of five?',
+        answer:
+          '$250 a month, because Starter stops at 3 people. The Team plan has unlimited seats and includes $100 of credits. Beam comes to $139 for five, before usage. If only one or two people work on the model, they can stay on Starter while the API and database run on an app host.',
       },
       {
         question: 'Does Gregale have GPUs?',
@@ -16734,7 +16804,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Koyeb is joining Mistral AI and new users need Pro at $29 a month. What changes for Starter accounts, what a small app costs, and how to move one.',
     publishedOn: '2026-12-05',
-    updatedOn: '2026-12-28',
+    updatedOn: '2027-01-01',
     faq: [
       {
         question: 'Did Mistral AI buy Koyeb?',
@@ -16774,7 +16844,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'Are there Koyeb alternatives with a lower price?',
         answer:
-          'For one 512 MB service and Postgres that run all month, Fly.io comes to $7.69, DigitalOcean to $12, Render to $13 plus storage and Gregale to between $10 and $18.54. A new Koyeb account pays $29 before the database.',
+          'For one 512 MB service and Postgres that run all month, Fly.io comes to $7.69, DigitalOcean to $12 and Render to $13 plus storage. Gregale is $10 while the database is awake up to about 3 hours a day, $30 up to about 10, and $99 day and night. A new Koyeb account pays $29 before the database.',
       },
     ],
   },

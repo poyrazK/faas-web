@@ -8,7 +8,7 @@ workflows, staying is usually less work than moving.
 
 ## Temporal Cloud alternatives at a glance
 
-Checked on each vendor's own pages on December 24, 2026:
+Checked on each vendor's own pages on December 24, 2026, and the team limits below on January 1, 2027:
 
 | Engine                       | Who runs your code                             | What it bills                                                     | Longest sleep or wait                           | Languages                                          |
 | ---------------------------- | ---------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- |
@@ -61,6 +61,24 @@ Lambda is counted at 5 operations per order, Upstash and Cloudflare at 4 steps,
 Vercel at 14 events. Restate is missing because we could not read its paid plan
 prices on its page. If you are thinking of running Temporal yourself, we
 measured [what self-hosting Temporal costs](/articles/temporal-self-hosted-cost).
+
+### Does a team of five pay more?
+
+On Temporal Cloud, no. Its price list has no charge per user, and roles, SAML sign-in and audit logs are
+part of the base plan. Elsewhere, check the seats first:
+
+- **DBOS Pro holds 2 people.** Five need Teams, $499 a month with 10 seats. That is for the hosted
+  service: the open-source library has no seats at all.
+- **Inngest and Trigger.dev hold 5 on their free plans.** The sixth person means $99 a month on Inngest
+  or $50 on Trigger.dev, and both keep roles for Enterprise.
+- **Hatchet Cloud holds 50** once you add a card, with roles and single sign-on, and 3 before that.
+- **Gregale has the team in the plan:** 10 people on Hobby, 50 on Pro and 200 on Scale.
+
+The larger sum is the second bill. At 100,000 orders a month, Temporal Cloud is $20, and your Workers still need a
+host. For five people, a Render Pro workspace with one $7 instance adds $32, which makes $52 before a
+database. Gregale is $30 on Pro for the app, its workflows and a database that is awake up to about 10 hours a
+day, as long as orders wait for hours and not for days. Orders that arrive around the clock keep the database
+busy, and then it is Scale, at $99.
 
 ## Which Temporal alternatives are open source?
 
