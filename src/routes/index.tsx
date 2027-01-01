@@ -37,9 +37,9 @@ function LandingPage() {
         <Nav />
         <main id="main">
           <Hero />
-          <TeamValue />
-          <Process />
           <FeatureExplorer />
+          <Process />
+          <TeamValue />
           <HowItWorks />
           <PracticalQuestions />
           <Pricing />

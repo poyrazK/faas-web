@@ -1,10 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { withRouter } from '@/test/router';
+import { extractHeadings } from '@/lib/doc-markdown';
+import { docSource } from '@/lib/docs-content';
 import { findDoc } from '@/lib/docs-manifest';
-import { findFeature } from '@/lib/features';
+import { FEATURES, findFeature } from '@/lib/features';
 import { FeatureExplorer } from './feature-explorer';
+import { GROUPS } from './feature-groups';
 
 function renderFeatures() {
   return render(withRouter(<FeatureExplorer />));
@@ -26,8 +29,6 @@ describe('feature explorer', () => {
       'true'
     );
     const detail = within(region).getByRole('tabpanel', { name: 'Source deploys' });
-    // Available hosting features need no qualification label.
-    expect(detail.querySelector('.feature-availability')).toBeNull();
     expect(within(detail).getByRole('link', { name: /read the guide/i })).toHaveAttribute(
       'href',
       '/docs/deploy-from-github'
@@ -52,49 +53,69 @@ describe('feature explorer', () => {
     );
   });
 
-  it.each([
-    ['PR previews', null, '/docs/preview-environments', /separate allowance/],
-    ['Object storage', null, '/docs/object-storage', /S3-compatible buckets/],
-  ] as const)(
-    'explains %s availability, and links to the published guide',
-    async (name, status, href, qualification) => {
-      const user = userEvent.setup();
-      renderFeatures();
-      await user.click(await screen.findByRole('tab', { name }));
-      const panel = screen.getByRole('tabpanel', { name });
-      if (status) expect(within(panel).getByText(status)).toBeInTheDocument();
-      else expect(panel.querySelector('.feature-availability')).toBeNull();
-      expect(panel).toHaveTextContent(qualification);
-      const guide = within(panel).queryByRole('link', { name: /read the guide/i });
-      if (href) expect(guide).toHaveAttribute('href', href);
-      else expect(guide).toBeNull();
-    }
-  );
-
-  it('resets selection when switching categories and labels beta capabilities', async () => {
+  it('brings the explanation into view when it is below or above the screen', async () => {
     const user = userEvent.setup();
     renderFeatures();
-    await user.click(await screen.findByRole('tab', { name: 'Custom domains' }));
-    await user.click(screen.getByRole('tab', { name: /work & releases/i }));
-    expect(screen.queryByRole('tab', { name: 'Custom domains' })).not.toBeInTheDocument();
-    const services = screen.getByRole('tabpanel', { name: 'Service connections' });
-    expect(services.querySelector('.feature-availability')).toBeNull();
-    expect(within(services).getByRole('link', { name: 'Read the guide' })).toHaveAttribute(
-      'href',
-      '/docs/internal-services'
-    );
-    for (const name of ['Webhooks', 'Realtime', 'Workflows', 'Safe releases']) {
-      await user.click(screen.getByRole('tab', { name }));
-      expect(within(screen.getByRole('tabpanel', { name })).getByText('Beta')).toBeInTheDocument();
+    await screen.findByRole('tab', { name: 'Source deploys' });
+    const detail = screen.getByRole('tabpanel', { name: 'Source deploys' });
+    const scroll = vi.fn();
+    detail.scrollIntoView = scroll;
+    const top = vi.spyOn(detail, 'getBoundingClientRect');
+
+    top.mockReturnValue({ ...new DOMRect(), top: 100 });
+    await user.click(screen.getByRole('tab', { name: 'Functions' }));
+    expect(scroll).not.toHaveBeenCalled();
+
+    top.mockReturnValue({ ...new DOMRect(), top: window.innerHeight + 200 });
+    await user.click(screen.getByRole('tab', { name: 'Scale to zero' }));
+    expect(scroll).toHaveBeenCalledOnce();
+
+    top.mockReturnValue({ ...new DOMRect(), top: -300 });
+    await user.click(screen.getByRole('tab', { name: 'Custom domains' }));
+    expect(scroll).toHaveBeenCalledTimes(2);
+
+    // Choosing with the keyboard shows the explanation too, without an animation.
+    await user.keyboard('{Home}');
+    expect(scroll).toHaveBeenCalledTimes(3);
+    expect(scroll).toHaveBeenLastCalledWith({ behavior: 'instant', block: 'start' });
+  });
+
+  it('says what each product does on its tile and starts each category at its first', async () => {
+    const user = userEvent.setup();
+    renderFeatures();
+    await screen.findByRole('tab', { name: 'Source deploys' });
+    for (const group of GROUPS) {
+      await user.click(screen.getByRole('tab', { name: group.title }));
+      expect(screen.getByRole('tab', { name: group.features[0].title })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+      const list = screen.getByRole('tablist', { name: 'Features' });
+      expect(within(list).getAllByRole('tab')).toHaveLength(group.features.length);
+      for (const feature of group.features) {
+        expect(within(list).getByRole('tab', { name: feature.title })).toHaveAccessibleDescription(
+          feature.line
+        );
+      }
     }
-    expect(within(services).queryByText(/coming soon/i)).not.toBeInTheDocument();
-    expect(
-      within(services).queryByRole('link', { name: /read platform docs/i })
-    ).not.toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: /hosting/i }));
+    await user.click(screen.getByRole('tab', { name: 'Hosting' }));
     expect(screen.getByRole('tab', { name: 'Source deploys' })).toHaveAttribute(
       'aria-selected',
       'true'
+    );
+  });
+
+  it('links to the full list and to the setup guides for coding agents', async () => {
+    const user = userEvent.setup();
+    renderFeatures();
+    expect(await screen.findByRole('link', { name: /see the full list/i })).toHaveAttribute(
+      'href',
+      '/features'
+    );
+    await user.click(screen.getByRole('tab', { name: 'AI & agents' }));
+    expect(screen.getByRole('link', { name: /pick your agent/i })).toHaveAttribute(
+      'href',
+      '/integrations'
     );
   });
 
@@ -104,36 +125,36 @@ describe('feature explorer', () => {
     const source = await screen.findByRole('tab', { name: 'Source deploys' });
     source.focus();
     await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('tab', { name: 'Scale to zero' })).toHaveFocus();
-    expect(screen.getByRole('tabpanel', { name: 'Scale to zero' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Compose projects' })).toHaveFocus();
+    expect(screen.getByRole('tabpanel', { name: 'Compose projects' })).toBeInTheDocument();
     await user.keyboard('{End}');
-    expect(screen.getByRole('tab', { name: 'Object storage' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'gRPC & streaming' })).toHaveFocus();
     await user.keyboard('{ArrowUp}');
-    expect(screen.getByRole('tab', { name: 'Secrets & config' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Custom domains' })).toHaveFocus();
     await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('tab', { name: 'Object storage' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'gRPC & streaming' })).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(source).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
-    expect(screen.getByRole('tab', { name: 'Object storage' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'gRPC & streaming' })).toHaveFocus();
     await user.keyboard('{Home}');
     expect(source).toHaveFocus();
-    const hosting = screen.getByRole('tab', { name: /hosting/i });
+    const hosting = screen.getByRole('tab', { name: 'Hosting' });
     hosting.focus();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('tab', { name: /data & tools/i })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Data' })).toHaveFocus();
     expect(screen.getByRole('tabpanel', { name: 'Managed Postgres' })).toBeInTheDocument();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('tab', { name: /work & releases/i })).toHaveFocus();
-    expect(screen.getByRole('tabpanel', { name: 'Service connections' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Background work' })).toHaveFocus();
+    expect(screen.getByRole('tabpanel', { name: 'Crons & delayed tasks' })).toBeInTheDocument();
   });
 
   it('connects every selector to the visible panel and only exposes the current description', async () => {
     const user = userEvent.setup();
     renderFeatures();
     await screen.findByRole('tab', { name: 'Source deploys' });
-    for (const group of [/hosting/i, /data & tools/i, /work & releases/i]) {
-      await user.click(screen.getByRole('tab', { name: group }));
+    for (const group of GROUPS) {
+      await user.click(screen.getByRole('tab', { name: group.title }));
       const list = screen.getByRole('tablist', { name: 'Features' });
       for (const tab of within(list).getAllByRole('tab')) {
         await user.click(tab);
@@ -147,16 +168,16 @@ describe('feature explorer', () => {
   });
 
   it.each([
-    ['Service connections', '/docs/internal-services', 'payments.internal'],
-    ['Crons & delayed tasks', '/docs/crons', 'Attempt 2'],
-    ['Webhooks', '/docs/inbound-webhooks', 'Signature OK'],
-    ['Realtime', '/docs/realtime', 'Asleep'],
-    ['Workflows', '/docs/code-workflows', 'Callback'],
-    ['Safe releases', '/docs/rollouts-automatic-canary', 'Version 42'],
-  ])('draws %s and links to its guide', async (name, href, figureText) => {
+    ['Security & access', 'Private services', '/docs/internal-services', 'payments.internal'],
+    ['Background work', 'Crons & delayed tasks', '/docs/crons', 'Attempt 2'],
+    ['Background work', 'Webhooks', '/docs/inbound-webhooks', 'Signature OK'],
+    ['Background work', 'Realtime', '/docs/realtime', 'Asleep'],
+    ['Background work', 'Workflows', '/docs/code-workflows', 'Callback'],
+    ['Releases', 'Safe releases', '/docs/rollouts-automatic-canary', 'Version 42'],
+  ])('in %s, draws %s and links to its guide', async (group, name, href, figureText) => {
     const user = userEvent.setup();
     renderFeatures();
-    await user.click(await screen.findByRole('tab', { name: /work & releases/i }));
+    await user.click(await screen.findByRole('tab', { name: group }));
     await user.click(screen.getByRole('tab', { name }));
     const panel = screen.getByRole('tabpanel', { name });
     expect(panel.querySelector('svg.hosting-diagram')).toHaveTextContent(figureText);
@@ -166,26 +187,38 @@ describe('feature explorer', () => {
     );
   });
 
-  it('draws every data product, marks the beta ones and links to its product page', async () => {
+  it('draws each product or shows its commands, and never a release-stage label', async () => {
     const user = userEvent.setup();
     renderFeatures();
-    await user.click(await screen.findByRole('tab', { name: /data & tools/i }));
-    const list = screen.getByRole('tablist', { name: 'Features' });
-    const tabs = within(list).getAllByRole('tab');
-    expect(tabs).toHaveLength(8);
-    for (const tab of tabs) {
-      await user.click(tab);
-      const panel = screen.getByRole('tabpanel', { name: tab.textContent!.replace(/\d+$/, '') });
-      expect(panel.querySelector('svg.hosting-diagram')!.childElementCount).toBeGreaterThan(3);
-      const href = within(panel)
-        .getByRole('link', { name: 'See how it works' })
-        .getAttribute('href')!;
-      const page = findFeature(href.replace('/features/', ''))!;
-      expect(page, href).toBeDefined();
-      const beta = panel.querySelector('.feature-availability')?.textContent === 'Beta';
-      expect(beta, href).toBe(page.maturity.includes('Beta'));
-      if (/hobby/i.test(page.plans) && !/free|all plans/i.test(page.plans)) {
-        expect(panel, href).toHaveTextContent('From the Hobby plan up.');
+    await screen.findByRole('tab', { name: 'Source deploys' });
+    for (const group of GROUPS) {
+      await user.click(screen.getByRole('tab', { name: group.title }));
+      for (const feature of group.features) {
+        await user.click(screen.getByRole('tab', { name: feature.title }));
+        const panel = screen.getByRole('tabpanel', { name: feature.title });
+        if (feature.code === undefined) {
+          expect(panel.querySelector('svg')!.childElementCount, feature.id).toBeGreaterThan(3);
+          expect(panel.querySelector('pre'), feature.id).toBeNull();
+        } else {
+          expect(panel.querySelector('pre')!.textContent!.trimEnd(), feature.id).toBe(feature.code);
+        }
+        expect(panel, feature.id).not.toHaveTextContent(/\b(beta|preview feature|GA)\b/i);
+      }
+    }
+  });
+
+  it('shows every product page, and says so when a product needs a paid plan', () => {
+    const shown = GROUPS.flatMap((group) => group.features);
+    // Pages about the whole platform, and MCP hosting, which is not open to every account.
+    const elsewhere = ['one-platform', 'reliability', 'portability', 'mcp-hosting'];
+    expect([...new Set([...shown.flatMap((f) => f.page ?? []), ...elsewhere])].sort()).toEqual(
+      FEATURES.map((feature) => feature.slug).sort()
+    );
+    expect(new Set(shown.map((feature) => feature.id)).size).toBe(shown.length);
+    for (const feature of shown) {
+      const page = feature.page ? findFeature(feature.page)! : undefined;
+      if (page && /hobby/i.test(page.plans) && !/free|all plans/i.test(page.plans)) {
+        expect(feature.description, feature.id).toMatch(/\b(Hobby|Pro|paid) plan|\bHobby\b/);
       }
     }
   });
@@ -195,8 +228,8 @@ describe('feature explorer', () => {
     renderFeatures();
     await screen.findByRole('tab', { name: 'Source deploys' });
     const slugs: string[] = [];
-    for (const group of [/hosting/i, /data & tools/i, /work & releases/i]) {
-      await user.click(screen.getByRole('tab', { name: group }));
+    for (const group of GROUPS) {
+      await user.click(screen.getByRole('tab', { name: group.title }));
       const list = screen.getByRole('tablist', { name: 'Features' });
       for (const tab of within(list).getAllByRole('tab')) {
         await user.click(tab);
@@ -207,6 +240,13 @@ describe('feature explorer', () => {
     expect(slugs).toContain('secrets');
     // Request tracing is not open to every account, so the page offers logs.
     expect(slugs).not.toContain('tracing');
-    for (const slug of slugs) expect(findDoc(slug), slug).toBeDefined();
+    for (const link of slugs) {
+      const [slug, section] = link.split('#');
+      expect(findDoc(slug), link).toBeDefined();
+      if (section) {
+        const ids = extractHeadings(docSource(slug)!).map((heading) => heading.id);
+        expect(ids, link).toContain(section);
+      }
+    }
   });
 });

@@ -34,6 +34,7 @@ import { WEBHOOK_TESTER_ROUTE } from './webhook-tester';
 import { JWT_DECODER_ROUTE } from './jwt-decoder';
 import { CURL_CONVERTER_ROUTE, CURL_LANGUAGE_PAGES, curlLanguageRoute } from './curl-converter';
 import { FEATURES } from './features';
+import { MORE_PRODUCTS, moreProductHref } from './more-products';
 import { SOLUTIONS } from './solutions';
 import { LANDING_FAQ, pricingDescription, pricingFaq } from './faq';
 import { formatCatalogPrice } from './plan-catalog-parser';
@@ -292,6 +293,9 @@ describe('site pages as Markdown', () => {
     const features = featuresIndexPage(SITE);
     for (const entry of FEATURES)
       expect(features).toContain(`](${SITE}/features/${entry.slug}.md)`);
+    for (const entry of MORE_PRODUCTS)
+      expect(features).toContain(`- [${entry.title}](${SITE}${moreProductHref(entry)}.md)`);
+    expect(features).not.toMatch(/ · (GA|Beta|Preview)/);
     expect(endsWithCanonical(features, '/features')).toBe(true);
     const solutions = solutionsIndexPage(SITE);
     for (const entry of SOLUTIONS)
