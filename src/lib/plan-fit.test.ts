@@ -3,7 +3,9 @@ import { PLAN_CATALOG } from './plan-catalog';
 import {
   PLAN_AUDIENCE,
   PLAN_MEMBERS,
+  allDayDatabasePlan,
   breakEvenGbHours,
+  databaseHoursPerDay,
   memoryLabel,
   startingSpendCap,
   teamCostExamples,
@@ -48,17 +50,34 @@ describe('plan fit', () => {
       [18.28, 30, 99],
       [36.56, 30, 99],
       [null, 125.13, 99],
+      [null, null, 99],
     ]);
     expect(rows.map((row) => row.costs.find((entry) => entry.best)?.plan)).toEqual([
       'Hobby',
       'Pro',
+      'Scale',
       'Scale',
     ]);
     expect(rows.map((row) => row.costs.map((entry) => entry.aboveStartingCap))).toEqual([
       [false, false, false],
       [true, false, false],
       [false, true, false],
+      [false, false, false],
     ]);
+  });
+
+  it('says how long each plan keeps a small database awake', () => {
+    expect(PLAN_CATALOG.plans.map(databaseHoursPerDay)).toEqual([0, 3, 10, 24]);
+    expect(allDayDatabasePlan(PLAN_CATALOG)).toBe(scale);
+    // Overage ends at twice the allowance, so it cannot make Pro an all-day plan.
+    const doubled = {
+      ...pro,
+      postgres: {
+        ...pro.postgres!,
+        computeCuHoursPerMonth: pro.postgres!.computeCuHoursPerMonth * 2,
+      },
+    };
+    expect(databaseHoursPerDay(doubled)).toBeLessThan(24);
   });
 
   it('finds where Scale costs less than Pro', () => {

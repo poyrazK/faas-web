@@ -5,7 +5,7 @@ import { motion, useInView } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
 import { FREE_PLAN, PLAN_CATALOG, formatPlanPrice } from '@/lib/plan-catalog';
-import { PLAN_AUDIENCE, PLAN_MEMBERS, TEAM_PLAN } from '@/lib/plan-fit';
+import { PLAN_AUDIENCE, PLAN_MEMBERS, TEAM_PLAN, databaseHoursPerDay } from '@/lib/plan-fit';
 import type { CatalogPlan } from '@/lib/plan-catalog-parser';
 import { EASE, Reveal } from './reveal';
 import { SteppedBars } from './shaders/stepped-bars';
@@ -58,6 +58,7 @@ function PlanColumn({ plan, index }: { plan: CatalogPlan; index: number }) {
           'RAM / app': `${plan.ramMb} MB`,
           'Included GB-RAM-hours': plan.includedGbHours,
           'Postgres databases': plan.postgres?.databases ?? '—',
+          'Database awake / day': plan.postgres ? `${databaseHoursPerDay(plan)} hours` : '—',
           'Postgres storage': plan.postgres ? `${plan.postgres.storageGib} GiB` : '—',
           'App traffic / month': `${plan.appEgressGib.toLocaleString('en-US')} GiB`,
           'App layer': `${plan.appLayerMb} MB`,
@@ -172,6 +173,7 @@ export function Pricing() {
           <p className="max-w-2xl text-muted-foreground">
             Prices are in USD per month before tax. Compute past the included amount costs{' '}
             {formatPlanPrice(PLAN_CATALOG.overagePerGbHour)} per GB-RAM-hour, up to your spend cap.
+            Database hours are for one small database. Several databases share them.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <Link

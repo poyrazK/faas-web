@@ -1,7 +1,7 @@
 import { formatCatalogPrice, type CatalogPlan } from './plan-catalog-parser.ts';
 import type { FaqEntry } from './faq.ts';
 import { comparisonPageTitle } from './collection-meta.ts';
-import { PLAN_MEMBERS, teamPlan } from './plan-fit.ts';
+import { PLAN_MEMBERS, allDayDatabasePlan, databaseHoursPerDay, teamPlan } from './plan-fit.ts';
 
 export { comparisonPageTitle };
 
@@ -66,14 +66,6 @@ export interface Comparison {
 
 const HOURS_PER_MONTH = 730;
 
-/** The smallest compute a running database uses, in CU (docs/postgres). */
-const DATABASE_CU = 0.25;
-
-/** Hours a day the plan's database compute covers, in a month of 30 days. */
-function databaseHoursPerDay(plan: CatalogPlan): number {
-  return (plan.postgres?.computeCuHoursPerMonth ?? 0) / DATABASE_CU / 30;
-}
-
 function gregaleFacts(catalog: Catalog) {
   const usd = (amount: number) => formatCatalogPrice(amount, catalog.currency);
   const [free, ...paid] = catalog.plans;
@@ -88,9 +80,7 @@ function gregaleFacts(catalog: Catalog) {
   const partTimeGbHours = Math.round(gb * 8 * (HOURS_PER_MONTH / 24));
   const apps = (n: number) => `${n} ${n === 1 ? 'app' : 'apps'}`;
   const pro = teamPlan(catalog);
-  // The first plan whose database compute covers a database that never sleeps.
-  const allDay = paid.find((plan) => databaseHoursPerDay(plan) >= 24)!;
-  const databaseHours = (plan: CatalogPlan) => Math.floor(databaseHoursPerDay(plan));
+  const allDay = allDayDatabasePlan(catalog);
   const [, ...larger] = paid;
   return {
     usd,
@@ -99,8 +89,8 @@ function gregaleFacts(catalog: Catalog) {
     allDay,
     hobbyDatabase:
       `Gregale ${hobby.name} includes a database with compute for about ` +
-      `${databaseHours(hobby)} hours awake a day`,
-    proDatabaseHours: databaseHours(pro),
+      `${databaseHoursPerDay(hobby)} hours awake a day`,
+    proDatabaseHours: databaseHoursPerDay(pro),
     hobbyRam: `${hobby.ramMb} MB`,
     alwaysOn: usd(Math.round(alwaysOnCost * 100) / 100),
     partTimeGbHours,
@@ -133,8 +123,8 @@ function gregaleFacts(catalog: Catalog) {
         '. Each member has a role, such as developer or viewer. Team organizations are in beta.',
       postgres:
         `Managed PostgreSQL on ${hobby.name} and above, bound to the app as DATABASE_URL. It sleeps ` +
-        `when idle: ${hobby.name} includes compute for about ${databaseHours(hobby)} hours awake a day, ` +
-        `${pro.name} for ${databaseHours(pro)} and ${allDay.name} for a database that never sleeps.`,
+        `when idle: ${hobby.name} includes compute for about ${databaseHoursPerDay(hobby)} hours awake a day, ` +
+        `${pro.name} for ${databaseHoursPerDay(pro)} and ${allDay.name} for a database that never sleeps.`,
       previews:
         `A preview environment per open pull request: up to ${hobby.previewEnvironments} at once on ` +
         `${hobby.name}` +

@@ -3,6 +3,7 @@ import { formatCatalogPrice, type CatalogPlan } from './plan-catalog-parser.ts';
 import {
   PLAN_MEMBERS,
   breakEvenGbHours,
+  databaseHoursPerDay,
   startingSpendCap,
   teamPlan,
   teamPlanHolds,
@@ -113,6 +114,23 @@ export function pricingFaq(catalog: Catalog): FaqEntry[] {
         `Extra compute is billed at ${usd(catalog.overagePerGbHour)} per GB-RAM-hour until you reach your spend cap. ` +
         `The cap starts at ${paid.map((plan) => `${usd(startingSpendCap(catalog, plan))} on ${plan.name}`).join(', ')}, and you can change it. ` +
         'At the cap your apps stop and new requests get an error, so the bill cannot grow further. Set an alert before that point.',
+    },
+    {
+      question: 'How long can our database be awake?',
+      answer:
+        `One small database can be awake ${paid
+          .map((plan) => {
+            const hours = databaseHoursPerDay(plan);
+            return hours === 24
+              ? `all day on ${plan.name}`
+              : `about ${hours} hours a day on ${plan.name}`;
+          })
+          .join(', ')
+          .replace(/, ([^,]*)$/, ' and $1')}. ` +
+        'Your databases share that time, and one that needs more power uses it faster. ' +
+        'A database sleeps after 2 minutes without activity, and sleeping uses no time. ' +
+        'If the time runs out, your databases stop until the 1st of the next month or until you upgrade, and they keep their data. ' +
+        `With database overage on, they can run for up to twice the included time. Overage is billed, and it is on from the start on ${largest.name}.`,
     },
     {
       question: 'Can we change the plan later?',
