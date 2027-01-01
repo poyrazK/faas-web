@@ -1,6 +1,7 @@
 import { formatCatalogPrice, type CatalogPlan } from './plan-catalog-parser.ts';
 import type { FaqEntry } from './faq.ts';
 import { comparisonPageTitle } from './collection-meta.ts';
+import { PLAN_MEMBERS, teamPlan } from './plan-fit.ts';
 
 export { comparisonPageTitle };
 
@@ -65,6 +66,14 @@ export interface Comparison {
 
 const HOURS_PER_MONTH = 730;
 
+/** The smallest compute a running database uses, in CU (docs/postgres). */
+const DATABASE_CU = 0.25;
+
+/** Hours a day the plan's database compute covers, in a month of 30 days. */
+function databaseHoursPerDay(plan: CatalogPlan): number {
+  return (plan.postgres?.computeCuHoursPerMonth ?? 0) / DATABASE_CU / 30;
+}
+
 function gregaleFacts(catalog: Catalog) {
   const usd = (amount: number) => formatCatalogPrice(amount, catalog.currency);
   const [free, ...paid] = catalog.plans;
@@ -78,9 +87,20 @@ function gregaleFacts(catalog: Catalog) {
   // The same app awake about eight hours a day.
   const partTimeGbHours = Math.round(gb * 8 * (HOURS_PER_MONTH / 24));
   const apps = (n: number) => `${n} ${n === 1 ? 'app' : 'apps'}`;
+  const pro = teamPlan(catalog);
+  // The first plan whose database compute covers a database that never sleeps.
+  const allDay = paid.find((plan) => databaseHoursPerDay(plan) >= 24)!;
+  const databaseHours = (plan: CatalogPlan) => Math.floor(databaseHoursPerDay(plan));
+  const [, ...larger] = paid;
   return {
     usd,
     hobby,
+    pro,
+    allDay,
+    hobbyDatabase:
+      `Gregale ${hobby.name} includes a database with compute for about ` +
+      `${databaseHours(hobby)} hours awake a day`,
+    proDatabaseHours: databaseHours(pro),
     hobbyRam: `${hobby.ramMb} MB`,
     alwaysOn: usd(Math.round(alwaysOnCost * 100) / 100),
     partTimeGbHours,
@@ -102,8 +122,29 @@ function gregaleFacts(catalog: Catalog) {
         'disk, by default within 10 minutes and sooner when the node needs the memory. An ' +
         'app doing background work keeps running, and billed, while it works. On every plan.',
       isolation: 'A Firecracker microVM per instance.',
-      postgres: `Managed PostgreSQL on ${hobby.name} and above, bound to the app as DATABASE_URL.`,
-      previews: 'A preview environment per open pull request, on every plan including Free.',
+      team:
+        `Nothing per person. ${hobby.name} (${usd(hobby.monthly)} a month) holds ${PLAN_MEMBERS[hobby.name]} members` +
+        larger
+          .map(
+            (plan, index) =>
+              `${index === larger.length - 1 ? ' and' : ','} ${plan.name} (${usd(plan.monthly)}) ${PLAN_MEMBERS[plan.name]}`
+          )
+          .join('') +
+        '. Each member has a role, such as developer or viewer. Team organizations are in beta.',
+      postgres:
+        `Managed PostgreSQL on ${hobby.name} and above, bound to the app as DATABASE_URL. It sleeps ` +
+        `when idle: ${hobby.name} includes compute for about ${databaseHours(hobby)} hours awake a day, ` +
+        `${pro.name} for ${databaseHours(pro)} and ${allDay.name} for a database that never sleeps.`,
+      previews:
+        `A preview environment per open pull request: up to ${hobby.previewEnvironments} at once on ` +
+        `${hobby.name}` +
+        larger
+          .map(
+            (plan, index) =>
+              `${index === larger.length - 1 ? ' and' : ','} ${plan.previewEnvironments} on ${plan.name}`
+          )
+          .join('') +
+        '.',
       disk: 'No durable local disk. Keep state in managed PostgreSQL or object storage.',
       regions: 'One region today: Beauharnois, Canada.',
       releases:
@@ -126,12 +167,20 @@ export function comparisons(catalog: Catalog): Comparison[] {
     `The same app serving around the clock costs about ${g.alwaysOn}. Gregale stops billing ` +
     `about a second after a request ends, so the bill follows the time your app spends ` +
     `answering. ${them}`;
+  const teamAnswer = (them: string) =>
+    `On Gregale the plan covers everyone, with no charge per person. For five people running an ` +
+    `API, a worker and a Postgres database, ${g.pro.name} is ${g.usd(g.pro.monthly)} a month while ` +
+    `the database is awake up to about ${g.proDatabaseHours} hours a day. That includes releases ` +
+    `that roll themselves back and ${g.pro.previewEnvironments} pull request previews at once. ` +
+    `A database that is queried ` +
+    `around the clock, for example by a worker that polls it, needs ${g.allDay.name} at ` +
+    `${g.usd(g.allDay.monthly)}. ${them}`;
 
   return [
     {
       slug: 'heroku',
       competitor: 'Heroku',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Heroku: pricing, idle apps, safe releases, databases and previews compared, ' +
         'and how to move a Heroku app without code changes.',
@@ -142,6 +191,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'Heroku Basic dyno: $7 a month, 0.5 GB, always on. Eco is $5 a month, for personal accounts only.',
         },
         {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Nothing per person: a Heroku Team holds up to 25 members and pays for its dynos and add-ons. Teams can’t use the $5 Eco dynos, so each process starts at $7 a month.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'Preboot (Standard and Performance dynos) starts the new dynos before stopping the old ones. Rolling back is a manual command.',
+        },
+        {
           topic: 'How compute is billed',
           gregale: g.rows.billing,
           them: 'A monthly price per dyno. Each web and worker process is its own dyno.',
@@ -150,11 +209,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them: 'Eco dynos sleep after 30 minutes. Basic and larger dynos run all the time.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'Preboot (Standard and Performance dynos) starts the new dynos before stopping the old ones. Rolling back is a manual command.',
         },
         {
           topic: 'Postgres',
@@ -187,10 +241,11 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'You need to choose between several regions or run in an isolated private network.',
         'Your app is busy around the clock, where a $7 Basic dyno costs less than paying by the hour.',
         'You want a managed Postgres for $5 a month without a bigger plan.',
+        `Your database is busy day and night. Gregale includes that much database compute from ${g.allDay.name}, ${g.usd(g.allDay.monthly)} a month.`,
       ],
       gregaleFits: [
         'You want every release to reach real traffic gradually and roll itself back if it fails.',
-        'You want a free plan to start, or apps that cost nothing while nobody is using them.',
+        'You want previews and a staging copy that cost nothing while nobody is using them.',
         'You run several small APIs or services that are idle much of the day.',
         'You want a preview environment for every pull request without extra setup.',
       ],
@@ -207,8 +262,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
           question: 'How much does Gregale cost compared with Heroku?',
           answer: costAnswer(
             'A Heroku Basic dyno with 0.5 GB is $7 a month and always on, so Heroku costs less for ' +
-              'one app that never idles. Its smallest Postgres adds $5 a month; Gregale Hobby includes ' +
-              'a database.'
+              'one app that never idles. Its smallest Postgres adds $5 a month; ' +
+              `${g.hobbyDatabase}.`
+          ),
+        },
+        {
+          question: 'What does a team of five pay on Gregale and Heroku?',
+          answer: teamAnswer(
+            'On Heroku, two Basic dynos and the smallest Postgres are $19 a month, always on, and a Team of up to 25 people adds nothing. A staging copy costs the same again.'
           ),
         },
         {
@@ -218,12 +279,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
             'Node, Python and Go from source without a Dockerfile, and takes config vars as ' +
             'environment variables and secrets. Heroku Scheduler jobs become crons and worker ' +
             'dynos become background services.',
-        },
-        {
-          question: 'Does Gregale have a free plan like Heroku used to?',
-          answer:
-            `Yes. ${g.rows.free} Heroku's lowest price is the $5 Eco plan, which sleeps after ` +
-            '30 minutes.',
         },
         {
           question: 'What happens if a release breaks?',
@@ -243,12 +298,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'Heroku review apps',
           url: 'https://devcenter.heroku.com/articles/github-integration-review-apps',
         },
+        { label: 'Heroku Teams', url: 'https://devcenter.heroku.com/articles/heroku-teams' },
       ],
     },
     {
       slug: 'render',
       competitor: 'Render',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Render: instance pricing, idle apps, safe releases and databases ' +
         'compared, and how to move a Render web service.',
@@ -259,6 +315,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them: 'Render Starter instance: $7 a month, 512 MB and 0.5 CPU, always on.',
         },
         {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'A Pro workspace: $25 a month with unlimited members, plus each instance. A Hobby workspace has one member.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'Zero-downtime deploys, except for services with a persistent disk: the new instance takes all traffic once it is healthy. Rolling back is manual.',
+        },
+        {
           topic: 'How compute is billed',
           gregale: g.rows.billing,
           them: 'A Render workspace plan (Hobby $0, Pro $25 a month) plus a monthly price per instance.',
@@ -267,11 +333,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them: 'Only Free web services spin down. Paid instances run all the time.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'Zero-downtime deploys, except for services with a persistent disk: the new instance takes all traffic once it is healthy. Rolling back is manual.',
         },
         {
           topic: 'Postgres',
@@ -305,6 +366,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'You need a persistent disk attached to a service.',
         'You host static sites alongside your services.',
         'Your service is busy around the clock, where a $7 Starter instance costs less.',
+        `Your database is busy day and night. Gregale includes that much database compute from ${g.allDay.name}, ${g.usd(g.allDay.monthly)} a month.`,
       ],
       gregaleFits: [
         'You want every release to reach real traffic gradually and roll itself back if it fails.',
@@ -326,8 +388,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
           question: 'How much does Gregale cost compared with Render?',
           answer: costAnswer(
             'A Render Starter instance with 512 MB is $7 a month and always on, so Render costs less ' +
-              'for one app that never idles. Its smallest paid Postgres adds $6 a month; Gregale Hobby ' +
-              'includes a database.'
+              'for one app that never idles. Its smallest paid Postgres adds $6 a month. ' +
+              `${g.hobbyDatabase}.`
+          ),
+        },
+        {
+          question: 'What does a team of five pay on Gregale and Render?',
+          answer: teamAnswer(
+            'On Render, a Pro workspace is $25, two Starter instances are $14 and the smallest Postgres is $6: $45 a month, always on. A staging copy adds $20.'
           ),
         },
         {
@@ -364,18 +432,32 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'Render preview environments',
           url: 'https://render.com/docs/preview-environments',
         },
+        {
+          label: 'Render features by plan',
+          url: 'https://render.com/docs/platform-features-by-plan',
+        },
       ],
     },
     {
       slug: 'railway',
       competitor: 'Railway',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary: `Railway Hobby includes $5 of usage. Gregale ${g.hobby.name} costs ${g.usd(g.hobby.monthly)} a month and includes managed Postgres. Compare compute, idle time and rollbacks.`,
       rows: [
         {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Railway Hobby costs $5 a month with $5 of usage included. At $8 of usage, the total is $8 before tax.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Pro: from $20 a month with $20 of usage included and unlimited seats. A Hobby workspace is for one developer, and its projects can have up to 3 members.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'With a health check configured, traffic switches after the endpoint returns a 2xx response. You can roll back from the dashboard.',
         },
         {
           topic: 'How compute is billed',
@@ -389,11 +471,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
             'Free services sleep when idle. Other services run, and bill, all the time unless you turn on ' +
             'the Serverless setting, which sleeps a service 5 to 10 minutes after its last outbound ' +
             'traffic. An active database connection can keep the service awake.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'With a health check configured, traffic switches after the endpoint returns a 2xx response. You can roll back from the dashboard.',
         },
         {
           topic: 'Databases',
@@ -422,6 +499,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'Your app runs all day: Railway charges less per GB of memory for a process that never stops.',
         'You want MySQL or MongoDB alongside Postgres in one click.',
         'You need a volume for files that survive restarts.',
+        `Your database is busy day and night. Gregale includes that much database compute from ${g.allDay.name}, ${g.usd(g.allDay.monthly)} a month.`,
       ],
       gregaleFits: [
         'You want every release to reach real traffic gradually and roll itself back if it fails.',
@@ -443,6 +521,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           answer:
             `For a single service using $3 of resources a month, Railway Hobby costs $5 and Gregale ${g.hobby.name} starts at ${g.usd(g.hobby.monthly)}. ` +
             `For an app with a database, add the memory, CPU and volume charges for both services on Railway. Gregale ${g.hobby.name} includes managed PostgreSQL and ${g.hobby.includedGbHours} GB-RAM-hours for apps. Check the database allowance separately.`,
+        },
+        {
+          question: 'What does a team of five pay on Gregale and Railway?',
+          answer: teamAnswer(
+            'Railway Pro starts at $20 a month with that much usage included and no charge per seat. Three small processes that use little memory can fit inside it, so Railway often costs less for this setup.'
+          ),
         },
         {
           question: 'Can I move a Railway service to Gregale?',
@@ -487,7 +571,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
     {
       slug: 'fly',
       competitor: 'Fly.io',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Fly.io: Machine pricing, auto-stop and canary releases compared, and ' +
         'what moving an app to Gregale involves.',
@@ -498,6 +582,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them:
             'Fly.io Developer plan: no monthly fee, you pay for what you use. A shared-cpu-1x Machine ' +
             'is $2.19 a month with 256 MB, $3.69 with 512 MB or $6.70 with 1 GB.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'The Team plan: $250 a month with $150 of usage included and unlimited users. The Developer plan has no monthly fee, but holds up to 3 users.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'Rolling by default; you can choose canary (one new Machine is health-checked, then a rolling restart) or blue-green.',
         },
         {
           topic: 'How compute is billed',
@@ -512,11 +606,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them:
             'Machines can stop or suspend after several idle minutes and start again on the next ' +
             'request: about 2 seconds or more from stopped, a few hundred milliseconds from suspended.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'Rolling by default; you can choose canary (one new Machine is health-checked, then a rolling restart) or blue-green.',
         },
         {
           topic: 'Isolation',
@@ -552,11 +641,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'You want to run in several regions across North America, Europe and Asia.',
         'You want low-level control of each Machine, its size and its volumes.',
         'Your app runs all day: Fly charges less per GB of memory for an always-on Machine.',
+        `Your database is busy day and night. Gregale includes that much database compute from ${g.allDay.name}, ${g.usd(g.allDay.monthly)} a month.`,
       ],
       gregaleFits: [
         'You want every release to reach real traffic gradually and roll itself back if it fails.',
         'You want to deploy from source without writing infrastructure configuration.',
         'You want preview environments, crons and background services built in.',
+        'You are four or more people and don’t need a $250 plan for the seats.',
         'You want a monthly allowance with a hard spend cap.',
       ],
       migrateDoc: 'migrate-from-fly',
@@ -572,8 +663,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
           question: 'How much does Gregale cost compared with Fly.io?',
           answer: costAnswer(
             'A Fly.io shared-cpu-1x Machine is $3.69 a month with 512 MB, so Fly.io costs less for ' +
-              'an app that never idles. Its smallest Managed Postgres adds $4 a month; Gregale Hobby ' +
-              'includes a database.'
+              'an app that never idles. Its smallest Managed Postgres adds $4 a month. ' +
+              `${g.hobbyDatabase}.`
+          ),
+        },
+        {
+          question: 'What does a team of five pay on Gregale and Fly.io?',
+          answer: teamAnswer(
+            'On Fly.io, a fourth person means the Team plan at $250 a month, which includes $150 of usage. The setup itself is small: two 512 MB Machines are $7.38 a month, and Managed Postgres is $4 to $38. With three people or fewer, you pay only for that usage.'
           ),
         },
         {
@@ -617,7 +714,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
     {
       slug: 'cloud-run',
       competitor: 'Google Cloud Run',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Google Cloud Run: request-based pricing, cold starts, automatic canary ' +
         'rollbacks, managed PostgreSQL and preview environments compared.',
@@ -628,6 +725,18 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them:
             'Pay per use: $0.00002400 per vCPU-second, $0.00000250 per GiB-second and ' +
             '$0.40 per million requests in Tier 1 regions.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Nothing per person: access is managed in Google Cloud IAM, which is free. You choose the roles for each person and service.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them:
+            'Revisions shift 100% by default; manual traffic splitting is built in, while ' +
+            'automated canary phases and rollbacks require Google Cloud Deploy.',
         },
         {
           topic: 'How compute is billed',
@@ -642,13 +751,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them:
             'Scales to zero after traffic stops and shuts down the container; minimum warm ' +
             'instances stay billed continuously.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them:
-            'Revisions shift 100% by default; manual traffic splitting is built in, while ' +
-            'automated canary phases and rollbacks require Google Cloud Deploy.',
         },
         {
           topic: 'Isolation',
@@ -713,6 +815,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and Google Cloud Run?',
+          answer: teamAnswer(
+            'Google charges nothing per person either. The cost is in what runs all month: a worker or a minimum instance, and a Cloud SQL database, are billed for every hour. Price those two first.'
+          ),
+        },
+        {
           question: 'Can I move a Google Cloud Run service to Gregale?',
           answer:
             'Yes. Any Dockerfile or standard HTTP server listening on PORT deploys directly with ' +
@@ -744,12 +852,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'Cloud Run execution environments',
           url: 'https://docs.cloud.google.com/run/docs/about-execution-environments',
         },
+        { label: 'Google Cloud IAM pricing', url: 'https://cloud.google.com/iam/pricing' },
       ],
     },
     {
       slug: 'vercel',
       competitor: 'Vercel',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Vercel for backends: what each bills, how long a request may run, WebSockets, ' +
         'daemons, Postgres and gradual releases, and how to move an app.',
@@ -758,6 +867,18 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Vercel Pro is $20 a month with 1 developer seat and $20 of usage credit. Each extra developer seat is $20; viewer seats are free.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: '$100 a month on Pro: $20 with the first developer seat, then $20 for each of the other four. Viewers are free. With Auto Approval on, a new person’s commit to a private repository can add a $20 seat by itself.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them:
+            'A new deploy goes live at once, with instant manual rollback. Rolling Releases shift traffic ' +
+            'in stages you configure, for one project on Pro and custom limits on Enterprise.',
         },
         {
           topic: 'How compute is billed',
@@ -773,13 +894,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them:
             'Functions scale to zero, and memory is billed until the last request in flight finishes. ' +
             'Daemons, in public beta, run all the time and bill memory for every hour they run.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them:
-            'A new deploy goes live at once, with instant manual rollback. Rolling Releases shift traffic ' +
-            'in stages you configure, for one project on Pro and custom limits on Enterprise.',
         },
         {
           topic: 'Isolation',
@@ -856,6 +970,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and Vercel?',
+          answer: teamAnswer(
+            'On Vercel Pro, five developers are $100 a month before usage above the $20 credit, and the database is a separate Marketplace bill. People who only look at deployments and comment are free viewers.'
+          ),
+        },
+        {
           question: 'Can I move a Next.js or backend app from Vercel to Gregale?',
           answer:
             'Yes. Next.js apps configured for standalone server output and any Node or Python ' +
@@ -893,12 +1013,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
         { label: 'Vercel WebSockets', url: 'https://vercel.com/docs/functions/websockets' },
         { label: 'Vercel Daemons', url: 'https://vercel.com/docs/daemons' },
         { label: 'Vercel Rolling Releases', url: 'https://vercel.com/docs/rolling-releases' },
+        { label: 'Vercel Pro seats', url: 'https://vercel.com/docs/plans/pro-plan' },
       ],
     },
     {
       slug: 'koyeb',
       competitor: 'Koyeb',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Koyeb: what new accounts pay since the free plan closed, how fast idle apps stop ' +
         'billing and wake, Postgres, regions and gradual releases compared.',
@@ -910,6 +1031,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
             'Koyeb Pro: $29 a month including $10 of compute, required for new organizations. ' +
             'Instances from Eco Nano at $1.61 a month (0.1 vCPU, 256 MB) or Eco Micro at $2.68 ' +
             'a month (0.25 vCPU, 512 MB).',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Pro: $29 a month plus compute above the included $10, for up to 10 users. Scale, at $299, holds 50.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'Immutable versions with health checks; deployments roll back manually.',
         },
         {
           topic: 'How compute is billed',
@@ -924,11 +1055,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them:
             'Standard instances sleep after 5 idle minutes by default. Waking takes 1 to 5 seconds from ' +
             'Deep Sleep, or about 200 ms from Light Sleep. Both are in public preview.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'Immutable versions with health checks; deployments roll back manually.',
         },
         {
           topic: 'Isolation',
@@ -970,12 +1096,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'You need several regions or serverless GPU instances.',
         'You need a persistent volume attached to a service.',
         'You already have a Koyeb organization on the Starter plan, which Koyeb says keeps working.',
+        `Your database is busy day and night. Gregale includes that much database compute from ${g.allDay.name}, ${g.usd(g.allDay.monthly)} a month.`,
       ],
       gregaleFits: [
-        'You are a new customer and want to start free, or pay $10 a month with a managed Postgres included, instead of $29.',
+        `You are up to ${PLAN_MEMBERS[g.hobby.name]} people and want to start at ${g.usd(g.hobby.monthly)} a month with a managed Postgres included, instead of $29.`,
         'You want idle apps to stop billing about a second after a request instead of after 5 minutes.',
         'You want every release to reach real traffic gradually and roll itself back if it fails.',
-        'You want a preview environment for every pull request, on the free plan too.',
+        'You want a preview environment for every pull request without building the workflow.',
       ],
       migrateDoc: 'migrate-from-koyeb',
       migrateLabel: 'Migrate from Koyeb',
@@ -991,7 +1118,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
           question: 'How much does Gregale cost compared with Koyeb?',
           answer: costAnswer(
             'New Koyeb organizations pay $29 a month for Pro, which includes $10 of compute. A Koyeb ' +
-              'Small Postgres that never sleeps is $29.76 a month; Gregale Hobby includes a database.'
+              'Small Postgres that never sleeps is $29.76 a month; ' +
+              `${g.hobbyDatabase}.`
+          ),
+        },
+        {
+          question: 'What does a team of five pay on Gregale and Koyeb?',
+          answer: teamAnswer(
+            'On Koyeb, Pro is $29 for up to 10 users and includes $10 of compute. Two Eco Micro instances and a Small Postgres that never sleeps use $35.12, so the total is $54.12 a month before storage.'
           ),
         },
         {
@@ -1029,7 +1163,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
     {
       slug: 'northflank',
       competitor: 'Northflank',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Northflank: what an always-on or idle app costs, running in your own cloud, ' +
         'regions, databases, previews and gradual releases compared.',
@@ -1040,6 +1174,18 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them:
             'Pay as you go, no monthly fee: $0.01667 per vCPU-hour and $0.00833 per GB-hour. A 0.5 vCPU ' +
             'service with 1 GB is $12 a month, 1 vCPU with 2 GB is $24.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Nothing per person: every plan has unlimited users, and you pay for the compute you run.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them:
+            'Pipelines and release flows you configure, with approval gates, one-click rollback, and ' +
+            'automatic rollback when health checks fail after a release.',
         },
         {
           topic: 'How compute is billed',
@@ -1054,13 +1200,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           them:
             'Containers run and bill all the time unless you scale them down; autoscaling keeps the ' +
             'minimum number of instances you set.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them:
-            'Pipelines and release flows you configure, with approval gates, one-click rollback, and ' +
-            'automatic rollback when health checks fail after a release.',
         },
         {
           topic: 'Isolation',
@@ -1102,6 +1241,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'You want a free service that never sleeps, with a database, and don’t mind adding a card.',
         'You need GPUs, a choice of regions, or MySQL, MongoDB and Redis next to Postgres.',
         'You need detailed roles and approvals across many teams and clusters.',
+        `Your database is busy day and night. Gregale includes that much database compute from ${g.allDay.name}, ${g.usd(g.allDay.monthly)} a month.`,
       ],
       gregaleFits: [
         'Your APIs get occasional traffic, and you want billing to stop about a second after each request.',
@@ -1122,7 +1262,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
           answer: costAnswer(
             'A Northflank service with 0.5 vCPU and 1 GB is $12 a month and always on, so Northflank ' +
               'costs less for one app that never idles. A database adds its own CPU, memory and disk; ' +
-              'Gregale Hobby includes one. Northflank’s free Sandbox runs 2 services and 1 database.'
+              `${g.hobbyDatabase}. Northflank’s free Sandbox runs 2 services and 1 database.`
+          ),
+        },
+        {
+          question: 'What does a team of five pay on Gregale and Northflank?',
+          answer: teamAnswer(
+            'On Northflank, two services with 0.2 vCPU and 512 MB are $10.80 a month, and a Postgres with 0.5 vCPU, 1 GB and a 10 GB disk is $13.17: $23.97, always on, for any number of users. A staging copy adds its own compute.'
           ),
         },
         {
@@ -1165,7 +1311,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
     {
       slug: 'coolify',
       competitor: 'Coolify',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Coolify: running your own server against a managed platform. Costs, idle apps, backups, isolation and releases compared, and who does the upkeep.',
       rows: [
@@ -1173,6 +1319,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Coolify Cloud starts at $5 a month for up to 2 servers (+$3 per extra server), plus your underlying VPS cost.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Nothing per person: teams and members are unlimited, self-hosted or on Coolify Cloud. On Cloud, each extra team needs its own subscription.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'Rolling updates: the new container takes over once its health check passes, if you set one. Rolling back means redeploying an earlier image.',
         },
         {
           topic: 'How compute is billed',
@@ -1183,11 +1339,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them: 'Apps keep running on your server, and the server costs the same whether they are busy or idle.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'Rolling updates: the new container takes over once its health check passes, if you set one. Rolling back means redeploying an earlier image.',
         },
         {
           topic: 'Isolation',
@@ -1249,6 +1400,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and Coolify?',
+          answer: teamAnswer(
+            'Coolify doesn’t charge per person. You pay for the server, for example $24 a month for 4 GB at DigitalOcean, and $5 for Coolify Cloud if you don’t host Coolify yourself. The difference is who patches the server and tests the backups.'
+          ),
+        },
+        {
           question: 'Why switch from Coolify on a VPS to Gregale?',
           answer:
             'To stop running the server. On Coolify you own updates, disk space, backups and recovery for the machine and everything on it. Gregale does that part, isolates each app in its own microVM, rolls a failing release back on its own and stops at a spend cap you set. You give up Docker volumes, root access and the freedom to host anywhere.',
@@ -1270,12 +1427,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'Coolify preview deployments',
           url: 'https://coolify.io/docs/applications/ci-cd/github/preview-deploy',
         },
+        {
+          label: 'DigitalOcean Droplet pricing',
+          url: 'https://www.digitalocean.com/pricing/droplets',
+        },
       ],
     },
     {
       slug: 'cloudflare-workers',
       competitor: 'Cloudflare Workers',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Cloudflare Workers: JavaScript at the edge against a normal server in a microVM. Limits, Python and Docker, Postgres, WebSockets and prices compared.',
       rows: [
@@ -1283,6 +1444,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Workers Paid: $5 a month minimum with 10M requests and 30M CPU ms included ($0.30/M extra requests, $0.02/M extra CPU ms); Containers bill extra CPU, RAM and disk.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'The $5 is per account. You add people as members and choose what each one can change, and the Workers price list has no charge per member.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'Gradual deployments split traffic by percentages you set between Worker versions; you watch the errors and roll back yourself.',
         },
         {
           topic: 'How compute is billed',
@@ -1293,11 +1464,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them: 'Workers cost nothing between requests. Containers stop billing when they go to sleep, after a timeout you can set.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'Gradual deployments split traffic by percentages you set between Worker versions; you watch the errors and roll back yourself.',
         },
         {
           topic: 'Isolation',
@@ -1359,6 +1525,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and Cloudflare Workers?',
+          answer: teamAnswer(
+            'Workers Paid is $5 a month for the account, so a JavaScript API costs less there. The PostgreSQL database comes from another company, with its own bill and its own list of people.'
+          ),
+        },
+        {
           question:
             'Why run Python FastAPI or MCP servers on Gregale instead of Cloudflare Workers?',
           answer:
@@ -1387,12 +1559,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'Cloudflare gradual deployments',
           url: 'https://developers.cloudflare.com/workers/configuration/versions-and-deployments/gradual-deployments/',
         },
+        {
+          label: 'Cloudflare members and permissions',
+          url: 'https://developers.cloudflare.com/fundamentals/manage-members/',
+        },
       ],
     },
     {
       slug: 'aws',
       competitor: 'AWS App Runner',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'AWS App Runner is closed to new customers. What it still costs, how Gregale differs on idle billing, Postgres and releases, and when to stay on AWS.',
       rows: [
@@ -1400,6 +1576,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Minimum instance is 0.25 vCPU / 0.5 GB: provisioned memory bills continuously at ~$0.007/GB-hour (US/EU) plus ~$0.064/vCPU-hour while handling requests, optional source build-minute fees and automated deployment fees.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Nothing per person: AWS IAM has no additional charge. You write the policies for each person and service.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'Each deploy replaces the running version once the new one passes its health checks.',
         },
         {
           topic: 'How compute is billed',
@@ -1410,11 +1596,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them: 'Keeps at least 1 warm provisioned instance billed for memory (~$0.007/GB-hour) unless manually or programmatically paused; paused services stop traffic until resumed.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'Each deploy replaces the running version once the new one passes its health checks.',
         },
         {
           topic: 'Isolation',
@@ -1476,6 +1657,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and AWS App Runner?',
+          answer: teamAnswer(
+            'AWS charges nothing per person. App Runner is closed to new customers, so a new team prices ECS Express Mode with RDS instead, plus the time to set up the network and the access policies.'
+          ),
+        },
+        {
           question: 'Can new customers still use AWS App Runner?',
           answer:
             'No. AWS closed App Runner to new customers on April 30, 2026. Existing customers can keep using it, including creating new services, but AWS plans no new features and recommends Amazon ECS Express Mode for new users.',
@@ -1505,12 +1692,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'AWS App Runner pause and resume',
           url: 'https://docs.aws.amazon.com/apprunner/latest/dg/manage-pause-resume.html',
         },
+        {
+          label: 'AWS IAM',
+          url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html',
+        },
       ],
     },
     {
       slug: 'digitalocean',
       competitor: 'DigitalOcean App Platform',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs DigitalOcean App Platform: a flat monthly price per container against paying only while an app serves. Postgres, regions and releases compared.',
       rows: [
@@ -1518,6 +1709,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Shared CPU container starts at $5 a month (1 shared vCPU, 512 MiB RAM, 50 GiB transfer); dedicated CPU starts at $29 a month (1 dedicated vCPU, 512 MiB RAM).',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Nothing per person: teams are free and can have any number of members.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'A new deployment goes live once it is healthy. You can roll back to any of the ten most recent successful deployments.',
         },
         {
           topic: 'How compute is billed',
@@ -1528,11 +1729,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them: 'Services and workers bill continuously at their monthly rate even when idle. Scale to Zero for web services (10% of the price while asleep) is in private preview, on request. One-off and scheduled jobs stop billing between runs.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'A new deployment goes live once it is healthy. You can roll back to any of the ten most recent successful deployments.',
         },
         {
           topic: 'Isolation',
@@ -1569,6 +1765,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
         'You already run Droplets, Spaces, or Managed Databases in a DigitalOcean VPC.',
         'Your backend is busy around the clock, where a flat $5, $12 or $25 a month costs less.',
         'You want a choice of regions across North America, Europe, Asia and Australia.',
+        `Your database is busy day and night. Gregale includes that much database compute from ${g.allDay.name}, ${g.usd(g.allDay.monthly)} a month.`,
       ],
       gregaleFits: [
         'You run several APIs or staging services that sit idle most of the day, and want billing to stop about a second after a request.',
@@ -1589,13 +1786,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
           answer: costAnswer(
             'DigitalOcean charges $5 a month for a 512 MiB container that is always on, so it costs less ' +
               'for one app that never idles. Its smallest managed PostgreSQL adds about $15 a month; ' +
-              'Gregale Hobby includes a database.'
+              `${g.hobbyDatabase}.`
           ),
         },
         {
-          question: 'Does Gregale offer a backend free tier unlike DigitalOcean App Platform?',
-          answer:
-            'Yes. DigitalOcean’s free tier covers static sites only. Gregale Free runs 1 backend app with 256 MB, from source or a Dockerfile, for up to 20 GB-RAM-hours a month, and stops there instead of billing you. Managed Postgres, WebSockets and MCP hosting start on Hobby.',
+          question: 'What does a team of five pay on Gregale and DigitalOcean App Platform?',
+          answer: teamAnswer(
+            'On DigitalOcean, two $5 containers and a $15 PostgreSQL are $25 a month, always on, and teams are free. A staging copy with a $7 development database adds $17.'
+          ),
         },
         {
           question: 'What happens if a release breaks?',
@@ -1638,12 +1836,13 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'DigitalOcean GitHub Action',
           url: 'https://github.com/digitalocean/app_action',
         },
+        { label: 'DigitalOcean teams', url: 'https://docs.digitalocean.com/platform/teams/' },
       ],
     },
     {
       slug: 'replit',
       competitor: 'Replit',
-      checkedOn: '2026-12-25',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Replit: build with the Agent, host from Git. What Replit’s plans, publishing and database cost, and what changes when the app runs on Gregale.',
       rows: [
@@ -1651,6 +1850,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Replit Core is $20 a month, or $18 billed yearly, with $20 of credits a month that don’t roll over. Agent work, publishing and the production database all draw on them.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Core, $20 a month, has 5 collaboration seats. Pro, $100 a month, has 15.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'You publish from the workspace, and the new version replaces the old one.',
         },
         {
           topic: 'How compute is billed',
@@ -1661,11 +1870,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them: 'Autoscale apps pay for request time only and shut down after 15 idle minutes; the $2 base fee stays. Reserved VMs run and bill all month.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'You publish from the workspace, and the new version replaces the old one.',
         },
         {
           topic: 'Isolation',
@@ -1723,6 +1927,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and Replit?',
+          answer: teamAnswer(
+            'On Replit, Core at $20 a month has 5 collaboration seats and Pro at $100 has 15. On a personal project, everybody’s Agent work draws on your credits, the same credits that pay for hosting and the database.'
+          ),
+        },
+        {
           question: 'Can I move an app built on Replit to Gregale?',
           answer:
             'Yes. Push your Replit project to GitHub and open /deploy?repo=https://github.com/owner/repo or run `gregale deploy` locally. Node, Bun, Python and Go apps build from source; move the data with pg_dump.',
@@ -1751,13 +1961,19 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'Replit Starter plan',
           url: 'https://docs.replit.com/billing/plans/starter-plan',
         },
+        { label: 'Replit Core', url: 'https://docs.replit.com/billing/plans/replit-core' },
+        { label: 'Replit collaboration', url: 'https://docs.replit.com/build/invite-teammates' },
+        {
+          label: 'Replit cloud prices',
+          url: 'https://docs.replit.com/billing/aug-cloud-billing-updates',
+        },
       ],
     },
     {
       slug: 'supabase',
       competitor: 'Supabase',
       publishedOn: '2026-12-26',
-      checkedOn: '2026-12-26',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Supabase: a place to run your backend against a backend made of a database. What each one does, what it costs and when to use both.',
       rows: [
@@ -1771,6 +1987,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Pro starts at $25 a month with one project, 8 GB of disk, 100,000 monthly users and 250 GB of traffic. More projects start at $10 a month each.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Nothing per person: members are unlimited on every plan. Read-only access and access to a single project start with the Team plan, $599 a month.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'A deploy replaces the function for everybody. To go back, you deploy the earlier code again.',
         },
         {
           topic: 'How compute is billed',
@@ -1787,11 +2013,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           gregale:
             'Any Node.js, Python or Go app or container, with the memory of your plan. A request can take minutes, and background work is tried again when it fails.',
           them: 'Edge Functions in TypeScript with 256 MB of memory and 2 seconds of processor time. A worker lives for 150 seconds on Free and 400 seconds on paid plans.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'A deploy replaces the function for everybody. To go back, you deploy the earlier code again.',
         },
         {
           topic: 'Postgres',
@@ -1848,9 +2069,15 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and Supabase?',
+          answer: teamAnswer(
+            `Supabase Pro is $25 a month for any number of members, with a database that never sleeps. It doesn’t run your API or worker as servers, so those need a second platform. With Gregale Pro, that comes to $${25 + g.pro.monthly} a month together, even when the database is busy all day.`
+          ),
+        },
+        {
           question: 'Can I use Gregale and Supabase together?',
           answer:
-            'Yes. Keep sign-in and the database on Supabase and run your Python or Node.js server on Gregale. The server gets the connection string as a secret. Every query then travels between two companies, so put related queries in one call.',
+            'Yes. Keep sign-in and the database on Supabase and run your Python or Node.js server on Gregale. The server gets the connection string as a secret, and you open the database port for the app, which needs Pro or Scale. Every query then travels between two companies, so put related queries in one call.',
         },
         {
           question: 'Do I have to rewrite my app to leave Supabase?',
@@ -1876,13 +2103,17 @@ export function comparisons(catalog: Catalog): Comparison[] {
         { label: 'Branching', url: 'https://supabase.com/docs/guides/deployment/branching' },
         { label: 'Backups', url: 'https://supabase.com/docs/guides/platform/backups' },
         { label: 'Regions', url: 'https://supabase.com/docs/guides/platform/regions' },
+        {
+          label: 'Supabase access control',
+          url: 'https://supabase.com/docs/guides/platform/access-control',
+        },
       ],
     },
     {
       slug: 'netlify',
       competitor: 'Netlify',
       publishedOn: '2026-12-26',
-      checkedOn: '2026-12-26',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Netlify: a home for your backend against a home for your site. Credits, time limits, long-running servers and releases compared.',
       rows: [
@@ -1890,6 +2121,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Personal costs $9 a month with 1,000 credits. Pro starts at $20 a month with 3,000 credits and any number of team members.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Pro: $20 a month with unlimited members. Free and Personal can’t add members.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'A new deploy replaces the old one at once for everybody, and you can publish an earlier deploy again in a moment. Splitting traffic is closed to new projects since August 26, 2026.',
         },
         {
           topic: 'How compute is billed',
@@ -1906,11 +2147,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           gregale:
             'Any Node.js, Python or Go app or container. A request can take up to 15 minutes on Scale.',
           them: 'Functions with a limit of 60 seconds, or 15 minutes in the background. Netlify Server keeps a Node.js server running between requests. It is in Early Access since December 2026.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'A new deploy replaces the old one at once for everybody, and you can publish an earlier deploy again in a moment. Splitting traffic is closed to new projects since August 26, 2026.',
         },
         {
           topic: 'Postgres',
@@ -1961,6 +2197,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           question: 'How much does Gregale cost compared with Netlify?',
           answer: costAnswer(
             'On Netlify Pro, $20 a month buys 3,000 credits. Ten production deploys use 150 of them, 50 GB of traffic use 1,000, and 100 GB-hours of functions use 1,000.'
+          ),
+        },
+        {
+          question: 'What does a team of five pay on Gregale and Netlify?',
+          answer: teamAnswer(
+            'On Netlify, Pro is $20 a month for any number of members, with 3,000 credits. An API in functions and a site fit there well. A worker that runs for more than 15 minutes needs another host.'
           ),
         },
         {
@@ -2017,7 +2259,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       competitor: 'a VPS',
       generic: true,
       publishedOn: '2026-12-26',
-      checkedOn: '2026-12-26',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs a VPS: renting your own server against letting somebody run it. The price, the evenings it takes, and when the server is the better choice.',
       rows: [
@@ -2025,6 +2267,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'At DigitalOcean, $4 a month for 512 MB, $6 for 1 GB and $24 for 4 GB. One server can hold several apps and the database.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Nothing per person, but you make each login on the server yourself, and remove it when somebody leaves.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'What you write yourself. Often that is a script that pulls the code and restarts the app, with a short gap and no way back built in.',
         },
         {
           topic: 'How compute is billed',
@@ -2035,11 +2287,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them: 'The server costs the same at three in the morning as at noon.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'What you write yourself. Often that is a script that pulls the code and restarts the app, with a short gap and no way back built in.',
         },
         {
           topic: 'Isolation',
@@ -2105,6 +2352,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and a VPS?',
+          answer: teamAnswer(
+            'One $24 server with 4 GB can hold the API, the worker and the database, and a second one for staging makes it $48. You also keep the list of who can log in, and you decide who gets up when it stops.'
+          ),
+        },
+        {
           question: 'Is a VPS less safe?',
           answer:
             'Not by itself. A server that somebody looks after is fine. The risk is the one nobody has touched for a year, with an open port, an old version of the database and a backup that was never tried.',
@@ -2152,7 +2405,7 @@ export function comparisons(catalog: Catalog): Comparison[] {
       slug: 'kubernetes',
       competitor: 'Kubernetes',
       publishedOn: '2026-12-26',
-      checkedOn: '2026-12-26',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Kubernetes for a small team: what you get without a cluster, what a cluster costs before your first app, and when you do need one.',
       rows: [
@@ -2160,6 +2413,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'At AWS and Google, $0.10 an hour for each cluster, about $73 a month, before the first machine. AWS asks $0.60 an hour when your version is too old.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'No charge per person. You write the access rules (RBAC) for each role and each namespace.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'Copies are replaced a few at a time, and only copies that report ready get traffic. Going back is a command. Sending 1% of visitors to a new version needs another tool.',
         },
         {
           topic: 'How compute is billed',
@@ -2170,11 +2433,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them: 'An app keeps at least one copy running by default. Going down to zero is possible when you scale by a queue or another outside number, not by processor or memory use.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'Copies are replaced a few at a time, and only copies that report ready get traffic. Going back is a command. Sending 1% of visitors to a new version needs another tool.',
         },
         {
           topic: 'Isolation',
@@ -2245,6 +2503,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and Kubernetes?',
+          answer: teamAnswer(
+            'On Kubernetes, the cluster is about $73 a month at AWS or Google before the machines and the database. People cost nothing extra, but somebody has to write and check the access rules.'
+          ),
+        },
+        {
           question: 'Will we outgrow Gregale and need Kubernetes later?',
           answer:
             'Maybe, and that is fine. Your app stays a normal container that listens on a port, and your data stays in PostgreSQL. Both move to a cluster without a rewrite. Start the cluster on the day you can name what you need it for.',
@@ -2286,13 +2550,14 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'Patch releases',
           url: 'https://kubernetes.io/releases/patch-releases/',
         },
+        { label: 'RBAC', url: 'https://kubernetes.io/docs/reference/access-authn-authz/rbac/' },
       ],
     },
     {
       slug: 'firebase',
       competitor: 'Firebase',
       publishedOn: '2026-12-26',
-      checkedOn: '2026-12-26',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Firebase: a place to run your own backend against a backend you call from the app. Data, limits on cost, releases and leaving compared.',
       rows: [
@@ -2306,6 +2571,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Blaze has no monthly price. You pay for what each product uses beyond the free amounts, on a Google Cloud bill.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Nothing per person: access to a project is managed in Google Cloud IAM, which is free.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'App Hosting and Hosting can go back to an earlier version at once. A deploy of a function updates the one that is live.',
         },
         {
           topic: 'How compute is billed',
@@ -2322,11 +2597,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Idle apps',
           gregale: g.rows.idle,
           them: 'Functions run only when called. To avoid a slow first call you can keep a minimum of copies ready, and you pay for them.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'App Hosting and Hosting can go back to an earlier version at once. A deploy of a function updates the one that is live.',
         },
         {
           topic: 'Postgres',
@@ -2376,6 +2646,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and Firebase?',
+          answer: teamAnswer(
+            'Firebase has no price per person and no monthly price, so there is no total to quote. A worker that runs all day and a SQL database are the parts to price first: SQL Connect starts at $9.37 a month after its trial.'
+          ),
+        },
+        {
           question: 'Can I keep Firebase sign-in and move the rest?',
           answer:
             'Yes, and it is a good first step. Your app sends the Firebase token with each request, and your server on Gregale checks it with the Firebase library. Users notice nothing.',
@@ -2414,13 +2690,18 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'Hosting channels and releases',
           url: 'https://firebase.google.com/docs/hosting/manage-hosting-resources',
         },
+        {
+          label: 'Firebase project access',
+          url: 'https://firebase.google.com/docs/projects/iam/overview',
+        },
+        { label: 'Google Cloud IAM pricing', url: 'https://cloud.google.com/iam/pricing' },
       ],
     },
     {
       slug: 'aws-lambda',
       competitor: 'AWS Lambda',
       publishedOn: '2026-12-26',
-      checkedOn: '2026-12-26',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs AWS Lambda: one platform for a web backend against the function service of AWS. Time limits, the first call, releases, cost and setup.',
       rows: [
@@ -2434,6 +2715,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'There is no plan. You pay $0.20 for each million requests and for the memory and time of each run.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Nothing per person: AWS IAM has no additional charge. You write the policies for each person and each function.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'An update takes over at once. For a gradual release you make versions and an alias with weights, and set the alarms that take it back.',
         },
         {
           topic: 'How compute is billed',
@@ -2450,11 +2741,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           gregale:
             'From 30 seconds on Free to 15 minutes on Scale. Split longer work into the steps of a workflow.',
           them: 'A function may run for 30 minutes. Behind an API Gateway HTTP API, the answer must come within 30 seconds.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'An update takes over at once. For a gradual release you make versions and an alias with weights, and set the alarms that take it back.',
         },
         {
           topic: 'Postgres',
@@ -2511,6 +2797,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and AWS Lambda?',
+          answer: teamAnswer(
+            'AWS charges nothing per person, and the functions may cost very little. The database that runs all day, the gateway and the logs make the bill. A worker that waits for jobs becomes a queue and a function.'
+          ),
+        },
+        {
           question: 'Can I move a Lambda function without rewriting it?',
           answer:
             'The code that does the work moves as it is. The outer part changes, because a Lambda handler gets an AWS event and a function here gets a web request. If your function already contains Express or FastAPI, deploy that app directly and delete the adapter.',
@@ -2552,13 +2844,17 @@ export function comparisons(catalog: Catalog): Comparison[] {
           label: 'AWS regions',
           url: 'https://aws.amazon.com/about-aws/global-infrastructure/regions_az/',
         },
+        {
+          label: 'AWS IAM',
+          url: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html',
+        },
       ],
     },
     {
       slug: 'deno-deploy',
       competitor: 'Deno Deploy',
       publishedOn: '2026-12-26',
-      checkedOn: '2026-12-26',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Deno Deploy: Deno Deploy closes in April 2027. What it offers until then, what moves without changes and what you have to replace.',
       rows: [
@@ -2571,6 +2867,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Pro costs $20 a month with 5 million requests, 50 hours of processor time, 750 GiB-hours of memory, 200 GiB of traffic and 50 apps.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Pro: $20 a month for up to 10 members. Free holds 3. Every member has the rights of an owner.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'A new revision takes over the production timeline. You can make an earlier revision active again.',
         },
         {
           topic: 'How compute is billed',
@@ -2587,11 +2893,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           gregale:
             'In a container with the official Deno image. You add a Dockerfile of a few lines. There is no build made for Deno.',
           them: 'Directly from your repository, without a Dockerfile.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'A new revision takes over the production timeline. You can make an earlier revision active again.',
         },
         {
           topic: 'Postgres',
@@ -2640,6 +2941,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           ),
         },
         {
+          question: 'What does a team of five pay on Gregale and Deno Deploy?',
+          answer: teamAnswer(
+            'Deno Deploy Pro is $20 a month for up to 10 members, and the PostgreSQL database comes from another company. It closes in April 2027, so compare the price of the place you move to.'
+          ),
+        },
+        {
           question: 'Does my Deno code run on Gregale without changes?',
           answer:
             'A normal web server does. We deployed a small Deno.serve app with a Dockerfile of six lines on December 26, 2026, and it answered 58 seconds after the command. What does not come along is Deno KV and the schedules in Deno.cron. Use PostgreSQL and a scheduled task for those.',
@@ -2668,13 +2975,17 @@ export function comparisons(catalog: Catalog): Comparison[] {
           url: 'https://docs.deno.com/deploy/reference/databases/',
         },
         { label: 'Runtime', url: 'https://docs.deno.com/deploy/reference/runtime/' },
+        {
+          label: 'Deno Deploy organizations',
+          url: 'https://docs.deno.com/deploy/reference/organizations/',
+        },
       ],
     },
     {
       slug: 'laravel-cloud',
       competitor: 'Laravel Cloud',
       publishedOn: '2026-12-26',
-      checkedOn: '2026-12-26',
+      checkedOn: '2026-12-31',
       summary:
         'Gregale vs Laravel Cloud: a platform for any language against one made by the Laravel team. Queues, sleep, releases, databases and price compared.',
       rows: [
@@ -2688,6 +2999,16 @@ export function comparisons(catalog: Catalog): Comparison[] {
           topic: 'Lowest paid plan',
           gregale: g.rows.paid,
           them: 'Starter costs $5 a month plus use, with $5 of credit. Growth costs $20 a month plus use and adds autoscaling and unlimited previews.',
+        },
+        {
+          topic: 'A team of five',
+          gregale: g.rows.team,
+          them: 'Nothing per person: users are unlimited on every plan. Roles and permissions start with Growth, $20 a month plus use.',
+        },
+        {
+          topic: 'Releases',
+          gregale: g.rows.releases,
+          them: 'A new version replaces the old one without a break. You can go back one step, to the version that was live before.',
         },
         {
           topic: 'How compute is billed',
@@ -2704,11 +3025,6 @@ export function comparisons(catalog: Catalog): Comparison[] {
           gregale:
             'No worker that runs all day. A scheduled task wakes the app and works through the queue, for example every minute.',
           them: 'Built in. You add a managed queue or a worker in the dashboard, and scheduled tasks run without a server of your own.',
-        },
-        {
-          topic: 'Releases',
-          gregale: g.rows.releases,
-          them: 'A new version replaces the old one without a break. You can go back one step, to the version that was live before.',
         },
         {
           topic: 'Postgres',
@@ -2762,6 +3078,12 @@ export function comparisons(catalog: Catalog): Comparison[] {
           answer: costAnswer(
             'Laravel Cloud starts at $5 a month plus use, so one small app can cost less there. ' +
               'With a database, a cache and several apps, add up each line, because they are billed on their own.'
+          ),
+        },
+        {
+          question: 'What does a team of five pay on Gregale and Laravel Cloud?',
+          answer: teamAnswer(
+            'Laravel Cloud doesn’t charge per person. With roles for the team, Growth is $20 a month plus use, and the app, the database and the queue are each billed on top. Its calculator adds them up for your hours.'
           ),
         },
         {
