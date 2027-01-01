@@ -12664,7 +12664,8 @@ export const ARTICLES: readonly Article[] = [
       },
       {
         question: 'Can I keep one copy running?',
-        answer: 'Yes, on Pro and Scale: gregale app my-api --min 1. You pay for the time it runs.',
+        answer:
+          'Yes, on every paid plan: gregale app my-api --min 1. You pay for the time it runs.',
       },
     ],
   },

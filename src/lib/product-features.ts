@@ -294,7 +294,7 @@ export const PRODUCT_FEATURES: readonly Feature[] = [
     overview:
       'One command creates the database and gives your app its connection string as DATABASE_URL. Add the migration option and the app logs in as a user that cannot change tables, while migrations use a separate login.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-01',
     codeTitle: 'Create, restore and copy a database',
     codeLanguage: 'bash',
     codeSnippet: `# Create a database and connect it to the app
@@ -336,7 +336,7 @@ gregale postgres branch orders orders-try --ttl 2h`,
       {
         title: 'It sleeps when nobody asks',
         detail:
-          'After two quiet minutes the database stops using compute, and the next query wakes it. You can set the wait anywhere from 1 minute to 1 hour.',
+          'After two quiet minutes the database stops using compute, and the next query wakes it. Only the time awake counts, and each plan includes some of it every month. You can set the wait anywhere from 1 minute to 1 hour.',
       },
       {
         title: 'Plain PostgreSQL',
@@ -364,6 +364,7 @@ gregale postgres branch orders orders-try --ttl 2h`,
     ],
     limits: [
       'Needs Hobby or higher. Hobby includes 1 database with 1 GiB, Pro 3 databases with 5 GiB, Scale 10 databases with 20 GiB.',
+      'Each plan includes time awake, which its databases share. One small database can be awake about 3 hours a day on Hobby, about 10 hours a day on Pro and all day on Scale. At the limit your databases stop until the 1st of the next month or an upgrade, and they keep their data.',
       'Each database runs in one zone with no standby server. If that zone has an outage, the database is unavailable until it recovers.',
       'The restore window is 7 days. For a longer history, export a dump on a schedule.',
       'The first query after a sleep takes about a second. Set a longer wait if that matters to your users.',
@@ -387,6 +388,16 @@ gregale postgres branch orders orders-try --ttl 2h`,
       'prove-postgres-backup-restores',
     ],
     faq: [
+      {
+        question: 'Which plan does our database need?',
+        answer:
+          'Look at the hours in which people use your app. Pro, $30 a month, covers a team whose customers work about 10 hours a day. A database in use day and night needs Scale, $99 a month. Hobby, $10 a month, fits about 3 hours a day. These hours are for one database at its smallest size, and a larger one uses them faster.',
+      },
+      {
+        question: 'What happens when the included hours run out?',
+        answer:
+          'Your databases stop until the 1st of the next month or until you upgrade, and they keep their data. If you turn overage on, they go on to twice the included time, and the extra time is billed at $0.2331 per CU-hour. Overage is off on Hobby and Pro until you turn it on, and on from the start on Scale.',
+      },
       {
         question: 'Can I bring my existing Postgres database?',
         answer:

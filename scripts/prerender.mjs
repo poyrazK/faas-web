@@ -1529,7 +1529,7 @@ const featurePages = [...FEATURE_BY_ROUTE].map(([route, feature]) => {
 
 const solutionPages = [...SOLUTION_BY_ROUTE].map(([route, entry]) => {
   const path = `solutions/${entry.slug}.md`;
-  const page = solutionMarkdown(entry, ARTICLE_BY_SLUG, SITE_URL);
+  const page = solutionMarkdown(entry, ARTICLE_BY_SLUG, SITE_URL, PLAN_CATALOG);
   mkdirSync(dirname(join(DIST, path)), { recursive: true });
   writeFileSync(join(DIST, path), page);
   return page;

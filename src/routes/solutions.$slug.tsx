@@ -2,8 +2,11 @@ import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight } from 'iconoir-react';
 import { Markdown } from '@/components/docs/markdown';
 import { ProductionRunSection } from '@/components/production-run';
+import { SolutionCostSection } from '@/components/solution-cost';
 import { articleDate } from '@/lib/articles';
+import { PLAN_CATALOG } from '@/lib/plan-catalog';
 import { START_CTA } from '@/lib/platform-claims';
+import { recommendedPlanLabel } from '@/lib/solution-cost';
 import { SOLUTIONS_TITLE } from '@/lib/solutions';
 import { Button } from '@/components/ui/button';
 import { SweepLink } from '@/components/sweep-link';
@@ -75,6 +78,11 @@ function SolutionPage() {
               <Link to="/pricing">{solution.pricingCta}</Link>
             </Button>
           )}
+          {solution.cost && (
+            <Button asChild variant="outline" className="h-10 rounded-full px-5">
+              <a href="#cost">{recommendedPlanLabel(solution.cost, PLAN_CATALOG)}</a>
+            </Button>
+          )}
           {primaryDoc && (
             <Link
               to="/docs/$slug"
@@ -129,6 +137,8 @@ function SolutionPage() {
       ) : null}
 
       {solution.proof ? <ProductionRunSection run={solution.proof} /> : null}
+
+      {solution.cost ? <SolutionCostSection cost={solution.cost} /> : null}
 
       <section aria-labelledby="guides-title" className="mt-12 border-t border-border pt-10">
         <h2 id="guides-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
