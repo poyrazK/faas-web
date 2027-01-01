@@ -4,7 +4,7 @@ import { featureFlags } from './feature-flags';
  * Product analytics: what people click, where they stop, where they get stuck.
  *
  * Behind `featureFlags.productAnalytics` (off). With the flag off every export
- * here is a no-op and the PostHog chunk is never imported, so nothing is
+ * here is a no-op and no analytics chunk is ever imported, so nothing is
  * loaded, stored or sent. Spec: docs/superpowers/specs/2026-12-08-product-analytics-design.md.
  *
  * The events are a closed list on purpose. Each property is a fixed label or a
@@ -12,8 +12,9 @@ import { featureFlags } from './feature-flags';
  * server prose, which can carry any of those. Adding an event means adding it
  * to `EventProps` with the same rule.
  *
- * The transport is the lazily loaded `telemetry-posthog.ts`; events fired
- * before it arrives are queued (bounded, kept across a page load in the tab's
+ * The transports are lazily loaded: `telemetry-posthog.ts`, and
+ * `telemetry-gregale.ts` for our own product analytics; events fired before
+ * they arrive are queued (bounded, kept across a page load in the tab's
  * session storage) and flushed in order.
  *
  * Session replay runs on public pages only (`replayAllowed`): never in the
@@ -60,10 +61,12 @@ export interface EventProps {
 }
 export type EventName = keyof EventProps;
 
-/** What the PostHog chunk exposes back to this module. */
+/** What each lazily loaded analytics chunk exposes to this module. */
 export interface TelemetryTransport {
   /** `at` is when it happened (ms), which can be before PostHog loaded. */
   capture(name: string, props: Record<string, unknown>, at: number): void;
+  /** A page was opened; `path` is a `routeShape`. PostHog counts pages itself. */
+  page?(path: string, at: number): void;
   identify(accountId: string, props: Record<string, string>): void;
   reset(): void;
   /** Starts or stops session replay; see `replayAllowed`. */
@@ -73,6 +76,7 @@ export interface TelemetryTransport {
 type Capture = { kind: 'capture'; name: string; props: Record<string, unknown>; at: number };
 type Pending =
   | Capture
+  | { kind: 'page'; path: string; at: number }
   | { kind: 'identify'; accountId: string; props: Record<string, string> }
   | { kind: 'reset' };
 
@@ -154,6 +158,7 @@ function send(item: Pending) {
   }
   try {
     if (item.kind === 'capture') transport.capture(item.name, item.props, item.at);
+    else if (item.kind === 'page') transport.page?.(item.path, item.at);
     else if (item.kind === 'identify') transport.identify(item.accountId, item.props);
     else transport.reset();
   } catch {
@@ -184,7 +189,7 @@ export function resetIdentity(): void {
   send({ kind: 'reset' });
 }
 
-/** Called by the loader once PostHog is ready; flushes the queue in order. */
+/** Called by the loader once the transports are ready; flushes the queue in order. */
 export function attachTransport(next: TelemetryTransport | null): void {
   transport = next;
   if (!next) return;
@@ -226,6 +231,7 @@ export function notePath(path: string, search = ''): void {
   if (path === currentPath) return;
   previousPath = currentPath;
   currentPath = path;
+  send({ kind: 'page', path: routeShape(path), at: Date.now() });
   // Replay is off on these pages (`replayAllowed`); the attribute also masks
   // their text (telemetry-posthog.ts) in case a recording is ever running.
   try {
@@ -235,19 +241,48 @@ export function notePath(path: string, search = ''): void {
   }
 }
 
+/** One transport over several; one that throws does not stop the others. */
+export function combineTransports(all: TelemetryTransport[]): TelemetryTransport {
+  const each = (run: (one: TelemetryTransport) => void) => {
+    for (const one of all) {
+      try {
+        run(one);
+      } catch {
+        /* Analytics never breaks the page it is measuring. */
+      }
+    }
+  };
+  return {
+    capture: (name, props, at) => each((t) => t.capture(name, { ...props }, at)),
+    page: (path, at) => each((t) => t.page?.(path, at)),
+    identify: (accountId, props) => each((t) => t.identify(accountId, props)),
+    reset: () => each((t) => t.reset()),
+    replay: (on) => each((t) => t.replay(on)),
+  };
+}
+
+/** Publishable keys; a transport without one is not loaded. */
+export interface TelemetryKeys {
+  posthog?: string;
+  gregale?: string;
+}
+
 /**
- * Starts PostHog after the page has painted. The chunk is only reachable
- * through this dynamic import, and only when the flag is on, so with the flag
- * off it is not in the build at all.
+ * Starts the transports after the page has painted. Their chunks are only
+ * reachable through these dynamic imports, and only when the flag is on, so
+ * with the flag off they are not in the build at all.
  */
-export function installTelemetry(key: string | undefined): void {
-  if (!telemetryActive() || !key) return;
+export function installTelemetry({ posthog, gregale }: TelemetryKeys): void {
+  if (!telemetryActive() || (!posthog && !gregale)) return;
   const start = () => {
-    void import('./telemetry-posthog')
-      .then((m) => m.startPostHog(key))
-      .catch(() => {
-        /* Blocked or offline: the page works the same without it. */
-      });
+    void Promise.allSettled([
+      posthog ? import('./telemetry-posthog').then((m) => m.startPostHog(posthog)) : null,
+      gregale ? import('./telemetry-gregale').then((m) => m.startGregale(gregale)) : null,
+    ]).then((loaded) => {
+      // Blocked or offline: the page works the same without it.
+      const ready = loaded.flatMap((l) => (l.status === 'fulfilled' && l.value ? [l.value] : []));
+      if (ready.length) attachTransport(combineTransports(ready));
+    });
   };
   if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 3000 });
   else setTimeout(start, 1500);
