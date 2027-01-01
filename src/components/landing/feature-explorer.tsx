@@ -4,269 +4,8 @@ import { ArrowRight } from 'iconoir-react';
 import { HostingDiagram, type HostingDiagramKind } from './hosting-diagrams';
 import { ConnectedDiagram, type ConnectedDiagramKind } from './connected-diagrams';
 import { ProductDiagram, type ProductDiagramKind } from './product-diagrams';
+import { GROUPS, type Diagram } from './feature-groups';
 import './feature-explorer.css';
-
-type Availability = 'Beta' | 'Preview';
-type Diagram = 'deploy' | HostingDiagramKind | ConnectedDiagramKind | ProductDiagramKind;
-interface Feature {
-  id: string;
-  title: string;
-  description: string;
-  availability?: Availability;
-  diagram: Diagram;
-  caption: string;
-  doc?: string;
-  /** The product page under `/features`. */
-  page?: string;
-}
-
-const GROUPS: { title: string; features: Feature[] }[] = [
-  {
-    title: 'Hosting',
-    features: [
-      {
-        id: 'source',
-        title: 'Source deploys',
-        description:
-          'Take a commit from source to a running API. Follow the build and deployment together, through the CLI, API or console.',
-        diagram: 'deploy',
-        caption: 'An illustrated path from commit to running app.',
-        doc: 'deploy-from-github',
-        page: 'deployments',
-      },
-      {
-        id: 'compute',
-        title: 'Isolated compute',
-        description:
-          'Run your API inside its own Firecracker microVM. Bring your code and packages, within your plan’s runtime and resource limits.',
-        diagram: 'compute',
-        caption: 'Your app. Its own runtime boundary.',
-        doc: 'runtime-node',
-      },
-      {
-        id: 'scale',
-        title: 'Scale to zero',
-        description:
-          'Let eligible idle applications park and wake when traffic returns. The first request waits for the wake; long-running workers have different lifecycle behavior.',
-        diagram: 'scale',
-        caption: 'Idle → wake → serve → park',
-        doc: 'scale-to-zero',
-        page: 'autoscaling',
-      },
-      {
-        id: 'domains',
-        title: 'Custom domains',
-        description:
-          'Put your API on your own domain. Verify DNS and follow certificate issuance in one place.',
-        diagram: 'domain',
-        caption: 'Your domain → your application',
-        doc: 'custom-domains',
-        page: 'custom-domains',
-      },
-      {
-        id: 'logs',
-        title: 'Logs',
-        description:
-          'Follow your app’s output as it happens, go back to an earlier hour and filter by level, from the CLI or the console.',
-        diagram: 'logs',
-        caption: 'Every line your app writes, live or later.',
-        doc: 'logs',
-        page: 'metrics-and-logs',
-      },
-      {
-        id: 'secrets',
-        title: 'Secrets & config',
-        description:
-          'Keep secrets out of your repository. Gregale seals stored values and injects them into your runtime as environment variables.',
-        diagram: 'secrets',
-        caption: 'Configuration outside your source.',
-        doc: 'secrets',
-        page: 'secrets-and-keys',
-      },
-      {
-        id: 'previews',
-        title: 'PR previews',
-        description:
-          'Review eligible GitHub pull requests at their own preview URLs. Previews update on push and have a separate allowance on your plan.',
-        diagram: 'previews',
-        caption: 'A separate preview, before the merge.',
-        doc: 'preview-environments',
-        page: 'pull-request-previews',
-      },
-      {
-        id: 'objects',
-        title: 'Object storage',
-        description:
-          'Store files in private, S3-compatible buckets outside your app’s runtime. Share them with signed URLs and use any S3 SDK.',
-        diagram: 'objects',
-        doc: 'object-storage',
-        page: 'object-storage',
-        caption: 'Object buckets, not persistent VM disks.',
-      },
-    ],
-  },
-  {
-    title: 'Data & tools',
-    features: [
-      {
-        id: 'postgres',
-        title: 'Managed Postgres',
-        description:
-          'Add a PostgreSQL database with one command. Restore it to any second of the last 7 days, or test a migration on a copy. From the Hobby plan up.',
-        diagram: 'postgres',
-        caption: 'A restore makes a copy and leaves the original alone.',
-        doc: 'postgres',
-        page: 'managed-postgres',
-      },
-      {
-        id: 'cache',
-        title: 'Redis-compatible cache',
-        description:
-          'Keep sessions and counters in a private cache that works with your Redis library. It sleeps when nobody uses it. From the Hobby plan up.',
-        availability: 'Beta',
-        diagram: 'cache',
-        caption: 'Reached by a private name, never from the internet.',
-        doc: 'redis',
-        page: 'redis-compatible-cache',
-      },
-      {
-        id: 'data-api',
-        title: 'Data API',
-        description:
-          'Read and write Postgres tables from the browser with supabase-js. Rules in the database decide which rows each user can see. From the Hobby plan up.',
-        availability: 'Beta',
-        diagram: 'dataApi',
-        caption: 'Alice sees her order. Bob does not.',
-        doc: 'data-api',
-        page: 'data-api',
-      },
-      {
-        id: 'ai-gateway',
-        title: 'AI gateway',
-        description:
-          'Call OpenAI, Anthropic or Gemini without putting the key in your app. Set a daily limit for the app or for each user. From the Hobby plan up.',
-        availability: 'Beta',
-        diagram: 'aiGateway',
-        caption: 'App → limit → model',
-        doc: 'ai-gateway',
-        page: 'ai-gateway',
-      },
-      {
-        id: 'flags',
-        title: 'Feature flags',
-        description:
-          'Turn a feature on for one customer, then for 10%, then for everyone. Turn it off on the next request, without a deploy.',
-        availability: 'Beta',
-        diagram: 'flags',
-        caption: 'One customer in ten gets the new version.',
-        doc: 'flags',
-        page: 'feature-flags',
-      },
-      {
-        id: 'errors',
-        title: 'Errors & alerts',
-        description:
-          'Failed requests become one issue with the route and the release that caused it. Get an alert in Slack or PagerDuty. From the Hobby plan up.',
-        availability: 'Beta',
-        diagram: 'errors',
-        caption: 'Errors went up after a release, and the issue says which.',
-        doc: 'issues',
-        page: 'error-tracking-and-logs',
-      },
-      {
-        id: 'scenarios',
-        title: 'Scenario tests',
-        description:
-          'Run temporary copies of your app and its services, break one of them on purpose and check what a customer would see.',
-        availability: 'Beta',
-        diagram: 'scenarios',
-        caption: 'The stock service is down. The shop still answers.',
-        doc: 'scenario-tests',
-        page: 'scenario-tests',
-      },
-      {
-        id: 'scans',
-        title: 'Deploy scans',
-        description:
-          'Every deploy is checked for live credentials and known vulnerabilities. A key the scan recognizes stops the deploy.',
-        availability: 'Beta',
-        diagram: 'scans',
-        caption: 'A live key in the source stops the deploy.',
-        doc: 'deploy-scans',
-        page: 'deploy-scans',
-      },
-    ],
-  },
-  {
-    title: 'Work & releases',
-    features: [
-      {
-        id: 'services',
-        title: 'Service connections',
-        description:
-          'Declare your service dependencies. Gregale provides stable addresses, checks permitted callers and can wake parked dependencies on request.',
-        diagram: 'services',
-        caption: 'A declared caller reaches its dependency by name.',
-        doc: 'internal-services',
-        page: 'docker-compose-projects',
-      },
-      {
-        id: 'schedule',
-        title: 'Crons & delayed tasks',
-        description:
-          'Call a path on your app every night, or once in 30 minutes. A sleeping app wakes for it. Delayed tasks are in beta, from the Hobby plan up.',
-        diagram: 'schedule',
-        caption: 'A delayed task that fails is tried again.',
-        doc: 'crons',
-        page: 'scheduled-tasks',
-      },
-      {
-        id: 'webhooks',
-        title: 'Webhooks',
-        description:
-          'Receive webhooks from Stripe, GitHub or Shopify. Gregale checks the signature, stores the request and delivers it to your app. From the Hobby plan up.',
-        availability: 'Beta',
-        diagram: 'webhooks',
-        caption: 'Check → store → deliver',
-        doc: 'inbound-webhooks',
-        page: 'durable-webhooks-and-workflows',
-      },
-      {
-        id: 'realtime',
-        title: 'Realtime',
-        description:
-          'Keep WebSocket and SSE clients connected while your app sleeps, and send them a message from any request. From the Hobby plan up.',
-        availability: 'Beta',
-        diagram: 'realtime',
-        caption: 'Gregale holds the connection, not your app.',
-        doc: 'realtime',
-        page: 'realtime-scale-to-zero',
-      },
-      {
-        id: 'workflows',
-        title: 'Workflows',
-        description:
-          'Run a process in steps and wait days for an answer. Finished steps do not run again after a restart. From the Hobby plan up.',
-        availability: 'Beta',
-        diagram: 'workflows',
-        caption: 'Run a step. Wait for a callback. Continue.',
-        doc: 'code-workflows',
-        page: 'durable-workflows',
-      },
-      {
-        id: 'releases',
-        title: 'Safe releases',
-        description:
-          'A new version starts with 1% of your requests. If it returns more errors than the old one, everyone goes back to the old one by itself.',
-        availability: 'Beta',
-        diagram: 'canary',
-        caption: '1% → 10% → 50% → 100%, or back.',
-        doc: 'rollouts-automatic-canary',
-        page: 'database-rollbacks',
-      },
-    ],
-  },
-];
 
 /** Decorative wiring, not a live system diagram or account data. */
 function Wiring() {
@@ -313,6 +52,22 @@ function FeatureDiagram({ kind }: { kind: Diagram }) {
   if (CONNECTED.has(kind)) return <ConnectedDiagram kind={kind as ConnectedDiagramKind} />;
   if (PRODUCTS.has(kind)) return <ProductDiagram kind={kind as ProductDiagramKind} />;
   return <HostingDiagram kind={kind as HostingDiagramKind} />;
+}
+
+/** The commands that run a product, with their comments set back. */
+function CommandSample({ code }: { code: string }) {
+  return (
+    <pre className="feature-code">
+      <code>
+        {code.split('\n').map((text, index) => (
+          <span key={index} data-comment={/^(#|--) /.test(text) || undefined}>
+            {text}
+            {'\n'}
+          </span>
+        ))}
+      </code>
+    </pre>
+  );
 }
 
 /** An illustrative deployment, never presented as live account activity. */
@@ -408,6 +163,16 @@ export function FeatureExplorer() {
     setInteracted(true);
     setSelection({ ...selection, feature: index });
   };
+  // The detail sits below every tile on a phone and can be above the lower tiles on wider
+  // screens, so choosing a product has to bring its start into view.
+  const revealDetail = (animated: boolean) => {
+    const detail = detailRef.current;
+    if (!detail) return;
+    const { top } = detail.getBoundingClientRect();
+    if (top >= 0 && top <= window.innerHeight - 160) return;
+    const smooth = animated && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    detail.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
+  };
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
@@ -450,6 +215,8 @@ export function FeatureExplorer() {
     event.preventDefault();
     selectFeature(next);
     featureRefs.current[next]?.focus();
+    // No animation: a held arrow key would queue one scroll after another.
+    revealDetail(false);
   };
 
   return (
@@ -466,10 +233,19 @@ export function FeatureExplorer() {
           >
             Explore the pieces of your backend.
           </h2>
-          <p className="max-w-[24rem] text-base leading-relaxed text-muted-foreground">
-            Start with hosting. Add a database, a cache or webhooks when you need them, in the same
-            account.
-          </p>
+          <div className="max-w-[24rem]">
+            <p className="text-base leading-relaxed text-muted-foreground">
+              Start with hosting. Add a database, a cache or webhooks when you need them, in the
+              same account.
+            </p>
+            <Link
+              to="/features"
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand underline-offset-4 hover:underline"
+            >
+              See the full list
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
         </div>
         <div className="feature-categories" role="tablist" aria-label="Feature categories">
           {GROUPS.map((category, index) => (
@@ -512,10 +288,15 @@ export function FeatureExplorer() {
                 id={`${id}-${item.id}`}
                 type="button"
                 role="tab"
+                aria-label={item.title}
+                aria-describedby={`${id}-${item.id}-line`}
                 aria-selected={selection.feature === index}
                 aria-controls={detailId}
                 tabIndex={selection.feature === index ? 0 : -1}
-                onClick={() => selectFeature(index)}
+                onClick={() => {
+                  selectFeature(index);
+                  revealDetail(true);
+                }}
                 onKeyDown={(event) => navigateFeature(event, index)}
                 className="feature-choice"
               >
@@ -525,7 +306,9 @@ export function FeatureExplorer() {
                     {String(index + 1).padStart(2, '0')}
                   </span>
                 </span>
-                <ArrowRight className="feature-choice-arrow" aria-hidden="true" />
+                <span id={`${id}-${item.id}-line`} className="feature-choice-line">
+                  {item.line}
+                </span>
               </button>
             ))}
           </div>
@@ -542,16 +325,15 @@ export function FeatureExplorer() {
                 <span className="feature-number" aria-hidden="true">
                   {String(selection.feature + 1).padStart(2, '0')}
                 </span>
-                {feature.availability && (
-                  <span className="feature-availability" data-availability={feature.availability}>
-                    {feature.availability}
-                  </span>
-                )}
               </div>
               <h3>{feature.title}</h3>
               <p className="feature-description">{feature.description}</p>
               <div className="feature-illustration">
-                <FeatureDiagram kind={feature.diagram} />
+                {feature.code !== undefined ? (
+                  <CommandSample code={feature.code} />
+                ) : (
+                  <FeatureDiagram kind={feature.diagram} />
+                )}
                 <p>{feature.caption}</p>
               </div>
               <div className="flex flex-wrap gap-x-6">
@@ -564,8 +346,18 @@ export function FeatureExplorer() {
                     See how it works <ArrowRight aria-hidden="true" />
                   </Link>
                 )}
+                {feature.hub && (
+                  <Link to={feature.hub} className="feature-guide">
+                    Pick your agent <ArrowRight aria-hidden="true" />
+                  </Link>
+                )}
                 {feature.doc && (
-                  <Link to="/docs/$slug" params={{ slug: feature.doc }} className="feature-guide">
+                  <Link
+                    to="/docs/$slug"
+                    params={{ slug: feature.doc }}
+                    hash={feature.section}
+                    className="feature-guide"
+                  >
                     Read the guide <ArrowRight aria-hidden="true" />
                   </Link>
                 )}

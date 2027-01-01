@@ -26,6 +26,7 @@ import {
   cronPageTitle,
 } from './cron-pages.ts';
 import { FEATURES, FEATURES_DESCRIPTION, FEATURES_TITLE } from './features.ts';
+import { AGENT_PRODUCTS, EXTRA_PRODUCTS, moreProductHref } from './more-products.ts';
 import {
   ACCESS_GUIDE,
   DEMO_NOTICE,
@@ -539,8 +540,18 @@ export function featuresIndexPage(siteUrl: string): string {
     `> ${FEATURES_DESCRIPTION}`,
     FEATURES.map(
       (entry) =>
-        `- [${entry.title}](${siteUrl}/features/${entry.slug}.md) · ${entry.maturity} · ${entry.plans}: ${entry.summary}`
+        `- [${entry.title}](${siteUrl}/features/${entry.slug}.md) · ${entry.plans}: ${entry.summary}`
     ).join('\n'),
+    ...[AGENT_PRODUCTS, EXTRA_PRODUCTS].map(
+      (section) =>
+        `## ${section.heading}\n\n` +
+        section.products
+          .map(
+            (entry) =>
+              `- [${entry.title}](${siteUrl}${moreProductHref(entry)}.md) · ${entry.plans}: ${entry.summary}`
+          )
+          .join('\n')
+    ),
     `Canonical URL: ${siteUrl}/features`,
   ]);
 }
