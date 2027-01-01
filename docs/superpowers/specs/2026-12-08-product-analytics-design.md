@@ -141,6 +141,19 @@ first_deploy_live`; insight `ui_error_shown` by `$pathname` and
    `code`; a replay playlist of sessions with `auth_viewed` and no
    `auth_succeeded`.
 
+## Gregale's own analytics beside PostHog (2026-12-31)
+
+`lib/telemetry-gregale.ts` sends the same events, plus `page_viewed` with the
+shaped path, to Gregale's `POST /v1/events`. Anonymous visitors now count
+there, which was the reason not to use it. PostHog keeps replay, autocapture
+and heatmaps. The privacy choices are the same: no cookies, an id that lives
+as long as the tab, the account id after sign-in, off with DNT or GPC.
+
+To turn it on: in the Gregale project, register each event name and property
+once with the server key (a browser key cannot add names), then set
+`VITE_GREGALE_EVENTS_KEY=gik_p_…` in Vercel and redeploy. Unset it to stop.
+Local origins are refused unless the key allows them.
+
 ## Left for later
 
 - Server-side events (signup created, first deploy) mirrored into Gregale's

@@ -22,6 +22,13 @@ interface ImportMetaEnv {
    * send events. Read only when `featureFlags.productAnalytics` is on.
    */
   readonly VITE_POSTHOG_KEY?: string;
+
+  /**
+   * Gregale browser ingest key (`gik_p_…`), publishable by design: it can only
+   * send analytics events, from its allowed origins. Read only when
+   * `featureFlags.productAnalytics` is on; unset sends nothing to Gregale.
+   */
+  readonly VITE_GREGALE_EVENTS_KEY?: string;
 }
 
 interface ImportMeta {
