@@ -27,6 +27,8 @@ export const CHECK_NAMES: Record<Check['code'], string> = {
   collection: 'Health collection',
   queue: 'Queue',
   memory: 'Memory',
+  memory_size: 'Memory size',
+  sleep: 'Sleep',
   replicas: 'App copies',
   backlog: 'Waiting work',
   dead_letters: 'Failed messages',

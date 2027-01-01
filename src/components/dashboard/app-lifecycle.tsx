@@ -48,6 +48,14 @@ export function useRestartAction(slug: string) {
       return;
     try {
       const result = await restart.mutateAsync();
+      if (!('wake_id' in result)) {
+        toast({
+          kind: 'info',
+          title: 'Nothing to restart',
+          description: 'The app is asleep. Its next wake uses the current configuration.',
+        });
+        return;
+      }
       toast({
         kind: 'success',
         title: 'Restart queued',

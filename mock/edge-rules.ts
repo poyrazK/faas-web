@@ -284,6 +284,8 @@ export function wafReview(appId: string): S['EdgeWAFReviewResponse'] {
         clients: g.clients,
         top_client_percent: g.top,
         scanner_percent: g.scanner,
+        networks: g.clients,
+        other_signature_clients: 0,
         first_seen: db.iso(6 * 24 * H),
         last_seen: db.iso(2 * H),
         request_ids: [db.id(), db.id()],
